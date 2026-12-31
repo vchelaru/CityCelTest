@@ -90,6 +90,7 @@ static class LandWoods
         var rough = tiles.Rough;
         var ground = tiles.Look.Ground;
         var found = new List<(double Turn, Tree Tree)>();
+        Func<int, double, double, float> kind = rough.Kind;             // one for all trees
         float share = thin ? Share(Thin) : 1;
         var from = CarPhysics.Car.Near(new((float)(at.X0 + at.X1) / 2, (float)(at.Y0 + at.Y1) / 2));
         for (int j = (int)Math.Floor(at.Y0 / LandTrees.Apart); j * LandTrees.Apart < at.Y1; j++)
@@ -97,11 +98,11 @@ static class LandWoods
             for (int i = (int)Math.Floor(at.X0 / LandTrees.Apart); i * LandTrees.Apart < at.X1; i++)
             {
                 double turn = LandLook.Hash(i + 23, j + 29);
-                if (turn >= share || LandTrees.Grows(i, j, rough.Kind) is not { } g || !at.Contains(g.X, g.Y)) continue;
+                if (turn >= share || LandTrees.Grows(i, j, kind) is not { } g || !at.Contains(g.X, g.Y)) continue;
                 if (rough.Water(g.X, g.Y) < 12 || ground.InTown(g.X, g.Y, 14) || ground.InYard(g.X, g.Y) || Playground.Near(g.X, g.Y) || OnRoad(g.X, g.Y)) continue;
                 var (z, east, north) = rough.At(g.X, g.Y);
-                var t = LandTrees.Piece(g, rough.Kind);
-                found.Add((turn, t with { Z = z - LandFar.Raised * Math.Clamp(rough.Kind(LandLook.Woods, g.X, g.Y) * 1.5f, 0, 1) - .3, East = (float)east, North = (float)north }));
+                var t = LandTrees.Piece(g, kind);
+                found.Add((turn, t with { Z = z - LandFar.Raised * Math.Clamp(kind(LandLook.Woods, g.X, g.Y) * 1.5f, 0, 1) - .3, East = (float)east, North = (float)north }));
             }
             if (j % 8 == 0) yield return null;
         }

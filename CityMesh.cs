@@ -22,9 +22,9 @@ public sealed partial class CityMesh
     readonly List<Rect> _bedBoxes = new();
     readonly ILookup<CityGen.Curve, Strip> _decks;                          // where streets run over rails
     readonly Dictionary<CityGen.Curve, double[]> _cuts = new();              // where everything along a bent street of a town is cut, see Cuts
-    List<SolidVertex> _v = new();
-    List<int> _i = new();
-    List<Edge> _e = new();
+    readonly List<SolidVertex> _v = new();
+    readonly List<int> _i = new();
+    readonly List<Edge> _e = new();
 
     public CityMesh(Region region, Palette palette)
     {
@@ -58,7 +58,7 @@ public sealed partial class CityMesh
     {
         if (_v.Count == 0) return [];
         var steps = CelModel.Steps(graphics, _v.ToArray(), _i.ToArray(), _e.ToArray(), sections);
-        (_v, _i, _e) = (new(), new(), new());
+        _v.Clear(); _i.Clear(); _e.Clear();                              // the next one needs as much room
         return steps;
     }
 
@@ -72,9 +72,13 @@ public sealed partial class CityMesh
         mid = Marked(material, mid);
         if (_dry) mid.A = GroundPaint.Dry;
         int o = _v.Count;
-        foreach (var p in new[] { a, b, c, d })
-            _v.Add(new SolidVertex { Position = p, Normal = new NormalizedShort4(new Vector4(n, lift / .05f)), Light = light, Mid = mid, Shade = shade });
-        _i.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
+        var corner = new SolidVertex { Normal = new NormalizedShort4(new Vector4(n, lift / .05f)), Light = light, Mid = mid, Shade = shade };
+        corner.Position = a; _v.Add(corner);
+        corner.Position = b; _v.Add(corner);
+        corner.Position = c; _v.Add(corner);
+        corner.Position = d; _v.Add(corner);
+        ReadOnlySpan<int> index = [o, o + 1, o + 2, o, o + 2, o + 3];
+        CollectionExtensions.AddRange(_i, index);
     }
 
     bool _dry;                                                      // what is made now lies in a tunnel

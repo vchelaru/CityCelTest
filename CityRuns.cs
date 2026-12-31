@@ -562,7 +562,8 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--night-drive") is >= 0 and var nd) { Directory.CreateDirectory(_nightDrive = args[nd + 1]); if (args.Length > nd + 2 && double.TryParse(args[nd + 2], System.Globalization.CultureInfo.InvariantCulture, out double sec)) _nightSeconds = sec; }
         _nightBench = args.Contains("--night-bench");
         if (args.Contains("--costs")) _costs = new() { Reverse = args.Contains("--reverse"), List = args.Contains("--list"), Most = Array.IndexOf(args, "--list") is >= 0 and var l && l + 1 < args.Length && int.TryParse(args[l + 1], out int most) ? most : 12 };
-        if (Array.IndexOf(args, "--memory") is >= 0 and var m) _memory = new(args.Length > m + 1 && !args[m + 1].StartsWith("--") ? args[m + 1] : null, args.Contains("--alone"));
+        if (args.Contains("--alone")) CityGen.Beside.BeAlone();              // as in a browser
+        if (Array.IndexOf(args, "--memory") is >= 0 and var m) _memory = new(args.Length > m + 1 && !args[m + 1].StartsWith("--") ? args[m + 1] : null);
         _sharpBench = args.Contains("--sharpness-bench");
         if (Array.IndexOf(args, "--rounds") is >= 0 and var r) _rounds = int.Parse(args[r + 1]);
         Bench = _sharpBench || _costs != null || _memory != null || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
@@ -752,9 +753,10 @@ public sealed class CityRuns
 
     // ---- --cross 120,3000,60: 120 km/h to the east from x 3000 for 60 real seconds, through everything, and then a jump on the map. How long the frames took
     readonly float[]? _cross;
-    readonly List<(double Ms, double Moving, double Drawing, float X)> _crossed = new();
+    readonly List<(double Ms, double Moving, double Drawing, float X, double Paused)> _crossed = new();
     long _crossBegan, _lastFrame;
     double _moving;
+    TimeSpan _paused;
 
     bool NextOfCrossing(CityGame game)
     {
@@ -780,7 +782,7 @@ public sealed class CityRuns
         var all = _crossed.Skip(120).ToArray();
         var by = all.OrderBy(f => f.Ms).ToArray();
         Console.WriteLine(FormattableString.Invariant($"{all.Length} frames to x {all[^1].X:F0}: median {by[by.Length / 2].Ms:F2} ms, 99% {by[by.Length * 99 / 100].Ms:F2} ms, worst {by[^1].Ms:F2} ms; over 8.3 ms: {by.Count(f => f.Ms > 8.33)}, over 16.7 ms: {by.Count(f => f.Ms > 16.7)}"));
-        foreach (var f in by.TakeLast(8).Reverse()) Console.WriteLine(FormattableString.Invariant($"  {f.Ms:F2} ms at x {f.X:F0}: moving {f.Moving:F2}, drawing {f.Drawing:F2}"));
+        foreach (var f in by.TakeLast(8).Reverse()) Console.WriteLine(FormattableString.Invariant($"  {f.Ms:F2} ms at x {f.X:F0}: moving {f.Moving:F2}, drawing {f.Drawing:F2}, of all of it the collector {f.Paused:F0}"));
         Console.WriteLine($"memory {Environment.WorkingSet / 1048576} MB, of it managed {GC.GetTotalMemory(false) / 1048576} MB, in use {GC.GetTotalMemory(true) / 1048576} MB");
     }
 
@@ -966,7 +968,9 @@ public sealed class CityRuns
             double drawing = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             FrameTimer.Finish();
             long now = Stopwatch.GetTimestamp();
-            _crossed.Add((Stopwatch.GetElapsedTime(_lastFrame, now).TotalMilliseconds, _moving, drawing, game.Car.InWorld.X));
+            var paused = GC.GetTotalPauseDuration();
+            _crossed.Add((Stopwatch.GetElapsedTime(_lastFrame, now).TotalMilliseconds, _moving, drawing, game.Car.InWorld.X, (paused - _paused).TotalMilliseconds));
+            _paused = paused;
             _lastFrame = now;
         }
         else if (Bench)

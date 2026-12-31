@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Globalization;
 
 namespace CityGen;
@@ -383,9 +384,9 @@ public sealed partial class Land
         // for thousands of squares while the city loads. Plain loops: in a browser LINQ over such structs is interpreted, many times slower
         int[] Lowest(int[] cuts, Spot m, double half)
         {
-            var low = new double[cuts.Length];
-            var top = new double[Rivers.Count];
-            Array.Fill(top, 1e9);
+            var low = ArrayPool<double>.Shared.Rent(cuts.Length);           // new ones came to 600 MB while the city loads
+            Span<double> top = stackalloc double[Rivers.Count];
+            top.Fill(1e9);
             for (int i = 0; i < cuts.Length; i++)
             {
                 ref readonly var c = ref _cutsNow[cuts[i]];
@@ -397,9 +398,10 @@ public sealed partial class Land
             double first = 1e9, second = 1e9;
             foreach (double z in top) if (z < first) (first, second) = (z, first); else if (z < second) second = z;
             int n = 0;
-            foreach (double z in low) if (z < second + Meet) n++;
+            for (int i = 0; i < cuts.Length; i++) if (low[i] < second + Meet) n++;
             var found = new int[n];
             for (int i = cuts.Length - 1; i >= 0; i--) if (low[i] < second + Meet) found[--n] = cuts[i];
+            ArrayPool<double>.Shared.Return(low);
             return found;
         }
     }
