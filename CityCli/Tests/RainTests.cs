@@ -63,7 +63,7 @@ public class RainTests
     {
         int Many(float falls) => Seen(After(falls, default), new Bare(), default, Vector3.UnitX).Length;
         Assert.Equal(0, Many(0));
-        Assert.True(Many(.01f) > 20 && Many(.01f) < Many(.3f) && Many(.3f) < Many(1));
+        Assert.True(Many(.01f) > 20 && Many(.01f) * 2 < Many(.3f) && Many(.3f) * 1.2f < Many(1));
     }
 
     /// <summary>The sliders and the dial go from one end to the other: no drop goes farther in a step than the wind of that moment carries it.</summary>

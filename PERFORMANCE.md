@@ -125,6 +125,7 @@ What the far world costs at Yatsuda north, 17:42, by the same repeated draws, on
 | Land 250 to 500 m | 0.2 | 0.4 | 0.3 |
 | Land 500 to 1000 m | 0.3 | 0.3 | 0.2 |
 | Land from 1000 m on | 0.95 | 0.9 | 0.8 |
+| Rain (`Rain.cs`, `RainBuffers.cs`): one draw for at most 8000 drops and 400 splashes, only within 20 m of the eye and ahead of it, placed on the main thread, with haze behind them | costs 1 to 3 ms at 100 % rain | new. Sakura, street, 1280 x 720, on an Intel Arc laptop that other programs kept busy, waiting for the card in every frame, with all clouds both ways, in turns of 12 frames. Without and with rain: 35.5 and 36.8 ms in the first half, 36.6 and 37.4 in the second; main thread 12.2 and 12.5, 12.9 and 13.4. An earlier run the same day: 30.0 and 33.3, 32.8 and 35.2 |
 
 ## Where to look next
 
