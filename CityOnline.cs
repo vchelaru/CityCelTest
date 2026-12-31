@@ -104,7 +104,6 @@ public sealed partial class CityGame
         _party?.Dispose();
         if (_party is Joining && _shared != null) WholeAgain();
         _shared?.End();
-        _dents.Clear();
         (_shared, _party, _otherCars, _looksUp, _arrives, _address) = (null, null, null, null, false, null);
         _car.Things?.SetGuests();
         _why.Clear();
@@ -232,9 +231,9 @@ public sealed partial class CityGame
             case Kind.Comes:
                 if (h.Old || h.From == Me) break;
                 Notify($"{name} is here");
-                if (_party is Host host) foreach (var (car, all) in _dents) foreach (var hit in all) host.SayTo(h.From, Kind.Dent, [(byte)car, .. hit]);
+                _shared?.Tell(h.From);
                 break;
-            case Kind.Dent: if (h.From != Me) Dent(h); break;
+            case Kind.Dent: if (h.From != Me) _shared?.Take(h); break;
             case Kind.Goes: Notify($"{Encoding.UTF8.GetString(h.Data.AsSpan(1))} has left"); break;
             case Kind.Shove: _otherCars!.Take(h.From, h.Data); break;
             case Kind.Sky: if (Online.Weather.Read(h.Data) is { } weather) Follow(weather); break;
@@ -318,50 +317,36 @@ public sealed partial class CityGame
     }
 
     // ------------------------------------------------------------ the traffic
-    const int MostDents = 60;                                            // that are kept of one car
-    readonly Dictionary<int, List<byte[]>> _dents = [];                  // of the cars that somebody hit while others play too
+    readonly Dents _dents = new();
 
     void ShareTraffic()
     {
         if (_party is Joining) WholeAgain();
-        _shared = new(_party!, _car, _otherCars!) { Renewed = c => { _dents.Remove(c.Number); _hitCars?.Forget(c.Body); } };
+        _shared = new(_party!, _car, _otherCars!, _dents) { Renewed = Whole, Bent = (c, hit) => _hitCars?.Bend(c.Body, hit, true) };
     }
 
     /// <summary>Other cars come in place of those that were here.</summary>
     void WholeAgain()
     {
+        _dents.Clear();
         if (_traffic != null) foreach (var c in _traffic.All) _hitCars?.Forget(c.Body);
     }
 
-    /// <summary>Its number when it is a car of the traffic, or -1.</summary>
-    int InTraffic(int body) => _traffic != null && _car.Things is { } things && body < things.Count ? Math.Max(body - (things.Count - _traffic.All.Count), -1) : -1;
-
-    void TellDent(int body, Blow b)
+    /// <summary>But for the hits from before.</summary>
+    void Whole(Traffic.TrafficCar c, IReadOnlyList<byte[]> hits)
     {
-        if (_shared == null || InTraffic(body) is not (>= 0 and var number)) return;
-        var hit = new Bump(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides).Bytes();
-        if (KeepDent(number, hit)) _party!.Say(Kind.Dent, [(byte)number, .. hit]);
+        _hitCars?.Forget(c.Body);
+        foreach (var hit in hits) if (Bump.Read(hit) is { } b) _hitCars?.Bend(c.Body, Dents.Blow(b), false);
     }
 
-    bool KeepDent(int number, byte[] hit)
+    /// <summary>A hit here that leaves something. False: this car takes no more.</summary>
+    bool KeepDent(int body, Blow b)
     {
-        if (!_dents.TryGetValue(number, out var all)) _dents[number] = all = [];
-        if (all.Count >= MostDents) return false;
-        all.Add(hit);
+        if (_traffic == null || _car.Things is not { } things || body >= things.Count || body - (things.Count - _traffic.All.Count) is not (>= 0 and var number)) return true;
+        var (c, hit) = (_traffic.All[number], new Bump(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides));
+        if (_shared != null) return _shared.Hit(c, hit);
+        _dents.Keep(number, c.Came, hit.Bytes());                        // somebody may come
         return true;
-    }
-
-    void Dent(in Happening h)
-    {
-        if (_shared == null || _traffic is not { } traffic || h.Data.Length < 1 || h.Data[0] >= traffic.All.Count || Bump.Read(h.Data.AsSpan(1)) is not { } b) return;
-        if (traffic.All[h.Data[0]] is var c && KeepDent(c.Number, h.Data[1..])) _hitCars?.Bend(c.Body, new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides), !h.Old && c.Doing != Traffic.Doing.Away);
-    }
-
-    /// <summary>After R here, for those who joined: it is the host's traffic, and stays as it was.</summary>
-    void BendAgain()
-    {
-        if (_party is not Joining || _traffic is not { } traffic) return;
-        foreach (var (number, all) in _dents) foreach (var hit in all) if (Bump.Read(hit) is { } b) _hitCars!.Bend(traffic.All[number].Body, new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides), false);
     }
 
     // ------------------------------------------------------------ words on the screen

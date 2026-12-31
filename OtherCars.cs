@@ -37,6 +37,7 @@ sealed class OtherCars(Party party, Car car)
 
     readonly One[] _all = [.. Enumerable.Range(0, Party.Players).Select(_ => new One(car.Values))];
     Movables? _things;
+    int _resets;                                         // of those, when the others were put there
     double _time;
 
     /// <summary>What somebody drives from now on.</summary>
@@ -55,10 +56,10 @@ sealed class OtherCars(Party party, Car car)
     {
         _time += Step;
         if (car.Things is not { } things) return;
-        if (_things != things || things.Guests == 0)
+        if (_things != things || things.Guests == 0 || _resets != things.Resets)
         {
             things.SetGuests([.. _all.Select(o => Movables.Guest(o.Values))]);
-            _things = things;
+            (_things, _resets) = (things, things.Resets);
             foreach (var o in _all) o.There = o.Awake = false;
         }
         for (int n = 0; n < _all.Length; n++) if (n != party.Number) Move(n, _all[n], things, things.GuestAt(n));

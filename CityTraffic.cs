@@ -1,6 +1,7 @@
 using CarPhysics;
 using CityGen;
 using Microsoft.Xna.Framework;
+using Online;
 using Traffic;
 using Flat = System.Numerics.Vector2;
 using Flat3 = System.Numerics.Vector3;
@@ -35,6 +36,7 @@ public sealed partial class CityGame
     void NewTraffic()
     {
         (_traffic, _lights, _stepped) = (null, null, 0);
+        if (_party is not Joining) _dents.Clear();                       // other cars. The host's are the same as before
         var source = _source;
         var roads = new RoadMap(source.Regions, source.AskRegion);
         _route = new Route(roads);

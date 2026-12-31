@@ -141,6 +141,29 @@ public class BumpOnlineTests(ITestOutputHelper output)
         Assert.InRange(player, 0, parked + .03f);
     }
 
+    /// <summary>R while the two push each other: the things begin again, and the other car is still where it is.</summary>
+    [Fact]
+    public void The_other_car_stays_when_the_things_begin_again()
+    {
+        var net = new OnlineTests.Net(.02);
+        var host = new Host(net.Wire(1), OnlineTests.Files, "");
+        var joining = OnlineTests.Join(net, host, 2);
+        for (; !joining.Joined || net.Now < .5; net.Now += .02) { host.Step(net.Now); joining.Step(net.Now); }
+        var (a, b) = (new Computer(host, new(500, 300), 0, 0), new Computer(joining, new(506, 300), 0, 0));
+        void Frame() { net.Now += 1 / 60.0; a.Frame(net.Now); b.Frame(net.Now); }
+        for (int i = 0; i < 60; i++) Frame();
+        a.Car.Shove(new(9, 0), default);
+        for (int i = 0; i < 60 && !a.Car.Things!.IsAwake(a.Car.Things.GuestAt(1)); i++) Frame();
+        Assert.True(a.Car.Things!.IsAwake(a.Car.Things.GuestAt(1)));
+        a.Car.Things.Reset();
+        a.Car.Place(new(480, 300), 0);
+        for (int i = 0; i < 30; i++)
+        {
+            Frame();
+            Assert.InRange((a.Sees(1)!.Value - b.At).Length(), 0, 1.5f);
+        }
+    }
+
     [Fact]
     public void A_hit_that_only_the_other_computer_saw_arrives_once()
     {

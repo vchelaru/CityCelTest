@@ -15,9 +15,11 @@ public class SharedTrafficTests(ITestOutputHelper output)
     {
         public readonly Party Party;
         public readonly Car Car;
-        public readonly Cars Cars;
+        public Cars Cars;
         public readonly SharedTraffic Shared;
         public readonly List<int> Renewed = [];
+        public readonly Dents Dents = new();
+        public readonly Dictionary<int, int> Bent = [];                  // how many hits each car shows
         public DriverInput Input;
         readonly OtherCars _others;
         double _time;
@@ -31,7 +33,23 @@ public class SharedTrafficTests(ITestOutputHelper output)
             Car = new(TinyTown.Read("kei"), TinyTown.Ground, TinyTown.Rules) { Things = things, Stepped = _ => { Shared!.Move(Cars); _others!.Move(); } };
             Car.Place(at, heading);
             _others = new(party, Car);
-            Shared = new(party, Car, _others) { Renewed = c => Renewed.Add(c.Number) };
+            Shared = new(party, Car, _others, Dents) { Renewed = (c, hits) => { Renewed.Add(c.Number); Bent[c.Number] = hits.Count; }, Bent = (c, _) => Bent[c.Number]++ };
+        }
+
+        public bool Hit(int number)
+        {
+            bool may = Shared.Hit(Cars.All[number], new(new(1, 0, .5f), new(-1, 0, 0), 5, 1, 1, null));
+            if (may) Bent[number]++;
+            return may;
+        }
+
+        /// <summary>As H does: another traffic, and all cars whole.</summary>
+        public void Again(int cars)
+        {
+            Car.Things!.Reset();
+            Cars = new(new RoadMap(TinyTown.Region), TinyTown.Settings(cars, 1), Car.Things) { World = TinyTown.Ground };
+            Bent.Clear();
+            if (Party is Host) Dents.Clear();
         }
 
         public void Frame(double now)
@@ -41,7 +59,11 @@ public class SharedTrafficTests(ITestOutputHelper output)
             double seconds = now - _time;
             _time = now;
             Party.Step(now);
-            while (Party.Next(out _)) { }
+            while (Party.Next(out var h))
+            {
+                if (h.Kind == Kind.Dent && h.From != Party.Number) Shared.Take(h);
+                if (h.Kind == Kind.Comes) Shared.Tell(h.From);
+            }
             Car.Advance(Input, seconds);
             var (s, m) = (Car.State, Car.Motion);
             Party.Drives(new((double)s.Origin.X + s.Position.X, (double)s.Origin.Y + s.Position.Y, s.Height, s.Heading, s.Pitch, s.Roll, s.Stands, new(m.Velocity, 0), m.Turning, s.WheelAngle, s.WheelSpin, default, 0, false, 0));
@@ -181,6 +203,71 @@ public class SharedTrafficTests(ITestOutputHelper output)
         Assert.True(given);
         Assert.InRange(b.X, 48, 65);
         Assert.InRange(Apart(a, b), 0, 1.5);
+    }
+
+    /// <summary>All show as many hits on a car as the host, whoever saw them and whatever happened since.</summary>
+    [Theory, InlineData("many"), InlineData("later"), InlineData("away"), InlineData("H there"), InlineData("H here"), InlineData("R there"), InlineData("others")]
+    public void All_see_the_same_dents(string then)
+    {
+        var (net, all) = Begin(then == "many" ? 2 : 1, .03, .02, (new(100, 60), 0), (new(110, 60), 0));
+        var (host, guest) = (all[0], all[1]);
+        if (then == "later")                                             // hit before anybody joined
+        {
+            Run(net, all[..1], .1);
+            host.Dents.Keep(0, host.Cars.All[0].Came, new Bump(new(1, 0, .5f), new(-1, 0, 0), 5, 1, 1, null).Bytes());
+            host.Bent[0] = 1;
+            var third = OnlineTests.Join(net, (Host)host.Party, 5);
+            for (double end = net.Now + 1; net.Now < end; net.Now += 1 / 60.0) { host.Frame(net.Now); third.Step(net.Now); }
+            var late = new Computer(third, 1, new(120, 60), 0);
+            Run(net, [host, late], 1);
+            Assert.Equal(1, late.Bent[0]);
+            return;
+        }
+        Run(net, all, 1);
+        for (int i = 0; i < 2; i++) { Assert.True(host.Hit(0)); Assert.True(guest.Hit(0)); }
+        Run(net, all, .5);
+        Assert.Equal((4, 4), (host.Bent[0], guest.Bent[0]));
+        int should = 4;
+        if (then == "many")                                              // faster than anybody may say, and more than one car takes
+        {
+            for (int i = 0; i < 160; i++) guest.Hit(i < 80 ? 1 : 0);
+            should = 60;
+            Run(net, all, 8);
+            Assert.Equal(60, host.Bent[1]);
+            Assert.False(host.Hit(0));
+        }
+        if (then == "away")
+        {
+            guest.Car.Place(new(1300, 60), 0);
+            Run(net, all, 4);
+            Assert.Equal(Doing.Away, guest.Cars.All[0].Doing);
+            guest.Car.Place(new(110, 60), 0);
+        }
+        if (then == "H there") guest.Again(1);
+        if (then == "R there") { guest.Car.Things!.Reset(); guest.Cars.Reset(); guest.Bent.Clear(); }
+        if (then == "H here") { host.Again(1); should = 0; }
+        if (then == "others") { host.Cars.Reset(); should = 0; }
+        Run(net, all, 1);
+        Assert.Equal((should, should), (host.Bent[0], guest.Bent[0]));
+        Assert.Equal(should, host.Dents.Of(0, host.Cars.All[0].Came).Count);
+    }
+
+    /// <summary>A packet that comes twice or too late changes nothing.</summary>
+    [Fact]
+    public void Old_news_of_a_car_is_not_heard()
+    {
+        var (net, all) = Begin(1, .03, 0, (new(100, 60), 0), (new(110, 60), 0));
+        var write = all[1].Party.AboutTraffic!;
+        List<byte[]> said = [];
+        all[1].Party.AboutTraffic = (to, most) => { var b = write(to, most); if (b.Length > 0) said.Add(b.ToArray()); return b; };
+        var (a, b) = Ram(net, all, 1);
+        for (int i = 0; i < 300 && (said.Count < 10 || a.By != 0 || all[1].Car.Things!.IsAwake(b.Body)); i++) Run(net, all, .015);
+        Run(net, all, 1);
+        var (x, y) = (a.X, a.Y);
+        Assert.Equal(0, a.By);
+        foreach (var old in said[..5]) all[0].Party.OfTraffic!(1, old);
+        Assert.Equal(0, a.By);
+        Assert.Equal((x, y), (a.X, a.Y));
     }
 
     [Theory, InlineData(.01), InlineData(.1)]

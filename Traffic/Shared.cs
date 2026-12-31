@@ -204,6 +204,12 @@ public sealed partial class Cars
         Reset();
     }
 
+    /// <summary>Goes on counting how often each car came into the world, after another traffic that others were told about.</summary>
+    public void Count(ReadOnlySpan<byte> came)
+    {
+        for (int i = 0; i < Math.Min(came.Length, _cars.Length); i++) _cars[i].Came = came[i];
+    }
+
     /// <summary>The clock that the lights go by. It hurries or waits a little until it is right.</summary>
     public void Time(long steps)
     {

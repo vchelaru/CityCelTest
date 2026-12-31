@@ -127,6 +127,7 @@ public sealed class Host : Party
         if (!r.Ok || kind is not (Kind.Car or Kind.Hit or Kind.Shove or Kind.Dent) || message.Length > Link.LongestMessage) return false;
         if (!_guests[n]!.May.May(kind, Now)) return true;                // before anybody gets it, so that the car is the same for all
         var data = message[Head..];
+        if (Allows?.Invoke(n, kind, data.ToArray()) == false) return true;
         if (!Did(All[n]!, kind, data, stamp, false)) return false;
         var bytes = Message(n, kind, stamp, data);
         Remember(n, bytes);
