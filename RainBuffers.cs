@@ -14,7 +14,7 @@ public sealed class RainBuffers : IDisposable
     readonly VertexBuffer _quad;
     readonly IndexBuffer _index;
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
-    readonly EffectParameter _color, _lies, _far;
+    readonly EffectParameter _color, _lies, _white;
     readonly Kind _rain, _hail;
 
     /// <summary>How much hail lies on the ground, 0 to 1. More than 0: the ground gets white, also far away, see Hailed in Cel.fx.</summary>
@@ -48,7 +48,7 @@ public sealed class RainBuffers : IDisposable
     {
         _device = device;
         (_rain, _hail, _color) = (new(device, fx.Techniques["Rain"].Passes[0]), new(device, fx.Techniques["Hail"].Passes[0]), fx.Parameters["RainColor"]);
-        (_lies, _far) = (fx.Parameters["HailLies"], fx.Parameters["HailFar"]);
+        (_lies, _white) = (fx.Parameters["HailLies"], fx.Parameters["HailWhite"]);
         _quad = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
         _quad.SetData(new[] { new Vector3(-1, 0, 0), new Vector3(1, 0, 0), new Vector3(-1, 1, 0), new Vector3(1, 1, 0) });
         _index = new IndexBuffer(device, IndexElementSize.SixteenBits, 6, BufferUsage.WriteOnly);
@@ -88,7 +88,7 @@ public sealed class RainBuffers : IDisposable
         float room = Hail.Room(plan, rain) * .55f;
         static float Among(double at, double room) => (float)(at / room - Math.Floor(at / room / Cells) * Cells);
         _lies.SetValue(new Vector4(Among(origin.X, room), Among(origin.Y, room), room, Lies));
-        _far.SetValue(new Vector4(rain.Reach, plan.Large / 100, .008f, .7f));
+        _white.SetValue(new Vector3(plan.Large / 100, .013f, .7f));
     }
 
     /// <summary>After everything that is solid, and its lines. Returns the number of draw calls.</summary>

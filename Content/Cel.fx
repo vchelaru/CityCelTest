@@ -1412,9 +1412,9 @@ float3 Patched(float3 at, float2 what, float3 c, float night)
     return lerp(c, saturate(c * by), step(.5, what.x));
 }
 
-// ---- what hail lies on the ground, beyond the grains of Hail.cs, which end a few meters from the eye
+// ---- the hail that lies on the ground, small grains between those of Hail.cs and on to far away
 float4 HailLies;                    // xy: where the renderer's point is among the cells, z: meters of a cell, in which one grain lies, w: how much lies there, 0 to 1
-float4 HailFar;                     // x: meters from the eye where the grains of Hail.cs end, y: how many times as large as they are they get drawn / 100, z: the share of the ground that all hide from above, w: the most that they hide
+float3 HailWhite;                   // x: how many times as large as they are the grains get drawn / 100, y: the share of the ground that all hide from above, z: the most that they hide
 
 // One grain in each cell of that many meters, round in the picture. at: in the smallest cells, and right, down: how it changes from pixel to pixel
 float Grains(float2 at, float2 right, float2 down, float times, float pixel)
@@ -1427,7 +1427,7 @@ float Grains(float2 at, float2 right, float2 down, float times, float pixel)
         float2 of = cell + float2(k % 2, k / 2), key = of - floor(of * times / 1024) * (1024 / times);
         float a = Chance(key + times), b = frac(a * 91.7), c = frac(a * 1013.3);
         float2 v = of + float2(a, b) - p;
-        float wide = (c < .59 ? .7 : c < .89 ? 1.2 : c < .985 ? 2 : 3.5) * HailFar.y * sqrt(times), drawn = max(wide, least);
+        float wide = (.5 + .6 * c * c) * HailWhite.x * sqrt(times), drawn = max(wide, least);
         float away = length(float2(v.x * down.y - v.y * down.x, v.y * right.x - v.x * right.y) * turns);
         white = max(white, saturate(drawn * .5 / pixel - away + .5) * max(wide / drawn, .5) * step(frac(a * 7919.3), HailLies.w));
     }
@@ -1439,19 +1439,19 @@ float Hailed(float3 at, float3 n, bool dry)
 {
     float3 to = at - Eye;
     float far = length(to), pixel = far / PixelsPerMeter, flat = max(-dot(to, n) / far, .003);
-    float share = saturate((far - 4) / (HailFar.x - 4)) * smoothstep(.55, .8, n.z) * dry;
+    float share = smoothstep(.55, .8, n.z) * dry;
     float2 p = at.xy / HailLies.z + HailLies.xy, right = ddx(p), down = ddy(p);
     // each step has cells twice as wide, so that none gets smaller than a few pixels, and one step turns into the next
     float step1 = max(log2(5.2 * pixel / flat / HailLies.z), 0), times = exp2(min(floor(step1), 9));
     float grains = lerp(Grains(p, right, down, times, pixel), Grains(p, right, down, times * 2, pixel), frac(step1));
     // what is too small to be seen by itself, a little more in some places than in others
-    float even = HailFar.w * (1 - exp(-HailLies.w * HailFar.z * (.7 + .6 * GroundPattern(at.xy, 1).b) / flat));
+    float even = HailWhite.z * (1 - exp(-HailLies.w * HailWhite.y * (.7 + .6 * GroundPattern(at.xy, 1).b) / flat));
     return share * lerp(even, 1, grains);
 }
 
 static const float3 HailLight = float3(1, 1, 1), HailMid = float3(.94, .965, 1), HailShade = float3(.80, .87, .97);
 // the grains are as bright under a cloud as in the sun
-float3 HailInShade() { return lerp(Tint(HailShade, TintShade), Tint(HailLight, TintLight), .55); }
+float3 HailInShade() { return lerp(Tint(HailShade, TintShade), Tint(HailLight, TintLight), .85); }
 
 // hail: as white as that, and the light and the shade that lie on it stay
 float4 OnGround(SolidOut i, bool hail)
