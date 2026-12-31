@@ -10,7 +10,6 @@ namespace CityCelTest;
 public sealed class Bolts : IDisposable
 {
     const float Thinnest = 1.7f, Rim = 1.5f;                          // pixels of a picture 720 high
-    const float Aside = 40 * MathF.PI / 180;                          // how far the button's one is from the middle of the picture at most
     static readonly Color White = new(255, 255, 255), Pale = new(168, 180, 255);
     static readonly Vector3 Cool = new(.84f, .90f, 1);
 
@@ -34,11 +33,11 @@ public sealed class Bolts : IDisposable
 
     public void Dispose() => _buffer.Dispose();
 
-    /// <summary>Somewhere around the eye, that of the button in front of it. It comes from the closest cloud there, or without one from as high as clouds are. car: what it never hits. heading: where the picture looks to.</summary>
+    /// <summary>Somewhere around the eye, that of the button ahead, where a street leaves the sky free, and rather left of the panel. It comes from the closest cloud there, or without one from as high as clouds are. car: what it never hits. heading: where the picture looks to.</summary>
     internal static void Put(Strike s, LightningSettings settings, CloudField.Cloud[] field, CloudSky sky, Flat drifted, CloudLift? lift, HillShade? hills, Flat eye, float heading, Flat car)
     {
         var luck = s.Luck(0);
-        float turn = s.Asked ? heading + Aside * (.55f * luck.NextSingle() - .1f) : luck.NextSingle() * MathF.Tau, share = luck.NextSingle();
+        float turn = s.Asked ? heading + .22f * luck.NextSingle() - .06f : luck.NextSingle() * MathF.Tau, share = luck.NextSingle();
         float far = s.Asked ? MathHelper.Lerp(900, 1800, share) : MathHelper.Lerp(settings.Near, settings.Far, share), foot = sky.Foot;
         var wanted = far * new Flat(MathF.Cos(turn), MathF.Sin(turn));
         var top = wanted;

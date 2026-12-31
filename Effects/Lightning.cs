@@ -70,7 +70,7 @@ public sealed class Strike(int seed, double at, bool inside, bool asked, (double
     {
         float R(float a, float b) => a + (b - a) * luck.NextSingle();
         var all = new List<BoltLine>();
-        var trunk = Broken(top, end, 32, .15f);
+        var trunk = Broken(top, end, 32, .19f);
         all.Add(new(trunk, wide, .55f));
         float high = Vector3.Distance(top, end);
         int count = luck.Next(5, 9);
@@ -78,7 +78,7 @@ public sealed class Strike(int seed, double at, bool inside, bool asked, (double
         {
             // to both sides in turn, the longest ones high up
             int from = 3 + (int)((i + luck.NextSingle()) / count * 21);
-            Grow(trunk[from], R(.16f, .34f) * high * (1 - from / 44f), wide * R(.35f, .5f), i % 2 == 0 ? 1 : -1, 8);
+            Grow(trunk[from], R(.2f, .42f) * high * (1 - from / 44f), wide * R(.35f, .5f), i % 2 == 0 ? 1 : -1, 8);
         }
         return all.ToArray();
 

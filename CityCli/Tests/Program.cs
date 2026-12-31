@@ -1062,6 +1062,34 @@ static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.
     See("again");
 }
 
+// K, a click on Lightning, and then many as fast as they go. When it flashed after each.
+static void Strikes(CityGame game, List<string> lines, Microsoft.Xna.Framework.Input.Keys key, Action<string> picture)
+{
+    var real = Gum.Forms.FormsUtilities.Cursor;
+    var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
+    var seen = new HashSet<Effects.Strike>();
+    void Click()
+    {
+        ((Mouse)(object)mouse).At = new(1023, 462);
+        foreach (var button in new[] { "", "PrimaryPush", "PrimaryClick", "" }) { ((Mouse)(object)mouse).Button = button; game.RunOneFrame(); seen.UnionWith(game.Lightning.Now); }
+    }
+    PressKey(game, key);
+    try
+    {
+        Gum.Forms.FormsUtilities.SetCursor(mouse);
+        lines.Add($"lightning, open: {game.CloudPanel.Open} {game.Lightning.Now.Count}");
+        var sky = game.Sky.Now;
+        Click();
+        var one = seen.Single();
+        lines.Add(FormattableString.Invariant($"lightning, click: {seen.Count} {one.Bolt.Length > 0} {one.Meters:0} {game.Sky.Now == sky}"));
+        picture("lightning click");
+        for (double end = game.Lightning.Time + 4; game.Lightning.Time < end; ) Click();
+        lines.Add("lightning, hammered: " + string.Join(' ', seen.SelectMany(s => s.Flares).Select(f => f.At).Order().Select(t => FormattableString.Invariant($"{t:0.000}"))));
+    }
+    finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
+    PressKey(game, key);
+}
+
 // C, then the keys of the free camera, and C again. Where each moves it, and turns it to.
 static void Fly(CityGame game, List<string> lines, Action<string> see)
 {
@@ -1167,6 +1195,7 @@ static string Story(string[] folder)
     var (v, k) = (Microsoft.Xna.Framework.Input.Keys.V, Microsoft.Xna.Framework.Input.Keys.K);
     Sliders(game, lines, "haze", v, game.HazePanel, () => game.Haze.Now, new(1019, 396), Picture);
     Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, new(913, 366 + 96), Picture);
+    Strikes(game, lines, k, Picture);
     foreach (var key in new[] { v, k, v, v }) { PressKey(game, key); lines.Add($"panels: haze {game.HazePanel.Open}, clouds {game.CloudPanel.Open}"); }
     Fly(game, lines, See);
     See("away");
