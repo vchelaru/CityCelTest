@@ -7,10 +7,12 @@ namespace CityCelTest;
 public sealed class FrameTimer(int warm, int measured)
 {
     [DllImport("/System/Library/Frameworks/OpenGL.framework/OpenGL")] static extern void glFinish();
+    [DllImport("opengl32.dll", EntryPoint = "glFinish")] static extern void WindowsFinish();
     /// <summary>Waits for the graphics card. A page can't.</summary>
     internal static void Finish()
     {
-        if (!OperatingSystem.IsBrowser()) glFinish();
+        if (OperatingSystem.IsWindows()) WindowsFinish();
+        else if (!OperatingSystem.IsBrowser()) glFinish();
     }
 
     /// <summary>What a frame may draw at most, so that it stays under 8.3 ms, which is 120 frames per second. README.md says how a new place stays below it.</summary>
