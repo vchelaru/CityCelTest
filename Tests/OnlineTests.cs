@@ -407,6 +407,36 @@ public class OnlineTests
         Assert.Equal("1old:Carx 1old:Paintlast 1old:Hit1", Seen(All(c)));
     }
 
+    /// <summary>What lies on a car: the last one arrives, it goes with the car, more than a byte is nothing, and who comes later hears of it once, before the hits.</summary>
+    [Fact]
+    public void All_know_what_lies_on_a_car()
+    {
+        var net = new Net(.02);
+        var host = new Host(net.Wire(1), Files, "");
+        var (a, b) = (Join(net, host, 2), Join(net, host, 3));
+        Run(net, 1, null, host, a, b);
+        All(host);
+        a.Say(Kind.Car, Text("x"));
+        a.Say(Kind.Hit, Text("1"));
+        for (int i = 0; i < 50; i++) a.Say(Kind.Load, Text($"{i % 10}"));
+        Run(net, 5, null, host, a, b);
+        var heard = All(host);
+        Assert.Equal("1:Carx 1:Hit1 1:Load0 1:Load1 1:Load2 1:Load3 1:Load9", Seen(heard));
+        Assert.Equal(Seen(heard), Seen(All(b).Where(h => h.Kind != Kind.Comes).ToList()));
+        Force(a, Kind.Load, new byte[900]);
+        Run(net, 1, null, host, a, b);
+        foreach (var p in new Party[] { host, b }) Assert.Empty(Assert.Single(All(p)).Data);
+        a.Say(Kind.Load, Text("3"));
+        host.Say(Kind.Car, Text("y"));
+        host.Say(Kind.Load, Text("2"));
+        host.Say(Kind.Car, Text("z"));
+        Run(net, 2, null, host, a, b);
+        b.Dispose();
+        var c = Join(net, host, 4);
+        Run(net, 1, null, host, a, c);
+        Assert.Equal("0old:Carz 1old:Carx 1old:Load3 1old:Hit1", Seen(All(c)));
+    }
+
     [Fact]
     public void An_address_that_is_made_up_gets_one_short_answer_and_nobody_hears_of_it()
     {

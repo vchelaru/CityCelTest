@@ -71,6 +71,9 @@ static class Panels
         return (all, key, text);
     }
 
+    /// <summary>Another name on the key of a prompt.</summary>
+    public static void Name(ContainerRuntime key, string name) => key.Children.OfType<TextRuntime>().First().Text = name;
+
     /// <summary>An orange tab over the upper edge of a box, as wide as its text.</summary>
     public static TextRuntime Tab(ContainerRuntime parent, float x, float y, int size, Palette colors)
     {

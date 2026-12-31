@@ -39,6 +39,7 @@ sealed class MeshFile
             return c;
         });
         (Corners, Of) = (new SolidVertex[corners], new int[corners]);
+        Own = Materials.Length;
         for (int i = 0; i < corners; i++)
         {
             var (position, normal, material) = stored[i];
@@ -47,6 +48,20 @@ sealed class MeshFile
             Of[i] = material;
         }
     }
+
+    /// <summary>With the model of what lies on it, whose materials come after its own.</summary>
+    public MeshFile(string path, Palette palette, string? load) : this(path, palette)
+    {
+        if (load == null) return;
+        var on = new MeshFile(load, palette);
+        int corners = Corners.Length;
+        Box = BoundingBox.CreateMerged(Box, on.Box);
+        (Corners, Edges, Materials) = ([.. Corners, .. on.Corners], [.. Edges, .. on.Edges], [.. Materials, .. on.Materials]);
+        (Index, Of) = ([.. Index, .. on.Index.Select(i => i + corners)], [.. Of, .. on.Of.Select(m => m + Own)]);
+    }
+
+    /// <summary>How many of its materials aren't those of a load.</summary>
+    public readonly int Own;
 
     /// <summary>For each of its materials whether it is one of these.</summary>
     public bool[] Are(params string[] names) => Array.ConvertAll(Materials, names.Contains);

@@ -47,6 +47,8 @@ public sealed class PauseMenu
     ContainerRuntime? _all;
     Page _page;
     int _chosen;
+    bool _buttons;
+    TextRuntime _foot = null!;
     string _made = "";                                                          // what the window says now
     (float, float) _canvas;
 
@@ -60,6 +62,18 @@ public sealed class PauseMenu
     }
 
     public bool Open { get; private set; }
+    /// <summary>The gamepad was used last, so the words name its buttons.</summary>
+    public bool Buttons
+    {
+        set
+        {
+            if (value == _buttons) return;
+            _buttons = value;
+            _foot.Text = Foot;
+        }
+    }
+    internal string Foot => _buttons ? _page != Page.Main ? "D-pad: choose     A: go on     B: back" : _rows.Count > 1 ? "D-pad: choose     A: do it     B: resume" : "A or B: resume"
+        : _page != Page.Main ? "Up, Down: choose     Enter: go on     Esc: back" : _rows.Count > 1 ? "W, S: choose     Enter: do it     Esc: resume" : "Enter or Esc: resume";
 
     /// <summary>For tests: the middle of the row with this text.</summary>
     internal (float X, float Y) Middle(string row) => _rows.First(r => r.Text?.Text == row).Text!.Parent is GraphicalUiElement r ? ((r.AbsoluteLeft + r.AbsoluteRight) / 2, (r.AbsoluteTop + r.AbsoluteBottom) / 2) : default;
@@ -130,7 +144,7 @@ public sealed class PauseMenu
         }
         all.Height = y + 52;
         all.Anchor(Anchor.Center);
-        var foot = Text(15, _palette["chrome"].Mid, _page != Page.Main ? "Up, Down: choose     Enter: go on     Esc: back" : _rows.Count > 1 ? "W, S: choose     Enter: do it     Esc: resume" : "Enter or Esc: resume");
+        var foot = _foot = Text(15, _palette["chrome"].Mid, Foot);
         all.AddChild(foot);
         foot.Anchor(Anchor.Bottom);
         foot.Y = -20;
@@ -190,12 +204,11 @@ public sealed class PauseMenu
     }
 
     /// <summary>Opens, closes and chooses. Whether the keys and the pad were for this window, also those that just closed it.</summary>
-    public bool Keys(KeyboardState keys, KeyboardState last, GamePadState pad, GamePadState lastPad)
+    public bool Keys(KeyboardState keys, KeyboardState last, PadPress push)
     {
         bool Pressed(Key k) => keys.IsKeyDown(k) && last.IsKeyUp(k);
-        bool Pushed(Buttons b) => pad.IsButtonDown(b) && lastPad.IsButtonUp(b);
         bool was = Open;
-        if (Pressed(Key.Escape) || Pushed(Buttons.Start))
+        if (Pressed(Key.Escape) || push.Start || was && push.B)
         {
             if (was && _page != Page.Main) Go(Page.Main);
             else Show(!was);
@@ -203,9 +216,9 @@ public sealed class PauseMenu
         else if (was)
         {
             bool types = _rows[_chosen].Box != null;
-            int by = (Pressed(Key.S) && !types || Pressed(Key.Down) || Pushed(Buttons.DPadDown) ? 1 : 0) - (Pressed(Key.W) && !types || Pressed(Key.Up) || Pushed(Buttons.DPadUp) ? 1 : 0);
+            int by = (Pressed(Key.S) && !types || Pressed(Key.Down) || push.Down > 0 ? 1 : 0) - (Pressed(Key.W) && !types || Pressed(Key.Up) || push.Down < 0 ? 1 : 0);
             if (by != 0) Choose((_chosen + by + _rows.Count) % _rows.Count);
-            if (Pressed(Key.Enter) || Pushed(Buttons.A)) _rows[_chosen].Do();
+            if (Pressed(Key.Enter) || push.A) _rows[_chosen].Do();
         }
         return was || Open;
     }

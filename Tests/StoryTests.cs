@@ -297,6 +297,48 @@ public class StoryTests
     }
 
     // ------------------------------------------------------------ mistakes in the files
+    /// <summary>However the quest ends, the car carries nothing then.</summary>
+    [Theory]
+    [InlineData("finish")]
+    [InlineData("fail")]
+    [InlineData("advance")]
+    public void A_step_says_what_the_car_carries_until_it_is_over(string end)
+    {
+        var story = new Story(Book($"""
+            quest q: Q
+            step fetch: Fetch it
+            step bring: Bring it
+              place there
+              carries medium
+            quest more: More
+            step bring: Bring it
+              carries large
+            talk take
+            A: Go
+            start q
+            A: Here
+            advance q
+            talk both
+            start more
+            A: And this
+            finish more
+            talk ends
+            {end} q
+            A: Done
+            """));
+        story.Start("take");
+        story.Next();
+        Assert.Equal(("q", null), (story.Current!.Name, story.Carries));
+        story.Next();
+        Assert.Equal(LoadSize.Medium, story.Carries);
+        story.Start("both");
+        Assert.Equal(LoadSize.Large, story.Carries);
+        story.Next();
+        Assert.Equal(LoadSize.Medium, story.Carries);
+        story.Start("ends");
+        Assert.Null(story.Carries);
+    }
+
     [Theory]
     [InlineData("A: Hi", 1, "belongs to nothing yet")]
     [InlineData("talk\nA: Hi", 1, "needs a name")]
@@ -331,6 +373,8 @@ public class StoryTests
     [InlineData("quest q: Q\nstep s: This is a very long thing to do, which would never fit into its box", 2, "at most 60 fit")]
     [InlineData("quest q: Q\nstep s: S\n  place nowhere", 3, "no place 'nowhere'")]
     [InlineData("quest q: Q\nstep s: S\n  radius 9", 2, "step s has no place")]
+    [InlineData("quest q: Q\nstep s: S\n  carries much", 3, "'much' is no size")]
+    [InlineData("quest q: Q\nstep s: S\n  carries small\n  carries large", 4, "carries is there twice")]
     [InlineData("spot s\n  place here", 1, "starts nothing")]
     [InlineData("spot s\n  place here\n  starts t", 3, "no talk or radio 't'")]
     [InlineData("spot s\n  place here\n  radius 500\n  starts t\ntalk t\nA: Hi", 3, "from 3 to 60")]

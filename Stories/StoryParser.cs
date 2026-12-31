@@ -108,8 +108,16 @@ sealed class StoryParser(Func<string, Vector2?> place)
             if (quest.Steps.Take(n).Any(s => s.Name == name)) Wrong(row, $"quest {quest.Name} has another step {name}");
             var more = block.Rows.Skip(i).TakeWhile(r => r.First != "step").ToList();
             i += more.Count;
+            LoadSize? carries = null;
+            foreach (var r in more.Where(r => r.First == "carries"))
+            {
+                if (carries != null) Wrong(r, "carries is there twice");
+                carries = r.Rest switch { "small" => LoadSize.Small, "medium" => LoadSize.Medium, "large" => LoadSize.Large, _ => null };
+                if (carries == null) Wrong(r, $"'{r.Rest}' is no size: write carries small, medium or large");
+            }
+            more.RemoveAll(r => r.First == "carries");
             var at = more.Count == 0 ? null : ReadPlace(row, more, $"{quest.Name} {name}", (quest, n));
-            quest.Steps[n++] = new(name, text, at);
+            quest.Steps[n++] = new(name, text, at, carries);
         }
     }
 
@@ -156,7 +164,7 @@ sealed class StoryParser(Func<string, Vector2?> place)
                     if (!StoryBook.Opened.Contains(opens)) Wrong(row, $"there is no '{opens}' to open: write {string.Join(" or ", StoryBook.Opened)}");
                     break;
                 case "if" when of == null: terms = Terms(row, row.Rest); break;
-                default: Wrong(row, $"'{row.First}' is unknown here: use place, deck, radius, driving, action, starts{(of == null ? ", opens or if" : "")}"); break;
+                default: Wrong(row, $"'{row.First}' is unknown here: use place, deck, radius, driving, action, starts{(of == null ? ", opens or if" : " or carries")}"); break;
             }
         }
         if (!seen.Contains("place")) Wrong(head, $"{head.First} {(of == null ? name : head.Rest.Split(':')[0])} has no place");

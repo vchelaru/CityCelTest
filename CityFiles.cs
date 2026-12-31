@@ -1,5 +1,6 @@
 using CarPhysics;
 using CityGen;
+using Stories;
 
 namespace CityCelTest;
 
@@ -21,6 +22,9 @@ public static class CityFiles
     public static string Models => Path.Combine(Root, "Content", "Models", "City");
     public static string Model(string piece) => Path.Combine(Models, piece + ".mesh");
 
+    /// <summary>The model of a package of this size, which lies on this car. Null for the van, which has it inside.</summary>
+    public static string? Load(CarValues car, LoadSize size) => car.Body == "carbody_van" ? null : $"{car.Body.Replace("carbody", "load")}_{size.ToString().ToLowerInvariant()}";
+
     public static string Materials => Path.Combine(Root, "materials.txt");
 
     /// <summary>As many materials can be the paint of a copy: the first ones, because Cel.fx has no room for more.</summary>
@@ -31,7 +35,7 @@ public static class CityFiles
 
     /// <summary>Every model that this city and these cars are drawn with.</summary>
     public static string[] Pieces(Region region, params CarValues[] cars) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Concat(region.Hubs.Any(h => h.Railways.Count > 0) ? Railway.Moving : []).Concat(Countryside.Models).Concat(region.Plan.Land is { } land ? LandTrees.Models(land.Land).Concat(LandThings.Models) : []).Distinct()
-        .SelectMany(n => HasFarthest(n) ? new[] { n, "far_" + n, "far_far_" + n } : HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Concat(Things.Kinds.Values.Where(k => k.Name != Things.Part && !k.Fixed).Select(k => k.Name)).Concat(cars.SelectMany(c => new[] { c.Body, c.Wheel })).Distinct().Order(StringComparer.Ordinal).ToArray();
+        .SelectMany(n => HasFarthest(n) ? new[] { n, "far_" + n, "far_far_" + n } : HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Concat(Things.Kinds.Values.Where(k => k.Name != Things.Part && !k.Fixed).Select(k => k.Name)).Concat(cars.SelectMany(c => new[] { c.Body, c.Wheel }.Concat(Enum.GetValues<LoadSize>().Select(s => Load(c, s)).OfType<string>()))).Distinct().Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>The files of all cars to choose from, as cars/kei.txt.</summary>
     public static string[] Cars(string? root = null) => Directory.GetFiles(Path.Combine(root ?? Root, "cars"), "*.txt").Select(f => "cars/" + Path.GetFileName(f)).Order(StringComparer.Ordinal).ToArray();

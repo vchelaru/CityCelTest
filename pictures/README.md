@@ -2,7 +2,7 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Hail ground](hail-ground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Maps and interface](maps-and-interface.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Cars](cars.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Hail ground](hail-ground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Maps and interface](maps-and-interface.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
 
 ## [Hail ground](hail-ground.md)
 
@@ -11,6 +11,10 @@ Click a topic to see all its pictures, newest first.
 ## [Wrecks and damage](wrecks-and-damage.md)
 
 <a href="wrecks-and-damage.md"><img src="2026-12-31-wrecks-and-damage/crash-bits-before-after.jpg" width="360" alt="The bits of a crash fly off where the car was hit, and the dent is on that side: before and after"></a>
+
+## [Cars](cars.md)
+
+<a href="cars.md"><img src="2026-12-31-cars/packages-in-the-game.jpg" width="360" alt="In the game: a package on each car in three sizes, at night, in rain and after a crash. The delivery van&#x27;s large one comes later"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
@@ -31,10 +35,6 @@ Click a topic to see all its pictures, newest first.
 ## [Rain](rain.md)
 
 <a href="rain.md"><img src="2026-12-30-rain/hail-panel.jpg" width="360" alt="K: the slider Precipitation, with Rain or Hail under it"></a>
-
-## [Cars](cars.md)
-
-<a href="cars.md"><img src="2026-12-30-cars/delivery-truck-wind.jpg" width="360" alt="A delivery truck tipped over by a side wind of 38 m/s"></a>
 
 ## [Towns](towns.md)
 

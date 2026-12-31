@@ -25,10 +25,10 @@ public sealed class BentCar
     (Color Light, Color Mid, Color Shade) _bare, _broken, _crack, _primer;
     readonly Dictionary<int, int> _paneOf = [];                         // for the reflections, by their piece: which pane they are on
 
-    /// <summary>The car that is driven. In a browser as coarse as the others, because the thread that draws works it out.</summary>
-    public BentCar(string mesh, CarValues car, Palette palette) : this(mesh, car, palette, CityGen.Beside.Alone) { }
+    /// <summary>The car that is driven. load: the model of what it carries. In a browser as coarse as the others, because the thread that draws works it out.</summary>
+    public BentCar(string mesh, CarValues car, Palette palette, string? load = null) : this(mesh, car, palette, CityGen.Beside.Alone, load) { }
 
-    internal BentCar(string mesh, CarValues car, Palette palette, bool coarse) : this(mesh, Form(car), palette, coarse ? CarBody.Coarse : CarBody.Fine, true, car.Wheel) => _pipes = Enumerable.Range(0, car.ExhaustRight.Length).Select(car.Exhaust).ToArray();
+    internal BentCar(string mesh, CarValues car, Palette palette, bool coarse, string? load = null) : this(mesh, Form(car), palette, coarse ? CarBody.Coarse : CarBody.Fine, true, car.Wheel, load) => _pipes = Enumerable.Range(0, car.ExhaustRight.Length).Select(car.Exhaust).ToArray();
 
     readonly Flat3[] _pipes = [];
     /// <summary>The ends of its pipes, bent as they are.</summary>
@@ -55,20 +55,21 @@ public sealed class BentCar
             "yellow" => fogLamps ? Stuff.Lamp : Stuff.Other,                    // on the truck it is its plate and a box
             "glass" or "glassdark" => Stuff.Glass, "black" or "tire" or "arch" => Stuff.Dark, _ => Stuff.Other,
         });
+        for (int m = file.Own; m < stuff.Length; m++) stuff[m] = Stuff.Load;
         // the paint is what most of the car has, of what is nothing else
         var areas = new float[stuff.Length];
         for (int i = 0; i < ix.Length; i += 3)
             areas[file.Of[ix[i]]] += Vector3.Cross(v[ix[i + 1]].Position - v[ix[i]].Position, v[ix[i + 2]].Position - v[ix[i]].Position).Length();
         // a body and a roof of the same paint are two materials here, because they have two slots
-        var paint = Enumerable.Range(0, stuff.Length).Where(m => stuff[m] == Stuff.Other || file.Materials[m] == "yellow").GroupBy(m => file.Materials[m]).MaxBy(g => g.Sum(m => areas[m]))!;
+        var paint = Enumerable.Range(0, stuff.Length).Where(m => stuff[m] == Stuff.Other || m < file.Own && file.Materials[m] == "yellow").GroupBy(m => file.Materials[m]).MaxBy(g => g.Sum(m => areas[m]))!;
         foreach (int m in paint) stuff[m] = Stuff.Paint;
         return stuff;
     }
 
-    BentCar(string mesh, CarForm form, Palette palette, float cell, bool fogLamps, string wheel)
+    BentCar(string mesh, CarForm form, Palette palette, float cell, bool fogLamps, string wheel, string? load = null)
     {
         _wheel = new MeshFile(CityFiles.Model(wheel), palette);
-        var file = new MeshFile(mesh, palette);
+        var file = new MeshFile(mesh, palette, load);
         var (v, ix, e) = (file.Corners, file.Index, file.Edges);
         NightPaint.Tag(Path.GetFileNameWithoutExtension(mesh), file);              // its lamps shine at night, until they break
 
