@@ -16,7 +16,7 @@ Before the sketch, read `WORLD.md`, the rules for how the world works, and in `W
 3. Give every section a purpose, one place that shows it from the road with room to stop beside it, and something it sends to and needs from the others. Deliveries follow from that.
 4. Try the riskiest new thing alone, on made-up ground, before it goes into a town.
 5. Write the streets that sections share in `city.txt` and each section in `towns/<hub>/<section>.txt`. The top of `city.txt` explains it, and Sakura is a whole town. Settle the shared streets first, since every section stands on them.
-6. Build one section, see with `citycli compare <earlier plan> <hub>/<section>` that nothing else changed, drive it with `citycli drive`, and only then go on to the next. Pictures and maps don't show boredom, so judge the first section and its way into town from a drive at 40 km/h before any other is built. The user plays the town once, when it is finished, because their time is the scarcest.
+6. Build one section, see with `citycli compare <earlier plan> <hub>/<section>` that nothing else changed, drive it with `citycli drive`, and only then go on to the next. Pictures and maps don't show boredom, so judge the first section and its way into town from a drive before any other is built. The user plays the town once, when it is finished, because their time is the scarcest.
 7. Put it on the land. Give its `town` line in `land.txt` the box that the streets need (`check` says when one leaves it), a height near the natural ones, and a `slope=` that ends before any river. `map <hub> --heights` shows all three. Let the main road reach the edge of that box and point where the freeway goes. Then `citycli compare <earlier plan> --land <earlier land.txt>` says which roads, rivers and other towns changed with it.
 8. Search the code for the old streets: `Places` in `CityRuns.cs`, `marks.txt`, `talks/`, tests, and the examples in the help.
 9. Drive in and out by every road, by day and at night, and once off the end of a street over the fields.
@@ -35,7 +35,7 @@ A phase isn't done until what got in the way is written down where the next agen
 
 ## Traps
 
-- **Long roads bore, bent or straight, and so do repeated buildings.** The user's verdict on Sakura is at the top of `TOWN-TEST.md`. Drive every road at 40 km/h with `citycli drive`: it lists the stretches where nothing new comes into view, and what is new.
+- **Long roads bore, bent or straight, and so do repeated buildings.** The user's verdict on Sakura is at the top of `TOWN-TEST.md`. Drive every road with `citycli drive`, which keeps to the speed of the traffic there: it lists the stretches where nothing new comes into view, and what is new.
 - **A town with a `center` on a land has no railings and no wall around it** (`RegionPlan.Open`), so cars can leave it anywhere. Where something drops off, write a `railing` line.
 - **A new point early in a bent street moves everything after it.** Positions are meters from the first point, so lots, landmarks and trees further on need new numbers. `map` shows them. Settle the points of a street before placing things on it. A straight street that gets a bend also gets new houses, as `drawn.txt` is only for straight ones.
 - **Two streets need 40 degrees or more between them** where they meet, or `check` refuses. Let the last 20 m of the side street turn toward the other one.

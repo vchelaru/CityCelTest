@@ -68,7 +68,7 @@ static class Help
             that don't arrive or hit something, too many draws, stretches of 20 s or more on which nothing new comes into view, and houses that repeat. Then follow:
               check                 What "check <hub>" says, when the city has no mistakes.
               compared with ...     With --before: what "compare <plan>" says.
-              driven in             One drive by each road that leads there, from its other end to the middle of the town at 40 km/h. Each has a number, so
+              driven in             One drive by each road that leads there, from its other end to the middle of the town, as fast as the traffic. Each has a number, so
                                     "drive <place> --after <number>" goes on from its end.
               pictures              One from each end of every street into it by day, and of the main roads and those that lead out at 21:00, up to 16 on a sheet, each with its spot.
             --quick             Without the drives and the pictures, for after an edit. "check <hub> --town-only" is faster still, and looks at the town alone.
@@ -166,7 +166,8 @@ static class Help
                                   Steer 1 is left. A throttle below 0 brakes, and drives back once the car stands.
             --from <spot>         Along a road, as for "shot". Default: where the game starts.
             --after <drive>       Goes on exactly where that drive ended, by its number, or last. The new drive has both in it.
-            --speed <km/h>        That it keeps where nothing is in the way. Default: 40.
+            --speed <km/h>        That it keeps where nothing is in the way. Default: what the traffic drives on each road, such as 20 to 50 in a town
+                                  and up to 80 on a freeway.
             --for <seconds>       Ends the drive then, also on the way. Default: when it has arrived, or stood for a minute.
             --every <seconds>     Between two pictures. Default: nine, evenly over the drive.
             --hour <h:mm>         The clock stands still at this time. Default: the start time in daylight.txt.
