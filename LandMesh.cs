@@ -59,7 +59,7 @@ public sealed partial class CityMesh
         {
             int c = water ? Wet(p.At(i), p[i][LandCut.Shore], river, ref before) : Corner(color, p.At(i), p.Facing(i), color == "sand" ? Math.Clamp(p[i][LandCut.Shore], 0, GroundPaint.Shore) : 0);
             if (i == 0) first = c;
-            else if (i > 1 && last != first && c != last && c != first) _i.AddRange([first, last, c]);
+            else if (i > 1 && last != first && c != last && c != first) { _i.Add(first); _i.Add(last); _i.Add(c); }
             last = c;
         }
     }
@@ -73,13 +73,16 @@ public sealed partial class CityMesh
         if (atOnce && !Beside.Alone)
             foreach (var part in Beside.Each(n, i => { var mesh = new CityMesh(this); foreach (var _ in steps(mesh, i)) { } return mesh; })) Append(part);
         else
+        {
+            var mesh = new CityMesh(this);                               // the same for all: its lists have grown by then
             for (int i = 0; i < n; i++)
             {
                 yield return null;
-                var mesh = new CityMesh(this);
+                mesh._v.Clear(); mesh._i.Clear(); mesh._e.Clear(); mesh._corners.Clear();
                 foreach (var _ in steps(mesh, i)) yield return null;
                 Append(mesh);
             }
+        }
 
         void Append(CityMesh part)
         {
