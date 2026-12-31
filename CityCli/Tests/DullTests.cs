@@ -53,4 +53,29 @@ public class DullTests
         Assert.Contains("the crossing of Alpha Main and Side", seen);
         Assert.DoesNotContain("the crossing of Alpha Main and East", seen);          // a corner
     }
+
+    /// <summary>A tower on Main, and two streets that lead toward it from the south. A high konbini stands between it and East.</summary>
+    [Fact]
+    public void A_landmark_is_seen_from_the_street_without_a_house_in_the_way()
+    {
+        Catalog.Use([]);
+        var region = RegionBuilder.Build(RegionPlan.Parse("""
+            hub Alpha A at 500,300
+            road Main main 0,0 -> 200,0
+            road West street 60,-150 -> 60,0
+            road East street 140,-150 -> 140,0
+            landmark radiotower on Main at 100 north
+            lot on Main at 115 south = konbini
+            """));
+        var hub = region.Plan.Hubs[0];
+        var dull = Dull.Of(region, _ => 0, name => Catalog.Kind(name) switch { "radiotower" => 40, "konbini" => 60, _ => 3 });
+        var views = Sees.Of(dull, hub, hub.Roads, _ => 0, Sees.Find(dull, hub, "radiotower"));
+        Sees.View Of(string road, string way) => views.Single(v => v.Road.Name == road && v.Way == way);
+        Assert.InRange(Of("West", "north").Seen, 90, 140);          // from close by it is too far to the side
+        Assert.Null(Of("West", "north").By);
+        Assert.InRange(Of("East", "north").Seen, 0, 50);
+        Assert.Equal("the konbini of line 6", Of("East", "north").By);
+        Assert.Equal((0, null), (Of("West", "south").Seen, Of("West", "south").By));
+        Assert.Contains("\"Alpha radiotower\"", Assert.Throws<CliError>(() => Sees.Find(dull, hub, "castle")).Message);
+    }
 }

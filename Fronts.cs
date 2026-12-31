@@ -150,14 +150,15 @@ sealed class Fronts
             }
         }
 
-        /// <summary>The colors of the kinds at one width as one number, 7 bits for each. 0: one of them doesn't have it.</summary>
+        /// <summary>The colors of the kinds at one width as one number, 7 bits for each. 0: one of them doesn't have it, or isn't there at this width.</summary>
         ulong Row(Shared s, int width)
         {
             ulong row = 0;
+            int count = 0;
             for (int m = 0; m < _of.Length; m++)
                 if (_of[m].Width == width)
-                    if (s.Colors[m] >= 0) row |= (ulong)(s.Colors[m] + 1) << 7 * _of[m].Kind; else return 0;
-            return row;
+                    if (s.Colors[m] >= 0) { row |= (ulong)(s.Colors[m] + 1) << 7 * _of[m].Kind; count++; } else return 0;
+            return count == _kinds.Length ? row : 0;
         }
         static int InRow(ulong row, int kind) => (int)(row >> 7 * kind & 127) - 1;
         bool OneColor(ulong row)

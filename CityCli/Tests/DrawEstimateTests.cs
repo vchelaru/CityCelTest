@@ -38,7 +38,7 @@ public class DrawEstimateTests
     [Fact]
     public void It_is_close_to_what_the_game_draws()
     {
-        using var f = new Folder("hub Alpha A at 100,50\nroad Main main 0,0 -> 120,0\nroad Side street 0,0 -> 0,90\nroad Back street 0,60 -> 120,60\nroad East street 120,0 -> 120,60\n");
+        using var f = new Folder("hub Alpha A at 100,50\nroad Main main 0,0 -> 120,0\nroad Side street 0,0 -> 0,60\nroad Back street 0,60 -> 160,60\nroad East street 120,0 -> 120,60\n");
         int Most(string text, string pattern) => Regex.Match(text, pattern) is { Success: true } m ? int.Parse(m.Groups[1].Value) : throw new Xunit.Sdk.XunitException(text);
         int real = Most(f.Draw("drive", "--hand", "4 speed 20", "--from", "Alpha.Main at 10 east", "--every", "4").Text, @"most draws: (\d+)");
         var (text, code) = f.Run("check", "Alpha");
