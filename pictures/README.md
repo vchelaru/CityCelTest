@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Towns](towns.md)
 
-<a href="towns.md"><img src="2026-12-30-towns/railings-leave-rails-free.jpg" width="360" alt="The railings around a town leave its railway free: they stand beside the rails and behind their ends"></a>
+<a href="towns.md"><img src="2026-12-30-towns/town-thins-out-map.jpg" width="360" alt="The same town from above, before and after: gaps and fields outside, lanes and yards inside the blocks"></a>
 
 ## [Clouds](clouds.md)
 

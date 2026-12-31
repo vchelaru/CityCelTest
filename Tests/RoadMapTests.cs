@@ -77,10 +77,20 @@ public class RoadMapTests(ITestOutputHelper output)
                 Vector3 a = l.At(l.Length), b = o.At(0);
                 double gap = Math.Sqrt(Math.Pow(l.X + a.X - o.X - b.X, 2) + Math.Pow(l.Y + a.Y - o.Y - b.Y, 2)) + Math.Abs(a.Z - b.Z);
                 float turn = MathF.Acos(Math.Clamp(Vector2.Dot(l.Way(l.Length), o.Way(0)), -1, 1)) * 180 / MathF.PI;
-                // a line has a point every 2 m, which is 8 degrees in a hairpin
-                if (gap > .05 || turn > (l.Network.Freeway >= 0 && City.Freeways[l.Network.Freeway].Narrow ? 9 : 6)) bad.Add($"{Name(l)}: gap {gap:0.00} m, {turn:0} degrees to {Name(o)}");
+                // a line has a point every 2 m, which is 8 degrees in a hairpin or a street that bends. Nobody drives along the line at an open end, see Link.Around
+                bool bends = l.Network.Freeway >= 0 ? City.Freeways[l.Network.Freeway].Narrow : new[] { l, o }.Any(x => x.Network.Hub >= 0 && Map.Plan(x.Network.Hub).Roads.Exists(r => r.Course != null));
+                if (gap > .05 || !l.Around && !o.Around && turn > (bends ? 9 : 6)) bad.Add($"{Name(l)}: gap {gap:0.00} m, {turn:0} degrees to {Name(o)}");
             }
         Assert.True(bad.Count == 0, $"{bad.Count}\n" + string.Join("\n", bad.Take(20)));
+    }
+
+    /// <summary>A lane keeps away from parked cars and comes back between them. With a corner in it traffic braked to 14 km/h for each, on a road that is free.</summary>
+    [Fact]
+    public void Traffic_need_not_brake_for_the_lane_between_parking_places()
+    {
+        var slow = Hubs.SelectMany(n => n.Links).Where(l => l.Kind == LinkKind.Lane && Map.Plan(l.Network.Hub).Roads.Exists(r => r.Name == l.Road && r.Class == "street") && l.Fastest < .8f * 30 / 3.6f)
+            .Select(l => $"{Name(l)}: {l.Fastest * 3.6f:0} km/h").ToList();
+        Assert.True(slow.Count == 0, $"{slow.Count}\n" + string.Join("\n", slow.Take(20)));
     }
 
     /// <summary>A car on its lane stands on the asphalt, at the height where the player's car would, with nothing solid in its way. Trucks are the widest.</summary>
@@ -117,7 +127,18 @@ public class RoadMapTests(ITestOutputHelper output)
                 var p = l.At(l.Length / 2);
                 var w = l.Way(l.Length / 2);
                 float off;
-                if (Map.Plan(hub.Hub).Roads.Find(r => r.Name == l.Road) is { } r) off = r.Vertical ? (p.X - (float)r.C) * -MathF.Sign(w.Y) : (p.Y - (float)r.C) * MathF.Sign(w.X);
+                if (Map.Plan(hub.Hub).Roads.Find(r => r.Name == l.Road) is { } r)
+                {
+                    if (r.Course != null)
+                    {
+                        double x = l.X + p.X - Map.Plan(hub.Hub).X, y = l.Y + p.Y - Map.Plan(hub.Hub).Y;
+                        if (!r.Locate(x, y, out double u, out _)) u = new[] { r.A, r.B }.MinBy(e => Math.Pow(r.At(e, 0).X - x, 2) + Math.Pow(r.At(e, 0).Y - y, 2));    // it goes on straight past the end, up to a freeway
+                        var (c, d) = (r.At(u, 0), r.Way(u));
+                        Assert.True(Math.Abs((x - c.X) * d.X + (y - c.Y) * d.Y) < 15, $"{Name(l)} is not beside its road");
+                        off = (float)((y - c.Y) * d.X - (x - c.X) * d.Y) * MathF.Sign(Vector2.Dot(w, new((float)d.X, (float)d.Y)));
+                    }
+                    else off = r.Vertical ? (p.X - (float)r.C) * -MathF.Sign(w.Y) : (p.Y - (float)r.C) * MathF.Sign(w.X);
+                }
                 else
                 {
                     var line = City.Hubs[hub.Hub].Decks.First(d => d.Name == l.Road).Line;

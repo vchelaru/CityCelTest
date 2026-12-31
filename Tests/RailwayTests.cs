@@ -201,12 +201,11 @@ public class RailwayTests
     [Theory]
     [InlineData("landmark station on Hon at 100 south\n" + Rails, 9, 400, 20)]
     [InlineData("railway -60,-16.1 -> 260,-16.1", 9, 400, 20)]                       // too close to Hon for a car between them
-    [InlineData("sakura", 70, 260, 30)]
+    [InlineData("the real town", 70, 260, 30)]
     public void No_car_is_on_a_crossing_while_the_train_is(string rails, int cars, int seconds, int least)
     {
-        var texts = rails == "sakura" ? CityFiles.PlanTexts(Path.Combine(AppContext.BaseDirectory, "sakura", "city.txt")) : [("", Streets + rails)];
-        Assert.Empty(PlanCheck.Run(texts[0].Item2, null, out var region, sections: rails == "sakura" ? CityFiles.Sections(texts) : null));
-        var way = region!.Hubs[0].Railways.Single();
+        var region = rails == "the real town" ? RegionTests.Region : RegionBuilder.Build(RegionPlan.Parse(Streets + rails));
+        var way = region.Hubs[0].Railways.Single();
         var (hub, first) = (region.Plan.Hubs[0], way.Crossings[way.Crossings.Count / 2]);
         var middle = first.Road.At(first.U, 0);
         var run = new TrafficRun(region, new World(region), TinyTown.Settings(cars, 1), hub.X + middle.X, hub.Y + middle.Y);

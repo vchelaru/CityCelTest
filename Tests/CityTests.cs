@@ -68,13 +68,13 @@ public class CityTests
     public void No_building_overlaps_another_or_a_road(string hub)
     {
         var layout = Hub(hub);
-        var buildings = layout.Pieces.Where(p => Catalog.IsBuilding(p.Name)).Select(p => (p.Name, Land: p.ToWorld(Catalog.Footprint(p.Name)))).ToList();
-        var roads = layout.Marks.Where(m => m.Kind is "road" or "walk").ToList();
+        var buildings = layout.Pieces.Where(p => Catalog.IsBuilding(p.Name)).Select(p => (p.Name, Land: p.ToPlot(Catalog.Footprint(p.Name)))).ToList();
+        var roads = layout.Lands("road", "walk").ToList();
         Assert.True(buildings.Count > 40, $"{buildings.Count} buildings");
         for (int i = 0; i < buildings.Count; i++)
         {
             for (int j = 0; j < i; j++) Assert.False(buildings[i].Land.Overlaps(buildings[j].Land, .001), $"{buildings[i]} overlaps {buildings[j]}");
-            foreach (var r in roads) Assert.False(buildings[i].Land.Overlaps(r.Area, .001), $"{buildings[i]} stands on {r}");
+            foreach (var r in roads) Assert.False(buildings[i].Land.Overlaps(r, .001), $"{buildings[i]} stands on {r}");
         }
     }
 

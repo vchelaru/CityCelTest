@@ -4,20 +4,26 @@
 
 ## 2026-12-30
 
-<a href="2026-12-30-towns/railings-leave-rails-free.jpg"><img src="2026-12-30-towns/railings-leave-rails-free.jpg" width="480" alt="The railings around a town leave its railway free: they stand beside the rails and behind their ends"></a><br>
-The railings around a town leave its railway free: they stand beside the rails and behind their ends
-
 <a href="2026-12-30-towns/town-thins-out-map.jpg"><img src="2026-12-30-towns/town-thins-out-map.jpg" width="480" alt="The same town from above, before and after: gaps and fields outside, lanes and yards inside the blocks"></a><br>
 The same town from above, before and after: gaps and fields outside, lanes and yards inside the blocks
 
 <a href="2026-12-30-towns/town-thins-out.jpg"><img src="2026-12-30-towns/town-thins-out.jpg" width="480" alt="The Old road of the test town, before and after: houses thin out into fields and farms"></a><br>
 The Old road of the test town, before and after: houses thin out into fields and farms
 
+<a href="2026-12-30-towns/railings-leave-rails-free.jpg"><img src="2026-12-30-towns/railings-leave-rails-free.jpg" width="480" alt="The railings around a town leave its railway free: they stand beside the rails and behind their ends"></a><br>
+The railings around a town leave its railway free: they stand beside the rails and behind their ends
+
 <a href="2026-12-30-towns/main-roads-turn-at-open-ends.jpg"><img src="2026-12-30-towns/main-roads-turn-at-open-ends.jpg" width="480" alt="Main roads that end in the open have traffic too: cars turn around in one sweep from curb to curb"></a><br>
 Main roads that end in the open have traffic too: cars turn around in one sweep from curb to curb
 
 <a href="2026-12-30-towns/station-and-crossing.jpg"><img src="2026-12-30-towns/station-and-crossing.jpg" width="480" alt="The station of the grown Sakura, and a street that crosses its rails"></a><br>
 The station of the grown Sakura, and a street that crosses its rails
+
+<a href="2026-12-30-towns/momiji-naname-130-ahead-above.jpg"><img src="2026-12-30-towns/momiji-naname-130-ahead-above.jpg" width="480" alt="A freeway that begins at the end of a main road that runs at an angle, behind the street that crosses it there"></a><br>
+A freeway that begins at the end of a main road that runs at an angle, behind the street that crosses it there
+
+<a href="2026-12-30-towns/straight-streets-joined.jpg"><img src="2026-12-30-towns/straight-streets-joined.jpg" width="480" alt="A straight street that goes on under another name keeps its traffic. Before, this part of the town had none"></a><br>
+A straight street that goes on under another name keeps its traffic. Before, this part of the town had none
 
 <a href="2026-12-30-towns/straight-streets-joined.jpg"><img src="2026-12-30-towns/straight-streets-joined.jpg" width="480" alt="A straight street that goes on under another name keeps its traffic. Before, this part of the town had none"></a><br>
 A straight street that goes on under another name keeps its traffic. Before, this part of the town had none

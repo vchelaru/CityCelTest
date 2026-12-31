@@ -9,6 +9,8 @@ using Xunit.Abstractions;
 public class RegionTests(ITestOutputHelper output)
 {
     public static readonly string Text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "city.txt"));
+    /// <summary>The sections of its towns.</summary>
+    public static readonly (string Name, string Text)[] Sections = CityFiles.Sections(CityFiles.PlanTexts(Path.Combine(AppContext.BaseDirectory, "city.txt")));
     public static readonly Landscape Landscape = OnFiles();
     public static readonly Drawn Drawn = Drawn.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "drawn.txt")));
     public static readonly Region Region = Real();
@@ -26,7 +28,7 @@ public class RegionTests(ITestOutputHelper output)
     /// <summary>The region of city.txt on the land of land.txt, made anew.</summary>
     public static Region Real()
     {
-        var plan = RegionPlan.Parse(Text);
+        var plan = RegionPlan.Parse(Text, Sections);
         plan.Land = Landscape;
         plan.Drawn = Drawn;
         return RegionBuilder.Build(plan);
@@ -149,6 +151,7 @@ public class RegionTests(ITestOutputHelper output)
         for (int i = 0; i < Region.Hubs.Count; i++)
         {
             var hub = Region.Hubs[i].Moved(0, 0);
+            if (Region.Plan.Open(Region.Plan.Hubs[i])) { moved.Hubs.Add(hub); continue; }           // it has none
             hub.Fences.RemoveAll(Ring().Contains);
             var b = hub.Bounds;
             hub.Bounds = new(b.X0 - by, b.Y0 - by, b.X1 + by, b.Y1 + by);

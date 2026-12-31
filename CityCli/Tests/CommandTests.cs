@@ -640,7 +640,7 @@ public class CommandTests
         City.Open();
         // what comes up in the streets of the real plan by itself; the second color of an apartment is its balconies'
         Catalog.Use(BuildingType.Load(Path.Combine(Folder.Real, "buildings")));
-        var plan = RegionPlan.Parse(File.ReadAllText(Path.Combine(Folder.Real, "city.txt")));
+        var plan = RegionPlan.Parse(File.ReadAllText(Path.Combine(Folder.Real, "city.txt")), CityFiles.Sections(CityFiles.PlanTexts(Path.Combine(Folder.Real, "city.txt"))));
         plan.Land = CityFiles.Land([("land.txt", File.ReadAllText(Path.Combine(Folder.Real, "land.txt")))]);
         plan.Drawn = Drawn.Parse(File.ReadAllText(Path.Combine(Folder.Real, "drawn.txt")));
         var real = RegionBuilder.Build(plan);
