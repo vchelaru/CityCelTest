@@ -73,11 +73,15 @@ public sealed class LandTile : IRough
         return false;
     }
 
+    /// <summary>Whether a track runs through the square of the grid with this middle, or right beside it.</summary>
+    bool OnTrack(double cx, double cy) => _look.Ground.Track(cx, cy, Step) != null;
+    public bool OnTrack(int i, int j) => OnTrack(X0 + (i + .5) * Step, Y0 + (j + .5) * Step);
+
     /// <summary>
     /// The squares, with one more around as in Make, on a river that is hardly wider than one of them. Between corners 4 m apart its middle is missed: the water was drawn thinner there, or not at all,
-    /// and its edge had teeth.
+    /// and its edge had teeth. A track is as narrow.
     /// </summary>
-    bool[] OnBrooks()
+    bool[] OnNarrow()
     {
         const double narrow = 5, beside = 4;                          // half the width; and to the middle of a square, so that the last ones have no water at their outer edges
         var on = new bool[(N + 2) * (N + 2)];
@@ -91,6 +95,13 @@ public sealed class LandTile : IRough
                     for (int i = Math.Max(Square(at.X - far, X0), 0); i <= Math.Min(Square(at.X + far, X0), N + 1); i++)
                         on[j * (N + 2) + i] |= _land.ToStream(X0 + (i - .5) * Step, Y0 + (j - .5) * Step).Bank < beside;
             }
+        foreach (var t in _look.Ground.Tracks)
+        {
+            if (!Land.Grow(Step).Overlaps(t.Line.Around)) continue;
+            for (int j = Math.Max(Square(t.Line.Around.Y0, Y0), 0); j <= Math.Min(Square(t.Line.Around.Y1, Y0), N + 1); j++)
+                for (int i = Math.Max(Square(t.Line.Around.X0, X0), 0); i <= Math.Min(Square(t.Line.Around.X1, X0), N + 1); i++)
+                    on[j * (N + 2) + i] |= OnTrack(X0 + (i - .5) * Step, Y0 + (j - .5) * Step);
+        }
         return on;
     }
 
@@ -104,14 +115,14 @@ public sealed class LandTile : IRough
             if (j % 8 == 0) yield return null;
         }
         // one more square around, to know where the smaller ones end
-        bool[] fine = OnBrooks(), brook = [.. fine];
+        bool[] fine = OnNarrow(), narrow = [.. fine];
         for (int j = -1; j <= N; j++)
         {
             for (int i = -1; i <= N; i++) fine[(j + 1) * (N + 2) + i + 1] |= IsFine(X0 + (i + .5) * Step, Y0 + (j + .5) * Step);
             if (j % 32 == 31) yield return null;
         }
         bool IsAt(int i, int j) => fine[(j + 1) * (N + 2) + i + 1];
-        bool OnBrook(int i, int j) => brook[(j + 1) * (N + 2) + i + 1];
+        bool IsNarrow(int i, int j) => narrow[(j + 1) * (N + 2) + i + 1];
         yield return null;
         const int m = Parts + 1;
         const double small = Step / Parts;
@@ -133,7 +144,7 @@ public sealed class LandTile : IRough
                         bool plain = u is 0 or Parts && v is 0 or Parts || v == 0 && !IsAt(i, j - 1) || v == Parts && !IsAt(i, j + 1) || u == 0 && !IsAt(i - 1, j) || u == Parts && !IsAt(i + 1, j);
                         if (!plain)
                         {
-                            if (OnBrook(i, j) || u == 0 && OnBrook(i - 1, j) || u == Parts && OnBrook(i + 1, j) || v == 0 && OnBrook(i, j - 1) || v == Parts && OnBrook(i, j + 1))
+                            if (IsNarrow(i, j) || u == 0 && IsNarrow(i - 1, j) || u == Parts && IsNarrow(i + 1, j) || v == 0 && IsNarrow(i, j - 1) || v == Parts && IsNarrow(i, j + 1))
                             {
                                 var (z, water, bank) = _look.Ground.Natural(X0 + i * Step + u * small, Y0 + j * Step + v * small);
                                 flat = flat with { Land = (float)z, Water = (float)water, Bank = (float)bank };
@@ -180,7 +191,11 @@ public sealed class LandTile : IRough
         var z = Corners;
         double u = (x - X0) / Step, v = (y - Y0) / Step;
         int i = Math.Min((int)u, N - 1), j = Math.Min((int)v, N - 1);
-        if (Fine.TryGetValue(j * N + i, out var h)) return On(h, Parts + 1, (u - i) * Parts, (v - j) * Parts, (float)(Step / Parts));
+        if (Fine.TryGetValue(j * N + i, out var h))
+        {
+            var on = On(h, Parts + 1, (u - i) * Parts, (v - j) * Parts, (float)(Step / Parts));
+            return _look.Ground.Track(x, y) == null ? on : on with { Surface = Surface.Sidewalk };          // packed earth, as in Yatsuda
+        }
         return On(z, N + 1, u, v, (float)Step);
     }
 

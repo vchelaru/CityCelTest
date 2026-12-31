@@ -265,11 +265,11 @@ public class StreetRoadTests
         }
         var (x, y) = Path.Line.At(300, 19);
         var at = FormattableString.Invariant($"{x:0},{y:0}");
-        var wrong = Assert.Single(At(at + " 0"));
+        var wrong = Assert.Single(At(at + " 270"));
         Assert.Equal("land.txt", wrong.Line.File);
         var says = System.Text.RegularExpressions.Regex.Match(wrong.Message, $"^the shrine at {at} has a tree .* m deep in the edge of Path: move it to ([0-9]+,[0-9]+), or write 'stands shrine (on Path at 300 left)', which finds the place$");
         Assert.True(says.Success, wrong.Message);
-        Assert.Empty(At(says.Groups[1].Value + " 0"));
+        Assert.Empty(At(says.Groups[1].Value + " 270"));
         Assert.Empty(At(says.Groups[2].Value));
     }
 

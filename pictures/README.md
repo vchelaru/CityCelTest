@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Roads](roads.md)
 
-<a href="roads.md"><img src="2026-12-31-roads/banks-without-a-reason.jpg" width="360" alt="Banks without a reason: Kojima and Minami (mark 86) before on a bank with rails on both sides, after level with the land, 14:00"></a>
+<a href="roads.md"><img src="2026-12-31-roads/track-shrine-road.jpg" width="360" alt="Issue 50, step 2, before and after: the way in to the shrine on Shiromi, with its grove open toward the road"></a>
 
 ## [Towns](towns.md)
 

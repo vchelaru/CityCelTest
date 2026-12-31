@@ -35,6 +35,10 @@ static class LandRails
             var kinds = Enumerable.Range(0, n).Select(i => f.Over!.Kind(At(i) + step / 2) is var kind && kind == "" && (drops[i] || drops[i + 1]) ? "rail" : kind).ToArray();
             // no short gaps
             for (int i = 1, last = kinds[0] == "" ? -99 : 0; i < n; i++) if (kinds[i] != "") { if (i - last is > 1 and < 6) for (int k = last + 1; k < i; k++) kinds[k] = "rail"; last = i; }
+            // but one at each track
+            foreach (var t in ground.Tracks)
+                if (t.Road.Line == line && t.Side == side)
+                    for (int i = 0; i < n; i++) if (kinds[i] == "rail" && Math.Abs(At(i) + step / 2 - t.S) < step / 2 + Track.Half + Track.Flare) kinds[i] = "";
             for (int i = 0; i < n;)
             {
                 int k = i;

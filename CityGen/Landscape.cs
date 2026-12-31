@@ -150,6 +150,7 @@ public sealed class LandGround(Region region)
     readonly Land _land = region.Plan.Land!.Land;
     readonly Freeway[] _roads = region.Freeways.ToArray();
     readonly List<Land.Stand> _stands = region.Stands;
+    readonly Track[] _tracks = region.Tracks.ToArray();
     readonly (Rect At, double Rise)[] _towns = region.Hubs.Select(h => (h.Bounds, h.Rise)).ToArray();
     public Rect Bounds => _land.Bounds;
     /// <summary>The short pieces of road between the end of a town's main road and the road over the land.</summary>
@@ -236,9 +237,20 @@ public sealed class LandGround(Region region)
         return false;
     }
 
-    /// <summary>Where something of land.txt stands by itself.</summary>
+    public IReadOnlyList<Track> Tracks => _tracks;
+
+    /// <summary>The track that a place lies on, or beside at so many meters: how far to the left of its middle, and half its width there.</summary>
+    public (double Off, double Half)? Track(double x, double y, double beside = 0)
+    {
+        foreach (var t in _tracks) if (t.Line.Around.Contains(x, y) && t.At(x, y, out double s, out double off, out double half) && s >= t.From - 1 - beside && Math.Abs(off) < half + beside) return (off, half);
+        return null;
+    }
+
+    /// <summary>Where something of land.txt stands by itself, on the way in to it, and where a plant would hide that from the road.</summary>
     public bool InYard(double x, double y)
     {
+        if (Track(x, y, 1.5) != null) return true;
+        foreach (var t in _tracks) if (t.Road.Line.Around.Contains(x, y) && t.Hides(x, y, 2)) return true;
         foreach (var s in _stands) if ((s.At - new Spot(x, y)).Length < s.Yard) return true;
         return false;
     }
@@ -277,7 +289,7 @@ public sealed class LandGround(Region region)
     /// <summary>How far around a town its level still changes the land.</summary>
     public const double Around = 60;
 
-    /// <summary>The land with the towns on it, without roads.</summary>
+    /// <summary>The land with the towns and the tracks on it, without roads. From far away, without the small streams, it has no tracks either.</summary>
     public Land.Shape Natural(double x, double y, bool streams = true)
     {
         var (z, water, bank) = _land.Shaped(x, y, streams);
@@ -289,6 +301,7 @@ public sealed class LandGround(Region region)
             double s = Smooth((Math.Sqrt(dx * dx + dy * dy) - 15) / 45), level = rise + GroundMap.Curb;
             z = level + (z - level) * s;
         }
+        if (streams) foreach (var t in _tracks) z = t.Lay(x, y, z);
         return new(z, water, bank);
     }
 
@@ -350,6 +363,10 @@ public sealed class LandGround(Region region)
             double beside = Math.Max(Math.Max(r.X0 - x, x - r.X1), Math.Max(r.Y0 - y, y - r.Y1)) - Landscape.Verge;
             if (beside < 4) (high, near) = (Math.Min(high, h - Under + beside * 1.5), Math.Min(near, beside + Landscape.Verge));
         }
+        // a track meets the strip beside its road without a step. The ground's squares go from one to the other: up to a square's width on both sides nothing is higher than the track, and beside its mouth neither
+        foreach (var t in _tracks)
+            if (t.Line.Around.Contains(x, y) && t.At(x, y, out double s, out double off, out double half) && Math.Abs(off) < (near < Landscape.Verge ? half : half + 1.5) && s > t.From - Landscape.Verge)
+                high = near < Landscape.Verge * 2 ? t.Z(x, y, s) : Math.Max(high, t.Z(x, y, s));
         return (low, high, near);
     }
     const double Under = .25;

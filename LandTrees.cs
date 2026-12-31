@@ -60,6 +60,9 @@ public static class LandTrees
     /// <summary>What the ground may differ from even ground under a piece: less than its trunks go into it, see DEEP in art/countryside.py. And its steepest slope.</summary>
     const double Uneven = 1.2, Steep = 1.3;
 
+    /// <summary>How far from the middle of a piece of the woods its trunks stand, and some room for a car.</summary>
+    const double Spread = 3.5 + 1;
+
     static double Hash(double a, double b) => LandLook.Hash(a, b);
     static string Lone(int i, int j) => Edge[Hash(i, j + 3) < .5 ? 0 : 1];
 
@@ -160,10 +163,10 @@ public static class LandTrees
             {
                 if (Grows(i, j, Kind) is not { } g || Foot(g.X, g.Y, g.Alone ? 2 : 6) is not { } z) continue;
                 var t = Piece(g, Kind);
-                // on a ridge or in a gully the trunks of a piece have no even ground, and right beside a road they would stand too close to it: a single tree doesn't
+                // on a ridge or in a gully the trunks of a piece have no even ground, and right beside a road or a track they would stand too close to it: a single tree doesn't
                 if (Catalog.Kind(t.Model) is "woods" or "cedars")
                 {
-                    if ((!g.Alone || Foot(g.X, g.Y, 6) != null) && Seat(tile, t.Model, t.X, t.Y, t.Turn, t.Sizes) is { } seated) { trees.Add(seated); continue; }
+                    if ((!g.Alone || Foot(g.X, g.Y, 6) != null) && ground.Track(g.X, g.Y, Spread) == null && Seat(tile, t.Model, t.X, t.Y, t.Turn, t.Sizes) is { } seated) { trees.Add(seated); continue; }
                     t = t with { Model = Lone(i, j), Sizes = t.Sizes & ~0xffff0 };
                 }
                 trees.Add(t with { Z = Low(tile, t.X, t.Y, z) - .3 });

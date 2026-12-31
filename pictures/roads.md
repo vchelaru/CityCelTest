@@ -4,6 +4,15 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-roads/track-shrine-road.jpg"><img src="2026-12-31-roads/track-shrine-road.jpg" width="480" alt="Issue 50, step 2, before and after: the way in to the shrine on Shiromi, with its grove open toward the road"></a><br>
+Issue 50, step 2, before and after: the way in to the shrine on Shiromi, with its grove open toward the road
+
+<a href="2026-12-31-roads/track-farm-yard.jpg"><img src="2026-12-31-roads/track-farm-yard.jpg" width="480" alt="Issue 50, step 2, before and after: from the yard of that farm back to the road"></a><br>
+Issue 50, step 2, before and after: from the yard of that farm back to the road
+
+<a href="2026-12-31-roads/track-farm-road.jpg"><img src="2026-12-31-roads/track-farm-road.jpg" width="480" alt="Issue 50, step 2, before and after: the farm of mark 86 beside Minami has a dirt track from the road, and no plant hides it"></a><br>
+Issue 50, step 2, before and after: the farm of mark 86 beside Minami has a dirt track from the road, and no plant hides it
+
 <a href="2026-12-31-roads/banks-without-a-reason.jpg"><img src="2026-12-31-roads/banks-without-a-reason.jpg" width="480" alt="Banks without a reason: Kojima and Minami (mark 86) before on a bank with rails on both sides, after level with the land, 14:00"></a><br>
 Banks without a reason: Kojima and Minami (mark 86) before on a bank with rails on both sides, after level with the land, 14:00
 

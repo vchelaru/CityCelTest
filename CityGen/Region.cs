@@ -215,6 +215,8 @@ public sealed class Region
     public readonly List<Mistake> Dropped = new();
     /// <summary>What stands by itself on the land, those beside a road with their place and turn.</summary>
     public readonly List<Land.Stand> Stands = new();
+    /// <summary>The ways in from the roads to them.</summary>
+    public readonly List<Track> Tracks = new();
     public required Layout Land { get; init; }
     public IEnumerable<Layout> All => Hubs.Append(Land);
     public GroundMap Ground => _ground ??= new GroundMap(All.ToArray());

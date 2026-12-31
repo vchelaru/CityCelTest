@@ -18,7 +18,7 @@ sealed class LandKept(string folder, Region region, Palette palette)
     /// <summary>The source files that the ground follows from, all that they call included. LandKeptTests finds one that is missing.</summary>
     internal static readonly string[] Ours =
         ["CelModel.cs", "CityFiles.cs", "CityMesh.cs", "GroundPaint.cs", "LandCut.cs", "LandKept.cs", "LandLook.cs", "LandMesh.cs", "LandThings.cs", "LandTile.cs", "LandTrees.cs", "NightPaint.cs", "Palette.cs", "Playground.cs", "GroundPoint.cs"],
-        Towns = ["Beside.cs", "BuildingType.cs", "Catalog.cs", "Curve.cs", "GroundMap.cs", "Kept.cs", "Land.cs", "LandRoads.cs", "LandWater.cs", "Landscape.cs", "Layout.cs", "Plan.cs", "Region.cs", "RegionBuilder.cs"];
+        Towns = ["Beside.cs", "BuildingType.cs", "Catalog.cs", "Curve.cs", "GroundMap.cs", "Kept.cs", "Land.cs", "LandRoads.cs", "LandWater.cs", "Landscape.cs", "Layout.cs", "Plan.cs", "Region.cs", "RegionBuilder.cs", "Track.cs"];
     /// <summary>Constants in other files that those name, so that such a file can change otherwise.</summary>
     internal static readonly (string Name, object Value)[] Constants =
         [("CelRenderer.Near", CelRenderer.Near), ("Countryside.Tiles", Countryside.Tiles), ("LandFar.N", LandFar.N), ("LandFar.Over", LandFar.Over), ("LandFar.Wall", LandFar.Wall), ("LandWays.PortalBefore", LandWays.PortalBefore), ("LandWays.PortalWide", LandWays.PortalWide), ("Railway.Flush", Railway.Flush), ("Railway.Half", Railway.Half), ("Railway.Top", Railway.Top), ("Things.Part", Things.Part)];
@@ -58,6 +58,7 @@ sealed class LandKept(string folder, Region region, Palette palette)
         }
         foreach (var m in region.Land.Marks.Where(m => m.Kind == "road")) { all.Append("\nmark"); Add(m.Area.X0, m.Area.Y0, m.Area.X1, m.Area.Y1); }
         foreach (var s in region.Stands) { all.Append("\nstands"); Add(s.At.X, s.At.Y, s.Yard); }
+        foreach (var t in region.Tracks) { all.Append("\ntrack"); Add(t.From, t.Line.Length); Add(t.Heights); for (double s = 0; s < t.Line.Length; s += 2) { var (x, y) = t.Line.At(s); Add(x, y); } }
         foreach (var r in region.Land.Rails) { all.Append("\nrail ").Append(r.Kind).Append(' ').Append(region.Freeways.FindIndex(f => f.Line == r.Line)); Add(r.S0, r.S1, r.Off0, r.Off1); }
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(all.Replace("\r", "").ToString())));
     }

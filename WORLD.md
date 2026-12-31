@@ -71,7 +71,8 @@ Every town shows within ten seconds something that no other town has. [look]
 
 ## Missing in the tools
 
-- A track or side road that leaves a road between towns, and a gap in its guard rail.
-- A way in for what `stands` in `land.txt`, and for the valley in `Countryside.cs`.
+- A side road that leaves a road between towns: a lane to a hamlet, with traffic that slows down for it. A farm, hamlet, teahouse or shrine gets its track by itself (`Track.cs`).
+- A way in for the valley in `Countryside.cs`.
+- A track over a ditch or a stream: it goes around them.
 - Parking lots that traffic parks in. It uses only the curb.
 - Trips that know the hour, the size of a town, or what a building is for.

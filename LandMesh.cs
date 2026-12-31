@@ -144,6 +144,7 @@ public sealed partial class CityMesh
                         sheets.Put(A, B, C); sheets.Put(A, C, D);
                         continue;
                     }
+                    bool track = t.OnTrack(i, j);
                     var parts = new Grid[M * M];
                     for (int q = 0; q < M; q++)
                         for (int p = 0; p < M; p++)
@@ -167,8 +168,9 @@ public sealed partial class CityMesh
                             if (t.IsOpen(i, j, u, v)) continue;
                             int e = v * M + u;
                             sheets.From = t.Opens(i, j, u, v);
+                            sheets.OnTrack = track;
                             sheets.Put(parts[e], parts[e + 1], parts[e + M + 1]); sheets.Put(parts[e], parts[e + M + 1], parts[e + M]);
-                            sheets.From = null;
+                            (sheets.From, sheets.OnTrack) = (null, false);
                         }
                 }
             }
@@ -246,7 +248,42 @@ public sealed partial class CityMesh
         /// <summary>What lies lower than this is left out, see LandTile.Opens.</summary>
         public float? From;
 
-        void Place(LandCut.Piece p, string color)
+        /// <summary>A track runs here.</summary>
+        public bool OnTrack;
+        /// <summary>The grass at the edge of a track that wheels seldom touch.</summary>
+        const float Worn = .5f;
+        readonly float[] _side = new float[24];
+
+        /// <summary>The track in a piece, from its left edge to the right one, as in Yatsuda: worn grass, wheel line, grass, wheel line, worn grass. All of it is worn bare where it widens at the road. What is left of the piece has its own color.</summary>
+        void Track(LandCut.Piece whole, string color)
+        {
+            const float middle = .26f;
+            var p = cut.Take();
+            whole.V.AsSpan(0, whole.Count * LandCut.Size).CopyTo(p.V);
+            p.Count = whole.Count;
+            for (int k = 0; k < 6 && p.Count > 2; k++)
+            {
+                for (int i = 0; i < p.Count; i++)
+                {
+                    var at = p.At(i);
+                    var (off, half) = ground.Track(at.X, at.Y, CityGen.Track.Reach) ?? (CityGen.Track.Reach, CityGen.Track.Half);
+                    // no grass where it is half as wide again
+                    float grass = Math.Clamp(1 - (float)(half / CityGen.Track.Half - 1) * 2, 0, 1), worn = (float)half - Worn * grass;
+                    _side[i] = (float)off - k switch { 0 => (float)half, 1 => worn, 2 => middle * grass, 3 => -middle * grass, 4 => -worn, _ => -(float)half };
+                }
+                LandCut.Piece above = cut.Take(), below = cut.Take();
+                cut.Split(p, _side, above, below);
+                if (above.Count > 2) Lit(above, k switch { 0 => color, 2 or 4 => "dirt", _ => "verge" });
+                cut.Give(above); cut.Give(p);
+                p = below;
+            }
+            if (p.Count > 2) Lit(p, color);
+            cut.Give(p);
+        }
+
+        void Place(LandCut.Piece p, string color) { if (OnTrack) Track(p, color); else Lit(p, color); }
+
+        void Lit(LandCut.Piece p, string color)
         {
             if (From is not { } from) { mesh.Put(p, color); return; }
             for (int i = 0; i < p.Count; i++) _up[i] = p.At(i).Z - from;
@@ -570,7 +607,8 @@ public sealed partial class CityMesh
                 while (most > 1 && f.Line.Way(at) is var a && f.Line.Way(Math.Min(at + most, f.Line.Length)) is var b && Math.Abs(a.X * b.Y - a.Y * b.X) * most / 8 > .012) most *= .8;
                 ends.Add(at + most);
             }
-            var cuts = ends.Concat(f.Over!.Portals.Select(p => p.S)).Order().ToArray();         // what lies beside it changes at the mouth of a tunnel
+            var ways = _region.Tracks.Where(t => t.Road.Line == f.Line).Select(t => (t.Side, S0: t.S - t.HalfAt(t.From), S1: t.S + t.HalfAt(t.From))).ToArray();
+            var cuts = ends.Concat(f.Over!.Portals.Select(p => p.S)).Concat(ways.SelectMany(t => new[] { t.S0, t.S1 })).Order().ToArray();         // what lies beside it changes at the mouth of a tunnel, and at a track
             var sections = new List<int>();
             int before = 0;
             for (double from = 0; from < f.Line.Length; from += Chunk)
@@ -593,12 +631,13 @@ public sealed partial class CityMesh
                         double wide = kind == "" ? Landscape.Verge : Landscape.Aside;
                         float drop = kind == "" ? -(float)wide * .1f : 0;
                         string color = kind == "" ? f.Narrow ? "verge" : "concrete" : "concrete";
-                        Quad(On(f, s0, r0 - wide, drop), On(f, s1, r1 - wide, drop), On(f, s1, r1, 0), On(f, s0, r0, 0), color, 0);
-                        Quad(On(f, s0, l0, 0), On(f, s1, l1, 0), On(f, s1, l1 + wide, drop), On(f, s0, l0 + wide, drop), color, 0);
+                        string Beside(int side, string color) => ways.Any(t => t.Side == side && t.S0 < (s0 + s1) / 2 && t.S1 > (s0 + s1) / 2) ? "dirt" : color;
+                        Quad(On(f, s0, r0 - wide, drop), On(f, s1, r1 - wide, drop), On(f, s1, r1, 0), On(f, s0, r0, 0), Beside(-1, color), 0);
+                        Quad(On(f, s0, l0, 0), On(f, s1, l1, 0), On(f, s1, l1 + wide, drop), On(f, s0, l0 + wide, drop), Beside(1, color), 0);
                         if (kind != "") continue;
                         // and its side, down into the ground
-                        Quad(On(f, s0, r0 - wide, drop - 1), On(f, s1, r1 - wide, drop - 1), On(f, s1, r1 - wide, drop), On(f, s0, r0 - wide, drop), "bank", 0);
-                        Quad(On(f, s1, l1 + wide, drop - 1), On(f, s0, l0 + wide, drop - 1), On(f, s0, l0 + wide, drop), On(f, s1, l1 + wide, drop), "bank", 0);
+                        Quad(On(f, s0, r0 - wide, drop - 1), On(f, s1, r1 - wide, drop - 1), On(f, s1, r1 - wide, drop), On(f, s0, r0 - wide, drop), Beside(-1, "bank"), 0);
+                        Quad(On(f, s1, l1 + wide, drop - 1), On(f, s0, l0 + wide, drop - 1), On(f, s0, l0 + wide, drop), On(f, s1, l1 + wide, drop), Beside(1, "bank"), 0);
                     }
                 }
                 _dry = false;

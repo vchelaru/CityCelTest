@@ -105,6 +105,18 @@ public sealed class RegionBuilder
         else foreach (var (f, on) in _plan.Freeways.Zip(Beside.Each(_plan.Freeways.Count, i => Way(_plan.Freeways[i])))) Lay(f, on);
         _plan.Land?.Pass(_region.Freeways);
         // only now, because that cuts the rivers deeper beside a road, too
+        if (_plan.Land != null)
+        {
+            foreach (var s in _plan.Land.Land.Stands)
+            {
+                if ((s.Road == "" ? s : AtRoad(s)) is not { } placed) continue;
+                _region.Stands.Add(placed);
+                Stand(placed.What, placed.At, placed.Turn);
+                yield return null;
+            }
+            foreach (var _ in LayTracks()) yield return null;
+        }
+        // these have gaps at the tracks
         foreach (var _ in LandRails.Lay(_region)) yield return null;
         // those over the land found their way by themselves
         if (_plan.Land == null) foreach (var _ in CheckFreeways()) yield return null;
@@ -117,13 +129,6 @@ public sealed class RegionBuilder
         {
             foreach (var h in _region.Hubs) { Settle(h); yield return null; }
             foreach (var f in _region.Freeways) { Pipes(f); yield return null; }
-            foreach (var s in _plan.Land.Land.Stands)
-            {
-                if ((s.Road == "" ? s : AtRoad(s)) is not { } placed) continue;
-                _region.Stands.Add(placed);
-                Stand(placed.What, placed.At, placed.Turn);
-                yield return null;
-            }
         }
         else if (_plan.Freeways.Count > 0) foreach (var _ in PlaceLand()) yield return null;
     }
@@ -251,6 +256,25 @@ public sealed class RegionBuilder
         if (off >= near + most) off = near;                                              // no room on that side. Check tells when a part of it is on a road
         var way = road.Line.Way(s.S);
         return s with { At = Aside(off), Turn = ((int)Math.Round(Math.Atan2(-way.X * s.Side, way.Y * s.Side) * 180 / Math.PI) + 90 + 360) % 360 };
+    }
+
+    /// <summary>The ways in to what stands on the land.</summary>
+    IEnumerable<object?> LayTracks()
+    {
+        const double each = 2;
+        var ground = new LandGround(_region);
+        var solid = _region.Land.Pieces.SelectMany(p => p.Solids()).ToArray();
+        foreach (var s in _region.Stands)
+        {
+            if (Track.To(s, _region, ground, solid) is not { } t) continue;
+            _region.Tracks.Add(t);
+            int n = (int)Math.Ceiling((t.Line.Length - t.From) / each);
+            _region.Land.Tracks.Add(new(Enumerable.Range(0, n + 1).Select(i => t.Line.At(t.From + (t.Line.Length - t.From) * i / n)).ToArray(), Track.Half * 2));
+            yield return null;
+        }
+        // the grove of a shrine is open where one sees the way in
+        const double crown = 3;
+        foreach (var s in _region.Land.Sections) s.Pieces.RemoveAll(p => Catalog.Kind(p.Name) == "tree" && _region.Tracks.Exists(t => t.Hides(p.X, p.Y, crown)));
     }
 
     /// <summary>What stands by itself on the land, see "stands" in land.txt. Its front faces as a piece does: turn 0 to the south.</summary>
