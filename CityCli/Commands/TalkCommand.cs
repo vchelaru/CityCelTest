@@ -52,5 +52,6 @@ static class TalkCommand
     }
 
     static string List(StoryBook book) => string.Join('\n', book.Talks.Values.Select(t => $"{(t.Radio ? "radio" : "talk ")} {t.Name}{(book.Spots.Where(s => s.Talk == t).Select(s => FormattableString.Invariant($" at {s.Place.X:0},{s.Place.Y:0}")).ToArray() is { Length: > 0 } at ? string.Concat(at) : "  (no spot starts it)")}")
+        .Concat(book.Spots.Where(s => s.Opens != null).Select(s => FormattableString.Invariant($"spot {s.Name} opens {s.Opens} at {s.Place.X:0},{s.Place.Y:0}")))
         .Concat(book.Quests.Select(q => $"quest {q.Name}: {q.Title} ({string.Join(", ", q.Steps.Select(s => s.Name))})")).Append("no mistakes"));
 }

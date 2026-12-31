@@ -13,6 +13,9 @@ public sealed class StoryBook
     public readonly List<Quest> Quests = new();
     public readonly List<Spot> Spots = new();             // also those of quest steps
 
+    /// <summary>The places that a spot can open. The game shows them, see CityGame.Enter.</summary>
+    public static readonly string[] Opened = ["paint_shop"];
+
     /// <summary>place: where a place is that the files name, or null when there is none. Throws one FormatException that lists every mistake with its file and line.</summary>
     public static StoryBook Parse(IEnumerable<(string Name, string Text)> files, Func<string, Vector2?> place) => new StoryParser(place).Read(files);
 }
@@ -33,17 +36,19 @@ public sealed record Step(string Name, string Text, Vector2? Place);
 
 /// <summary>
 /// Where a talk begins: when the driver asks for it there, or, at the place of a quest's step, as soon as the car is slow, or when it drives through.
-/// Without a talk it is a place of a quest, whose next step begins there.
+/// Without a talk it opens a place, or it belongs to a quest, whose next step begins there.
 /// </summary>
 public sealed record Spot(string Name, Vector2 Place, float Radius, bool Driving, Talk? Talk)
 {
     internal Term[] If = [];
     internal Quest? Advances;                            // when it has no talk
     internal bool OfStep;
+    /// <summary>The place that Enter opens there, one of StoryBook.Opened, or null.</summary>
+    public string? Opens { get; internal set; }
     /// <summary>On the highest deck there, and not on the road below it.</summary>
     public bool Deck { get; internal set; }
     /// <summary>What to do there, in a few words that begin with a verb, or null.</summary>
-    public string? Action => _action ??= OfStep ? null : Talk!.Lines.OfType<Say>().FirstOrDefault(s => s.Speaker != "") is { } first ? $"Talk to {first.Speaker}" : "Start";
+    public string? Action => _action ??= OfStep ? null : Opens != null ? "Go in" : Talk!.Lines.OfType<Say>().FirstOrDefault(s => s.Speaker != "") is { } first ? $"Talk to {first.Speaker}" : "Start";
     internal string? _action;
     /// <summary>It waits for Enter. Nothing new begins by itself, but a quest goes on by itself.</summary>
     public bool Asks => !Driving && !OfStep;

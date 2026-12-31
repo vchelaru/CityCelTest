@@ -404,4 +404,24 @@ public class StoryTests
         Assert.Equal(new(5, -7.5f), StoryPlaces.Find(region.Plan, "5,-7.5"));
         foreach (var wrong in new[] { "Yunohana", "Nowhere 1,2", "Yunohana.Yumoto at 999", "Yunohana.Nope at 5", "1;2", "" }) Assert.Null(StoryPlaces.Find(region.Plan, wrong));
     }
+
+    [Fact]
+    public void A_spot_opens_a_place_when_the_car_stands_in_it()
+    {
+        var story = new Story(Book("spot shop\nplace here\nradius 6\nopens paint_shop"));
+        story.Drive(new(5, 0), 3);
+        Assert.Null(story.Enter());                           // too fast
+        story.Drive(new(5, 0), 0);
+        Assert.Equal("Go in", story.Inside!.Action);
+        Assert.Equal("paint_shop", story.Enter()!.Opens);
+        Assert.Null(story.Talk);
+        story.Drive(new(5, 0), 0);
+        Assert.NotNull(story.Enter());                        // as often as the driver wants
+    }
+
+    [Theory]
+    [InlineData("spot shop\nplace here\nopens bakery", "there is no 'bakery' to open")]
+    [InlineData("talk t\nA: Hi\nspot shop\nplace here\nopens paint_shop\nstarts t", "leave one out")]
+    [InlineData("spot shop\nplace here\nopens paint_shop\ndriving", "leave out driving")]
+    public void Mistakes_in_a_spot_that_opens_a_place(string text, string says) => Assert.Contains(says, Mistakes(text));
 }

@@ -1,0 +1,15 @@
+# The paint shop. Edit, save, and press H in the running app to load it again. No rebuild.
+#
+# money <yen>                                        what a player begins with. H doesn't change what they have now
+# look <name>: <body> <roof> <yen>                   up to 5, each with two colors out of the first 72 of materials.txt, and what it costs, once for each car
+# car <file in cars/>: <name of its first look>      a car that can be painted. Its body has two paint areas (kit.coat in art/kit.py)
+
+money 999999999
+
+look Milk tea: wall_cream wood 80000
+look Mint ice: teal white 80000
+look Night taxi: black yellow 80000
+look Pizza blue: blue white 80000
+look Cherry: pink white 80000
+
+car kei: Plain red
