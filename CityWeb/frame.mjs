@@ -1,5 +1,6 @@
 // What a frame of the browser version asks of WebGL, and where its time goes, on the bench's drive through Sakura: node frame.mjs calls|profile <site folder or URL> [more arguments of the page, as &--own-buffers]
-// calls: how often each WebGL function is called in one frame, the one with the middle number of draws of 200. profile: the functions with the most time of their own in 5 seconds. Apart, since counting takes time too.
+// calls: how often each WebGL function is called in one frame, the one with the middle number of draws of 200. profile: the functions with the most time of their own in 5 seconds, and who calls the heaviest
+// (names need a build with --profiling-funcs in EmccFlags of CityWebNative.csproj). Apart, since counting takes time too.
 import { open, wait } from "./open.mjs";
 
 const [what, site, more = ""] = process.argv.slice(2);
@@ -52,6 +53,17 @@ await open(site, `--bench&--sharpness&0.5${more}`, before, async ({ send, ask, h
         console.log("WebGL's glue:");
         by.filter(([name]) => /^_?_?(emscripten_)?gl[A-Z]/.test(name)).slice(0, 25).forEach(line);
         line(["all of the glue", by.filter(([name]) => /^_?_?(emscripten_)?gl[A-Z]/.test(name)).reduce((s, x) => s + x[1], 0)]);
+        // who calls the heaviest ones: for each, its heaviest places in the tree, from the caller outward
+        const up = new Map(), own = new Map(), called = x => x.callFrame.functionName || `(${x.callFrame.url.split("/").at(-1)}:${x.callFrame.lineNumber})`;
+        for (const x of profile.nodes) for (const c of x.children ?? []) up.set(c, x.id);
+        profile.samples.forEach((s, i) => own.set(s, (own.get(s) ?? 0) + profile.timeDeltas[i] / 1000));
+        console.log("Called by:");
+        for (const [name] of by.filter(([name]) => !/^\((program|idle|garbage collector)\)$/.test(name)).slice(0, 6))
+            for (const [id, t] of [...own].filter(([id]) => called(nodes.get(id)) === name).sort((a, b) => b[1] - a[1]).slice(0, 3)) {
+                const path = [];
+                for (let at = up.get(id); at && path.length < 9; at = up.get(at)) path.push(called(nodes.get(at)));
+                console.log(`${(t / n).toFixed(3).padStart(8)} ms a frame ${name} <- ${path.join(" <- ")}`);
+            }
     }
     if (heard.stopped) throw new Error(heard.stopped);
 });

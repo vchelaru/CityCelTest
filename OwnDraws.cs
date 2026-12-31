@@ -26,6 +26,8 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
     internal int Draws, Triangles;
     /// <summary>For tests: whether it drew anything at all, so that nobody thinks it is on while a renamed function has switched it off.</summary>
     internal static long Drawn;
+    /// <summary>How often it asked OpenGL what MonoGame had set: once for each new model and shader.</summary>
+    internal static long Learned;
     /// <summary>Why it draws nothing, or null.</summary>
     internal static string? Off { get; private set; }
 
@@ -129,8 +131,9 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
         if (!On || Off != null || _pass == null) return;
         (_changed, _depth, _blend, _raster, _factor) = (false, device.DepthStencilState, device.BlendState, device.RasterizerState, device.BlendFactor);
         if (!_began && !Begin()) return;
-        bool known = _layouts.ContainsKey((_pass, vertices.VertexDeclaration));
-        if (known && _names.ContainsKey(vertices) && _names.ContainsKey(indices) && _names.ContainsKey(places)) return;
+        bool known = _layouts.TryGetValue((_pass, vertices.VertexDeclaration), out var had);
+        if (known && (had!.Bad || _names.ContainsKey(vertices) && _names.ContainsKey(indices) && _names.ContainsKey(places))) return;
+        Learned++;
         // what MonoGame has set for this draw
         List<Attribute> own = new(), each = new();
         uint v = 0, p = 0;
@@ -165,6 +168,7 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
         _getInteger(0x8895, &index);
         bad |= v == 0 || p == 0 || index == 0 || _getError() != 0;
         if (!known) _layouts[(_pass, vertices.VertexDeclaration)] = new(own.ToArray(), each.ToArray(), bad);
+        if (bad) Console.Error.WriteLine($"OwnDraws: not understood, MonoGame draws it: {vertices.Name} with {own.Count} and {each.Count} attributes, buffers {v} {p} {index}");
         if (bad) return;
         (_names[vertices], _names[indices], _names[places]) = (v, (uint)index, p);
     }
