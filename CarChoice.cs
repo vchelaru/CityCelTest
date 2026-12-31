@@ -81,6 +81,7 @@ public sealed partial class CityGame
     void Take(int to)
     {
         Finish();
+        if (Damaged is { } bent) bent.Took = null;                       // nobody saw it in time
         _hits.Clear();
         Undress();
         _scene.PutAway(_driven);

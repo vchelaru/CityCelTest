@@ -98,12 +98,35 @@ public class LostPartTests
         }
     }
 
-    /// <summary>What the rain hits of a bent car takes 10 seconds and more, in hundreds of steps. Nobody waits for that to see the damage.</summary>
+    /// <summary>What the rain hits of a bent car takes far longer than its shape. Nobody waits for that to see the damage.</summary>
     [Theory, InlineData("super"), InlineData("kei")]
     public void The_bent_car_is_ready_a_few_steps_after_the_hit(string name)
     {
         var bent = All.First(c => c.Name == name).Car;
         var hit = new Hit(new(bent.Body.Form.Length / 2, 0, .5f), -Flat3.UnitX, 9);
         Assert.InRange(CityGame.Bend(name, bent, new(bent.Body), [hit]).TakeWhile(look => look == null).Count(), 1, 5);
+    }
+
+    /// <summary>Of a bent car only some triangles are tried, and the rain still hits every side of it as often.</summary>
+    [Fact]
+    public void Some_of_the_triangles_get_as_much_rain_on_each_side_as_all()
+    {
+        var model = new CelModel(null, CityFiles.Model("carbody_super"), new Palette(CityFiles.Materials));
+        int[] Sides(float each, out int count)
+        {
+            var skin = RainSkin.Of(model, each).Last()!;
+            count = skin.Count;
+            var random = new Random(1);
+            var sides = new int[5];
+            for (int i = 0; i < 20000; i++)
+            {
+                var faces = skin.Place(random.NextSingle(), random.NextSingle(), random.NextSingle()).Faces;
+                sides[faces.Z > .7f ? 0 : faces.X > .5f ? 1 : faces.X < -.5f ? 2 : faces.Y > 0 ? 3 : 4]++;
+            }
+            return sides;
+        }
+        var (all, some) = (Sides(0, out int many), Sides(.02f, out int few));
+        Assert.True(few < many * .7f, $"{few} of {many}");
+        Assert.All(all.Zip(some), s => Assert.InRange(s.Second - s.First, -800, 800));
     }
 }
