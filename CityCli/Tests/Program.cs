@@ -245,8 +245,9 @@ static string FarCar()
     }));
 }
 
-// A house and a high tower, by day and at night. How many pixels differ: 1 m before the model ends, between the model and the model with its box, and between the model and nothing.
-// 1 m after it, between the box and the box with its model, and between the box and nothing. Then from 6 of its radius away, when the town isn't loaded: pixels of the box, of the model, and of both.
+// A house and a high tower, by day and at night. How many pixels differ: 1 m before the model begins to turn into its box, between the model and the model with its box, and between the model and nothing.
+// 1 m after it has, between the box and the box with its model, and between the box and nothing. Then from 6 of its radius away, when the town isn't loaded: pixels of the box, of the model, and of both.
+// Last, the most that differ clearly over a single meter on the way between the two.
 static string FarTown()
 {
     City.Open();
@@ -265,13 +266,15 @@ static string FarTown()
             var town = FarTowns.Of(region, palette, default, (hub, p) => new(160, 90, 0, MathF.PI / 6)).First(t => t != null)!;
             var ball = town.Boxes[0].Model;
             var middle = new Microsoft.Xna.Framework.Vector3(ball.X, ball.Y, ball.Z);
-            float smallest = 1280 / 2 / CameraAim.Lens / Culling.Smallest, end = Math.Min(FarTowns.From, ball.W * (1 + smallest));
+            float smallest = 1280 / 2 / CameraAim.Lens / Culling.Smallest, end = Math.Min(FarTowns.From, ball.W * (1 + smallest)), begin = end * (1 - 2 * Batch.Soft);
+            // what begins and ends, and each of its 16 steps
+            var steps = Enumerable.Range(0, 16).Select(k => (k + .5f) / 16).Append(0).Append(1).SelectMany(s => new[] { -.5f, .5f }.Select(more => begin + (end - begin) * s + more));
             Microsoft.Xna.Framework.Color[][] Pictures(bool model, bool box, bool there = true)
             {
                 pieces.Clear();
                 if (model) pieces.Add(piece);
                 var pictures = new List<Microsoft.Xna.Framework.Color[]>();
-                var shots = new[] { end - 1, end + 1, ball.W * 6 }.Select(d => new CityRuns.Shot("", "", 160, 50, 0, Eye: middle + Microsoft.Xna.Framework.Vector3.Normalize(new(-.5f, -1, .3f)) * d, Target: middle, Talk: g =>
+                var shots = new[] { begin - 1, end + 1, ball.W * 6 }.Concat(model && box ? steps : []).Select(d => new CityRuns.Shot("", "", 160, 50, 0, Eye: middle + Microsoft.Xna.Framework.Vector3.Normalize(new(-.5f, -1, .3f)) * d, Target: middle, Talk: g =>
                 {
                     foreach (var b in g.Batches) if (FarTowns.Has(Path.GetFileNameWithoutExtension(b.Model.Name))) b.Until = FarTowns.From;
                     g.Renderer.Towns.Show(box ? [town] : [], there ? region.Hubs.ToHashSet() : []);
@@ -286,7 +289,8 @@ static string FarTown()
             bool Other((Microsoft.Xna.Framework.Color A, Microsoft.Xna.Framework.Color B) p) => Math.Abs(p.A.R - p.B.R) + Math.Abs(p.A.G - p.B.G) + Math.Abs(p.A.B - p.B.B) > 6;
             int Differ(Microsoft.Xna.Framework.Color[] a, Microsoft.Xna.Framework.Color[] b) => Middle(a).Zip(Middle(b)).Count(Other);
             var (here, real) = (away[2].Zip(none[2]).Select(Other).ToArray(), model[2].Zip(none[2]).Select(Other).ToArray());
-            lines.Add($"{Differ(model[0], both[0])} {Differ(model[0], none[0])} {Differ(box[1], both[1])} {Differ(box[1], none[1])} {here.Count(b => b)} {real.Count(b => b)} {here.Zip(real).Count(p => p.First && p.Second)}");
+            int most = both.Skip(3).Chunk(2).Max(p => Middle(p[0]).Zip(Middle(p[1])).Count(c => Math.Abs(c.First.R - c.Second.R) + Math.Abs(c.First.G - c.Second.G) + Math.Abs(c.First.B - c.Second.B) > 45));
+            lines.Add($"{Differ(model[0], both[0])} {Differ(model[0], none[0])} {Differ(box[1], both[1])} {Differ(box[1], none[1])} {here.Count(b => b)} {real.Count(b => b)} {here.Zip(real).Count(p => p.First && p.Second)} {most}");
         }
     Night.Far = true;
     return string.Join('\n', lines);

@@ -368,20 +368,26 @@ float3 Shaded(SolidOut i)
 // A tree that changes its model: for some meters both are drawn, and each has a share of the pixels, which are four for one in the window. So the two mix evenly and
 // no pattern shows. Keep: 1 for the model that goes, -1 for the one that comes. share: how much of the new one there is.
 float Keep;
-struct FadeOut { SolidOut Of; float4 At : TEXCOORD6; };      // on the screen, and w: the share
+struct FadeOut { SolidOut Of; float4 At : TEXCOORD6; };      // on the screen, z: below 0 for a building, and w: the share
 
 FadeOut FadeVS(SolidIn i)
 {
     FadeOut o;
+    float share = i.Lean, tree = IsTree(i.Paint) ? 1 : -1;
+    if (tree < 0) i.Lean = 0;                         // a building stands upright
     o.Of = SolidVS(i);
-    o.At = float4(o.Of.Clip.xyw, i.Lean);
+    o.At = float4(o.Of.Clip.xy, o.Of.Clip.w * tree, share);
     return o;
 }
 
 void Fades(float4 at)
 {
-    float2 p = frac(floor((at.xy / at.z * .5 + .5) * HalfViewport * 2) / 2) * 2;                 // 0 or 1
-    clip((p.x * .5 + abs(p.x - p.y) * .25 + .125 - at.w) * Keep);
+    float2 pixel = floor((at.xy / abs(at.z) * .5 + .5) * HalfViewport * 2), p = frac(pixel / 2) * 2;                 // 0 or 1
+    float turn = p.x * .5 + abs(p.x - p.y) * .25 + .125;
+    // the lit windows of a building are bright, and it is alone: four pixels of the window take turns too, so that it changes in 16 steps instead of 4
+    float2 w = frac(floor(pixel / 2) / 2) * 2;
+    if (at.z < 0) turn += (w.x * .5 + abs(w.x - w.y) * .25 - .375) * .25;
+    clip((turn - at.w) * Keep);
 }
 
 float4 FadePS(FadeOut i) : COLOR0
@@ -467,9 +473,13 @@ float4 LineClip(float3 p, float bias)
     return ToClip(p - p / length(p) * bias);
 }
 
+float Leaving;                      // 1: these copies are buildings that turn into boxes, which have no lines, and Lean is how far, see Batch.Boxed
+
 LineOut LineVS(LineIn i)
 {
     LineOut o;
+    float left = 1 - Leaving * i.Lean;
+    i.Lean *= 1 - Leaving;
     float3 grown = Grown(Part(i.A.z), i.Paint.w);                      // both ends are of the same tree
     float3 n0 = Way(i.N0.xyz, i.Place, i.Paint, i.Lean, grown), n1 = Way(i.N1.xyz, i.Place, i.Paint, i.Lean, grown);
     float3 a = Stand(i.A, i.Place, i.Paint, i.Lean, grown) + (i.Place.xyz - Eye), b = Stand(i.B, i.Place, i.Paint, i.Lean, grown) + (i.Place.xyz - Eye);     // from the eye
@@ -482,6 +492,7 @@ LineOut LineVS(LineIn i)
     float width = (i.Info.z == 0 ? lerp(CarInside, CarContour, Contour) : abs(i.Info.z)) * LineScale * clamp(pow(7 / dist, .5), .35, 1.7) * (Contour > .5 ? min(57 / dist, 1) : 1);      // the .35 begins at 57 m. From there the line around a car shrinks as the car does
     float fade = saturate(width) * saturate((i.Info.w * ppm / Super - 5) / 12);
     if (IsTree(i.Paint)) fade *= saturate((TreeInk + dist * i.Paint.x) / 80);      // their far models have none
+    fade *= left;
     width = max(width, 1);
     float bias = .004 + .8 * width / ppm + dist * (.0004 + i.N1.w * .05 * .06) - Behind;
 
@@ -895,8 +906,10 @@ struct NightFadeOut { NightOut Of; float4 At : TEXCOORD7; };
 NightFadeOut NightFadeVS(SolidIn i)
 {
     NightFadeOut o;
+    float share = i.Lean, tree = IsTree(i.Paint) ? 1 : -1;
+    if (tree < 0) i.Lean = 0;
     o.Of = NightVS(i);
-    o.At = float4(o.Of.Clip.xyw, i.Lean);
+    o.At = float4(o.Of.Clip.xy, o.Of.Clip.w * tree, share);
     return o;
 }
 float4 NightFadePS(NightFadeOut i) : COLOR0
@@ -1192,6 +1205,7 @@ float4 NightGroundPS(NightOut i) : COLOR0
 // ------------------------------------------------------------ faraway towns: a box for each building, see FarTowns.cs
 float4 TownAt;                      // from the renderer's point to that of the town, and w: meters from the eye where the models of its buildings end, or 0 when they aren't there
 float TownSmall;                    // for each meter of a model's radius, the meters from the eye where it is too small to be drawn, see Culling
+float TownSoft;                     // over this share of the way to there a model turns into its box, see Batch.Boxed
 float4 TownColor;                   // that they turn to with the distance, and w: how far
 
 struct BoxIn
@@ -1211,10 +1225,11 @@ struct BoxIn
 
 float Far(BoxIn i) { return distance(i.Model.xyz + TownAt.xyz, Eye); }
 
-// Where the model is drawn, the box is not: the same distances as in the culling
-float4 InPlace(float4 clip, BoxIn i)
+// How much of a building is the box: 0 where only the model is drawn, and 1 where the culling leaves that out
+float Share(BoxIn i)
 {
-    return Far(i) > min(TownAt.w, i.Model.w * TownSmall) ? clip : float4(0, 0, -2, 1);
+    float end = min(TownAt.w, i.Model.w * TownSmall);
+    return end > 0 ? (Far(i) / end - 1) / TownSoft + 1 : 1;
 }
 
 SolidIn Boxed(BoxIn i)
@@ -1233,29 +1248,41 @@ SolidIn Boxed(BoxIn i)
     return o;
 }
 
-SolidOut BoxVS(BoxIn i)
+FadeOut BoxVS(BoxIn i)
 {
-    SolidOut o = SolidVS(Boxed(i));
-    o.Clip = InPlace(o.Clip, i);
+    FadeOut o;
+    o.Of = SolidVS(Boxed(i));
+    o.At = float4(o.Of.Clip.xy, -o.Of.Clip.w, Share(i));
+    if (o.At.w <= 0) o.Of.Clip = float4(0, 0, -2, 1);
     return o;
 }
 
-NightOut NightBoxVS(BoxIn i)
+NightFadeOut NightBoxVS(BoxIn i)
 {
-    NightOut o = NightVS(Boxed(i));
-    o.Clip = InPlace(o.Clip, i);
+    NightFadeOut o;
+    o.Of = NightVS(Boxed(i));
+    o.At = float4(o.Of.Clip.xy, -o.Of.Clip.w, Share(i));
+    if (o.At.w <= 0) o.Of.Clip = float4(0, 0, -2, 1);
     return o;
 }
 
-technique Boxes { pass P { VertexShader = compile vs_3_0 BoxVS(); PixelShader = compile ps_3_0 SolidPS(); } }
-// Lit windows, as many as the walls have glass. They grow with the distance and are never much smaller than a pixel. The points of FarWindows are before them
-float4 NightBoxPS(NightOut i) : COLOR0
+technique Boxes { pass P { VertexShader = compile vs_3_0 BoxVS(); PixelShader = compile ps_3_0 FadePS(); } }
+// Lit windows, as many as the walls have glass: the color, and w: 1 where one is
+float4 LitWindow(NightOut i, float size)
 {
-    float4 c = NightPS(i);
-    float2 room = floor(i.Cell.xy / (float2(2.4, 3.6) * exp2(ceil(log2(distance(i.World.xyz, Eye) / 3000)))) + 100);
+    float2 room = floor(i.Cell.xy / (float2(2.4, 3.6) * size) + 100);
     float a = Chance(float2(room.x * 7, i.Cell.z + room.y * 3)), b = Chance(float2(i.Cell.z + room.y, room.x + 5));
-    float3 light = b < .5 ? float3(1, .93, .66) : b < .85 ? float3(.80, .97, .90) : float3(1, .80, .46);
-    return float4(lerp(c.rgb, light, .75 * step(a, i.Painted.w / 255 * LitShare)), c.a);
+    return float4(b < .5 ? float3(1, .93, .66) : b < .85 ? float3(.80, .97, .90) : float3(1, .80, .46), step(a, i.Painted.w / 255 * LitShare));
+}
+
+// They grow with the distance, so that none is much smaller than a pixel: those of one size turn into those of twice that. The points of FarWindows are before them
+float4 NightBoxPS(NightFadeOut i) : COLOR0
+{
+    Fades(i.At);
+    float4 c = NightPS(i.Of);
+    float size = max(log2(distance(i.Of.World.xyz, Eye) / 1500), 0), one = exp2(floor(size));
+    float4 a = LitWindow(i.Of, one), b = LitWindow(i.Of, one * 2);
+    return float4(lerp(lerp(c.rgb, a.rgb, .75 * a.w), lerp(c.rgb, b.rgb, .75 * b.w), frac(size)), c.a);
 }
 
 technique NightBoxes { pass P { VertexShader = compile vs_3_0 NightBoxVS(); PixelShader = compile ps_3_0 NightBoxPS(); } }

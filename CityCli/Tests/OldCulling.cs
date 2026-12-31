@@ -98,6 +98,7 @@ sealed class PlainCulling
                 if (late != (turn == 1)) continue;
                 if (b.Full > 0) { FindFar(b, eye, small != null); continue; }
                 float last = Math.Min(Math.Min(b.Radius * pixelsPerMeter / smallest, b.Until - b.Radius), small != null && (b.Tinted is Tinted.City or Tinted.Lamp) ? small.Reach : float.MaxValue);
+                float end = b.End(pixelsPerMeter);
                 var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);     // from the batch's point to the renderer's
                 // ---- the view: which copies, and in which band
                 b.Found = (all, all);
@@ -134,6 +135,7 @@ sealed class PlainCulling
                         while (counts >= CelRenderer.LineBands[k]) k++;
                         for (int c = 0; c < 2 && b.Trees && b.Far != null; c++)
                             if (Math.Abs(counts / CelRenderer.LineBands[CelRenderer.FarBand - 1 + c] - 1) < Batch.Soft && (c == 0 || b.Farthest != null || b.Small)) k = CelRenderer.LineBands.Length + c;
+                        if (small == null && Batch.Boxed(Vector3.Distance(center, eye), end) > 0) k = CelRenderer.LineBands.Length + 1;
                         (_found[all], _band[all++]) = (i, (byte)k);
                     }
                 }
@@ -177,7 +179,8 @@ sealed class PlainCulling
             {
                 ref var place = ref Places[count[_band[n]]++];
                 place = b.Places[_found[n]].By(shift);
-                if (_band[n] >= CelRenderer.LineBands.Length) place.Lean = (Math.Max(Vector3.Distance(b.Centers[_found[n]] + shift, eye) - b.Radius, 0) * Batch.Counts(place) / CelRenderer.LineBands[CelRenderer.FarBand - 1 + _band[n] - CelRenderer.LineBands.Length] - 1) / Batch.Soft / 2 + .5f;
+                if (_band[n] >= CelRenderer.LineBands.Length && !b.Trees) place.Lean = Batch.Boxed(Vector3.Distance(b.Centers[_found[n]] + shift, eye), b.End(pixelsPerMeter));
+                else if (_band[n] >= CelRenderer.LineBands.Length) place.Lean = (Math.Max(Vector3.Distance(b.Centers[_found[n]] + shift, eye) - b.Radius, 0) * Batch.Counts(place) / CelRenderer.LineBands[CelRenderer.FarBand - 1 + _band[n] - CelRenderer.LineBands.Length] - 1) / Batch.Soft / 2 + .5f;
             }
 
             if (b.Model.Sections.Length > 0 && found > 0) b.FindRuns(View, eye, shift, pixelsPerMeter, smallest);
