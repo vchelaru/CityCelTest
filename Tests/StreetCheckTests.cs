@@ -84,4 +84,39 @@ public class StreetCheckTests
         Assert.True(wrong.Count == 1, string.Join("\n", wrong) + " are not one");
         Assert.Matches(@"^land\.txt.*: trees Path ginkgo: none stand on the left from 77 to 116, because something else of land\.txt stands there\.", wrong[0]);
     }
+
+    static TownShape Shape(string roads) => TownShape.Of(RegionPlan.Parse("hub Alpha A at 0,0\n" + roads).Hubs[0]);
+
+    [Fact]
+    public void A_grid_with_long_straight_streets_is_named_with_its_worst_streets()
+    {
+        var grid = Shape("road One main 0,0 -> 600,0\nroad Two street 0,100 -> 450,100\nroad Three street 0,0 -> 0,100\nroad Four street 600,0 -> 600,240\nroad Five street 400,0 -> 400,240");
+        Assert.Equal((1, 1050.0 / 1630), (Math.Round(grid.Grid, 3), grid.Straight));
+        Assert.Equal(.5, grid.Forks);                                          // Five begins at One and crosses Two; the others meet at corners
+        var wrong = grid.Warnings().Select(w => w.ToString()).ToArray();
+        Assert.StartsWith("city.txt:1: Alpha is a grid: 100% of its streets run at 0 degrees or square to that, most of all One (600 m), Two (450 m), ", wrong[0]);
+        Assert.StartsWith("city.txt:2: One runs straight for 600 m, from 0 to 600.", wrong[1]);
+        Assert.StartsWith("city.txt:3: Two runs straight for 450 m", wrong[2]);
+        Assert.Equal(3, wrong.Length);
+
+        // as long, in streets at many angles that bend after 200 m
+        var grown = Shape("road One main 0,0 -> 200,0 -> 390,60 -> 560,170\nroad Two street 0,300 -> 190,350 -> 350,460 -> 460,620\nroad Three street 700,0 -> 800,170 -> 840,360 -> 820,540\nroad Four street 0,700 -> 130,850 -> 210,1030");
+        Assert.True(grown.Length > TownShape.Limits.Least && !grown.Warnings().Any(), string.Join("\n", grown.Warnings()) + grown.Line);
+    }
+
+    [Fact]
+    public void A_road_overhead_that_follows_a_street_is_named_and_one_that_crosses_it_is_not()
+    {
+        const string streets = "road One main 0,0 -> 600,0\nroad Side street 0,-100 -> 0,100\nroad Far street 0,900 -> 0,1700\n";
+        var along = Shape(streets + "deck Kosoku 8 10,12,0 -> 100,12,6 -> 500,12,6 -> 590,12,3");
+        Assert.InRange(along.Mirrored!.Value, .99, 1.01);
+        var wrong = along.Warnings().Select(w => w.ToString()).ToArray();
+        Assert.Contains(wrong, w => w.StartsWith("city.txt:5: Kosoku follows the streets below it, One for 580 m from 0"));
+        // its foot meets the street at its end head on
+        Assert.Contains(wrong, w => w.StartsWith("city.txt:5: Kosoku comes down onto Side like a side street, at its beginning"));
+
+        var across = Shape(streets + "deck Kosoku 8 300,-300,6 -> 300,300,6");
+        Assert.Equal(0, across.Mirrored);
+        Assert.DoesNotContain(across.Warnings(), w => w.Message.StartsWith("Kosoku"));
+    }
 }

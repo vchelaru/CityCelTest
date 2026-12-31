@@ -4,6 +4,27 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-roads/ramp-7-above.jpg"><img src="2026-12-31-roads/ramp-7-above.jpg" width="480" alt="Ramp, test town: where it joins the road overhead, from above"></a><br>
+Ramp, test town: where it joins the road overhead, from above
+
+<a href="2026-12-31-roads/ramp-6-merge-avenue.jpg"><img src="2026-12-31-roads/ramp-6-merge-avenue.jpg" width="480" alt="Ramp, test town: it comes down beside the avenue and joins its outer lane, with no crossing and no light"></a><br>
+Ramp, test town: it comes down beside the avenue and joins its outer lane, with no crossing and no light
+
+<a href="2026-12-31-roads/ramp-5-down.jpg"><img src="2026-12-31-roads/ramp-5-down.jpg" width="480" alt="Ramp, test town: going down toward the avenue"></a><br>
+Ramp, test town: going down toward the avenue
+
+<a href="2026-12-31-roads/ramp-4-leaves-deck.jpg"><img src="2026-12-31-roads/ramp-4-leaves-deck.jpg" width="480" alt="Ramp, test town: the lane that leaves the road overhead on the left"></a><br>
+Ramp, test town: the lane that leaves the road overhead on the left
+
+<a href="2026-12-31-roads/ramp-3-merge.jpg"><img src="2026-12-31-roads/ramp-3-merge.jpg" width="480" alt="Ramp, test town: it joins the road overhead beside its traffic; the wall between them ends and a line of dashes begins"></a><br>
+Ramp, test town: it joins the road overhead beside its traffic; the wall between them ends and a line of dashes begins
+
+<a href="2026-12-31-roads/ramp-2-up.jpg"><img src="2026-12-31-roads/ramp-2-up.jpg" width="480" alt="Ramp, test town: going up, one lane between two walls"></a><br>
+Ramp, test town: going up, one lane between two walls
+
+<a href="2026-12-31-roads/ramp-1-leaves.jpg"><img src="2026-12-31-roads/ramp-1-leaves.jpg" width="480" alt="Ramp, test town: a lane of its own leaves the side of the main road and climbs, with no crossing"></a><br>
+Ramp, test town: a lane of its own leaves the side of the main road and climbs, with no crossing
+
 <a href="2026-12-31-roads/banks-without-a-reason.jpg"><img src="2026-12-31-roads/banks-without-a-reason.jpg" width="480" alt="Banks without a reason: Kojima and Minami (mark 86) before on a bank with rails on both sides, after level with the land, 14:00"></a><br>
 Banks without a reason: Kojima and Minami (mark 86) before on a bank with rails on both sides, after level with the land, 14:00
 

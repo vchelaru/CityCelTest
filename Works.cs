@@ -167,10 +167,13 @@ public sealed class Works
         Vector3 On(int i, double off, double up = 0) => d.Line.At(S(i), off) is var (x, y) ? P(x, y, d.At(S(i)).Z + up) : default;
         double Under(int i, double off) => d.Line.At(S(i), off) is var (x, y) ? Height(x, y) : 0;
         bool Open(int i) => d.At(d.Line.Length * (i + .5) / n).Z - Under(i, 0) > Deck.Open;
+        // 1 where a ramp and a road lie side by side without a wall, 2 where this one's road goes on to its edge there
+        int Gap(int i, int side) => i < 0 || i >= n ? 0 : d.Gaps.Where(g => g.Side == side && (S(i) + S(i + 1)) / 2 is var m && m >= g.S0 && m <= g.S1).Select(g => g.Fill ? 2 : 1).DefaultIfEmpty(0).Max();
         for (int i = 0; i < n; i++)
         {
             int k = i + 1;
             bool bridge = Open(i);
+            double right = Gap(i, -1) == 2 ? -edge : -d.Half, left = Gap(i, 1) == 2 ? edge : d.Half;
             // both edges, and what lies between two distances from the middle, seen from above
             void Quad(int side, double from, double to, double z, string color, float lift) => Face(
                 On(i, side < 0 ? -to : from, z), On(k, side < 0 ? -to : from, z), On(k, side < 0 ? -from : to, z), On(i, side < 0 ? -from : to, z), color, lift);
@@ -183,16 +186,27 @@ public sealed class Works
                 Edges.Add((e, c, Vector3.UnitZ, Out(a, b, c, e)));
             }
             Terrain.Surface(On(i, -edge), On(k, -edge), On(k, edge), On(i, edge));
-            Face(On(i, -d.Half), On(k, -d.Half), On(k, d.Half), On(i, d.Half), "road", .01f);
+            Face(On(i, right), On(k, right), On(k, left), On(i, left), "road", .01f);
             foreach (int side in new[] { -1, 1 })
             {
-                Quad(side, d.Half - .4, d.Half - .28, .012, "paint", .035f);
+                int gap = Gap(i, side);
+                // the end of the wall where a gap begins or ends, seen from the gap
+                foreach (int at in new[] { i, k })
+                {
+                    if (gap != 0 || Gap(at == i ? i - 1 : k, side) == 0) continue;
+                    Vector3 w0 = On(at, side * parapet), w1 = On(at, side * edge), w2 = On(at, side * edge, Rail), w3 = On(at, side * parapet, Rail);
+                    if (Vector3.Dot(Out(w0, w1, w2, w3), On(at == i ? k : i, 0) - On(at, 0)) > 0) (w0, w1, w2, w3) = (w1, w0, w3, w2);
+                    Face(w0, w1, w2, w3, "concrete");
+                }
+                // a line of dashes between the lane of a ramp and the road
+                if (gap == 0 || gap == 1 && i % 2 == 0) Quad(side, d.Half - .4, d.Half - .28, .012, "paint", .035f);
+                if (gap != 0) continue;
                 if (d.Walk > 0)
                 {
                     Quad(side, d.Half, parapet, Curb, "sidewalk", .01f);
                     Upright(side, d.Half, 0, Curb, "curb");
-                    double right = side < 0 ? -parapet : d.Half, left = side < 0 ? -d.Half : parapet;
-                    Terrain.Surface(On(i, right, Curb), On(k, right, Curb), On(k, left, Curb), On(i, left, Curb));
+                    double low = side < 0 ? -parapet : d.Half, high = side < 0 ? -d.Half : parapet;
+                    Terrain.Surface(On(i, low, Curb), On(k, low, Curb), On(k, high, Curb), On(i, high, Curb));
                 }
                 Upright(side, parapet, 0, Rail, "concrete");
                 Quad(side, parapet, edge, Rail, "concrete", 0);
@@ -210,11 +224,13 @@ public sealed class Works
                 Vector3 g = Vector3.UnitZ * (Rail + .12f), h = Vector3.UnitZ * .12f, o = out_ * .02f;
                 Face(a - g + o, b - g + o, b - g + h + o, a - g + h + o, "wall_gray", .02f);
             }
-            if (i % 4 < 2) Face(On(i, -.07, .012), On(k, -.07, .012), On(k, .07, .012), On(i, .07, .012), "paint", .035f);
+            if (i % 4 < 2 && !d.OneWay) Face(On(i, -.07, .012), On(k, -.07, .012), On(k, .07, .012), On(i, .07, .012), "paint", .035f);
             if (bridge)
             {
                 Terrain.OpenBelow(On(i, -edge), On(k, -edge), On(k, edge), On(i, edge), (float)Deck.Thick);
-                Face(On(i, edge, -Deck.Thick), On(k, edge, -Deck.Thick), On(k, -edge, -Deck.Thick), On(i, -edge, -Deck.Thick), "concrete");
+                // the beam of a ramp begins where that of the road beside it ends
+                double from = Gap(i, -1) == 2 ? -d.Half : -edge, to = Gap(i, 1) == 2 ? d.Half : edge;
+                Face(On(i, to, -Deck.Thick), On(k, to, -Deck.Thick), On(k, from, -Deck.Thick), On(i, from, -Deck.Thick), "concrete");
             }
             if (i + 1 < n && bridge != Open(i + 1))              // where the solid ramp ends and the bridge begins
             {

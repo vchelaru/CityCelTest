@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Roads](roads.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Roads](roads.md)
+
+<a href="roads.md"><img src="2026-12-31-roads/ramp-7-above.jpg" width="360" alt="Ramp, test town: where it joins the road overhead, from above"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
@@ -23,10 +27,6 @@ Click a topic to see all its pictures, newest first.
 ## [Smoke and steam](smoke-and-steam.md)
 
 <a href="smoke-and-steam.md"><img src="2026-12-31-smoke-and-steam/mark91-before-after.jpg" width="360" alt="Mark 91: the smoke of a crushed truck comes out of its bent front corner. Before (left) and after (right), also on its side"></a>
-
-## [Roads](roads.md)
-
-<a href="roads.md"><img src="2026-12-31-roads/banks-without-a-reason.jpg" width="360" alt="Banks without a reason: Kojima and Minami (mark 86) before on a bank with rails on both sides, after level with the land, 14:00"></a>
 
 ## [Homes](homes.md)
 
