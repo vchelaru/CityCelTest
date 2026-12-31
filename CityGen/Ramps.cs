@@ -38,10 +38,11 @@ public sealed partial class CityBuilder
                 continue;
             }
             double length = deck.Line.Length, between = length - 2 * Ramp.Lane;
-            string apart = plan.Via.Length == 0 ? "move the place where it leaves {0} and the one where it joins {1} {2:0} m further apart" : "move its points on the way {2:0} m further apart";
+            string apart = plan.Via.Length == 0 ? "Move the place where it leaves {0} and the one where it joins {1} {2:0} m further apart" : "Move its points on the way {2:0} m further apart";
             string Apart(double by) => string.Format(System.Globalization.CultureInfo.InvariantCulture, apart, from.Name, to.Name, Math.Ceiling(by));
             // too steep
-            var steepest = Enumerable.Range(0, (int)length + 1).Select(s => (Slope: Math.Abs(deck.At(s).Slope), S: (double)s)).MaxBy(p => p.Slope);
+            // between the two roads: beside them it is as steep as they are
+            var steepest = Enumerable.Range((int)Ramp.Lane, (int)Math.Max(between, 0) + 1).Select(s => (Slope: Math.Abs(deck.At(s).Slope), S: (double)s)).MaxBy(p => p.Slope);
             if (steepest.Slope > Ramp.Steepest + .001 && deck.Line.At(steepest.S) is var (sx, sy))
                 _mistakes.Add(new(plan.Line, Invariant($"{plan.Name} is too steep near {sx:0},{sy:0}: 1 in {1 / steepest.Slope:0.#}, and a car needs 1 in {1 / Ramp.Steepest:0} or flatter. {Apart(between * (steepest.Slope / Ramp.Steepest - 1))}")));
             // too tight

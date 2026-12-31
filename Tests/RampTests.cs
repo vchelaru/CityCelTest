@@ -235,4 +235,44 @@ public class RampTests
         }
         finally { Directory.Delete(folder, true); }
     }
+
+    // ------------------------------------------------------------ what check says
+    /// <summary>A plan of a few roads with one ramp from the main road Omote up to the deck Ue, and what is wrong with it.</summary>
+    static string Wrong(string ramp, string more = "") => string.Join(" | ", PlanCheck.Run($"""
+        hub A あ at 0,0
+        road Omote main -300,0 -> 200,0
+        road Tate main 200,-150 -> 200,350
+        road Shita main -300,-150 -> 200,-150
+        road Kita main -300,350 -> 200,350
+        road Nishi street -300,-150 -> -300,350
+        deck Ue 8.4 0,-144,0 -> 0,-100,4 -> 0,-60,7.6 -> 0,280,7.6 -> 0,310,4 -> 0,344,0
+        ramp Nobori {ramp}
+        {more}
+        """, null, out _).Select(m => $"{m.Line}: {m.Message}"));
+
+    [Fact]
+    public void Check_says_nothing_about_a_ramp_that_works() => Assert.Equal("", Wrong("Omote at -250 north -> Ue at 380 left"));
+
+    [Theory]
+    // too steep: 7.6 m up on 54 m
+    [InlineData("Omote at -120 north -> Ue at 220 left", "8: Nobori is too steep near", "a car needs 1 in 8 or flatter", "Move the place where it leaves Omote and the one where it joins Ue", "m further apart")]
+    // too short to merge: the crossing with Tate lies in its lane, and the end of the deck
+    [InlineData("Omote at 150 north -> Ue at 380 left", "8: Nobori leaves Omote at 150 with too little room to leave", "from 150 to 210, and Tate crosses and Omote ends there", "Write 122 in place of 150")]
+    [InlineData("Omote at -250 north -> Ue at 500 left", "8: Nobori joins Ue at 500 with too little room to merge", "Ue ends there", "Write 488 in place of 500")]
+    // not from every road, and only on the side where the traffic drives that way
+    [InlineData("Nishi at 100 east -> Ue at 380 left", "8: Nobori leaves or joins Nishi, which is a street: a ramp needs an avenue or a main road")]
+    [InlineData("Omote at -250 left -> Ue at 380 left", "8: 'left' is not a side of Omote: north or south")]
+    [InlineData("Omoet at -250 north -> Ue at 380 left", "8: there is no road or deck 'Omoet' above this line. A ramp leaves or joins one of: Omote, Tate, Shita, Kita, Ue")]
+    public void Check_names_what_is_wrong_with_a_ramp_and_what_to_write(string ramp, params string[] says)
+    {
+        string wrong = Wrong(ramp);
+        Assert.All(says, s => Assert.True(wrong.Contains(s), wrong));
+    }
+
+    [Fact]
+    public void Check_names_the_building_that_a_ramp_runs_through()
+    {
+        Assert.Contains("9: the konbini stands where the ramp Nobori runs: move it along Omote, or move that one", Wrong("Omote at -250 north -> Ue at 380 left", "lot on Omote at -150 north = konbini"));
+        Assert.Contains("9: the shrine needs the land from -161 to -139 along Omote, 25 m deep, and the ramp Nobori runs over it: move one of them", Wrong("Omote at -250 north -> Ue at 380 left", "landmark shrine on Omote at -150 north"));
+    }
 }
