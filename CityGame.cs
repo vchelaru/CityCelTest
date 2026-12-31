@@ -161,6 +161,7 @@ public sealed partial class CityGame : Game, ITogether
             (game._runs, game._mapOnly, game._map, game._root, game._free, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false);
             game._recordedWind = null;
             game.ButtonsLast = false;
+            if (game.Together) game.Over();                                    // the pictures before may have played with others, and those after them would not be alone
             game._sharpness.Reset();
             (game._purse, game._paintJobs) = (null!, null!);
             game.LoadShops();
