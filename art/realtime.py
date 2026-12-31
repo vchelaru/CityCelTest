@@ -230,7 +230,7 @@ TREES = "tree", "grove", "woods", "cedars", "bamboo", "crown"
 
 
 def export(path, objects, slots={}):
-    """slots: material -> 1..3. The game may repaint those per copy."""
+    """slots: material -> 1..3. The game may repaint those per copy. (end of an object's name, material) -> 1..3 is for that object alone, see kit.coat."""
     dg = bpy.context.evaluated_depsgraph_get()
     verts, index, used, edges = {}, [], {}, []
     evaluated = [ob.evaluated_get(dg).to_mesh() for ob in objects]
@@ -244,13 +244,14 @@ def export(path, objects, slots={}):
         names = [m.name for m in me.materials]
         no_faces, no_edges = buried(me) if os.path.basename(path)[:-5].replace("far_", "").split("_")[0] in TREES else ((), ())
         coll = ob.users_collection[0].name
+        own = {of[1]: slot for of, slot in slots.items() if isinstance(of, tuple) and ob.name.endswith(of[0])}
         for t in me.loop_triangles:
             if t.polygon_index in no_faces:
                 continue
             name = names[t.material_index].split(".")[0]
             if name == kit.OPEN:
                 continue
-            material = used.setdefault(f"{slots.get(name, 0)} {entry(name)}", len(used))
+            material = used.setdefault(f"{own.get(name, slots.get(name, 0))} {entry(name)}", len(used))
             up = lifts[o, t.polygon_index]
             for li in t.loops:
                 p, n = M @ me.vertices[me.loops[li].vertex_index].co, (R @ me.corner_normals[li].vector).normalized()
@@ -522,7 +523,7 @@ def piece(name):
         pipe = Mesh()                            # tailpipe, below the bumper; CityGame.Tailpipe is its end
         pipe.cyl((-1.35, -.42, .23), (-1.66, -.42, .23), .045, "chrome", cap="black")
         pipe.build(name + "_pipe", "cars")
-        return {"red": 1}
+        return kit.coat("red")
     elif kind in ("taxibody", "truckbody"):      # of the traffic: with copies of "wheel" too
         keep, kit.wheels = kit.wheels, lambda *a: None
         if kind == "truckbody":

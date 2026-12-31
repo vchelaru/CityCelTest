@@ -33,7 +33,7 @@ sealed class LostParts
     }
 
     /// <summary>Those that this car has lost since it had lost only the ones in before.</summary>
-    public static Part[] Of(BentCar bent, CarDamage car, HashSet<int> before, (Color, Color, Color)? paint) => car.Off.Where(p => !before.Contains(p)).Select(p =>
+    public static Part[] Of(BentCar bent, CarDamage car, HashSet<int> before, Coat? paint) => car.Off.Where(p => !before.Contains(p)).Select(p =>
     {
         List<Action<GraphicsDevice>> upload = [];
         var (model, at, size) = p >= CarDamage.Cap ? bent.Cap(upload.Add, p - CarDamage.Cap) : bent.Piece(upload.Add, car, paint, p);

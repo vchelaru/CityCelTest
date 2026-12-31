@@ -873,7 +873,7 @@ public sealed partial class CityGame : Game, ITogether
     {
         var s = _car.State;
         Dress();
-        Put(s, _car.Values, Damaged, _scene.Cars[_driven], PaintNumber(Me));
+        Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(PaintOf(_driven, Me)));
         FollowOthers();
         if (_car.Things is { } things)
         {
@@ -903,13 +903,13 @@ public sealed partial class CityGame : Game, ITogether
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
     }
 
-    /// <summary>Draws a car there. paint: 0 for the color of its model. Returns the copy of its body.</summary>
-    Copy Put(in CarState s, CarValues values, BentLook? damaged, (Batch Body, Batch Wheels, Batch Bare) to, float paint)
+    /// <summary>Draws a car there. paint: 0 for the color of its model. roof: null when it is as the body. Returns the copy of its body.</summary>
+    Copy Put(in CarState s, CarValues values, BentLook? damaged, (Batch Body, Batch Wheels, Batch Bare) to, float paint, float? roof = null)
     {
         var sag = damaged?.Sag ?? default;
         var pose = s with { Pitch = s.Pitch + sag.Y, Roll = s.Roll + sag.X };
         var body = pose.Drawn(values);
-        var copy = new Copy(new Vector4(s.Position.X, s.Position.Y, body.Height, s.Heading), new Vector4(paint, 0, 0, body.Pitch), body.Roll);
+        var copy = new Copy(new Vector4(s.Position.X, s.Position.Y, body.Height, s.Heading), new Vector4(paint, roof ?? paint, 0, body.Pitch), body.Roll);
         to.Body.Move(0, copy, _origin);
         for (int i = 0; i < 4; i++)
         {

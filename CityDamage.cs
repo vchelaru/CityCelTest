@@ -79,7 +79,7 @@ public sealed partial class CityGame
         }
         foreach (var (file, car) in _damage)
         {
-            var look = Bend(file, _bends[file].Result, car, [], OwnPaint).Last()!;
+            var look = Bend(file, _bends[file].Result, car, [], OwnCoat(_cars.FindIndex(c => c.File == file))).Last()!;
             foreach (var work in look.Upload) work(GraphicsDevice);
             look.Upload.Clear();
             (look.Skin, _looks[file].Over) = (_looks[file].Skin, true);
@@ -107,7 +107,7 @@ public sealed partial class CityGame
     }
 
     /// <summary>In short steps, see Beside.</summary>
-    internal static IEnumerable<BentLook?> Bend(string file, BentCar bend, CarDamage car, Hit[] hits, (Color, Color, Color)? paint = null, bool brakes = false)
+    internal static IEnumerable<BentLook?> Bend(string file, BentCar bend, CarDamage car, Hit[] hits, Coat? paint = null, bool brakes = false)
     {
         long began = Stopwatch.GetTimestamp();
         HashSet<int> before = [.. car.Off], broken = car.Broken;
@@ -186,7 +186,7 @@ public sealed partial class CityGame
             Hit[] hits = [.. _hits];
             _hits.Clear();
             var bend = _bends[file];
-            var paint = OwnPaint;
+            var paint = OwnCoat(_driven);
             long struck = _struck, began = Stopwatch.GetTimestamp();
             _bending = Beside.Do(Steps());
 

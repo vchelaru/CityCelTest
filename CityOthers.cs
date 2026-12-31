@@ -34,14 +34,16 @@ public sealed partial class CityGame
     readonly Dictionary<string, CelModel?> _brakes = [];                 // of whole cars, by file
     readonly List<Task<BentLook>> _late = [];                            // their looks, which nobody will see
 
+    /// <summary>The paint that tells a player from the others, on the car that all begin with. Null: the color of the model.</summary>
+    string? PaintOf(int type, int player) => player == 0 || _cars[type].File != Basic ? null : Paints[player];
     /// <summary>The number of a paint for a copy, 0 for the color of the model.</summary>
-    float PaintNumber(int player) => player == 0 ? 0 : _scene.Palette.Number(Paints[player]) + 1;
-    (Color, Color, Color)? PaintOf(int player) => player == 0 ? null : _scene.Palette[Paints[player]];
-    (Color, Color, Color)? OwnPaint => PaintOf(Me);
+    float NumberOf(string? paint) => paint == null ? 0 : _scene.Palette.Number(paint) + 1;
+    (Color, Color, Color)? ColorsOf(string? paint) => paint == null ? null : _scene.Palette[paint];
+    Coat? OwnCoat(int type) => ColorsOf(PaintOf(type, Me));
 
     /// <summary>The color of the chips that fly off a car.</summary>
     (uint, uint) ChipsOf(int type, (Color Light, Color Mid, Color Shade)? paint) =>
-        paint is { } p && _cars[type].File == Basic ? (p.Light.PackedValue, p.Shade.PackedValue) : Beside.Wait(_paints[_cars[type].File]).ToValueTuple();
+        paint is { } p ? (p.Light.PackedValue, p.Shade.PackedValue) : Beside.Wait(_paints[_cars[type].File]).ToValueTuple();
 
     /// <summary>Places for all players that can come, in the scene that is there now. Those who are there already stay, with their damage.</summary>
     void MakeOthers(bool show = true)
@@ -140,7 +142,7 @@ public sealed partial class CityGame
             o.New.Enqueue((hit, h.Old));
             if (h.Old || o.Pose is not { } s || Flat.Distance(s.Position, _car.State.Position) > ShardsWithin) return;
             var (at, turn) = Stands(o, s);
-            Smash(new Blow(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides), at, turn, o.Now.Velocity, ChipsOf(o.Type, PaintOf(h.From)), false);
+            Smash(new Blow(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides), at, turn, o.Now.Velocity, ChipsOf(o.Type, ColorsOf(PaintOf(o.Type, h.From))), false);
         }
     }
 
@@ -171,7 +173,7 @@ public sealed partial class CityGame
                 p.Height, p.Pitch, p.Roll, p.Wheels + new System.Numerics.Vector4(p.Height), 0, p.Stands, p.WheelAngle, _origin, p.Held);
             o.Pose = s;
             Bend(number, o, s);
-            var body = Put(s, _cars[o.Type].Values, o.Look, o.Batches, PaintNumber(number));
+            var body = Put(s, _cars[o.Type].Values, o.Look, o.Batches, NumberOf(PaintOf(o.Type, number)));
             var lamps = p.Brakes ? o.Look != null ? o.Look.Brakes : Brakes(o.Type) : null;
             if (lamps != null) o.Brakes.Become(lamps);
             o.Brakes.Move(0, lamps != null ? body : SceneRegion.Below(body), _origin);
@@ -229,7 +231,7 @@ public sealed partial class CityGame
         o.WorksOnOld = o.New.Peek().Old;
         while (hits.Count < most && o.New.TryPeek(out var next) && next.Old == o.WorksOnOld) hits.Add(o.New.Dequeue().Hit);
         var own = o.Damage;
-        var (file, bends, paint, sheds) = (_cars[o.Type].File, _bends[_cars[o.Type].File], PaintOf(number), _effects.Settings.PartsAmount);
+        var (file, bends, paint, sheds) = (_cars[o.Type].File, _bends[_cars[o.Type].File], ColorsOf(PaintOf(o.Type, number)), _effects.Settings.PartsAmount);
         o.Work = Beside.Do(Steps());
 
         IEnumerable<BentLook?> Steps()
