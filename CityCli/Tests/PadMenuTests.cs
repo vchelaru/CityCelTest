@@ -49,5 +49,10 @@ public class PadMenuTests
         Has("pause", "pause, D-pad: choose     A: do it     B: resume");
         Has("pause_closed", "outside");
         Has("quests_keys", "list, ", "J: close");
+
+        Has("nintendo", "outside, -, L, X, D-pad down, Y, +;");               // the names that are printed on it
+        Has("xbox_again", "outside, Back, LB, X, D-pad down, Y, Start;");
+        Assert.Equal("gamepad name=\"Nintendo Switch Pro Controller\" id=00000003-057e-0000-0920-000000000000 type=made up kind=Nintendo / gamepad button reported=B / gamepad button reported=A"
+            + " / gamepad name=\"Xbox One Controller\" id=00000003-045e-0000-ea02-000000000000 type=made up kind=Xbox", said["recorded"]);
     }
 }

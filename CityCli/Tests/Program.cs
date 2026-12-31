@@ -3014,6 +3014,7 @@ static string Pad(string[] folder)
         Frames(90);
     }
     var (a, b, down, right) = (Microsoft.Xna.Framework.Input.Buttons.A, Microsoft.Xna.Framework.Input.Buttons.B, Microsoft.Xna.Framework.Input.Buttons.DPadDown, Microsoft.Xna.Framework.Input.Buttons.DPadRight);
+    var (before, recordings) = (game.Session, Directory.CreateTempSubdirectory("pad").FullName);
     try
     {
         PressKey(game, enter);
@@ -3067,8 +3068,25 @@ static string Pad(string[] folder)
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.J);
         See("quests_keys");
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.J);
+
+        // a gamepad of Nintendo is plugged in while the game runs, and then one of Microsoft again
+        using (var log = game.Session = new SessionLog(recordings))
+        {
+            game.HandPadIs = ("Nintendo Switch Pro Controller", "00000003-057e-0000-0920-000000000000");
+            Push("nintendo", b);
+            Push("nintendo_A", a);
+            Push("nintendo_A_again", a);
+            game.HandPadIs = ("Xbox One Controller", "00000003-045e-0000-ea02-000000000000");
+            Push("xbox_again", b);
+            log.Dispose();
+            lines.Add("recorded: " + string.Join(" / ", File.ReadLines(log.Path).Where(l => l.Contains(" ! gamepad ")).Select(l => l.Split(" ! ")[1].Split(" clock=")[0])));
+        }
     }
-    finally { game.HandPad = default; }
+    finally
+    {
+        (game.HandPad, game.HandPadIs, game.Session) = (default, default, before);
+        Directory.Delete(recordings, true);
+    }
     return string.Join('\n', lines);
 }
 
