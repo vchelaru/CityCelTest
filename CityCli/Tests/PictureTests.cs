@@ -131,6 +131,16 @@ public class PictureTests
         Assert.Equal(["BatchKeyGroupedOrderer", .. new[] { "driving", "clouds", "haze", "car", "pause", "flying", "map" }.Select(s => $"{s}: 0 pixels differ of many, fewer draws")], text.Split('\n'));
     }
 
+    /// <summary>OwnDraws switches itself off when OpenGL or MonoGame isn't as it expects: then this says so, instead of the fast way being gone unseen.</summary>
+    [Fact]
+    public void Own_draws_give_the_same_pixels_as_MonoGames_and_are_really_used()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0\nlot on Main at 40 north = office\nlot on Main at 80 south = konbini", here: false);
+        var (text, code) = f.Draw("own-draws");
+        Assert.True(code == 0, text);
+        Assert.Equal(["14:00, 2 pictures: 0 pixels differ, drawn by OwnDraws", "21:00, 2 pictures: 0 pixels differ, drawn by OwnDraws"], text.Split('\n'));
+    }
+
     [Fact]
     public void The_kept_picture_of_dial_faces_and_key_hints_is_what_Gum_would_draw()
     {
@@ -148,6 +158,16 @@ public class PictureTests
         Assert.True(code == 0, text);
         Assert.Equal(["1280 x 720: dials and hints, at most one step apart", "1920 x 1080: dials and hints, at most one step apart", "1600 x 900: dials and hints, at most one step apart",
             "1024 x 576: dials and hints, at most one step apart", "1280 x 720: dials and hints, at most one step apart, as at the beginning"], text.Split('\n'));
+    }
+
+    /// <summary>The rings of Z are drawn into the picture of the scene, which is smaller than the window at 0.5x. The mouse counts in pixels of the window.</summary>
+    [Fact]
+    public void A_coarse_picture_keeps_the_ring_of_a_mark_under_the_mouse()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("mouse-sharpness");
+        Assert.True(code == 0, text);
+        Assert.Equal(["before: no ring at the mouse, 0 pixels", "aiming: the ring is around the mouse", "marked: the ring is around the mouse", "mouse of the mark: 400,420"], text.Split('\n'));
     }
 
     [Fact]

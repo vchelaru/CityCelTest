@@ -16,6 +16,7 @@ public sealed class Driver
     const float HalfParked = .75f, HalfLong = 1.6f;                 // m, half the width and the length of a parked car
     const float Passing = 1.75f;                                    // m that another car needs between a parked one and this one
     const float Over = 12;                                          // m before and behind a parked car where it is not in the middle of its lane
+    const float NoLanes = 20 / 3.6f;                                // m/s where only one car fits
     const float Patience = 12;                                      // s that it lets others go first
 
     readonly RoadMap _map;
@@ -33,6 +34,7 @@ public sealed class Driver
     readonly HashSet<(double, double)> _passes = new();
     (int, Vector2, Vector2) _known;
     float _s, _limit, _most = Hardest, _before, _missing, _pulls, _waited;
+    bool _planned, _fixed;                                          // it has looked for a way over roads without lanes, and drives on one
     float _gas, _steer;                                             // m/s2 that it wants, and the angle of the wheels
     int _step;
 
@@ -59,9 +61,18 @@ public sealed class Driver
         float turned = _steer / Lock(car.Values, s.Speed);
         if (_goal is { } goal)
         {
-            _route.Follow(goal, s.InWorld, s.Height, s.Heading, true);
-            if (Lost = !_route.Leads) return new(Pedals(car, 0), turned, true);
-            if (_known != (_route.Points.Count, _route.Points[0], _route.Points[1])) Lay(s);
+            if (!_planned) (_planned, _fixed) = (true, OffLane(goal, s));
+            if (Lost) return new(Pedals(car, 0), turned, true);
+            if (!_fixed)
+            {
+                _route.Follow(goal, s.InWorld, s.Height, s.Heading, true);
+                if (Lost = !_route.Leads) return new(Pedals(car, 0), turned, true);
+                if (_known != (_route.Points.Count, _route.Points[0], _route.Points[1]))
+                {
+                    _known = (_route.Points.Count, _route.Points[0], _route.Points[1]);
+                    Lay(s, _route.Points, 0, 0);
+                }
+            }
             Advance(s);
             turned = Steer(car, s);
             if (_step++ % 6 == 0) Look(car, s);
@@ -116,10 +127,41 @@ public sealed class Driver
         return a + (b - a) * (s - i);                               // straight on behind its end
     }
 
-    void Lay(in CarState s)
+    /// <summary>When it stands on a road without lanes or goes to one: lays the shortest way, and keeps to it. False when lanes lead all the way.</summary>
+    bool OffLane(Vector2 goal, in CarState s)
     {
-        var line = _route.Points;
-        _known = (line.Count, line[0], line[1]);
+        var (here, there) = (OffLanes.Of(_map, s.InWorld), OffLanes.Of(_map, goal));
+        if (here == null && there == null) return false;
+        var ahead = new Vector2(MathF.Cos(s.Heading), MathF.Sin(s.Heading));
+        var firsts = here?.Ways(ahead, false, there) ?? [new([], (s.InWorld, ahead))];
+        var lasts = there?.Ways(null, true) ?? [new([], (goal, default))];
+        var (best, least, first, last) = (new List<Vector2>(), float.MaxValue, 0f, 0f);
+        foreach (var a in firsts)
+        {
+            if (a.Lane is not { } from)
+            {
+                if (a.Length < least) (best, least, first, last) = (a.Way, a.Length, a.Length, 0);
+                continue;
+            }
+            foreach (var b in lasts)
+            {
+                var way = new List<Vector2>();
+                if (b.Lane is not { } to || !_route.From(to.At, from.At, s.Height, MathF.Atan2(from.Goes.Y, from.Goes.X), way) || way.Count < 2) continue;
+                // it must come to the corner from the side that the turn begins on
+                if (there != null && Vector2.Dot(Vector2.Normalize(way[^1] - way[^2]), to.Goes) > 0) continue;
+                List<Vector2> all = [.. a.Way, .. way.Where(p => (a.Way.Count == 0 || Vector2.Distance(p, a.Way[^1]) > 1) && (b.Way.Count == 0 || Vector2.Distance(p, b.Way[^1]) > 1)), .. Enumerable.Reverse(b.Way)];
+                float length = all.Zip(all.Skip(1)).Sum(p => Vector2.Distance(p.First, p.Second));
+                if (length < least) (best, least, first, last) = (all, length, a.Length, b.Length);
+            }
+        }
+        if (best.Count < 2) return Lost = here != null;              // there is no room to turn around on such a road
+        Lay(s, best, first, last);
+        return true;
+    }
+
+    /// <summary>first, last: m of the line at both ends that have no lanes.</summary>
+    void Lay(in CarState s, IReadOnlyList<Vector2> line, float first, float last)
+    {
         _way.Clear();
         _way.Add(line[0]);
         float rest = 1;
@@ -173,6 +215,7 @@ public sealed class Driver
             float now = Array.Find(_fast, f => f > 0);
             for (int i = 0; i < n; i++) now = _fast[i] = _fast[i] > 0 ? _fast[i] : now;
         }
+        for (int i = 0; i < n; i++) if (i < first || i > n - last) _fast[i] = _fast[i] > 0 ? Math.Min(_fast[i], NoLanes) : NoLanes;
         const int reach = 5;                                        // m to both sides of a place, over which a bend is looked at
         for (int i = 0; i < n; i++) _fast[i] = Math.Min(_fast[i], MathF.Sqrt(Aside / Math.Max(MathF.Abs(Bend(i, reach)), 1e-4f)));
         _fast[^1] = 0;

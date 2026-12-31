@@ -571,7 +571,10 @@ public sealed class CityRuns
         _sharpBench = args.Contains("--sharpness-bench");
         if (Array.IndexOf(args, "--rounds") is >= 0 and var r) _rounds = int.Parse(args[r + 1]);
         if (Array.IndexOf(args, "--way") is >= 0 and var wy) CityCelTest.Turns.Way = int.Parse(args[wy + 1]);          // the other way all the time, for pictures of it
-        if (args.Contains("--turns")) _turns = new(Array.IndexOf(args, "--places") is >= 0 and var ps ? args[ps + 1].Split(',') : ["Sakura", "Tenjin"], Array.IndexOf(args, "--rounds") >= 0 ? _rounds : 24, args.Contains("--wait"));
+        if (args.Contains("--own-draws")) OwnDraws.On = true;
+        if (args.Contains("--monogame-draws")) OwnDraws.On = false;
+        if (Array.IndexOf(args, "--weather") is >= 0 and var we) _weather = MarkWeather.Parse(args[we + 1]);       // as a mark has it in marks.txt, for any run
+        if (args.Contains("--turns")) _turns = new(Array.IndexOf(args, "--places") is >= 0 and var ps ? args[ps + 1].Split(',') : ["Sakura", "Tenjin"], Array.IndexOf(args, "--rounds") >= 0 ? _rounds : 24, args.Contains("--wait"), args.Contains("--own-draws"));
         Bench = _turns != null || _sharpBench || _costs != null || _memory != null || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
         _shots = Places.Select(s => s with { In = s.In ?? "Sakura" }).Concat(Slopes.Select(s => s with { In = "Playground" })).Concat(Valley.Select(s => s with { In = "Yatsuda" })).Concat(Changes()).ToArray();
         int i = Array.IndexOf(args, "--shots");
@@ -760,15 +763,22 @@ public sealed class CityRuns
 
     // ---- --cross 120,3000,60: 120 km/h to the east from x 3000 for 60 real seconds, through everything, and then a jump on the map. How long the frames took
     readonly float[]? _cross;
-    readonly List<(double Ms, double Moving, double Drawing, float X, double Paused)> _crossed = new();
+    readonly List<(double Ms, double Moving, double Drawing, float X, double Paused, string Beside)> _crossed = new();
     long _crossBegan, _lastFrame;
     double _moving;
     TimeSpan _paused;
+    readonly List<string> _slow = new();
 
     bool NextOfCrossing(CityGame game)
     {
         long now = Stopwatch.GetTimestamp();
-        if (_crossed.Count == 0) (_crossBegan, _lastFrame) = (now, now);
+        if (_crossed.Count == 0)
+        {
+            game.NeedRoads(new(_cross![1], 153.5f));                       // as a jump does
+            game.DrawAhead();
+            (_crossBegan, _lastFrame) = (now, now);
+            SlowFrames.Tells = line => _slow.Add(FormattableString.Invariant($"  x {game.Car.InWorld.X:F0} {line}"));
+        }
         float seconds = (float)Stopwatch.GetElapsedTime(_crossBegan, now).TotalSeconds;
         if (seconds > _cross![2])
         {
@@ -789,7 +799,8 @@ public sealed class CityRuns
         var all = _crossed.Skip(120).ToArray();
         var by = all.OrderBy(f => f.Ms).ToArray();
         Console.WriteLine(FormattableString.Invariant($"{all.Length} frames to x {all[^1].X:F0}: median {by[by.Length / 2].Ms:F2} ms, 99% {by[by.Length * 99 / 100].Ms:F2} ms, worst {by[^1].Ms:F2} ms; over 8.3 ms: {by.Count(f => f.Ms > 8.33)}, over 16.7 ms: {by.Count(f => f.Ms > 16.7)}"));
-        foreach (var f in by.TakeLast(8).Reverse()) Console.WriteLine(FormattableString.Invariant($"  {f.Ms:F2} ms at x {f.X:F0}: moving {f.Moving:F2}, drawing {f.Drawing:F2}, of all of it the collector {f.Paused:F0}"));
+        foreach (var f in by.TakeLast(8).Reverse()) Console.WriteLine(FormattableString.Invariant($"  {f.Ms:F2} ms at x {f.X:F0}: moving {f.Moving:F2}, drawing {f.Drawing:F2}, of all of it the collector {f.Paused:F0}; {f.Beside}"));
+        foreach (string line in _slow) Console.WriteLine(line);
         Console.WriteLine($"memory {Environment.WorkingSet / 1048576} MB, of it managed {GC.GetTotalMemory(false) / 1048576} MB, in use {GC.GetTotalMemory(true) / 1048576} MB");
     }
 
@@ -822,8 +833,16 @@ public sealed class CityRuns
         return _since < 4 && _n * Between < 600;
     }
 
+    readonly MarkWeather? _weather;
+    bool _restored;
+
     public bool Next(CityGame game)
     {
+        if (_weather != null && !_restored)
+        {
+            game.Restore(_weather);
+            _restored = true;
+        }
         if (_costs != null) return _costs.Next(game);
         if (_turns != null) return _turns.Next(game);
         if (_memory != null) return _memory.Next(game);
@@ -978,7 +997,7 @@ public sealed class CityRuns
             FrameTimer.Finish();
             long now = Stopwatch.GetTimestamp();
             var paused = GC.GetTotalPauseDuration();
-            _crossed.Add((Stopwatch.GetElapsedTime(_lastFrame, now).TotalMilliseconds, _moving, drawing, game.Car.InWorld.X, (paused - _paused).TotalMilliseconds));
+            _crossed.Add((Stopwatch.GetElapsedTime(_lastFrame, now).TotalMilliseconds, _moving, drawing, game.Car.InWorld.X, (paused - _paused).TotalMilliseconds, CityGen.Beside.Since(_lastFrame)));
             _paused = paused;
             _lastFrame = now;
         }

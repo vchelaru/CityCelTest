@@ -238,18 +238,18 @@ public sealed class Network(string name, int hub, int freeway)
     public readonly List<Space> Spaces = new();
     /// <summary>Where cars come in.</summary>
     public readonly Dictionary<Gate, Link> Enter = new();
-    /// <summary>Pairs of crossings on a road with no room for lanes between them: what meets it there, how far apart they are, and how far they have to be.</summary>
-    public readonly List<(Road Road, string First, string Second, double Apart, double Least)> TooClose = new();
+    /// <summary>Pairs of crossings on a road with no room for lanes between them: what meets it there, where, and how far apart they have to be.</summary>
+    public readonly List<(Road Road, (string Name, double U) First, (string Name, double U) Second, double Least)> TooClose = new();
     /// <summary>Meters of all its lanes.</summary>
     public float Lanes { get; private set; }
     /// <summary>Cars that are in it or on their way to it.</summary>
     internal int Load;
 
-    /// <summary>Takes away the lanes that lead over a gate where nothing goes on, and those that nobody comes to over one. to, from: the network that a gate leads to, and the one that cars come from. False when there are none.</summary>
-    internal bool Close(Func<Gate, Network> to, Func<Gate, Network> from)
+    /// <summary>Takes away the lanes that lead over a gate where nothing goes on, and those that nobody comes to over one. to, from: the network that a gate leads to, and the one that cars come from, or null when that isn't here. False when there are none.</summary>
+    internal bool Close(Func<Gate, Network?> to, Func<Gate, Network?> from)
     {
-        var shut = Links.Where(l => l.Leaves is { } g && !to(g).Enter.ContainsKey(g)).ToHashSet();
-        var empty = Enter.Keys.Where(g => !from(g).Links.Exists(l => l.Leaves == g)).ToList();
+        var shut = Links.Where(l => l.Leaves is { } g && to(g)?.Enter.ContainsKey(g) == false).ToHashSet();
+        var empty = Enter.Keys.Where(g => from(g)?.Links.Exists(l => l.Leaves == g) == false).ToList();
         foreach (var g in empty) Enter.Remove(g);
         if (shut.Count + empty.Count == 0) return false;
         Links.RemoveAll(shut.Contains);

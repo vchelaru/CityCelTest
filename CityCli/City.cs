@@ -40,7 +40,8 @@ static class City
     {
         var texts = CityFiles.CityTexts();
         var mistakes = PlanCheck.Town(hub, texts[0].Text, CityFiles.Colors(), out alone, CityFiles.Drawn(texts), CityFiles.Sections(texts));
-        return mistakes.Count > 0 || alone == null ? mistakes : CityChecks.Town(alone, CityFiles.Land(texts));
+        // of the land only the lines of the towns count here, and without small rivers and ravines it is there at once
+        return alone == null ? mistakes : CityChecks.Town(alone, texts.FirstOrDefault(t => t.Name == "land.txt").Text is { } land ? new Land(land, 1) : null, mistakes);
     }
 
     /// <summary>For commands that need a plan without mistakes. file, land: as for Check.</summary>

@@ -61,7 +61,7 @@ public sealed class RoadMap
                     before.Clear();
                     foreach (var l in net.Links.Where(l => l.Wide))
                     {
-                        if (l.Leaves is { } g && (net.Hub >= 0 ? Freeway(g) : Town(g, g.Forward)).Enter[g].Wide && leads.Add(l)) open.Push(l);
+                        if (l.Leaves is { } g && ((net.Hub >= 0 ? Freeway(g) : Town(g, g.Forward))?.Enter[g].Wide ?? true) && leads.Add(l)) open.Push(l);
                         foreach (var o in l.Next.Where(o => o.Wide)) (before.TryGetValue(o, out var list) ? list : before[o] = new()).Add(l);
                     }
                     while (open.TryPop(out var l))
@@ -72,7 +72,7 @@ public sealed class RoadMap
             }
             yield return new(region, hubs.ToArray(), freeways.ToArray());
             Network Freeway(Gate g) => freeways[g.Freeway - firstFreeway];
-            Network Town(Gate g, bool second) { var f = region.Freeways[g.Freeway - firstFreeway].Plan; return hubs[region.Plan.Hubs.IndexOf((second ? f.To : f.From).Hub)]; }
+            Network? Town(Gate g, bool second) { var f = region.Freeways[g.Freeway - firstFreeway].Plan; return region.Plan.Hubs.IndexOf((second ? f.To : f.From).Hub) is >= 0 and var i ? hubs[i] : null; }
         }
 
         Part(Region region, Network[] hubs, Network[] freeways)
@@ -118,12 +118,15 @@ public sealed class RoadMap
         _out = _hubs.Select(_ => new List<(int, bool)>()).ToArray();
         for (int i = 0; i < _freeways.Length; i++)
         {
+            if (!Joined(i)) continue;
             _out[HubOf(Way(i).From)].Add((i, true));
             _out[HubOf(Way(i).To)].Add((i, false));
         }
     }
 
     static int Index(double v) => (int)Math.Floor(v / Cell);
+    /// <summary>Whether both of its towns are here. In a town that is looked at by itself no road leads to another one, and traffic comes and goes at the far end, see PlanCheck.Town.</summary>
+    public bool Joined(int freeway) => _number.ContainsKey(Way(freeway).From.Hub) && _number.ContainsKey(Way(freeway).To.Hub);
     public int HubOf(FreewayEnd e) => _number[e.Hub];
 
     public int Hubs => _hubs.Length;
@@ -155,6 +158,19 @@ public sealed class RoadMap
 
     /// <summary>All networks of a region, or null while they are being made: this never waits.</summary>
     public Network[]? There(int region) => Begin(region) is { IsCompletedSuccessfully: true } made ? [.. made.Result.Hubs, .. made.Result.Freeways] : null;
+
+    /// <summary>Is all there that Near needs for a place? What isn't is begun: this never waits.</summary>
+    public bool Has(double x, double y, double reach)
+    {
+        bool all = true;
+        for (int r = 0; r < _regions.Count; r++)
+        {
+            var land = _regions[r].Land;
+            double dx = Math.Max(Math.Max(land.X0 - x, x - land.X1), 0), dy = Math.Max(Math.Max(land.Y0 - y, y - land.Y1), 0);
+            if (Math.Sqrt(dx * dx + dy * dy) <= reach + 2 * Cell) all &= Begin(r).IsCompleted;
+        }
+        return all;
+    }
 
     /// <summary>The networks that reach into the surroundings of a place.</summary>
     public void Near(double x, double y, double reach, List<Network> found)

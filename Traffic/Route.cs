@@ -51,6 +51,15 @@ public sealed class Route(RoadMap map, float around = 60)
         Along(car);
     }
 
+    /// <summary>The whole way from a place where the car isn't yet, without following it.</summary>
+    internal bool From(Vector2 goal, Vector2 place, float height, float heading, List<Vector2> way)
+    {
+        if (goal != _goal) (_goal, _ways) = (goal, null);
+        if (_ways == null) Begin(goal, true);
+        Beside.Wait(_ways!);
+        return _ways!.Result.From(place, height, heading, way, around);
+    }
+
     bool Begin(Vector2 goal, bool wait)
     {
         int region = map.RegionAt(goal.X, goal.Y);

@@ -25,6 +25,7 @@ public static class Beside
         {
             try
             {
+                Doing = typeof(T).Name;
                 at.MoveNext();
                 if (at.Current is not { } result) return false;
                 done.SetResult(result);
@@ -35,7 +36,7 @@ public static class Beside
         return done.Task;
     }
 
-    sealed class Work(string what) { public readonly string What = what; public long Ended = long.MaxValue; }
+    sealed class Work(string what) { public readonly string What = what; public long Ended = long.MaxValue; public double Ms; }
     static readonly List<Work> _works = [];
     const int Kept = 10;                                             // seconds
 
@@ -53,11 +54,27 @@ public static class Beside
         finally { Volatile.Write(ref one.Ended, Stopwatch.GetTimestamp()); }
     }
 
-    /// <summary>What other threads worked on at some time since then, a time of Stopwatch at most ten seconds ago: the names of what they make, as "BentLook,Region*2", or "-".</summary>
+    /// <summary>What a thread that does everything itself is at now: a long step is remembered with it.</summary>
+    [ThreadStatic] public static string? Doing;
+
+    /// <summary>A step of such a thread that began then is over. The long ones are remembered for Since.</summary>
+    public static void Took(string? what, long began)
+    {
+        double ms = Stopwatch.GetElapsedTime(began).TotalMilliseconds;
+        if (ms < 5) return;
+        lock (_works)
+        {
+            long now = Stopwatch.GetTimestamp();
+            _works.RemoveAll(w => w.Ended < now - Kept * Stopwatch.Frequency);
+            _works.Add(new(what ?? "?") { Ended = now, Ms = ms });
+        }
+    }
+
+    /// <summary>What other threads worked on at some time since then, a time of Stopwatch at most ten seconds ago: the names of what they make, as "BentLook,Region*2", or "-". Of a thread that does everything itself its long steps, as "Ground:40".</summary>
     public static string Since(long then)
     {
         lock (_works)
-            return string.Join(',', _works.Where(w => Volatile.Read(ref w.Ended) >= then).GroupBy(w => w.What).Select(g => g.Count() > 1 ? $"{g.Key}*{g.Count()}" : g.Key).DefaultIfEmpty("-"));
+            return string.Join(',', _works.Where(w => Volatile.Read(ref w.Ended) >= then).GroupBy(w => w.What).Select(g => g.Sum(w => w.Ms) is > 0 and var ms ? $"{g.Key}:{ms:0}" : g.Count() > 1 ? $"{g.Key}*{g.Count()}" : g.Key).DefaultIfEmpty("-"));
     }
 
     /// <summary>Does one step, if this thread has any to do. All work goes on in turns, since one may wait for another.</summary>
@@ -65,7 +82,10 @@ public static class Beside
     {
         if (Line is not { Count: > 0 } line) return false;
         var step = line.Dequeue();
+        long began = Stopwatch.GetTimestamp();
+        Doing = null;
         if (!step()) line.Enqueue(step);
+        Took(Doing, began);
         return true;
     }
 
@@ -80,7 +100,9 @@ public static class Beside
 
     public static T Wait<T>(Task<T> task)
     {
+        long began = Stopwatch.GetTimestamp();
         while (!task.IsCompleted && Step()) { }
+        if (Alone) Took("wait for " + typeof(T).Name, began);
         return task.GetAwaiter().GetResult();
     }
 }

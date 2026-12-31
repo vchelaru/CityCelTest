@@ -1,0 +1,60 @@
+using System.Text.RegularExpressions;
+using CityCelTest;
+using CityGen;
+using Xunit;
+
+/// <summary>What "citycli check --town-only" says about streets, on plans of a few lines.</summary>
+public class StreetCheckTests
+{
+    /// <summary>A town far away, where the roads out of the plan go to.</summary>
+    const string Away = """
+        hub Away B at 5000,0
+        road One main 0,0 -> 100,0
+        road Two main 0,60 -> 100,60
+        road Three main 0,120 -> 100,120
+        """;
+
+    /// <summary>The roads that lead out at the ends of Curve and Side.</summary>
+    const string Out = """
+        freeway F1 f Alpha.Curve back -> Away.One west
+        freeway F2 f Alpha.Curve ahead -> Away.Two west
+        freeway F3 f Alpha.Side back -> Away.Three west
+        """;
+
+    static List<string> Check(string streets)
+    {
+        var known = PlanCheck.Town("Alpha", $"hub Alpha A at 0,0\n{streets}\n{Away}\n{Out}", null, out var alone);
+        return CityChecks.Town(alone!, null, known).Select(m => m.ToString()).ToList();
+    }
+
+    /// <summary>A truck that turns from the bent Curve into Side runs over the corner.</summary>
+    const string Streets = """
+        road Curve main -159,-90 -> -50,-12 -> 0,0 -> 50,-12 -> 159,-70
+        road Side main 107,119 -> 0,0
+        """;
+
+    [Fact]
+    public void All_that_is_wrong_with_the_streets_is_told_at_once_with_what_would_work()
+    {
+        // Lean comes in too flat, trucks can't turn into Side, and Near and Next meet Curve too close together
+        const string more = "\nroad Lean street 200,-20 -> 104,-40\nroad Near street -90,60 -> -90,-41\nroad Next street -104,60 -> -104,-51";
+        var wrong = Check(Streets + more);
+        string flat = Assert.Single(wrong, m => m.StartsWith("city.txt:4: Lean meets Curve at ") && m.Contains(" degrees"));
+        string truck = Assert.Single(wrong, m => m.Contains("a delivery truck"));
+        Assert.StartsWith("city.txt:2: a delivery truck that turns from Curve into Side drives over the sidewalk at -6,5 in Alpha", truck);
+        Assert.Contains(wrong, m => m.StartsWith("city.txt:2: Next and Near meet Curve in Alpha 16.5 m apart"));
+
+        // what it proposes works
+        string Point(string message) => Regex.Match(message, @"with (-?\d+,-?\d+) as the point of").Groups[1].Value;
+        var better = Check(Streets.Replace("119 -> 0,0", $"119 -> {Point(truck)} -> 0,0") + more.Replace("-20 -> 104,-40", $"-20 -> {Point(flat)} -> 104,-40"));
+        Assert.DoesNotContain(better, m => m.Contains(" degrees") || m.Contains("a delivery truck"));
+    }
+
+    [Fact]
+    public void Traffic_lights_40_m_apart_are_named_and_those_80_m_apart_are_not()
+    {
+        static string[] Lights(int east) => [.. StreetChecks.CloseLights(RegionPlan.Parse($"hub Alpha A at 0,0\nroad Main main -150,0 -> 200,0\nroad West main 0,-100 -> 0,100\nroad East main {east},-100 -> {east},100").Hubs[0]).Select(m => m.ToString())];
+        Assert.StartsWith("city.txt:2: Main has traffic lights at West and East, only 40 m apart", Assert.Single(Lights(40)));
+        Assert.Empty(Lights(80));
+    }
+}

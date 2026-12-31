@@ -162,6 +162,7 @@ public sealed partial class CityGame : Game, ITogether
             (game._runs, game._mapOnly, game._map, game._root, game._free, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false);
             game._recordedWind = null;
             game.ButtonsLast = false;
+            if (game.Together) game.Over();                                    // the pictures before may have played with others, and those after them would not be alone
             game._sharpness.Reset();
             (game._purse, game._paintJobs) = (null!, null!);
             game.LoadShops();
@@ -181,6 +182,7 @@ public sealed partial class CityGame : Game, ITogether
             SynchronizeWithVerticalRetrace = !_runs.Active && !mapOnly && !Hidden.Asked,          // a hidden one would wait forever while the screen is off
         };
         IsFixedTimeStep = false;
+        if (Web) InactiveSleepTime = TimeSpan.Zero;                       // a page can't sleep: without focus it asked for the time for 20 ms in every frame
         _sleeps = InactiveSleepTime;
         IsMouseVisible = true;
         Content.RootDirectory = "Content";
@@ -297,6 +299,7 @@ public sealed partial class CityGame : Game, ITogether
         LoadPeople();
         foreach (var step in Show(source, things, _start.Position, palette, around)) yield return step;
         NewTraffic();
+        while (_traffic?.HasRoads(_start.Position.X, _start.Position.Y) == false) yield return Beside.Step() ? 0 : null;       // or the first step of the drive waits for them
         NewPeople();
         yield return 20;
         _day = day;

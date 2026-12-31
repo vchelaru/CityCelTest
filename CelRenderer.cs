@@ -462,7 +462,7 @@ public sealed class CelRenderer : IDisposable
     public CelRenderer(GraphicsDevice device, Effect fx, int maxCopies, float sharp = 13)
     {
         _splits = _mainSplits = new[] { Near, sharp, 42, 130, 420 };
-        (_device, _fx) = (device, fx);
+        (_device, _fx, _own) = (device, fx, new(device));
         _shadow = new RenderTarget2D(device, ShadowSize * CascadeCount, ShadowSize, false, SurfaceFormat.Single, DepthFormat.Depth24, 0, RenderTargetUsage.PreserveContents);
         _sprites = new SpriteBatch(device);
         (_white = new Texture2D(device, 1, 1)).SetData(new[] { Color.White });
@@ -588,6 +588,7 @@ public sealed class CelRenderer : IDisposable
     public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default, SunRays? rays = null, float rayStrength = 0, SpotCircles? circles = null, SmallPicture? small = null, bool more = false)
     {
         if (!_more) DrawCalls = Triangles = 0;
+        if (!_more) _own.Count();
         _more = small != null;
         float super = small is { Inside: false } ? Math.Clamp(Super, 1, 2) : Super;
         _size = small == null ? new(_device.PresentationParameters.BackBufferWidth, _device.PresentationParameters.BackBufferHeight)
@@ -647,7 +648,7 @@ public sealed class CelRenderer : IDisposable
             _device.DepthStencilState = DepthStencilState.Default;
             _device.RasterizerState = BothSides;
             _cascadeClip.SetValue(new Vector4(_cascades[c].X, _cascades[c].Y, _cascades[c].Z * 2, 0));
-            _caster.Apply();
+            Apply(_caster);
             bool rides = false;
             foreach (var b in batches)
                 if (b.CastsShadow && c < b.ShadowMaps && b.ShadowCount[c] > 0)
@@ -655,17 +656,17 @@ public sealed class CelRenderer : IDisposable
                     if ((b.Moves && small == null && FarMaps.Has(c)) != rides)
                     {
                         _riding.SetValue((rides = !rides) ? 1f : 0);
-                        _caster.Apply();
+                        Apply(_caster);
                     }
                     var model = b.Caster(c).Model;
                     if (model.Sections.Length == 0) Instanced(model.Solid, model.CasterIndex, model.CastersFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
                     else if (model.Ground)
                     {
                         _sunk.SetValue(Batch.SetLand);
-                        _caster.Apply();
+                        Apply(_caster);
                         foreach (var (from, count) in b.ShadowRuns[c]) Instanced(model.Solid, model.SolidIndex, count, b.ShadowStart[c], 1, from);
                         _sunk.SetValue(0f);
-                        _caster.Apply();
+                        Apply(_caster);
                     }
                     else foreach (var (from, count) in b.ShadowRuns[c]) Instanced(model.Solid, model.SolidIndex, count, b.ShadowStart[c], 1, from);       // what stands along a road, see LandMesh.Alongside
                 }
@@ -748,7 +749,7 @@ public sealed class CelRenderer : IDisposable
                     _glintStrength.SetValue(_night && b.Tinted == Tinted.City ? strength * MathHelper.Lerp(1, .22f, CityCelTest.Night.Lamps(_hour)) : strength);
                     (ground, lies) = (b.Model.Ground, b.Model.Land);
                     bool white = hails && lies;
-                    (glass ? _glass : _night && t == 0 ? (ground || white) && CityCelTest.Night.Pools && CityCelTest.Night.Beam ? white ? _nightHailGround : _nightGround : Night!.Solid : white ? _hailGround : ground ? _ground : _solid).Apply();
+                    Apply(glass ? _glass : _night && t == 0 ? (ground || white) && CityCelTest.Night.Pools && CityCelTest.Night.Beam ? white ? _nightHailGround : _nightGround : Night!.Solid : white ? _hailGround : ground ? _ground : _solid);
                 }
                 if (b.Full > 0)
                 {
@@ -797,7 +798,7 @@ public sealed class CelRenderer : IDisposable
             foreach (int keep in new[] { 1, -1 })
             {
                 _keep.SetValue((float)keep);
-                (_night ? _nightFade : _fading).Apply();
+                Apply(_night ? _nightFade : _fading);
                 foreach (var b in batches)
                     for (int c = 0; c < 3; c++)
                     {
@@ -855,7 +856,7 @@ public sealed class CelRenderer : IDisposable
         Outlines(false, writes ? DepthStencilState.Default : DepthStencilState.DepthRead, 0);
         // buildings that turn into boxes
         _leaving.SetValue(1f);
-        _outline.Apply();
+        Apply(_outline);
         foreach (var b in batches)
             if (!b.Trees && b.ViewCount[^2] > 0 && b.At(LineBands.Length - 1) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[^1] * 2, b.ViewStart[^2], b.ViewCount[^2]);
         _leaving.SetValue(0f);
@@ -867,7 +868,7 @@ public sealed class CelRenderer : IDisposable
             if (Tally != null) _pass = (small != null ? "mirror " : "") + (contour ? "lines of cars" : "lines");
             _device.DepthStencilState = where;
             _behind.SetValue(behind);
-            _outline.Apply();
+            Apply(_outline);
             foreach (var b in batches)
                 for (int k = 0; k < LineBands.Length && b.Full == 0 && (b.Model.Car || !contour);)
                 {
@@ -998,14 +999,20 @@ public sealed class CelRenderer : IDisposable
     void Instanced(VertexBuffer vertices, IndexBuffer indices, int triangles, int start, int count, int from = 0, VertexBuffer? places = null)
     {
         if (count == 0 || triangles == 0) return;
-        _bind[0] = new VertexBufferBinding(vertices);
-        _bind[1] = new VertexBufferBinding(places ?? _instances, start, 1);
-        _device.SetVertexBuffers(_bind);
-        _device.Indices = indices;
-        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, from * 3, triangles, count);
+        places ??= _instances;
+        bool theirs = !_own.Draw(vertices, indices, places, start, from * 3, triangles, count);
+        if (theirs)
+        {
+            _bind[0] = new VertexBufferBinding(vertices);
+            _bind[1] = new VertexBufferBinding(places, start, 1);
+            _device.SetVertexBuffers(_bind);
+            _device.Indices = indices;
+            _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, from * 3, triangles, count);
+            _own.Drew(vertices, indices, places, start);
+        }
         DrawCalls++;
         Triangles += triangles * count;
-        Tally?.Add(_pass, vertices.Name ?? "?", triangles, count);
+        Tally?.Add(_pass, vertices.Name ?? "?", triangles, count, theirs);
     }
 
     /// <summary>
@@ -1018,6 +1025,17 @@ public sealed class CelRenderer : IDisposable
         for (int i = 0; i < Slots; i++) if (device.Textures[i] != null) device.Textures[i] = null;
     }
     const int Slots = 16;
+
+    /// <summary>Before the draws of Instanced, in place of pass.Apply(): OwnDraws has to know of it.</summary>
+    void Apply(EffectPass pass)
+    {
+        pass.Apply();
+        _own.Applied(pass);
+    }
+
+    readonly OwnDraws _own;
+    /// <summary>The draws and triangles of this frame that MonoGame's Metrics don't have, see OwnDraws.</summary>
+    internal (int Draws, int Triangles) Own => (_own.Draws, _own.Triangles);
 
     /// <summary>For --costs --list: what each pass draws, by model. Null while nobody asks.</summary>
     internal static DrawTally? Tally;

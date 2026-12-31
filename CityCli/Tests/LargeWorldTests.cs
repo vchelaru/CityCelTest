@@ -4,6 +4,7 @@ using CityGen;
 using Microsoft.Xna.Framework;
 using Xunit;
 using Flat = System.Numerics.Vector2;
+using Flat3 = System.Numerics.Vector3;
 
 namespace CityCli.Tests;
 
@@ -103,6 +104,29 @@ public class LargeWorldTests
             around.Need(new(x, 150, 0), new(x, 150, 0), true);
             Assert.Contains(region, around.Now!.Regions.Select(r => r.Index));
         }
+    }
+
+    /// <summary>In a browser the roads of the traffic were only made when all the ground was, and by then the game had stood still for them.</summary>
+    [Fact]
+    public async Task In_a_browser_other_work_takes_turns_with_the_ground()
+    {
+        CityFiles.FindRoot();
+        var source = Level(Flat.Zero, new(4600, 0));
+        await Alone.Run(() =>
+        {
+            using var around = new Surroundings(source, new Palette(CityFiles.Materials), true, null, null, _ => { });
+            var at = new Flat3(300, 150, 0);
+            Task? other = null;
+            int turns = 0;
+            foreach (var _ in around.Load(at, 0))
+            {
+                if (other == null && around.Made > 0) other = Beside.Do(Enumerable.Range(1, 10).Select(i => i.ToString()));   // the ground has begun
+                if (other?.IsCompleted == true) break;
+                if (other != null) turns++;
+            }
+            Assert.InRange(turns, 1, 40);
+            return 0;
+        });
     }
 
     /// <summary>In a browser a camera 800 m up filled the memory, which ends at 2 GB there, and the game stopped.</summary>

@@ -5,9 +5,11 @@ sealed class DrawTally
 {
     readonly Dictionary<(string Pass, string Model), (int Draws, long Triangles, int Copies)> _all = new();
     int _frames;
+    readonly Dictionary<string, int> _theirs = new();        // by pass: the draws that MonoGame made, after a change of state, see OwnDraws
 
-    public void Add(string pass, string model, int triangles, int copies)
+    public void Add(string pass, string model, int triangles, int copies, bool theirs = false)
     {
+        if (theirs) _theirs[pass] = _theirs.GetValueOrDefault(pass) + 1;
         var key = (pass, model);
         _all.TryGetValue(key, out var had);
         _all[key] = (had.Draws + 1, had.Triangles + (long)triangles * copies, had.Copies + copies);
@@ -21,12 +23,13 @@ sealed class DrawTally
         double f = Math.Max(_frames, 1);
         foreach (var pass in _all.GroupBy(e => e.Key.Pass).OrderBy(g => g.Key))
         {
-            yield return FormattableString.Invariant($"  {pass.Key}: {pass.Sum(e => e.Value.Draws) / f:0.#} draws, {pass.Sum(e => e.Value.Triangles) / f / 1e6:0.000} M triangles, {pass.Count()} models");
+            yield return FormattableString.Invariant($"  {pass.Key}: {pass.Sum(e => e.Value.Draws) / f:0.#} draws, {pass.Sum(e => e.Value.Triangles) / f / 1e6:0.000} M triangles, {pass.Count()} models{(OwnDraws.On ? FormattableString.Invariant($", {_theirs.GetValueOrDefault(pass.Key) / f:0.#} draws by MonoGame") : "")}");
             // kinds: a name up to its first digit or underscore that a number follows, so that office_120x16c and office_160x8c count together
             foreach (var kind in pass.GroupBy(e => Kind(e.Key.Model)).OrderByDescending(g => g.Sum(e => e.Value.Draws)).ThenByDescending(g => g.Sum(e => e.Value.Triangles)).Take(most))
                 yield return FormattableString.Invariant($"    {kind.Key,-22} {kind.Sum(e => e.Value.Draws) / f,6:0.#} draws {kind.Sum(e => e.Value.Triangles) / f / 1e6,7:0.000} M {kind.Sum(e => e.Value.Copies) / f,7:0.#} copies {kind.Count(),3} models");
         }
         _all.Clear();
+        _theirs.Clear();
         _frames = 0;
     }
 
