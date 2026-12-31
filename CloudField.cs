@@ -8,6 +8,9 @@ public readonly record struct CloudSky(float Much, float Foot, Vector2 Wind)
     /// <summary>As fast as that, the same way. Never quite still, so that the way isn't lost.</summary>
     public CloudSky Blowing(float speed) => this with { Wind = Vector2.Normalize(Wind) * Math.Max(speed, .001f) };
 
+    /// <summary>As fast as now, that way. way: any length but 0.</summary>
+    public CloudSky Toward(Vector2 way) => this with { Wind = Vector2.Normalize(way) * Wind.Length() };
+
     public static CloudSky Between(CloudSky a, CloudSky b, float share) => new(float.Lerp(a.Much, b.Much, share), float.Lerp(a.Foot, b.Foot, share), Vector2.Lerp(a.Wind, b.Wind, share));
 }
 
