@@ -64,7 +64,7 @@ public static class CityMap
             if (kind is "train") Lie(p.ToPlot(new(-7, -1.35, 36, 1.35)), new(240, 120, 60));
             Color? c = kind switch
             {
-                "zakkyo" => new(230, 150, 90), "ramen" => new(250, 200, 40), "konbini" => new(240, 110, 170), "house" => new(150, 170, 220), "townhouse" => new(110, 130, 200),
+                "zakkyo" => new(230, 150, 90), "ramen" => new(250, 200, 40), "konbini" => new(240, 110, 170), "house" or "home" => new(150, 170, 220), "townhouse" or "rowhome" => new(110, 130, 200),
                 "apartment" => new(150, 110, 190), "machiya" => new(130, 85, 60), "kura" => new(250, 250, 250), "shed" => new(110, 80, 60), "station" or "shrine" or "pagoda" or "school" or "radiotower" or "crane" => new(220, 40, 40), "office" => new(90, 150, 200), "warehouse" => new(170, 130, 110), "containers" => new(200, 90, 50), "tree" => new(40, 120, 50),
                 "car" or "truck" or "taxi" => new(30, 30, 40), "torii" or "arch" => new(220, 40, 40), "vending" => new(200, 0, 60), "pole" or "light" => Color.Black,
                 "guardrail" or "railfence" => new(90, 100, 110), "railsignal" or "railgate" => new(230, 190, 0), "lantern" => new(110, 110, 110), _ when Catalog.OwnType(kind)?.IsLandmark == true => new(220, 40, 40), _ when Catalog.IsBuilding(p.Name) => new(200, 110, 200), _ => null,

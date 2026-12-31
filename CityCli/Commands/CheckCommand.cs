@@ -26,7 +26,9 @@ static class CheckCommand
         if (open.Length > 0) return (string.Join("\n", open), 1);
 
         var lines = new List<string>();
-        for (int i = 0; i < region!.Hubs.Count; i++)
+        // before the estimate puts the places of the game among them
+        string all = FormattableString.Invariant($"{region!.Hubs.Count} hubs, {region.Freeways.Count} freeways, {region.Hubs.SelectMany(h => h.Pieces).Count(p => Catalog.IsBuilding(p.Name))} buildings in the hubs");
+        for (int i = 0; i < region.Hubs.Count; i++)
         {
             if (only != null && region.Plan.Hubs[i].Name != only) continue;
             var lots = region.Hubs[i].Sections.Where(s => s.Order != null && (section == null || s.Order.Line.Section == section)).OrderBy(s => s.Order!.Line).ToList();
@@ -38,7 +40,7 @@ static class CheckCommand
         }
         lines.Add(missing.Length > 0
             ? $"{City.PlanName} has no mistakes.\n{missing.Length} {(missing.Length == 1 ? "model is" : "models are")} not exported yet, or older than the files in buildings/: {string.Join(", ", missing)}\nThe shot command exports them before it takes a picture."
-            : $"{City.PlanName} has no mistakes, and all its models are exported: {region.Hubs.Count} hubs, {region.Freeways.Count} freeways, {region.Hubs.SelectMany(h => h.Pieces).Count(p => Catalog.IsBuilding(p.Name))} buildings in the hubs.");
+            : $"{City.PlanName} has no mistakes, and all its models are exported: {all}.");
         return (string.Join("\n", lines), missing.Length > 0 ? 1 : 0);
     }
 
@@ -53,7 +55,7 @@ static class CheckCommand
         float High(string name)
         {
             if (highs.TryGetValue(name, out float high)) return high;
-            if (Castle.Is(name) || File.Exists(CityFiles.Model(name))) return highs[name] = new MeshFile(CityFiles.Model(name), materials).Box.Max.Z;
+            if (Catalog.InCode(name) || File.Exists(CityFiles.Model(name))) return highs[name] = new MeshFile(CityFiles.Model(name), materials).Box.Max.Z;
             flat.Add(name);
             return highs[name] = 0;
         }

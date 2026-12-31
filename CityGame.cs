@@ -98,7 +98,7 @@ public sealed partial class CityGame : Game, ITogether
     double _hudTime;
 
     /// <summary>One picture from above: of a hub, or with null of everything.</summary>
-    public sealed record MapOrder(string? Hub, string Path, bool Lanes = false, bool Heights = false);
+    public sealed record MapOrder(string? Hub, string Path, bool Lanes = false, bool Heights = false, BuiltRegion? Built = null);
 
     public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) => (_night, _robot, HostPort) = (Night.On && args.Contains("--night"), RobotFrom(args), args.Contains("--together") ? TogetherRun.Port : HostPort);
 
@@ -144,6 +144,9 @@ public sealed partial class CityGame : Game, ITogether
     public static CityGame Take(CityRuns runs) => Take(runs, null);
     public static CityGame Take(MapOrder map) => Take(new CityRuns(Array.Empty<string>()), map);
 
+    /// <summary>A region just built from the plan, with what else the game has on the land. From then on these places are among its hubs.</summary>
+    public static BuiltRegion Play(Region region) => new(Valley.AddTo(Ramps.AddTo(region)), Ramps, Valley);
+
     static CityGame Take(CityRuns runs, MapOrder? map)
     {
         var game = _hidden;
@@ -158,6 +161,7 @@ public sealed partial class CityGame : Game, ITogether
             (game._runs, game._mapOnly, game._map, game._root, game._free, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false);
             game._recordedWind = null;
             game.ButtonsLast = false;
+            game._sharpness.Reset();
             (game._purse, game._paintJobs) = (null!, null!);
             game.LoadShops();
             game.Haze.Set(CityCelTest.Haze.Default);
@@ -1158,7 +1162,7 @@ public sealed partial class CityGame : Game, ITogether
         var hit = ZMark.Find(_scene.Batches, inWorld, way);
         var s = _car.State;
         _marked = new ZMark(0, "open", inWorld, new Vector3(-view.M13, -view.M23, -view.M33), wide, size, new(_mouse.X, _mouse.Y), _day.Hour,
-            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)), Weather, _renderer.ShadesAround).Add();
+            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)) + AboutTraffic(hit), Weather, _renderer.ShadesAround).Add();
         Directory.CreateDirectory(Path.GetDirectoryName(ZMark.Picture(_marked.Number))!);
         (_markedAt, _markedFor) = (eye + way * (hit?.Distance ?? 1000), 2);
     }
