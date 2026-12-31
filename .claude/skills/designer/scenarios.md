@@ -14,6 +14,30 @@ Your parents ask a neighbor to drive them to the doctor. It is the night the pla
 
 The club meets at midnight. They don't let the player in until the player has a cool car, or one that can be tuned. The car from the parents never gets them in. A delivery job at 9:00 the next morning makes a late night a choice.
 
+## Driving an ambulance (user)
+
+Other cars move out of the way for the player. The ambulance has flashing lights, which look really cool at night with the lighting the game already has.
+
+- *(proposal)* Nobody's life depends on the player's driving, because the notes call that too much. The fun is the open road and the lights, and a smooth ride pays more.
+
+## Driving together with friends (user)
+
+Characters drive along with the player in some parts of the story, a bunch of friends on the road together. The midnight car club is one case of it.
+
+## A drive with Dad (user)
+
+Eventually the player can buy their dad a car, and the two go on a really sentimental drive together.
+
+## The ramen shop owner's family (user)
+
+One character, maybe the owner of a ramen shop, talks with the player over many quests and eventually about their family in another town. After that the player can visit the family, and gets quests back and forth between the two towns. The story builds up with these quests.
+
+## Demolition derby (user)
+
+An event that people play together, with characters of the game or only among themselves.
+
+- *(proposal)* It has its own arena, and its own cars or free repairs afterwards, like the movie studio. Wrecking then has its time and place, and costs the player nothing on the road.
+
 ## From the design notes
 
 Details are in `notes.md`.

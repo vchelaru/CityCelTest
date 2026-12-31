@@ -43,6 +43,18 @@
   <Target Name="WithoutGumGenerator" BeforeTargets="CoreCompile">
     <ItemGroup><Analyzer Remove="@(Analyzer)" Condition="'%(Filename)' == 'Gum.Analyzers'" /></ItemGroup>
   </Target>
+  <!-- The one font of Content.mgcb. MonoGame's own target starts mgcb at every build, 1 s, also when nothing changed. Whatever else goes into Content.mgcb belongs here too, in both lines. -->
+  <PropertyGroup>
+    <EnableMGCBItems>false</EnableMGCBItems>
+    <HudFont>Content/bin/DesktopGL/Content/Hud.xnb</HudFont>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="$(HudFont)" Link="Content/Hud.xnb" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="BuildHudFont" BeforeTargets="AssignTargetPaths;BeforeBuild" Inputs="Content/Content.mgcb;Content/Hud.spritefont;dotnet-tools.json" Outputs="$(HudFont)">
+    <Exec Command="dotnet mgcb /quiet /rebuild /@:Content/Content.mgcb /workingDir:Content /platform:DesktopGL /outputDir:bin/DesktopGL/Content /intermediateDir:obj/DesktopGL/$(TargetFramework)/Content" />
+    <Touch Files="$(HudFont)" />
+  </Target>
   <!-- The shader is compiled by ShadowDusk (dotnet-tools.json), so it builds on a Mac. -->
   <Target Name="CompileShader" BeforeTargets="BeforeBuild" Inputs="Content/Cel.fx" Outputs="Content/Cel.mgfx">
     <Exec Command="dotnet tool restore" />
