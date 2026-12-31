@@ -34,9 +34,9 @@ public sealed partial class Movables
     static readonly Comparison<(float Far, int One)> Closer = static (a, b) => a.Far != b.Far ? a.Far.CompareTo(b.Far) : a.One.CompareTo(b.One);
     (double X, double Y) _asked = (double.MaxValue, 0);
 
-    static float Least(IEnumerable<MovableKind> kinds) => kinds.Select(k => (k.Wheels.Length > 0 ? Math.Min(k.Grip, Math.Min(k.GripAlong, k.GripAcross)) : k.Grip) * Gravity * k.Mass / k.Solid.Largest).DefaultIfEmpty(float.MaxValue).Min();
+    static float Least(IEnumerable<MovableKind> kinds) => kinds.Select(k => (k.Wheels.Length > 0 ? Math.Min(k.Grip, Math.Min(k.GripAlong, k.GripAcross) / k.Catches) : k.Grip) * Gravity * k.Mass / k.Solid.Largest).DefaultIfEmpty(float.MaxValue).Min();
 
-    /// <summary>The push of the wind on one that stands still, for each part of what its grip on the ground holds: over 1 it goes.</summary>
+    /// <summary>The push of the wind on one that stands still, for each part of what its grip on the ground holds, or of what tips it over: over 1 it goes.</summary>
     float Strain(in Body b, Turned axes, out float area, out Vector3 arm)
     {
         float speed = Wind.Length();
@@ -44,7 +44,10 @@ public sealed partial class Movables
         (area, arm) = b.Kind.Solid.Seen(way);
         float push = Air * area * speed * speed, weight = b.Kind.Mass * Gravity;
         if (b.Kind.Wheels.Length == 0 || axes.Z.Z < .7f) return push / (b.Kind.Grip * weight);
-        return push * new Vector2(way.X / b.Kind.GripAlong, way.Y / b.Kind.GripAcross).Length() / weight;
+        float slides = push * b.Kind.Catches * new Vector2(way.X / b.Kind.GripAlong, way.Y / b.Kind.GripAcross).Length() / weight;
+        if (b.Kind.Catches == 1) return slides;
+        area *= b.Kind.Catches;
+        return Math.Max(slides, push * b.Kind.Catches * MathF.Abs(way.Y) * (b.Kind.Solid.Center.Z + arm.Z) / (weight * MathF.Abs(b.Kind.Wheels[0].Y)));
     }
 
     bool Carries(in Body b, out float area, out Vector3 arm) => Strain(b, b.Axes, out area, out arm) > 1;

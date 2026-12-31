@@ -289,7 +289,7 @@ sealed class NightLights : IDisposable
                 Shine(beams, c, p, ahead, aside);
                 Color Toward(Color c, float way) => new(c.R, c.G, c.B, (byte)(((way / MathF.Tau % 1) + 1) % 1 * 250));       // seen only from before it
                 foreach (int side in stackalloc[] { -1, 1 })
-                    Quad(lamps, p + new Vector3(ahead * (front + .04f) + aside * side * (c.Kind.Half - .28f), .6f), Toward(Beam, c.Heading), .16f, 2);
+                    Quad(lamps, p + new Vector3(ahead * (front + .04f) + aside * side * c.Kind.Lamps.Side, c.Kind.Lamps.Height), Toward(Beam, c.Heading), .16f, 2);
             }
         _reach.SetValue(reach);
         if (strength > 0 && Night.Beam)

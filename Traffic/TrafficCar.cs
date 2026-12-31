@@ -8,6 +8,13 @@ public sealed record CarKind(string Model, float Nose, float Tail, float Half, f
 {
     /// <summary>Of the model "wheel".</summary>
     public const float WheelRadius = .29f;
+    /// <summary>The model of its wheels, and their radius.</summary>
+    public string Wheel { get; init; } = "wheel";
+    public float Radius { get; init; } = WheelRadius;
+    /// <summary>Where its headlamps shine: how far from the middle, and how high.</summary>
+    public (float Side, float Height) Lamps { get; init; } = (Half - .28f, .6f);
+    /// <summary>It keeps to wide roads where it can, and parks nowhere.</summary>
+    public bool Wide => Half > .9f;
     public float Length => Nose - Tail;
     public float Wheelbase => Front - Rear;
 
@@ -26,7 +33,23 @@ public sealed record CarKind(string Model, float Nose, float Tail, float Half, f
             "teal", "yellow", "gray", "white", "blue", "green", "pink"),
         Of("taxibody", 1.95f, -2.02f, .81f, 1.28f, -1.22f, [new(-1.95f, .24f), new(1.89f, .24f), new(1.95f, .45f), new(1.91f, .7f), new(.6f, 1.5f), new(-1.1f, 1.5f), new(-2.02f, .6f)], 1100, 1.35f, "-"),
         Of("truckbody", 1.65f, -1.65f, .74f, .92f, -.95f, [new(-1.62f, .3f), new(1.6f, .3f), new(1.65f, .5f), new(1.6f, 1.2f), new(1.3f, 1.72f), new(.3f, 1.72f), new(-1.65f, .9f)], 750, 1.15f, "-"),
+        Delivery,
     ];
+
+    /// <summary>A delivery truck with a tall closed box, loaded: heavy, and its weight is high up.</summary>
+    static CarKind Delivery
+    {
+        get
+        {
+            const float half = 1.05f, front = 1.95f, rear = -1.4f, track = .88f, radius = .37f;
+            Vector2[] side = [new(-3.05f, .45f), new(3f, .35f), new(3.1f, .6f), new(3f, 1.2f), new(2.6f, 2.14f), new(1.35f, 2.9f), new(-3.1f, 2.9f)];
+            return new("carbody_boxtruck", 3.1f, -3.1f, half, front, rear, track, ["blue", "white", "green"], new("carbody_boxtruck", 3500, Solid.Profile(side, 2 * half, new(.25f, 0, 1.1f), new(.8f, 3.6f, 3.6f)))
+            {
+                Grip = .4f, Bounce = .15f, Drag = .02f, GripAlong = .6f, GripAcross = .8f, Spring = 1.3f, WheelRadius = radius, Catches = 2.2f,
+                Wheels = [new(front, track, 0), new(front, -track, 0), new(rear, track, 0), new(rear, -track, 0)],
+            }) { Wheel = "wheel_boxtruck", Radius = radius, Lamps = (.59f, .76f) };
+        }
+    }
 }
 
 /// <summary>A place on the way of a car that turns around. Back: it gets there backward.</summary>
