@@ -36,7 +36,21 @@ public struct LineVertex
 }
 
 /// <summary>An edge that may be drawn as an outline.</summary>
-public readonly record struct Edge(Vector3 A, Vector3 B, Vector3 N0, Vector3 N1, float Always, float Width, float Size, float Lift);
+public readonly record struct Edge(Vector3 A, Vector3 B, Vector3 N0, Vector3 N1, float Always, float Width, float Size, float Lift)
+{
+    /// <summary>
+    /// A wire between two poles: an edge without a surface, always drawn, never thicker than ink, and the wind can swing it. sag: in the middle, in meters. own: when it swings, 0 to 1.
+    /// It has no normals, so Swung in Cel.fx finds there what it needs. Always .75 tells that.
+    /// </summary>
+    public static void Hang(List<Edge> edges, Vector3 from, Vector3 to, float sag, float own)
+    {
+        const int parts = 8;
+        var along = Vector3.Normalize((to - from) with { Z = 0 });
+        float Hangs(int i) => 4 * (i / (float)parts) * (1 - i / (float)parts);
+        Vector3 At(int i) => Vector3.Lerp(from, to, i / (float)parts) - Vector3.UnitZ * sag * Hangs(i);
+        for (int i = 0; i < parts; i++) edges.Add(new(At(i), At(i + 1), new(-along.Y, along.X, Hangs(i)), new(Hangs(i + 1), own, sag), .75f, .9f, 10, 0));
+    }
+}
 
 /// <summary>Hands work to the graphics card: at once, or later and in small portions, on the thread that draws.</summary>
 public delegate void ToGraphics(Action<GraphicsDevice> work);

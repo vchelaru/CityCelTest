@@ -409,7 +409,7 @@ static string TreeSwitch()
     return string.Join('\n', lines);
 }
 
-// For a tree, woods and grass close by, the shadow of a tree alone, a rock, and a tree far away: how many pixels a wind that is switched off for plants, no wind, a light one, and a storm change, and how many the storm changes in the next half a second.
+// For a tree and woods close by, the shadow of a tree alone, the wires between two poles, and a tree far away: how many pixels a wind that is switched off for them, no wind, a light one, and a storm change, and how many the storm changes in the next half a second.
 static string Wind()
 {
     City.Open();
@@ -420,14 +420,17 @@ static string Wind()
     // where the shadow of its top falls, seen from above and beside it, so that the tree is not in the picture
     var sun = Daylight.SunPath.Light(14);
     var shade = new Microsoft.Xna.Framework.Vector3(-sun.X, -sun.Y, 0) * (7 / sun.Z);
-    return string.Join('\n', new[] { ("tree", "tree_1_10", new(0, -14, 3), new(0, 0, 5)), ("woods", "woods_1", new(0, -22, 5), new(0, 0, 5)), ("shadow", "tree_1_10", shade * 1.9f + new Microsoft.Xna.Framework.Vector3(0, 0, 5), shade * 1.2f), ("far", "tree_1_10", new Microsoft.Xna.Framework.Vector3(0, -175, 9), new Microsoft.Xna.Framework.Vector3(0, 0, 5)) }.Select(look =>
+    return string.Join('\n', new[] { ("tree", "tree_1_10", new(0, -14, 3), new(0, 0, 5)), ("woods", "woods_1", new(0, -22, 5), new(0, 0, 5)), ("shadow", "tree_1_10", shade * 1.9f + new Microsoft.Xna.Framework.Vector3(0, 0, 5), shade * 1.2f), ("wires", "", new(-9, 0, 5), new(0, 0, 9)), ("far", "tree_1_10", new Microsoft.Xna.Framework.Vector3(0, -175, 9), new Microsoft.Xna.Framework.Vector3(0, 0, 5)) }.Select(look =>
     {
         var (name, model, eye, target) = look;
         pieces.Clear();
-        pieces.Add(new(model, 160, 90, 0, 20));
+        if (model != "") pieces.Add(new(model, 160, 90, 0, 20));
+        foreach (var section in region.All.SelectMany(l => l.Sections)) section.Wires.Clear();
+        if (model == "") region.All.SelectMany(l => l.Sections).First().Wires.Add(new(160, 75, 160, 105));
         CityRuns.Shot Of(float leans, float wind, int steps) => new("", "", 160, 50, 0, Eye: middle + eye, Target: middle + target, Talk: g =>
         {
             g.Renderer.Clouds!.Plan.Sway = (leans, .5f, 2, 60, 150);
+            g.Renderer.Clouds.Plan.Wires = (12, leans * 5);
             g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds.Plan.Over(wind)));
             for (int i = 0; i < 300 + steps; i++) g.Sky.Step(1 / 120f, wind);
             g.Drive(default, 1 / 60f);
@@ -441,12 +444,13 @@ static string Wind()
     }));
 }
 
+// Pictures of a place in some winds: the place to count from, x,y,degrees of the car or x,y,height,x,y,height of the eye and what it looks at, the start of the files' names, and for each m/s at the ground:seconds.
 static string WindLook(string[] a)
 {
     City.Open();
     float N(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
     var at = a[1].Split(',').Select(N).ToArray();
-    CityRuns.Shot Of(float wind, float seconds) => new("", "", at[0], at[1], at[2], In: a[0], Talk: g =>
+    CityRuns.Shot Of(float wind, float seconds) => new("", "", at[0], at[1], at.Length > 3 ? 90 : at[2], Eye: at.Length > 3 ? new(at[0], at[1], at[2]) : null, Target: at.Length > 3 ? new(at[3], at[4], at[5]) : default, In: a[0], Talk: g =>
     {
         g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds!.Plan.Over(wind)));
         for (int i = 0; i < 120 * seconds; i++) g.Sky.Step(1 / 120f, wind);
