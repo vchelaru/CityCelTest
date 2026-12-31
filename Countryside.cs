@@ -36,6 +36,9 @@ public sealed class Countryside
     public static readonly string[] Models = { "woods_1", "woods_2", "cedars", "bamboo", "hasa", "ripe", "young", "stubs", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench",
         "house_86", "kura", "truck", "tree_1_10", "tree_2_10", "tree_1_14", "tree_2_14" };
 
+    /// <summary>How much the wind bends what grows on the fields. From: rice that hangs on a rack swings below its bar, so high up.</summary>
+    public static (float Bends, float From) Waves(string piece) => piece switch { "ripe" => (3, 0), "susuki" => (2, 0), "young" => (1.2f, 0), "hasa" => (1, 1.75f), _ => default };
+
     // ---- what is known at each point of the grid
     readonly float[] _h = new float[N * N];
     readonly float[] _near = new float[N * N];                   // meters to the nearest track, at most Reach

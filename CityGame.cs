@@ -750,7 +750,7 @@ public sealed partial class CityGame : Game
         MovePeople(Traffic.Player.Of(car));
         Smoke(car);
         Session?.Step(car);
-        Sky.Step((float)CarPhysics.Car.Step, _car.Wind.Length());                                              // with the car, so that a recorded drive has the same clouds
+        Sky.Step((float)CarPhysics.Car.Step, _car.Wind);                                              // with the car, so that a recorded drive has the same clouds
         Blow();
         StepRain();
         Strikes(_lightning.Step(Sky.Now.Under(_rain.Falls).Much, _rain.Falls));
@@ -969,8 +969,8 @@ public sealed partial class CityGame : Game
         if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach);
         _renderer.Haze = Haze.Shown;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
+        _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung, Sky.Gusts);
         (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted, _renderer.Clouds.Wet) = (Sky.Now.Under(_rain.Falls), Sky.Drifted, Haze.OnClouds);
-        _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung);
         _renderer.SetTime(_day.Hour, _renderer.Bolts!.Shine(InRain(_day.Look), _day.Hour, _origin));
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour) * (1 - Haze.Wet);
         if (Stage.Now != null) rays = 0;
