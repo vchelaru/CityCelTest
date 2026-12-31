@@ -46,7 +46,7 @@ public sealed class CarEffects
 
     public readonly Marks Marks = new(4096, 4 + 4 * Most);
     public readonly Puffs Puffs = new(512, 256);
-    public readonly Leaves Leaves = new(1000);
+    public readonly Leaves Leaves = new(2500);
     readonly float[] _smoke = new float[4 + 4 * Most];      // share of the next cluster that is due, of the driven car's tires and then of those that were hit
     readonly float[] _heat = new float[4 + 4 * Most];       // of each tire, 0 to 1
     readonly int[] _shoved = new int[Most];                 // their numbers in Movables, and 1 more: 0 is a free place
