@@ -1,0 +1,16 @@
+# The wholesale market: long parallel streets of low halls, yards and workshops, where the fish from Minato and the vegetables from Sakura arrive.
+# Behind the avenue, where Kanda and Tonya begin, are the homes and small shops of the people who work there.
+road Ichiba   main 90,-205 -> 660,-205
+road Uogashi  street 90,-257 -> 660,-257
+road Aomono   street 90,-325 -> 750,-325
+road Kanda    street 240,30 -> 250,-60 -> 235,-140 -> 235,-205
+road Kanda_ura street 235,-205 -> 235,-325
+road Tonya    street 420,85 -> 425,-60 -> 430,-205
+road Tonya_ura street 430,-205 -> 430,-325
+road Suda     street 246,-100 -> 330,-75 -> 425,-90
+
+area harbor   100,-440 -> 700,-130   warehouse=6 workshop=5 yard=2 kura=1 kurashop=1.5
+area shopping 160,-130 -> 700,20     zakkyo=5 pencil=2 apartment=1 workshop=.5
+
+landmark carpark on Uogashi at 206 north
+landmark carpark on Uogashi at 455 south

@@ -373,7 +373,7 @@ public sealed partial class CityBuilder
             {
                 var (r, o) = (_plan.Roads[i], _plan.Roads[j]);
                 if (r.Course == null && o.Course == null || !Touch(r, o)) continue;
-                bool Meets(double u) => _crossings[r].Exists(c => c.Other == o && Math.Abs(u - c.U) < c.Edge + Math.Max(6, r.Half + r.Walk + .5)) || _crossings.Joints.Exists(t => (t.A, t.B) == (r, o) && Math.Abs(u - t.U) < 15 || (t.A, t.B) == (o, r) && Math.Abs(u - t.V) < 15);
+                bool Meets(double u) => _crossings[r].Exists(c => c.Other == o && Math.Abs(u - c.U) < c.Edge + Math.Max(6, r.Half + r.Walk + .5)) || _crossings.Joints.Exists(t => (t.A, t.B) == (r, o) && Math.Abs(u - t.U) < 20 || (t.A, t.B) == (o, r) && Math.Abs(u - t.V) < 20);
                 var wide = _corridors[o].Select(p => p.Grow(r.Half + r.Walk)).Where(p => p.Around.Grow(.01).Overlaps(_around[r])).ToArray();
                 for (double u = r.A; u <= r.B && wide.Length > 0; u += 2)
                 {

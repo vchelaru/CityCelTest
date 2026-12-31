@@ -1,0 +1,10 @@
+# Offices: a strict grid of 120 m under rows of trees, with the highest towers of the city. Letters and lunches come in, papers go out.
+road Hibiya_dori main -330,-160 -> 90,-160
+road Ote_dori    main -330,-280 -> 90,-280
+road Babasaki    main -210,-280 -> -210,-40
+road Nakadori    street -90,-280 -> -90,-40
+
+area downtown -365,-450 -> 80,-20    office=6 pencil=2 terraces=1 slittower=1.4 gridhotel=.5 oldbank=.5 zakkyo=.6
+
+trees Hibiya_dori ginkgo
+trees Nakadori zelkova
