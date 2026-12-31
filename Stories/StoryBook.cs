@@ -14,7 +14,7 @@ public sealed class StoryBook
     public readonly List<Spot> Spots = new();             // also those of quest steps
 
     /// <summary>The places that a spot can open. The game shows them, see CityGame.Enter.</summary>
-    public static readonly string[] Opened = ["paint_shop"];
+    public static readonly string[] Opened = ["paint_shop", "repair_shop", "gas_station"];
 
     /// <summary>place: where a place is that the files name, or null when there is none. Throws one FormatException that lists every mistake with its file and line.</summary>
     public static StoryBook Parse(IEnumerable<(string Name, string Text)> files, Func<string, Vector2?> place) => new StoryParser(place).Read(files);

@@ -414,6 +414,34 @@ public class OnlineBadNetTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>The pedal is down all the time.</summary>
+    [Fact]
+    public void A_car_that_runs_out_of_gas_stands_and_drives_on_for_the_others_too()
+    {
+        foreach (string line in Lines.Keys)
+        {
+            var game = new Game(line, new Road(false, false), 0, [(new(30, 12), 0), (default, 0)]);
+            var (sees, drives) = (game.All[0], game.All[1]);
+            (sees.Car.Tank, drives.Car.Tank) = (new(10), new(.02));
+            drives.Input = new(1, 0);
+            float off = 0;
+            void See() => off = Math.Max(off, Vector2.Distance(sees.Sees(1), drives.At));
+            game.Run(1);
+            game.Run(24, See);
+            Assert.True(drives.Car.Tank.Dry);
+            Assert.InRange(drives.At.X, 20, 400);
+            Assert.Equal(0, drives.Car.State.Speed);
+            Assert.InRange(Vector2.Distance(sees.Sees(1), drives.At), 0, .01f);
+            Assert.InRange(sees.Car.Tank.Liters, 9.9, 10);               // it still has its own
+            if (line != "200 ms, 10 % lost") Assert.InRange(off, 0, 1);
+            var stood = drives.At;
+            drives.Car.Tank.Liters = 27;
+            game.Run(3);
+            Assert.True(sees.Sees(1).X > stood.X + 10, $"{line}: it is seen at {sees.Sees(1)}, and stood at {stood}");
+            output.WriteLine($"{line}: off {off:F2} m at most, stood at {stood.X:F1}");
+        }
+    }
+
     /// <summary>How far the guess from the last pose is off, after as long as its packet takes, and how far one with acceleration would be: worked out from the last two poses, or said by the one who drives.</summary>
     [Theory, InlineData("brakes"), InlineData("turns"), InlineData("swerves")]
     public void The_guess_is_close(string what)

@@ -21,7 +21,7 @@
 #   deck                             on the highest bridge there, and not on the road below it
 #   radius <meters>                  8 without this line
 #   starts <talk or radio>           a step without it goes on to the next step
-#   opens <place>                    instead of starts, in a spot: a screen of its own, and leaving it puts the car back there. The only one so far is paint_shop
+#   opens <place>                    instead of starts, in a spot: a screen of its own, and leaving it puts the car back there. paint_shop, repair_shop or gas_station
 #   action <what to do>              for the hint, beginning with a verb. Without this line it is "Talk to" whoever speaks first
 #   driving                          starts whenever a car comes through, at any speed, and shows no circle
 #   if ...
