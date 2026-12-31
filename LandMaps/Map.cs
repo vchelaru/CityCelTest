@@ -181,7 +181,7 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width, Rect view)
 
     static readonly Dictionary<string, (string Is, string Why)> Towns = new()
     {
-        ["Sakura"] = ("station town", "dry ground between two rivers"), ["Minato"] = ("harbor", "deep bay between two capes"), ["Shinto"] = ("downtown", "where the river leaves the gorge"),
+        ["Sakura"] = ("station town", "dry ground between two rivers"), ["Minato"] = ("harbor", "deep bay between two capes"), ["Shinto"] = ("the big city", "where the river leaves the gorge"),
         ["Teramachi"] = ("temples", "terrace at the foot of the holy hill"), ["Midori"] = ("suburb", "on the crest of low hills"), ["Yunohana"] = ("hot springs", "last flat ground up the valley"),
         ["Tenjin"] = ("big city", "alone in a basin"), ["Yatsuda"] = ("rice valley", ""), ["Playground"] = ("practice ground", ""), ["Shima"] = ("shrine island", ""),
     };

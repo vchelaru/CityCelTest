@@ -117,22 +117,40 @@ landmark crane on Futo at 95 east
 
 lot on Kaigan at 60 west = konbini
 
-# ================================================================ downtown: offices around a radio tower
-hub Shinto 新都心 at 900,2150 seed=3
+# ================================================================ the big city: two long avenues, one of them below a road on columns that leads to the radio tower. Its sections are in towns/Shinto
+hub Shinto 新都心 at 900,2150 seed=3 varied
 
-road Chuo     main    0,0     -> 200,0
-road Ginza    main    100,-75 -> 100,85
-road Hibiya   street  42,-75  -> 42,85
-road Yaesu    street  158,-75 -> 158,85
-road Sakurada street  42,85   -> 158,85
-road Minami   street  42,-75  -> 158,-75
+center 100,0 dense=450 reach=780 trees=.15
+highest 60,-20 floors=9 reach=2200
 
-area shopping  50,55     -> 150,120
-area downtown  -30,-120  -> 230,120
+# the two avenues, and the wide streets that take the traffic around the lanes. Four roads arrive at the ends of Nishi, Higashi and Minami_guchi
+road Showa_dori  avenue -330,-40 -> -210,-40 -> -90,-40 -> 60,-20 -> 240,30 -> 420,85 -> 540,100 -> 660,100
+road Chuo_minami avenue 90,-280 -> 90,-160
+road Chuo_dori   avenue 90,-160 -> 90,-145 -> 89,-125 -> 60,-20 -> 66,110 -> 110,220 -> 120,330
+road Nishi_dori  main -330,-370 -> -330,400
+road Higashi_dori main 660,-325 -> 660,400
+road Ekimae      main -330,290 -> -150,340 -> 0,330 -> 120,330 -> 300,330 -> 450,300 -> 660,260
+road Minami_guchi main 90,-370 -> 90,-280
 
-landmark radiotower on Minami at 62 south
+# the road overhead: from Nishi_dori up beside the avenue, over it, highest above the great crossing, and down to Higashi_dori
+deck Kosoku 8.4 -324,2,0 -> -255,2,4 -> -185,-2,7.3 -> -65,-37,8.6 -> 60,-20,11.5 -> 240,30,9.5 -> 400,78,7.8 -> 520,68,7.2 -> 590,62,3.9 -> 654,60,0
 
-lot on Chuo at 20 north = konbini
+# fronts of 8 floors and more along both avenues, with a few old low ones between them
+area shopping 641,-400 -> 720,420    zakkyo=1 pencil=0
+area downtown 40,-400 -> 155,345     office=3 pencil=7 zakkyo=1.5 terraces=0 slittower=.8
+area downtown -345,-75 -> 100,-5      office=4 pencil=6 zakkyo=1 slittower=.8 oldbank=.2
+area downtown 100,-75 -> 690,140      office=0 pencil=5 zakkyo=4 slittower=.3
+area downtown -345,270 -> 690,360    office=0 pencil=4 zakkyo=5 slittower=.3
+
+landmark station on Ekimae at 458 left
+landmark radiotower on Higashi_dori at 100 east
+# what stands ahead where the avenue bends, seen from the south below the road overhead
+lot on Chuo_dori centered at 190 left = slittower
+lot on Chuo_dori centered at 221 left = gridhotel
+lot on Ekimae at 415 right = depato
+lot on Ekimae at 505 right = depato
+footbridge Showa_dori at 470
+footbridge Chuo_dori at 455
 
 # ================================================================ temple town
 hub Teramachi 寺町 at -1250,-1000 seed=4 skyline=hills
@@ -308,15 +326,15 @@ road Iriguchi street 146,-20 -> 188,-20
 
 # ================================================================ the roads between the towns. land.txt has a road of the same name for each, which says where it runs
 freeway Wangan  湾岸線  Sakura.Ekimae ahead      -> Minato.Kaigan south
-freeway Asahi   朝日線  Minato.Kaigan north      -> Shinto.Chuo east
-freeway Kita    北線    Shinto.Chuo west         -> Teramachi.Monzen east
+freeway Asahi   朝日線  Minato.Kaigan north      -> Shinto.Higashi_dori north
+freeway Kita    北線    Shinto.Nishi_dori south         -> Teramachi.Monzen east
 freeway Yamate  山手線  Teramachi.Monzen west    -> Midori.Sakurazaka south
 freeway Nishi   西線    Midori.Sakurazaka north  -> Yunohana.Yukemuri east
 freeway Tatsumi 竜見峠  Yunohana.Yukemuri west   -> Tenjin.Kawabata west
-freeway Aozora  青空線  Shinto.Ginza north       -> Tenjin.Ohashi south
-freeway Yunagi  夕凪線  Sakura.Ekimae back       -> Shinto.Ginza south
+freeway Aozora  青空線  Shinto.Nishi_dori north       -> Tenjin.Ohashi south
+freeway Yunagi  夕凪線  Sakura.Ekimae back       -> Shinto.Minami_guchi south
 freeway Renshu  練習場道 Sakura.South_road ahead  -> Playground.Iriguchi east
 freeway Kojima  小島道   Sakura.Old_road ahead    -> Shima.Sando west
-freeway Furumichi 古道   Sakura.Old_road back     -> Shinto.Minami east
+freeway Furumichi 古道   Sakura.Old_road back     -> Shinto.Aomono east
 freeway Shiromi  城見街道 Sakura.Shiro_michi ahead -> Jokamachi.Ote back
 freeway Minami   南街道   Sakura.Minami_michi ahead -> Jokamachi.Minami back
