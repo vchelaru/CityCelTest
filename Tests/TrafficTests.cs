@@ -365,6 +365,34 @@ public class RightOfWayTests
         Assert.True(car.X < 56 && car.Why.StartsWith("waits for room behind the crossing"), $"at {car.X:0.0}: {car.Why}");
     }
 
+    /// <summary>Who turns around at an open end needs room behind it, so those behind it stand farther back than in another queue. Two more come over the crossing toward them, and none may stand on it.</summary>
+    [Theory]
+    [InlineData(26)]
+    [InlineData(30)]
+    [InlineData(34)]
+    public void NobodyStandsOnACrossingBehindOneThatTurnsAround(int past)
+    {
+        var region = RegionBuilder.Build(RegionPlan.Parse($"""
+            hub Machi 町 at 0,0
+            road Sando street 0,0 -> {80 + past},0
+            road Higashi street 80,-60 -> 80,60
+            """));
+        var run = new TrafficRun(region, new World(region), TinyTown.Settings(4, 1), 80, 0);
+        var x = run.Cars.Map.Hub(0).Crossings.MinBy(c => Math.Abs(c.X - 80) + Math.Abs(c.Y))!;
+        var over = x.Turns.Single(t => t.Side == 0 && t.Road == "Sando" && t.Way(0).X > .9f);
+        Link lane = over.Next[0], around = lane.Next.Single(l => l.Around);
+        for (int i = 0; i < 2; i++) run.Cars.Put(run.Cars.All[i], lane.Length - 3 - 6 * i, 0, lane, around, around.Next[0]);
+        for (int i = 2; i < 4; i++) run.Cars.Put(run.Cars.All[i], over.From!.Length - 10 - 8 * (i - 2), 4, over.From, over, lane, around, around.Next[0]);
+        var turned = new HashSet<int>();
+        run.Run(90, t => Assert.All(run.Cars.All, c =>
+        {
+            Assert.False(c.On?.Crossing == x && c.Stands > 3, $"{c.Number} stands on the crossing after {t:0} s: {c.Why}");
+            if (c.X > 80 && c.Why == "turns around") turned.Add(c.Number);
+        }));
+        Assert.Equal(4, turned.Count);
+        Assert.Empty(run.Touched);
+    }
+
     /// <summary>One that has just turned around gets the place in front of it, but not from those that it stands behind: nobody would ever go.</summary>
     [Theory]
     [InlineData(2)]
