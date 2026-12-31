@@ -391,11 +391,10 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--cross") is >= 0 and var x) _cross = Array.ConvertAll(args[x + 1].Split(','), float.Parse);
         if (Array.IndexOf(args, "--night-drive") is >= 0 and var nd) { Directory.CreateDirectory(_nightDrive = args[nd + 1]); if (args.Length > nd + 2 && double.TryParse(args[nd + 2], System.Globalization.CultureInfo.InvariantCulture, out double sec)) _nightSeconds = sec; }
         _nightBench = args.Contains("--night-bench");
-        if (Array.IndexOf(args, "--fronts") is >= 0 and var fr) { Directory.CreateDirectory(args[fr + 1]); _fronts = new(args[fr + 1], args.Contains("--time")); } //TEMP
         if (args.Contains("--costs")) _costs = new();
         _sharpBench = args.Contains("--sharpness-bench");
         if (Array.IndexOf(args, "--rounds") is >= 0 and var r) _rounds = int.Parse(args[r + 1]);
-        Bench = _fronts != null || _sharpBench || _costs != null || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
+        Bench = _sharpBench || _costs != null || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
         _shots = Places.Select(s => s with { In = s.In ?? "Sakura" }).Concat(Slopes.Select(s => s with { In = "Playground" })).Concat(Valley.Select(s => s with { In = "Yatsuda" })).Concat(Changes()).ToArray();
         int i = Array.IndexOf(args, "--shots");
         if (i >= 0) Directory.CreateDirectory(_dir = args[i + 1]);
@@ -407,8 +406,6 @@ public sealed class CityRuns
 
     // ---- --drive: a recorded drive again, from which every so many steps a place is drawn some times
     const int Times = 5;
-    readonly FrontsRun? _fronts; //TEMP
-    internal static (Flat, float) Spot(string hub, string road, int at, bool back, Region region) { var (s, _) = OnLand(new("", "", 0, 0, 0, In: hub, Street: (road, at, back)), region); return (new(s.X, s.Y), MathHelper.ToRadians(s.Degrees)); } //TEMP
     readonly Costs? _costs;                  // --costs
     readonly string? _driveFile;
     public const int Every = 240;
@@ -645,7 +642,6 @@ public sealed class CityRuns
 
     public bool Next(CityGame game)
     {
-        if (_fronts != null) return _fronts.Next(game); //TEMP
         if (_costs != null) return _costs.Next(game);
         if (_driveFile != null) return NextPlace(game);
         if (_follow != null) return NextOfTrip(game);
@@ -762,7 +758,6 @@ public sealed class CityRuns
 
     public void AfterDraw(GraphicsDevice device, CelRenderer renderer, long start, CityGame game)
     {
-        if (_fronts != null) { _fronts.AfterDraw(device, renderer, start); return; } //TEMP
         if (_costs != null) { _costs.AfterDraw(device, renderer); return; }
         if (_driveFile != null)
         {

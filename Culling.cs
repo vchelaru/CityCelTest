@@ -144,9 +144,7 @@ sealed class Culling
         FindBeams();
         foreach (var b in batches)
         {
-            if (Apart && b.Sources.Length > 1) { Array.Clear(b.ViewCount); Array.Clear(b.ShadowCount); continue; } //TEMP
-            if (!Apart && b.Joined) { Array.Clear(b.ViewCount); Array.Clear(b.ShadowCount); } //TEMP
-            if (b.Full > 0 || b.Joined && !Apart) continue;                       // it draws nothing itself
+            if (b.Full > 0 || b.Joined) continue;                       // it draws nothing itself
             var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);
             if (!Array.Exists(b.Sources, Found)) Array.Clear(b.ViewCount);
             else
@@ -166,7 +164,6 @@ sealed class Culling
         }
         Count = at;
     }
-    internal static bool Apart; //TEMP
     static readonly Predicate<Batch> Found = b => b.Found.Start < b.Found.End;
 
     /// <summary>A vehicle that the eye is in, as a truck right behind the car. It isn't drawn in that view, but keeps its shadow. Back: into its own coordinates.</summary>
@@ -232,7 +229,11 @@ sealed class Culling
         b.FindLevels(_now.PixelsPerMeter);
         Span<int> next = stackalloc int[CelRenderer.LineBands.Length + 3];
         next.Clear();
-        foreach (var s in b.Sources) for (int n = s.Found.Start; n < s.Found.End; n++) next[_band[n]]++;
+        foreach (var s in b.Sources)
+        {
+            for (int n = s.Found.Start; n < s.Found.End; n++) next[_band[n]]++;
+            for (int k = 0; k < b.Near.Length; k++) b.Near[k] = Math.Min(b.Near[k], s.Near[k]);
+        }
         for (int k = 0; k < next.Length; k++)
         {
             (b.ViewStart[k], b.ViewCount[k]) = (at, next[k]);
