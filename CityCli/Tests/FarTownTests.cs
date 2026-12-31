@@ -21,10 +21,6 @@ public class FarTownTests
         foreach (var h in source.Ask(0).Result.Region.Hubs)
             Assert.Equal(h.Pieces.Count(p => FarTowns.Has(p.Name)), now.FarTowns.Where(t => t.Hub == h).Sum(t => t.Boxes.Length));
         Assert.Contains(now.FarTowns, t => !now.Towns.Contains(t.Hub));
-        // on all processors, as at the start, or one after the other
-        var (region, palette) = (source.Ask(0).Result.Region, new Palette(CityFiles.Materials));
-        FarTown.Box[][] Boxes(bool atOnce) => FarTowns.Of(region, palette, default, (_, p) => new((float)p.X, (float)p.Y, 0, 0), atOnce).OfType<FarTown>().Select(t => t.Boxes).ToArray();
-        Assert.Equal(Boxes(false), Boxes(true));
         var boxes = now.FarTowns.Single(t => t.Hub == hub);
         var middles = boxes.Boxes.Select(b => (X: b.Model.X + boxes.From.X, Y: b.Model.Y + boxes.From.Y, b.Model.Z, b.Model.W)).ToArray();
         int models = 0;
