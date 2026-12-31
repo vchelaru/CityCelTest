@@ -85,6 +85,8 @@ public class TalkTests
         Assert.Equal(new[] { "29 m/s  EF0", "38 m/s  EF1", "50 m/s  EF2", "61 m/s  EF3", "74 m/s  EF4", "90 m/s  EF5" }, marks.Select(m => said["clouds, " + m.Name][0].Split(", ")[2]));
         Assert.All(marks, m => Assert.Equal(m.Thumb, (m.Left + m.Right) / 2, .6f));
         Assert.All(marks.Zip(marks.Skip(1)), p => Assert.True(p.First.Right + 5 < p.Second.Left));
+        Assert.EndsWith("Rain = 0 }", said["clouds, open"][0]);
+        Assert.EndsWith("Rain = 0.63 }", said["clouds, rain"][0]);
         Assert.Equal(said["clouds, open"][0], said["clouds, reset"][0]);
         Assert.StartsWith("open False", said["clouds, again"][0]);
         Assert.Equal(new[] { "haze True, clouds False", "haze False, clouds True", "haze True, clouds False", "haze False, clouds False" }, said["panels"]);

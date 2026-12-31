@@ -181,3 +181,22 @@ public class RainTests
         Assert.Equal(.4f, sky.Much);
     }
 }
+
+[Collection("pictures")]
+public class RainPictureTests
+{
+    /// <summary>K opens the panel, the last slider sets the rain, and Reset takes it back.</summary>
+    [Fact]
+    public void The_key_K_leads_to_the_slider_of_the_rain()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("rain-key");
+        Assert.True(code == 0, text);
+        var said = text.Split('\n').Select(l => l.Trim().Split(": ", 2)).Where(l => l[0] != "clouds, marks").ToDictionary(l => l[0], l => l[1]);
+        Assert.StartsWith("open True", said["clouds, open"]);
+        Assert.EndsWith("Rain = 0 }", said["clouds, open"]);
+        Assert.InRange(float.Parse(said["clouds, rain"].Split("Rain = ")[1].Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture), .5f, .75f);
+        Assert.Equal(said["clouds, open"], said["clouds, reset"]);
+        Assert.StartsWith("open False", said["clouds, again"]);
+    }
+}
