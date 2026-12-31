@@ -4,7 +4,7 @@
 sky      0.4  680        # 0 none, 0.4 a fair day, 1 a cloudy one with long banks. And meters over the sea where they begin; mountains reach 400 to 1900
 wind     1,0.4  12       # where it blows to: 1,0 east, 0,1 north. And how fast the clouds and their shadows move, in m/s
 ground   0.3  12-90      # how much of that wind there is at the ground, where it pushes the car: 0 none, 1 all of it. It grows to all of it while the clouds go from 12 to 90 m/s: a light wind of 12 up there is 3.6 down here, and a storm is as strong. The panel on K sets the wind at the ground
-sway     0.02  0.5 2 60-150 # how trees and other plants bend in that: leaning by so many m for each m of height and each m/s, 0 not at all. How much they swing, as a share of that. How much more flowers and grass bend. And from where to where it fades out, in m from the eye: farther trees stand still
+sway     0.02  0.5 2 10000 # how trees and other plants bend in that: leaning by so many m for each m of height and each m/s, 0 not at all. How much they swing, as a share of that. How much more flowers and grass bend. And how far it is seen: so many m from the eye for each m that a tree leans for each m of height. It fades out before, where a tree of 10 m bends by about a pixel. It ends 670 m away in a light wind of 3.6, 3200 at 25, and 5000 at 60, as far as there are trees
 wires    12  0.1         # how power lines swing in that: from how many m/s across them on, and by how much for each m/s more, in radians, less and less near .9. They fade out with the trees
 
 # ---- rain. Its slider is on the panel on K, too
@@ -53,6 +53,8 @@ rows     2500-4000  0.8
 colors   #FFFFFF #D6EBFF #9EC7F7 #6893D9
 steps    0.42 0.02       # how much a side must face the sun to be light, and not to be dark: 1 straight at it, -1 away
 storm    0.5  #8C96A6 #667184 #434D5F #2B3342 # the same four colors when the sky is 1, a storm. Up to the first number they are those above, and from there they turn into these little by little. The mist in a cloud goes with them
+gloom    0.76 0.28       # the light on land, houses and cars under a closed sky by day: how much of it is left, and how gray it is, 0 to 1. It gets there as the sky closes. The night stays as it is
+cover    0.5  500  0.05 0.1 # a closed layer over the clouds: from this number of sky on it grows out of them, and at 1 it hides all of the sky. Meters over their foot, where it hangs. And how steep a lump of it must be toward the sun for the step between and for the light side: more is darker
 land     600  30        # clouds climb over mountains, over so many meters of their way, and keep so many meters between their foot and the land. A shorter way hugs the mountain closer
 mist     60   60        # close to a cloud and inside of it the whole picture turns into its color, near and far alike: from so many meters before it, half at its surface, and all so many meters inside
 shadow   0.82  200       # how dark it is under them, 0 to 1. And clouds that are shorter than this, in meters, throw no shadow
