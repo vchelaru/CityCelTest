@@ -218,13 +218,16 @@ public sealed partial class CityGame
     {
         string file = _cars[_driven].File;
         if (_bending is { IsCompleted: true }) Finish();
-        _load = Carries(_driven);
+        if (Carries(_driven) is var load && load != _load)
+        {
+            _load = load;
+            TellLoad();
+        }
         PrepareDamage(_driven, _load);
         if (_bending == null && (_hits.Count > 0 || Damaged is { } now && now.Load != _load))
         {
             Hit[] hits = [.. _hits];
             _hits.Clear();
-            var load = _load;
             var bend = _bends[(file, load)];
             var paint = OwnCoat(_driven);
             long struck = hits.Length > 0 ? _struck : 0, began = Stopwatch.GetTimestamp();
