@@ -31,6 +31,7 @@ static class QuestShow
                 game.StoryView.Press();
             }
         }
+        while (game.Darkens || game.Cover > 0) game.RunOneFrame();
         Picture("after it");
         return string.Join('\n', taken);
 

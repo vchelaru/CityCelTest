@@ -174,6 +174,16 @@ public sealed record Pier(double X, double Y, double Ground, double Top, double 
     public Plot Across => Plot.At(new(-Column, -Right - Column, Column, Left + Column), X, Y, Degrees);
 }
 
+/// <summary>
+/// A ramp as it is built. Its deck is one of the layout's. From, To: the road or deck that it leaves and joins, the place there where its lane begins or has ended,
+/// as that one counts, and the way cars drive there: 1 toward larger places. Along the first and the last Lane meters the two run side by side.
+/// </summary>
+public sealed record Ramp(Deck Deck, (string Name, double At, int Way) From, (string Name, double At, int Way) To)
+{
+    public const double Half = 2, Lane = 40;                     // half its road, and the meters to leave or to merge in
+    public const double Steepest = .125, Tightest = 25;          // the slope and the radius of a bend that a car takes at speed
+}
+
 /// <summary>A road on pillars, or on solid ground where it is low. It bends through points that each have a height.</summary>
 public sealed class Deck
 {
@@ -186,10 +196,16 @@ public sealed class Deck
     readonly (double X, double Y)[] _through;
     readonly (double X, double Y) _start, _end;
     readonly double[] _z, _s, _m;                                // height, place and slope at every point
+    readonly bool _level;
+    /// <summary>One lane, one way: a ramp. It has no line along its middle.</summary>
+    public bool OneWay => !_level;
+    /// <summary>Where it has no wall on one side, because a ramp and a road run side by side there. Side: 1 is the left. Fill: its road goes on to its edge there.</summary>
+    public readonly List<(double S0, double S1, int Side, bool Fill)> Gaps = new();
 
-    public Deck(string name, double half, double walk, (double X, double Y, double Z)[] through, (double X, double Y) startWay, (double X, double Y) endWay)
+    /// <param name="level">It is level where it begins and ends, as on a crossing. Otherwise it goes on there as it runs between its first two points and its last two.</param>
+    public Deck(string name, double half, double walk, (double X, double Y, double Z)[] through, (double X, double Y) startWay, (double X, double Y) endWay, bool level = true)
     {
-        (Name, Half, Walk, _start, _end) = (name, half, walk, startWay, endWay);
+        (Name, Half, Walk, _start, _end, _level) = (name, half, walk, startWay, endWay, level);
         _through = through.Select(p => (p.X, p.Y)).ToArray();
         _z = through.Select(p => p.Z).ToArray();
         Line = new Curve(_through, startWay, endWay);
@@ -203,9 +219,15 @@ public sealed class Deck
             double before = (_z[i] - _z[i - 1]) / (_s[i] - _s[i - 1]), after = (_z[i + 1] - _z[i]) / (_s[i + 1] - _s[i]);
             _m[i] = before * after <= 0 ? 0 : 2 * before * after / (before + after);
         }
+        if (!level) (_m[0], _m[^1]) = ((_z[1] - _z[0]) / (_s[1] - _s[0]), (_z[^1] - _z[^2]) / (_s[^1] - _s[^2]));
     }
 
-    public Deck Moved(double dx, double dy) => new(Name, Half, Walk, _through.Select((p, i) => (p.X + dx, p.Y + dy, _z[i])).ToArray(), _start, _end);
+    public Deck Moved(double dx, double dy)
+    {
+        var moved = new Deck(Name, Half, Walk, _through.Select((p, i) => (p.X + dx, p.Y + dy, _z[i])).ToArray(), _start, _end, _level);
+        moved.Gaps.AddRange(Gaps);
+        return moved;
+    }
 
     public (double Z, double Slope) At(double s)
     {

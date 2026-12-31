@@ -39,6 +39,15 @@ public sealed partial class CityGame
         public LoadSize? Load;
         /// <summary>The lamps that shine while it brakes, for a car of another player.</summary>
         public CelModel? Brakes;
+        /// <summary>The lamps that blink on the left and on the right, see BentCar.Signal.</summary>
+        public CelModel?[] Signals = [null, null];
+
+        public void Dispose()
+        {
+            Model.Dispose();
+            Brakes?.Dispose();
+            foreach (var lamp in Signals) lamp?.Dispose();
+        }
     }
 
     BentLook? Damaged => _looks.GetValueOrDefault(_cars[_driven].File);
@@ -103,6 +112,7 @@ public sealed partial class CityGame
         Undress();
         HitCars.Paint(palette);
         foreach (var (model, _) in _loaded.Values) Beside.Wait(model).Dispose();
+        ForgetSignals();
         _loaded.Clear();                                                 // read again, in the new colors
         foreach (var ((file, load), bend) in _bends)
         {
@@ -121,7 +131,7 @@ public sealed partial class CityGame
         foreach (var work in look.Upload) work(GraphicsDevice);
         look.Upload.Clear();
         (look.Skin, _looks[file].Over) = (_looks[file].Skin, true);
-        _looks[file].Model.Dispose();
+        _looks[file].Dispose();
         _looks[file] = look;
     }
 
@@ -166,6 +176,7 @@ public sealed partial class CityGame
         yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, paint), car.Shatters(broken))
         {
             Brakes = brakes ? bend.Brakes(upload.Add, car) : null,
+            Signals = [bend.Signal(upload.Add, car, 1), bend.Signal(upload.Add, car, -1)],
             Took = (0, hits.Length, 0, 0, Stopwatch.GetElapsedTime(began, bent).TotalMilliseconds, Stopwatch.GetElapsedTime(bent).TotalMilliseconds)
         };
     }
@@ -212,7 +223,7 @@ public sealed partial class CityGame
         TellCar();
         if (!_looks.Remove(_cars[_driven].File, out var look)) return;
         look.Over = true;
-        look.Model.Dispose();
+        look.Dispose();
     }
 
     /// <summary>Draws the car as it is bent, a frame or two after the hit, and with what it carries.</summary>
@@ -286,7 +297,7 @@ public sealed partial class CityGame
         if (old == null) return;
         if (_dressed?.Shown == old.Model) Undress();
         old.Over = true;
-        old.Model.Dispose();
+        old.Dispose();
     }
 
     /// <summary>The model of a car of the scene without its dents and what it carries.</summary>

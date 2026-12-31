@@ -33,7 +33,7 @@ static class TalkCommand
         var name = args.Positional[0];
         var folder = Path.GetFullPath(args.Get("dir") ?? Path.Combine(CityFiles.Root, "out", "talks"));
         if (book.Played.Exists(q => q.Quest.Name == name)) return (QuestShow.Run(name, folder, size), 0);
-        if (!book.Talks.ContainsKey(name)) throw args.Wrong($"there is no talk, radio or played quest '{name}'. There are: {string.Join(", ", book.Talks.Keys.Concat(book.Played.Select(q => q.Quest.Name)))}");
+        if (!book.Talks.ContainsKey(name)) throw args.Wrong($"there is no talk or radio '{name}'. There are: {string.Join(", ", book.Talks.Keys.Concat(book.Played.Select(q => q.Quest.Name)))}");
         var at = book.Spots.Find(p => p.Talk?.Name == name)?.Place;
         var lane = at is { } place ? LaneSpots.Nearest(region, new World(region), City.Car().Values, place) : LaneSpots.Nearest(region, new World(region), City.Car().Values, new(-636.8f, 153.5f));
         Blender.Export(City.ToExport(region));

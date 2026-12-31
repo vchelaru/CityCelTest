@@ -68,6 +68,28 @@ public class CarLookTests
         }
     }
 
+    /// <summary>Some models have amber lamps at one end only, the fastest car has none, and the storm chaser has amber lights on its roof.</summary>
+    [Fact]
+    public void Every_car_to_drive_blinks_at_its_nose_and_at_its_tail_on_one_side_only()
+    {
+        foreach (string file in CityFiles.Cars())
+        {
+            var values = CarValues.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, file)));
+            var bent = All.First(c => c.Name == values.Body).Car;
+            foreach (int side in new[] { 1, -1 })
+            {
+                var car = new CarDamage(bent.Body);
+                var lit = bent.Signal(null, car, side)!.Corners.Select(c => c.Position).ToArray();
+                Assert.All(lit, p => Assert.True(p.Y * side > .15f && MathF.Abs(p.X) > values.Length * .3f && p.Z < values.SideHeight + .2f, $"{file} {side}: {p}"));
+                Assert.Contains(lit, p => p.X > 0);
+                Assert.Contains(lit, p => p.X < 0);
+                // one that is broken stays dark
+                foreach (var lamp in bent.Body.Lamps) car.Lamps[lamp.Piece] = 1;
+                Assert.Null(bent.Signal(null, car, side));
+            }
+        }
+    }
+
     /// <summary>The numbers in Blink.cs are written by hand.</summary>
     [Fact]
     public void The_lit_part_of_a_blinker_lies_on_its_lamp()
