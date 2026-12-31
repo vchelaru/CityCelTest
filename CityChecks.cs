@@ -15,7 +15,7 @@ public static class CityChecks
         var world = new World(region);
         var map = new RoadMap(region);
         var found = Dropped(region).Concat(Faceless(region)).Concat(OffLevel(region.Plan)).Concat(Lifted(region.Plan)).Concat(Raised(region.Plan)).Concat(Buried(region)).Concat(Blocked(region, world)).Concat(CloseCrossings(map))
-            .Concat(CutOff(map)).Concat(OnRoads(region)).ToList();
+            .Concat(CutOff(map)).Concat(OnRoads(region)).Concat(OverNothing(region)).ToList();
         var jumps = Jumps(region, map).ToList();
         found.AddRange(jumps.Select(j => j.What));
         found.AddRange(Uneven(region, map, world, jumps.ConvertAll(j => j.At)));
@@ -41,8 +41,10 @@ public static class CityChecks
                 foreach (var p in s.Pieces.Where(p => Catalog.IsBuilding(p.Name)))
                 {
                     double reach = Catalog.Kind(p.Name) switch { "shrine" => 16, "pagoda" => 21, "school" => 24, _ when s.Landmark != null => 5 + Catalog.OwnType(p.Name)?.Front ?? 5, _ => 5 + (s.On?.Road.Green ?? 0) };      // these stand behind a gate or a yard
-                    bool OnWalk(double off) => Piece.Rotate(0, -off, p.Turn) is var (dx, dy) && walks.Exists(w => w.Contains(p.X + dx, p.Y + dy));
-                    if (!OnWalk(reach) && !Enumerable.Range(1, (int)reach).Any(i => OnWalk(i))) bad.Add((Catalog.Kind(p.Name), s.Order?.Line ?? s.Landmark?.Line ?? hub.Line, p));     // an alley is narrower than that
+                    bool OnWalk(double off) => Piece.Rotate(0, -off, p.Turn) is var (dx, dy) && walks.Exists(w => w.Contains(p.X + dx, p.Y + dy))
+                        // some homes show the street a side, 3.7 or 4.3 m from their middle, and have their door in the garden
+                        || Catalog.Kind(p.Name) == "home" && new[] { -1, 1 }.Any(k => Piece.Rotate(k * (Catalog.Width(p.Name) / 2 + off), 3.5, p.Turn) is var (hx, hy) && walks.Exists(w => w.Contains(p.X + hx, p.Y + hy)));
+                    if (!OnWalk(reach) && !Enumerable.Range(4, (int)reach * 4 - 3).Any(i => OnWalk(i / 4.0))) bad.Add((Catalog.Kind(p.Name), s.Order?.Line ?? s.Landmark?.Line ?? hub.Line, p));     // an alley is narrower than that
                 }
             foreach (var g in bad.GroupBy(b => b.Type))
             {
@@ -237,6 +239,35 @@ public static class CityChecks
                         : step ? FormattableString.Invariant($"{l.Road} is {Math.Abs(g.Height - p.Z) * 100:0} cm {(g.Height < p.Z ? "lower" : "higher")} than its lanes {where}: another road or the land is laid over it there, so move one of the two")
                         : $"a car on {l.Road} hits something {where}: move it or the road. In the way: {string.Join(", ", there)}");
                 }
+            }
+        }
+    }
+
+    /// <summary>Bridges of roads over the land with nothing under them that has to be crossed: no water, no other road, no town, and nowhere a drop of more than 6 m.</summary>
+    public static IEnumerable<Mistake> OverNothing(Region region)
+    {
+        if (region.Plan.Land == null) yield break;
+        const double drop = 6;
+        var ground = new LandGround(region);
+        foreach (var f in region.Freeways)
+        {
+            bool Crosses(double s)
+            {
+                for (double off = -f.HalfAt(s); off <= f.HalfAt(s) + .01; off += f.HalfAt(s) / 2)
+                {
+                    var (x, y) = f.Line.At(s, off);
+                    var (z, _, bank) = ground.Natural(x, y);
+                    if (bank < 0 || f.Z(s) - z > drop || ground.InTown(x, y) || region.Freeways.Exists(o => o != f && o.Line.Distance(x, y, o.Half) < o.Half)) return true;
+                }
+                return false;
+            }
+            for (double s = 0; s < f.Line.Length; s++)
+            {
+                if (f.Over!.Kind(s) != "bridge") continue;
+                double from = s;
+                bool some = false;
+                for (; s < f.Line.Length && f.Over.Kind(s) == "bridge"; s++) some |= Crosses(s);
+                if (!some) yield return new(f.Plan.Line, FormattableString.Invariant($"{f.Plan.Name} has a bridge over nothing from {from:0} to {s:0} m: no water, no road and no drop of over {drop:0} m under it. A road there runs on a bank"));
             }
         }
     }

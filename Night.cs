@@ -478,6 +478,8 @@ static class FarWindows
     static (float X0, float Y0, float X1, float Y1, float Top) Shape(string name)
     {
         if (_shapes.TryGetValue(name, out var s)) return s;
+        // those that the game makes itself are never the highest of a town
+        if (Catalog.InCode(name)) { var walls = Catalog.Walls(name); return _shapes[name] = ((float)walls.X0, (float)walls.Y0, (float)walls.X1, (float)walls.Y1, 10); }
         using var r = new BinaryReader(File.OpenRead(CityFiles.Model(name)));             // only the box at its beginning
         r.ReadInt32(); r.ReadInt32(); r.ReadInt32();
         float x0 = r.ReadSingle(), y0 = r.ReadSingle(); r.ReadSingle();

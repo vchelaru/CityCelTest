@@ -16,7 +16,7 @@ static class Help
             without room, a freeway through a town. When the plan has none of those, it looks at the finished city: streets without
             room for a car, streets that leave the level ground of their town in land.txt, rivers that the slope
             around a town lifts over the ground beside them, buildings that face no sidewalk, things that "stands" in land.txt puts into a town or the edge of a road, with a place that is free,
-            roads that no car can reach, every freeway driven both ways, and models that stop a car where only low ground is
+            roads that no car can reach, bridges over nothing, every freeway driven both ways, and models that stop a car where only low ground is
             to be seen. It also follows every lane of the traffic, and finds roads over the land that begin lower or higher than their
             town, lanes that something stands in, and towns where cars can't turn around to get to a parking place.
             To put something beside a road over the land, write in land.txt how far along and on which side. It finds the place and faces the road:
@@ -39,6 +39,7 @@ static class Help
               area oldtown 0,0 -> 90,60 ryokan=2 kura=0
             It is rough: a wide type comes up less in short streets. The usual numbers, to compare with:
               AREAMIXES
+            homes=suburb at its end gives each home its own distance from the street, edge and place for a car; also city and old.
             built=.7 at its end leaves gaps between the houses. "center" lets a whole town thin out: see the top of city.txt.
             In an area with new numbers other lots are drawn, so check where its "at" lots are now.
             With a section, as Sakura/center for towns/Sakura/center.txt: its mistakes, lots and streets only, and how many mistakes are elsewhere.
