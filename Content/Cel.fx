@@ -1306,11 +1306,11 @@ sampler2D GroundSampler = sampler_state
 float4 WaterAt[3];
 static const float3 WaterSlim = float3(1.9, 1.4, 1.6);
 
-// What kind of ground it is, and for sand and water the meters to the shore / 64, below 0 on the water. flow: where a point of water is in a river, see GroundPaint.Flowing
+// What kind of ground it is, and for sand and water the meters to the shore / 64, below 0 on the water. For what has no kind: 1 in a tunnel, else 0. flow: where a point of water is in a river, see GroundPaint.Flowing
 float2 GroundKind(inout SolidIn i, out float3 flow)
 {
     float2 what = float2(floor(i.Mid.a * 255 - 100 + .5), i.Normal.w);
-    if (what.x > 0 && what.x < 50) i.Mid.a = 1; else what.x = 0;
+    if (what.x > 0 && what.x < 50) i.Mid.a = 1; else what = float2(0, step(abs(what.x - 100), .5));
     flow = i.Normal.xyz;
     if (what.x > 4.5) i.Normal.w = 0;
     if (what.x > 5.5) i.Normal.xyz = float3(0, 0, 1);
@@ -1462,7 +1462,7 @@ float4 OnGround(SolidOut i, bool hail)
     float white = 0;
     if (hail)
     {
-        white = Hailed(i.World.xyz, normalize(i.Normal), !wet);
+        white = Hailed(i.World.xyz, normalize(i.Normal), !wet && (i.Mirror.x > .5 || i.Mirror.y < .5));
         i.Light.rgb = lerp(i.Light.rgb, Tint(HailLight, TintLight), white);
         i.Mid = lerp(i.Mid, Tint(HailMid, TintMid), white);
         i.Shade = lerp(i.Shade, HailInShade(), white);
@@ -1483,7 +1483,7 @@ float4 OnNightGround(NightOut i, bool hail)
     float white = 0;
     if (hail)
     {
-        white = Hailed(i.World.xyz, normalize(i.Normal.xyz), !wet);
+        white = Hailed(i.World.xyz, normalize(i.Normal.xyz), !wet && (i.Cell.x > .5 || i.Cell.y < .5));
         i.Light = lerp(i.Light, Tint(HailLight, TintLight), white);
         i.Mid = lerp(i.Mid, Tint(HailMid, TintMid), white);
         i.Shade = lerp(i.Shade, HailInShade(), white);

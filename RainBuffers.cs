@@ -63,6 +63,9 @@ public sealed class RainBuffers : IDisposable
         _hail.Places?.Dispose();
     }
 
+    /// <summary>Where a coordinate of the world is among the cells of so many meters.</summary>
+    internal static float Among(double at, double room) => (float)(at / room - Math.Floor(at / room / Cells) * Cells);
+
     /// <summary>For the next picture. As Rain.Write, and Rain.OnCar with skin and body. color: of the drops in the light of now.</summary>
     public void Take(Rain rain, RainPlan plan, Vector3 eye, Vector3 ahead, System.Numerics.Vector2 origin, RainRoofs roofs, DryBox car, float late, System.Numerics.Vector3 color, System.Numerics.Vector3 rides, RainSkin? skin, System.Numerics.Matrix4x4 body)
     {
@@ -86,7 +89,6 @@ public sealed class RainBuffers : IDisposable
         Lies = hail.Lying(plan, rain);
         if (Lies == 0) return;
         float room = Hail.Room(plan, rain) * .39f;
-        static float Among(double at, double room) => (float)(at / room - Math.Floor(at / room / Cells) * Cells);
         _lies.SetValue(new Vector4(Among(origin.X, room), Among(origin.Y, room), room, Lies));
         _white.SetValue(new Vector3(plan.Large / 100, .026f, .7f));
     }

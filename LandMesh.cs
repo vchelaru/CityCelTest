@@ -544,6 +544,7 @@ public sealed partial class CityMesh
                     {
                         double f0 = (s0 - t.S0) / (t.S1 - t.S0), f1 = (s1 - t.S0) / (t.S1 - t.S0);
                         if (s0 < from || s0 >= from + Chunk) continue;
+                        _dry = f.Over!.Kind((s0 + s1) / 2) == "tunnel";
                         double r0 = t.Right0 + (t.Right1 - t.Right0) * f0, r1 = t.Right0 + (t.Right1 - t.Right0) * f1, l0 = t.Left0 + (t.Left1 - t.Left0) * f0, l1 = t.Left0 + (t.Left1 - t.Left0) * f1;
                         Quad(On(f, s0, r0, up), On(f, s1, r1, up), On(f, s1, l1, up), On(f, s0, l0, up), t.Kind == "line" ? "paint" : t.Kind, t.Kind == "road" ? 0 : .035f);
                         if (t.Kind != "road") continue;
@@ -560,6 +561,7 @@ public sealed partial class CityMesh
                         Quad(On(f, s1, l1 + wide, drop - 1), On(f, s0, l0 + wide, drop - 1), On(f, s0, l0 + wide, drop), On(f, s1, l1 + wide, drop), "bank", 0);
                     }
                 }
+                _dry = false;
                 sections.Add(_i.Count / 3 - before);
                 before = _i.Count / 3;
             }
