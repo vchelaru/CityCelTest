@@ -905,7 +905,8 @@ public sealed partial class CityGame : Game
         float halfWidth = Stage.Now?.Lens ?? (_free ? CameraAim.Lens : lens);
         var size = GraphicsDevice.PresentationParameters;
         float aspect = (float)size.BackBufferWidth / size.BackBufferHeight;
-        var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(halfWidth / aspect), aspect, CelRenderer.Near, _onLand ? 20000 : 8000);
+        float far = _onLand ? 20000 : 8000;
+        var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(halfWidth / aspect), aspect, CelRenderer.Near, far);
         var from = new Vector4(_free ? _fly.Eye.X : eye.X, _free ? _fly.Eye.Y : eye.Y, 0, 0);
         // on the way to a city on a hill high clouds rise, and the mountain moves to the right, so that it stands beside the avenue
         float near = _around.Regions.SelectMany(r => r.Built.Region.Hubs).Where(h => h.Relief != null).Select(h => h.Bounds).Select(b => Flat.Distance(new Flat(from.X, from.Y) + _origin, new((float)(b.X0 + b.X1) / 2, (float)(b.Y0 + b.Y1) / 2))).Select(d => Math.Clamp((1100 - d) / 600, 0, 1)).DefaultIfEmpty(0).Max();
@@ -925,7 +926,7 @@ public sealed partial class CityGame : Game
         if (Stage.Now != null) rays = 0;
         if (rays > 0) StepRays(view, projection);
         _circles.Follow(_story.Shown, _world, _runs.Active);
-        if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, Waits || _story.Talk != null);
+        if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, far, Waits || _story.Talk != null);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
         _hazePanel.Follow(!Waits && !_storyView.Talks);
         _cloudPanel.Follow(!Waits && !_storyView.Talks);
