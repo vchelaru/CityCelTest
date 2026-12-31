@@ -35,7 +35,7 @@ public static class Things
     public const string Part = "part";
 
     /// <summary>What lies out of the world until parts fall off cars. When more fall off than there are of these, the oldest one goes.</summary>
-    public static IEnumerable<Placed> Parts => Enumerable.Repeat(new Placed(Part, default, -1000, 0), 24);
+    public static IEnumerable<Placed> Parts => Enumerable.Repeat(new Placed(Part, default, Movables.Nowhere, 0), 48);
 
     /// <summary>For the recording.</summary>
     public static string ToText(in Movables.Thrown t) => string.Create(CultureInfo.InvariantCulture,

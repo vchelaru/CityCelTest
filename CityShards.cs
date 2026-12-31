@@ -36,7 +36,7 @@ public sealed partial class CityGame
     void Smash(in Blow b)
     {
         var (at, turn, velocity) = Pose();
-        Smash(b, at, turn, velocity, _bends.TryGetValue(_cars[_driven].File, out var bend) && bend.IsCompletedSuccessfully ? bend.Result.PaintColor() : (0xFFA0A0A0, 0xFF605850), true);
+        Smash(b, at, turn, velocity, CityGen.Beside.Wait(_paints[_cars[_driven].File]).ToValueTuple(), true);
     }
 
     void SmashOther(int body, Blow b, (uint, uint) paint)

@@ -18,9 +18,9 @@ public class ShardTests
 
     static Shards After(float speed, float seconds = 0)
     {
-        var all = new Shards(640);
+        var all = new Shards(640, 2500);
         all.Crash(Hit(speed), Settings, new Puffs(64), 0);
-        for (int i = 0; i < seconds * 120; i++) all.Step(new Level(), default);
+        for (int i = 0; i < seconds * 120; i++) all.Step(new Level(), default, default);
         return all;
     }
 
@@ -34,33 +34,58 @@ public class ShardTests
         Assert.Equal(many, After(40).Count);
     }
 
-    [Fact]
-    public void They_fly_land_on_the_road_and_are_gone_after_a_while()
+    static void Steps(Shards all, float seconds, Vector2 car = default)
     {
-        Assert.Contains(After(14, .1f).All, s => s.At.Z > .5f);
-        var lie = After(14, 1.1f).All.ToArray();
-        Assert.NotEmpty(lie);
-        Assert.Contains(lie, s => s.Rests);
-        Assert.All(lie.Where(s => s.Rests), s => Assert.InRange(s.At.Z, 0, .05f));
-        Assert.Equal(0, After(14, 5).Count);
+        var road = new Level();
+        for (int i = 0; i < seconds * 120; i++) all.Step(road, default, car);
     }
 
     [Fact]
-    public void Glass_lies_for_some_seconds()
+    public void They_fly_and_then_lie_on_the_road_until_the_car_is_far_away()
     {
-        var all = new Shards(640);
+        Assert.Contains(After(14, .1f).All, s => s.At.Z > .5f);
+        var all = After(14);
+        int many = all.Count;
         all.Break(new(0, 1, 1), new(.4f, .02f, .2f), Quaternion.Identity, new(10, 0, 0), 30, Settings);
-        Assert.Equal(30, all.Count);
-        for (int i = 0; i < 4 * 120; i++) all.Step(new Level(), default);
-        Assert.Equal(30, all.Count);
-        for (int i = 0; i < 6 * 120; i++) all.Step(new Level(), default);
-        Assert.Equal(0, all.Count);
+        Steps(all, 60);
+        Assert.Equal((0, many + 30), (all.Count, all.Lying.Length));
+        foreach (var c in all.Lying) Assert.InRange(c.Place.Z, 0, .05f);
+        int was = all.Changed;
+        Steps(all, 2, new(80, 0));
+        Assert.Equal((many + 30, was), (all.Lying.Length, all.Changed));                   // nothing is written again
+        // the place of the first piece stays the same when the car counts from another point
+        var at = all.Lying[0].Place;
+        all.MoveOrigin(new(1000, 0));
+        Assert.Equal(at.X - 1000, all.Lying[0].Place.X, .001f);
+        Steps(all, 1, new(-1000, 0));
+        Assert.Equal(many + 30, all.Lying.Length);
+        Steps(all, 1, new(-870, 0));
+        Assert.Equal(0, all.Lying.Length);
+    }
+
+    [Fact]
+    public void New_crashes_take_the_places_of_the_oldest()
+    {
+        var all = new Shards(640, 5 * After(14).Count);
+        void Crash(float x) { all.Crash(Hit(14) with { At = new(x, 0, .6f), Velocity = default }, Settings, new Puffs(64), 0); Steps(all, 4.1f); }
+        int At(float x) { int n = 0; foreach (var c in all.Lying) if (MathF.Abs(c.Place.X - x) < 6) n++; return n; }
+        for (int k = 0; k < 5; k++) Crash(k * 15 - 30);
+        int each = After(14).Count;
+        Assert.Equal([each, each, each, each, each], Enumerable.Range(0, 5).Select(k => At(k * 15 - 30)));
+        Crash(45);
+        Assert.Equal([0, each, each, each, each, each], Enumerable.Range(0, 6).Select(k => At(k * 15 - 30)));
+        // of those that are left the oldest still goes first
+        Steps(all, 1, new(92, 0));
+        Assert.Equal([0, 0, each, each, each], Enumerable.Range(0, 5).Select(k => At(k * 15 - 30)));
+        Crash(60);
+        Assert.Equal(each, At(0));
+        Assert.Equal(each, At(60));
     }
 
     [Fact]
     public void There_are_never_more_than_there_is_room_for_and_none_is_allocated()
     {
-        var all = new Shards(100);
+        var all = new Shards(100, 300);
         var puffs = new Puffs(16);
         var world = new Level();
         var copies = new BitCopy[all.Capacity];
@@ -68,7 +93,7 @@ public class ShardTests
         {
             all.Crash(Hit(20), Settings, puffs, 0);
             all.Scrape(new(0, 1, .5f), new(20, 0, 0), -Vector3.UnitY, Settings);
-            all.Step(world, default);
+            all.Step(world, default, default);
             all.Write(copies, default);
         }
         for (int i = 0; i < 50; i++) Once();

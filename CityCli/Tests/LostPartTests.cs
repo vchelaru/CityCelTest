@@ -58,6 +58,51 @@ public class LostPartTests
             Assert.Equal((name, string.Join(", ", CanFall.Where(p => name != "truckbody" || p != Part.RearBumper))), (name, string.Join(", ", Has(bent.Body).Intersect(CanFall))));
     }
 
+    static CarDamage After(BentCar bent, params Hit[] hits)
+    {
+        var car = new CarDamage(bent.Body);
+        foreach (var h in hits) car.Take(h);
+        return car;
+    }
+
+    static Hit Wall(BentCar bent, float speed) => new(new(bent.Body.Form.Length / 2, 0, .5f), -Flat3.UnitX, speed);
+    static Hit Side(BentCar bent, float speed) => new(new(0, bent.Body.Form.Width / 2, .5f), -Flat3.UnitY, speed, 1.6f, .8f);
+
+    /// <summary>kei to van are driven, the others are traffic.</summary>
+    [Fact]
+    public void The_harder_the_hit_the_more_falls_off_and_a_repair_brings_all_of_it_back()
+    {
+        foreach (var (name, bent) in All)
+        {
+            foreach (var hit in new Func<BentCar, float, Hit>[] { Wall, Side })
+            {
+                Assert.Empty(After(bent, hit(bent, 3)).Off);
+                Assert.InRange(After(bent, hit(bent, 7)).Off.Count(p => !CarDamage.IsBox(p)), 0, 2);
+                Assert.InRange(After(bent, hit(bent, 25)).Off.Count(p => !CarDamage.IsBox(p)), 1, 7);
+            }
+            var car = After(bent, Wall(bent, 20), Side(bent, 20), Wall(bent, 20));
+            Assert.NotEmpty(car.Off);
+            Assert.All(LostParts.Of(bent, car, [], null), p => Assert.True(p.Size.Length() > .05f, name));
+            car.Repair(1);
+            Assert.Empty(car.Off);
+            car = new CarDamage(bent.Body) { Sheds = 0 };
+            car.Take(Wall(bent, 20));
+            Assert.DoesNotContain(car.Off, p => p >= 200);
+        }
+    }
+
+    [Fact]
+    public void A_hood_hangs_first_and_comes_off_at_a_later_hit()
+    {
+        foreach (var (name, bent) in All.Where(c => c.Car.Body.Has(Part.Hood)))
+        {
+            var car = After(bent, Wall(bent, 16.7f));
+            Assert.True(car.Open && !car.Off.Contains((int)Part.Hood), name);
+            for (int i = 0; i < 2; i++) car.Take(Wall(bent, 16.7f));
+            Assert.True(car.Off.Contains((int)Part.Hood), name);
+        }
+    }
+
     /// <summary>The numbers of cars/ and the models say the same, and a pipe that was hit still blows from its end.</summary>
     [Fact]
     public void Each_tailpipe_of_a_car_ends_where_its_file_says_and_stays_its_end_when_it_is_bent()

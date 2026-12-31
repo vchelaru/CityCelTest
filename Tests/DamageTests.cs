@@ -266,6 +266,18 @@ public sealed class DamageTests
     }
 
     [Fact]
+    public void A_part_that_is_taken_away_sleeps_at_once_and_is_in_nobodys_way()
+    {
+        var things = new Movables(Things.Parts.Take(1), Things.Kinds);
+        things.Throw(new(0, new(1, 1, .1f), 3, default, new(9, 0, .1f), Quaternion.Identity, default, default));
+        for (int i = 0; i < 240; i++) things.Step((float)Car.Step, new Level((_, _) => default));
+        Assert.False(things.IsAwake(0));
+        things.Throw(new(0, new(.06f), 1, default, new(0, 0, Movables.Nowhere), Quaternion.Identity, default, default));
+        Assert.False(things.IsAwake(0));
+        Assert.True(things.Place(0, default).At.Z < -900);
+    }
+
+    [Fact]
     public void What_falls_off_is_off_until_it_is_repaired()
     {
         var car = new CarDamage(Mirrors);

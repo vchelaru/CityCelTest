@@ -37,6 +37,8 @@ sealed class HitCars
     public Action<int, Blow, (uint, uint)>? Smashed;
     /// <summary>Told about the lamps and panes that break.</summary>
     public Action<int, Shatter[]>? Shattered;
+    /// <summary>How easily small parts fall off, see CarDamage.</summary>
+    public Func<float> Sheds = () => 1;
     readonly LostParts _parts;
     readonly ToGraphics _graphics;
     readonly Movables _things;
@@ -162,6 +164,7 @@ sealed class HitCars
         {
             if (_free.Count == 0 && !MakeRoom(body)) return;
             _cars[body] = car = new(body, _free.Pop(), new(Beside.Wait(_kinds[Things.Model(_things.Kind(body).Name)].Bent).Body));
+            car.Damage.Sheds = Sheds();
             if (car.Boxless = _empty.ContainsKey(body)) car.Damage.Unload();
         }
         car.Hits.Add(hit);
