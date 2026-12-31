@@ -1416,12 +1416,13 @@ SolidIn Boxed(BoxIn i)
     return o;
 }
 
+// A box that isn't there yet shrinks to a point. Its w stays: with a 1 there, NVIDIA's driver took it to be 1 for all boxes, and divided everything they hand on by the distance
 FadeOut BoxVS(BoxIn i)
 {
     FadeOut o;
     o.Of = SolidVS(Boxed(i));
     o.At = float4(o.Of.Clip.xy, -o.Of.Clip.w, Share(i));
-    if (o.At.w <= 0) o.Of.Clip = float4(0, 0, -2, 1);
+    if (o.At.w <= 0) o.Of.Clip.xyz = 0;
     return o;
 }
 
@@ -1430,7 +1431,7 @@ NightFadeOut NightBoxVS(BoxIn i)
     NightFadeOut o;
     o.Of = NightVS(Boxed(i));
     o.At = float4(o.Of.Clip.xy, -o.Of.Clip.w, Share(i));
-    if (o.At.w <= 0) o.Of.Clip = float4(0, 0, -2, 1);
+    if (o.At.w <= 0) o.Of.Clip.xyz = 0;
     return o;
 }
 

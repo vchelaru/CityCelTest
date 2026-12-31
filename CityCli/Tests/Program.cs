@@ -312,7 +312,9 @@ static string FarTown()
             int Differ(Microsoft.Xna.Framework.Color[] a, Microsoft.Xna.Framework.Color[] b) => Middle(a).Zip(Middle(b)).Count(Other);
             var (here, real) = (away[2].Zip(none[2]).Select(Other).ToArray(), model[2].Zip(none[2]).Select(Other).ToArray());
             int most = both.Skip(3).Chunk(2).Max(p => Middle(p[0]).Zip(Middle(p[1])).Count(c => Math.Abs(c.First.R - c.Second.R) + Math.Abs(c.First.G - c.Second.G) + Math.Abs(c.First.B - c.Second.B) > 45));
-            lines.Add($"{Differ(model[0], both[0])} {Differ(model[0], none[0])} {Differ(box[1], both[1])} {Differ(box[1], none[1])} {here.Count(b => b)} {real.Count(b => b)} {here.Zip(real).Count(p => p.First && p.Second)} {most}");
+            // how far apart the average colors of the two are, where both are
+            var tint = Enumerable.Range(0, here.Length).Where(i => here[i] && real[i]).Aggregate(Microsoft.Xna.Framework.Vector3.Zero, (sum, i) => sum + away[2][i].ToVector3() - model[2][i].ToVector3()) * 255 / Math.Max(here.Zip(real).Count(p => p.First && p.Second), 1);
+            lines.Add($"{Differ(model[0], both[0])} {Differ(model[0], none[0])} {Differ(box[1], both[1])} {Differ(box[1], none[1])} {here.Count(b => b)} {real.Count(b => b)} {here.Zip(real).Count(p => p.First && p.Second)} {most} {tint.Length():0}");
         }
     Night.Far = true;
     return string.Join('\n', lines);
