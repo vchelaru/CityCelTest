@@ -13,7 +13,7 @@ static class CheckCommand
         if (wrong != null) throw args.Wrong(wrong);
         if (args.Get("sees") is { } what) return (Look(only ?? throw args.Wrong("--sees needs a hub"), section, what), 0);
         var mistakes = City.Check(out var region);
-        if (region != null) mistakes = CityChecks.Run(region, City.Car().Values, City.Car().Handling);
+        if (region != null) mistakes = CityChecks.Run(region, City.Car().Values, City.Car().Handling, DrivesKept.Of(region));
         if (mistakes.Count > 0)
         {
             string Count(int n) => n == 1 ? "1 mistake" : $"{n} mistakes";

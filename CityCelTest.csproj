@@ -11,8 +11,8 @@
     <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Part of the hash of what they make, see Kept and LandKept -->
-    <EmbeddedResource Include="LandFar.cs;CelModel.cs;CityFiles.cs;CityMesh.cs;GroundPaint.cs;LandCut.cs;LandKept.cs;LandLook.cs;LandMesh.cs;LandThings.cs;LandTile.cs;LandTrees.cs;NightPaint.cs;Palette.cs;Playground.cs;CarPhysics/GroundPoint.cs" LogicalName="%(Filename)%(Extension)" />
+    <!-- Part of the hash of what they make, see Kept, LandKept and DrivesKept -->
+    <EmbeddedResource Include="LandFar.cs;CelModel.cs;CityFiles.cs;CityMesh.cs;GroundPaint.cs;LandCut.cs;LandKept.cs;LandLook.cs;LandMesh.cs;LandThings.cs;LandTile.cs;LandTrees.cs;NightPaint.cs;Palette.cs;Playground.cs;CarPhysics/GroundPoint.cs;CityChecks.cs;Countryside.cs;HeadlightShade.cs;HeightField.cs;Terrain.cs;Tour.cs;Works.cs;World.cs;WorldArea.cs;WorldSource.cs" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="CityGen/**;CarPhysics/**;Traffic/**;Online/**;Daylight/**;Damage/**;Effects/**;Stories/**;Font/**;Tests/**;CityCli/**;LandMaps/**;CityWeb/**;CityWebNative/**;out/**" />
