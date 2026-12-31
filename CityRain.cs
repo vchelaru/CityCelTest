@@ -110,6 +110,7 @@ public sealed partial class CityGame
             _free ? default : _rain.Rides, skin, body.ToNumerics());
         if (_hail.Shows(_cloudPlan.Hail)) _hailRoofs!.Around(eye.ToNumerics(), _runs.Active);
         _rainBuffers.Take(_hail, _cloudPlan.Hail, _cloudPlan.Rain, eye, ahead, _origin, _hailRoofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), Gray(Daylight.Look.Apply(_day.Look.Light, new(1)), _cloudPlan.Rain.Gray), _free ? default : _rain.Rides, skin, body.ToNumerics());
+        _rainBuffers.Cover(_near, _world, eye, _origin, _runs.Active);
     }
 
     /// <summary>For PERFORMANCE.md: the milliseconds that finding all drops of a downpour in a wind of 38 m/s takes, for these sizes of blocks. 0: without shelter.</summary>
