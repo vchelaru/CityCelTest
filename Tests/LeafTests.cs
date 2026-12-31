@@ -75,6 +75,102 @@ public class LeafTests
         Assert.True(petals > leaves * 2.5f);
     }
 
+    // ------------------------------------------------------------ thrown by cars
+    /// <summary>One tree and one bush on level ground.</summary>
+    sealed class Garden(BitKind falls) : ILeafWorld
+    {
+        public static readonly Vector3 Tree = new(0, 0, 6), Bush = new(0, 30, .5f);
+        public GroundPoint GroundAt(Vector2 p, float below) => new(0, Surface.Grass);
+        public bool IsSolid(Vector3 p) => false;
+        public Loose LooseAt(Vector2 p) => default;
+        static void Near(Crown c, Vector2 around, float reach, List<Crown> into) { if (Vector2.Distance(new(c.At.X, c.At.Y), around) < reach) into.Add(c); }
+        public void Crowns(Vector2 around, float reach, List<Crown> into) => Near(new(Tree, 3, 2, falls, 1, 2, 3, 4), around, reach, into);
+        public void Bushes(Vector2 around, float reach, List<Crown> into) => Near(new(Bush, 1.2f, .5f, BitKind.Leaf, 1, 2, 3, 4), around, reach, into);
+    }
+
+    static Leaves Shaken(BitKind falls, float speed, float away = .5f)
+    {
+        var leaves = new Leaves(1000);
+        leaves.Shake(new Garden(falls), Settings, new(away, 0, .5f), .9f, speed);
+        return leaves;
+    }
+
+    [Fact]
+    public void A_harder_hit_shakes_more_leaves_out_of_the_crown_and_none_when_the_trunk_is_elsewhere()
+    {
+        var soft = Shaken(BitKind.Leaf, 5);
+        var hard = Shaken(BitKind.Leaf, 15);
+        Assert.InRange(soft.Count, 20, hard.Count / 2);
+        Assert.All(hard.All, b => Assert.True(Vector2.Distance(new(b.At.X, b.At.Y), default) <= 3 && b.At.Z is > 3.9f and < 8));
+        Assert.Equal(0, Shaken(BitKind.Leaf, 1.5f).Count);
+        Assert.Equal(0, Shaken(BitKind.Leaf, 15, 1.5f).Count);
+    }
+
+    [Theory, InlineData(BitKind.Petal), InlineData(BitKind.Needle)]
+    public void A_cherry_loses_petals_and_a_cedar_needles(BitKind falls)
+    {
+        var shaken = Shaken(falls, 15);
+        Assert.True(shaken.Count > Shaken(BitKind.Leaf, 15).Count);
+        Assert.All(shaken.All, b => Assert.Equal(falls, b.Kind));
+    }
+
+    [Fact]
+    public void The_wind_takes_shaken_leaves_along_and_without_wind_they_come_down_at_the_tree()
+    {
+        (float Far, float High) After(float wind)
+        {
+            var leaves = Shaken(BitKind.Leaf, 15);
+            for (int i = 0; i < 240; i++) leaves.Move(new Garden(BitKind.Leaf), Settings, new(wind, 0), Eye, i * Leaves.Step);
+            var thrown = leaves.All.Where(b => b.Number <= 250).ToArray();
+            return (thrown.Average(b => b.At.X), thrown.Average(b => b.At.Z));
+        }
+        var (calm, windy) = (After(0), After(6));
+        Assert.InRange(calm.Far, -1.5f, 1.5f);
+        Assert.True(calm.High < .5f && windy.Far > 10, $"{calm} {windy}");
+    }
+
+    /// <summary>Drives a car of 3 by 1.5 m to the east, as far beside the bush as this, from 8 m before it to 8 m past it.</summary>
+    static Leaves Through(float speed, float beside, Action<Leaves, float>? each = null)
+    {
+        var (leaves, world, half) = (new Leaves(1000), new Garden(BitKind.Leaf), new Vector3(1.5f, .75f, .8f));
+        for (float x = -8; x < 8; x += speed * Leaves.Step)
+        {
+            var at = new Vector3(x, Garden.Bush.Y + beside, 0);
+            leaves.Body = (at, half, 0);
+            leaves.Brush(world, Settings, at, half, 0, new(speed, 0));
+            each?.Invoke(leaves, x);
+        }
+        return leaves;
+    }
+
+    [Fact]
+    public void A_car_throws_leaves_up_behind_itself_in_a_bush_and_more_when_it_is_faster()
+    {
+        Through(12, 0, (leaves, x) => { if (x < 0) Assert.Equal(0, leaves.Count); });
+        int slow = Through(4, 0).Count, fast = Through(12, 0).Count;
+        Assert.InRange(slow, 5, fast / 2);
+        Assert.All(Through(12, 0).All, b => Assert.True(b.Velocity.Z > 0 && MathF.Abs(b.At.X) < 1.3f));
+        Assert.InRange(Through(12, 0).All.Average(b => b.Velocity.X), 3, 9);              // they stay behind
+        Assert.Equal(0, Through(12, 3).Count);
+        Assert.Equal(0, Through(1, 0).Count);
+    }
+
+    [Fact]
+    public void Shaking_a_tree_and_driving_through_a_bush_allocate_nothing()
+    {
+        var (leaves, world) = (new Leaves(2500), new Garden(BitKind.Leaf));
+        void Throw()
+        {
+            leaves.Shake(world, Settings, new(.5f, 0, .5f), .9f, 15);
+            leaves.LookAgain();
+            leaves.Body = (Garden.Bush, Vector3.One, 0);
+            leaves.Brush(world, Settings, Garden.Bush + new Vector3(.5f, 0, -.5f), new(1.5f, .75f, .8f), 0, new(12, 0));
+        }
+        Throw();
+        Assert.Equal(0, Allocations.Least(Throw));
+        Assert.True(leaves.Count > 100);
+    }
+
     [Fact]
     public void Nothing_looks_large_right_before_the_eye()
     {

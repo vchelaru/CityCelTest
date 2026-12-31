@@ -78,6 +78,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     (Flat3 Car, Flat3 Eye)? _last;                                   // where they were the last time
     int _jumps, _landed;                                             // how often the car or the camera jumped, and up to which of these everything is there
     public Around? Now { get; private set; }
+    /// <summary>Where the ground around the first place is kept for the next start, see LandKept. Null: nowhere.</summary>
+    public string? KeptIn { get; init; }
     /// <summary>Everything around the car is there since it last jumped.</summary>
     internal bool AllThere => _landed == _jumps;
     int _jobs, _finished;                                            // of the first load. A model counts 1, and an area, which takes longer, 20
@@ -180,7 +182,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     {
         ToGraphics? graphics = device == null ? null : _work.Enqueue;
         _models ??= new PieceModels(graphics, palette);
-        bool changed = false;
+        bool changed = false, first = atOnce && _parts.Count == 0;
         var gone = new List<Batch>();
         var all = source.Regions.Select((r, i) => (Index: i, r.Land, Far: Distance(r.Land, at))).OrderBy(r => r.Far).ToArray();
         int closest = all[0].Index;                                  // always there, for the maps
@@ -201,6 +203,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                 CityFiles.CheckModels(built.Region);
                 yield return false;
                 _parts[index] = part = new Part(task, new SceneRegion(built, palette, _models, graphics, lights));
+                if (first && KeptIn != null && built.Tiles != null && !Beside.Alone) part.Scene.Kept = new(KeptIn, built.Region, palette);
                 changed = true;
                 yield return false;
             }
@@ -220,6 +223,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                 foreach (var jobs in new[] { models, rest })
                     if (!Beside.Alone) AtOnce(jobs);
                     else foreach (var _ in jobs.SelectMany(j => j)) yield return false;
+                part.Scene.Kept?.Clean();
+                part.Scene.Kept = null;
                 yield return false;
             }
             else foreach (var step in copies.Concat(own).OrderBy(w => w.Index).SelectMany(w => w.Item2).Concat(own.Length > 0 ? Map(part) : []).Concat(woods.SelectMany(w => w.Item2))) yield return false;

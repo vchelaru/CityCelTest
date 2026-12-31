@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Part of the hash of what they make, see Kept -->
-    <EmbeddedResource Include="Land.cs;LandWater.cs;LandRoads.cs;Landscape.cs;Curve.cs" LogicalName="%(Filename)%(Extension)" />
+    <!-- Part of the hash of what they make, see Kept and LandKept -->
+    <EmbeddedResource Include="Beside.cs;BuildingType.cs;Catalog.cs;Curve.cs;GroundMap.cs;Kept.cs;Land.cs;LandRoads.cs;LandWater.cs;Landscape.cs;Layout.cs;Plan.cs;Region.cs;RegionBuilder.cs" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

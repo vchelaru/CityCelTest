@@ -5,11 +5,12 @@ namespace Effects;
 /// <summary>Wisp: steam from a hood, so small that a full outline would make a bubble of every puff.</summary>
 public enum PuffKind { Smoke, Exhaust, Steam, LowSteam, Wisp }
 
-/// <summary>What to draw: Place is the middle and the radius. Info: kind, and a number to tell them apart.</summary>
+/// <summary>What to draw: Place is the middle and the radius. Info: kind, and a number to tell them apart. Light, Shade: its own colors as RGBA, 0 for those of its kind.</summary>
 public struct PuffCopy
 {
     public Vector4 Place;
     public Vector2 Info;
+    public uint Light, Shade;
 }
 
 /// <summary>Puffs that slow down where they were made, drift with the wind, swell and shrink to nothing. A ring: a new one takes the place of the oldest.</summary>
@@ -22,6 +23,7 @@ public sealed class Puffs(int capacity, int others = 0)
         public PuffKind Kind;
         public float Born, Life, Radius;
         public Vector2 Wind;
+        public uint Light, Shade;
     }
 
     const float Drag = 3;                       // 1/s
@@ -52,12 +54,12 @@ public sealed class Puffs(int capacity, int others = 0)
     }
 
     /// <summary>radius: in meters, when it is biggest. No two puffs in a row come out the same.</summary>
-    public void Add(Vector3 at, Vector3 velocity, PuffKind kind, float life, float radius, float time)
+    public void Add(Vector3 at, Vector3 velocity, PuffKind kind, float life, float radius, float time, uint light = 0, uint shade = 0)
     {
         float a = Vary(.618f), b = Vary(.755f), c = Vary(.570f);
         _all[_made++ % _all.Length] = new()
         {
-            At = kind == PuffKind.Smoke ? at + new Vector3(b, c, 0) * radius : at, Velocity = velocity * (1 + (kind == PuffKind.Wisp ? .06f : .4f) * c) + new Vector3(a, b, 0) * .35f, Kind = kind, Born = time, Life = life * (1 + .25f * b), Radius = radius * (1 + .35f * a), Wind = _wind,
+            At = kind == PuffKind.Smoke ? at + new Vector3(b, c, 0) * radius : at, Velocity = velocity * (1 + (kind == PuffKind.Wisp ? .06f : .4f) * c) + new Vector3(a, b, 0) * .35f, Kind = kind, Born = time, Life = life * (1 + .25f * b), Radius = radius * (1 + .35f * a), Wind = _wind, Light = light, Shade = shade,
         };
         float Vary(float pace) => _made * pace % 1 * 2 - 1;
     }
@@ -80,7 +82,7 @@ public sealed class Puffs(int capacity, int others = 0)
             if (p.Kind == PuffKind.Smoke) at.Z += radius * .7f;             // it sits on the ground
             radius *= Steam.NearEye(at, eye, p.Radius);
             if (radius < .005f) continue;
-            copies[n++] = new() { Place = new(at, radius), Info = new((float)p.Kind, i % 97) };
+            copies[n++] = new() { Place = new(at, radius), Info = new((float)p.Kind, i % 97), Light = p.Light, Shade = p.Shade };
         }
         return n + (Others?.Write(copies[n..], time, eye, smoke) ?? 0);
     }

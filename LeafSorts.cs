@@ -8,6 +8,9 @@ namespace CityCelTest;
 /// <summary>What the wind finds where. Materials are those of materials.txt. No graphics.</summary>
 public static class LeafSorts
 {
+    /// <summary>The model of the bushes. They are not solid, so a car drives through them.</summary>
+    public const string Bush = "shrub";
+
     /// <summary>What falls from a piece, and the material of it. Null: nothing.</summary>
     public static (BitKind Falls, string Material)? Of(string piece) => Catalog.Kind(piece) switch
     {
@@ -50,15 +53,20 @@ public sealed class LooseGround(IReadOnlyList<BuiltRegion> regions)
     readonly List<Spot> _villages = new();
 
     /// <summary>How much dust a place gives, 0 to 1, the material of it, and whether paper lies there. near counts from origin, and p too.</summary>
-    public (float Dust, string Material, bool Paper) At(IWorld near, Vector2 p, Vector2 origin)
+    /// <param name="tire">What a tire stirs up right there. The wind takes dust from all over Yatsuda, also where there is grass between its fields.</param>
+    public (float Dust, string Material, bool Paper) At(IWorld near, Vector2 p, Vector2 origin, bool tire = false)
     {
         double x = (double)p.X + origin.X, y = (double)p.Y + origin.Y;
         var g = near.GroundAt(p, float.MaxValue);
-        foreach (var built in regions)
+        for (int r = 0; r < regions.Count; r++)
         {
+            var built = regions[r];
             var region = built.Region;
-            if (region.Hubs.Find(h => h.Bounds.Contains(x, y)) is { } hub)
+            Layout? hub = null;
+            foreach (var h in region.Hubs) if (h.Bounds.Contains(x, y)) { hub = h; break; }
+            if (hub != null)
             {
+                if (tire && built.Country is { } country && BuiltRegion.Is(hub, country.At)) return LeafSorts.Holds(g) && country.Dusty(new((float)(x - country.At.X), (float)(y - country.At.Y))) ? (1, "dirt", false) : default;
                 if (BuiltRegion.Is(hub, built.Country?.At)) return LeafSorts.Holds(g) ? (.6f, "dirt", false) : default;       // fields and dirt tracks all over
                 bool paper = !BuiltRegion.Is(hub, built.Playground?.At) && g.Surface != Surface.Grass;
                 (float Dust, string Material) ground = default;
@@ -73,6 +81,7 @@ public sealed class LooseGround(IReadOnlyList<BuiltRegion> regions)
             }
             if (!region.Land.Bounds.Contains(x, y) && !(built.Tiles?.Look.Ground.Bounds.Contains(x, y) ?? false)) continue;
             if (built.Tiles is not { } tiles || !LeafSorts.Holds(g)) return default;
+            if (tire && g.Slope == default) return default;                                                     // the sea or a river, see LandTile: land is never as level
             var kinds = Kinds(tiles.Look, x, y);
             var (dust, material) = LeafSorts.OnLand(kinds, kinds[LandLook.Farm] > 0 ? tiles.Look.Field(x, y, _villages).Crop : "");
             return (dust, material, false);

@@ -274,7 +274,7 @@ public sealed partial class CityGame : Game, ITogether
 
         // ---- layer 3
         var day = LoadDay() ?? throw new FormatException(_problem);
-        _effects = new CarEffects(Load("effects.txt", EffectSettings.Parse) ?? throw new FormatException(_problem));
+        _effects = new CarEffects(Load("effects.txt", EffectSettings.Parse) ?? throw new FormatException(_problem)) { Ground = p => _leafWorld?.UnderTire(p + _effects.Origin - _leafWorld.Origin) ?? default };
         _lightning = new(Load("lightning.txt", LightningSettings.Parse) ?? throw new FormatException(_problem));
         _renderer.Bolts?.Dispose();
         _renderer.Bolts = new(GraphicsDevice, _fx, _lightning);
@@ -350,7 +350,8 @@ public sealed partial class CityGame : Game, ITogether
     Surroundings Surround(IWorldSource source, Palette palette, Movables? things)
     {
         Surroundings? next = null;
-        return next = new Surroundings(source, palette, Scene.Traffic(things) > 0, GraphicsDevice, things, a => { if (_surroundings == next) Show(a); });
+        return next = new Surroundings(source, palette, Scene.Traffic(things) > 0, GraphicsDevice, things, a => { if (_surroundings == next) Show(a); })
+            { KeptIn = _runs.Active || Web || CityFiles.OtherPlan != null || CityFiles.OtherLand != null ? null : Path.Combine(_root, "out", "ground") };
     }
 
     /// <summary>With the night, unless it is off.</summary>
@@ -836,6 +837,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_stepped % (int)MathF.Round(Leaves.Step / (float)CarPhysics.Car.Step) != 0) return;
         var s = _car.Latest;
         _effects.Leaves.Body = (new(s.Position, s.Height), new(_car.Values.Length / 2 + .15f, _car.Values.Width / 2 + .15f, _car.Values.RoofHeight + .15f), s.Heading);
+        BrushBushes();
         _effects.Leaves.Move(_leafWorld!, _effects.Settings, _car.Wind, _free ? _fly.Eye.ToNumerics() : new(s.Position, s.Height + 1.5f), _effects.Time);
     }
 
