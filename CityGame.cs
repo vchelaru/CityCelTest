@@ -298,7 +298,7 @@ public sealed partial class CityGame : Game
         _carMenu ??= new CarMenu();
         _pause ??= new PauseMenu(palette, Web ? null : Exit);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
-        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!.Sky);
+        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!);
         if (_flyKeys == null)
         {
             _flyKeys = _dashboard.Keys(KeyHints.Flying);
@@ -744,7 +744,7 @@ public sealed partial class CityGame : Game
     /// <summary>The wind of the clouds reaches the car, from its next step on.</summary>
     void Blow()
     {
-        var wind = Sky.Now.Wind * _cloudPlan!.Ground;
+        var wind = _cloudPlan!.AtGround(Sky.Now.Wind);
         if (wind == _car.Wind) return;
         _car.Wind = wind;
         Session?.Blows(wind);

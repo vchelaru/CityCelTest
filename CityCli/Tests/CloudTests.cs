@@ -61,6 +61,23 @@ public class CloudTests
         }
     }
 
+    /// <summary>The panel sets the wind at the ground. The clouds are never slower, and more wind is more for both, up to a tornado.</summary>
+    [Fact]
+    public void The_wind_at_the_ground_catches_up_with_the_clouds_in_a_storm()
+    {
+        Assert.Equal(3.6f, Plan.AtGround(Plan.Sky.Wind).Length(), 1e-4f);
+        Assert.Equal(12, Plan.Over(3.6f), 1e-3f);
+        float before = 0;
+        for (int ground = 1; ground <= 100; ground++)
+        {
+            float clouds = Plan.Over(ground);
+            Assert.True(clouds > before && clouds >= ground && clouds < 101, $"{clouds} m/s over {ground}");
+            Assert.Equal(ground, Plan.AtGround(new(0, clouds)).Y, .001f);
+            before = clouds;
+        }
+        Assert.Equal(100, before);
+    }
+
     /// <summary>A line "model shrub mesh": it can be drawn, and there are balls in it that throw its shade. A shrub is no cloud, but as lumpy as one.</summary>
     [Fact]
     public void A_model_from_Blender_can_be_a_cloud()
