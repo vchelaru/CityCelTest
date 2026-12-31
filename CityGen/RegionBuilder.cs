@@ -99,6 +99,8 @@ public sealed class RegionBuilder
         // those over the land found their way by themselves
         if (_plan.Land == null) foreach (var _ in CheckFreeways()) yield return null;
         for (int i = 0; i < _region.Hubs.Count; i++) foreach (var _ in Clear(i)) yield return null;
+        // the railings run around what is paved
+        if (_plan.Land != null && new LandGround(_region) is var ground) foreach (var h in _region.Hubs) { Trim(h, ground); yield return null; }
         for (int i = 0; i < _region.Hubs.Count; i++) { Close(i); yield return null; }
         foreach (var f in _region.Freeways) { Furnish(f); yield return null; }
         if (_plan.Land != null)
@@ -148,6 +150,40 @@ public sealed class RegionBuilder
             s.Pieces.RemoveAll(p => Catalog.Kind(p.Name) == "hill" || !hub.Bounds.Contains(p.X, p.Y) && land.Shore(p.X, p.Y) < 5);
             for (int i = 0; i < s.Pieces.Count; i++)
                 if (s.Pieces[i] is { Base: null } p && !hub.Bounds.Contains(p.X, p.Y)) s.Pieces[i] = p with { Base = land.Height(p.X, p.Y) + GroundMap.Curb - hub.Rise };
+        }
+    }
+
+    /// <summary>What a town lays flat on the ground ends where the land is no longer level with it.</summary>
+    static void Trim(Layout hub, LandGround ground)
+    {
+        foreach (var s in hub.Sections)
+            for (int i = s.Marks.Count - 1; i >= 0; i--)
+            {
+                var m = s.Marks[i];
+                bool field = m.Kind.StartsWith("field_");
+                if (!field && !m.Kind.StartsWith("pave_") || Lies(m.Plot, field)) continue;
+                s.Marks.RemoveAt(i);
+                // a lot is paved up to the edge of the town, and half a field is none
+                var (a, b) = (m.Area, hub.Bounds);
+                if (!field && m.Turned == null && a.Overlaps(b)) s.Marks.Insert(i, m with { Area = new(Math.Max(a.X0, b.X0), Math.Max(a.Y0, b.Y0), Math.Min(a.X1, b.X1), Math.Min(a.Y1, b.Y1)) });
+            }
+
+        // what is flat is drawn at the height of the town. Beyond the town's box the land falls away under it, or a road runs there
+        bool Lies(Plot flat, bool field)
+        {
+            const double step = 3, most = .1;
+            var r = flat.Box;
+            int nx = (int)Math.Ceiling((r.X1 - r.X0) / step), ny = (int)Math.Ceiling((r.Y1 - r.Y0) / step);
+            for (int i = 0; i <= nx; i++)
+                for (int j = 0; j <= ny; j++)
+                {
+                    var (x, y) = flat.ToLand(r.X0 + (r.X1 - r.X0) * i / nx, r.Y0 + (r.Y1 - r.Y0) * j / ny);
+                    bool outside = !hub.Bounds.Contains(x, y);
+                    double z = hub.Rise;
+                    if ((field || outside) && ground.Roadside(x, y, ref z).Beside < Landscape.Verge) return false;
+                    if (outside && Math.Abs(ground.At(x, y).Z - hub.Rise - GroundMap.Curb) > most) return false;
+                }
+            return true;
         }
     }
 

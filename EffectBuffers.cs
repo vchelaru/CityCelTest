@@ -25,6 +25,7 @@ public sealed class EffectBuffers : IDisposable
     const int MostSteam = 2048;
     readonly CarEffects _effects;
     readonly LeafBuffers _leaves;
+    readonly WaterBuffers _water;
     readonly SteamAir _air = new();
     SteamOutlet[] _outlets = [], _near = [];         // near: counted from _origin
     System.Numerics.Vector2 _origin;
@@ -51,6 +52,7 @@ public sealed class EffectBuffers : IDisposable
         _sees = (center, radius) => _view.Contains(new BoundingSphere(center, radius)) != ContainmentType.Disjoint;
         (_device, _effects, _capacity) = (device, effects, effects.Marks.Capacity);
         _leaves = new LeafBuffers(device, fx, effects.Leaves);
+        _water = new WaterBuffers(device, fx, effects);
         int pieces = effects.Marks.Capacity;
         _marks = new DynamicVertexBuffer(device, MarkDeclaration, pieces * 4, BufferUsage.WriteOnly);
         _marks.SetData(effects.Marks.Vertices);
@@ -75,6 +77,7 @@ public sealed class EffectBuffers : IDisposable
     public void Dispose()
     {
         _leaves.Dispose();
+        _water.Dispose();
         foreach (var r in new GraphicsResource[] { _marks, _puffs, _markIndex, _quad, _ball, _ballIndex, _disc, _discIndex }) r.Dispose();
     }
 
@@ -133,6 +136,7 @@ public sealed class EffectBuffers : IDisposable
         if (origin != _origin) { _origin = origin; Near(); }
         _view = view;
         _leaves.Find(eye, _effects.Time);
+        _water.Find();
         _smoke = _count = _effects.Puffs.Write(_copies, _effects.Time, eye.ToNumerics(), true);
         _air.Blow(_effects.Puffs.Wind, _effects.Time);
         _count += Steam.Write(_near, _copies.AsSpan(_count, MostSteam), _air.Clock, _effects.Settings.SteamAmount, _air.Wind, eye.ToNumerics(), _sees);
@@ -185,10 +189,14 @@ public sealed class EffectBuffers : IDisposable
         return 2 + _leaves.Draw();
     }
 
-    public bool HasDust => _leaves.HasDust;
+    /// <summary>Of the water that the tires leave and throw up, in the light of now.</summary>
+    public System.Numerics.Vector3 WaterColor { set => _water.Color = value; }
 
-    /// <summary>Dust in the wind, after the outlines. Returns the number of draw calls.</summary>
-    public int DrawDust() => _leaves.DrawDust();
+    /// <summary>Is there anything for DrawDust?</summary>
+    public bool HasDust => _leaves.HasDust || _water.Any;
+
+    /// <summary>What is see-through, after the outlines: water from the tires, and dust in the wind. Returns the number of draw calls.</summary>
+    public int DrawDust() => _water.Draw() + _leaves.DrawDust();
 
     /// <summary>A ball of radius 1.</summary>
     static (VertexBuffer, IndexBuffer) Ball(GraphicsDevice device)

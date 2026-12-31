@@ -1,4 +1,4 @@
-# Tire marks, tire smoke, exhaust, steam, and leaves and dust in the wind. Edit, save, and press H in the running app to load it again. No rebuild. 0 turns a thing off.
+# Tire marks, tire smoke, exhaust, water from the tires, steam, and leaves and dust in the wind. Edit, save, and press H in the running app to load it again. No rebuild. 0 turns a thing off.
 # name            value     unit      what it does
 
 mark_darkness     0.22    # 0 to 1    0 to 0.4.    How much the ground darkens where marks lie on top of each other. One hard slide gives about half.
@@ -13,6 +13,10 @@ corner_smoke      1.0     # x         0.5 to 1.4.  The same for full steering at
 hit_smoke         1.0     # x         0.5 to 2.    Puffs from the tires of both cars in a crash, or of yours at a wall. More with the speed that the hit takes or gives: none below 19 km/h head-on into a parked car, most from 65 km/h.
 
 exhaust_amount    1.0     # x         0.5 to 2.    Puffs from the tailpipe. More with engine speed and gas.
+
+streak_strength   0.45    # 0 to 1    0.2 to 0.8.  How much the track of a tire in the water on a wet road shows. None on a dry road, under a roof, in a tunnel or off the road.
+streak_lasts      5       # s         2 to 10.     Until the water has closed it after the rain. In a downpour half as long.
+spray_amount      1.0     # x         0.5 to 1.5.  Water that the tires throw up on a wet road: hardly any at 20 km/h, most from 100 km/h on, and more in turns and slides.
 
 steam_amount      1.0     # x         0.5 to 2.    Steam from the buildings that have a steam line in buildings/.
 

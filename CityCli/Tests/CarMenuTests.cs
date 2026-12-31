@@ -30,6 +30,22 @@ public class CarMenuTests
         });
         // the mouse scrolls down to the end, and the chosen car goes along into the last row
         if (count > 8) Assert.Equal("5", lines["dragged"].Single().Split(' ')[0]);
+        Assert.Equal("2 0 True", lines["mouse, over 2"].Single());
+        Assert.Equal("1 0 True", lines["mouse, lies still, A"].Single());
+        foreach (var beside in new[] { "above the cards", "between two cards", "outside" }) Assert.Equal("1 0 True", lines["mouse, " + beside].Single());
+        Assert.Equal("2 2 False", lines["mouse, click on 2"].Single());
+        Assert.Equal("2 2 True", lines["mouse, held from before"].Single());
+        if (count > 8)
+        {
+            Assert.Equal("0 2 True", lines["mouse, below the view"].Single());
+            Assert.Equal("8 2 True", lines["mouse, over what shows of 8"].Single());
+            Assert.Equal("8 8 False", lines["mouse, click on what shows of 8"].Single());
+            Assert.Equal("9 9 False", lines["mouse, scrolled, click on 9"].Single());
+            Assert.Equal("5 5 False", lines["mouse, scrolled, click on 5"].Single());
+            Assert.Equal("9 5 True", lines["mouse, scrolled below it"].Single());
+            Assert.Equal("0 5 True", lines["mouse, click on the bar"].Single());
+            Assert.Equal("5 True", lines["mouse, bar let go over a card"].Single());
+        }
         Assert.Equal("False True", lines["Enter"].Single());
         Assert.Equal("True True 0", lines["H at night"].Single());
         Assert.Equal(count, lines["picture"].Count());

@@ -32,12 +32,14 @@ public class TalkTests
         ? I won't. -> end
         ? Too late. -> end
         """;
+    /// <summary>Only the signs over a freeway have no model in the repository, and without them no test here needs Blender.</summary>
+    static readonly string NoFreeway = Folder.Plan[..Folder.Plan.IndexOf("freeway")];
     static readonly string Long = string.Join(' ', Enumerable.Range(1, 90).Select(i => $"word{i}"));
 
     [Fact]
     public void The_game_shows_talks_calls_and_quests()
     {
-        using var f = new Folder();
+        using var f = new Folder(NoFreeway);
         f.Write("talks/test.txt", Talks.Replace("LONG", Long));
         var told = f.Draw("story");
         Assert.True(told.Code == 0, told.Text);
@@ -101,7 +103,7 @@ public class TalkTests
     [Fact]
     public void Talk_checks_the_files_and_takes_a_picture_of_every_line()
     {
-        using var f = new Folder();
+        using var f = new Folder(NoFreeway);
         f.Write("talks/test.txt", Talks.Replace("LONG", "Milk?"));
         Assert.EndsWith("no mistakes", f.Run("talk").Text);
         Assert.Contains("there is no talk or radio 'nope'. There are: shop, call", f.Refuses("talk", "nope"));

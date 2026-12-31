@@ -285,6 +285,18 @@ public partial class FourCarsTests(ITestOutputHelper output)
         Assert.True(Circle(Van).Lean > small + 1.5f && Circle(Offroad).Lean > small + 1.5f && Circle(Sports).Lean < small - 2);
     }
 
+    /// <summary>Meters from 100 km/h to a halt on a level road, and for the supercar from its top speed too, where the air presses it onto the road.</summary>
+    [Fact]
+    public void Each_car_stops_in_its_distance()
+    {
+        foreach (var (v, kmh, least, most) in new[] { (Super, 100f, 24f, 26f), (Super, 329, 185, 200), (Sports, 100, 32, 34), (Hatch, 100, 34, 36), (Kei, 99.5f, 34.5f, 37), (Offroad, 100, 37, 39), (Storm, 100, 41, 43.5f), (Van, 100, 44.5f, 47) })
+        {
+            float way = Stops(v, kmh);
+            output.WriteLine($"{v.Name} from {kmh} km/h: {way:0.0} m");
+            Assert.True(way > least && way < most, $"{v.Name} from {kmh} km/h: {way:0.0} m instead of {least} to {most}");
+        }
+    }
+
     // ------------------------------------------------------------ and all of them everywhere
     /// <summary>A step at 330 km/h is 76 cm, and the thinnest wall is 20 cm. The circles along the car hold it: up to 700 km/h none of the cars got through.</summary>
     [Theory]

@@ -67,10 +67,11 @@ public sealed class Capture
         return data;
     }
 
+    /// <summary>The picture as the window shows it: without its alpha, which isn't 1 everywhere, see MarkRoom in Cel.fx. A viewer would let its own white through.</summary>
     public static void Save(GraphicsDevice device, string path)
     {
         int w = device.PresentationParameters.BackBufferWidth, h = device.PresentationParameters.BackBufferHeight;
-        var data = Pixels(device);
+        var data = Array.ConvertAll(Pixels(device), c => new Color(c, 255));
         using var t = new Texture2D(device, w, h);
         t.SetData(data);
         using var f = File.Create(path);
