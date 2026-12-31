@@ -1,4 +1,4 @@
-/// <summary>The bytes that something allocates on this thread, as the least of some measurements: now and then one of them has a few kilobytes more, while other tests run.</summary>
+/// <summary>The bytes that something allocates on this thread, as the least of some measurements, in case something is made at its first use. Collections beside other tests no longer add to them, see ConcurrentGarbageCollection in Tests.csproj.</summary>
 static class Allocations
 {
     public static long Of(Action what)
