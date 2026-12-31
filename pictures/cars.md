@@ -4,6 +4,9 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-cars/delivery-truck-wind.jpg"><img src="2026-12-30-cars/delivery-truck-wind.jpg" width="480" alt="A delivery truck tipped over by a side wind of 38 m/s"></a><br>
+A delivery truck tipped over by a side wind of 38 m/s
+
 <a href="2026-12-30-cars/delivery-truck-damage.jpg"><img src="2026-12-30-cars/delivery-truck-damage.jpg" width="480" alt="The delivery truck after a pole, a wall, a car in its side and a car in its rear"></a><br>
 The delivery truck after a pole, a wall, a car in its side and a car in its rear
 
