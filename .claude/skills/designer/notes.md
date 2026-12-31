@@ -76,6 +76,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 ## Quests and money
 
 - **A quest is a list of any number of points, each at a place with a name,** such as "the neighbor's house" or "the doctor's office" (user). A point does any mix of things: dialog, starting or ending the quest, a change of weather, fading in and out, moving the camera, and more kinds later. Nothing is built for just a start and an end. Maps can change, and as long as the names exist, no quest breaks: the names stand in the map itself, and never coordinates in a quest.
+- **Making quests gets easier with each one, like making maps** (user), with tools and apps that help. It grows step by step: a tool is built when a real quest needs it.
 - **Quests are content and not code** (user): plain tables like CSV, easy to view and edit, one row for each thing that happens at a point.
 - **A quest can have conditions that make it fail at once** (user), each quest its own, written in its table with numbers that can be tuned. The first two are one hit of more than a given damage, and leaving the path by more than about a block. Then it fades out, says a line and starts over.
 - Quests are deliveries, driving people somewhere, or meeting someone.
