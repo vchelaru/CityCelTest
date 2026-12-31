@@ -179,7 +179,7 @@ static class HubRoads
                     if (dir > 0 ? w.B < u + 6 : w.A > u - 6) continue;
                     // a deck and a freeway begin at the edge of the crossing already
                     double edge = w.Road == null || across.Count == 0 ? 0 : across.Max(o => With(o)?.Half ?? o.Half);
-                    double pad = across.Count == 0 ? 4 : w.Out != null ? 5 : w.Rank < 2 && across.Exists(o => o.Road != null && o.Rank < 2) ? Zebra : Line;
+                    double pad = across.Count == 0 ? 4 : w.Out != null ? 5 : (w.Road?.Zebras ?? w.Rank < 2) && across.Exists(o => o.Road is { Zebras: true }) ? Zebra : Line;
                     n.Arms.Add(new() { Way = w, Dir = dir, Pad = pad, From = u + dir * edge, Vertical = across.Select(o => With(o)?.NorthSouth).FirstOrDefault(v => v != null) ?? w.Vertical });
                     w.Ends.Add((u + dir * (edge + pad), dir, n));
                 }
@@ -210,7 +210,7 @@ static class HubRoads
         // ---- turns
         foreach (var n in nodes)
         {
-            bool lights = n.Ways.Exists(a => a.Way.Road is { } r && r.Rank < 2 && crossings[r].Exists(c => (r.Course != null || c.Other.Course != null) && Math.Abs(c.U - a.U) < 1 && c.Other.Rank < 2 && (r.Rank == 0 || c.Other.Rank == 0))) || n.Ways.Exists(a => a.Way.Road is { Vertical: true } v && n.Ways.Exists(b => b.Way.Road is { Vertical: false } h && v.Rank < 2 && h.Rank < 2 && (v.Rank == 0 || h.Rank == 0)));
+            bool lights = n.Ways.Exists(a => a.Way.Road is { Zebras: true } r && crossings[r].Exists(c => (r.Course != null || c.Other.Course != null) && Math.Abs(c.U - a.U) < 1 && c.Other.Zebras && (r.Rank == 0 || c.Other.Rank == 0))) || n.Ways.Exists(a => a.Way.Road is { Vertical: true } v && n.Ways.Exists(b => b.Way.Road is { Vertical: false } h && v.Zebras && h.Zebras && (v.Rank == 0 || h.Rank == 0)));
             var c = new Crossing(n.X + plan.X, n.Y + plan.Y, lights, n.Arms.Count <= 2, net.Crossings.Count);
             net.Crossings.Add(c);
             if (n.Arms.Count == 1) Around(net, plan, c, n.Arms[0]);

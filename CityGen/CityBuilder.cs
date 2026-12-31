@@ -1112,7 +1112,12 @@ public sealed partial class CityBuilder
         double off = r.Front + .05, set = lot.Home?.Set ?? 0;
         string type = lot.Use.Type.Split('_')[0];
         string? Option(string key) => lot.Order != null && lot.Order.Options.TryGetValue(key, out var v) ? v : null;
-        void P(string name, double lx, double ly, double z = 0, int turn = 0, params string[] paint) => Put(s, r, side, lot.At, off + back + set, name, lx, ly, z, turn, paint);
+        void P(string name, double lx, double ly, double z = 0, int turn = 0, params string[] paint)
+        {
+            // what stands on the sidewalk before a house, such as a vending machine, has no place where the road reaches to the lot
+            if (r.Flush && ly < 0 && z == 0 && !Catalog.IsBuilding(name)) return;
+            Put(s, r, side, lot.At, off + back + set, name, lx, ly, z, turn, paint);
+        }
         // from the left end of the lot to the right one as the road counts, and away from the road
         void Pave(string kind, double u0, double u1, double v0, double v1) => s.Marks.Add(Mark.On(kind, r.Course == null ? r.Band(u0, u1, side * v0, side * v1) : Ground(r, side, lot.At, lot.At + u0 - lot.Middle, lot.At + u1 - lot.Middle, v0, v1, back)));
         double x0 = lot.Start, x1 = lot.Start + lot.Width;
@@ -1305,7 +1310,7 @@ public sealed partial class CityBuilder
             {
                 if (d < 0 ? r.A > c.U - 6 : r.B < c.U + 6) continue;
                 double edge = c.U + d * c.Half;
-                bool zebra = Paved(r) && Paved(c.Other);
+                bool zebra = r.Zebras && c.Other.Zebras;
                 if (zebra && r.Course == null) s.Marks.Add(new(r.Vertical ? "zebra_x" : "zebra_y", r.Band(edge + d * .7, edge + d * 3.5, -r.Half + .35, r.Half - .35)));
                 else if (zebra) for (double off = -r.Half + .45; off + .45 <= r.Half - .349; off += .95) Lay("line", Math.Min(edge + d * .7, edge + d * 3.5), Math.Max(edge + d * .7, edge + d * 3.5), off, off + .45);
                 // Traffic keeps left. It arrives heading -d; its left is this side of the middle:

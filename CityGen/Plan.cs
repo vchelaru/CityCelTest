@@ -36,6 +36,8 @@ public sealed class Road
     public double Green;                                        // a strip of lawn with trees between the sidewalk and the houses, on each side
     public double Front => Half + Walk + Green;                 // from the middle to where the lots begin
     public int Rank => Class switch { "avenue" or "main" => 0, "street" or "old" => 1, _ => 2 };
+    /// <summary>Where two such roads cross, people have zebra crossings, and lights if one is a main road.</summary>
+    public bool Zebras => Rank < 2 && !Flush;
     public (double X, double Y) At(double u, double off) => Course is { } line ? line.At(u + Lead, off) : Vertical ? (C + off, u) : (u, C + off);
     /// <summary>The way it runs there.</summary>
     public (double X, double Y) Way(double u) => Course is { } line ? line.Way(u + Lead) : Vertical ? (0, 1) : (1, 0);
