@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Rain](rain.md)
 
-<a href="rain.md"><img src="2026-12-30-rain/car-before-after.jpg" width="360" alt="Rain splashes on the driven car at 100 % rain, before and after: standing on roof and hood, at 100 km/h on windshield, front and hood too, and the drops come at a driving car"></a>
+<a href="rain.md"><img src="2026-12-30-rain/car-splashes-strip.jpg" width="360" alt="Splashes on the car over half a second, before and after: each one now begins at a new random point, so none sprays like a sprinkler"></a>
 
 ## [Cars](cars.md)
 
