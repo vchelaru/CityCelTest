@@ -59,7 +59,7 @@ public sealed class Clouds : IDisposable
     public CloudSky Sky { get; set; }
     /// <summary>How far the wind has moved them.</summary>
     public Flat Drifted { get; set; }
-    /// <summary>How much of the haze of a downpour there is, see HazeNow.</summary>
+    /// <summary>How much of the haze on the land lies on them, see HazeNow.OnClouds.</summary>
     public float Wet { get; set; }
     /// <summary>How they climb over mountains. Null: level land.</summary>
     public CloudLift? Land { get; set; }
@@ -138,9 +138,8 @@ public sealed class Clouds : IDisposable
     /// <summary>Before anything takes light. origin: the point of the world that the shaders count from. Returns the number of draw calls.</summary>
     public int Prepare(Flat origin, Vector3 sun, Look look, Haze haze)
     {
-        // all of what lies on the land is there early in the rain, as where it begins, see HazeNow
         var air = FarAir.Values(haze);
-        _wet.SetValue(new Vector4(air.X, air.Y, air.Z * (1 - MathF.Pow(1 - Wet, 4)), _plan.Veil));
+        _wet.SetValue(new Vector4(air.X, air.Y, air.Z * Wet, _plan.Veil));
         var (way, longer) = Way(sun);
         origin -= Drifted;
         _from.SetValue(new Vector4(CloudField.Wrap(origin.X) / CloudField.Tile, CloudField.Wrap(origin.Y) / CloudField.Tile, 1 / CloudField.Tile, Sky.Foot + Middle));
