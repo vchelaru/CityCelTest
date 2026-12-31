@@ -1460,6 +1460,7 @@ technique Bolt { pass P { VertexShader = compile vs_3_0 BoltVS(); PixelShader = 
 // ------------------------------------------------------------ clouds, see Clouds.cs
 float3 CloudLight, CloudMid, CloudDark, CloudRim;
 float2 CloudSteps;                  // how much a side must face the sun to be light, and not to be dark
+float CloudEven;                    // how much their light comes from everywhere: 1 under a closed sky, where no side faces the sun
 float4 CloudMist;                   // the color of the mist inside, w: how much of the picture it is
 float4 CloudAir;                    // meters where the haze on them begins, 1 / meters until it is thick, the most of it, and meters from the eye where they end
 
@@ -1508,7 +1509,7 @@ float4 CloudPS(CloudOut i) : COLOR0
 {
     float3 n = normalize(i.N.xyz);
     // its foot is dark, and its top a little lighter than the sun alone would make it
-    float tone = dot(n, Sun) + (i.N.w - .45) * .55 - saturate(-n.z) * .5, w = max(fwidth(tone), .0005);
+    float tone = lerp(dot(n, Sun), n.z * .6, CloudEven) + (i.N.w - .45) * .55 - saturate(-n.z) * .5, w = max(fwidth(tone), .0005);
     float3 c = lerp(CloudDark, lerp(CloudMid, CloudLight, saturate((tone - CloudSteps.x) / w + .5)), saturate((tone - CloudSteps.y) / w + .5));
     return float4(CloudFar(Flashed(c, i.P + Eye), i.P), MarkRoom);
 }
@@ -1606,6 +1607,9 @@ float4 CoverPS(SkyOut i) : COLOR0
     d /= CloudFrom.z;
     float steep = c.g - tex2D(CoverSampler, at + CoverLook.zw).g, w = max(fwidth(steep), .0005), edge = CoverFrom.w - c.r, e = max(fwidth(c.r), .0002);
     float3 color = lerp(CloudDark, lerp(CloudMid, CloudLight, saturate((steep - CoverLook.y) / w + .5)), saturate((steep - CoverLook.x) / w + .5));
+    // without a side toward the sun, what hangs lower is darker
+    float2 low = smoothstep(float2(.52, .88), float2(.68, 1.04), c.g);
+    color = lerp(color, lerp(lerp(CloudLight, CloudMid, low.x), CloudDark, low.y), CloudEven);
     color = Flashed(color, Eye + ray * d);
     // the line around a gap, as around a cloud
     color = lerp(CloudRim, color, max(saturate(edge / e - 1.5 * LineScale * Super), smoothstep(2500, 7000, d)));
