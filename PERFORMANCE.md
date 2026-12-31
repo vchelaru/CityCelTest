@@ -48,6 +48,22 @@ What switching a part off saved, at `6c13007`. Anything under 0.4 is within the 
 
 A full-screen window on that Mac is 1512 x 982, because the window is not high-DPI. Yatsuda north there: 4.8 as played, 9.1 one after the other, 2.5 of it pixels.
 
+### On a laptop with Intel Arc
+
+Measured 2026-12-31 at `427e515` on a Core Ultra 9 185H with its Intel Arc, 1280 x 720, 14:00, hidden window without vsync, at most two frames waiting. Mean / worst 1 % in ms, in blocks of 100 frames in which no other program drew. Other programs used the processor, so one block is good to about 2 ms. 60 frames per second are 16.7 ms.
+
+| Sharpness, samples of MSAA | Sakura, street | Tenjin, avenue | Blocks |
+|---|---|---|---|
+| 2x, 4 samples | 15.6 / 38 and 16.2 / 45 | 15.0 / 34 and 16.5 / 37 | two each |
+| 2x, 2 samples (branch `msaa-2`) | 11.9 / 31 and 14.5 / 66 | 13.5 / 28 and 14.1 / 28 | two each |
+| 1x, 4 samples | 9.2 / 22 | 10.0 / 18 | one each |
+| 1x, without MSAA | 7.6 / 15 | 9.9 / 16 | one each |
+| 0.5x, 4 samples | 8.1 / 24 | 8.6 / 16 | one each |
+
+- 1.5x and 0.75x were measured only before `427e515`: 1.5x in Sakura 14.3 / 74, one block. Yatsuda north is not measured on this computer.
+- Below 1x hardly anything is won: 1.1 to 1.4 ms from 1x to 0.5x. The main thread is the limit there: it draws for 6 to 8 ms, against 1.3 to 1.4 on the M5 Pro. Culling and physics, which don't use the driver, were 3 to 4 times as slow as on the M5 Pro too, so it is the processor.
+- What to cut first at 2x: two samples in place of four. Shadow maps of 1024 in place of 2048 save nothing that can be seen: Sakura one frame after the other 22.3 in place of 22.7, one block each. Fewer far trees are not measured.
+
 ### Limits
 
 A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit, so that a new effect can be checked against one number:
@@ -160,7 +176,10 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | Gum draws the interface in its grouped order (`BatchKeyGroupedOrderer` in `Panels.Start`): what doesn't overlap is put together by shapes and by texture, where the dials and the key hints had shapes and text in turns | Gum's own count for the dashboard: 34 draws to 7, 17 starts of each batch to 3; with the sliders 64 to 15, the car menu 94 to 18, the pause 14 to 7, the free camera 64 to 7. `GumService.Draw` on the main thread, in turns of 12 frames with the order of the tree, 10 rounds: Tenjin 2.28 to 1.02 and 2.05 to 1.08 ms, freeway 1.70 to 1.00, Sakura 1.85 to 1.30. No more memory for a frame. Half of the time was Apos.Shapes sending its corners at every change from shapes to text *(stopwatch and `dotnet-trace`, a Ryzen 7 260 with an RTX 5060 that other programs kept busy)* | kept. The same pixels on every screen, which `Gums_grouped_order_draws_every_screen...` in `PictureTests` checks by drawing each twice. The shop and the loading ring were not looked at. Finding the order takes time for each element: with nothing else drawn, 21 times in a row, the dashboard took 0.70 ms before and 0.83 after, so about 1 ms stays, and the browser is not measured |
 | Solids are drawn near things first, each level of a batch by its closest copy, then the land, the ground of a town and the far woods (`CelRenderer.NearFirst`). They were in the order of their batches, and at Yatsuda north the flat ground of the town was colored in full below the land | A pixel gets colored 1.41 times instead of 2.07 in Tenjin, 1.32 instead of 2.06 at Yatsuda north, 1.15 instead of 1.29 on the freeway, 1.51 instead of 1.59 in Sakura. Solids on the card, Intel Arc, one after the other: 3.5 ms at Yatsuda north, 2.2 in Tenjin, 0.7 on the freeway, nothing that shows in Sakura. Main thread: no change that shows | kept. Of 188 pictures 91 have some points at edges that differ by 1 to 28 of 255, where two things have the same depth. `--costs` counts it now |
 | The same, and the copies of a batch by distance too | 1.22 instead of 1.32 at Yatsuda north, nothing elsewhere | not built: it sorts thousands of trees on the main thread |
-| At most two frames wait for the graphics card (`FrameQueue.cs`, Windows only). Without a limit, a card slower than the main thread takes up to 15 frames, and then one frame waits for all of them | Sakura street, Core Ultra 9 185H with its Intel Arc, 1280 x 720, hidden window without vsync, blocks of 100 frames while no other program drew: 2x mean 17.7 ms in place of 21 to 22, worst 1 % 42 to 45 in place of 147 to 198. 1x mean 10.2 to 12 in place of 11.7, worst 1 % 34 to 42 in place of 154 | kept. The median showed 15 ms and hid the stops, so the runs print the mean and the worst 1 %. With one frame the mean is 23.5: processor and card take turns. Not measured in a visible window |
+| At most two frames wait for the graphics card (`FrameQueue.cs`, Windows only). Without a limit, a card slower than the main thread takes up to 15 frames, and then one frame waits for all of them | Sakura street, Core Ultra 9 185H with its Intel Arc, 1280 x 720, hidden window without vsync, blocks of 100 frames while no other program drew: 2x mean 17.7 ms in place of 21 to 22, worst 1 % 42 to 45 in place of 147 to 198. 1x mean 10.2 to 12 in place of 11.7, worst 1 % 34 to 42 in place of 154. Tenjin, one block each: 2x 17.4 / 34 in place of 18.3 / 123, 1x 14.4 / 31 in place of 12.1 / 80 | kept. The median showed 15 ms and hid the stops, so the runs print the mean and the worst 1 %. With one frame the mean is 23.5: processor and card take turns. Not measured in a visible window |
+| Sharpness in the pause menu, 2x to 0.5x (`Sharpness.cs`), and a cleaner scaling up below 1x (`Larger` in `Cel.fx`: Catmull-Rom that stays within its four closest pixels) | from 2x to 1x: Sakura 15.9 to 9.2, Tenjin 15.7 to 10.0. See "On a laptop with Intel Arc" | kept, 2x stays the default |
+| Shadow maps of 1024 in place of 2048 | Sakura on Intel Arc, one frame after the other: 22.3 in place of 22.7, one block each, which is noise | dropped |
+| Windows told not to slow this process down (power throttling off) | the same on the Core Ultra 9 185H, three pairs | dropped |
 
 ### Starting the game
 
