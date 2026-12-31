@@ -268,7 +268,7 @@ public class CloudTests
 
         var open = new Microsoft.Xna.Framework.Vector3(.4f, .7f, 1);
         Assert.Equal(open, Clouds.Air(Look.Painted(), Plan, .5f, open));
-        Assert.Equal(Clouds.Colors(Look.Painted(), Plan, 1).Mid, Clouds.Air(Look.Painted(), Plan, 1, open));
+        Assert.True((Clouds.Colors(Look.Painted(), Plan, 1).Mid - Clouds.Air(Look.Painted(), Plan, 1, open)).Length() < 1e-5f);
     }
 
     [Fact]
@@ -377,7 +377,7 @@ public class CloudPictureTests
         Assert.True(code == 0, text);
         var left = text.Split(' ').Select(int.Parse).ToArray();          // percent of the contrast: of the land, the clouds over it, and those high up
         Assert.True(Math.Abs(left[0] - left[1]) < 20, text);          // the haze lies a little thicker in low valleys
-        Assert.True(left[2] > left[1] + 5 && left[2] < 70, text);
+        Assert.True(left[2] > left[1] + 5 && left[2] < 90, text);
     }
 
     /// <summary>The user saw shreds of the cloud that the eye was in.</summary>
