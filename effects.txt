@@ -19,7 +19,7 @@ steam_amount      1.0     # x         0.5 to 2.    Steam from the buildings that
 rays_strength     1.0     # x         0.5 to 1.5.  Streaks of light from the sun, while the car is in it.
 rays_flicker      1.0     # 0 to 1    0 to 1.      How deep they blink when the car gets into the shade or out of it. 0: they only fade.
 
-# Leaves, petals, needles, twigs, dust and paper in the wind. Leaves come from the trees nearby, dust from fields, sand and open roads, and paper only from towns. Winds are those at the ground.
+# Leaves, petals, needles, twigs, dust and paper in the wind. Leaves come from the trees nearby, dust from fields, sand and dirt tracks, never from paved roads, and paper only from towns. Winds are those at the ground.
 leaves_amount     1.0     # x         0.5 to 2.    All that comes from trees. 0: none.
 leaves_size       1.0     # x         0.7 to 1.5.  Of leaves, petals, needles and twigs. 1 is a leaf of about 20 cm, larger than real so that it reads.
 gusts_from        10      # m/s       7 to 14.     From this wind on they come in gusts, with quiet between them. Below it only one now and then.
