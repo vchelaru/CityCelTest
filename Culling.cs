@@ -156,7 +156,7 @@ sealed class Culling
         {
             if (b.Full > 0 || b.Joined) continue;                       // it draws nothing itself
             var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);
-            if (!Array.Exists(b.Sources, Found)) Array.Clear(b.ViewCount);
+            if (!Array.Exists(b.Sources, Found) && (b.Afar == null || !Array.Exists(b.Afar, Found))) Array.Clear(b.ViewCount);
             else
             {
                 at = TakeView(b, at);
@@ -239,10 +239,16 @@ sealed class Culling
         b.FindLevels(_now.PixelsPerMeter);
         Span<int> next = stackalloc int[CelRenderer.LineBands.Length + 3];
         next.Clear();
+        int far = b.Afar == null ? int.MaxValue : b.FarFrom;            // from this level on the copies of its kin, see FarKin
         foreach (var s in b.Sources)
         {
-            for (int n = s.Found.Start; n < s.Found.End; n++) next[_band[n]]++;
+            for (int n = s.Found.Start; n < s.Found.End; n++) if (_band[n] < far) next[_band[n]]++;
             for (int k = 0; k < b.Near.Length; k++) b.Near[k] = Math.Min(b.Near[k], s.Near[k]);
+        }
+        foreach (var s in b.Afar ?? [])
+        {
+            for (int n = s.Found.Start; n < s.Found.End; n++) if (_band[n] >= far) next[_band[n]]++;
+            for (int k = far; k < b.Near.Length; k++) b.Near[k] = Math.Min(b.Near[k], s.Near[k]);
         }
         for (int k = 0; k < next.Length; k++)
         {
@@ -250,16 +256,19 @@ sealed class Culling
             at += next[k];
             next[k] = b.ViewStart[k];
         }
-        foreach (var s in b.Sources) Take(s, next);
+        foreach (var s in b.Sources) Take(s, next, 0, far);
+        foreach (var s in b.Afar ?? []) Take(s, next, far, int.MaxValue);
         return at;
     }
 
+    /// <summary>Those of its levels from one on and before another.</summary>
     [MethodImpl(Fast)]
-    void Take(Batch b, Span<int> next)
+    void Take(Batch b, Span<int> next, int from, int before)
     {
         var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);
         for (int n = b.Found.Start; n < b.Found.End; n++)
         {
+            if (_band[n] < from || _band[n] >= before) continue;
             ref var place = ref Places[next[_band[n]]++];
             place = b.Shared(b.Places[_found[n]].By(shift));
             if (_band[n] >= CelRenderer.LineBands.Length && !b.Trees) place.Lean = Batch.Boxed(Vector3.Distance(b.Centers[_found[n]] + shift, _now.Eye), b.End(_now.PixelsPerMeter, b.RadiusOf(_found[n])));

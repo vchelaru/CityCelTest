@@ -115,6 +115,8 @@ public sealed class Batch
     internal const float SetLand = 1;
     /// <summary>The first level of detail with it.</summary>
     public int FarFrom = CelRenderer.FarBand;
+    /// <summary>The batches whose copies it draws from FarFrom on, with its own far model: all whose far models are the same, see FarKin. None: one of those draws its copies there. Null: only its own.</summary>
+    internal Batch[]? Afar;
     internal CelModel At(int band) => band >= DistantBand && Distant != null ? Distant : band > FarFrom && Farthest != null ? Farthest : band >= FarFrom && Far != null ? Far : Model;
     /// <summary>An upright box around a tree, which holds it at any size and turn. Its middle counts from the place.</summary>
     internal (Vector3 Middle, Vector3 Half) Around(in Copy tree)
