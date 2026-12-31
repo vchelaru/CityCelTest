@@ -41,6 +41,7 @@ public sealed class PauseMenu
     readonly Layer _layer = new();                                              // not one of Gum's own, so that it is drawn alone: the map and the free camera show no dashboard
     readonly List<(RectangleRuntime? Mark, TextRuntime? Text, TextBox? Box, Action Do)> _rows = new();
     readonly Palette _palette;
+    readonly Action _restart;
     readonly Action? _exit;
     readonly ITogether? _together;
     ContainerRuntime? _all;
@@ -52,9 +53,9 @@ public sealed class PauseMenu
     (float, float) _canvas;
 
     /// <summary>After the dashboard, which starts Gum. exit: null where a game can't close itself. together: null where nobody else can join.</summary>
-    public PauseMenu(Palette palette, Action? exit, ITogether? together = null)
+    public PauseMenu(Palette palette, Action restart, Action? exit, ITogether? together = null)
     {
-        (_palette, _exit, _together) = (palette, exit, together);
+        (_palette, _restart, _exit, _together) = (palette, restart, exit, together);
         _root.Dock(Dock.Fill);
         _root.AddToManagers(SystemManagers.Default, _layer);
         Make();
@@ -117,6 +118,7 @@ public sealed class PauseMenu
         if (_page == Page.Main)
         {
             Row("Resume", () => Open = false);
+            Row("Restart", () => { Open = false; _restart(); });
             if (on)
             {
                 if (_together!.ShowAddress is { } show) Row("Show my address", show);
