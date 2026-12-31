@@ -4,14 +4,14 @@ Scenes the user wants from the game. Each is meant literally, or only as an infl
 
 ## Opening: the night you are born (user, literal)
 
-Your parents ask a neighbor to drive them to the doctor. It is the night the player's character is born, so the story starts where their life starts. The neighbor is at the wheel, and the player drives. Dark, late, rain, a little wind, lightning. Dramatic, like the opening of A Link to the Past.
+Your parents ask a neighbor to drive them to the doctor. It is the night the player's character is born, so the story starts where their life starts. The player plays the neighbor and drives, with the parents in the back. Dark, late, rain, a little wind, lightning. Dramatic, like the opening of A Link to the Past.
 
 - *(proposal)* It can't be failed, and there is no timer. The parents' lines carry the drama. A race to the doctor would be the "critically injured friend" that the notes call too much.
 - *(proposal)* Gentle driving is what helps: the mother feels bumps and hard braking. So the first minute teaches that slow is good.
 - *(proposal)* Few turns, hardly any traffic, and lit things to steer by, because it is the first time the player drives, and in the dark.
 - *(proposal)* The parents need a neighbor because they have no car. That makes the car they buy for their child years later a larger sacrifice.
 - *(proposal)* It ends at the lit door of the doctor's house. Then the beautiful morning years later, driving to the city in the player's own car.
-- *(proposal)* The neighbor comes back later in the story, and tells about that night.
+- *(proposal)* About 20 years later, when the player's character is grown up, they meet the neighbor, now old, who tells them about the night they were born. The player remembers driving it.
 
 ## The midnight car club turns you away (user)
 
