@@ -49,7 +49,7 @@ sealed class RainHouses(Around around) : IRainHouses
     void Stands(Batch b, int copy)
     {
         var place = b.Places[copy];
-        var (box, back, center) = (b.Model.Box, place.Back, b.Centers[copy]);
+        var (box, back, center) = (b.Model.Of(place).Box, place.Back, b.Centers[copy]);
         float top = place.Place.Z + box.Max.Z, more = Cell / 2;
         Highest = Math.Max(Highest, top);
         double x = b.From.X / Cell - _x, y = b.From.Y / Cell - _y;
