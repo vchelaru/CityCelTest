@@ -1073,12 +1073,15 @@ public sealed partial class CityGame : Game, ITogether
         SlowFrames.Did(FramePart.Mirror);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
         SlowFrames.Did(FramePart.Finish);
+        Measure.SubStart();
         _hazePanel.Follow(!Waits && !_storyView.Talks);
         _cloudPanel.Follow(!Waits && !_storyView.Talks);
         _flyKeys!.All.Visible = _free && !_runs.Active && Stage.Now == null && !Waits && !_storyView.Talks && !paused;
         if (!_free && Stage.Now?.Plain != true)
         {
+            Measure.Sub("panels");
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
+            Measure.Sub("story");
             _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused, OnMaps(), GasShare);
         }
         else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, _flyKeys.All, paused);
@@ -1099,6 +1102,7 @@ public sealed partial class CityGame : Game, ITogether
         DrawNotice();
         DrawJump();
         if (paused) _pause.Draw(time);
+        Measure.Sub("hudrest");
         _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
         _robot?.Drawn();
         base.Draw(time);

@@ -282,12 +282,15 @@ public sealed class Dashboard
             at *= Math.Min(1, .93f / Math.Max(at.Length(), .01f)) * MapRadius;
             (_others[i].X, _others[i].Y, _others[i].FillColor) = (Size / 2 + at.X, Size / 2 + at.Y, others[i].Color);
         }
+        Measure.Sub("dashpre");
         if (!talking)
         {
             var middle = new Vector2(MapMiddle * unit, window.Height - MapMiddle * unit);
             map.Draw(car, middle, MapRadius * unit, new Color(System.Numerics.Vector3.Max(shade, new(.50f, .54f, .80f))));      // never too dark to read
+            Measure.Sub("minimap");
             if (route != null) _route.Draw(route, map, car, middle, MapRadius * unit, 9 * unit);
         }
+        Measure.Sub("route");
         if (car.Heading != _shownNorth) North(car.Heading);
         _speed.Rotation = Angle(MathF.Abs(car.Speed) * 3.6f, _speedTop);
         _rpm.Rotation = Angle(car.Rpm, _rpmTop);
@@ -300,6 +303,8 @@ public sealed class Dashboard
         int now = Minute(hour, step);
         if (now != _shownTime) _clock.Text = Times[_shownTime = now];
         if (!paused) GumService.Default.Update(time);
+        Measure.Sub("gumupdate");
         GumService.Default.Draw();
+        Measure.Sub("gumdraw");
     }
 }

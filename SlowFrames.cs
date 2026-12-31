@@ -50,6 +50,7 @@ static class SlowFrames
     /// <summary>What was done since the last call belongs to this part.</summary>
     public static void Did(FramePart part)
     {
+        Measure.Did(part);
         if (_log == null) return;
         long now = Stopwatch.GetTimestamp();
         _parts[(int)part] += Stopwatch.GetElapsedTime(_last, now).TotalMilliseconds;

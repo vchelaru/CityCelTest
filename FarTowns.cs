@@ -196,6 +196,7 @@ sealed class FarBoxes : IDisposable
     public int Draw(Flat origin, Vector3 eye, BoundingFrustum view, float smallest, Vector4 color, bool night)
     {
         (Draws, Triangles) = (0, 0);
+        if (Measure.EndOf("city") < 1e9f) return 0;
         int first = 0;
         foreach (var t in _towns)
         {

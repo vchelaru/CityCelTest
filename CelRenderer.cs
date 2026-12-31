@@ -265,7 +265,7 @@ public sealed class Batch
             if (Hidden?[i] == true) continue;
             ref readonly var p = ref Model.Sections[i];
             var center = p.Center + shift;
-            if (Vector3.Distance(center, eye) - p.Radius > p.Radius * pixelsPerMeter / smallest || view.Contains(new BoundingSphere(center, p.Radius)) == ContainmentType.Disjoint) continue;
+            if (Vector3.Distance(center, eye) - p.Radius > Measure.End(this) || Vector3.Distance(center, eye) - p.Radius > p.Radius * pixelsPerMeter / smallest || view.Contains(new BoundingSphere(center, p.Radius)) == ContainmentType.Disjoint) continue;
             if (Sights is { } sights && i < sights.Length)
             {
                 // a few in each picture, all of them in turn: each takes about 0.03 ms
@@ -527,6 +527,7 @@ public sealed class CelRenderer : IDisposable
     public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default, SunRays? rays = null, float rayStrength = 0, SpotCircles? circles = null, SmallPicture? small = null)
     {
         if (!_more) DrawCalls = Triangles = 0;
+        Measure.SubStart();
         _more = small != null;
         _size = small == null ? new(_device.PresentationParameters.BackBufferWidth, _device.PresentationParameters.BackBufferHeight) : new(small.Into.Width, small.Into.Height);
         _splits = small?.Shadows ?? _mainSplits;
@@ -547,7 +548,9 @@ public sealed class CelRenderer : IDisposable
         }
         FitCascades(view, projection);
         Array.Clear(_old);
+        Measure.Sub("before");
         if (small == null) _far.Choose(new(_lightView, _origin, batches, Hills.Shown, _night), _culling.Ends(viewProjection, eye), _cascades, _old);
+        Measure.Sub("choose");
         _paint.Apply(origin, effects?.Time ?? 0);                      // before the shadows: what floats moves, and what grows bends close to the eye
         _eye.SetValue(eye);
         _breeze.SetValue(Sway.Breeze);
@@ -557,15 +560,20 @@ public sealed class CelRenderer : IDisposable
         _fronts.SetValue(Sway.Fronts);
         _gusts.SetValue(Sway.Gusts);
         _culling.Find(batches, new(viewProjection, eye, projection.M22 * _size.Y / 2, (float)_size.X / _size.Y, _origin, _lightView, _sunNow, _cascades, _maps, _night, _old, Sway.Most), Hills, small);
+        Measure.Sub("cull");
         foreach (var b in batches) if (b.Full > 0 && b.Shown > 0) Fix(b);
+        Measure.Sub("fix");
         _instances.SetData(_culling.Places, 0, _culling.Count, SetDataOptions.Discard);
+        Measure.Sub("upload");
 
         if (_night) DrawCalls += Night!.Prepare(_hour, eye, new(-view.M13, -view.M23, -view.M33), origin, Haze);
 
         if (Clouds == null) CityCelTest.Clouds.None(_fx);
         else DrawCalls += Clouds.Prepare(origin, _sunNow, _look, Haze, _airNow);
 
+        Measure.Sub("clouds");
         effects?.FindPuffs(eye, _culling.View, origin);
+        Measure.Sub("puffs");
         var smoke = effects?.Smoke;
 
         SlowFrames.Did(FramePart.Find);

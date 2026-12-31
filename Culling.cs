@@ -72,18 +72,21 @@ sealed class Culling
         _looked = false;
         Closest = CelRenderer.DepthStart;                                          // more makes no difference
         float wide = CelRenderer.Corner(viewProjection);
+        Measure.SubStart();
         FindAround(batches, eye, small, wide);
+        Measure.Sub("c.around");
         int all = 0;                                                    // copies found
         // Trees after everything else: most of those on hills stand behind buildings, and are passed over group by group
         for (int turn = 0; turn < 2; turn++)
         {
-            if (turn == 1) AddWalls(batches, viewProjection, eye, pixelsPerMeter);
+            if (turn == 1) { Measure.Sub("c.view"); AddWalls(batches, viewProjection, eye, pixelsPerMeter); Measure.Sub("c.walls"); }
             foreach (var b in batches)
             {
                 bool late = b.Trees && b.Groups.Length > 0;
                 if (late != (turn == 1)) continue;
                 if (b.Full > 0) { FindFar(b, eye, small != null); continue; }
                 float last = Math.Min(Math.Min(b.Radius * pixelsPerMeter / Smallest, b.Until - b.Radius), small != null && (b.Tinted is Tinted.City or Tinted.Lamp) ? small.Reach : float.MaxValue);
+                last = Math.Min(last, Measure.End(b));
                 float end = b.End(pixelsPerMeter), room = now.Room(b);
                 var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);     // from the batch's point to the renderer's
                 // ---- the view: which copies, and in which band
@@ -129,7 +132,9 @@ sealed class Culling
                 b.Found.End = all;
             }
         }
+        Measure.Sub("c.trees");
         LeaveOutHidden(batches, eye);
+        Measure.Sub("c.hidden");
         var ends = Ends(viewProjection, eye);
         CelRenderer.Outline(ends, _now.Light, Sides);
         if (_now.Old != null)
@@ -140,6 +145,8 @@ sealed class Culling
 
         // ---- what is drawn: the copies of the view band by band, then those of each cascade
         FindBeams();
+        Measure.Sub("c.beams");
+        long tTake = 0, tRuns = 0, tShadow = 0, t0;
         foreach (var b in batches)
         {
             if (b.Full > 0) continue;
@@ -147,13 +154,19 @@ sealed class Culling
             if (b.Found.Start == b.Found.End) Array.Clear(b.ViewCount);
             else
             {
+                t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 at = TakeView(b, shift, at);
+                tTake += System.Diagnostics.Stopwatch.GetTimestamp() - t0; t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 if (b.Model.Sections.Length > 0) b.FindRuns(View, eye, shift, pixelsPerMeter, Smallest);
+                tRuns += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
             }
             if (!b.CastsShadow) continue;
             if (b.AtNight && !_now.Night) { Array.Clear(b.ShadowCount); continue; }
+            t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             for (int c = 0; c < Math.Min(_now.Maps, b.ShadowMaps); c++) at = TakeShadow(b, c, shift, hills, at);
+            tShadow += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
         }
+        Measure.Add("c.take", tTake); Measure.Add("c.runs", tRuns); Measure.Add("c.shadow", tShadow);
         Count = at;
     }
 
@@ -366,7 +379,7 @@ sealed class Culling
     void FindFar(Batch b, Vector3 eye, bool small)
     {
         (b.Shown, b.Round, b.Found) = (0, 0, default);
-        if (small) return;
+        if (small || Measure.End(b) < 1e9f) return;
         b.Left = b.Going ? Math.Max(b.Left - .011f, 0) : 1;
         ref readonly var group = ref b.Groups[0];
         var center = group.Center + new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);
