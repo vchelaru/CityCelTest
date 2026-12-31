@@ -21,7 +21,7 @@ public class LightningPlaceTests
         {
             var eye = i % 2 == 0 ? car : car + new Vector2(700, 300);
             var all = new Lightning(Settings, i);
-            Strike? s = all.Ask();
+            Strike? s = all.Ask(0);
             if (i % 3 > 0) while ((s = all.Step(1, 1)) == null) { }
             Bolts.Put(s!, Settings, field, sky, new(i * 50, 0), null, null, eye, 1, car);
             Assert.True(Vector2.Distance(s!.Where, car) > Settings.Near - 1 || s.Inside, $"{Vector2.Distance(s.Where, car)} m from the car");

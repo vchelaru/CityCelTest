@@ -13,6 +13,7 @@ namespace CityCelTest;
 /// <summary>
 /// The other cars that were hit, parked ones and those of the traffic. Until then each is a copy among all others of its kind. From then on it is drawn with a
 /// model of its own, bent where it was hit, and its copy is below the ground. When there are too many, the one that is farthest away becomes whole again.
+/// A truck that the wind carries off loses its boxes when it hits something, or at once in more wind. Those without any other damage share one model.
 /// </summary>
 sealed class HitCars
 {
@@ -23,6 +24,7 @@ sealed class HitCars
         public readonly int Body = body, Place = place;                  // its numbers in Movables and in the batches
         public readonly CarDamage Damage = damage;
         public readonly List<Hit> Hits = [];                            // since the last time that its shape was worked out
+        public bool Unloads, Boxless;                                   // the wind takes its boxes, with that shape, or has taken them
         public Task<Look>? Work;
         public Look? Look;
     }
@@ -40,6 +42,10 @@ sealed class HitCars
     readonly Dictionary<string, (Task<BentCar> Bent, CelModel Whole)> _kinds;
     readonly Dictionary<int, One> _cars = [];
     readonly Stack<int> _free;
+    readonly PushedCars _pushed;
+    readonly Dictionary<int, int> _empty = [];                           // trucks without boxes that aren't bent, and their places in the batch of those
+    sealed record Unloaded(CelModel Truck, LostParts.Part[] Boxes, List<Action<GraphicsDevice>> Upload);
+    readonly Task<Unloaded> _unloaded;
 
     public HitCars(ToGraphics graphics, Movables things, Scene scene, LostParts parts)
     {
@@ -47,6 +53,8 @@ sealed class HitCars
         (_parts, _bare) = (parts, scene.BareWheels!);
         _free = new(Enumerable.Range(0, _batches.Length));
         _kinds = CarKind.All.ToDictionary(k => k.Model, k => (Kind(k, scene.Palette), scene.Pushed!.Whole(k.Model)));
+        _pushed = scene.Pushed!;
+        _unloaded = Beside.Do(Load(_kinds[Truck].Bent));
         things.Hurt = Hurt;
     }
 
@@ -76,25 +84,95 @@ sealed class HitCars
 
     public int Count => _cars.Count;
 
+    const string Truck = "truckbody";
+    bool IsTruck(int body) => Things.Model(_things.Kind(body).Name) == Truck;
+
+    /// <summary>A truck without boxes, and the boxes, made ahead.</summary>
+    static IEnumerable<Unloaded?> Load(Task<BentCar> truck)
+    {
+        var bent = Beside.Wait(truck);
+        List<Action<GraphicsDevice>> upload = [];
+        var car = new CarDamage(bent.Body);
+        car.Unload();
+        CelModel? model = null;
+        foreach (var m in bent.ModelSteps(upload.Add, car))
+        {
+            model = m;
+            yield return null;
+        }
+        var boxes = LostParts.Of(bent, car, [], null);
+        foreach (var b in boxes) upload.AddRange(b.Upload);
+        yield return new(model!, Array.ConvertAll(boxes, b => b with { Upload = [], Shared = true }), upload);
+    }
+
+    /// <summary>All boxes fly off a truck that has some.</summary>
+    void Unload(int body)
+    {
+        if (_empty.ContainsKey(body)) return;
+        if (_cars.TryGetValue(body, out var car))
+        {
+            car.Unloads |= !car.Boxless;                                 // those that it has left go with its next shape
+            car.Boxless = true;
+            return;
+        }
+        var unloaded = Beside.Wait(_unloaded);
+        foreach (var work in unloaded.Upload) _graphics(work);
+        unloaded.Upload.Clear();
+        _pushed.Empty.Become(unloaded.Truck);
+        var (at, turn) = _things.Place(body, _things.Origin);
+        foreach (var box in unloaded.Boxes) Drop(box, at, turn, _things.Motion(body).Velocity);
+        Empty(body);
+    }
+
+    void Drop(LostParts.Part part, Flat3 at, Quaternion turn, Flat3 velocity, Flat3 push = default)
+    {
+        if (Dropped != null && _parts.Drop(part, _things.Origin, at, turn, velocity, push) is { } thrown) Dropped(thrown);
+    }
+
+    /// <summary>It is drawn as a truck without boxes from now on.</summary>
+    void Empty(int body)
+    {
+        int place = 0;
+        while (_empty.ContainsValue(place)) place++;
+        _empty[body] = place;
+        _things.Again(body);
+    }
+
+    void NotEmpty(int body)
+    {
+        if (_empty.Remove(body, out int place)) _pushed.Empty.Move(place, SceneRegion.Below(new(Vector4.Zero)), _pushed.Empty.From);
+    }
+
     /// <summary>In percent, 100 for one that nobody hit.</summary>
     public float Condition(int body) => _cars.TryGetValue(body, out var car) ? car.Damage.Condition : 100;
 
     void Hurt(int body, Blow b)
     {
         Hit hit = new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
+        if (_things.Carried(body) && IsTruck(body)) Unload(body);
         if (hit.Speed <= hit.Harmless) return;
         if (!_cars.TryGetValue(body, out var car))
         {
-            if (_free.Count == 0) Forget(_cars.Values.MaxBy(c => Flat.Distance(Where(c.Body), Where(body)))!.Body);
+            if (_free.Count == 0) MakeRoom(body);
             _cars[body] = car = new(body, _free.Pop(), new(Beside.Wait(_kinds[Things.Model(_things.Kind(body).Name)].Bent).Body));
+            if (car.Boxless = _empty.ContainsKey(body)) car.Damage.Unload();
         }
         car.Hits.Add(hit);
+    }
+
+    /// <summary>The one that is farthest from this one becomes whole, but a truck stays without boxes.</summary>
+    void MakeRoom(int body)
+    {
+        var far = _cars.Values.MaxBy(c => Flat.Distance(Where(c.Body), Where(body)))!;
+        bool empty = far.Boxless || far.Damage.Off.Any(CarDamage.IsBox);
+        Forget(far.Body);
+        if (empty) Empty(far.Body);
     }
 
     Flat Where(int body) => _things.Place(body, default).At is var at ? new(at.X, at.Y) : default;
 
     /// <summary>In short steps, see Beside.</summary>
-    static IEnumerable<Look?> Work(BentCar bent, CarDamage car, Hit[] hits, (Color, Color, Color)? paint)
+    static IEnumerable<Look?> Work(BentCar bent, CarDamage car, Hit[] hits, (Color, Color, Color)? paint, bool unloads = false)
     {
         HashSet<int> before = [.. car.Off];
         foreach (var h in hits)
@@ -102,6 +180,7 @@ sealed class HitCars
             car.Take(h);
             yield return null;
         }
+        if (unloads) car.Unload();
         List<Action<GraphicsDevice>> upload = [];
         CelModel? model = null;
         foreach (var m in bent.ModelSteps(upload.Add, car, paint))
@@ -116,16 +195,19 @@ sealed class HitCars
     /// <summary>Takes the shapes that are ready and begins those that aren't. wait: for pictures, which are the same every time.</summary>
     public void Follow(bool wait)
     {
+        for (int k = 0; k < _things.Awake; k++)
+            if (_things.AwakeOne(k) is var i && _things.Unloaded(i) && IsTruck(i)) Unload(i);
         foreach (var car in _cars.Values)
         {
-            if (car.Work == null && car.Hits.Count > 0)
+            if (car.Work == null && (car.Hits.Count > 0 || car.Unloads))
             {
                 Hit[] hits = [.. car.Hits];
                 car.Hits.Clear();
                 string color = _things.Begins(car.Body).Color;
                 (Color, Color, Color)? paint = color == "-" ? null : _palette[color];
                 var bent = _kinds[Things.Model(_things.Kind(car.Body).Name)].Bent.Result;
-                car.Work = Beside.Do(Work(bent, car.Damage, hits, paint));
+                car.Work = Beside.Do(Work(bent, car.Damage, hits, paint, car.Unloads));
+                car.Unloads = false;
             }
             if (car.Work is { } work && (wait || work.IsCompleted)) Take(car, Beside.Wait(work));
         }
@@ -137,7 +219,8 @@ sealed class HitCars
         foreach (var work in look.Upload) _graphics(work);
         look.Upload.Clear();
         var (at, turn) = _things.Place(car.Body, _things.Origin);
-        foreach (var part in look.Lost) Dropped?.Invoke(_parts.Drop(part, _things.Origin, at, turn, _things.Motion(car.Body).Velocity, Flat3.Transform(look.Push, turn)));
+        foreach (var part in look.Lost) Drop(part, at, turn, _things.Motion(car.Body).Velocity, Flat3.Transform(look.Push, turn));
+        NotEmpty(car.Body);                                              // it stands with the bent ones now
         car.Look?.Model.Dispose();
         car.Look = look;
         var batch = _batches[car.Place];
@@ -150,7 +233,12 @@ sealed class HitCars
     /// <summary>Where to draw its copy among the others. One that is bent stands here instead.</summary>
     public Copy Put(int body, Flat3 at, Quaternion turn, Copy copy, Flat origin)
     {
-        if (!_cars.TryGetValue(body, out var car) || car.Look is not { } look) return copy;
+        if (!_cars.TryGetValue(body, out var car) || car.Look is not { } look)
+        {
+            if (!_empty.TryGetValue(body, out int place)) return copy;
+            _pushed.Empty.Move(place, copy, origin);
+            return SceneRegion.Below(copy);
+        }
         _batches[car.Place].Move(0, Copy.Turned(at, turn, copy.Paint.X), origin);
         return SceneRegion.Below(copy);
     }
@@ -174,6 +262,7 @@ sealed class HitCars
     /// <summary>It is whole again, as when a car of the traffic leaves the world and comes back as another one.</summary>
     public void Forget(int body)
     {
+        NotEmpty(body);
         if (!_cars.Remove(body, out var car)) return;
         var batch = _batches[car.Place];
         (batch.Far, var whole) = (null, _kinds[Things.Model(_things.Kind(body).Name)].Whole);
@@ -187,6 +276,6 @@ sealed class HitCars
 
     public void Clear()
     {
-        foreach (int body in _cars.Keys.ToArray()) Forget(body);
+        foreach (int body in _cars.Keys.Concat(_empty.Keys).ToArray()) Forget(body);
     }
 }

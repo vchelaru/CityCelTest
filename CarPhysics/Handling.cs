@@ -42,7 +42,7 @@ public sealed class Handling
     public string Car = "";
     public float SidewalkGrip, GrassGrip, WallDrag, WallBounce, DeadZone, StickCurve;
     // recordings from before the wind have none
-    [Optional] public float WindPush = 0, WindSide = 1, WindThings = 0;
+    [Optional] public float WindPush = 0, WindSide = 1, WindThings = 0, WindBoxes = 0;
 
     public static Handling Parse(string text) => TextFile.Parse<Handling>(text, "handling");
 }

@@ -138,7 +138,7 @@ public sealed partial class CityGame
         var s = _car.State.Drawn(_car.Values);
         var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, s.Heading) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, s.Pitch) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, s.Roll);
         foreach (var part in look.Lost)
-            if (_lost != null) Dropped(_lost.Drop(part, s.Origin, new(s.Position, s.Height), turn, new Vector3(MathF.Cos(s.Heading), MathF.Sin(s.Heading), 0) * s.Speed));
+            if (_lost?.Drop(part, s.Origin, new(s.Position, s.Height), turn, new Vector3(MathF.Cos(s.Heading), MathF.Sin(s.Heading), 0) * s.Speed) is { } thrown) Dropped(thrown);
         _looks.Remove(look.File, out var old);
         _looks[look.File] = look;
         Dented?.Invoke(look.Condition);

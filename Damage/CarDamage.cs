@@ -26,8 +26,8 @@ public sealed class CarDamage
     static float Deep(float over) => .042f * MathF.Pow(over, .75f);        // m of dent, for the m/s above that
     const float Bend = .62f;                            // cosine of the angle from which on a bend is a crease
 
-    /// <summary>Of a hit, or a repair with the share of the damage that it takes away.</summary>
-    public readonly record struct Event(Hit Hit, float Repair);
+    /// <summary>Of a hit, or a repair with the share of the damage that it takes away, or the loss of all boxes.</summary>
+    public readonly record struct Event(Hit Hit, float Repair, bool Unload = false);
 
     readonly List<Event> _events = [];
     readonly List<Mark> _marks = [];
@@ -77,7 +77,7 @@ public sealed class CarDamage
         (_shift, _touched) = (new Vector3[body.Rest.Length], new bool[body.Rest.Length]);
         (Now, Faces, Normals) = ((Vector3[])body.Rest.Clone(), (Vector3[])body.FaceNormals.Clone(), (Vector3[])body.Normals.Clone());
         foreach (var e in events ?? [])
-            if (e.Repair > 0) Repair(e.Repair, false); else Take(e.Hit, false);
+            if (e.Repair > 0) Repair(e.Repair, false); else if (e.Unload) Unload(); else Take(e.Hit, false);
         Pose();
     }
 
@@ -109,6 +109,13 @@ public sealed class CarDamage
             Condition = 100;
         }
         if (pose) Pose();
+    }
+
+    /// <summary>A truck loses all its boxes, and nothing else happens to it.</summary>
+    public void Unload()
+    {
+        _events.Add(new(default, 0, true));
+        for (var box = Part.Box; box <= Part.Box4; box++) Loose[(int)box] = 1;
     }
 
     /// <summary>False: too soft to leave anything.</summary>
