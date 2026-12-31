@@ -31,11 +31,13 @@ sealed class SharedTraffic
         public bool Awake;
         public int Came = -1;                            // what the host calls it; -1: nobody has said yet
         // where it isn't the host's: moved here, since when, and since when it lies still
-        public bool Mine;
+        public bool Mine, Had, Old;                      // Had: the host agreed. Old: it still says so about the time before
+        public int Claim;                                // which time it is, see Moving
         public double Since, Lies = double.NaN;
-        // at the host: when it was hit here, and when each of the others last told about it
+        // at the host: when it was hit here, and when each of the others last told about it, for the how manieth time
         public double Hit = double.NegativeInfinity;
         public readonly double[] Told = [.. Enumerable.Repeat(double.NegativeInfinity, Party.Players)];
+        public readonly int[] Claims = new int[Party.Players];
         public readonly (double At, Moving What)[] Sent = [.. Enumerable.Repeat((double.NegativeInfinity, default(Moving)), Party.Players)];
     }
 
@@ -68,7 +70,7 @@ sealed class SharedTraffic
     {
         if (_traffic == null) return;
         if (_traffic.Told) _traffic.Listen(false);
-        else foreach (var c in _traffic.All) if (c.By != 0) _traffic.GiveBack(c);
+        else foreach (var c in _traffic.All) if (c.By != 0) GoesOn(_traffic, c, _all[c.Number]);
     }
 
     /// <summary>After each step of the own car, instead of Cars.Move.</summary>
@@ -102,11 +104,30 @@ sealed class SharedTraffic
         if (awake && !o.Awake) o.Hit = _time;
         o.Awake = awake;
         if (c.By == 0) return;
-        if (o.Net is not { Any: true } net || _party[c.By] == null || _time - o.Heard > Lost) { traffic.GiveBack(c); return; }
+        if (awake)                                       // it was hit here too, and goes on from that
+        {
+            traffic.GiveBack(c);
+            (o.Net, o.Hit) = (null, _time);
+            return;
+        }
+        if (o.Net is not { Any: true } net || _party[c.By] == null || _time - o.Heard > Lost) { GoesOn(traffic, c, o); return; }
         bool lies = o.Last.Does == Does.Lies;
         var p = lies ? net.Newest : Show(net, c);
         traffic.Hold(c, c.By, p.X, p.Y, p.Height, TurnOf(p), lies ? default : p.Velocity);
         if (lies) traffic.GiveBack(c);
+    }
+
+    /// <summary>Whoever moved it is gone. It falls and rolls on here from the last that was heard of it.</summary>
+    void GoesOn(Cars traffic, TrafficCar c, One o)
+    {
+        if (o.Net is { Any: true } net && o.Last.Does == Does.Hit)
+        {
+            var p = net.Newest;
+            traffic.Hold(c, c.By, p.X, p.Y, p.Height, TurnOf(p), p.Velocity);
+            _car.Things!.Let(c.Body, p.Turning);
+        }
+        traffic.GiveBack(c);
+        (o.Net, o.Hit) = (null, _time);
     }
 
     // ------------------------------------------------------------ at the others
@@ -128,15 +149,18 @@ sealed class SharedTraffic
             things.Settle(c.Body);
             (o.Off, o.Mine, awake) = (default, false, false);
         }
-        if (awake && !o.Mine) (o.Mine, o.Since, o.Lies) = (true, _time, double.NaN);
+        if (awake && !o.Mine) (o.Mine, o.Had, o.Old, o.Since, o.Lies, o.Claim) = (true, false, o.Last.By == _party.Number, _time, double.NaN, (o.Claim + 2) % 3 - 1);
         if (o.Mine)
         {
             var (x, y, height, heading, _, _) = Stands(things, c);
             o.Off = (x - told.X, y - told.Y, height - told.Height, MathF.IEEERemainder(heading - told.Heading, MathF.Tau));
             if (!awake) { if (double.IsNaN(o.Lies)) o.Lies = _time; }
             else if (!double.IsNaN(o.Lies)) (o.Since, o.Lies) = (_time, double.NaN);                      // hit once more
+            bool agrees = o.Last.By == _party.Number;
+            o.Old &= agrees;
+            o.Had |= agrees && !o.Old;
             // until the host has it back, or when it never agreed
-            if (_time - o.Since > Asks && o.Last.By != _party.Number || _time - o.Lies > Gone)
+            if (!agrees && (o.Had || _time - o.Since > Asks) || _time - o.Lies > Gone)
             {
                 things.Settle(c.Body);
                 o.Mine = false;
@@ -211,7 +235,7 @@ sealed class SharedTraffic
         foreach (var (_, n) in _due)
         {
             var m = Of(things, traffic.All[n], _all[n]);
-            if (!Tells) m = m with { By = _party.Number };
+            if (!Tells) m = m with { By = _party.Number, Came = _all[n].Last.Came, Signal = _all[n].Claim };
             if (w.Left < m.Size) break;
             m.Write(ref w, head);
             _all[n].Sent[to] = (_time, m);
@@ -248,7 +272,9 @@ sealed class SharedTraffic
         const float reach = 300, off = 40;                               // m from the player's car, and from where the car is here
         if (m.Does is not (Does.Hit or Does.Lies) || m.By != to || c.Doing == Doing.Away || m.Came != (c.Came & 3)) return false;
         if (_party[to]?.Car is not { Any: true } there || Math.Abs(there.Newest.X - m.X) + Math.Abs(there.Newest.Y - m.Y) > reach || Math.Abs(c.X - m.X) + Math.Abs(c.Y - m.Y) > off) return false;
-        bool fresh = _time - o.Told[to] > .5;
+        // another hit than the one that it was refused or taken away for
+        bool fresh = _time - o.Told[to] > .5 || m.Signal != o.Claims[to];
+        o.Claims[to] = m.Signal;
         o.Told[to] = m.Does == Does.Lies ? double.NegativeInfinity : _time;
         if (c.By == to) return true;
         if (!fresh || m.Does == Does.Lies || _time - o.Hit < Fresh) return false;

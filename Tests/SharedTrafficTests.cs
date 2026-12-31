@@ -141,6 +141,91 @@ public class SharedTrafficTests(ITestOutputHelper output)
         Assert.InRange(Apart(a, b), 0, 8);
     }
 
+    /// <summary>A car that stands on the main road, and somebody who has just driven into it from behind.</summary>
+    static (TrafficCar At, TrafficCar There) Ram(OnlineTests.Net net, Computer[] all, int who, float speed = 14)
+    {
+        var way = Lane(all[0].Cars, 45);
+        float s = way.Closest(45, 0).S;
+        var at = way.At(s);
+        all[0].Cars.Put(all[0].Cars.All[0], s, 0, way);
+        all[who].Car.Place(new((float)(way.X + at.X) - 9, (float)(way.Y + at.Y) - .3f), 0, at.Z);
+        Run(net, all, .3);
+        all[who].Car.Shove(new(speed, 0), default);
+        return (all[0].Cars.All[0], all[1].Cars.All[0]);
+    }
+
+    /// <summary>How often a car came into the world is counted by every computer for itself: what a guest did before, and what it missed, must not matter.</summary>
+    [Theory, InlineData("alone"), InlineData("R"), InlineData("away")]
+    public void The_host_lets_a_guest_push_a_car(string before)
+    {
+        var (net, all) = Begin(1, .03, .02, (new(100, 60), 0), (new(110, 60), 0));
+        var guest = all[1];
+        void Back() { guest.Car.Things!.Reset(); guest.Cars.Reset(); }
+        if (before == "alone")
+            for (int i = 0; i < 120 * 60 || (guest.Cars.All[0].Came & 3) != 2; i++) { if (i % 3000 == 2999) Back(); guest.Cars.Move(new(100, 60, 0, 0, 3, 1.5f, default)); }
+        Run(net, all, .5);
+        if (before == "R") { Back(); Run(net, all, .5); }
+        if (before == "away")
+            for (int i = 0; i < 2; i++)
+            {
+                guest.Car.Place(new(1300, 60), 0);
+                Run(net, all, 4);
+                Assert.Equal(Doing.Away, guest.Cars.All[0].Doing);
+                guest.Car.Place(new(110, 60), 0);
+                Run(net, all, .5);
+            }
+        var (a, b) = Ram(net, all, 1);
+        Assert.NotEqual(a.Came & 3, b.Came & 3);
+        bool given = false;
+        Run(net, all, 1, () => given |= a.By == 1);
+        Assert.True(given);
+        Assert.InRange(b.X, 48, 65);
+        Assert.InRange(Apart(a, b), 0, 1.5);
+    }
+
+    [Theory, InlineData(.01), InlineData(.1)]
+    public void The_host_can_push_a_car_that_a_guest_is_moving(double lag)
+    {
+        var (net, all) = Begin(1, lag, .03, (new(100, 60), 0), (new(110, 60), 0));
+        var (a, b) = Ram(net, all, 1);
+        for (int i = 0; i < 100 && a.By != 1; i++) Run(net, all, .015);
+        Assert.Equal(1, a.By);
+        // from the side
+        all[0].Car.Place(new((float)a.X + 1, (float)a.Y - 4), MathF.PI / 2, a.Height);
+        all[0].Car.Shove(new(0, 12), default);
+        double y = a.Y;
+        int owner = 1;
+        Run(net, all, .6, () => { if (owner == 1) owner = a.By; });
+        output.WriteLine($"pushed {a.Y - y:F1} m by {a.By}, there {b.Y - y:F1} m");
+        Assert.Equal(0, owner);
+        Assert.InRange(a.Y - y, 1, 9);
+        double apart = 99;
+        Run(net, all, 4, () => apart = Math.Min(apart, Apart(a, b)));
+        Assert.InRange(apart, 0, .05);
+        Assert.Equal(0, a.By);
+    }
+
+    [Fact]
+    public void A_car_falls_and_rolls_on_when_its_player_is_lost()
+    {
+        var (net, all) = Begin(1, .03, 0, (new(100, 60), 0), (new(110, 60), 0));
+        var (a, b) = Ram(net, all, 1);
+        for (int i = 0; i < 100 && a.By != 1; i++) Run(net, all, .015);
+        // up into the air there, and that is the last of it
+        var (things, origin) = (all[1].Car.Things!, Car.Near(new((float)b.X, (float)b.Y)));
+        things.Settle(b.Body);
+        things.Drive(b.Body, origin, new((float)b.X - origin.X, (float)b.Y - origin.Y, b.Height + 1.5f), Quaternion.Identity, new(5, 0, 3));
+        things.Let(b.Body, 0);
+        Run(net, all, .15);
+        double x = a.X;
+        Assert.True(a.Height > 1);
+        Run(net, all[..1], 5);
+        output.WriteLine($"from {x:F1} to {a.X:F1}, {a.Height:F2} m high, {a.Doing}");
+        Assert.Equal(0, a.By);
+        Assert.InRange(a.X - x, 2, 20);
+        Assert.InRange(a.Height, -.2, .4);
+    }
+
     static Link Lane(Cars cars, float x) => cars.Map.Hub(0).Links.First(l => l.Kind == LinkKind.Lane && l.Road == "Omote" && l.Way(l.Length / 2).X > .9f && l.Closest(x, 0).Far < 6 && l.X + l.At(0).X < x - 2 && l.X + l.At(l.Length).X > x + 8);
 
     /// <summary>Two hit the same car, one after the other: it ends up in one place.</summary>
