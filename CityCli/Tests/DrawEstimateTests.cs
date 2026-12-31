@@ -43,7 +43,8 @@ public class DrawEstimateTests
         int real = Most(f.Draw("drive", "--hand", "4 speed 20", "--from", "Alpha.Main at 10 east", "--every", "4").Text, @"most draws: (\d+)");
         var (text, code) = f.Run("check", "Alpha");
         int estimated = Most(text, @"draws, estimated: at most about (\d+)");
-        Assert.InRange(estimated - real, 15, 50);                                    // 32: a town this small has less traffic than the estimate counts with. Without the outlines it was 2
+        // 42: a town this small has less traffic than the estimate counts with. It was 59 while the estimate still took a draw of outlines for every distance of a model
+        Assert.True(estimated - real is >= 15 and <= 50, $"{estimated} estimated, {real} drawn");
         Assert.DoesNotContain("PROBABLY OVER", text);
         Assert.Equal(0, code);
     }

@@ -52,8 +52,6 @@ def build(name, width, depth):
             s.slab(front, -width * .29 + (i - 4) * width * .029, 1.35, .09, 1.9, .08, "wood_dark", .11)
     for i in range(5):
         s.slab(front, width * .13 + (i - 2) * .8, 2.3, .74, .62, .03, "indigo", .3)
-    m.box((-width * .29, -.5, .38), (1.7, .45, .1), "wood")
-    m.box((-width * .29, -.5, .18), (1.4, .3, .34), "wood_dark")
     # a paper lantern under the eave
     s.slab(front, -width * .08, 2.35, .4, .56, .4, "yellow", .55)
     for z in (2.04, 2.66):

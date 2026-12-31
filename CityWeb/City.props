@@ -16,6 +16,11 @@
     <NoWarn>$(NoWarn);CA1416</NoWarn>             <!-- the thread of SessionLog, which isn't used here -->
   </PropertyGroup>
   <ItemGroup>
+    <!-- A browser has 2 GB at most and never gives any back. .NET would let garbage grow to several times of what is needed. This limits it; HeapHardLimit has no effect in WebAssembly.
+         The SDK has no property for it. MemoryTests runs with this value. -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Part of the hash of what they make, see Kept -->
     <EmbeddedResource Include="../LandFar.cs;../LandLook.cs" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>

@@ -86,6 +86,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 | Trees visibly changed as the car came closer. Far models had other shapes and shading, and all switched at one distance. | Match shape, color and shade. Let each tree fade at a distance of its own. | `TreeSwitchTests` |
 | Trees floated on slopes, because a 12 m piece stood at one height. | Tilt a piece with the ground, or use a single tree where the ground is uneven. | `LandGroundTests.NoTrunkEndsInTheAir` |
 | New trees stood where cars leave the playground. | Keep 100 m around such places free of anything solid. Every new kind of object follows the same rule. | `LandGroundTests.NothingStopsACarAroundThePlaygroundOrRightBesideARoad` |
+| The playground grew 130 m west for the derby, and its free ground took most of two rows of trees that land.txt orders along Shiromi and Minami. | Whoever makes a place larger that keeps its surroundings free looks at what the plan orders within reach, and moves it. | `LandGroundTests.ARowOfTreesAlongAPartOfARoadHasNoGapsAndEndsThere` |
 | After a jump the simple far trees filled tunnels for a moment, because they still faded out while the real land was there. | Fade only what the player saw before. Whatever stands in for far land has to be gone at once after a jump. | `LargeWorldTests.Far_trees_fade_on_a_drive_and_are_gone_after_a_jump` |
 
 ### Ground
@@ -107,6 +108,9 @@ The tests are in `Tests` and `CityCli/Tests`.
 | Streets were full of houses to their last meter, and the town looked like a pattern. | Give it a `center` line. Leave open whole lengths of a street, wide enough to look meant, and let some show the land behind. | `DensityTests` |
 | Low floors looked drivable but stopped the car. | Make such a place drivable, or clearly tall. | `CommandTests.Low_ground_that_stops_a_car_is_a_mistake` in `CityCli/Tests` |
 | Shinto's radio tower was in the plan but not in the game. The town is built alone first, then a freeway took the tower off its plot, and only lots with a building were reported. | Whatever takes something from the plan away reports its line. After laying a road into a town, run `check`. | `StreetRoadTests.What_the_plan_puts_on_a_road_over_the_land_is_a_mistake` |
+| Where a main road goes on as an avenue, the traffic lights for the main road stood in the outer lanes of the avenue, in Shinto and in Tenjin. | The corner of a crossing is the corner of its widest road, also where a road bends. | `CrossingLightTests` |
+| A tree from the yards came through the ramp of the elevated road, where it is 2 m high. Each kind of planting asked about decks by itself, and the yards didn't. | What may not reach into a deck is taken away once, after everything is planted. | `UnderDeckTests` |
+| Three red lights stood within 75 m where Yunagi enters Shinto, because streets from the left and the right met the avenue 25 m apart. | Let streets from both sides meet a main road at one crossing, or 100 m apart. Drive in on every road before calling a town done. | No test |
 | Paving of two colors showed through each other in wedges at 480 lots and landmarks, most of them on bends in Sakura and Tenjin. A lot lies over the sidewalk that fills the bend in front of it and over the edges of its neighbors, all at one height and with one lift. | A new kind of paving gets its own lift in `CityMesh.Over`. Don't change its height: a step shows a line of grass. | `PavingTests` |
 
 ### Map and navigation

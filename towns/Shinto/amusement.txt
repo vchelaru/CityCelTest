@@ -1,0 +1,9 @@
+# Amusement: shops, restaurants and cinemas on streets that run together toward the great crossing, with lanes between them.
+road Sakae     street 78,150 -> 220,145 -> 400,180 -> 660,190
+road Suzuran   street 165,8 -> 225,145 -> 300,330
+road Hanamichi street 319,58.2 -> 345,115 -> 400,180 -> 450,300
+road Roji_kita lane 240,178 -> 426.4,225.1
+road Roji_ura  lane 265,240 -> 439.7,260.2
+road Roji_eki  lane 104,204 -> 250,200
+
+area shopping 150,100 -> 640,320     zakkyo=6 pencil=3 ramen=.7

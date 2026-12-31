@@ -4,6 +4,31 @@
 |---|---|---|---|---|---|---|---|---|
 | Sakura 桜町 | 2026-12-30 12:28 | | 16:33 | 1103 | 49 % | 92 % | 700 | "not good enough", 18:10 |
 | Jokamachi 城下町 | 2026-12-31 07:32 | 08:08 | 09:22 | 295 | 0 % | 89 % | 516, and 643 where its second road meets Sakura | |
+| Shinto 新都心 | 2026-12-31 12:03 | 13:10 | 14:06 | 1700 | 9 % | 85 % | 679, on Yunagi | |
+
+# Shinto, the big city
+
+The one idea: a road on columns runs through the middle of the city between the signs, from one arriving road to the other, and the radio tower stands at its end. It is a route of its own, highest above the great crossing.
+
+In ten seconds the driver sees fronts of 8 floors and more without a gap, six lanes that bend out of sight, and a road overhead. Tenjin is a hill with one straight avenue, and the old Shinto was four blocks.
+
+| Section | Purpose | Its streets | Recognizable place, with room to stop | Sends out | Needs |
+|---|---|---|---|---|---|
+| Station side (Ekimae) | Trains, department stores | One wide street | The station where the avenue ends | Parcels from the train, passengers | Everything for the stores |
+| Offices | Work by day | A strict grid of 120 m under trees | The ginkgo street, Hibiya_dori | Letters, papers | Lunches |
+| Amusement | Shops, restaurants, cinemas | Run together toward the crossing, with lanes between | The great crossing below the road overhead | Guests to drive home, lunches | Fish, vegetables |
+| Market | Wholesale halls and workshops | Long, straight and parallel | Its car parks on Uogashi | Fish, vegetables, tools | The catch from Minato, crops from Sakura |
+| Homes | Where the people of the city live | Crooked lanes that end at each other | The shrine on Ido, and the rented lot on Ura | People to work | Groceries, parcels |
+
+Through traffic: Kita and Aozora arrive on Nishi_dori and Asahi on Higashi_dori, and the road overhead joins the two. Yunagi arrives on the main avenue, and the old road Furumichi in the market. The trains stop at the northern end of the avenue and cross no street.
+
+## Log
+
+- 12:03 to 14:06, and the plan on level ground before that. Waiting for commands took more than half of it: drives 48 minutes, `check`, `map` and `compare` 32, tests 18, pictures 14, builds 12, with the plan before 12:03 in these numbers.
+- Angles, crossings and "too close beside" came one after another from `check`, each round 30 to 60 s.
+- The estimate of draws was right within 50. Triangles were 15 M at the first drive in, and `check` said nothing about them: shop fronts, narrow houses and signs had no far models.
+- Drives found what `check` and pictures didn't: three red lights within 75 m on one way in, and a tree in the ramp.
+- Freeway meters count from the hub that the plan names first. Two pictures of ways in were taken at the wrong end of the road.
 
 # Jokamachi, the castle town
 

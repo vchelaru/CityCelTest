@@ -28,6 +28,8 @@ public sealed record MovableKind(string Name, float Mass, Solid Solid)
     public bool Slight { get; init; }
     /// <summary>It gets dents and is no car: hits on it are told to Broken.</summary>
     public bool Breaks { get; init; }
+    /// <summary>It stands in the world as parked cars and vending machines do, see Standing, but is none of them.</summary>
+    public bool Stands { get; init; }
     /// <summary>The car of another player, see SetGuests. The wind leaves it to that one's computer.</summary>
     public bool Guided { get; init; }
 }
@@ -36,7 +38,7 @@ public sealed record MovableKind(string Name, float Mass, Solid Solid)
 public readonly record struct Placed(string Kind, Vector2 Position, float Height, float Heading, string Color = "-");
 
 /// <summary>
-/// One that stands in the world as a part of it, until something hits it: a parked car, or a vending machine. X, Y: from 0,0, which nothing else has too. The world is
+/// One that stands in the world as a part of it, until something hits it: a parked car, a vending machine, or what stands loose before a house. X, Y: from 0,0, which nothing else has too. The world is
 /// asked for those near something that moves, so no list has them all.
 /// </summary>
 public readonly record struct Standing(string Kind, double X, double Y, float Height, float Heading, string Color)
@@ -171,7 +173,7 @@ public sealed partial class Movables
         _fixed = Enumerable.Range(0, _placed.Length).Where(i => _bodies[i].Kind.Fixed).ToArray();
         _widestPlaced = _bodies.Take(_placed.Length).Where(b => !b.Kind.Fixed).Select(b => b.Kind.Solid.Radius).DefaultIfEmpty(0).Max();
         _widestKind = kinds.Values.Where(k => !k.Fixed).Select(k => k.Solid.Radius).DefaultIfEmpty(0).Max();
-        (_lightest, _lightestStanding) = (Least(kinds.Values.Where(k => !k.Fixed)), Least(kinds.Values.Where(k => k.Wheels.Length > 0 || k.Breaks)));
+        (_lightest, _lightestStanding) = (Least(kinds.Values.Where(k => !k.Fixed)), Least(kinds.Values.Where(k => k.Wheels.Length > 0 || k.Breaks || k.Stands)));
         Reset();
     }
 

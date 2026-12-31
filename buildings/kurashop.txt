@@ -10,5 +10,8 @@ paving  pave_stone
 wall    black white wall_cream wood
 roof    roof_gray black roof_blue
 
+# What stands before its front wall and gives way.
+put     shopbench  -2.5 -0.5
+
 # It has a simpler model for the distance.
 far

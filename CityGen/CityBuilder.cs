@@ -356,6 +356,8 @@ public sealed partial class CityBuilder
         PlacePiers();
         yield return null;
         foreach (var _ in PlaceGreen()) yield return null;
+        // what grows beside a street or behind the houses came through the ramp of an elevated road
+        foreach (var section in _layout.Sections) section.Pieces.RemoveAll(p => Grows(p) is { High: > 0 } g && IntoDeck((p.X, p.Y), (p.X, p.Y), g.High, g.Room));
         PlaceHorizon();
         if (_relief != null)
         {
@@ -374,7 +376,7 @@ public sealed partial class CityBuilder
             {
                 var (r, o) = (_plan.Roads[i], _plan.Roads[j]);
                 if (r.Course == null && o.Course == null || !Touch(r, o)) continue;
-                bool Meets(double u) => _crossings[r].Exists(c => c.Other == o && Math.Abs(u - c.U) < c.Edge + Math.Max(6, r.Half + r.Walk + .5)) || _crossings.Joints.Exists(t => (t.A, t.B) == (r, o) && Math.Abs(u - t.U) < 15 || (t.A, t.B) == (o, r) && Math.Abs(u - t.V) < 15);
+                bool Meets(double u) => _crossings[r].Exists(c => c.Other == o && Math.Abs(u - c.U) < c.Edge + Math.Max(6, r.Half + r.Walk + .5)) || _crossings.Joints.Exists(t => (t.A, t.B) == (r, o) && Math.Abs(u - t.U) < Math.Max(20, r.Half + r.Walk + 10) || (t.A, t.B) == (o, r) && Math.Abs(u - t.V) < Math.Max(20, r.Half + r.Walk + 10));
                 var wide = _corridors[o].Select(p => p.Grow(r.Half + r.Walk)).Where(p => p.Around.Grow(.01).Overlaps(_around[r])).ToArray();
                 for (double u = r.A; u <= r.B && wide.Length > 0; u += 2)
                 {
@@ -586,6 +588,9 @@ public sealed partial class CityBuilder
 
     /// <summary>What stops a car within reach of the frames of a deck, except what makes room for them.</summary>
     List<(Piece, Plot)> Standing(Deck d) => _layout.Pieces.Where(p => d.Line.Locate(p.X, p.Y, out _, out double off) && Math.Abs(off) < Widest + 15 && Yields(p) == 0).SelectMany(p => p.Solids().Select(q => (p, q))).ToList();
+
+    /// <summary>How high a plant or a shed is, and how far it reaches to each side. 0: something else.</summary>
+    static (double High, double Room) Grows(Piece p) => Yields(p) is > 0 and var room ? (room / .3, room) : Catalog.Kind(p.Name) switch { "shrub" or "tuft" or "flowers" or "pampas" => (1.3, .8), "shed" => (20, 4.5), _ => default };      // a shed stops a car at any height
 
     /// <summary>How far a street tree has to stand from a column, for its leaves. One that is closer isn't planted. 0: not a tree.</summary>
     static double Yields(Piece p) => Catalog.Kind(p.Name) is "tree" or "crown" ? .3 * int.Parse(p.Name.Split('_')[^1]) : 0;
@@ -1314,6 +1319,19 @@ public sealed partial class CityBuilder
         }
     }
 
+    /// <summary>Does the end of another road lie here on this one, and does it run the same way? Also where one of them bends.</summary>
+    static bool GoesOn(Road r, double at, Road o)
+    {
+        var (x, y) = r.At(at, 0);
+        var ((ax, ay), (bx, by)) = (r.At(Math.Max(at - 5, r.A), 0), r.At(Math.Min(at + 5, r.B), 0));
+        return new[] { (End: o.A, In: o.A + 5), (End: o.B, In: o.B - 5) }.Any(e =>
+        {
+            var ((ex, ey), (ix, iy)) = (o.At(e.End, 0), o.At(e.In, 0));
+            double length = Math.Sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay)) * Math.Sqrt((ix - ex) * (ix - ex) + (iy - ey) * (iy - ey));
+            return Math.Abs(ex - x) + Math.Abs(ey - y) < 1.5 && Math.Abs((bx - ax) * (ix - ex) + (by - ay) * (iy - ey)) > .97 * length;
+        });
+    }
+
     // ------------------------------------------------------------ what belongs to a road
     void PlaceRoad(Road r)
     {
@@ -1388,10 +1406,10 @@ public sealed partial class CityBuilder
                     double at = zebra ? edge + d * 4.2 : c.Other.Flush ? c.U + d * (c.Edge + .15) : edge + d * .5;
                     Lay("line", Math.Min(at, at + d * .35), Math.Max(at, at + d * .35), left * .12, left * (r.Half - .4));
                 }
-                if (zebra && (r.Rank == 0 || c.Other.Rank == 0))
+                if (zebra && (r.Rank == 0 || c.Other.Rank == 0) && !cross.Exists(k => Math.Abs(k.U - c.U) < 1 && k.Half > c.Half + 1 && GoesOn(k.Other, k.V, c.Other)))        // of two that go on in each other, the wider one's is clear of both
                 {
                     // on the far left corner, with its arm over the lanes; the road may go on there as a wider one
-                    double half = _plan.Roads.Where(o => o == r || o.Vertical == r.Vertical && Math.Abs(o.C - r.C) <= 1 && o.A <= c.U + 1 && o.B >= c.U - 1).Max(o => o.Half);
+                    double half = _plan.Roads.Where(o => o == r || GoesOn(r, c.U, o) || o.Vertical == r.Vertical && Math.Abs(o.C - r.C) <= 1 && o.A <= c.U + 1 && o.B >= c.U - 1).Max(o => o.Half);
                     var (x, y) = r.At(c.U - d * (c.Half + .7), left * (half + .6));
                     int turn = r.Vertical ? (d < 0 ? 0 : 180) : ((d < 0 ? 270 : 90) + r.Turn(c.U) + 360) % 360;
                     s.Pieces.Add(new($"light_{(c.NorthSouth ? "red" : "blue")}_{(r.Rank == 0 ? 36 : 24)}", x, y, 0, turn));

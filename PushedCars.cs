@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework;
 namespace CityCelTest;
 
 /// <summary>
-/// The parked cars and vending machines that were hit. Until then each is a copy among all others of its area, and from then on it is drawn here, where
+/// The parked cars, vending machines and loose things before houses that were hit. Until then each is a copy among all others of its area, and from then on it is drawn here, where
 /// Movables has it: its body, and below that the wheels it leans over. Its old copy goes below the ground, again whenever the areas around the car change.
 /// </summary>
 sealed class PushedCars
@@ -27,7 +27,7 @@ sealed class PushedCars
     /// <summary>others: the trucks among the things.</summary>
     public PushedCars(ToGraphics graphics, Palette palette, int others = 0)
     {
-        (_kinds, _wheels) = (Array.ConvertAll(new[] { "car", "taxi", "truck", "vending_red", "vending_blue" }, n => new Kind(n, new CelModel(graphics, CityFiles.Model(Things.Model(n)), palette))),
+        (_kinds, _wheels) = (Array.ConvertAll(new[] { "car", "taxi", "truck", "vending_red", "vending_blue" }.Concat(CityGen.Catalog.Loose).ToArray(), n => new Kind(n, new CelModel(graphics, CityFiles.Model(Things.Model(n)), palette))),
         Of(new CelModel(graphics, CityFiles.Model("wheel"), palette), 128, .6f));
         (_others, Empty) = (others, Of(Whole("truckbody"), 32 + others));
     }
