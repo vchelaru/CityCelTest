@@ -1745,6 +1745,13 @@ static string Fuel(string[] order)
     See("F_at_night");
     for (int i = 0; i < 60; i++) game.Drive(new(1, 0), 1 / 60f);
     lines.Add($"pedal: drives {game.Car.Speed > 1}");
+    var file = File.ReadAllText("cars/kei.txt");
+    if (order.Length == 0)
+    {
+        File.WriteAllText("cars/kei.txt", Regex.Replace(file, @"(?m)^(tank\s+)\S+", "${1}10"));
+        game.LoadFiles();
+        See("H_with_a_smaller_tank");
+    }
     game.Session!.Dispose();
     lines.Add($"recorded: {Session.Read(game.Session.Path).Events.Count(e => e.Kind == "gas")}");
     game.Session = null;

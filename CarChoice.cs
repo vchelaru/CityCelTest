@@ -28,6 +28,7 @@ public sealed partial class CityGame
     {
         for (int i = 0; i < _cars.Count; i++) _cars[i] = (_cars[i].File, Load(_cars[i].File, CarValues.Parse) ?? _cars[i].Values);
         _dashboard.Build(_car.Values = _cars[_driven].Values);
+        TakeTank();
     }
 
     /// <summary>The screen with the cars, ready to be opened.</summary>
