@@ -6,17 +6,17 @@ namespace Online;
 /// <summary>What the players tell each other for certain. From Sky on only the host does.</summary>
 public enum Kind : byte
 {
-    /// <summary>The car that somebody drives from now on: the name of its file. It is whole.</summary>
+    /// <summary>The car that somebody drives from now on, or the same one repaired: the name of its file. It is whole.</summary>
     Car = 1,
-    /// <summary>The car was hit, see Hits.</summary>
+    /// <summary>The car was hit, see Bump.</summary>
     Hit,
-    /// <summary>The car is whole again.</summary>
-    Mended,
     /// <summary>Its car hit that of another one, see Shove.</summary>
     Shove,
     /// <summary>Hour, clouds and haze.</summary>
     Sky,
     Strike,
+    /// <summary>What the host's city is made of now, as in Same.</summary>
+    Files,
     Comes, Goes,
 }
 
@@ -31,7 +31,10 @@ public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool O
 public readonly record struct Same(ulong Files)
 {
     /// <summary>Another number whenever a packet or a message changes.</summary>
-    public const ushort Version = 2;
+    public const ushort Version = 3;
+
+    public byte[] Bytes() => BitConverter.GetBytes(Files);
+    public static Same? Read(ReadOnlySpan<byte> bytes) => bytes.Length == 8 ? new(BitConverter.ToUInt64(bytes)) : null;
 }
 
 /// <summary>One of those in the game.</summary>
@@ -55,6 +58,8 @@ public abstract class Party : IDisposable
     /// <summary>s between two packets.</summary>
     public const double Every = 1 / 30.0;
     protected const int Head = 6;                                       // of a message: who, what, when
+    /// <summary>Of one car. Those after them bend it nowhere any more.</summary>
+    public const int MostHits = 2000;
     protected const byte IsOld = 128;
     const int MostToDo = 8192;
     internal const uint Magic = 0x59544943;
@@ -66,6 +71,8 @@ public abstract class Party : IDisposable
     readonly byte[] _in = new byte[2048], _loose = new byte[Link.Packet];
     readonly SocketAddress _from = new(System.Net.Sockets.AddressFamily.InterNetwork);
     private protected (uint Stamp, Pose Pose)? Own;
+    readonly Limits _limits = new(1);
+    readonly List<byte[]> _waits = [];                                  // what is said too fast. Nothing of it gets lost, or the cars would look different everywhere
 
     private protected Party(IWire wire) => Wire = wire;
 
@@ -74,6 +81,9 @@ public abstract class Party : IDisposable
     /// <summary>Everybody who is there, also the one at this computer.</summary>
     public IEnumerable<Player> There => All.Where(p => p != null)!;
     public Player? this[int number] => (uint)number < Players ? All[number] : null;
+    /// <summary>Where cars can be, in the world. Any that is told to be elsewhere stays where it was.</summary>
+    public (double X0, double Y0, double X1, double Y1) Land { get; set; } = (double.MinValue, double.MinValue, double.MaxValue, double.MaxValue);
+    private protected bool OnLand(in Pose p) => p.X >= Land.X0 && p.X <= Land.X1 && p.Y >= Land.Y0 && p.Y <= Land.Y1;
     /// <summary>Why it is over, if it is.</summary>
     public Why Over { get; protected set; }
     /// <summary>Bytes that this computer has sent, with what UDP and IP add.</summary>
@@ -84,8 +94,22 @@ public abstract class Party : IDisposable
     /// <summary>Where the own car is now.</summary>
     public void Drives(in Pose pose) => Own = (Stamp, pose);
 
-    /// <summary>Tells all others.</summary>
-    public void Say(Kind kind, ReadOnlySpan<byte> data) => Tell(Message(Number, kind, Stamp, data));
+    /// <summary>Tells all others. Hits that come faster than anybody takes them wait for a moment, and another car makes those before it needless.</summary>
+    public void Say(Kind kind, ReadOnlySpan<byte> data)
+    {
+        var message = Message(Number, kind, Stamp, data);
+        if (kind is not (Kind.Car or Kind.Hit)) { if (_limits.May(kind, Now)) Tell(message); return; }
+        if (kind == Kind.Car) _waits.Clear();
+        if (_waits.Count < MostHits + 1) _waits.Add(message);
+        SayWaiting();
+    }
+
+    void SayWaiting()
+    {
+        int n = 0;
+        while (n < _waits.Count && _limits.May((Kind)_waits[n][1], Now)) Tell(_waits[n++]);
+        _waits.RemoveRange(0, n);
+    }
 
     private protected abstract void Tell(byte[] message);
     private protected abstract void Take(ReadOnlySpan<byte> packet, SocketAddress from);
@@ -110,6 +134,7 @@ public abstract class Party : IDisposable
         for (int i = 0; i < 1000 && Wire.Receive(_in, _from) is >= 0 and var n; i++) if (n > 0) Take(_in.AsSpan(0, n), _from);
         if (Over != Why.None || now - _sent < Every) return;
         _sent = now - _sent > 2 * Every ? now : _sent + Every;
+        SayWaiting();
         Send();
     }
 
@@ -150,11 +175,11 @@ public abstract class Party : IDisposable
         return w.Written;
     }
 
-    /// <summary>In letters that everybody can read, and not too long.</summary>
+    /// <summary>In letters that everybody can read, none that Gum takes for a command, and not too long.</summary>
     internal static string Clean(string name, int number)
     {
         var clean = new StringBuilder();
-        foreach (char c in name.Trim()) if (clean.Length < LongestName && c is >= ' ' and <= '~') clean.Append(c);
+        foreach (char c in name.Trim()) if (clean.Length < LongestName && c is >= ' ' and <= '~' and not ('[' or ']')) clean.Append(c);
         return clean.ToString().Trim() is { Length: > 0 } some ? some : $"Player {number + 1}";
     }
 

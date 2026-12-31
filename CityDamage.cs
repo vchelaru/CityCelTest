@@ -166,11 +166,11 @@ public sealed partial class CityGame
 
     internal void Repair()
     {
-        _party?.Say(Online.Kind.Mended, default);
         Finish();
         Undress();
         _hits.Clear();
         _damage.Remove(_cars[_driven].File);
+        TellCar();
         if (!_looks.Remove(_cars[_driven].File, out var look)) return;
         look.Over = true;
         look.Model.Dispose();

@@ -71,25 +71,39 @@ public sealed partial class Movables
         b.Still = 0;
     }
 
-    /// <summary>What the driven car did to a guest since the last time that somebody asked: the speed that it gave, and where it touched, from the guest's middle in its own directions. False: they didn't touch.</summary>
+    /// <summary>
+    /// What the driven car did to a guest since the last time that somebody asked: the speed that it gave, and where one push there would turn it as much, from the guest's middle in
+    /// its own directions. False: they didn't touch.
+    /// </summary>
     public bool Met(int i, out Vector2 gave, out Vector2 at)
     {
         ref var b = ref _bodies[i];
-        (gave, at) = (b.Gave, b.GaveAt);
+        (gave, at) = (b.Gave / b.Kind.Mass, default);
+        if (b.GavePush > 0 && b.Gave != default)
+        {
+            var arm = b.GaveAt / b.GavePush;
+            arm += new Vector2(b.Gave.Y, -b.Gave.X) * ((b.GaveTurn - Cross(arm, b.Gave)) / b.Gave.LengthSquared());
+            var own = b.Axes.In(new(arm, 0)) + b.Kind.Solid.Center;
+            at = new(own.X, own.Y);
+        }
         bool met = b.Met;
-        (b.Met, b.Gave, b.GaveMost) = (false, default, 0);
+        (b.Met, b.Gave, b.GaveAt, b.GaveTurn, b.GavePush) = (false, default, default, 0, 0);
         return met;
+
+        static float Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
     }
 
+    /// <summary>Two flat ends touch at both corners, and rub there: only all of it together says how much the hit turns.</summary>
     void Meets(in Contact c)
     {
         ref var b = ref _bodies[c.A];
         if (!b.Kind.Guided) return;
+        var push = c.Normal * c.Push + c.Along * c.PushAlong + c.Across * c.PushAcross;
         b.Met = true;
-        b.Gave += new Vector2(c.Normal.X, c.Normal.Y) * (c.Push / b.Kind.Mass);
-        if (c.Push < b.GaveMost) return;
-        var own = b.Axes.In(c.ArmA) + b.Kind.Solid.Center;
-        (b.GaveMost, b.GaveAt) = (c.Push, new(own.X, own.Y));
+        b.Gave += new Vector2(push.X, push.Y);
+        b.GaveTurn += c.ArmA.X * push.Y - c.ArmA.Y * push.X;
+        b.GavePush += c.Push;
+        b.GaveAt += new Vector2(c.ArmA.X, c.ArmA.Y) * c.Push;
     }
 }
 

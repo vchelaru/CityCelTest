@@ -39,7 +39,7 @@ public class OnlineTests
         double Jitter => jitter;
     }
 
-    internal static Joining Join(Net net, Host host, int port, string? code = null, Same? same = null, string name = "") => new(net.Wire(port), Net.Address(1), code ?? host.Code, same ?? Files, name);
+    internal static Joining Join(Net net, Host host, int port, string? code = null, Same? same = null, string name = "", ulong? who = null) => new(net.Wire(port), Net.Address(1), code ?? host.Code, same ?? Files, name, who ?? (ulong)port);
 
     static void Run(Net net, double seconds, Action? each, params Party[] all)
     {
@@ -88,7 +88,7 @@ public class OnlineTests
         Assert.Equal("0old:Carkei 1old:Carvan 1old:Hit1 1old:Hit2", Seen(All(b)));
 
         var c = Join(net, host, 4);
-        Run(net, 1, null, host, a, b, c);
+        Run(net, 7, null, host, a, b, c);
         Assert.Equal(Why.Full, c.Over);
         a.Dispose();                                                    // says that it leaves
         Run(net, .5, null, host, b);
@@ -107,11 +107,13 @@ public class OnlineTests
         var host = new Host(net.Wire(1), Files, "");
         var (a, b) = (Join(net, host, 2), Join(net, host, 3));
         Run(net, 1, null, host, a, b);
-        Run(net, 3, null, host, b);                                     // a crashes
+        Run(net, 2, null, host, b);                                     // a crashes
         Assert.Equal(3, host.There.Count());
         var back = Join(net, host, 4);
-        Run(net, 1, null, host, b, back);
-        Assert.Equal(Why.None, back.Over);
+        Run(net, 2, null, host, b, back);
+        Assert.False(back.Joined);                                      // that may still be H, which takes as long
+        Run(net, 3, null, host, b, back);
+        Assert.True(back.Joined);
         Assert.Equal(1, back.Number);
         Run(net, Party.Silence + 1, null, host, back);                  // so does b
         Assert.Equal(2, host.There.Count());
@@ -126,8 +128,8 @@ public class OnlineTests
         var host = new Host(net.Wire(1), Files, "");
         var wrong = Join(net, host, 2, "AAAA1");
         var other = Join(net, host, 3, same: new(1));
-        var nobody = new Joining(net.Wire(4), Net.Address(99), host.Code, Files, "");
-        var small = Join(net, host, 5, $" {host.Code.ToLowerInvariant()} ");
+        var nobody = new Joining(net.Wire(4), Net.Address(99), host.Code, Files, "", 0);
+        var small = Join(net, host, 5, $" {host.Code.ToLowerInvariant().Replace("-", "")} ");
         Run(net, 1, null, host, wrong, other, nobody, small);
         Assert.Equal((Why.Code, Why.Files, Why.None, true), (wrong.Over, other.Over, nobody.Over, small.Joined));
         Run(net, 6, null, host, nobody, small);
@@ -138,7 +140,7 @@ public class OnlineTests
     }
 
     [Fact]
-    public void Who_tries_codes_is_slowed_down()
+    public void Wrong_codes_get_few_answers_and_never_keep_the_right_one_out()
     {
         var net = new Net();
         var host = new Host(net.Wire(1), Files, "");
@@ -146,9 +148,12 @@ public class OnlineTests
         host.Step(net.Now = 1);
         foreach (var t in tries) t.Step(1);
         host.Step(1.1);
-        net.Now = 1.2;
-        foreach (var t in tries) t.Step(1.2);
+        var right = Join(net, host, 200);
+        right.Step(net.Now = 1.2);
+        host.Step(1.2);
+        foreach (var t in tries.Append(right)) t.Step(1.25);
         Assert.Equal(10, tries.Count(t => t.Over == Why.Code));
+        Assert.True(right.Joined);
     }
 
     /// <summary>With 100 ms of lag, 40 ms of jitter and 3 % loss a car moves as evenly as at home, and what happened to it is seen where it happened.</summary>
@@ -274,12 +279,140 @@ public class OnlineTests
         Assert.Null(Bump.Read(b.Bytes().AsSpan(1)));
     }
 
+    /// <summary>Says something as a changed game could: without its own limits.</summary>
+    static void Force(Party p, Kind kind, byte[] data)
+    {
+        if (p is Joining) ((Link)typeof(Joining).GetField("_link", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(p)!).Say([(byte)p.Number, (byte)kind, 0, 0, 0, 0, .. data]);
+    }
+
+    [Fact]
+    public void Who_says_too_much_is_cut_and_the_car_is_the_same_for_all()
+    {
+        var net = new Net(.02);
+        var host = new Host(net.Wire(1), Files, "");
+        var (a, b) = (Join(net, host, 2), Join(net, host, 3));
+        Run(net, 1, null, host, a, b);
+        // as the game does it: all of them arrive, in their order, some later
+        a.Say(Kind.Car, Text("x"));
+        for (int i = 0; i < 160; i++) a.Say(Kind.Hit, Text($"{i} "));
+        Run(net, 8, null, host, a, b);
+        string all = "1:Carx " + string.Join(" ", Enumerable.Range(0, 160).Select(i => $"1:Hit{i} "));
+        Assert.Equal((all, all), (Seen(All(host)), Seen(All(b))));
+        // and as nobody should
+        for (int i = 0; i < 900; i++) Force(a, i % 100 == 0 ? Kind.Car : Kind.Hit, Text($"{i}"));
+        Run(net, 5, null, host, a, b);
+        var (atHost, atB) = (All(host), All(b));
+        Assert.Equal(Seen(atHost), Seen(atB));
+        Assert.InRange(atHost.Count(h => h.Kind == Kind.Hit), 50, 250);
+        Assert.InRange(atHost.Count(h => h.Kind == Kind.Car), 1, 14);
+        // no car has more hits than it can take, also not for somebody who comes later
+        a.Say(Kind.Car, Text("y"));
+        for (int i = 0; i < 100; i++) { for (int k = 0; k < 40; k++) Force(a, Kind.Hit, []); Run(net, 3, null, host, a, b); }
+        Assert.Equal(Party.MostHits, All(host).Count(h => h.Kind == Kind.Hit));
+        b.Dispose();
+        var c = Join(net, host, 4);
+        Run(net, 9, null, host, a, c);
+        Assert.Equal(Party.MostHits, All(c).Count(h => h.Kind == Kind.Hit));
+    }
+
+    [Fact]
+    public void An_address_that_is_made_up_gets_one_short_answer_and_nobody_hears_of_it()
+    {
+        var net = new Net();
+        var host = new Host(net.Wire(1), Files, "");
+        var a = Join(net, host, 2);
+        Run(net, .5, null, host, a);
+        var forged = net.Wire(77);                                      // hears what comes, and never answers
+        var asks = new Joining(new Copies(net, 77), Net.Address(1), host.Code, Files, "", 9);
+        asks.Step(net.Now);
+        Run(net, 4, null, host, a);
+        int bytes = 0, packets = 0;
+        for (var into = new byte[2000]; forged.Receive(into, Net.Address(0)) is >= 0 and var n; packets++) bytes += n;
+        Assert.Equal(1, packets);
+        Assert.InRange(bytes, 1, Joining.AskSize);
+        Assert.Equal((2, 2), (host.There.Count(), a.There.Count()));
+    }
+
+    /// <summary>Sends as if from another address.</summary>
+    sealed class Copies(Net net, int port) : IWire
+    {
+        public void Send(ReadOnlySpan<byte> packet, SocketAddress to) => net.Bring(1, packet.ToArray(), port);
+        public int Receive(Span<byte> packet, SocketAddress from) => -1;
+        public void Dispose() { }
+    }
+
+    [Fact]
+    public void Who_comes_back_gets_the_old_place_at_once()
+    {
+        var net = new Net(.02);
+        var host = new Host(net.Wire(1), Files, "");
+        var (a, b) = (Join(net, host, 2), Join(net, host, 3));
+        Run(net, 1, null, host, a, b);
+        var back = Join(net, host, 4, who: 2);                          // the game is full, and the host still waits for a
+        Run(net, .5, null, host, b, back);
+        Assert.True(back.Joined);
+        Assert.Equal((a.Number, 3), (back.Number, host.There.Count()));
+    }
+
+    [Fact]
+    public void All_hear_when_the_hosts_city_changes()
+    {
+        var net = new Net();
+        var host = new Host(net.Wire(1), Files, "");
+        var a = Join(net, host, 2);
+        Run(net, 1, null, host, a);
+        All(a);
+        host.Same = Files;
+        host.Same = new(777);
+        Run(net, 1, null, host, a);
+        Assert.Equal(new Same(777), Same.Read(Assert.Single(All(a)).Data));
+        var old = Join(net, host, 3);
+        Run(net, 1, null, host, a, old);
+        Assert.Equal(Why.Files, old.Over);
+    }
+
+    [Fact]
+    public void A_car_that_cannot_be_where_or_as_fast_as_it_says_stays_where_it_was()
+    {
+        var net = new Net();
+        var host = new Host(net.Wire(1), Files, "") { Land = (0, 0, 1000, 1000) };
+        var a = Join(net, host, 2);
+        var good = new Pose(500, 500, 0, 0, 0, 0, default, new(50, 0, 0), 0, 0, 0, default, 0, false, 0);
+        foreach (var wrong in new[] { good with { X = -1 }, good with { Y = 1e6 }, good with { Velocity = new(90, 90, 0) }, good with { Height = 6000 } })
+        {
+            Run(net, 1, () => a.Drives(good), host, a);
+            Run(net, 1, () => a.Drives(wrong), host, a);
+            Assert.Equal(good, host[1]!.Car.Newest with { Heading = 0 });
+        }
+    }
+
+    [Fact]
+    public void A_name_is_only_letters()
+    {
+        Assert.Equal("FontSize=9999big", Party.Clean("[FontSize=9999]big", 1));
+        Assert.Equal("Player 2", Party.Clean("[]", 1));
+    }
+
+    [Fact]
+    public void An_empty_packet_does_not_stay_in_front_of_the_others()
+    {
+        using var to = new UdpWire(new(IPAddress.Loopback, 0));
+        using var from = new UdpWire(new(IPAddress.Loopback, 0));
+        var at = new IPEndPoint(IPAddress.Loopback, to.Port).Serialize();
+        from.Send([], at);
+        from.Send([1, 2, 3], at);
+        var into = new byte[100];
+        var got = new List<int>();
+        for (int i = 0; i < 200 && !got.Contains(3); i++) { got.Add(to.Receive(into, Net.Address(0))); Thread.Sleep(1); }
+        Assert.Equal([0, 3], got.Where(n => n >= 0));
+    }
+
     [Fact]
     public void Works_over_real_sockets_of_this_computer()
     {
         using var hosts = new UdpWire(new(IPAddress.Loopback, 0));
         using var host = new Host(hosts, Files, "");
-        using var a = new Joining(new UdpWire(new(IPAddress.Loopback, 0)), new IPEndPoint(IPAddress.Loopback, hosts.Port).Serialize(), host.Code, Files, "");
+        using var a = new Joining(new UdpWire(new(IPAddress.Loopback, 0)), new IPEndPoint(IPAddress.Loopback, hosts.Port).Serialize(), host.Code, Files, "", 0);
         var clock = System.Diagnostics.Stopwatch.StartNew();
         a.Drives(Drives(0));
         while (clock.Elapsed.TotalSeconds < 5 && !(host[1]?.Car.Any == true && a.There.Count() == 2)) { host.Step(clock.Elapsed.TotalSeconds); a.Step(clock.Elapsed.TotalSeconds); Thread.Sleep(1); }

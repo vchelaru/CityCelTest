@@ -74,6 +74,9 @@ public ref struct Reader(ReadOnlySpan<byte> from)
         return 0;
     }
 
+    /// <summary>What was read can't be.</summary>
+    public void Wrong() => Ok = false;
+
     public string Text(int most)
     {
         int n = Byte();
@@ -117,7 +120,9 @@ public sealed class UdpWire : IWire
 
     public int Receive(Span<byte> packet, SocketAddress from)
     {
-        try { return _socket.Available > 0 ? _socket.ReceiveFrom(packet, SocketFlags.None, from) : -1; }
+        // not Available: that is 0 on Linux for an empty packet, which would then stay in front of all others
+        try { return _socket.Poll(0, SelectMode.SelectRead) ? _socket.ReceiveFrom(packet, SocketFlags.None, from) : -1; }
+        catch (SocketException e) when (e.SocketErrorCode == SocketError.WouldBlock) { return -1; }
         catch (SocketException) { return 0; }                           // too long, or an old one that didn't arrive
     }
 

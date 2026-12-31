@@ -100,9 +100,9 @@ public sealed partial class Movables
         public int Next, Previous;                      // in its cell
         public int Order;                               // in _awake
         public int Island;
-        public bool Met;                                // of a guest: the driven car touched it, gave it this speed, the most of it here
+        public bool Met;                                // of a guest: the driven car touched it, pushed it by this in kg m/s, around its middle by this, and at these places
         public Vector2 Gave, GaveAt;
-        public float GaveMost;
+        public float GaveTurn, GavePush;
 
         public readonly Vector3 VelocityAt(Vector3 arm) => Velocity + Vector3.Cross(Spin, arm);
         public readonly Vector3 OutAt(Vector3 arm) => Out + Vector3.Cross(SpinOut, arm);

@@ -18,10 +18,12 @@ public sealed partial class CityGame
         public readonly (Batch Body, Batch Wheels, Batch Bare) Batches = (body, wheels, bare);
         public readonly Batch Brakes = brakes;
         public int Type;                                                 // in _cars
-        public CarDamage? Damage;
+        public CarDamage?[] Damage = new CarDamage?[1];                  // of the car that it is now. Work makes it, and may still have that of the one before
         public readonly List<Hit> All = [];                              // since it was whole
         public readonly Queue<(Hit Hit, bool Old)> New = new();          // that it isn't bent by yet
         public Task<BentLook>? Work;
+        public Task<BentLook>? Late;                                     // on a car that isn't there any more. Nothing new begins before it is done
+        public Rate Parts = new(3, 30);                                  // that may fall off and lie around
         public bool WorksOnOld;                                           // on hits from before this computer was there
         public BentLook? Look;
         public CarState? Pose;
@@ -30,6 +32,7 @@ public sealed partial class CityGame
 
     readonly SortedDictionary<int, Other> _others = [];                  // by the number of the player
     readonly Dictionary<string, CelModel?> _brakes = [];                 // of whole cars, by file
+    readonly List<Task<BentLook>> _late = [];                            // their looks, which nobody will see
 
     /// <summary>The number of a paint for a copy, 0 for the color of the model.</summary>
     float PaintNumber(int player) => player == 0 ? 0 : _scene.Palette.Number(Paints[player]) + 1;
@@ -87,22 +90,37 @@ public sealed partial class CityGame
 
     void Whole(Other o)
     {
-        if (o.Work is { } work)
+        if (o.Work is { } work)                                          // this may be often, and the game waits for nothing that others say
         {
-            foreach (var part in Beside.Wait(work).Lost) part.Model.Dispose();
-            Drop(work.Result);
+            o.Late = work;
+            _late.Add(work);
         }
         o.All.Clear();
         o.New.Clear();
-        (o.Work, o.Damage) = (null, null);
+        (o.Work, o.Damage) = (null, new CarDamage?[1]);
         if (o.Look is { } look) Drop(look);
         o.Look = null;
         if (_scene.Cars.Length > o.Type) o.Batches.Body.Become(o.Type == _dressed?.Car ? _dressed.Value.Whole : _scene.Cars[o.Type].Body.Model);
+    }
 
-        static void Drop(BentLook look)
+    static void Drop(BentLook look)
+    {
+        look.Model.Dispose();
+        look.Brakes?.Dispose();
+    }
+
+    /// <summary>Looks that were worked out for nothing.</summary>
+    void DropLate()
+    {
+        for (int i = _late.Count - 1; i >= 0; i--)
         {
-            look.Model.Dispose();
-            look.Brakes?.Dispose();
+            if (!_late[i].IsCompleted) continue;
+            if (_late[i].IsCompletedSuccessfully)
+            {
+                foreach (var part in _late[i].Result.Lost) if (!part.Shared) part.Model.Dispose();
+                Drop(_late[i].Result);
+            }
+            _late.RemoveAt(i);
         }
     }
 
@@ -115,8 +133,7 @@ public sealed partial class CityGame
             string file = Encoding.UTF8.GetString(h.Data);               // only looked for among those that are there
             Become(o, Math.Max(_cars.FindIndex(c => c.File == file), 0));
         }
-        else if (h.Kind == Kind.Mended) Whole(o);
-        else if (Bump.Read(h.Data) is { } b && o.All.Count < 3000)
+        else if (Bump.Read(h.Data) is { } b && o.All.Count < Party.MostHits)
         {
             var hit = new Hit(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
             o.All.Add(hit);
@@ -188,25 +205,26 @@ public sealed partial class CityGame
             look.Upload.Clear();
             var (at, turn) = Stands(o, s);
             foreach (var part in look.Lost)
-                if (o.WorksOnOld) part.Model.Dispose();                  // it lay somewhere before this computer was there
+                if (o.WorksOnOld || !o.Parts.May(_partyTime)) { if (!part.Shared) part.Model.Dispose(); }          // it lay somewhere before this computer was there, or there are too many
                 else if (_lost?.Drop(part, _origin, at, turn, o.Now.Velocity) is { } thrown) Dropped(thrown);
             if (!o.WorksOnOld && look.Shatters.Length > 0 && Flat.Distance(s.Position, _car.State.Position) < ShardsWithin) Shatter(look.Shatters, at, turn, o.Now.Velocity);
-            o.Look?.Model.Dispose();
-            o.Look?.Brakes?.Dispose();
+            if (o.Look is { } before) Drop(before);
             o.Look = look;
             o.Batches.Body.Become(look.Model);
         }
-        if (o.Work != null || o.New.Count == 0) return;
+        const int most = 50;                                             // hits at once: then it is seen, and the next ones begin
+        if (o.Work != null || o.New.Count == 0 || o.Late is { IsCompleted: false }) return;
         List<Hit> hits = [];
         o.WorksOnOld = o.New.Peek().Old;
-        while (o.New.TryPeek(out var next) && next.Old == o.WorksOnOld) hits.Add(o.New.Dequeue().Hit);
+        while (hits.Count < most && o.New.TryPeek(out var next) && next.Old == o.WorksOnOld) hits.Add(o.New.Dequeue().Hit);
+        var own = o.Damage;
         var (file, bends, paint, sheds) = (_cars[o.Type].File, _bends[_cars[o.Type].File], PaintOf(number), _effects.Settings.PartsAmount);
         o.Work = Beside.Do(Steps());
 
         IEnumerable<BentLook?> Steps()
         {
             var bent = Beside.Wait(bends);
-            var damage = o.Damage ??= new(bent.Body) { Sheds = sheds };
+            var damage = own[0] ??= new(bent.Body) { Sheds = sheds };
             foreach (var look in Bend(file, bent, damage, [.. hits], paint, true)) yield return look;
         }
     }

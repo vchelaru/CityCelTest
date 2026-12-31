@@ -24,6 +24,7 @@ public sealed partial class CityGame
     /// <summary>Only for this computer, as when two games on it play together: Windows doesn't ask about its firewall then.</summary>
     readonly bool _local = Environment.GetCommandLineArgs().Contains("--local");
     double _partyTime;                                                   // that the cars go by
+    ulong _hostHas;                                                      // files, by its last word. 0: the same as here
     byte _put;                                                           // how often the car was put somewhere
     bool _arrives;                                                       // it has joined, and is not beside the host yet
     Task<IPAddress[]>? _looksUp;
@@ -84,6 +85,8 @@ public sealed partial class CityGame
         _party?.Dispose();
         _party = party;
         _otherCars = new(party, _car);
+        LandOf(party);
+        _hostHas = 0;
         InactiveSleepTime = TimeSpan.Zero;                               // MonoGame lets a window without focus wait in every frame, and the others would see that
         _why.Clear();
         MakeOthers();
@@ -122,6 +125,27 @@ public sealed partial class CityGame
         return BitConverter.ToUInt64(SHA256.HashData(Encoding.UTF8.GetBytes(string.Concat(all))));
     }
 
+    /// <summary>What H loaded may be another city than that of the others.</summary>
+    void TellFiles()
+    {
+        if (_party == null) return;
+        LandOf(_party);
+        if (_party is Host host) host.Same = new(FilesHash()); else CompareFiles();
+    }
+
+    void CompareFiles()
+    {
+        if (_hostHas != 0 && _hostHas != FilesHash()) Notify("The host's city has changed. Get the same files, then join again");
+    }
+
+    /// <summary>Whoever is said to be farther away than this isn't there.</summary>
+    void LandOf(Party party)
+    {
+        const double around = 2000;                                      // m
+        var all = _source.Regions.Select(r => r.Land).ToArray();
+        party.Land = (all.Min(l => l.X0) - around, all.Min(l => l.Y0) - around, all.Max(l => l.X1) + around, all.Max(l => l.Y1) + around);
+    }
+
     /// <summary>Of this computer in its networks.</summary>
     static string Addresses()
     {
@@ -133,6 +157,7 @@ public sealed partial class CityGame
     // ------------------------------------------------------------ in every frame
     void StepParty(float seconds)
     {
+        if (_late.Count > 0) DropLate();
         _otherCars?.Begin(_partyTime);
         _partyTime += seconds;
         if (_looksUp is { IsCompleted: true } found)
@@ -140,8 +165,9 @@ public sealed partial class CityGame
             _looksUp = null;
             if (!found.IsCompletedSuccessfully || found.Result.Length == 0) { Over("There is no computer with that name."); return; }
             var to = found.Result[0];
+            if (_local && !IPAddress.IsLoopback(to)) { Over("This game was started with --local, so it only joins 127.0.0.1."); return; }
             // from 127.0.0.1 to 127.0.0.1, so that no firewall has to be asked
-            Begin(new Joining(new UdpWire(new(IPAddress.IsLoopback(to) ? IPAddress.Loopback : IPAddress.Any, 0)), new IPEndPoint(to, _portTo).Serialize(), Typed(PauseMenu.Code), new(FilesHash()), Typed(PauseMenu.Name)));
+            Begin(new Joining(new UdpWire(new(IPAddress.IsLoopback(to) ? IPAddress.Loopback : IPAddress.Any, 0)), new IPEndPoint(to, _portTo).Serialize(), Typed(PauseMenu.Code), new(FilesHash()), Typed(PauseMenu.Name), Joining.This));
         }
         if (_party is not { } party) return;
         bool joined = party is Joining { Joined: true };
@@ -155,6 +181,7 @@ public sealed partial class CityGame
         if (!joined && party is Joining { Joined: true })
         {
             _arrives = _lightning.Told = _skyIsNew = true;
+            _hostHas = FilesHash();                                      // or it would have refused
             _hazePanel.Open = _cloudPanel.Open = false;
             _pause.Show(false);
             Session?.Note("joined");
@@ -198,11 +225,12 @@ public sealed partial class CityGame
             case Kind.Shove: _otherCars!.Take(h.From, h.Data); break;
             case Kind.Sky: if (Online.Weather.Read(h.Data) is { } weather) Follow(weather); break;
             case Kind.Strike: if (Bolt.Read(h.Data) is { } bolt) Strikes(bolt); break;
-            case Kind.Car or Kind.Hit or Kind.Mended when h.From != Me: OtherDid(h); break;
+            case Kind.Files: if (Same.Read(h.Data) is { } same) { _hostHas = same.Files; CompareFiles(); } break;
+            case Kind.Car or Kind.Hit when h.From != Me: OtherDid(h); break;
         }
     }
 
-    /// <summary>Tells the others which car this is, and how it was hit so far.</summary>
+    /// <summary>Tells the others which car this is, and how it was hit since it was whole.</summary>
     void TellCar()
     {
         if (_party == null) return;
@@ -243,6 +271,8 @@ public sealed partial class CityGame
     {
         const float glides = .6f;                                        // s, longer than from one word of the host to the next
         const double close = .02;                                        // hours
+        const float strongest = 105;                                     // m/s at the ground: a little more than the slider goes to
+        if (_cloudPlan!.AtGround(w.Wind).Length() > strongest) return;
         var sky = new CloudSky(w.Much, w.Foot, w.Wind, w.Rain, w.Hail);
         var haze = new Haze(w.Begins, w.Deep, w.Most);
         if (_skyIsNew)
@@ -251,7 +281,7 @@ public sealed partial class CityGame
             _day.Set(w.Hour);
             Sky.Set(sky);
             Haze.Set(haze);
-            Haze.Settle((w.Damp, w.Washed), _cloudPlan!.Rain, sky.Hail ? _cloudPlan.Hail.Haze : 1);
+            Haze.Settle((w.Damp, w.Washed), _cloudPlan.Rain, sky.Hail ? _cloudPlan.Hail.Haze : 1);
         }
         double off = Math.IEEERemainder(w.Hour - _day.Hour, 24);
         if (Math.Abs(off) > close) _day.Toward(w.Hour);

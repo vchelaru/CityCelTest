@@ -11,6 +11,7 @@ public readonly record struct Pose(double X, double Y, float Height, float Headi
 {
     public const int Size = 47;
     const double Millimeters = 1000;
+    const float Fastest = 100, Highest = 5000;                      // m/s, m: no car is faster or higher
 
     public void Write(ref Writer to)
     {
@@ -32,9 +33,11 @@ public readonly record struct Pose(double X, double Y, float Height, float Headi
         double Far(ref Reader r) => (int)r.Int() / Millimeters;
         double x = Far(ref from), y = Far(ref from);
         float height = (float)Far(ref from);
-        return new(x, y, height, from.Angle(), from.Angle(), from.Angle(), new(from.Angle(), from.Angle()), WheelAngle: from.Angle(),
+        var pose = new Pose(x, y, height, from.Angle(), from.Angle(), from.Angle(), new(from.Angle(), from.Angle()), WheelAngle: from.Angle(),
             Velocity: new(from.Small(100), from.Small(100), from.Small(100)), Turning: from.Small(1000), Spin: from.Float(1e9f),
             Wheels: new(from.Small(1000), from.Small(1000), from.Small(1000), from.Small(1000)), Held: from.Byte() / 255f, Brakes: (from.Byte() & 1) != 0, Put: from.Byte());
+        if (pose.Velocity.Length() > Fastest || MathF.Abs(height) > Highest) from.Wrong();
+        return pose;
     }
 
     /// <summary>The same car in the other angles that say so: heading back, and rolled over by half a turn. Close to b's heading this one or that one is.</summary>
