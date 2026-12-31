@@ -34,6 +34,7 @@ public sealed partial class CityGame
     {
         Sky.Begin(then.Sky, then.Drifted);
         Haze.Set(then.Haze);
+        Blow();
         BeginRain();
         _rain.Begin(then.Falls, _cloudPlan!.AtGround(then.Sky.Wind), _cloudPlan.Rain);
         Haze.Settle((then.Damp, then.Washed), _cloudPlan.Rain);

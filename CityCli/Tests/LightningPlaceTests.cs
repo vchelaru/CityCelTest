@@ -50,7 +50,7 @@ public class LightningKeyTests
         // a mark in its light says so, and the recording has it and what the slider was moved to
         Assert.Matches(@"^cloudy=0\.6 .* flash=[\d.]+,\d+m,open,button last=0", said["marked"]);
         Assert.Matches(@"^sky cloudy=0 .*; haze most=.*; sky cloudy=0\.6 .*; strike by=button in=open meters=\d+ ", said["recorded"]);
-        Assert.Equal(said["marked"].Split(" ground=")[0], said["again"].Split(" ground=")[0]);
+        Assert.Equal(said["marked"].Split(" drifted=")[0], said["again"].Split(" drifted=")[0]);
         var flashes = Array.ConvertAll(said["hammered"].Split(' '), Number);
         Assert.True(flashes.Length > 6, said["hammered"]);
         Assert.All(flashes.Zip(flashes.Skip(3)), p => Assert.True(p.Second - p.First > 1, said["hammered"]));
