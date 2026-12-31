@@ -20,6 +20,8 @@ public sealed class Mirror : IDisposable
     /// <summary>Where each shadow map begins and the last one ends, in meters from the eye.</summary>
     static readonly float[] Shadows = { CelRenderer.Near, 20, 90 };
 
+    /// <summary>Without its alpha, which isn't 1 everywhere: tire marks and clouds leave their own numbers there, see MarkRoom in Cel.fx.</summary>
+    static readonly BlendState Colors = new() { ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.Zero, AlphaSourceBlend = Blend.Zero, AlphaDestinationBlend = Blend.One };
     /// <summary>Keeps of the picture what is inside the rounded corners.</summary>
     static readonly BlendState Cut = new() { ColorSourceBlend = Blend.Zero, AlphaSourceBlend = Blend.Zero, ColorDestinationBlend = Blend.SourceAlpha, AlphaDestinationBlend = Blend.SourceAlpha };
 
@@ -64,8 +66,8 @@ public sealed class Mirror : IDisposable
     public void Step(in CarState car, float seconds) => _slide.Step(car.Gear < 0, seconds);
     public void Away() => _slide.Away();
 
-    /// <summary>Before the normal view. covered: something else is open that takes its place.</summary>
-    public void Draw(CelRenderer renderer, Batch[] batches, Batch own, in CarState car, CarValues values, EffectBuffers effects, SpotCircles circles, System.Numerics.Vector2 origin, bool covered)
+    /// <summary>Before the normal view. far: where that one ends, and so this one, or clouds would fade into the sky at another distance. covered: something else is open that takes its place.</summary>
+    public void Draw(CelRenderer renderer, Batch[] batches, Batch own, in CarState car, CarValues values, EffectBuffers effects, SpotCircles circles, System.Numerics.Vector2 origin, float far, bool covered)
     {
         bool shown = _slide.Share > 0 && !covered;
         if (_root.Visible != shown) _root.Visible = shown;
@@ -85,7 +87,7 @@ public sealed class Mirror : IDisposable
         var eye = new Vector3(car.Position.X, car.Position.Y, car.Height + Math.Max(values.RoofHeight - .2f, 1.1f)) + back * (values.Length / 2 - .3f);
         var view = Matrix.CreateLookAt(eye, eye + back - new Vector3(0, 0, Down), Vector3.UnitZ);
         const float aspect = Wide / High;
-        var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(HalfWidth / aspect), aspect, CelRenderer.Near, 8000);
+        var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(HalfWidth / aspect), aspect, CelRenderer.Near, far);
         renderer.Draw(batches, view, projection, eye, effects, origin, circles: circles, small: new(_picture, _finish, own, Reach, Shadows));
         _frame.Y = MathHelper.Lerp(-_frame.Height - 4, Top, _slide.Share);
     }
@@ -93,7 +95,8 @@ public sealed class Mirror : IDisposable
     /// <summary>From the large picture of the renderer: flipped, and with round corners.</summary>
     void Finish(Texture2D large)
     {
-        _sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
+        _device.Clear(Color.Black);
+        _sprites.Begin(SpriteSortMode.Deferred, Colors, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
         _sprites.Draw(large, _picture!.Bounds, null, Color.White, 0, Vector2.Zero, SpriteEffects.FlipHorizontally, 0);
         _sprites.End();
         _sprites.Begin(SpriteSortMode.Deferred, Cut, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone);
