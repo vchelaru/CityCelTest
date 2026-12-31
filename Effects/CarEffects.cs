@@ -8,6 +8,8 @@ public sealed class EffectSettings
 {
     public float MarkDarkness, MarkSensitivity, MarkLifetime;
     public float SmokeAmount, SmokeFrom, SmokeBuildup, BrakeSmoke, CornerSmoke, HitSmoke, ExhaustAmount, SteamAmount, RaysStrength, RaysFlicker;
+    /// <summary>What the wind takes along, see Leaves.</summary>
+    public float LeavesAmount, LeavesSize, GustsFrom, SteadyFrom, StormFrom, GustEvery, GustLasts, LeavesSingle, LeavesGust, LeavesSteady, LeavesStorm, TwigsShare, DustAmount, PaperAmount;
 
     public static EffectSettings Parse(string text) => TextFile.Parse<EffectSettings>(text, "effects");
 }
@@ -44,6 +46,7 @@ public sealed class CarEffects
 
     public readonly Marks Marks = new(4096, 4 + 4 * Most);
     public readonly Puffs Puffs = new(512, 256);
+    public readonly Leaves Leaves = new(1000);
     readonly float[] _smoke = new float[4 + 4 * Most];      // share of the next cluster that is due, of the driven car's tires and then of those that were hit
     readonly float[] _heat = new float[4 + 4 * Most];       // of each tire, 0 to 1
     readonly int[] _shoved = new int[Most];                 // their numbers in Movables, and 1 more: 0 is a free place
@@ -105,6 +108,7 @@ public sealed class CarEffects
     {
         Marks.Clear();
         Puffs.Clear();
+        Leaves.Clear();
         Array.Clear(_smoke);
         Array.Clear(_heat);
         Array.Clear(_shoved);
@@ -118,6 +122,7 @@ public sealed class CarEffects
         if (origin == _origin) return;
         Marks.MoveOrigin(origin - _origin);
         Puffs.MoveOrigin(origin - _origin);
+        Leaves.MoveOrigin(origin - _origin);
         _origin = origin;
     }
 

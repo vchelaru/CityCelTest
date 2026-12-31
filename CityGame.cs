@@ -430,6 +430,8 @@ public sealed partial class CityGame : Game
         _world = (World)_car.World;                                          // without the parked cars that were pushed away
         _near = (World)_world.From(_origin);
         _effectBuffers.Outlets = around.Steam;
+        _leafWorld = new(around, _scene.Palette) { Origin = _origin, Near = _near };
+        _effects.Leaves.LookAgain();
         if (_people != null) _people.World = _world;
         if (_traffic == null) return;
         _traffic.World = _world;
@@ -729,6 +731,7 @@ public sealed partial class CityGame : Game
         _markedAt -= by;
         _effects.Follow(origin);
         _near = (World)_world.From(origin);
+        (_leafWorld!.Origin, _leafWorld.Near) = (origin, _near);
     }
 
     void Stepped(Car car)
@@ -742,8 +745,13 @@ public sealed partial class CityGame : Game
         Sky.Step((float)CarPhysics.Car.Step, _car.Wind.Length());                                              // with the car, so that a recorded drive has the same clouds
         Blow();
         StepRain();
+        if (_stepped % (int)MathF.Round(Leaves.Step / (float)CarPhysics.Car.Step) != 0) return;
+        var s = car.Latest;
+        _effects.Leaves.Body = (new(s.Position, s.Height), new(_car.Values.Length / 2 + .15f, _car.Values.Width / 2 + .15f, _car.Values.RoofHeight + .15f), s.Heading);
+        _effects.Leaves.Move(_leafWorld!, _effects.Settings, _car.Wind, _free ? _fly.Eye.ToNumerics() : new(s.Position, s.Height + 1.5f), _effects.Time);
     }
 
+    LeafWorld? _leafWorld;
     Flat? _recordedWind;
 
     /// <summary>From now on the car has the wind of a recording, whatever the clouds do.</summary>
