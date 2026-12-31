@@ -1,0 +1,637 @@
+joins -1.0 
+start 2026-12-31T15:40:58.6592236Z Windows
+does 18.0 another car
+does 21.0 paints
+at 30 here 30.010 working 2760 managed 766 gc 327/109/12 frames 3209 median 16.67 p99 18.49 worst 385.5 sent 174120 late 0 delay 39.8
+player 0 Host cars/kei.txt -/-/- hits 3 at -4637.91 -1294.28 speed 1.5 seen
+player 1 Ann cars/kei.txt wall_cream/wood/Small hits 8 at -4634.57 -1294.41 speed 3.1 seen
+player 2 Bob cars/van.txt teal/white/- hits 0 at -4772.60 -1123.65 speed 16.2 own
+weather hour 14.667 much 0.400 foot 680 wind 11.14 4.46 rain 0.000 hail False drifted 1447.0 578.8 haze 0 550 0.450 damp 0.000 washed 0.000 falls 0.000 blows 3.60
+traffic 70 clock 130.01 away 0
+car 0 Driving came 1 by 0 at -4745.11 -1272.43 340.64 speed 6.3 dents 0
+car 1 Driving came 1 by 0 at -4568.85 -1294.40 341.00 speed 0.0 dents 0
+car 2 Driving came 0 by 0 at -4367.06 -1080.94 363.69 speed 11.8 dents 0
+car 3 Parked came 1 by 0 at -4614.91 -1194.60 341.00 speed 0.0 dents 0
+car 4 Driving came 3 by 0 at -4658.88 -1285.60 341.00 speed 3.4 dents 0
+car 5 Driving came 1 by 0 at -4719.67 -1286.68 341.00 speed 7.0 dents 0
+car 6 Driving came 1 by 0 at -4543.95 -1243.60 341.00 speed 1.2 dents 0
+car 7 Driving came 1 by 0 at -4638.92 -1245.14 341.00 speed 3.2 dents 0
+car 8 Driving came 1 by 0 at -4564.15 -1253.89 341.00 speed 0.6 dents 0
+car 9 Driving came 1 by 0 at -3931.20 -1621.72 301.24 speed 15.9 dents 0
+car 10 Driving came 1 by 0 at -4491.05 -1204.52 341.00 speed 4.8 dents 0
+car 11 Driving came 1 by 0 at -3991.48 -719.58 390.01 speed 14.9 dents 0
+car 12 Driving came 3 by 0 at -4555.04 -1294.40 341.00 speed 0.0 dents 0
+car 13 Driving came 2 by 0 at -4406.83 -1610.25 321.51 speed 15.4 dents 0
+car 14 Hit came 1 by 0 at -4582.66 -1285.36 341.00 speed 0.0 dents 0
+car 15 Driving came 2 by 0 at -4524.99 -1242.85 341.00 speed 1.9 dents 0
+car 16 Driving came 1 by 0 at -4637.05 -1281.22 341.00 speed 0.0 dents 0
+car 17 Driving came 3 by 0 at -4405.05 -1491.33 328.95 speed 14.7 dents 0
+car 18 Parked came 1 by 0 at -4615.07 -1239.40 341.00 speed 0.0 dents 0
+car 19 Driving came 2 by 0 at -4685.15 -1285.28 341.00 speed 6.1 dents 0
+car 20 Driving came 3 by 0 at -4013.60 -884.01 393.60 speed 11.3 dents 0
+car 21 Driving came 1 by 0 at -4563.22 -1282.85 341.00 speed 3.4 dents 0
+car 22 Driving came 1 by 0 at -4122.25 -1149.50 387.45 speed 15.1 dents 0
+car 23 Driving came 2 by 0 at -4750.93 -1257.13 340.02 speed 7.3 dents 0
+car 24 Driving came 2 by 0 at -4492.95 -1251.27 341.00 speed 3.0 dents 0
+car 25 Driving came 1 by 0 at -4571.82 -1288.76 341.00 speed 0.0 dents 1
+car 26 Driving came 2 by 0 at -4494.39 -1244.09 341.00 speed 2.6 dents 0
+car 27 Driving came 2 by 0 at -4558.77 -1243.63 341.00 speed 3.1 dents 0
+car 28 Driving came 1 by 0 at -4639.03 -1282.83 341.00 speed 2.5 dents 0
+car 29 Driving came 1 by 0 at -4029.62 -1642.56 307.10 speed 15.5 dents 0
+car 30 Driving came 1 by 0 at -3960.41 -1619.94 302.76 speed 15.9 dents 0
+car 31 Driving came 2 by 0 at -4563.02 -1294.40 341.00 speed 0.0 dents 0
+car 32 Driving came 0 by 0 at -4694.73 -1289.78 341.00 speed 6.8 dents 0
+car 33 Driving came 2 by 0 at -4287.34 -1168.72 374.64 speed 14.8 dents 0
+car 34 Driving came 2 by 0 at -4438.48 -1064.42 360.26 speed 12.8 dents 0
+car 35 Driving came 0 by 0 at -4506.87 -1242.92 341.00 speed 5.7 dents 0
+car 36 Driving came 1 by 0 at -4550.74 -1243.60 341.00 speed 1.9 dents 0
+car 37 Driving came 1 by 0 at -4588.18 -1294.22 341.00 speed 2.9 dents 1
+car 38 Driving came 1 by 0 at -4334.73 -1649.37 317.87 speed 15.5 dents 0
+car 39 Driving came 2 by 0 at -4489.41 -1294.40 341.00 speed 10.5 dents 0
+car 41 Driving came 1 by 0 at -4563.40 -1274.25 341.00 speed 2.4 dents 0
+car 42 Driving came 1 by 0 at -4564.15 -1260.24 341.00 speed 1.1 dents 0
+car 43 Driving came 1 by 0 at -4409.48 -1588.56 322.67 speed 12.4 dents 0
+car 44 Driving came 1 by 0 at -3902.95 -1633.74 299.76 speed 15.8 dents 0
+car 45 Driving came 1 by 0 at -3949.39 -1623.28 302.21 speed 15.9 dents 0
+car 46 Driving came 2 by 0 at -4368.52 -1414.58 334.09 speed 10.5 dents 0
+car 47 Driving came 1 by 0 at -4516.52 -1059.60 355.63 speed 16.4 dents 0
+car 48 Driving came 1 by 0 at -4018.40 -990.26 394.23 speed 15.9 dents 0
+car 49 Driving came 2 by 0 at -4015.22 -1070.46 395.01 speed 14.4 dents 0
+car 50 Driving came 2 by 0 at -4532.38 -1243.48 341.00 speed 0.0 dents 0
+car 51 Driving came 3 by 0 at -4768.93 -1135.30 339.17 speed 11.0 dents 0
+car 52 Driving came 0 by 0 at -4016.74 -782.50 392.45 speed 15.9 dents 0
+car 53 Driving came 2 by 0 at -4650.43 -1285.60 341.00 speed 3.8 dents 0
+car 54 Driving came 1 by 0 at -4352.17 -1639.19 318.66 speed 15.1 dents 0
+car 55 Hit came 1 by 0 at -4579.67 -1285.84 341.00 speed 0.0 dents 1
+car 56 Driving came 2 by 0 at -4425.71 -1553.04 325.07 speed 12.8 dents 0
+car 57 Driving came 1 by 0 at -4192.20 -1150.08 381.16 speed 13.3 dents 0
+car 58 Driving came 3 by 0 at -4175.54 -1707.47 311.28 speed 16.2 dents 0
+car 59 Driving came 1 by 0 at -4637.05 -1275.15 341.00 speed 0.0 dents 0
+car 60 Driving came 1 by 0 at -4638.95 -1262.42 341.00 speed 5.5 dents 0
+car 61 Driving came 1 by 0 at -4563.90 -1267.00 341.00 speed 1.5 dents 0
+car 62 Driving came 1 by 0 at -4044.85 -1653.70 307.31 speed 16.1 dents 0
+car 63 Driving came 1 by 0 at -4012.17 -1634.78 306.30 speed 15.2 dents 0
+car 64 Driving came 2 by 0 at -4438.28 -1297.52 341.00 speed 9.2 dents 0
+car 65 Driving came 2 by 0 at -4062.02 -1140.56 392.96 speed 14.9 dents 0
+car 66 Driving came 2 by 0 at -4646.43 -1294.14 341.00 speed 2.6 dents 2
+car 67 Driving came 1 by 0 at -4589.17 -1288.40 341.00 speed 0.0 dents 0
+car 68 Driving came 3 by 0 at -4320.42 -1150.78 371.33 speed 13.1 dents 0
+car 69 Driving came 3 by 0 at -4584.49 -1064.40 351.06 speed 16.8 dents 0
+does 48.0 wall 1
+wall 1 at -4484.0 -1291.6 heading 4.45 after 8.2 m
+at 60 here 60.012 working 2762 managed 1077 gc 345/115/12 frames 1782 median 16.64 p99 17.93 worst 273.8 sent 94861 late 0 delay 36.9
+player 0 Host cars/kei.txt black/yellow/- hits 1 at -4593.45 -1222.10 speed 0.0 seen
+player 1 Ann cars/kei.txt wall_cream/wood/Medium hits 1 at -4512.91 -1306.65 speed 0.0 seen
+player 2 Bob cars/van.txt teal/white/- hits 1 at -4485.90 -1297.36 speed -0.0 own
+weather hour 14.821 much 0.900 foot 680 wind 19.50 7.80 rain 0.300 hail False drifted 2030.8 812.3 haze 0 550 0.450 damp 0.697 washed 0.300 falls 0.300 blows 8.00
+traffic 70 clock 160.01 away 0
+car 0 Hit came 1 by 0 at -4765.43 -1093.21 340.67 speed 0.0 dents 3
+car 1 Driving came 1 by 0 at -4687.67 -1290.77 341.00 speed 6.4 dents 0
+car 2 Driving came 0 by 0 at -4737.96 -1072.37 342.00 speed 10.2 dents 0
+car 3 Driving came 1 by 0 at -4637.05 -1214.48 341.00 speed 5.3 dents 0
+car 4 Driving came 3 by 0 at -4638.95 -1248.57 341.00 speed 3.1 dents 0
+car 5 Driving came 1 by 0 at -4678.03 -1059.60 345.25 speed 11.4 dents 0
+car 6 Driving came 1 by 0 at -4637.05 -1281.24 341.00 speed 0.0 dents 0
+car 7 Parked came 1 by 0 at -4517.09 -1239.40 341.00 speed 0.0 dents 0
+car 8 Driving came 1 by 0 at -4410.71 -1310.68 341.00 speed 10.1 dents 0
+car 9 Driving came 2 by 0 at -4310.13 -1666.34 316.89 speed 16.2 dents 0
+car 10 Parked came 1 by 0 at -4516.90 -1244.60 341.00 speed 0.0 dents 0
+car 11 Driving came 2 by 0 at -3724.09 -1775.57 290.31 speed 16.9 dents 0
+car 12 Driving came 3 by 0 at -4627.61 -1294.40 341.00 speed 1.8 dents 0
+car 13 Driving came 2 by 0 at -4450.33 -1291.62 341.00 speed 9.5 dents 0
+car 14 Driving came 1 by 0 at -4566.62 -1248.27 341.00 speed 3.0 dents 0
+car 15 Driving came 2 by 0 at -4638.95 -1215.73 341.00 speed 5.2 dents 0
+car 16 Driving came 1 by 0 at -4519.24 -1288.40 341.00 speed 10.2 dents 0
+car 17 Driving came 3 by 0 at -4486.83 -1291.60 341.00 speed 0.0 dents 0
+car 18 Driving came 1 by 0 at -4574.97 -1240.40 341.00 speed 0.0 dents 0
+car 19 Driving came 2 by 0 at -4638.95 -1256.71 341.00 speed 2.7 dents 0
+car 20 Driving came 3 by 0 at -4254.96 -1169.92 377.47 speed 15.1 dents 0
+car 21 Driving came 1 by 0 at -4358.15 -1396.33 335.28 speed 10.2 dents 0
+car 22 Driving came 1 by 0 at -4013.04 -766.78 392.02 speed 15.3 dents 0
+car 23 Driving came 2 by 0 at -4638.95 -1268.70 341.00 speed 5.0 dents 0
+car 24 Driving came 2 by 0 at -4564.15 -1258.98 341.00 speed 0.0 dents 0
+car 25 Driving came 1 by 0 at -4632.83 -1291.60 341.00 speed 0.0 dents 1
+car 26 Driving came 2 by 0 at -4564.09 -1264.85 341.00 speed 0.0 dents 0
+car 27 Driving came 2 by 0 at -4421.37 -1299.97 341.00 speed 10.8 dents 0
+car 28 Driving came 1 by 0 at -4580.79 -1240.40 341.00 speed 0.0 dents 0
+car 29 Driving came 2 by 0 at -4018.40 -898.41 393.69 speed 15.6 dents 0
+car 30 Driving came 2 by 0 at -4748.87 -1268.08 340.45 speed 6.6 dents 0
+car 31 Driving came 2 by 0 at -4646.59 -1294.27 341.00 speed 2.6 dents 0
+car 32 Driving came 0 by 0 at -4715.91 -1060.63 343.14 speed 11.2 dents 0
+car 33 Driving came 2 by 0 at -4655.19 -1064.40 346.68 speed 10.8 dents 0
+car 34 Driving came 2 by 0 at -4769.54 -1154.15 338.53 speed 11.9 dents 0
+car 35 Driving came 0 by 0 at -4592.95 -1234.44 341.00 speed 0.0 dents 0
+car 36 Driving came 1 by 0 at -4563.40 -1277.54 341.00 speed 0.0 dents 0
+car 37 Driving came 1 by 0 at -4714.67 -1287.23 341.00 speed 6.6 dents 1
+car 38 Driving came 1 by 0 at -3875.34 -1642.14 298.93 speed 16.5 dents 0
+car 39 Driving came 2 by 0 at -4620.16 -1294.40 341.00 speed 3.0 dents 0
+car 41 Driving came 1 by 0 at -4360.59 -1381.58 336.20 speed 10.2 dents 0
+car 42 Driving came 1 by 0 at -4634.23 -1294.40 341.00 speed 2.2 dents 0
+car 43 Driving came 1 by 0 at -3997.60 -1628.98 305.25 speed 15.5 dents 0
+car 44 Driving came 2 by 0 at -4392.18 -1461.46 330.90 speed 15.2 dents 0
+car 45 Driving came 2 by 0 at -4157.84 -1154.40 384.24 speed 16.0 dents 0
+car 46 Hit came 2 by 0 at -4481.69 -1294.69 341.00 speed 0.0 dents 0
+car 47 Driving came 1 by 0 at -4156.12 -1149.60 384.40 speed 15.5 dents 0
+car 48 Driving came 1 by 0 at -3974.65 -568.86 383.06 speed 12.5 dents 0
+car 49 Driving came 2 by 0 at -4348.44 -1105.08 366.54 speed 11.8 dents 0
+car 50 Driving came 2 by 0 at -4563.48 -1271.17 341.00 speed 0.0 dents 0
+car 51 Driving came 3 by 0 at -4650.93 -1285.60 341.00 speed 6.5 dents 0
+car 52 Driving came 1 by 0 at -4013.60 -883.96 393.59 speed 15.1 dents 0
+car 53 Driving came 2 by 0 at -4635.30 -1240.66 341.00 speed 3.4 dents 0
+car 54 Driving came 1 by 0 at -3893.02 -1633.76 299.43 speed 16.5 dents 0
+car 55 Driving came 1 by 0 at -4476.30 -1288.40 341.00 speed 11.4 dents 1
+car 56 Driving came 2 by 0 at -4464.75 -1291.63 341.00 speed 8.4 dents 0
+car 57 Driving came 1 by 0 at -4018.40 -842.28 393.31 speed 15.8 dents 0
+car 58 Driving came 3 by 0 at -4377.56 -1431.01 332.97 speed 11.0 dents 0
+car 59 Driving came 1 by 0 at -4665.65 -1291.59 341.00 speed 6.4 dents 0
+car 60 Driving came 1 by 0 at -4564.15 -1252.91 341.00 speed 0.0 dents 0
+car 61 Driving came 1 by 0 at -4364.30 -1358.27 338.19 speed 11.3 dents 0
+car 62 Driving came 2 by 0 at -4356.71 -1644.82 318.72 speed 16.7 dents 0
+car 63 Driving came 2 by 0 at -3994.42 -554.02 381.35 speed 11.3 dents 0
+car 64 Driving came 2 by 0 at -4610.00 -1294.40 341.00 speed 5.3 dents 0
+car 65 Driving came 2 by 0 at -4416.65 -1064.87 360.66 speed 11.8 dents 0
+car 66 Driving came 2 by 0 at -4773.90 -1201.94 337.55 speed 13.1 dents 2
+car 67 Driving came 1 by 0 at -4500.00 -1288.40 341.00 speed 10.3 dents 0
+car 68 Driving came 3 by 0 at -4685.34 -1064.41 344.80 speed 10.8 dents 0
+car 69 Driving came 3 by 0 at -4747.36 -1262.19 340.31 speed 6.4 dents 0
+does 60.0 dents 1
+dents 1 player 0 seen left 70.57 right 5.27 hits at 1.50 2.20 way -1.00 -0.00 speed 7.7 wide 4.6
+dents 1 player 1 seen left 10.84 right 0.00 hits at 1.43 1.10 way -0.97 -0.26 speed 3.4 wide 1.5
+dents 1 player 2 own left 50.99 right 0.50 hits at 1.54 2.22 way -0.97 -0.26 speed 6.2 wide 4.8
+does 63.6 wall -1
+wall -1 at -4510.7 -1299.8 heading 4.71 after 8.0 m
+does 75.6 dents -1
+dents -1 player 0 seen left 0.69 right 82.00 hits at 1.45 -0.46 way -0.99 0.13 speed 7.6 wide 1.0
+dents -1 player 1 seen left 60.39 right 0.00 hits at 1.32 0.48 way -0.76 -0.65 speed 5.9 wide 0.2
+dents -1 player 2 own left 0.00 right 18.18 hits at 2.10 -0.88 way -1.00 0.08 speed 3.6 wide 1.5
+does 81.0 takes a large one
+at 90 here 90.016 working 2902 managed 738 gc 373/121/13 frames 1784 median 16.63 p99 17.88 worst 138.5 sent 93013 late 0 delay 40.6
+player 0 Host cars/kei.txt black/yellow/Small hits 1 at -4564.64 -1059.60 speed 4.1 seen
+player 1 Ann cars/kei.txt wall_cream/wood/Medium hits 2 at -4696.88 -1291.46 speed 12.9 seen
+player 2 Bob cars/van.txt teal/white/Large hits 3 at -4521.67 -1297.20 speed -0.9 own
+weather hour 14.976 much 0.900 foot 680 wind 19.50 7.80 rain 0.300 hail False drifted 2615.2 1046.1 haze 0 550 0.450 damp 0.697 washed 0.300 falls 0.300 blows 8.00
+traffic 70 clock 189.97 away 0
+car 0 Driving came 1 by 0 at -4767.91 -1125.51 339.53 speed 3.1 dents 3
+car 1 Driving came 1 by 0 at -4764.51 -1097.61 340.58 speed 9.2 dents 0
+car 2 Driving came 0 by 0 at -4689.88 -1284.65 341.00 speed 5.7 dents 0
+car 3 Parked came 1 by 0 at -4615.06 -1239.40 341.00 speed 0.0 dents 0
+car 4 Driving came 3 by 0 at -4563.40 -1277.54 341.00 speed 0.0 dents 0
+car 5 Driving came 1 by 0 at -4311.76 -1151.94 371.98 speed 12.5 dents 0
+car 6 Driving came 1 by 0 at -4716.60 -1286.99 341.00 speed 7.1 dents 0
+car 7 Parked came 1 by 0 at -4517.09 -1239.40 341.00 speed 0.0 dents 0
+car 8 Driving came 1 by 0 at -4384.13 -1616.38 320.27 speed 13.3 dents 0
+car 9 Driving came 2 by 0 at -4379.25 -1350.76 339.42 speed 9.9 dents 0
+car 10 Driving came 1 by 0 at -4637.05 -1254.02 341.00 speed 4.6 dents 0
+car 11 Driving came 0 by 0 at -3900.14 -1634.82 299.65 speed 16.8 dents 0
+car 12 Driving came 3 by 0 at -4772.94 -1213.20 337.58 speed 12.9 dents 0
+car 13 Driving came 2 by 0 at -4492.95 -1248.26 341.00 speed 0.0 dents 0
+car 14 Driving came 1 by 0 at -4644.43 -1291.60 341.00 speed 0.0 dents 0
+car 15 Parked came 2 by 0 at -4615.11 -1189.40 341.00 speed 0.0 dents 0
+car 16 Driving came 1 by 0 at -4374.89 -1451.74 331.89 speed 12.5 dents 0
+car 17 Driving came 3 by 0 at -4510.89 -1192.85 341.00 speed 6.4 dents 0
+car 18 Driving came 1 by 0 at -4573.37 -1294.37 341.00 speed 5.1 dents 0
+car 19 Driving came 2 by 0 at -4510.95 -1241.15 341.00 speed 8.1 dents 0
+car 20 Driving came 3 by 0 at -4635.07 -1064.40 347.96 speed 13.8 dents 0
+car 21 Driving came 1 by 0 at -4257.82 -1684.11 316.51 speed 15.4 dents 0
+car 22 Driving came 2 by 0 at -4007.05 -764.01 391.88 speed 13.8 dents 0
+car 23 Driving came 2 by 0 at -4573.08 -1240.45 341.00 speed 4.9 dents 0
+car 24 Driving came 2 by 0 at -4486.32 -1285.60 341.00 speed 10.5 dents 0
+car 25 Driving came 1 by 0 at -4638.95 -1246.69 341.00 speed 2.2 dents 1
+car 26 Driving came 2 by 0 at -4449.23 -1288.46 341.00 speed 10.9 dents 0
+car 27 Driving came 2 by 0 at -4386.82 -1618.84 320.31 speed 14.8 dents 0
+car 28 Driving came 1 by 0 at -4491.05 -1262.57 341.00 speed 5.0 dents 0
+car 29 Driving came 3 by 0 at -3947.98 -602.30 385.09 speed 12.1 dents 0
+car 30 Driving came 2 by 0 at -4633.51 -1059.60 348.05 speed 10.2 dents 0
+car 31 Driving came 2 by 0 at -4774.33 -1152.78 338.57 speed 11.8 dents 0
+car 32 Driving came 0 by 0 at -4338.87 -1112.94 367.57 speed 12.3 dents 0
+car 33 Driving came 2 by 0 at -4727.90 -1279.85 340.97 speed 6.1 dents 0
+car 34 Driving came 2 by 0 at -4639.13 -1283.34 341.00 speed 2.8 dents 0
+car 35 Parked came 0 by 0 at -4573.06 -1189.40 341.00 speed 0.0 dents 0
+car 36 Driving came 1 by 0 at -4406.05 -1315.79 340.99 speed 10.1 dents 0
+car 37 Driving came 1 by 0 at -4745.98 -1072.27 341.74 speed 9.8 dents 1
+car 38 Driving came 2 by 0 at -4256.67 -1692.46 316.47 speed 16.5 dents 0
+car 39 Driving came 2 by 0 at -4749.93 -1266.75 340.39 speed 6.9 dents 0
+car 40 Driving came 0 by 0 at -4459.69 -1064.40 359.38 speed 13.2 dents 0
+car 41 Driving came 1 by 0 at -4239.33 -1694.83 315.87 speed 17.3 dents 0
+car 42 Driving came 1 by 0 at -4774.25 -1192.35 337.64 speed 12.9 dents 0
+car 43 Driving came 2 by 0 at -4211.32 -1703.62 313.58 speed 16.0 dents 0
+car 44 Driving came 2 by 0 at -4544.15 -1291.60 341.00 speed 7.4 dents 0
+car 45 Driving came 2 by 0 at -4506.33 -1064.40 356.37 speed 14.7 dents 0
+car 46 Driving came 2 by 0 at -4554.59 -1294.40 341.00 speed 0.0 dents 0
+car 47 Driving came 1 by 0 at -4012.79 -765.95 391.99 speed 16.5 dents 0
+car 48 Driving came 2 by 0 at -4176.73 -1154.47 382.54 speed 17.1 dents 0
+car 49 Driving came 2 by 0 at -4701.62 -1064.58 343.87 speed 9.8 dents 0
+car 50 Driving came 2 by 0 at -4433.13 -1289.51 341.00 speed 10.5 dents 0
+car 51 Driving came 3 by 0 at -4595.42 -1240.40 341.00 speed 7.5 dents 0
+car 52 Driving came 1 by 0 at -4246.25 -1168.09 378.29 speed 14.3 dents 0
+car 53 Driving came 2 by 0 at -4491.05 -1247.98 341.00 speed 3.8 dents 0
+car 54 Driving came 2 by 0 at -3961.47 -585.34 384.24 speed 12.1 dents 0
+car 55 Driving came 1 by 0 at -4418.72 -1576.67 323.59 speed 14.1 dents 1
+car 56 Driving came 2 by 0 at -4493.41 -1195.09 341.00 speed 2.5 dents 0
+car 57 Driving came 2 by 0 at -4013.60 -887.45 393.62 speed 14.1 dents 0
+car 58 Driving came 3 by 0 at -4547.67 -1294.40 341.00 speed 1.5 dents 0
+car 59 Driving came 1 by 0 at -4769.31 -1109.83 340.10 speed 8.8 dents 0
+car 60 Driving came 1 by 0 at -4598.36 -1294.40 341.00 speed 8.9 dents 0
+car 61 Driving came 1 by 0 at -4274.87 -1676.12 316.51 speed 15.6 dents 0
+car 62 Driving came 2 by 0 at -4419.30 -1306.56 341.00 speed 10.6 dents 0
+car 63 Driving came 3 by 0 at -4094.92 -1673.91 307.27 speed 15.6 dents 0
+car 64 Hit came 2 by 0 at -4659.08 -1292.41 341.00 speed 0.0 dents 1
+car 65 Driving came 2 by 0 at -4763.21 -1106.86 340.28 speed 8.1 dents 0
+car 66 Driving came 2 by 0 at -4514.14 -1059.60 355.80 speed 15.9 dents 2
+car 67 Driving came 1 by 0 at -4388.72 -1477.28 330.17 speed 14.3 dents 0
+car 68 Driving came 3 by 0 at -4711.65 -1282.25 341.00 speed 6.1 dents 0
+car 69 Driving came 3 by 0 at -4576.57 -1288.40 341.00 speed 0.0 dents 0
+does 94.8 stands
+does 99.0 beside, with packages
+does 114.0 looks at 0
+does 116.4 picture of 0
+picture car0_0 116.548
+does 118.2 looks at 1
+at 120 here 120.006 working 2824 managed 820 gc 391/125/14 frames 1752 median 16.60 p99 24.08 worst 131.5 sent 91416 late 0 delay 38.7
+player 0 Host cars/kei.txt black/yellow/Large hits 1 at -4496.15 -1059.59 speed 0.0 seen
+player 1 Ann cars/kei.txt wall_cream/wood/Medium hits 3 at -4504.13 -1059.58 speed 0.0 seen
+player 2 Bob cars/van.txt teal/white/Large hits 3 at -4510.59 -1056.88 speed -0.0 own
+weather hour 15.130 much 0.900 foot 680 wind 19.50 7.80 rain 0.300 hail False drifted 3201.9 1280.7 haze 0 550 0.450 damp 0.697 washed 0.300 falls 0.300 blows 8.00
+traffic 70 clock 219.96 away 0
+car 0 Driving came 1 by 0 at -4728.18 -1279.70 340.96 speed 5.5 dents 3
+car 1 Driving came 1 by 0 at -4529.36 -1059.60 354.71 speed 0.0 dents 0
+car 2 Driving came 0 by 0 at -4597.82 -1240.42 341.00 speed 6.5 dents 0
+car 3 Driving came 1 by 0 at -4586.48 -1240.40 341.00 speed 7.1 dents 0
+car 4 Driving came 3 by 0 at -4626.64 -1294.40 341.00 speed 10.2 dents 0
+car 5 Driving came 1 by 0 at -4018.40 -961.15 394.05 speed 16.1 dents 0
+car 6 Driving came 1 by 0 at -4773.56 -1207.12 337.54 speed 3.6 dents 1
+car 7 Driving came 1 by 0 at -4491.05 -1247.44 341.00 speed 3.4 dents 0
+car 8 Driving came 1 by 0 at -3953.00 -1623.18 302.42 speed 15.2 dents 0
+car 9 Driving came 2 by 0 at -4555.03 -1291.60 341.00 speed 0.0 dents 0
+car 10 Driving came 1 by 0 at -4726.56 -1285.78 340.99 speed 3.4 dents 0
+car 11 Driving came 3 by 0 at -4005.95 -546.89 380.37 speed 10.5 dents 0
+car 12 Driving came 3 by 0 at -4559.79 -1059.60 352.63 speed 5.6 dents 0
+car 13 Driving came 2 by 0 at -4552.93 -1288.40 341.00 speed 5.5 dents 0
+car 14 Driving came 1 by 0 at -4739.55 -1277.71 340.82 speed 3.2 dents 0
+car 15 Parked came 2 by 0 at -4615.11 -1189.40 341.00 speed 0.0 dents 0
+car 16 Driving came 1 by 0 at -4156.59 -1694.14 310.30 speed 15.7 dents 0
+car 17 Parked came 3 by 0 at -4572.93 -1194.60 341.00 speed 0.0 dents 0
+car 18 Driving came 1 by 0 at -4719.09 -1286.73 341.00 speed 3.5 dents 0
+car 19 Driving came 2 by 0 at -4402.10 -1314.97 340.98 speed 11.1 dents 0
+car 20 Driving came 3 by 0 at -4752.32 -1254.97 339.88 speed 5.5 dents 0
+car 21 Driving came 2 by 0 at -4019.76 -1642.04 306.77 speed 15.9 dents 0
+car 22 Driving came 2 by 0 at -4114.02 -1154.10 388.17 speed 14.9 dents 0
+car 23 Driving came 2 by 0 at -4601.64 -1294.40 341.00 speed 9.0 dents 0
+car 24 Driving came 2 by 0 at -4421.57 -1545.28 325.54 speed 13.3 dents 0
+car 25 Driving came 1 by 0 at -4491.05 -1273.65 341.00 speed 5.6 dents 1
+car 26 Driving came 2 by 0 at -4417.37 -1580.49 323.34 speed 12.8 dents 0
+car 27 Driving came 2 by 0 at -3939.04 -1620.44 301.64 speed 14.8 dents 0
+car 28 Driving came 1 by 0 at -4366.87 -1422.45 333.67 speed 10.5 dents 0
+car 29 Driving came 3 by 0 at -4013.60 -994.30 394.24 speed 15.8 dents 0
+car 30 Driving came 2 by 0 at -4516.86 -1059.60 355.61 speed 0.0 dents 0
+car 31 Driving came 2 by 0 at -4541.33 -1059.60 353.88 speed 0.0 dents 0
+car 32 Driving came 0 by 0 at -4018.40 -1029.82 394.56 speed 15.2 dents 0
+car 33 Driving came 2 by 0 at -4630.45 -1240.51 341.00 speed 4.8 dents 0
+car 34 Driving came 2 by 0 at -4548.48 -1190.40 341.00 speed 8.7 dents 0
+car 35 Driving came 0 by 0 at -4571.55 -1189.44 341.00 speed 2.2 dents 0
+car 36 Driving came 1 by 0 at -4375.88 -1626.73 319.66 speed 13.9 dents 0
+car 37 Driving came 1 by 0 at -4523.49 -1059.60 355.13 speed 0.0 dents 1
+car 38 Driving came 2 by 0 at -4366.40 -1371.65 337.15 speed 10.5 dents 0
+car 39 Driving came 2 by 0 at -4609.48 -1059.60 349.52 speed 13.8 dents 0
+car 40 Driving came 0 by 0 at -4769.60 -1167.56 338.15 speed 11.7 dents 0
+car 41 Driving came 2 by 0 at -4106.37 -1677.57 307.55 speed 10.5 dents 0
+car 42 Driving came 1 by 0 at -4550.06 -1059.60 353.28 speed 3.6 dents 0
+car 43 Driving came 2 by 0 at -4367.84 -1412.60 334.22 speed 10.1 dents 0
+car 44 Driving came 2 by 0 at -4710.40 -1287.83 341.00 speed 3.5 dents 0
+car 45 Driving came 2 by 0 at -4769.38 -1195.06 337.61 speed 12.8 dents 0
+car 46 Driving came 2 by 0 at -4692.73 -1290.04 341.00 speed 6.8 dents 0
+car 47 Driving came 1 by 0 at -4014.70 -478.02 377.34 speed 8.1 dents 0
+car 48 Driving came 2 by 0 at -4552.84 -1064.40 353.10 speed 16.4 dents 0
+car 49 Driving came 2 by 0 at -4746.38 -1263.47 340.37 speed 5.3 dents 0
+car 50 Driving came 2 by 0 at -4409.33 -1595.49 322.30 speed 12.8 dents 0
+car 51 Driving came 3 by 0 at -4461.47 -1285.59 341.00 speed 8.4 dents 0
+car 52 Driving came 1 by 0 at -4600.84 -1064.40 350.05 speed 16.2 dents 0
+car 53 Driving came 2 by 0 at -4377.25 -1342.15 339.77 speed 11.1 dents 0
+car 54 Driving came 2 by 0 at -3933.06 -370.52 380.95 speed 9.1 dents 0
+car 55 Driving came 1 by 0 at -3979.59 -1626.89 304.00 speed 16.8 dents 1
+car 56 Parked came 2 by 0 at -4516.89 -1194.60 341.00 speed 0.0 dents 0
+car 57 Driving came 2 by 0 at -4232.47 -1163.71 378.99 speed 13.7 dents 0
+car 58 Driving came 3 by 0 at -4675.01 -1291.75 341.00 speed 6.3 dents 0
+car 59 Driving came 1 by 0 at -4535.38 -1059.60 354.29 speed 0.0 dents 0
+car 60 Driving came 1 by 0 at -4733.47 -1282.39 340.94 speed 3.1 dents 0
+car 61 Driving came 1 by 0 at -3839.51 -1665.72 297.29 speed 15.5 dents 0
+car 62 Driving came 2 by 0 at -4499.80 -1193.58 341.00 speed 4.5 dents 0
+car 63 Driving came 0 by 0 at -3920.70 -1624.16 300.68 speed 14.8 dents 0
+car 64 Driving came 2 by 0 at -4745.14 -1272.38 340.64 speed 3.4 dents 1
+car 65 Driving came 2 by 0 at -4738.00 -1272.55 340.77 speed 5.5 dents 0
+car 66 Driving came 2 by 0 at -4171.07 -1149.63 383.05 speed 14.6 dents 2
+car 67 Driving came 1 by 0 at -4124.28 -1684.68 308.34 speed 11.1 dents 0
+car 68 Driving came 3 by 0 at -4576.56 -1285.60 341.00 speed 0.0 dents 0
+car 69 Driving came 3 by 0 at -4362.46 -1372.44 336.99 speed 11.5 dents 0
+does 120.6 picture of 1
+picture car1_0 120.694
+does 122.4 looks at 2
+does 124.8 picture of 2
+picture car2_0 124.938
+does 127.8 looks at the road
+at 150 here 150.015 working 3407 managed 2076 gc 408/128/14 frames 1775 median 16.63 p99 18.55 worst 130.8 sent 233013 late 0 delay 39.5
+player 0 Host cars/kei.txt black/yellow/Large hits 2 at -4322.62 -1135.35 speed 4.6 seen
+player 1 Ann cars/kei.txt wall_cream/wood/- hits 3 at -4085.70 -1145.02 speed 16.6 seen
+player 2 Bob cars/van.txt teal/white/Large hits 3 at -4253.07 -1165.01 speed 16.2 own
+weather hour 15.284 much 1.000 foot 680 wind 56.55 22.62 rain 1.000 hail False drifted 4341.6 1736.6 haze 0 550 0.450 damp 1.000 washed 1.000 falls 1.000 blows 45.00
+traffic 70 clock 249.97 away 0
+car 0 Hit came 1 by 0 at -4637.59 -1282.54 340.99 speed 0.0 dents 3
+car 1 Hit came 1 by 0 at -4415.63 -1056.73 360.53 speed 0.0 dents 2
+car 2 Hit came 0 by 0 at -4489.45 -1237.87 341.07 speed 0.0 dents 1
+car 3 Hit came 1 by 0 at -4559.48 -1276.24 341.14 speed 0.0 dents 2
+car 4 Driving came 3 by 0 at -4726.61 -1285.76 340.99 speed 0.0 dents 0
+car 5 Driving came 1 by 0 at -3982.57 -701.77 389.12 speed 0.0 dents 0
+car 6 Driving came 1 by 0 at -4773.76 -1135.53 339.15 speed 0.0 dents 1
+car 7 Hit came 1 by 0 at -4488.05 -1281.33 341.14 speed 0.0 dents 2
+car 8 Driving came 2 by 0 at -4070.27 -1664.44 307.19 speed 0.0 dents 0
+car 9 Hit came 2 by 0 at -4539.94 -1284.50 341.07 speed 0.0 dents 0
+car 10 Driving came 1 by 0 at -4774.09 -1197.96 337.59 speed 0.0 dents 0
+car 11 Driving came 3 by 0 at -3993.33 -435.99 376.35 speed 0.0 dents 0
+car 12 Hit came 3 by 0 at -4480.73 -1056.21 358.01 speed 0.0 dents 1
+car 13 Hit came 2 by 0 at -4401.26 -1319.43 340.96 speed 0.0 dents 0
+car 14 Driving came 1 by 0 at -4774.39 -1164.91 338.22 speed 0.0 dents 0
+car 15 Hit came 2 by 0 at -4586.45 -1186.19 341.14 speed 0.0 dents 2
+car 16 Driving came 1 by 0 at -3919.53 -1628.22 300.57 speed 0.0 dents 0
+car 17 Hit came 3 by 0 at -4560.98 -1183.72 341.14 speed 0.0 dents 0
+car 18 Driving came 1 by 0 at -4772.35 -1217.21 337.66 speed 0.0 dents 0
+car 19 Hit came 2 by 0 at -4398.06 -1486.94 329.39 speed 0.0 dents 0
+car 20 Hit came 3 by 0 at -4679.68 -1285.78 341.00 speed 0.0 dents 0
+car 21 Driving came 2 by 0 at -3799.46 -1704.77 294.76 speed 0.0 dents 0
+car 22 Hit came 2 by 0 at -4320.82 -1137.79 370.31 speed 0.0 dents 9
+car 23 Driving came 2 by 0 at -4703.21 -1288.76 341.00 speed 0.0 dents 0
+car 24 Driving came 2 by 0 at -4255.51 -1685.08 316.48 speed 0.0 dents 0
+car 25 Hit came 1 by 0 at -4394.46 -1321.33 340.89 speed 0.0 dents 1
+car 26 Driving came 2 by 0 at -4214.69 -1699.68 313.89 speed 0.0 dents 0
+car 27 Driving came 3 by 0 at -4206.45 -1703.97 313.20 speed 0.0 dents 0
+car 28 Driving came 1 by 0 at -4399.55 -1607.42 321.35 speed 0.0 dents 0
+car 29 Hit came 3 by 0 at -4116.11 -1145.97 387.91 speed 0.0 dents 2
+car 30 Hit came 2 by 0 at -4394.86 -1059.33 360.57 speed 0.0 dents 2
+car 31 Hit came 2 by 0 at -4454.66 -1056.22 359.50 speed 0.0 dents 1
+car 32 Driving came 0 by 0 at -4012.82 -766.08 391.99 speed 0.0 dents 0
+car 33 Hit came 2 by 0 at -4490.35 -1234.50 341.07 speed 0.0 dents 1
+car 34 Hit came 2 by 0 at -4493.47 -1186.65 341.14 speed 0.0 dents 3
+car 35 Hit came 0 by 0 at -4534.80 -1221.27 341.14 speed 0.0 dents 1
+car 36 Driving came 1 by 0 at -4141.36 -1694.18 309.45 speed 0.0 dents 0
+car 37 Hit came 1 by 0 at -4403.34 -1057.84 360.57 speed 0.0 dents 4
+car 38 Hit came 2 by 0 at -4467.84 -1284.45 340.99 speed 0.0 dents 1
+car 39 Hit came 2 by 0 at -4487.09 -1056.22 357.59 speed 0.0 dents 2
+car 40 Driving came 0 by 0 at -4713.05 -1282.08 341.00 speed 0.0 dents 0
+car 41 Driving came 2 by 0 at -3870.39 -1644.94 298.78 speed 0.0 dents 0
+car 42 Hit came 1 by 0 at -4472.45 -1056.21 358.53 speed 0.0 dents 1
+car 43 Hit came 2 by 0 at -4445.68 -1291.16 341.00 speed 0.0 dents 0
+car 44 Driving came 2 by 0 at -4771.09 -1223.61 337.87 speed 0.0 dents 0
+car 45 Driving came 2 by 0 at -4701.94 -1283.35 341.00 speed 0.0 dents 0
+car 46 Driving came 2 by 0 at -4769.25 -1230.37 338.19 speed 0.0 dents 0
+car 47 Driving came 1 by 0 at -3932.60 -366.15 381.28 speed 0.0 dents 0
+car 48 Driving came 2 by 0 at -4750.11 -1083.37 341.32 speed 0.0 dents 0
+car 49 Hit came 2 by 0 at -4668.96 -1285.63 341.00 speed 0.0 dents 0
+car 50 Driving came 2 by 0 at -4196.13 -1700.74 312.47 speed 0.0 dents 0
+car 51 Hit came 3 by 0 at -4359.25 -1395.48 335.32 speed 0.0 dents 0
+car 52 Driving came 1 by 0 at -4762.16 -1104.18 340.39 speed 0.0 dents 0
+car 53 Driving came 2 by 0 at -4417.62 -1527.74 326.64 speed 0.0 dents 0
+car 54 Driving came 3 by 0 at -3944.97 -390.08 379.02 speed 0.0 dents 0
+car 55 Driving came 2 by 0 at -3996.12 -552.96 381.20 speed 0.0 dents 0
+car 56 Hit came 2 by 0 at -4505.86 -1188.73 341.07 speed 0.0 dents 1
+car 57 Hit came 2 by 0 at -4369.27 -1069.46 362.86 speed 0.0 dents 5
+car 58 Driving came 3 by 0 at -4749.17 -1267.70 340.44 speed 0.0 dents 0
+car 59 Hit came 1 by 0 at -4435.01 -1056.25 360.23 speed 0.0 dents 1
+car 60 Driving came 1 by 0 at -4774.38 -1179.87 337.86 speed 0.0 dents 0
+car 61 Driving came 2 by 0 at -4004.24 -457.11 376.88 speed 0.0 dents 0
+car 62 Hit came 2 by 0 at -4584.29 -1188.70 341.07 speed 0.0 dents 1
+car 63 Driving came 1 by 0 at -4125.21 -1685.02 308.39 speed 0.0 dents 0
+car 64 Driving came 2 by 0 at -4774.30 -1151.00 338.63 speed 0.0 dents 1
+car 65 Hit came 2 by 0 at -4657.89 -1285.55 341.00 speed 0.0 dents 0
+car 66 Hit came 2 by 0 at -4011.59 -1017.71 395.48 speed 0.0 dents 5
+car 67 Driving came 1 by 0 at -3895.70 -1632.76 299.54 speed 0.0 dents 0
+car 68 Hit came 3 by 0 at -4511.03 -1284.80 341.07 speed 0.0 dents 0
+car 69 Driving came 3 by 0 at -4419.39 -1574.46 323.73 speed 0.0 dents 0
+does 156.0 H with a package
+at 180 here 180.013 working 3238 managed 886 gc 604/194/21 frames 1646 median 16.64 p99 18.03 worst 2355.6 sent 300229 late 0 delay 41.7
+player 0 Host cars/kei.txt black/yellow/Large hits 2 at -4025.00 -1091.61 speed 15.0 seen
+player 1 Ann cars/kei.txt wall_cream/wood/- hits 11 at -3969.83 -918.53 speed 0.4 seen
+player 2 Bob cars/van.txt teal/white/Large hits 3 at -4017.88 -845.51 speed 18.8 own
+weather hour 15.429 much 1.000 foot 680 wind 56.55 22.62 rain 1.000 hail False drifted 6031.4 2412.6 haze 0 550 0.450 damp 1.000 washed 1.000 falls 1.000 blows 45.00
+traffic 70 clock 279.95 away 0
+car 0 Hit came 1 by 0 at -4620.23 -1281.85 341.14 speed 0.0 dents 5
+car 1 Hit came 1 by 0 at -4369.14 -1069.53 362.84 speed 0.0 dents 7
+car 2 Hit came 0 by 0 at -4489.45 -1237.87 341.07 speed 0.0 dents 1
+car 3 Hit came 1 by 0 at -4559.48 -1276.24 341.14 speed 0.0 dents 2
+car 4 Hit came 3 by 0 at -4689.09 -1282.49 340.96 speed 0.0 dents 4
+car 5 Hit came 1 by 0 at -3965.58 -696.10 388.49 speed 0.0 dents 5
+car 6 Driving came 1 by 0 at -4773.76 -1135.53 339.15 speed 0.0 dents 1
+car 7 Hit came 1 by 0 at -4465.44 -1283.30 341.63 speed 0.0 dents 7
+car 8 Hit came 2 by 0 at -4038.17 -1652.56 307.28 speed 0.0 dents 0
+car 9 Hit came 2 by 0 at -4504.61 -1284.51 341.07 speed 0.0 dents 1
+car 10 Driving came 1 by 0 at -4774.09 -1197.96 337.59 speed 0.0 dents 0
+car 11 Hit came 3 by 0 at -3993.27 -435.97 376.34 speed 0.0 dents 0
+car 12 Hit came 3 by 0 at -4380.56 -1063.77 361.76 speed 0.0 dents 4
+car 13 Hit came 2 by 0 at -4401.26 -1319.43 340.96 speed 0.0 dents 0
+car 14 Driving came 1 by 0 at -4774.39 -1164.91 338.22 speed 0.0 dents 0
+car 15 Hit came 2 by 0 at -4555.15 -1182.95 341.14 speed 0.0 dents 4
+car 16 Hit came 1 by 0 at -3892.69 -1630.91 299.39 speed 0.0 dents 6
+car 17 Hit came 3 by 0 at -4548.85 -1182.42 341.14 speed 0.0 dents 1
+car 18 Driving came 1 by 0 at -4772.35 -1217.21 337.66 speed 0.0 dents 0
+car 19 Hit came 2 by 0 at -4364.39 -1431.73 333.19 speed 0.0 dents 2
+car 20 Hit came 3 by 0 at -4672.75 -1283.13 340.86 speed 0.0 dents 2
+car 21 Driving came 2 by 0 at -3799.46 -1704.77 294.76 speed 0.0 dents 0
+car 22 Hit came 2 by 0 at -4180.04 -1146.33 382.12 speed 0.0 dents 12
+car 23 Hit came 2 by 0 at -4680.21 -1283.72 340.96 speed 0.0 dents 2
+car 24 Hit came 2 by 0 at -4255.32 -1684.98 316.47 speed 0.0 dents 0
+car 25 Hit came 1 by 0 at -4394.46 -1321.33 340.89 speed 0.0 dents 1
+car 26 Driving came 2 by 0 at -4214.69 -1699.68 313.89 speed 0.0 dents 0
+car 27 Driving came 3 by 0 at -4206.45 -1703.97 313.20 speed 0.0 dents 0
+car 28 Hit came 1 by 0 at -4397.44 -1606.47 321.30 speed 0.0 dents 0
+car 29 Hit came 3 by 0 at -4023.85 -1106.13 395.11 speed 0.0 dents 3
+car 30 Hit came 2 by 0 at -4364.00 -1073.00 363.35 speed 0.0 dents 2
+car 31 Hit came 2 by 0 at -4374.98 -1066.30 362.27 speed 0.0 dents 4
+car 32 Hit came 0 by 0 at -4006.27 -764.10 391.87 speed 0.0 dents 0
+car 33 Hit came 2 by 0 at -4490.35 -1234.50 341.07 speed 0.0 dents 1
+car 34 Hit came 2 by 0 at -4493.38 -1186.66 341.14 speed 0.0 dents 3
+car 35 Hit came 0 by 0 at -4534.80 -1221.27 341.14 speed 0.0 dents 1
+car 36 Hit came 1 by 0 at -4136.18 -1691.86 309.11 speed 0.0 dents 0
+car 37 Hit came 1 by 0 at -4366.47 -1071.25 363.09 speed 0.0 dents 7
+car 38 Hit came 2 by 0 at -4462.94 -1283.81 340.97 speed 0.0 dents 4
+car 39 Hit came 2 by 0 at -4383.38 -1062.68 361.51 speed 0.0 dents 4
+car 40 Hit came 0 by 0 at -4686.54 -1282.49 340.92 speed 0.0 dents 4
+car 41 Hit came 2 by 0 at -3848.99 -1641.17 298.51 speed 0.0 dents 6
+car 42 Hit came 1 by 0 at -4377.77 -1064.97 362.02 speed 0.0 dents 4
+car 43 Hit came 2 by 0 at -4446.26 -1291.53 341.00 speed 0.0 dents 0
+car 44 Driving came 2 by 0 at -4771.09 -1223.61 337.87 speed 0.0 dents 0
+car 45 Hit came 2 by 0 at -4683.08 -1282.95 340.91 speed 0.0 dents 3
+car 46 Driving came 2 by 0 at -4769.25 -1230.37 338.19 speed 0.0 dents 0
+car 47 Driving came 1 by 0 at -3932.60 -366.15 381.28 speed 0.0 dents 0
+car 48 Hit came 2 by 0 at -4742.10 -1083.03 341.13 speed 0.0 dents 1
+car 49 Hit came 2 by 0 at -4661.96 -1282.95 341.05 speed 0.0 dents 1
+car 50 Driving came 2 by 0 at -4196.13 -1700.74 312.47 speed 0.0 dents 0
+car 51 Hit came 3 by 0 at -4359.25 -1395.48 335.32 speed 0.0 dents 0
+car 52 Hit came 1 by 0 at -4760.46 -1104.01 340.42 speed 0.0 dents 0
+car 53 Hit came 2 by 0 at -4411.84 -1527.10 326.78 speed 0.0 dents 0
+car 54 Driving came 3 by 0 at -3944.97 -390.08 379.02 speed 0.0 dents 0
+car 55 Hit came 2 by 0 at -3994.78 -551.84 381.24 speed 0.0 dents 0
+car 56 Hit came 2 by 0 at -4505.86 -1188.73 341.07 speed 0.0 dents 1
+car 57 Hit came 2 by 0 at -4361.39 -1075.05 363.66 speed 0.0 dents 7
+car 58 Hit came 3 by 0 at -4748.90 -1267.46 340.43 speed 0.0 dents 0
+car 59 Hit came 1 by 0 at -4372.12 -1067.81 362.55 speed 0.0 dents 4
+car 60 Driving came 1 by 0 at -4774.38 -1179.87 337.86 speed 0.0 dents 0
+car 61 Hit came 2 by 0 at -4003.57 -456.80 376.86 speed 0.0 dents 0
+car 62 Hit came 2 by 0 at -4551.97 -1182.84 341.14 speed 0.0 dents 2
+car 63 Hit came 1 by 0 at -4086.71 -1669.58 307.19 speed 0.0 dents 0
+car 64 Driving came 2 by 0 at -4774.30 -1151.00 338.63 speed 0.0 dents 1
+car 65 Hit came 2 by 0 at -4652.89 -1282.42 341.14 speed 0.0 dents 0
+car 66 Hit came 2 by 0 at -3969.97 -1005.62 390.96 speed 0.0 dents 29
+car 67 Hit came 1 by 0 at -3888.77 -1632.90 299.89 speed 0.0 dents 7
+car 68 Hit came 3 by 0 at -4499.89 -1284.95 341.07 speed 0.0 dents 0
+car 69 Hit came 3 by 0 at -4416.46 -1573.22 324.81 speed 0.0 dents 4
+at 210 here 210.004 working 3297 managed 728 gc 653/210/27 frames 1718 median 16.67 p99 51.39 worst 130.4 sent 179543 late 0 delay 42.1
+player 0 Host cars/kei.txt black/yellow/Large hits 6 at -4003.73 -929.67 speed 14.0 seen
+player 1 Ann cars/kei.txt wall_cream/wood/- hits 12 at -3695.70 -1808.39 speed 16.4 seen
+player 2 Bob cars/van.txt teal/white/Large hits 4 at -3996.68 -442.95 speed 17.2 own
+weather hour 15.583 much 1.000 foot 680 wind 56.55 22.62 rain 1.000 hail False drifted 7652.2 3060.9 haze 0 550 0.450 damp 1.000 washed 1.000 falls 1.000 blows 45.00
+traffic 70 clock 10.47 away 0
+car 0 Hit came 3 by 0 at -4493.36 -1186.33 341.14 speed 0.0 dents 3
+car 1 Hit came 2 by 0 at -4536.99 -1056.24 354.02 speed 0.0 dents 1
+car 2 Hit came 2 by 0 at -4489.59 -1189.55 341.11 speed 0.0 dents 1
+car 3 Hit came 1 by 0 at -4604.71 -1189.62 341.00 speed 0.0 dents 0
+car 5 Hit came 2 by 0 at -4561.50 -1189.53 341.00 speed 0.0 dents 0
+car 6 Driving came 0 by 0 at -4637.05 -1205.18 341.00 speed 0.0 dents 0
+car 7 Hit came 0 by 0 at -4551.42 -1182.18 341.14 speed 0.0 dents 1
+car 8 Hit came 0 by 0 at -4497.42 -1237.14 341.14 speed 0.0 dents 0
+car 10 Hit came 3 by 0 at -4475.11 -1056.22 358.41 speed 0.0 dents 1
+car 11 Hit came 0 by 0 at -4367.33 -1070.68 363.01 speed 0.0 dents 4
+car 14 Driving came 3 by 0 at -4599.29 -1288.40 341.00 speed 0.0 dents 0
+car 15 Hit came 0 by 0 at -4591.13 -1229.23 341.00 speed 0.0 dents 0
+car 17 Hit came 1 by 0 at -4077.28 -1138.96 391.65 speed 0.0 dents 1
+car 18 Hit came 3 by 0 at -4324.82 -1131.82 369.56 speed 0.0 dents 3
+car 19 Hit came 0 by 0 at -4009.41 -1088.51 394.98 speed 0.0 dents 12
+car 22 Driving came 3 by 0 at -4706.23 -1059.93 343.63 speed 0.0 dents 0
+car 24 Hit came 3 by 0 at -4650.77 -1056.61 346.91 speed 0.0 dents 1
+car 25 Hit came 2 by 0 at -4424.74 -1290.77 340.96 speed 0.0 dents 2
+car 28 Hit came 2 by 0 at -4361.76 -1359.19 338.01 speed 0.0 dents 2
+car 30 Hit came 3 by 0 at -4000.68 -1078.26 394.07 speed 0.0 dents 5
+car 31 Hit came 3 by 0 at -4114.14 -1145.92 388.08 speed 0.0 dents 1
+car 35 Hit came 1 by 0 at -4364.87 -1072.37 363.29 speed 0.0 dents 2
+car 36 Driving came 3 by 0 at -4134.37 -99.89 395.36 speed 5.4 dents 0
+car 37 Hit came 2 by 0 at -3922.39 -419.45 371.70 speed 0.0 dents 0
+car 38 Hit came 3 by 0 at -4562.48 -1056.21 352.29 speed 0.0 dents 1
+car 41 Hit came 3 by 0 at -4612.54 -1241.13 341.00 speed 0.0 dents 0
+car 42 Hit came 2 by 0 at -4161.37 -1146.26 383.81 speed 0.0 dents 2
+car 43 Driving came 0 by 0 at -4099.65 153.75 416.54 speed 1.3 dents 0
+car 44 Hit came 3 by 0 at -4209.77 -1148.72 379.53 speed 0.0 dents 0
+car 45 Driving came 3 by 0 at -4179.11 -3.22 399.05 speed 11.0 dents 0
+car 49 Driving came 3 by 0 at -4538.95 -1202.58 341.00 speed 0.3 dents 0
+car 50 Hit came 3 by 0 at -4185.47 -1146.53 381.61 speed 0.0 dents 2
+car 51 Driving came 0 by 0 at -4204.93 39.93 398.38 speed 2.0 dents 0
+car 55 Driving came 3 by 0 at -4638.95 -1257.53 341.00 speed 0.0 dents 0
+car 56 Hit came 3 by 0 at -3980.66 -263.09 387.21 speed 0.0 dents 0
+car 57 Driving came 3 by 0 at -3929.14 -353.64 382.03 speed 0.9 dents 0
+car 61 Hit came 3 by 0 at -4490.49 -1217.32 341.00 speed 0.0 dents 0
+car 62 Hit came 3 by 0 at -4242.05 105.36 402.09 speed 0.0 dents 0
+car 63 Hit came 2 by 0 at -4354.92 -1391.56 335.55 speed 0.0 dents 1
+car 64 Driving came 3 by 0 at -4766.73 -1118.84 339.80 speed 0.0 dents 0
+car 65 Hit came 3 by 0 at -4355.43 -1383.28 336.04 speed 0.0 dents 1
+car 66 Driving came 3 by 0 at -4140.85 179.23 421.14 speed 0.0 dents 0
+car 67 Hit came 2 by 0 at -4101.04 144.15 415.75 speed 0.0 dents 0
+car 68 Hit came 0 by 0 at -4004.98 -1028.69 393.48 speed 0.0 dents 4
+car 69 Hit came 0 by 0 at -4442.47 -1286.15 342.10 speed 0.0 dents 8
+does 216.0 far
+does 222.0 hands it over
+at 240 here 240.013 working 3167 managed 732 gc 982/250/31 frames 1759 median 16.63 p99 29.28 worst 107.0 sent 356518 late 0 delay 38.1
+player 0 Host cars/kei.txt black/yellow/- hits 8 at -3944.13 -592.07 speed 0.2 seen
+player 1 Ann cars/kei.txt wall_cream/wood/- hits 13 at -3884.15 -1648.01 speed 14.0 seen
+player 2 Bob cars/van.txt teal/white/- hits 4 at 1413.11 519.00 speed 17.2 own
+weather hour 15.738 much 1.000 foot 680 wind 56.55 22.62 rain 1.000 hail False drifted 9339.1 3735.6 haze 0 550 0.450 damp 1.000 washed 1.000 falls 1.000 blows 45.00
+traffic 70 clock 40.48 away 0
+car 0 Hit came 0 by 0 at 1354.97 583.41 53.60 speed 0.0 dents 0
+car 2 Driving came 3 by 0 at 1489.70 448.38 53.33 speed 0.0 dents 0
+car 3 Driving came 2 by 0 at 948.03 1099.85 56.34 speed 7.2 dents 0
+car 4 Hit came 3 by 0 at 1301.24 631.47 52.53 speed 0.0 dents 0
+car 5 Hit came 3 by 0 at 1670.91 252.81 53.82 speed 0.0 dents 0
+car 6 Hit came 1 by 0 at 1268.55 664.42 54.39 speed 0.0 dents 0
+car 7 Hit came 1 by 0 at 1417.77 520.25 54.07 speed 0.0 dents 0
+car 8 Hit came 1 by 0 at 1145.90 794.09 53.07 speed 0.0 dents 0
+car 9 Hit came 1 by 0 at 1768.10 138.23 53.94 speed 0.0 dents 0
+car 10 Driving came 0 by 0 at 916.26 1184.00 56.27 speed 8.3 dents 0
+car 12 Hit came 1 by 0 at 1867.85 53.05 55.23 speed 0.0 dents 0
+car 13 Driving came 1 by 0 at 2028.22 -128.06 56.32 speed 0.0 dents 0
+car 14 Hit came 0 by 0 at 1605.00 335.25 53.66 speed 0.0 dents 0
+car 15 Hit came 1 by 0 at 1231.32 721.15 54.37 speed 0.0 dents 0
+car 16 Driving came 0 by 0 at 1131.68 828.88 53.23 speed 0.0 dents 0
+car 22 Driving came 1 by 0 at 879.90 1232.49 56.32 speed 7.2 dents 0
+car 25 Hit came 3 by 0 at 1549.40 381.97 53.78 speed 0.0 dents 0
+car 26 Driving came 0 by 0 at 976.44 1045.20 56.32 speed 6.5 dents 0
+car 27 Driving came 3 by 0 at 1983.10 -69.62 56.32 speed 0.0 dents 0
+car 35 Driving came 3 by 0 at 918.35 1159.47 56.37 speed 7.4 dents 0
+car 43 Driving came 3 by 0 at 997.21 999.77 56.32 speed 12.4 dents 0
+car 45 Driving came 0 by 0 at 1915.41 -1.68 56.32 speed 0.0 dents 0
+car 46 Driving came 1 by 0 at 1937.84 -36.63 56.32 speed 0.0 dents 0
+car 51 Driving came 1 by 0 at 1697.24 214.42 56.32 speed 1.0 dents 0
+car 59 Hit came 0 by 0 at 1059.71 921.27 56.17 speed 0.0 dents 0
+car 61 Driving came 0 by 0 at 934.53 1145.83 56.30 speed 6.1 dents 0
+car 62 Hit came 0 by 0 at 1695.63 219.61 53.64 speed 0.0 dents 0
+car 67 Hit came 3 by 0 at 1814.33 91.15 54.90 speed 0.0 dents 0
+at 270 here 270.018 working 3051 managed 767 gc 1010/258/32 frames 1620 median 17.28 p99 25.98 worst 88.7 sent 230203 late 0 delay 38.3
+player 0 Host cars/kei.txt black/yellow/- hits 9 at -3948.34 -392.49 speed 11.7 seen
+player 1 Ann cars/kei.txt wall_cream/wood/- hits 13 at -4258.18 -1695.38 speed 16.7 seen
+player 2 Bob cars/van.txt teal/white/- hits 4 at 1045.06 921.14 speed 18.8 own
+weather hour 15.892 much 1.000 foot 680 wind 35.00 14.00 rain 1.000 hail True drifted 10715.4 4286.2 haze 0 550 0.450 damp 1.000 washed 1.000 falls 1.000 blows 20.00
+traffic 70 clock 70.47 away 0
+car 0 Driving came 0 by 0 at 1236.05 700.85 50.33 speed 18.3 dents 0
+car 2 Driving came 3 by 0 at 1368.80 567.54 50.31 speed 18.7 dents 0
+car 3 Driving came 2 by 0 at 810.38 1432.19 50.35 speed 20.7 dents 0
+car 4 Driving came 3 by 0 at 1180.18 753.61 50.33 speed 19.2 dents 0
+car 6 Driving came 1 by 0 at 1146.92 789.84 50.33 speed 19.6 dents 0
+car 7 Driving came 1 by 0 at 1299.20 637.17 50.33 speed 18.3 dents 0
+car 8 Driving came 1 by 0 at 1043.36 930.23 50.32 speed 18.5 dents 0
+car 9 Driving came 1 by 0 at 1654.11 263.68 50.31 speed 18.6 dents 0
+car 10 Driving came 0 by 0 at 1087.03 882.60 50.31 speed 20.0 dents 0
+car 15 Driving came 1 by 0 at 1344.72 598.95 50.31 speed 18.5 dents 0
+car 16 Driving came 0 by 0 at 1244.17 705.14 50.31 speed 18.7 dents 0
+car 17 Driving came 2 by 0 at 901.25 1207.24 50.30 speed 19.3 dents 0
+car 25 Driving came 3 by 0 at 1427.58 503.61 50.34 speed 19.2 dents 0
+car 26 Driving came 0 by 0 at 829.22 1368.38 50.32 speed 21.2 dents 0
+car 27 Driving came 1 by 0 at 188.27 1005.84 50.28 speed 6.8 dents 0
+car 35 Driving came 3 by 0 at 797.28 1495.98 50.22 speed 19.7 dents 0
+car 38 Driving came 0 by 0 at 832.77 1738.76 50.34 speed 19.4 dents 0
+car 43 Driving came 3 by 0 at 814.50 1415.76 50.36 speed 19.3 dents 0
+car 48 Driving came 1 by 0 at 929.27 1148.99 50.31 speed 19.2 dents 0
+car 51 Driving came 1 by 0 at 1600.84 323.83 50.31 speed 17.9 dents 0
+car 59 Driving came 0 by 0 at 1162.18 786.03 50.31 speed 19.0 dents 0
+car 61 Driving came 0 by 0 at 1086.57 877.17 50.31 speed 20.6 dents 0
+car 62 Driving came 0 by 0 at 1577.65 349.23 50.36 speed 19.4 dents 0
+car 67 Driving came 0 by 0 at 800.80 1683.54 50.33 speed 19.7 dents 0
+at 300 here 300.015 working 2985 managed 982 gc 1037/266/32 frames 1471 median 20.16 p99 26.88 worst 39.4 sent 93600 late 0 delay 45.7
+player 0 Host cars/kei.txt black/yellow/- hits 9 at -4159.69 -52.71 speed 14.8 seen
+player 1 Ann cars/kei.txt wall_cream/wood/- hits 13 at -4392.65 -1340.51 speed 15.5 seen
+player 2 Bob cars/van.txt teal/white/- hits 4 at 807.27 1429.93 speed 18.8 own
+weather hour 16.047 much 1.000 foot 680 wind 35.00 14.00 rain 1.000 hail True drifted 11764.7 4705.9 haze 0 550 0.450 damp 1.000 washed 1.000 falls 1.000 blows 20.00
+traffic 70 clock 100.47 away 0
+car 0 Driving came 0 by 0 at 896.51 1205.10 69.35 speed 20.9 dents 0
+car 2 Driving came 3 by 0 at 969.74 1057.84 69.34 speed 21.8 dents 0
+car 3 Driving came 2 by 0 at 974.08 1964.93 69.43 speed 13.6 dents 0
+car 4 Driving came 3 by 0 at 847.48 1318.15 69.32 speed 22.6 dents 0
+car 6 Driving came 1 by 0 at 822.68 1388.67 69.34 speed 23.5 dents 0
+car 7 Driving came 1 by 0 at 935.67 1124.39 69.34 speed 20.9 dents 0
+car 8 Driving came 1 by 0 at 796.68 1499.92 69.27 speed 21.3 dents 0
+car 9 Driving came 1 by 0 at 1214.71 722.70 69.34 speed 21.8 dents 0
+car 10 Driving came 1 by 0 at 1230.58 2057.59 69.09 speed 10.2 dents 0
+car 11 Driving came 3 by 0 at 940.46 2230.16 69.32 speed 3.1 dents 0
+car 12 Driving came 3 by 0 at 443.40 1437.86 69.31 speed 17.3 dents 0
+car 16 Driving came 1 by 0 at 658.27 1933.62 69.35 speed 15.9 dents 0
+car 17 Driving came 2 by 0 at 1267.20 676.70 69.30 speed 22.2 dents 0
+car 19 Driving came 1 by 0 at 798.56 1525.67 69.32 speed 21.5 dents 0
+car 20 Driving came 2 by 0 at 825.65 1409.45 69.30 speed 22.6 dents 0
+car 25 Driving came 3 by 0 at 1000.15 1001.89 69.32 speed 22.6 dents 0
+car 26 Driving came 0 by 0 at 951.80 1922.40 69.44 speed 16.1 dents 0
+car 27 Driving came 1 by 0 at 426.17 1411.37 69.33 speed 17.6 dents 0
+car 31 Driving came 1 by 0 at 1065.40 891.32 69.34 speed 22.2 dents 0
+car 35 Driving came 3 by 0 at 982.05 1982.34 69.37 speed 11.7 dents 0
+car 38 Driving came 0 by 0 at 995.60 2064.94 69.32 speed 0.0 dents 0
+car 40 Driving came 2 by 0 at 794.12 2117.20 69.37 speed 11.8 dents 0
+car 43 Driving came 3 by 0 at 962.06 1938.24 69.60 speed 16.0 dents 0
+car 46 Driving came 3 by 0 at 1174.62 2164.83 69.32 speed 9.0 dents 0
+car 48 Driving came 2 by 0 at 1004.42 2255.53 69.32 speed 7.4 dents 0
+car 51 Driving came 1 by 0 at 1162.54 777.92 69.34 speed 21.8 dents 0
+car 61 Driving came 1 by 0 at 858.81 2149.36 69.32 speed 10.8 dents 0
+car 62 Driving came 0 by 0 at 1106.94 842.39 69.34 speed 23.5 dents 0
+car 67 Driving came 0 by 0 at 995.58 2057.40 69.32 speed 0.0 dents 0
+end
