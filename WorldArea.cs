@@ -67,7 +67,7 @@ public sealed class WorldArea
         if (built.Tiles is { } tiles && area >= region.Hubs.Count)
         {
             if (area > region.Hubs.Count) foreach (var _ in tiles[area - region.Hubs.Count - 1].Steps()) yield return null;
-            var land = area == region.Hubs.Count ? new WorldArea(new LandWays(region)) : new(tiles[area - region.Hubs.Count - 1]);
+            var land = area == region.Hubs.Count ? new WorldArea(region) : new(tiles[area - region.Hubs.Count - 1]);
             if (area > region.Hubs.Count) foreach (var _ in land.Plant(tiles[area - region.Hubs.Count - 1])) yield return null;
             yield return land;
             yield break;
@@ -99,26 +99,13 @@ public sealed class WorldArea
         Rough = layout.Relief == null ? rough : new HubGround(layout.Relief, new GroundMap(layout, region.Land));
         // what stands under a deck ends below it
         float Top(Rect r) => layout.Decks.Select(d => d.Over((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2)).Where(z => z != null).Select(z => (float)(z!.Value - Deck.Thick)).DefaultIfEmpty(float.MaxValue).Min();
-        List<Plot> solids = new();
-        List<Standing> parked = new();
-        List<int> parkedAs = new();
-        foreach (var p in layout.Pieces)
-        {
-            bool car = p.Name is "car" or "taxi" or "truck";
-            // as it is drawn: level, also on a hill
-            if (car) parked.Add(new(p.Name, p.X, p.Y, Rise + ((float?)p.Base ?? (region.Ground.IsRoad(p.X, p.Y) ? 0 : GroundMap.Curb) + (layout.Relief?.Drawn(p.X, p.Y) ?? 0)) + (float)p.Z, (float)(p.Turn * Math.PI / 180), p.Paint is [{ Length: > 0 } color, ..] ? color : "-"));
-            foreach (var r in p.Solids())
-            {
-                solids.Add(r);
-                parkedAs.Add(car ? parked.Count - 1 : -1);
-            }
-        }
+        var (solids, parked, parkedAs) = Standing(region, layout, Rise);
         foreach (var p in layout.Piers) { solids.Add(p.Area); parkedAs.Add(-1); }
         (Solids, Parked, ParkedAs) = (solids.Select(s => s.Around).ToArray(), parked.ToArray(), parkedAs.ToArray());
         foreach (var g in Enumerable.Range(0, Parked.Length).GroupBy(i => (Index(Parked[i].X), Index(Parked[i].Y)))) _parked[g.Key] = g.ToArray();
         if (solids.Exists(s => !s.Straight)) _turned = solids.ToArray();
         Tops = Solids.Select(Top).ToArray();
-        _buildings = layout.Pieces.Where(p => Catalog.IsBuilding(p.Name)).SelectMany(p => Catalog.Hiding(p.Name).Select(p.ToPlot)).SelectMany(r => Blocks(r.Around).Select(b => (b, r))).GroupBy(p => p.b, p => p.r).ToDictionary(g => g.Key, g => g.ToArray());
+        _buildings = Buildings(layout);
 
         var walls = new List<Wall>();
         foreach (var t in layout.Rails)
@@ -191,6 +178,38 @@ public sealed class WorldArea
         foreach (var (key, l) in lists) { _cells[key] = (l.Solids.ToArray(), l.Walls.ToArray()); if (++n % Few == 0) yield return null; }
     }
     const int Few = 3000;
+
+    static (List<Plot> Solids, List<Standing> Parked, List<int> As) Standing(Region region, Layout layout, float rise)
+    {
+        List<Plot> solids = new();
+        List<Standing> parked = new();
+        List<int> parkedAs = new();
+        foreach (var p in layout.Pieces)
+        {
+            bool car = p.Name is "car" or "taxi" or "truck";
+            // as it is drawn: level, also on a hill
+            if (car) parked.Add(new(p.Name, p.X, p.Y, rise + ((float?)p.Base ?? (region.Ground.IsRoad(p.X, p.Y) ? 0 : GroundMap.Curb) + (layout.Relief?.Drawn(p.X, p.Y) ?? 0)) + (float)p.Z, (float)(p.Turn * Math.PI / 180), p.Paint is [{ Length: > 0 } color, ..] ? color : "-"));
+            foreach (var r in p.Solids())
+            {
+                solids.Add(r);
+                parkedAs.Add(car ? parked.Count - 1 : -1);
+            }
+        }
+        return (solids, parked, parkedAs);
+    }
+
+    static Dictionary<(int, int), Plot[]> Buildings(Layout layout) => layout.Pieces.Where(p => Catalog.IsBuilding(p.Name)).SelectMany(p => Catalog.Hiding(p.Name).Select(p.ToPlot)).SelectMany(r => Blocks(r.Around).Select(b => (b, r))).GroupBy(p => p.b, p => p.r).ToDictionary(g => g.Key, g => g.ToArray());
+
+    /// <summary>The roads over a land that is made of squares, and what land.txt lets stand by itself on it.</summary>
+    WorldArea(Region region) : this(new LandWays(region))
+    {
+        var (solids, parked, parkedAs) = Standing(region, region.Land, 0);
+        (Solids, Parked, ParkedAs, _buildings) = (solids.Select(s => s.Around).ToArray(), parked.ToArray(), parkedAs.ToArray(), Buildings(region.Land));
+        foreach (var g in Enumerable.Range(0, Parked.Length).GroupBy(i => (Index(Parked[i].X), Index(Parked[i].Y)))) _parked[g.Key] = g.ToArray();
+        _turned = solids.ToArray();
+        Tops = Array.ConvertAll(Solids, _ => float.MaxValue);
+        foreach (var _ in Enter()) { }
+    }
 
     /// <summary>One that is only uneven ground. later: it makes the trees of this square when somebody asks for them first.</summary>
     WorldArea(IRough rough, LandTile? later = null)

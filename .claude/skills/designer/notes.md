@@ -151,3 +151,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - The car was secretly a big sacrifice, revealed later in the game.
 - The player can choose to drive back home and build a relationship with the family, or not. Not going means they never thanked them, which makes the reveal hit harder.
 - The player keeps the first car forever and can't sell it.
+
+## Sakura, the first grown town
+
+The user played it and was not impressed: long curved roads are boring, the long straight ways into town too, and the same buildings repeat over and over. It is a test to learn from, probably nowhere near final. Nothing gets fixed until the user says so.
