@@ -134,7 +134,8 @@ public sealed partial class CityGame
         /// <summary>With the keys of the shop, but from where the car is.</summary>
         void Paint(int look)
         {
-            game.EnterPaintShop();
+            game._paintPlan = game._paintPlan with { Limit = 101 };       // dented cars too, for the test
+            game.Enter(game.Story.Book.Spots.First(s => s.Opens == "paint_shop"));
             while (game._paintMenu.Marked != look) game.InPaintShop(new(Keys.Right), default);
             game.InPaintShop(new(Keys.Enter), default);
             game.InPaintShop(new(Keys.Escape), default);

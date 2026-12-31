@@ -515,7 +515,7 @@ public class OnlineBadNetTests(ITestOutputHelper output)
     }
 
     // ------------------------------------------------------------ paint jobs
-    static readonly PaintPlan Plan = PaintPlan.Parse("money 1\nlook Taxi: black yellow 1\nlook Cherry: pink white 1", new HashSet<string> { "black", "yellow", "pink", "white" });
+    static readonly PaintPlan Plan = PaintPlan.Parse("money 1\nlimit 20\nlook Taxi: black yellow 1\nlook Cherry: pink white 1", new HashSet<string> { "black", "yellow", "pink", "white" });
 
     /// <summary>All see each car in its look: after it is painted, also twice at once and with dents, after another car, when somebody comes later, and after a line was dead for so long that the guest had to come back.
     /// A look that isn't known here is none. And nobody hears of a look more often than somebody chose one or came.</summary>
