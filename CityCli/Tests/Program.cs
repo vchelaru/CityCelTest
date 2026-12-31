@@ -510,6 +510,7 @@ static string RainCost(string[] a)
     {
         lines.AddRange(g.RainCosts([.. a[1..].Select(s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture))]));
         lines.AddRange(g.HitCosts());
+        lines.AddRange(g.HailCosts());
         return true;
     } }], "out", 14, _ => { }) { Picture = Path.Combine("out", "rain.png") });
     return string.Join('\n', lines);

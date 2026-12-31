@@ -1693,7 +1693,7 @@ HailOut HailVS(float3 corner : POSITION0, float4 from : TEXCOORD1, float4 way : 
     float far = dot(way.xyz, along), y = corner.y * far + (corner.y * 2 - 1) * more;
     HailOut o;
     o.Clip = ToClip(from.xyz + aside * (corner.x * more) + along * y);
-    o.Color = float4(RainLit(from.xyz, 1), way.w * max(from.w / wide, .5));
+    o.Color = float4(RainLit(from.xyz, 1.7), way.w * max(from.w / wide, .5));
     o.At = float4(corner.x * more, y, far, wide * .5) / pixel;
     return o;
 }

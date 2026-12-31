@@ -150,7 +150,7 @@ public sealed class Hail
             {
                 var p = _places[i] * cube + first;
                 p = middle + new Vector3(p.X >= half ? p.X - cube : p.X, p.Y >= half ? p.Y - cube : p.Y, p.Z >= half ? p.Z - cube : p.Z);
-                float far = p.Length(), shows = Fades(far) * Math.Clamp((far - 2) / 3, 0, 1);       // none right before the eye, as in the rain
+                float far = p.Length(), shows = Fades(far) * Math.Clamp((far - 2 - wide * 30) / 3, 0, 1);       // none right before the eye, the larger the farther
                 if (shows <= 0 || Vector3.Dot(p, ahead) < far * .6f - 2 || p.Z < High(p) || car.Has(p)) continue;
                 var (driven, steep) = roofs.Reaches(eye + p, lee);
                 sheltered |= driven < 1;
@@ -166,7 +166,8 @@ public sealed class Hail
             if (i >= plan.Lies * rain.Shows(fell)) return;
             uint random = Rain.Mixed((uint)i * 7919u + (uint)(long)Math.Floor(turn) * 104729u);
             var p = new Vector3(Close(Rain.Chance(random, 0) * cube, (double)at.X + origin.X), Close(Rain.Chance(random, 1) * cube, (double)at.Y + origin.Y), 0) + middle;
-            if (new Vector2(p.X, p.Y).Length() > rain.Reach) return;
+            var level = new Vector2(p.X, p.Y);
+            if (level.LengthSquared() > rain.Reach * rain.Reach || Vector2.Dot(level, new(ahead.X, ahead.Y)) < level.Length() * .5f - 3) return;       // before anything is looked up
             p.Z = roofs.Top(eye.X + p.X, eye.Y + p.Y, out var slope) - eye.Z;
             float far = p.Length(), shows = Fades(far);
             if (shows <= 0 || Vector3.Dot(p, ahead) < far * .5f - 1) return;

@@ -154,6 +154,36 @@ public sealed partial class CityGame
         }
     }
 
+    /// <summary>For PERFORMANCE.md, too: all of the hardest hail around the car and on it, in light wind and at 38 m/s.</summary>
+    internal IEnumerable<string> HailCosts()
+    {
+        var (plan, rain) = (_cloudPlan!.Hail, _cloudPlan.Rain);
+        var to = new RainLine[Hail.Most(plan, rain)];
+        var skin = Beside.Wait(_skins[_cars[_driven].File]);
+        var eye = new Flat3(_car.State.Position, _car.State.Height + 2);
+        foreach (var wind in new Flat[] { new(3, 1), new(35, 15) })
+        {
+            var roofs = new RainRoofs();
+            IRainHouses houses = new RainHouses(_around) { Near = _near };
+            var hail = new Hail();
+            hail.Begin(1, wind);
+            var times = new List<double>();
+            int count = 0;
+            for (int i = 0; i < 300; i++)
+            {
+                for (int k = 0; k < 2; k++) hail.Step(1 / 120f, 1, wind, plan, rain);
+                long began = System.Diagnostics.Stopwatch.GetTimestamp();
+                roofs.Use(_near, _origin, _world, houses);
+                roofs.Around(eye);
+                count = hail.Write(to, plan, rain, eye, Flat3.UnitY, _origin, roofs, default);
+                count += hail.OnCar(to.AsSpan(count), plan, rain, eye, skin, System.Numerics.Matrix4x4.CreateTranslation(0, 0, -2), roofs);
+                times.Add(System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds);
+            }
+            var later = times.Skip(60).Order().ToArray();
+            yield return $"hail, wind {wind.Length():0} m/s: middle {later[120]:0.00} ms, worst {later[^1]:0.00} ms, {count} grains";
+        }
+    }
+
     static Flat3 Gray(Flat3 c, float share)
     {
         float bright = c.X * .299f + c.Y * .587f + c.Z * .114f;

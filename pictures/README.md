@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Rain](rain.md)
 
-<a href="rain.md"><img src="2026-12-30-rain/car-splashes-strip.jpg" width="360" alt="Splashes on the car over half a second, before and after: each one now begins at a new random point, so none sprays like a sprinkler"></a>
+<a href="rain.md"><img src="2026-12-30-rain/hail.jpg" width="360" alt="Hail: 30 and 100 %, in light wind and at EF1, low at the ground, and at night"></a>
 
 ## [Cars](cars.md)
 
