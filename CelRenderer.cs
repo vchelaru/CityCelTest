@@ -100,6 +100,8 @@ public sealed class Batch
     internal const float Sooner = 1.18f;
     /// <summary>And while it counts as up to so much less and more than where a level begins, it changes.</summary>
     internal const float Soft = .06f;
+    /// <summary>The least that Counts gives.</summary>
+    internal const float CountsLeast = Sooner * (1 - Spread);
     internal static float Counts(in Copy tree) => tree.Place.W / MathF.Tau is var share ? Math.Max(-tree.Paint.X, 1) * Sooner * (1 + Spread * (2 * (share - MathF.Floor(share)) - 1)) : 1;
     /// <summary>How many meters down the beam the far models of trees lie in the shadow maps: more than they stand out of the full one.</summary>
     const float Set = 1, SetFarthest = 2.5f;
