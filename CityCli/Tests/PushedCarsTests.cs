@@ -36,14 +36,17 @@ public class PushedCarsTests
         var pushed = new PushedCars(_ => { }, palette);
         var hit = Hit(things, palette).Cars;
         // each is touched from below its middle, so softly that it stays where it is
-        var parked = Enumerable.Range(0, built.Region.Hubs.Count + 1).SelectMany(i => WorldArea.Of(built, i).Parked).OrderBy(s => !CityGen.Catalog.IsLoose(s.Kind)).ToArray();         // the machines last: each step lets what was touched settle a little
+        var parked = Enumerable.Range(0, built.Region.Hubs.Count + 1).SelectMany(i => WorldArea.Of(built, i).Parked).ToArray();
         Assert.Equal(before.Length, parked.Length);
+        // where it was right after the touch: hundreds of steps for the others let it settle by millimeters, which is no matter of drawing
+        var places = new Dictionary<int, Copy>();
         Copy At(int i)
         {
+            if (places.TryGetValue(i, out var known)) return known;
             var (at, turn) = things.Place(i, default);
             var x = System.Numerics.Vector3.Transform(System.Numerics.Vector3.UnitX, turn);
             var color = things.Begins(i).Color;
-            return new(new Vector4(at.X, at.Y, at.Z, MathF.Atan2(x.Y, x.X)), new Vector4(color == "-" ? 0 : palette.Number(color) + 1, 0, 0, 0));
+            return places[i] = new(new Vector4(at.X, at.Y, at.Z, MathF.Atan2(x.Y, x.X)), new Vector4(color == "-" ? 0 : palette.Number(color) + 1, 0, 0, 0));
         }
         void Same(IEnumerable<Batch> batches)
         {
@@ -53,7 +56,7 @@ public class PushedCarsTests
             {
                 Assert.Equal(a.Name, b.Name);
                 if (!a.Name.StartsWith("vending")) Assert.Equal(a.Paint, b.Paint);        // only a dented one has a color to choose
-                Assert.True(Vector3.Distance(new(a.Place.X, a.Place.Y, a.Place.Z), new(b.Place.X, b.Place.Y, b.Place.Z)) < .005f, $"{a} and {b}");        // each of the hundreds of steps lets it settle by some micrometers
+                Assert.True(Vector3.Distance(new(a.Place.X, a.Place.Y, a.Place.Z), new(b.Place.X, b.Place.Y, b.Place.Z)) < .002f, $"{a} and {b}");
                 Assert.True(MathF.Abs(MathF.IEEERemainder(a.Place.W - b.Place.W, MathF.Tau)) < .002f, $"{a} and {b}");            // 1 mm at the corner of a machine
             }
         }
