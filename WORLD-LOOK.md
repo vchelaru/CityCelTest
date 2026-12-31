@@ -56,8 +56,8 @@ From 84 photos on Wikimedia Commons, 12 for each kind of place. Five are from 19
 
 - **In ten seconds:** a wall of buildings to both sides without a gap, and a road or footbridge over your head.
 - **Counted:** four lanes or more in 9 of 12 photos. An elevated road overhead in 4. Fronts of about 7 to 12 floors touch each other. Hardly any wires. Vans at the curb in 3.
-- **Build:** no home shows a car; people live on upper floors and one street behind. **Streets:** wide 50, middle 35, small 15. Avenues run on for a kilometer or more.
-- **Does the most:** an elevated road along an avenue; signs from the sidewalk to the roof on the corners; a large crossing with crowds and taxis.
+- **Build:** no home shows a car; people live on upper floors and one street behind. **Streets:** wide 50, middle 35, small 15. Avenues run on for a kilometer or more, but bend, so that no straight view is longer than about 250 m.
+- **Does the most:** an elevated road that crosses over the streets on its own line; signs from the sidewalk to the roof on the corners; a large crossing with crowds and taxis.
 - Photos: [under the elevated road](https://commons.wikimedia.org/wiki/File:Roppongi-3.jpg) · [signs and taxi](https://commons.wikimedia.org/wiki/File:Green_and_yellow_taxi_at_night_in_Yasukuni-dori_Avenue%2C_Shinjuku%2C_Tokyo.jpg) · [wall of buildings](https://commons.wikimedia.org/wiki/File:DSC00042%E6%B8%8B%E8%B0%B7%E9%A7%85%E6%9D%B1%E5%8F%A3%E6%AD%A9%E9%81%93%E6%A9%8B%E3%81%AE%E5%8D%97%E5%81%B4%E3%81%8B%E3%82%89%E6%92%AE%E5%BD%B1%E3%81%97%E3%81%9F%E6%98%8E%E6%B2%BB%E9%80%9A%E3%82%8A.jpg) · [crossing](https://commons.wikimedia.org/wiki/File:Tokyo-Shibuya-and-Shinbashi---2025-07-13_097.jpg)
 
 ## What never repeats between neighbors
