@@ -32,6 +32,17 @@ public static class Catalog
     /// <summary>What hides the view: the footprint without the low garden wall.</summary>
     public static Rect Walls(string name) => Kind(name) == "house" ? new(-Width(name) / 2, 0, Width(name) / 2, 7) : Footprint(name);
 
+    /// <summary>What a building has that says nothing else: the eaves of a small house.</summary>
+    public const double LowEaves = 2.9;
+
+    /// <summary>The height from which on parts of a building stick out over its walls, so far that the camera beside it would be in them: eaves, balconies, an upper floor.</summary>
+    public static double Eaves(string name) => Kind(name) switch
+    {
+        "zakkyo" => 4.6, "kura" or "warehouse" => 4.4, "station" => 4.2, "pagoda" => 4, "office" => 3.8, "school" => 3.5, "shrine" => 3.2,
+        "apartment" or "konbini" => 9, "townhouse" => 2.7,
+        _ => OwnType(name)?.Eaves ?? LowEaves,
+    };
+
     /// <summary>What hides a car from the camera.</summary>
     public static Rect[] Hiding(string name) => OwnType(name) is { Solids.Count: > 0 } own ? own.Solids.Where(s => s.Tall).Select(s => s.Area).ToArray() : new[] { Walls(name) };
 
