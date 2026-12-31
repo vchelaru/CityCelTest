@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Clouds](clouds.md)
 
-<a href="clouds.md"><img src="2026-12-30-clouds/mark74-before-after.jpg" width="360" alt="Tenjin without the old ring of painted clouds, which stayed white in the rain (mark 74)"></a>
+<a href="clouds.md"><img src="2026-12-30-clouds/mark73-before-after.jpg" width="360" alt="Mark 73: in light rain the sky has the haze too, and no cloud is brighter than it"></a>
 
 ## [Rain](rain.md)
 

@@ -319,7 +319,6 @@ public class CloudTests
         static float Bright(Vector3 c) => c.X * .299f + c.Y * .587f + c.Z * .114f;
         static float Rises(float from, float to, float at) { float t = Math.Clamp((at - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); }
         var day = Day.Parse(File.ReadAllText(Path.Combine(Folder.Real, "daylight.txt"))).With(Day.Parse(File.ReadAllText(Path.Combine(Folder.Real, "night.txt"))));
-        var TMP = new List<string>();
         var haze = new HazeNow();
         foreach (double hour in new[] { 2.8, 7, 14.8, 17.5, 21 })
             foreach (float cloudy in new[] { 0, .2f, .4f, .6f, .75f, .9f })
@@ -338,16 +337,16 @@ public class CloudTests
                     Clouds.Dim(look, Plan, dark, Clouds.Dims(Plan, dark, haze.Wet, hour));
                     var air = Clouds.Air(look, Plan, dark, FarAir.Color(look, hour));
                     var light = Clouds.Colors(look, Plan, dark).Light;
-                    float cloud = Bright(light.ToNumerics()) * Clouds.Kept(look, Plan, light, air, dark, haze.OnClouds, haze.OnSky, storm);
+                    float cloud = Bright(light.ToNumerics()) * Clouds.Kept(look, Plan, light, air, Plan.Closed(now.Much), haze.OnClouds, haze.OnSky, storm);
                     // the light side of a cloud that is close, before the sky at each height
                     foreach (float up in new[] { 0, .1f, .2f, .4f, .7f, 1 })
                     {
                         float sky = float.Lerp(Bright(look.Sky[(int)Math.Min(up * 20, Look.Bands - 1)]), Bright(air.ToNumerics()), haze.OnSky * float.Lerp(1, Plan.SkyVeil * Clouds.Rains(storm), Rises(.15f, .8f, up)));
                         float seen = float.Lerp(cloud, Bright(air.ToNumerics()), haze.OnClouds * float.Lerp(1, Plan.Veil, Rises(.04f, .22f, up)));
-                        if (seen > sky + .02f) TMP.Add($"{hour} h, sky {cloudy}, rain {rain}, up {up}: cloud {seen}, sky {sky}");//
+                        // as the layer closes there is less and less open sky to see it before
+                        Assert.True(seen <= sky + .02f + .1f * Plan.Closed(now.Much), $"{hour} h, sky {cloudy}, rain {rain}, up {up}: cloud {seen}, sky {sky}");
                     }
                 }
-        Assert.True(TMP.Count == 0, string.Join("\n", TMP));
     }
 
     [Fact]

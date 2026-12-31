@@ -242,12 +242,12 @@ public sealed class Clouds : IDisposable
     internal static float Rains(float stormy) => MathHelper.SmoothStep(0, 1, Math.Min(stormy / .19f, 1));
 
     /// <summary>How much of their brightness clouds keep in the rain, so that none is brighter than the hazy sky around it, also where that is darkest. light: their brightest color. wet, onSky: see HazeNow.OnClouds and OnSky.</summary>
-    internal static float Kept(Look look, CloudPlan plan, Vector3 light, Vector3 air, float dark, float wet, float onSky, float stormy)
+    internal static float Kept(Look look, CloudPlan plan, Vector3 light, Vector3 air, float closed, float wet, float onSky, float stormy)
     {
         if (wet == 0) return 1;
         float veil = wet * plan.Veil, sky = MathHelper.Lerp(look.Sky.Min(c => Bright(c)), Bright(air), onSky * plan.SkyVeil * Rains(stormy)), most = (sky - Bright(air) * veil) / (1 - veil);
         // under a closed sky there is none of it to see
-        float share = Rains(stormy) * (1 - plan.Closed(dark));
+        float share = Rains(stormy) * MathHelper.SmoothStep(1, 0, MathHelper.Clamp((closed - .4f) / .5f, 0, 1));
         return MathHelper.Lerp(1, Math.Min(most / Bright(light), 1), share);
     }
 
@@ -255,15 +255,19 @@ public sealed class Clouds : IDisposable
     {
         float dark = _plan.Dark(Sky);
         var c = Colors(look, _plan, dark);
-        float kept = Kept(look, _plan, c.Light, air, dark, Wet, OnSky, Sky.Stormy);
+        float kept = Kept(look, _plan, c.Light, air, _plan.Closed(Sky.Much), Wet, OnSky, Sky.Stormy);
         if (kept < 1)
         {
             // a darker white alone is brown before a blue gray sky
-            Vector3 Less(Vector3 c) => Vector3.Lerp(c, air * (Bright(c) / Bright(air)), Math.Min((1 - kept) * 2.5f, 1)) * kept;
-            // and in a drizzle their shade is only a little darker, or it would look like a storm
-            float soft = Rains(Sky.Stormy) * MathHelper.SmoothStep(.65f, 0, MathHelper.Clamp((Sky.Stormy - .19f) / .32f, 0, 1)) * (1 - _plan.Closed(dark));
-            var lit = Less(c.Light);
-            Vector3 Shade(Vector3 c) => Vector3.Lerp(Less(c), lit, soft);
+            Vector3 Less(Vector3 c, float left) => Vector3.Lerp(c, air * (Bright(c) / Bright(air)), Math.Min((1 - kept) * 2.5f, 1)) * left;
+            // Their shade is only a little darker in a drizzle, and in more rain it keeps most of what it has, or both would look like a storm
+            float more = MathHelper.SmoothStep(0, 1, MathHelper.Clamp((Sky.Stormy - .19f) / .32f, 0, 1)), soft = Rains(Sky.Stormy) * .65f * (1 - more) * (1 - _plan.Closed(dark));
+            var lit = Less(c.Light, kept);
+            Vector3 Shade(Vector3 c)
+            {
+                var shade = Vector3.Lerp(Less(c, MathHelper.Lerp(kept, 1, .6f * more)), lit, soft);
+                return shade * Math.Min(Bright(lit) / Bright(shade), 1);
+            }
             c = (lit, Shade(c.Mid), Shade(c.Dark), Shade(c.Rim), Shade(c.Mist));
         }
         _light.SetValue(c.Light);
