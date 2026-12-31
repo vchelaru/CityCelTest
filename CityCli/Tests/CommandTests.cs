@@ -319,6 +319,39 @@ public class CommandTests
     }
 
     [Fact]
+    public void Marks_say_the_weather_and_which_lightning_glowed()
+    {
+        using var f = new Folder();
+        City.Open();
+        var plan = CloudPlan.Parse(File.ReadAllText(Path.Combine(Folder.Real, "clouds.txt")));
+        var (sky, haze, lightning) = (new CloudSkyNow(), new HazeNow(), new Effects.Lightning(Effects.LightningSettings.Parse(File.ReadAllText("lightning.txt"))));
+        sky.Begin(new(.43f, 680, new(21.0922f, -8.4369f), .58f), new(1234.5f, 77));
+        haze.Set(Haze.At(1.3f));
+        haze.Settle((.71f, .6f), plan.Rain);
+        void Mark() => (Example with { Weather = MarkWeather.Of(sky, .52f, haze, new(8.36f, 3.34f), lightning) }).Add();
+        Mark();
+        lightning.Ask(0)!.Put(default, new(0, 0, 700), 0, 911, 7);
+        for (int i = 0; i < 6; i++) lightning.Step(0, 0);
+        Mark();
+        for (int i = 0; i < 240; i++) lightning.Step(0, 0);
+        Mark();
+        Example.Add();                                                 // as the first ones
+
+        var text = File.ReadAllLines(ZMark.List).Where(l => l.StartsWith("  weather: ")).ToArray();
+        Assert.Equal(3, text.Length);
+        Assert.Contains(" flash=none last=never ", text[0]);
+        Assert.Contains(" flash=0.79,911m,open,button last=0.05 ", text[1]);
+        Assert.Matches(" flash=none last=(1.[789]|2)", text[2]);
+        var marks = ZMark.Read();
+        Assert.Equal(4, marks.Length);
+        Assert.Equal(text, marks.Take(3).Select(m => $"  weather: {m.Weather}"));
+        Assert.Null(marks[3].Weather);
+        var read = marks[1].Weather!;
+        Assert.Equal((.43f, .58f, .52f, .71f, .6f, new System.Numerics.Vector2(1234.5f, 77)), (read.Sky.Much, read.Sky.Rain, read.Falls, read.Damp, read.Washed, read.Drifted));
+        Assert.Equal(new MarkWeather.Flash(.79f, 911, false, true), read.Flashes.Single());
+    }
+
+    [Fact]
     public void Z_marks_when_it_is_let_go_in_the_window()
     {
         Assert.Equal((true, false), ZMark.Key(down: true, letGo: false, inWindow: true));

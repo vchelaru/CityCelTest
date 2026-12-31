@@ -53,6 +53,7 @@ public sealed class SessionLog : IDisposable
         # stands: pitch and roll of the ground below the car. held: how far the wheels are drawn as part of the body, 0 to 1.
         # "things": what can be pushed around, each with its x, y, height, heading and color, and "back": all of it back to there. "part": one of them fell off a car.
         # "wind": how it blows at the ground from there on, m/s along x and y.
+        # "sky", "haze": the sliders of the panels on K and V from there on. "strike": a lightning, by the storm or the button. A replay leaves these out, because the car doesn't feel them.
         # A line with ! is something else that changed the car, before the step with that number: "placed" somewhere (height: of the ground there, if not 0), H, or the text files it
         # runs on from there. A file begins with "> " and its name, and each of its lines with "| ".
 
@@ -81,12 +82,13 @@ public sealed class SessionLog : IDisposable
         var now = DateTime.Now;
         Path = System.IO.Path.Combine(folder, now.ToString(Names, CultureInfo.InvariantCulture) + ".txt");
         _file = new FileStream(Path, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
-        // the SDK puts the commit that was built behind the version
-        var version = typeof(SessionLog).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
-        Add(new(default, Intro + $"start={now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture)} commit={(version.Contains('+') ? version.Split('+')[1] : "unknown")}\n"));
+        Add(new(default, Intro + $"start={now.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture)} commit={Commit}\n"));
         _writer = new Thread(WriteAll) { IsBackground = true, Name = "session log" };
         _writer.Start();
     }
+
+    /// <summary>The one that was built: the SDK puts it behind the version.</summary>
+    public static string Commit { get; } = typeof(SessionLog).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+') is [_, var commit] ? commit : "unknown";
 
     /// <summary>All recordings of a folder, the last written one first.</summary>
     public static FileInfo[] All(string folder) => !Directory.Exists(folder) ? [] : new DirectoryInfo(folder).GetFiles("*.txt")

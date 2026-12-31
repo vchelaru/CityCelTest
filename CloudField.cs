@@ -34,8 +34,8 @@ public sealed class CloudSkyNow
 
     public CloudSky Now { get; private set; }
 
-    /// <summary>As at the start of the game.</summary>
-    public void Begin(CloudSky sky) { Set(sky); (_east, _north) = (0, 0); Array.Clear(_swung); (_gustsEast, _gustsNorth) = (0, 0); }
+    /// <summary>As at the start of the game, or after the clouds have moved so far.</summary>
+    public void Begin(CloudSky sky, Vector2 drifted = default) { Set(sky); (_east, _north) = (drifted.X, drifted.Y); Array.Clear(_swung); (_gustsEast, _gustsNorth) = (0, 0); }
 
     /// <summary>What swings in the wind: three angles that only grow, faster in more wind. So nothing jumps when the wind changes. See Sway.</summary>
     public Vector3 Swung => new((float)_swung[0], (float)_swung[1], (float)_swung[2]);

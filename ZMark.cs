@@ -8,7 +8,7 @@ namespace CityCelTest;
 /// A place where someone saw surfaces flicker: letting go of Z marks what is under the mouse. marks.txt keeps them all, and "citycli mark"
 /// looks at one again. The app only adds to the file. State: open, or what became of it.
 /// </summary>
-public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, float Wide, Point Size, Point Mouse, double Hour, Vector3 Car, string Under)
+public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, float Wide, Point Size, Point Mouse, double Hour, Vector3 Car, string Under, MarkWeather? Weather = null)
 {
     const string Intro = """
         # Places marked with Z, where surfaces flicker. The app adds to the end. Each begins with its number and its state:
@@ -29,7 +29,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
 
     // way: direction. wide: degrees from left to right. car: x, y and degrees.
     public override string ToString() => $"{Number} {State}\n  under: {Under}\n  view: " +
-        Text($"eye={Text(Eye, "F4")} way={Text(Way, "F6")} wide={Wide:F2} window={Size.X},{Size.Y} mouse={Mouse.X},{Mouse.Y} hour={Hour:F4} car={Text(Car, "F3")}\n");
+        Text($"eye={Text(Eye, "F4")} way={Text(Way, "F6")} wide={Wide:F2} window={Size.X},{Size.Y} mouse={Mouse.X},{Mouse.Y} hour={Hour:F4} car={Text(Car, "F3")}\n") + (Weather == null ? "" : $"  weather: {Weather}\n");
 
     public static ZMark[] Read()
     {
@@ -49,7 +49,12 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
                 && n.All(x => float.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out _)) ? Array.ConvertAll(n, x => float.Parse(x, CultureInfo.InvariantCulture)) : throw Bad(i);
             Vector3 Three(string name) => Numbers(name, 3) is var n ? new(n[0], n[1], n[2]) : default;
             Point Two(string name) => Numbers(name, 2) is var n ? new((int)n[0], (int)n[1]) : default;
-            marks.Add(new(number, head[1].Trim(), Three("eye"), Three("way"), Numbers("wide", 1)[0], Two("window"), Two("mouse"), Numbers("hour", 1)[0], Three("car"), under));
+            var mark = new ZMark(number, head[1].Trim(), Three("eye"), Three("way"), Numbers("wide", 1)[0], Two("window"), Two("mouse"), Numbers("hour", 1)[0], Three("car"), under);
+            // the first marks didn't say it
+            if (i + 1 < lines.Length && lines[i + 1].StartsWith("  weather: "))
+                try { mark = mark with { Weather = MarkWeather.Parse(lines[++i]["  weather: ".Length..]) }; }
+                catch (FormatException e) { throw new FormatException($"marks.txt:{i + 1}: {e.Message}"); }
+            marks.Add(mark);
         }
         return marks.ToArray();
     }
