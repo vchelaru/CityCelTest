@@ -15,7 +15,8 @@ public class PlaygroundInCityTests(ITestOutputHelper output)
     static readonly Playground Place = new(Playground.InCity);
     static readonly Region City = Place.AddTo(RegionTests.Real());
     static readonly World Ground = new(City, Place);
-    static Rect Land => City.Hubs[^1].Bounds;
+    static readonly int Pad = Alone.Plan.Hubs.FindIndex(h => h.Pad != null);
+    static Rect Land => City.Hubs[Pad].Bounds;
 
     [Fact]
     public void A_click_on_it_or_near_it_puts_the_car_before_the_big_jump()
@@ -49,31 +50,30 @@ public class PlaygroundInCityTests(ITestOutputHelper output)
     [Fact]
     public void The_city_is_as_it_was_and_nothing_stands_on_the_playground()
     {
-        // it lies on the pad that city.txt keeps for it, the last of the hubs
-        Assert.NotNull(Alone.Plan.Hubs[^1].Pad);
-        for (int i = 0; i < Alone.Hubs.Count - 1; i++) Assert.Equal(Alone.Hubs[i].ToText(), City.Hubs[i].ToText());
+        // it lies on the pad that city.txt keeps for it
+        for (int i = 0; i < Alone.Hubs.Count; i++) if (i != Pad) Assert.Equal(Alone.Hubs[i].ToText(), City.Hubs[i].ToText());
         Assert.Equal(Alone.Hubs.Count, City.Hubs.Count);
-        Assert.Equal(Alone.Hubs[^1].Bounds, City.Hubs[^1].Bounds);
+        Assert.Equal(Alone.Hubs[Pad].Bounds, City.Hubs[Pad].Bounds);
         Assert.Equal(Alone.Land.ToText(), City.Land.ToText());
 
         var land = Land.Grow(20);
         Assert.DoesNotContain(Alone.All.SelectMany(l => l.Pieces), p => land.Grow(p.Name == "hill" ? 70 : 10).Contains(p.X, p.Y));
-        Assert.DoesNotContain(Alone.Hubs.SkipLast(1).SelectMany(l => l.Marks), m => m.Area.Overlaps(land));
+        Assert.DoesNotContain(Alone.Hubs.Where((_, i) => i != Pad).SelectMany(l => l.Marks), m => m.Area.Overlaps(land));
         Assert.DoesNotContain(Alone.Plan.Seas, s => s.Overlaps(land));
-        Assert.All(Alone.Freeways.Where(f => f.Plan.To.Hub != Alone.Plan.Hubs[^1]), f => Assert.True(f.Line.Distance((land.X0 + land.X1) / 2, (land.Y0 + land.Y1) / 2, 300) >= 300));
+        Assert.All(Alone.Freeways.Where(f => f.Plan.To.Hub != Alone.Plan.Hubs[Pad]), f => Assert.True(f.Line.Distance((land.X0 + land.X1) / 2, (land.Y0 + land.Y1) / 2, 300) >= 300));
     }
 
     /// <summary>The road from Sakura comes in at the height of the asphalt, over its whole width, with nothing in the way as far as the open middle.</summary>
     [Fact]
     public void The_road_from_Sakura_comes_in_without_a_step()
     {
-        var gate = City.Plan.Hubs[^1].Roads.Single();
+        var gate = City.Plan.Hubs[Pad].Roads.Single();
         for (double v = -gate.Half + .1; v < gate.Half; v += .3)
             for (double u = gate.A - 10; u < gate.B + FreewayShape.Mouth; u += .1)
             {
                 var (x, y) = gate.At(u, v);
                 var at = new Vector2((float)x, (float)y) + Playground.InCity;
-                Assert.Equal(0, Ground.GroundAt(at, 20).Height - City.Hubs[^1].Rise, .002);
+                Assert.Equal(0, Ground.GroundAt(at, 20).Height - City.Hubs[Pad].Rise, .002);
                 Assert.Equal(Vector2.Zero, Ground.PushOut(at, .8f));
             }
     }

@@ -158,6 +158,46 @@ public class StreetRoadTests
         Assert.Contains("over the ground of Home, which covers it: lead Lane on to the edge", CityChecks.Buried(With("road Far street 100,0 -> 160,0\nroad Up street 160,0 -> 160,125\n")).Single().Message);
     }
 
+    /// <summary>The level ground of Home ends 9 m before the road begins, and Home lies above the land. With a short slope the road began lower than its street, as two did at Jokamachi.</summary>
+    [Theory]
+    [InlineData("101,81 slope=40", true)]
+    [InlineData("101,81 slope=170", false)]
+    [InlineData("111,90 slope=40", false)]
+    public void A_road_that_begins_lower_than_its_town_is_found(string level, bool found)
+    {
+        var plan = RegionPlan.Parse(Towns);
+        plan.Land = new Landscape(new Land(Ground("lane=3.3").Replace("0,0 12", "0,0 30").Replace("150,130", level)));
+        var region = RegionBuilder.Build(plan);
+        var map = new RoadMap(region);
+        var jumps = CityChecks.Jumps(region, map).ToList();
+        Assert.Equal(found, jumps.Count > 0);
+        // the lanes of the street and the asphalt show the same step, and it is told once
+        Assert.Equal(found, CityChecks.Uneven(region, map, new(region)).Count > 0);
+        Assert.Empty(CityChecks.Uneven(region, map, new(region), jumps.ConvertAll(j => j.At)));
+        if (!found) return;
+        Assert.Equal(6, Assert.Single(jumps).What.Line.Line);
+        Assert.Matches("^Path begins [0-9]+ cm lower than the street Lane, at 110,80 in Home: in the line 'town Home' of land.txt, make the level ground reach past there, ", jumps[0].What.Message);
+    }
+
+    /// <summary>A tree of a shrine stood in the edge of a road. Moved to where the message says, it doesn't.</summary>
+    [Fact]
+    public void What_stands_in_the_edge_of_a_road_is_found()
+    {
+        static List<Mistake> At(string at)
+        {
+            var plan = RegionPlan.Parse(Towns);
+            plan.Land = new Landscape(new Land(Ground("lane=3.3") + $"\nstands shrine {at} 0"));
+            return CityChecks.OnRoads(RegionBuilder.Build(plan)).ToList();
+        }
+        var (x, y) = Path.Line.At(300, 19);
+        var at = FormattableString.Invariant($"{x:0},{y:0}");
+        var wrong = Assert.Single(At(at));
+        Assert.Equal(6, wrong.Line.Line);
+        var says = System.Text.RegularExpressions.Regex.Match(wrong.Message, $"^the line 'stands shrine {at}' of land.txt puts a tree .* m deep into the edge of Path: move it to ([0-9]+,[0-9]+)$");
+        Assert.True(says.Success, wrong.Message);
+        Assert.Empty(At(says.Groups[1].Value));
+    }
+
     /// <summary>Slowly over the road and back: each way has one lane, which leads on into the one of the street.</summary>
     [Fact]
     public void Traffic_drives_both_ways_in_one_lane()
