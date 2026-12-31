@@ -15,6 +15,8 @@ public static class Kept
     public static string? Folder { get; set; }
     /// <summary>When set, only what follows from this text is kept: that of the real land, where others are made beside it.</summary>
     public static string? Only { get; set; }
+    /// <summary>False: the files are read, and what differs is made without writing it. For another plan than the city's own, whose files these are.</summary>
+    public static bool Writes { get; set; } = true;
     /// <summary>The files that were not there or not up to date in this run.</summary>
     public static readonly List<string> Made = new();
     static readonly ConcurrentDictionary<string, byte[]> _used = new();
@@ -25,7 +27,7 @@ public static class Kept
     public static byte[] Get(string name, IEnumerable<string> from, Func<byte[]> make)
     {
         if (Folder is not { } folder || Only is { } only && !from.Any(f => f.Contains(only))) return make();
-        var what = Get(folder, name, from, make);
+        var what = Writes ? Get(folder, name, from, make) : Known(folder, name, Hash(from)) ?? make();
         _used[name] = SHA256.HashData(what);
         return what;
     }

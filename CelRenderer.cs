@@ -224,6 +224,9 @@ public sealed class Batch
 
     /// <summary>The batches whose copies are drawn with this model: itself, or the shop fronts, see Fronts. Those are looked for one by one, and draw nothing themselves.</summary>
     internal readonly Batch[] Sources;
+    /// <summary>The batches whose copies it draws into the shadow maps, with its own model: its sources, or all that throw the same shadows as it, see CasterKin. None: one of those draws its copies.</summary>
+    internal Batch[] Casters { get => _casters ?? Sources; set => _casters = value; }
+    Batch[]? _casters;
     internal bool Joined { get; private set; }
     Fronts.Front _front;
     /// <summary>One of its copies for the model that it shares.</summary>
