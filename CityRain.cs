@@ -92,15 +92,16 @@ public sealed partial class CityGame
         return Flat3.Lerp(c, tone * bright, share);
     }
 
-    /// <summary>The colors of the day under the gray sky of the rain.</summary>
+    /// <summary>The colors of the day under the gray sky of the rain, and at night without the pale horizon when it is cloudy.</summary>
     Look InRain(Look day)
     {
-        float gray = Haze.Wet * _cloudPlan!.Rain.Gray;
-        if (gray == 0) return day;
+        float gray = Haze.Wet * _cloudPlan!.Rain.Gray, much = Sky.Now.Under(_rain.Falls).Much, dim = Clouds.Dims(_cloudPlan, much, Haze.Wet, _day.Hour);
+        if (gray == 0 && dim == 0) return day;
         for (int i = 0; i < _wet.Sky.Length; i++) _wet.Sky[i] = Gray(day.Sky[i], gray);
         (_wet.Light, _wet.Mid, _wet.Shadow, _wet.Clouds, _wet.Mountain, _wet.Ink) = (day.Light, day.Mid, day.Shadow, day.Clouds, day.Mountain, day.Ink);
         _wet.Sun = Flat3.Lerp(day.Sun, _wet.Sky[2], gray);
         (_wet.Outer, _wet.Inner) = (day.Outer with { W = day.Outer.W * (1 - gray) }, day.Inner with { W = day.Inner.W * (1 - gray) });
+        if (dim > 0) Clouds.Dim(_wet, _cloudPlan, much, dim);
         return _wet;
     }
 }
