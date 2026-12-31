@@ -12,7 +12,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "caster-end" ? (CasterEnd(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(order.ElementAtOrDefault(2)), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : order[1] == "real-join" ? (RealJoin(int.Parse(order[2])), 0) : order[1] == "first-name" ? (FirstName(), 0) : order[1] == "join" ? (Join(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4) ?? "1280x720"), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "thrown-leaves" ? (ThrownLeaves(), 0) : order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "caster-end" ? (CasterEnd(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(order.ElementAtOrDefault(2)), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : order[1] == "real-join" ? (RealJoin(int.Parse(order[2])), 0) : order[1] == "first-name" ? (FirstName(), 0) : order[1] == "join" ? (Join(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4) ?? "1280x720"), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -719,6 +719,46 @@ static string TireWaterCross()
     // the first picture after a load can differ in a pixel, so it doesn't count
     var changes = pictures[1].Zip(pictures[2], (a, b) => b.R + b.G + b.B - a.R - a.G - a.B).Where(d => d > 20).Order().ToArray();
     return changes.Length == 0 ? "0 0" : $"{changes[^20] * 100 / changes[changes.Length / 2]} {changes.Length}";
+}
+
+// A road without houses, with a cherry and two bushes. How many petals the cherry loses in a hit, how many leaves the car throws up in the first bush, and in the second
+// one a car that something pushes.
+static string ThrownLeaves()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    region.All.SelectMany(l => l.Sections).First().Pieces.AddRange([new("crown_cherry_1_8", 150, 90, 0, 0), new("shrub", 150, 80, 0, 0), new("shrub", 149, 70, 0, 0)]);
+    string text = "";
+    CityGame.Take(new CityRuns([new("", "", 115, 80, 0, Talk: g =>
+    {
+        (g.CarEffects.Settings.LeavesAmount, g.CarEffects.Settings.GroundLeaves) = (1, 0);
+        void Drive(float y, float to, Effects.BitKind kind)
+        {
+            g.Put(new(115, y), 0);
+            for (int n = 0; n < 400 && g.Car.InWorld.X < to; n++) g.Drive(new(1, 0), 1 / 60f);
+            text += g.CarEffects.Leaves.All.Count(b => b.Kind == kind) + " ";
+        }
+        Drive(90, 200, Effects.BitKind.Petal);
+        Drive(80, 156, Effects.BitKind.Leaf);
+        // no land, so the game has no things that move, and this one gets its place in every step
+        var car = (CarPhysics.Car)typeof(CityGame).GetField("_car", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(g)!;
+        g.Put(new(115, 70), 0);
+        g.Drive(default, 1 / 30f);
+        g.CarEffects.Leaves.Clear();
+        car.Things = new([new("car", new(142, 70), 0, 0)], Things.Kinds);
+        var from = g.Car.InWorld - g.Car.Position;
+        car.Things.WakeAll(from);
+        for (float x = 142; x < 155; x += 12 * Effects.Leaves.Step)
+        {
+            car.Things.Drive(0, from, new(x - from.X, 70 - from.Y, 0), System.Numerics.Quaternion.Identity, new(12, 0, 0));
+            g.BrushBushes();
+        }
+        car.Things = null;
+        text += g.CarEffects.Leaves.All.Count(b => b.Kind == Effects.BitKind.Leaf);
+        return true;
+    })], "out", 14, _ => { }) { City = region, Picture = Path.Combine("out", "leaves.png") });
+    return text;
 }
 
 // A shop, and the car before it with a strip of white dust between them. By how many percent the dust veils the lines of the shop, its walls right beside those lines, and the line around the roof of the car.

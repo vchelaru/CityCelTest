@@ -267,13 +267,15 @@ public sealed class Leaves(int capacity)
         if (_around.Count == 0) return;
         var c = _around[0];
         foreach (var o in _around) if (Vector2.DistanceSquared(new(o.At.X, o.At.Y), place) < Vector2.DistanceSquared(new(c.At.X, c.At.Y), place)) c = o;
-        for (int k = (int)(s.HitLeaves * s.LeavesAmount * hard * (c.Falls == BitKind.Petal ? 1.5f : 1)); k > 0; k--)
+        // needles are so thin that it takes more of them, and the branches of a cedar reach farther down
+        var (many, low) = c.Falls switch { BitKind.Petal => (1.5f, 1), BitKind.Needle => (2, 1.6f), _ => (1f, 1f) };
+        for (int k = (int)(s.HitLeaves * s.LeavesAmount * hard * many); k > 0; k--)
         {
             uint n = _made + 1;
             var (sin, cos) = MathF.SinCos(Chance(n, 4) * MathF.Tau);
             float up = Chance(n, 5) * 1.3f - 1, wide = MathF.Sqrt(1 - up * up);
             var way = new Vector3(cos * wide, sin * wide, up);
-            New(world, c.Falls, c.At + way * new Vector3(c.Wide, c.Wide, c.High) * (.6f + .4f * Chance(n, 8)), way * (.5f + 2.5f * hard * Chance(n, 9)) - Vector3.UnitZ * (.4f + .6f * hard) * (1 + 9 * Chance(n, 10)), SizeOf(c.Falls, n) * s.LeavesSize, c.Light, c.Shade, 14, wait: Loosen * Chance(n, 17) * Chance(n, 18));
+            New(world, c.Falls, c.At + way * new Vector3(c.Wide, c.Wide, up < 0 ? c.High * low : c.High) * (.6f + .4f * Chance(n, 8)), way * (.5f + 2.5f * hard * Chance(n, 9)) - Vector3.UnitZ * (.4f + .6f * hard) * (1 + 9 * Chance(n, 10)), SizeOf(c.Falls, n) * s.LeavesSize, c.Light, c.Shade, 14, wait: Loosen * Chance(n, 17) * Chance(n, 18));
         }
     }
 

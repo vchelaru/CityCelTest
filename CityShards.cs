@@ -28,7 +28,7 @@ public sealed partial class CityGame
     }
 
     /// <summary>The driven car and those that were hit and still roll, in the bushes.</summary>
-    void BrushBushes()
+    internal void BrushBushes()
     {
         var (leaves, moves) = (_effects.Leaves, _car.Motion.Velocity);
         leaves.Brush(_leafWorld!, _effects.Settings, leaves.Body.At, leaves.Body.Half, leaves.Body.Heading, moves);
@@ -72,7 +72,8 @@ public sealed partial class CityGame
                 for (int n = 0; n < 1200 && Vector2.Dot(_car.Latest.InWorld - to, way) < past && _car.Latest.Speed > speed - 2; n++)
                 {
                     speed = _car.Latest.Speed;
-                    Drive(new(1, 0), 1 / 60f);
+                    var on = to - _car.Latest.InWorld;
+                    Drive(new(1, Vector2.Dot(on, way) < 2 ? 0 : Math.Clamp(3 * MathF.IEEERemainder(MathF.Atan2(on.Y, on.X) - _car.Latest.Heading, MathF.Tau), -1, 1)), 1 / 60f);
                 }
                 Console.WriteLine($"into {falls?.ToString() ?? "a bush"} at {to}, {speed * 3.6f:0} km/h, {_effects.Leaves.All.Count(b => b.Kind == (falls ?? BitKind.Leaf) && Vector2.Distance(new(b.At.X, b.At.Y), trunk) < 7)} within 7 m");
                 for (float t = 0; t < seconds; t += 1 / 60f) Drive(default, 1 / 60f);
