@@ -593,6 +593,7 @@ public sealed class CelRenderer : IDisposable
             AimLight();
         }
         _glintFrom.SetValue((float)(((double)origin.X + origin.Y) * .055 % 1));
+        Unbind(_device);
         var viewProjection = view * projection;
         const float jump = 512;                                       // seldom, because the texels of the shadow maps shift with it
         if (Math.Abs(eye.X - _around.X) > jump * .75f || Math.Abs(eye.Y - _around.Y) > jump * .75f)
@@ -994,6 +995,17 @@ public sealed class CelRenderer : IDisposable
         Triangles += triangles * count;
         Tally?.Add(_pass, vertices.Name ?? "?", triangles, count);
     }
+
+    /// <summary>
+    /// Takes away the textures that whoever drew before has left in the slots. A shader sets the slots it reads and leaves the others as they are. MonoGame's OpenGL keeps how a texture
+    /// is read with the texture, so one that is left in two slots which read differently is set up again for each of them at every draw, about 10 calls each: the interface's
+    /// white point stayed in three slots through all shadow maps.
+    /// </summary>
+    internal static void Unbind(GraphicsDevice device)
+    {
+        for (int i = 0; i < Slots; i++) if (device.Textures[i] != null) device.Textures[i] = null;
+    }
+    const int Slots = 16;
 
     /// <summary>For --costs --list: what each pass draws, by model. Null while nobody asks.</summary>
     internal static DrawTally? Tally;
