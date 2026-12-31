@@ -20,7 +20,7 @@ public sealed class WorldArea
 
     readonly GroundMap? _ground;
     readonly Dictionary<(int, int), (int[] Solids, int[] Walls)> _cells = new();
-    readonly Dictionary<(int, int), Plot[]> _buildings;              // by the squares of Block meters that they reach into
+    readonly Dictionary<(int, int), (Plot Walls, float Eaves)[]> _buildings;              // by the squares of Block meters that they reach into
     internal Rect[] Solids { get; private set; }
     /// <summary>Of a solid that is turned: its real outline, and then Solids has the box around it.</summary>
     internal bool IsTurned(int solid, out Plot outline)
@@ -198,7 +198,7 @@ public sealed class WorldArea
         return (solids, parked, parkedAs);
     }
 
-    static Dictionary<(int, int), Plot[]> Buildings(Layout layout) => layout.Pieces.Where(p => Catalog.IsBuilding(p.Name)).SelectMany(p => Catalog.Hiding(p.Name).Select(p.ToPlot)).SelectMany(r => Blocks(r.Around).Select(b => (b, r))).GroupBy(p => p.b, p => p.r).ToDictionary(g => g.Key, g => g.ToArray());
+    static Dictionary<(int, int), (Plot Walls, float Eaves)[]> Buildings(Layout layout) => layout.Pieces.Where(p => Catalog.IsBuilding(p.Name)).SelectMany(p => Catalog.Hiding(p.Name).Select(r => (Walls: p.ToPlot(r), Eaves: (float)Catalog.Eaves(p.Name)))).SelectMany(r => Blocks(r.Walls.Around).Select(b => (b, r))).GroupBy(p => p.b, p => p.r).ToDictionary(g => g.Key, g => g.ToArray());
 
     /// <summary>The roads over a land that is made of squares, and what land.txt lets stand by itself on it.</summary>
     WorldArea(Region region) : this(new LandWays(region))
@@ -274,8 +274,30 @@ public sealed class WorldArea
             }
     }
 
-    /// <summary>The buildings that may stand in the way, some of them more than once.</summary>
-    internal IEnumerable<Plot> Buildings(Rect way) => Blocks(way).SelectMany(b => _buildings.GetValueOrDefault(b, []));
+    /// <summary>The buildings that may stand in the way, some of them more than once, and from which height on they stick out over their walls.</summary>
+    internal Found Buildings(Rect way) => new(_buildings, way);
+
+    /// <summary>Goes through them without making anything, because the camera asks many times a frame.</summary>
+    internal struct Found(Dictionary<(int, int), (Plot Walls, float Eaves)[]> all, Rect way)
+    {
+        readonly int _x1 = (int)Math.Floor(way.X1 / Block), _y1 = (int)Math.Floor(way.Y1 / Block);
+        int _x = (int)Math.Floor(way.X0 / Block), _y = (int)Math.Floor(way.Y0 / Block) - 1, _i = -1;
+        (Plot Walls, float Eaves)[] _here = [];
+
+        public readonly Found GetEnumerator() => this;
+        public readonly (Plot Walls, float Eaves) Current => _here[_i];
+
+        public bool MoveNext()
+        {
+            while (++_i >= _here.Length)
+            {
+                if (++_y > _y1) (_x, _y) = (_x + 1, (int)Math.Floor(way.Y0 / Block));
+                if (_x > _x1) return false;
+                (_here, _i) = (all.GetValueOrDefault((_x, _y), []), -1);
+            }
+            return true;
+        }
+    }
 
     static IEnumerable<(int, int)> Blocks(Rect r)
     {

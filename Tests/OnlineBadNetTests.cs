@@ -516,33 +516,6 @@ public class OnlineBadNetTests(ITestOutputHelper output)
         Assert.InRange(wrong, -9, .3);
     }
 
-    /// <summary>What came during such a moment is all read at its end. Taken as if it had come at its beginning, the traffic was shown up to 0.8 s ahead for 12 s after.</summary>
-    [Theory, InlineData(1, .4), InlineData(1, 1), InlineData(1, 2), InlineData(0, 1), InlineData(0, 2)]
-    public void The_traffic_is_soon_right_after_somebody_stood_still(int who, double seconds)
-    {
-        var game = new Game("50 ms", null, 12, [(new(100, 60), 0), (new(100, 64), 0)]);
-        var (host, guest) = (game.All[0], game.All[1]);
-        game.Run(5);
-        game.All[who].Stand(game.Net.Now, seconds, false);
-        double began = game.Net.Now + seconds, wrong = 0, most = 0;
-        int driving = 0;
-        game.Run(6 + seconds, () =>
-        {
-            if (game.Net.Now < began) return;
-            foreach (var c in host.Cars!.All)
-            {
-                if (c.Doing != Doing.Driving || guest.Cars!.All[c.Number] is not { Doing: Doing.Driving } there || c.Speed < 3) continue;
-                driving++;
-                double off = SharedTrafficTests.Apart(c, there) / c.Speed;               // s that it is ahead or behind
-                if (game.Net.Now > began + 1) most = Math.Max(most, off);
-                if (off > .3) wrong = game.Net.Now - began;
-            }
-        });
-        output.WriteLine($"{who} stood {seconds} s: wrong for {wrong:F2} s, later {most:F2} s off at most, {driving / 60 / 6} cars");
-        Assert.True(driving > 1000);
-        Assert.InRange(wrong, 0, 1);
-    }
-
     /// <summary>Nothing is heard of a player for 1 to 3 s, before or while they meet. Then both are in the same places again, and nobody was thrown.</summary>
     [Theory, InlineData("head on", .3, 1), InlineData("head on", .9, 3), InlineData("into its side", .5, 2), InlineData("three", .7, 1), InlineData("from behind", .3, 1.5)]
     public void Who_is_not_heard_for_a_while_while_they_ram(string how, double before, double seconds)

@@ -1,0 +1,8 @@
+# The places that the player can drive into: stop in the circle and press Enter. How to write a spot is at the top of sample.txt.
+
+# in front of the white storehouse
+spot paint_shop
+  place Yunohana 39.5,48
+  radius 6
+  action Paint your car
+  opens paint_shop

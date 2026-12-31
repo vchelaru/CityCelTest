@@ -121,6 +121,7 @@ sealed class StoryParser(Func<string, Vector2?> place)
         bool driving = false, deck = false;
         string? action = null;
         Talk? talk = null;
+        string? opens = null;
         Term[] terms = of is { } s ? [new(false, s.Quest, QuestState.Active, s.Step, null)] : [];
         var seen = new HashSet<string>();
         foreach (var row in rows)
@@ -150,14 +151,20 @@ sealed class StoryParser(Func<string, Vector2?> place)
                 case "starts":
                     if (!_book.Talks.TryGetValue(row.Rest, out talk)) Wrong(row, $"there is no talk or radio '{row.Rest}'");
                     break;
+                case "opens" when of == null:
+                    opens = row.Rest;
+                    if (!StoryBook.Opened.Contains(opens)) Wrong(row, $"there is no '{opens}' to open: write {string.Join(" or ", StoryBook.Opened)}");
+                    break;
                 case "if" when of == null: terms = Terms(row, row.Rest); break;
-                default: Wrong(row, $"'{row.First}' is unknown here: use place, deck, radius, driving, action, starts{(of == null ? " or if" : "")}"); break;
+                default: Wrong(row, $"'{row.First}' is unknown here: use place, deck, radius, driving, action, starts{(of == null ? ", opens or if" : "")}"); break;
             }
         }
         if (!seen.Contains("place")) Wrong(head, $"{head.First} {(of == null ? name : head.Rest.Split(':')[0])} has no place");
-        if (of == null && !seen.Contains("starts")) Wrong(head, $"spot {name} starts nothing: write starts <talk or radio>");
+        if (of == null && !seen.Contains("starts") && opens == null) Wrong(head, $"spot {name} starts nothing: write starts <talk or radio>, or opens <{string.Join(" or ", StoryBook.Opened)}>");
+        if (opens != null && seen.Contains("starts")) Wrong(head, $"spot {name} starts a talk and opens a place: leave one out");
+        if (opens != null && driving) Wrong(head, $"{opens} opens only for a car that stands: leave out driving");
         if (driving && talk is { Radio: false }) Wrong(head, $"{talk.Name} is a talk, which takes the keys: only a radio can start while driving");
-        if (at is { } p) _book.Spots.Add(new(name, p, radius, driving, talk) { If = terms, Advances = talk == null ? of?.Quest : null, OfStep = of != null, Deck = deck, _action = action });
+        if (at is { } p) _book.Spots.Add(new(name, p, radius, driving, talk) { If = terms, Advances = talk == null ? of?.Quest : null, OfStep = of != null, Opens = opens, Deck = deck, _action = action });
         return at;
     }
 

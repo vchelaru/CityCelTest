@@ -25,7 +25,6 @@ sealed class SharedTraffic
     const float Storm = 25, Blows = 70;                  // m/s, from which the wind moves cars too, and how far around a player
     const float Highest = 60;                            // m above the ground
     const double Later = 10;                             // s after somebody moved a car in which its hits still come
-    const double Usual = .05;                            // s that a frame takes at most. After a longer one, as when the window was moved, what came is newer than its beginning
     const double Fresh = .3;                             // s after a hit in which nobody else gets the car
 
     sealed class One
@@ -384,8 +383,8 @@ sealed class SharedTraffic
             if (Tells && !Gives(things, c, o, from, m)) continue;
             o.Net ??= new() { GoesOn = 1 };
             o.Net.Delay = delay;
-            o.Net.Take(head.Stamp, m.Pose, Math.Max(_time, _party.Now - Usual));
-            (o.Last, o.Heard) = (m, _time);
+            o.Net.Take(head.Stamp, m.Pose, _party.Now);                        // not _time, which is still before this frame: after a long one the news would seem to have come early
+            (o.Last, o.Heard) = (m, _party.Now);
         }
     }
 

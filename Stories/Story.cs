@@ -237,12 +237,12 @@ public sealed class Story
         else if (begins.Advances != null) Set(begins.Advances, QuestState.Active, -1);
     }
 
-    /// <summary>The driver wants what begins where the car stands. The spot, or null when there is nothing.</summary>
+    /// <summary>The driver wants what begins where the car stands. The spot, whose talk runs now or whose place is to be opened, or null when there is nothing.</summary>
     public Spot? Enter()
     {
-        if (Talk != null || !SlowEnough || Inside is not { Asks: true, Talk: { } talk } spot) return null;
+        if (Talk != null || !SlowEnough || Inside is not { Asks: true } spot) return null;
         Inside = null;
-        Begin(talk);
+        if (spot.Talk != null) Begin(spot.Talk);
         return spot;
     }
 }
