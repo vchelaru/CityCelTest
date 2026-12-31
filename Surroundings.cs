@@ -73,6 +73,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     readonly ConcurrentQueue<Action<GraphicsDevice>> _work = new();
     // ---- only for the main thread
     Task? _thread;
+    bool _others;
     IEnumerator<bool>? _steps;                                       // instead of a thread
     (Flat3 Car, Flat3 Eye)? _done;                                   // what it prepared last, or does now
     (Flat3 Car, Flat3 Eye)? _last;                                   // where they were the last time
@@ -217,8 +218,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                 yield return false;
             }
             var missing = part.Areas.Select((area, i) => (Index: i, Area: area, Far: Distance(Land(part.Task.Result, i, land), at)));
-            var copies = missing.Where(m => m.Far <= far && m.Area.Copies == null).Select(m => (m.Index, Copies(part, m.Index))).ToArray();
-            var own = missing.Where(m => m.Far <= Math.Min(near, Complete(part.Task.Result, m.Index)) && m.Area.Own == null).Select(m => (m.Index, Own(part, m.Index, atOnce))).ToArray();
+            var copies = missing.Where(m => m.Far <= far && m.Area.Copies == null).Select(m => (m.Index, m.Far, Copies(part, m.Index))).ToArray();
+            var own = missing.Where(m => m.Far <= Math.Min(near, Complete(part.Task.Result, m.Index)) && m.Area.Own == null).Select(m => (m.Index, m.Far, Own(part, m.Index, atOnce))).ToArray();
             // the squares of the land without ground of their own, and those that give it up below
             var woods = missing.Where(m => far == Far && m.Index > part.Task.Result.Region.Hubs.Count && m.Far > Complete(part.Task.Result, m.Index) && m.Far <= LandWoods.Reach && (m.Area.Woods == null || m.Area.Thin && m.Far < LandWoods.Thin))
                 .OrderBy(m => m.Far).Select(m => (m.Index, Woods(part, m.Index, m.Far > LandWoods.Thin + Keep))).ToArray();
@@ -227,7 +228,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             {
                 // nobody drives yet, so all processors can work on it
                 IEnumerable<object?>[] models = copies.SelectMany(c => part.Scene.Pieces(c.Index)).Concat(part.Scene.TreeModels).Distinct().Select(p => Counted(_models.Load(p), 1)).ToArray(),
-                    rest = copies.Concat(own).Select(w => w.Item2).Append(Map(part)).Append(_models.Fronts()).Select(j => Counted(j, 20)).Concat(woods.Select(w => Counted(w.Item2, 2))).ToArray();
+                    rest = copies.Concat(own).Select(w => w.Item3).Append(Map(part)).Append(_models.Fronts()).Select(j => Counted(j, 20)).Concat(woods.Select(w => Counted(w.Item2, 2))).ToArray();
                 _jobs += models.Length + 20 * (rest.Length - woods.Length) + 2 * woods.Length;
                 foreach (var jobs in new[] { models, rest })
                     if (!Beside.Alone) AtOnce(jobs);
@@ -236,7 +237,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                 part.Scene.Kept = null;
                 yield return false;
             }
-            else foreach (var step in copies.Concat(own).OrderBy(w => w.Index).SelectMany(w => w.Item2).Concat(own.Length > 0 ? Map(part) : []).Concat(woods.SelectMany(w => w.Item2))) yield return false;
+            else foreach (var step in copies.Concat(own).OrderBy(w => w.Far).ThenBy(w => w.Index).SelectMany(w => w.Item3).Concat(own.Length > 0 ? Map(part) : []).Concat(woods.SelectMany(w => w.Item2))) yield return false;
         }
         if (far == Far)
             foreach (var (index, part) in _parts.ToArray())
@@ -337,8 +338,12 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         }
         if (_steps != null)
         {
-            while (Next(_steps))
+            // in turns with the other work: the roads of the traffic were never made while there was ground to make, and then the game stood still for all of them
+            while (true)
             {
+                _others = !_others;
+                if (_others && Beside.Step() && !Time()) return false;
+                if (!Next(_steps)) break;
                 // before the next step: a jump waits for all of them, and what they made for the card would fill the memory of the browser
                 while (_work.TryDequeue(out var made))
                 {
@@ -389,7 +394,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     public void Follow(Flat3 car, Flat3 eye)
     {
         Look((car, eye));
-        Go((car, eye), 2, Moved);
+        // one thread draws and makes the ground: with 2 ms it wasn't there when the car came close, and the game stood still for the rest of it
+        Go((car, eye), Beside.Alone ? 8 : 2, Moved);
     }
 
     /// <summary>Returns when what the physics at a place needs is there, which it nearly always is already. all: when everything is.</summary>

@@ -20,6 +20,9 @@ static class SlowFrames
     static readonly double[] _parts = new double[Enum.GetValues<FramePart>().Length];
     static FrameTimes _times = new();
     static SessionLog? _log;
+    /// <summary>Gets the lines when there is no recording, as in a browser: --cross prints them.</summary>
+    public static Action<string>? Tells;
+    static bool _on;
     static long _began, _last;
     static double _usual = 1000 / 60.0;
     static Counters _then;
@@ -34,25 +37,27 @@ static class SlowFrames
     /// <summary>A frame begins, and the one before is over. The others: of the picture, for the line of every ten seconds.</summary>
     public static void Begin(SessionLog? log, float sharpness, int wide, int high)
     {
-        if (log == null) { _log = null; return; }
+        if (log == null && Tells == null) { (_log, _on) = (null, false); return; }
         Did(FramePart.Between);
         var now = Counters.Now;
-        if (_log == log)
+        if (_on && _log == log)
         {
             double ms = Stopwatch.GetElapsedTime(_began, _last).TotalMilliseconds;
-            if (ms > Math.Max(Least, 2 * _usual)) log.Note(Text(ms, now));
-            if (_times.Add(ms, _parts[(int)FramePart.Present], _parts[(int)FramePart.Card], sharpness, wide, high) is { } line) log.Note(line);
+            if (ms > Math.Max(Least, 2 * _usual)) Note(Text(ms, now));
+            if (_times.Add(ms, _parts[(int)FramePart.Present], _parts[(int)FramePart.Card], sharpness, wide, high) is { } line) Note(line);
             _usual += (Math.Min(ms, 100) - _usual) * .02;
         }
         else (_times, _last) = (new(), Stopwatch.GetTimestamp());
-        (_log, _then, _began) = (log, now, _last);
+        (_log, _on, _then, _began) = (log, true, now, _last);
         Array.Clear(_parts);
+
+        void Note(string line) { if (log != null) log.Note(line); else Tells!(line); }
     }
 
     /// <summary>What was done since the last call belongs to this part.</summary>
     public static void Did(FramePart part)
     {
-        if (_log == null) return;
+        if (!_on) return;
         long now = Stopwatch.GetTimestamp();
         _parts[(int)part] += Stopwatch.GetElapsedTime(_last, now).TotalMilliseconds;
         _last = now;

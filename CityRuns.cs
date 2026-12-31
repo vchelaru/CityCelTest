@@ -757,11 +757,16 @@ public sealed class CityRuns
     long _crossBegan, _lastFrame;
     double _moving;
     TimeSpan _paused;
+    readonly List<string> _slow = new();
 
     bool NextOfCrossing(CityGame game)
     {
         long now = Stopwatch.GetTimestamp();
-        if (_crossed.Count == 0) (_crossBegan, _lastFrame) = (now, now);
+        if (_crossed.Count == 0)
+        {
+            (_crossBegan, _lastFrame) = (now, now);
+            SlowFrames.Tells = line => _slow.Add(FormattableString.Invariant($"  x {game.Car.InWorld.X:F0} {line}"));
+        }
         float seconds = (float)Stopwatch.GetElapsedTime(_crossBegan, now).TotalSeconds;
         if (seconds > _cross![2])
         {
@@ -783,6 +788,7 @@ public sealed class CityRuns
         var by = all.OrderBy(f => f.Ms).ToArray();
         Console.WriteLine(FormattableString.Invariant($"{all.Length} frames to x {all[^1].X:F0}: median {by[by.Length / 2].Ms:F2} ms, 99% {by[by.Length * 99 / 100].Ms:F2} ms, worst {by[^1].Ms:F2} ms; over 8.3 ms: {by.Count(f => f.Ms > 8.33)}, over 16.7 ms: {by.Count(f => f.Ms > 16.7)}"));
         foreach (var f in by.TakeLast(8).Reverse()) Console.WriteLine(FormattableString.Invariant($"  {f.Ms:F2} ms at x {f.X:F0}: moving {f.Moving:F2}, drawing {f.Drawing:F2}, of all of it the collector {f.Paused:F0}; {f.Beside}"));
+        foreach (string line in _slow) Console.WriteLine(line);
         Console.WriteLine($"memory {Environment.WorkingSet / 1048576} MB, of it managed {GC.GetTotalMemory(false) / 1048576} MB, in use {GC.GetTotalMemory(true) / 1048576} MB");
     }
 
