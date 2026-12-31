@@ -60,6 +60,16 @@ lane   -           3310,-820 3385,-850
 lane   -           3320,-905 3300,-985
 ```
 
+## The user's verdict after playing it
+
+Not good enough, and probably nowhere near final. Sakura stays as it is for now, as a test to learn from.
+
+- Long curved roads are boring.
+- The long ways into town are boring too, and just straight.
+- The same buildings come again and again.
+
+So a bend by itself doesn't make a road interesting. We judged the town from above and by single pictures, which hide how long nothing new happens. The next version has to solve these three before it grows.
+
 ## Log
 
 ### What works
