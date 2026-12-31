@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Playground](playground.md) · [Towns](towns.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Roads](roads.md) · [Homes](homes.md) · [Maps and interface](maps-and-interface.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Maps and interface](maps-and-interface.md) · [Playground](playground.md) · [Towns](towns.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Roads](roads.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Maps and interface](maps-and-interface.md)
+
+<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/one-picture-1920x1080.jpg" width="360" alt="Sharpness 0.5x at 1920x1080: today beside a proposal in which the mirror and the dials are as coarse as the street"></a>
 
 ## [Playground](playground.md)
 
@@ -27,10 +31,6 @@ Click a topic to see all its pictures, newest first.
 ## [Homes](homes.md)
 
 <a href="homes.md"><img src="2026-12-31-homes/honmachi-1.jpg" width="360" alt="Honmachi in Jokamachi before and after: old houses no longer in one line, and a gap with a car"></a>
-
-## [Maps and interface](maps-and-interface.md)
-
-<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/sharpness-scaling.jpg" width="360" alt="Half sharpness, plain scaling and the cleaner one"></a>
 
 ## [Light and shadow](light-and-shadow.md)
 

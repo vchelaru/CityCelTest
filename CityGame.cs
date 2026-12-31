@@ -64,6 +64,7 @@ public sealed partial class CityGame : Game, ITogether
     internal FrameQueue Queue => _queue;
     SliderPanel _hazePanel = null!, _cloudPanel = null!;                                       // one of them is open at most
     KeyHints? _flyKeys;
+    static readonly RenderingLibrary.Graphics.Layer FlyLayer = new();
     Mirror _mirror = null!;
     Story _story = null!;
     Car _car = null!;
@@ -349,7 +350,7 @@ public sealed partial class CityGame : Game, ITogether
         {
             _flyKeys = _dashboard.Keys(KeyHints.Flying, KeyHints.FlyingButtons);
             _flyKeys.All.Visible = false;
-            _flyKeys.All.AddToRoot();
+            Hud.Add(_flyKeys.All, FlyLayer);
         }
         _miniMap ??= new MiniMap(GraphicsDevice);
         yield return 10;
@@ -1037,8 +1038,8 @@ public sealed partial class CityGame : Game, ITogether
         if (_steps != null) { _loading!.Draw(GraphicsDevice, time); return; }          // after the last step the city is drawn below the ring
         if (_mapOnly || _scene == null) return;
         long start = Stopwatch.GetTimestamp();
-        _dashboard.Keep();
         _renderer.Super = _runs.Super ?? _sharpness.Now;
+        _dashboard.Keep(_renderer.Picture);
         bool paused = _pause.Open;
         _route?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active);
         if (_worldMap.Open)
@@ -1046,7 +1047,7 @@ public sealed partial class CityGame : Game, ITogether
             var car = _car.State;
             _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _route, OnMaps(), Openings(), Destination, _runs.Active);
             if (_runs.Label is { } shown) Label(shown, 1.5f);
-            else DrawHud(time);
+            else { DrawHud(time); DrawProblem(); }
             DrawNotice();
             DrawJump();
             if (paused) _pause.Draw(time);
@@ -1098,32 +1099,50 @@ public sealed partial class CityGame : Game, ITogether
         SlowFrames.Did(FramePart.Setup);
         if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, far, Waits || _story.Talk != null);
         SlowFrames.Did(FramePart.Mirror);
-        _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
+        _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles, more: true);
         SlowFrames.Did(FramePart.Finish);
         _hazePanel.Follow(!Waits && !_storyView.Talks);
         _cloudPanel.Follow(!Waits && !_storyView.Talks);
         _flyKeys!.All.Visible = _free && !_runs.Active && Stage.Now == null && !Waits && !_storyView.Talks && !paused;
-        if (!_free && Stage.Now?.Plain != true && !_runs.Plain)
+        // into the same picture as the scene
+        var picture = _renderer.Picture;
+        var fromWindow = Matrix.CreateScale((float)picture.X / WindowSize.X, (float)picture.Y / WindowSize.Y, 1);
+        bool dials = !_free && Stage.Now?.Plain != true && !_runs.Plain;
+        if (dials)
         {
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused, OnMaps(), GasShare);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, OnMaps(), GasShare);
+            _mirror.DrawGlass();
         }
-        else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, _flyKeys.All, paused);
-        if (Stage.Now != null) { }
-        else if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.SheetNow != null ? 3 : 1.5f);
-        else if (_loading == null) DrawHud(time);
+        else if (_flyKeys.All.Visible) Hud.Draw(FlyLayer, picture);
+        bool numbers = Stage.Now == null && _runs.Label == null && _loading == null;
+        if (numbers) DrawHud(time, fromWindow);
         if (_marking) Mark(_free ? _fly.Eye : eye, view, projection, MathHelper.ToDegrees(2 * MathF.Atan(halfWidth)));
-        if (_markedFor > 0) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds);
-        if (_marking) Capture.Save(GraphicsDevice, ZMark.Picture(_marked!.Number));
-        _marking = false;
+        if (_markedFor > 0) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds, fromWindow);
         if (_aiming)
         {
-            _sprites.Begin();
+            _sprites.Begin(transformMatrix: fromWindow);
             Ring(_mouse.Position.ToVector2(), 1);
             _sprites.End();
         }
-        DrawNames(view * projection);
-        DrawNotice();
+        DrawNames(view * projection, fromWindow);
+        if (!Waits) DrawNotice(fromWindow);
+        SlowFrames.Did(FramePart.Hud);
+        _renderer.ToWindow();
+        SlowFrames.Did(FramePart.Finish);
+
+        // the windows with text to read, at the size of the window
+        if (dials)
+        {
+            if (!paused) Gum.GumService.Default.Update(time);
+            Gum.GumService.Default.Draw();
+        }
+        else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, paused);
+        if (Stage.Now == null && _runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.SheetNow != null ? 3 : 1.5f);
+        if (numbers) DrawProblem();
+        if (_marking) Capture.Save(GraphicsDevice, ZMark.Picture(_marked!.Number));
+        _marking = false;
+        if (Waits) DrawNotice();
         DrawJump();
         if (paused) _pause.Draw(time);
         _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
@@ -1179,15 +1198,14 @@ public sealed partial class CityGame : Game, ITogether
     }
 
     /// <summary>A ring around the marked spot, and its number, that fade.</summary>
-    void DrawMark(Matrix viewProjection, double seconds)
+    void DrawMark(Matrix viewProjection, double seconds, Matrix fromWindow)
     {
         float left = (float)Math.Min(_markedFor, 1);
         _markedFor -= seconds;
         var p = Vector4.Transform(new Vector4(_markedAt, 1), viewProjection);
         if (p.W <= 0) return;
-        var vp = GraphicsDevice.Viewport;
-        var middle = new Vector2((p.X / p.W + 1) * vp.Width / 2, (1 - p.Y / p.W) * vp.Height / 2);
-        _sprites.Begin();
+        var middle = new Vector2((p.X / p.W + 1) * WindowSize.X / 2, (1 - p.Y / p.W) * WindowSize.Y / 2);
+        _sprites.Begin(transformMatrix: fromWindow);
         Ring(middle, left);
         string text = $"Marked {_marked!.Number}";
         var room = _font.MeasureString(text) * 1.3f;
@@ -1208,7 +1226,8 @@ public sealed partial class CityGame : Game, ITogether
         }
     }
 
-    void DrawHud(GameTime time)
+    /// <summary>fromWindow: from the pixels of the window to those of what is drawn into. Null: that is the window.</summary>
+    void DrawHud(GameTime time, Matrix? fromWindow = null)
     {
         _frames++;
         _hudTime += time.ElapsedGameTime.TotalSeconds;
@@ -1217,16 +1236,21 @@ public sealed partial class CityGame : Game, ITogether
             _hud.Clear().Append((int)Math.Round(_frames / Math.Max(_hudTime, .001))).Append(" fps   ").Append(_renderer.DrawCalls).Append(" draw calls");
             (_frames, _hudTime) = (0, 0);
         }
-        _sprites.Begin();
+        _sprites.Begin(samplerState: fromWindow == null ? null : SamplerState.LinearClamp, transformMatrix: fromWindow);
         _sprites.DrawString(_font, _hud, new Vector2(11, 9), Color.Black);
         _sprites.DrawString(_font, _hud, new Vector2(10, 8), Color.White);
-        if (_problem != null)
-        {
-            var text = Wrapped(_problem, GraphicsDevice.PresentationParameters.BackBufferWidth - 40);
-            var size = _font.MeasureString(text);
-            _sprites.Draw(_dot, new Rectangle(4, 28, (int)size.X + 12, (int)size.Y + 6), Color.Black);
-            _sprites.DrawString(_font, text, new Vector2(10, 30), Color.Yellow);
-        }
+        _sprites.End();
+    }
+
+    /// <summary>What is wrong with the files of the city, to read at the size of the window.</summary>
+    void DrawProblem()
+    {
+        if (_problem == null) return;
+        var text = Wrapped(_problem, GraphicsDevice.PresentationParameters.BackBufferWidth - 40);
+        var size = _font.MeasureString(text);
+        _sprites.Begin();
+        _sprites.Draw(_dot, new Rectangle(4, 28, (int)size.X + 12, (int)size.Y + 6), Color.Black);
+        _sprites.DrawString(_font, text, new Vector2(10, 30), Color.Yellow);
         _sprites.End();
     }
 

@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-maps-and-interface/one-picture-1920x1080.jpg"><img src="2026-12-31-maps-and-interface/one-picture-1920x1080.jpg" width="480" alt="Sharpness 0.5x at 1920x1080: today beside a proposal in which the mirror and the dials are as coarse as the street"></a><br>
+Sharpness 0.5x at 1920x1080: today beside a proposal in which the mirror and the dials are as coarse as the street
+
+<a href="2026-12-31-maps-and-interface/one-picture-1280x720.jpg"><img src="2026-12-31-maps-and-interface/one-picture-1280x720.jpg" width="480" alt="Sharpness 0.5x at 1280x720: today beside a proposal in which the mirror and the dials are as coarse as the street"></a><br>
+Sharpness 0.5x at 1280x720: today beside a proposal in which the mirror and the dials are as coarse as the street
+
 <a href="2026-12-31-maps-and-interface/sharpness-scaling.jpg"><img src="2026-12-31-maps-and-interface/sharpness-scaling.jpg" width="480" alt="Half sharpness, plain scaling and the cleaner one"></a><br>
 Half sharpness, plain scaling and the cleaner one
 

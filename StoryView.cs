@@ -21,7 +21,7 @@ public sealed partial class StoryView
 {
     const float TellFor = 6;                                                    // seconds: a quest that is over
     readonly Palette _palette;
-    readonly ContainerRuntime _root = Bare();
+    readonly ContainerRuntime _root = Bare(), _driving = Bare();                // the second: what is on screen while driving, with the dials
     readonly Box _talk, _radio;
     readonly QuestPlate _quest;
     readonly QuestList _list;
@@ -43,6 +43,8 @@ public sealed partial class StoryView
         _palette = palette;
         _root.Dock(Dock.Fill);
         _root.AddToRoot();
+        _driving.Dock(Dock.Fill);
+        Hud.Add(_driving, Dashboard.Layer);
         _hint = MakeHint();
         _quest = MakeQuest();
         _radio = MakeRadio();
@@ -183,8 +185,9 @@ public sealed partial class StoryView
         if (_tell > 0 && (_tell -= seconds) <= 0) ShowQuest();
         if (_asking && _marked != (Marks ? _chosen : -1)) Mark();
         ShowHint();
-        bool any = _story.Talk != null || _quest.All.Visible || _hint.All.Visible || Lists;       // Gum makes garbage for every part that it goes through
+        bool any = _story.Talk != null || Lists, drives = _quest.All.Visible || _hint.All.Visible;       // Gum makes garbage for every part that it goes through
         if (_root.Visible != any) _root.Visible = any;
+        if (_driving.Visible != drives) _driving.Visible = drives;
     }
 
     void Refresh()

@@ -105,7 +105,7 @@ public sealed partial class StoryView
         var all = Bare();
         (all.X, all.Y, all.Width, all.Height, all.HeightUnits) = (Edge, 36, 312, 17, DimensionUnitType.RelativeToChildren);
         all.Visible = false;
-        _root.AddChild(all);
+        _driving.AddChild(all);
         Panel(all, 12, _palette);
         var stack = Stack(all, 16);
         var title = Text(17, Yellow);
@@ -172,7 +172,7 @@ public sealed partial class StoryView
     Hint MakeHint()
     {
         var (all, key, text) = Prompt("Enter", Edge, _palette);
-        _root.AddChild(all);
+        _driving.AddChild(all);
         return new(all, key, text);
     }
 

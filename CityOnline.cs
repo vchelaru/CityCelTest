@@ -470,25 +470,25 @@ public sealed partial class CityGame
     }
 
     /// <summary>Who came, who left, and why it is over: at the top, for some seconds.</summary>
-    void DrawNotice()
+    void DrawNotice(Matrix? fromWindow = null)
     {
         _drawnFor = _partyTime;
         if (_notice is not var (text, until) || _drawnFor > until) return;
         float unit = WindowSize.Y / 720f * 1.3f;
         var size = _font.MeasureString(text) * unit;
         var at = new Vector2((WindowSize.X - size.X) / 2, 60 * WindowSize.Y / 720f);
-        _sprites.Begin(samplerState: SamplerState.LinearClamp);
+        _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: fromWindow);
         _sprites.Draw(_dot, new Rectangle((int)(at.X - 12 * unit), (int)(at.Y - 5 * unit), (int)(size.X + 24 * unit), (int)(size.Y + 10 * unit)), WorldMap.Ink);
         _sprites.DrawString(_font, text, at, Color.White, 0, Vector2.Zero, unit, SpriteEffects.None, 0);
         _sprites.End();
     }
 
     /// <summary>The name of each player over the car, also through houses, as far away as one can find each other by it.</summary>
-    void DrawNames(in Matrix viewProjection)
+    void DrawNames(in Matrix viewProjection, Matrix fromWindow)
     {
         const float farthest = 1000, close = 40;
         if (_party == null || _others.Count == 0) return;
-        _sprites.Begin(samplerState: SamplerState.LinearClamp);
+        _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: fromWindow);
         foreach (var (number, o) in _others)
         {
             if (_party[number] is not { } player || o.Pose is not { } s || Flat.Distance(s.Position, _car.State.Position) > farthest) continue;
