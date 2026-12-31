@@ -180,6 +180,9 @@ public sealed partial class CityGame : Game, ITogether
             SynchronizeWithVerticalRetrace = !_runs.Active && !mapOnly && !Hidden.Asked,          // a hidden one would wait forever while the screen is off
         };
         IsFixedTimeStep = false;
+        // MonoGame lets a window without the focus sleep for 20 ms in every frame. A page can't sleep: there it asks for the time until 20 ms have passed, which stops the whole tab.
+        // The browser slows a page that isn't seen by itself.
+        if (Web) InactiveSleepTime = TimeSpan.Zero;
         _sleeps = InactiveSleepTime;
         IsMouseVisible = true;
         Content.RootDirectory = "Content";

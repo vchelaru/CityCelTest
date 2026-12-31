@@ -85,7 +85,7 @@ public sealed class Costs
         Tell("million triangles", triangles / 1e6, p.Triangles / 1e6, "0.00");
         Tell("bytes", bytes, p.Bytes, "0");
         Tell("times that a pixel is colored", colored, p.Colored, "0.00");
-        if (p.Calls > 0) Tell("calls into OpenGL for each draw", calls, p.Calls, "0.0");
+        if (p.Calls > 0 && OwnDraws.On) Tell("calls into OpenGL for each draw", calls, p.Calls, "0.0");
     }
 
     static void Tell(string what, double now, double most, string form)

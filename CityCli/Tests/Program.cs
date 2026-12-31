@@ -1634,9 +1634,10 @@ static string OwnDrawn()
     Microsoft.Xna.Framework.Color[][] Taken(bool own, double hour)
     {
         var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+        bool before = CityCelTest.OwnDraws.On;
         CityCelTest.OwnDraws.On = own;
         try { CityGame.Take(new CityRuns([new("", "", 160, 50, 0), new("", "", 160, 50, 120, 1.5f, -1)], "out", hour, pictures.Add) { City = region, Picture = Path.Combine("out", "own-draws.png") }); }
-        finally { CityCelTest.OwnDraws.On = false; }
+        finally { CityCelTest.OwnDraws.On = before; }
         return pictures.ToArray();
     }
     return string.Join('\n', new[] { 14.0, 21 }.Select(hour =>
