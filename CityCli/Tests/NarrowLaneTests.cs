@@ -1,6 +1,4 @@
-using CityCelTest;
 using CityGen;
-using Microsoft.Xna.Framework;
 using Xunit;
 
 namespace CityCli.Tests;
@@ -11,30 +9,53 @@ public class NarrowLaneTests
     [Fact]
     public void A_car_in_the_middle_of_a_narrow_lane_touches_nothing()
     {
-        const float half = .74f, free = .35f, low = .12f, high = 1.7f;             // of a car, m that stay beside it, and the heights between which it touches something
         City.Open();
-        var palette = new Palette(CityFiles.Materials);
         var region = City.Build();
-        var models = new Dictionary<string, Vector3[]>();
-        Vector3[] Low(string name) => models.TryGetValue(name, out var c) ? c : models[name] =
-            (HomeShapes.Is(name) || File.Exists(CityFiles.Model(name)) ? new MeshFile(CityFiles.Model(name), palette).Corners.Select(v => v.Position).Where(v => v.Z > low && v.Z < high).ToArray() : []);
-        var wrong = new SortedSet<string>();
-        int lanes = 0;
-        foreach (var (town, hub) in region.Hubs.Zip(region.Plan.Hubs))
-            foreach (var r in town.Sections.Select(s => s.On?.Road).OfType<Road>().Where(r => r.Class == "narrow").Distinct())
-            {
-                lanes++;
-                foreach (var p in town.Pieces)
-                {
-                    if (!r.Locate(p.X - hub.X, p.Y - hub.Y, out double at, out double off) || Math.Abs(off) > 14 || at < r.A + 3 || at > r.B - 3) continue;
-                    foreach (var c in Low(p.Name))
-                    {
-                        var (dx, dy) = Piece.Rotate(c.X, c.Y, p.Turn);
-                        if (r.Locate(p.X - hub.X + dx, p.Y - hub.Y + dy, out double u, out double v) && u > r.A + 3 && u < r.B - 3 && Math.Abs(v) < half + free) wrong.Add($"{r.Name} at {at:0}: {p.Name} {Math.Abs(v):0.0} m from the middle");
-                    }
-                }
-            }
-        Assert.True(lanes > 0 && models.Count > 5, $"{lanes} lanes, {models.Count} models");
-        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+        var (shapes, car) = (new Shapes(), City.Car().Values);
+        var spots = region.Hubs.Zip(region.Plan.Hubs).SelectMany(h => Tight.Roads(h.Second).SelectMany(r => Tight.Of(h.Second, h.First, r, shapes, car))).ToList();
+        Assert.True(spots.Exists(s => s.Piece != "") && spots.Exists(s => s.Into != null), $"{spots.Count} places");
+        Assert.Empty(shapes.Missing);
+        Assert.Empty(spots.Where(s => s.Left < Tight.Least).Select(s => $"{s.Road.Name} at {s.U:0}, into {s.Into}: {s.Piece}, {s.Left:0.00} m left"));
+    }
+
+    /// <summary>A lane from one street to another, with nothing beside it but this piece.</summary>
+    static (Plan Hub, Layout Town) With(string piece, double x, double y)
+    {
+        City.Open();
+        var region = RegionBuilder.Build(RegionPlan.Parse("hub Alpha A at 500,0\nroad South street -80,0 -> 80,0\nroad North street -80,80 -> 80,80\nroad Lane narrow 0,0 -> 0,80\narea park -80,0 -> 80,80 built=0"));
+        var town = region.Hubs[0];
+        foreach (var s in town.Sections) s.Pieces.Clear();
+        town.Sections[0].Pieces.Add(new(piece, 500 + x, y, 0, 0));
+        return (region.Plan.Hubs[0], town);
+    }
+
+    static List<Tight.Spot> Spots((Plan Hub, Layout Town) at) => Tight.Of(at.Hub, at.Town, Tight.Roads(at.Hub).Single(), new(), City.Car().Values);
+
+    [Theory]
+    [InlineData(1.2, true)]
+    [InlineData(2.6, false)]
+    public void A_crate_in_a_lane_is_named_where_it_stands(double beside, bool close)
+    {
+        var least = Spots(With("crate", beside, 40)).Where(s => s.Into == null).MinBy(s => s.Left)!;
+        Assert.Equal((close, "crate", true), (least.Left < Tight.Least, least.Piece, Math.Abs(least.U - 40) < 3));
+    }
+
+    [Fact]
+    public void Poles_across_a_street_are_in_the_way_only_of_those_who_turn_there()
+    {
+        var at = With("pole_a", 6, 0);
+        foreach (int y in new[] { -3, -1, 2 }) at.Town.Sections[0].Pieces.Add(new("pole_a", 506, y, 0, 0));
+        var around = Spots(at).Where(s => s.Into == "South").ToList();
+        Assert.Equal(2, around.Count);
+        Assert.Contains(around, s => s.Left < Tight.Least && s.Piece == "pole_a");
+        Assert.Contains(around, s => s.Left > Tight.Least);
+    }
+
+    [Fact]
+    public void Check_names_what_is_too_close_and_a_model_that_nobody_can_measure()
+    {
+        string Said(string piece) { var (hub, town) = With(piece, 1.2, 40); return Assert.Single(Tight.Town.Of(hub, town, new()).Mistakes()).Message; }
+        Assert.StartsWith("a crate leaves a car only ", Said("crate"));
+        Assert.Contains("because the model unheard_of isn't exported yet", Said("unheard_of"));
     }
 }
