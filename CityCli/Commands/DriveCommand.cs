@@ -124,7 +124,7 @@ static class DriveCommand
     }
 
     /// <summary>What a driver can see of a city.</summary>
-    static Dull Sights(Region region, World world)
+    public static Dull Sights(Region region, World world)
     {
         var materials = new Palette(CityFiles.Materials);
         var highs = new Dictionary<string, float>();
@@ -163,35 +163,6 @@ static class DriveCommand
         return (end, hits, waits);
     }
 
-    /// <summary>Drives into a town by each road that leads there, from its other end, without pictures. Numbers: of the recordings, which "drive --after" takes. </summary>
-    public static (string Text, List<Flaw> Wrong) Into(BuiltRegion built, Plan hub)
-    {
-        var region = built.Region;
-        var texts = CityFiles.CityTexts();
-        var world = new World(built);
-        var (map, sights) = (new RoadMap(region), Sights(region, world));
-        var goal = Goal(region.Plan, hub.Name);
-        var drives = Path.Combine(CityFiles.Root, "out", "drives");
-        int number = Numbers(drives).DefaultIfEmpty().Max();
-        string car = "cars/" + Handling.Parse(Read("handling.txt")).Car + ".txt";
-        var text = new StringBuilder();
-        var wrong = new List<Flaw>();
-        foreach (var f in region.Freeways.Where(f => f.Plan.From.Hub == hub || f.Plan.To.Hub == hub))
-        {
-            double begin = f.Plan.To.Hub == hub ? 10 : f.Line.Length - 10;
-            using var run = new DriveRun(Path.Combine(drives, Text($"{++number}")), _ => world);
-            Begin(run, region, texts, Spot.Read(Text($"{f.Plan.Name} at {begin:0} toward {hub.Name}"), region), car);
-            Blow(run);
-            var (end, hits, waits) = Drive(run, map, goal, null, [], null);
-            var (longest, dull) = sights.Long(run.Steps, 0, region, Clock);
-            text.Append($"in by {f.Plan.Name}, drive {number}: {end}, after {Clock(run.Steps.Count)}\n").Append(Events(run.Steps, waits, hits, region)).Append(sights.Report(run.Steps, 0, region, Clock));
-            if (end != "arrived") wrong.Add(new(Bad.NotArrived, City.Text(new(f.Plan.Line, $"the drive in by {f.Plan.Name}: {end}"))));
-            foreach (var h in hits) wrong.Add(new(Bad.Hit, City.Text(new(f.Plan.Line, $"on the drive in by {f.Plan.Name}: {Hit(run.Steps, h, region)}")), h.Blow.Speed));
-            foreach (var d in dull) wrong.Add(new(Bad.Dull, City.Text(new(City.LineOf(region, d.Place), $"nothing new in view for {d.Text}")), d.Seconds));
-        }
-        return (text.ToString().TrimEnd('\n'), wrong);
-    }
-
     const float Apart = 50;                                 // m between two places where the draws are counted
     const int Driving = 50;                                 // draws more in a real drive than where the car was only put, with its traffic and people: 45 to 62 on the five roads into Shinto
     const double Before = 500;                              // m of a road over the land that count for the town at its end
@@ -211,17 +182,54 @@ static class DriveCommand
         {
             var ends = asked.Split("->", StringSplitOptions.TrimEntries);
             if (ends.Length == 2) routes.Add((asked, Spot.Read(ends[0], region), Goal(region.Plan, ends[1])));
-            else if (ends.Length == 1 && region.Plan.Hubs.Find(h => h.Name == asked) is { } hub)
-                foreach (var f in region.Freeways.Where(f => f.Plan.From.Hub == hub || f.Plan.To.Hub == hub))
-                    routes.Add(($"in by {f.Plan.Name}", Spot.Read(Text($"{f.Plan.Name} at {(f.Plan.To.Hub == hub ? Math.Max(f.Line.Length - Before, 10) : Math.Min(Before, f.Line.Length - 10)):0} toward {hub.Name}"), region), Goal(region.Plan, asked)));
+            else if (ends.Length == 1 && region.Plan.Hubs.Find(h => h.Name == asked) is { } hub) routes.AddRange(RoadsInto(region, hub));
             else throw args.Wrong($"'{asked}': write a town, for all roads into it, or \"<spot> -> <place>\"");
         }
         if (routes.Find(r => r.From.Eye != null || r.From.Map || r.From.Click != null) is { Name: { } odd }) throw args.Wrong($"'{odd}': a drive begins at a spot along a road, where the car can stand");
 
+        var text = new StringBuilder();
+        bool right = true;
+        foreach (var d in Together(built, routes, args.Get("car")))
+        {
+            text.Append($"{d.Name}, drive {d.Number}: {d.End}, after {Clock(d.Steps.Count)}\n").Append(Events(d.Steps, d.End == "arrived" ? [] : d.Waits, d.Hits, region)).Append(Drawing(d.Counts, region, "about "));
+            right &= d.Right;
+        }
+        return (text.ToString().TrimEnd('\n'), right ? 0 : 1);
+    }
+
+    /// <summary>All roads into a town, for Together: each from Before in front of it.</summary>
+    static IEnumerable<(string Name, CityRuns.Shot From, Vector2 To)> RoadsInto(Region region, Plan hub) => region.Freeways.Where(f => f.Plan.From.Hub == hub || f.Plan.To.Hub == hub)
+        .Select(f => ($"in by {f.Plan.Name}", Spot.Read(Text($"{f.Plan.Name} at {(f.Plan.To.Hub == hub ? Math.Max(f.Line.Length - Before, 10) : Math.Min(Before, f.Line.Length - 10)):0} toward {hub.Name}"), region), Goal(region.Plan, hub.Name)));
+
+    /// <summary>For review: the drives into a town in a line each, and what went wrong on them.</summary>
+    public static (string Text, List<Flaw> Wrong) Into(BuiltRegion built, Plan hub)
+    {
+        var region = built.Region;
+        var (lines, wrong) = (new List<string>(), new List<Flaw>());
+        foreach (var d in Together(built, [.. RoadsInto(region, hub)], null, 2 * Apart))
+        {
+            lines.Add(Text($"{d.Name}, drive {d.Number}: {d.End}, after {Clock(d.Steps.Count)}, {(d.Hits.Count == 0 ? "no hits" : $"{d.Hits.Count} HITS")}, at most about {d.Counts.Max(c => c.Draws)} draws and {d.Counts.Max(c => c.Triangles) / 1e6:0.0} M triangles"));
+            var line = region.Freeways.First(f => d.Name == $"in by {f.Plan.Name}").Plan.Line;
+            if (d.End != "arrived") wrong.Add(new(Bad.NotArrived, City.Text(new(line, $"the drive {d.Name}: {d.End}"))));
+            foreach (var h in d.Hits) wrong.Add(new(Bad.Hit, City.Text(new(line, $"on the drive {d.Name}: {Hit(d.Steps, h, region)}")), h.Blow.Speed));
+            if (d.Counts.Max(c => c.Triangles) > FrameTimer.MostTriangles || d.Counts.Max(c => c.Draws) > FrameTimer.MostDraws) wrong.Add(new(Bad.Draws, City.Text(new(line, $"on the drive {d.Name}: {Drawing(d.Counts, region, "about ").TrimEnd('\n').Replace("\n", ". ")}"))));
+        }
+        return (string.Join("\n", lines), wrong);
+    }
+
+    /// <summary>One of several drives. Counts: what it takes to draw its way.</summary>
+    sealed record Driven(string Name, int Number, List<SessionStep> Steps, string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits, List<(SessionStep At, int Draws, int Triangles)> Counts)
+    {
+        public bool Right => End == "arrived" && Hits.Count == 0;
+    }
+
+    static IEnumerable<Driven> Together(BuiltRegion built, List<(string Name, CityRuns.Shot From, Vector2 To)> routes, string? with, float apart = Apart)
+    {
+        var region = built.Region;
         var texts = CityFiles.CityTexts();
         var drives = Path.Combine(CityFiles.Root, "out", "drives");
         int number = Numbers(drives).DefaultIfEmpty().Max();
-        string car = "cars/" + (args.Get("car") ?? Handling.Parse(Read("handling.txt")).Car) + ".txt";
+        string car = "cars/" + (with ?? Handling.Parse(Read("handling.txt")).Car) + ".txt";
         var driven = new (DriveRun Run, string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits)[routes.Count];
         Parallel.For(0, routes.Count, i =>
         {
@@ -233,20 +241,12 @@ static class DriveCommand
             driven[i] = (run, end, hits, waits);
         });
 
-        var counts = Counted(driven.Select(d => d.Run.Steps), built);
-        var text = new StringBuilder();
-        bool right = true;
-        for (int i = 0; i < routes.Count; i++)
-        {
-            var (run, end, hits, waits) = driven[i];
-            text.Append($"{routes[i].Name}, drive {number + 1 + i}: {end}, after {Clock(run.Steps.Count)}\n").Append(Events(run.Steps, end == "arrived" ? [] : waits, hits, region)).Append(Drawing(counts[i], region, "about "));
-            right &= end == "arrived" && hits.Count == 0;
-        }
-        return (text.ToString().TrimEnd('\n'), right ? 0 : 1);
+        var counts = Counted(driven.Select(d => d.Run.Steps), built, apart);
+        return driven.Select((d, i) => new Driven(routes[i].Name, number + 1 + i, d.Run.Steps, d.End, d.Hits, d.Waits, counts[i]));
     }
 
-    /// <summary>What it takes to draw the ways of these drives, with the car put to a place every Apart meters and the traffic that the game has there then.</summary>
-    static List<(SessionStep At, int Draws, int Triangles)>[] Counted(IEnumerable<List<SessionStep>> drives, BuiltRegion built)
+    /// <summary>What it takes to draw the ways of these drives, with the car put to a place every apart meters and the traffic that the game has there then.</summary>
+    static List<(SessionStep At, int Draws, int Triangles)>[] Counted(IEnumerable<List<SessionStep>> drives, BuiltRegion built, float apart)
     {
         var all = drives.Select(_ => new List<(SessionStep At, int Draws, int Triangles)>()).ToArray();
         var places = drives.Zip(all).SelectMany(d =>
@@ -254,7 +254,7 @@ static class DriveCommand
             var last = new Vector2(float.MaxValue);
             return d.First.Where(s =>
             {
-                if (Vector2.Distance(s.InWorld, last) < Apart) return false;
+                if (Vector2.Distance(s.InWorld, last) < apart) return false;
                 last = s.InWorld;
                 return true;
             }).Select(s => new CityRuns.Shot("", "", s.InWorld.X, s.InWorld.Y, s.Heading * 180 / MathF.PI, Height: s.Height, Drawn: r => d.Second.Add((s, r.DrawCalls + Driving, r.Triangles))));
