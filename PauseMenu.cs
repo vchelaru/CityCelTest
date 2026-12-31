@@ -41,11 +41,12 @@ public sealed class PauseMenu
 
     readonly ContainerRuntime _root = Bare();
     readonly Layer _layer = new();                                              // not one of Gum's own, so that it is drawn alone: the map and the free camera show no dashboard
-    readonly List<(RectangleRuntime? Mark, TextRuntime? Text, TextBox? Box, Action Do)> _rows = new();
+    readonly List<(RectangleRuntime? Mark, TextRuntime? Text, TextBox? Box, Action Do, Action<int>? Turn)> _rows = new();
     readonly Palette _palette;
     readonly Action _restart;
     readonly Action? _exit;
     readonly ITogether? _together;
+    readonly Sharpness? _sharpness;
     ContainerRuntime? _all;
     Page _page;
     int _chosen;
@@ -56,10 +57,10 @@ public sealed class PauseMenu
     string _made = "";                                                          // what the window says now
     (float, float) _canvas;
 
-    /// <summary>After the dashboard, which starts Gum. exit: null where a game can't close itself. together: null where nobody else can join.</summary>
-    public PauseMenu(Palette palette, Action restart, Action? exit, ITogether? together = null)
+    /// <summary>After the dashboard, which starts Gum. exit: null where a game can't close itself. together: null where nobody else can join. sharpness: null for a window without that row.</summary>
+    public PauseMenu(Palette palette, Action restart, Action? exit, ITogether? together = null, Sharpness? sharpness = null)
     {
-        (_palette, _restart, _exit, _together) = (palette, restart, exit, together);
+        (_palette, _restart, _exit, _together, _sharpness) = (palette, restart, exit, together, sharpness);
         _root.Dock(Dock.Fill);
         _root.AddToManagers(SystemManagers.Default, _layer);
         Make();
@@ -76,7 +77,7 @@ public sealed class PauseMenu
             _foot.Text = Foot;
         }
     }
-    internal string Foot => _letters != null ? _buttons ? "A: type     X: erase     B: done" : "Enter or Esc: done" : _buttons ? _page != Page.Main ? "D-pad: choose     A: go on     B: back" : _rows.Count > 1 ? "D-pad: choose     A: do it     B: resume" : "A or B: resume"
+    internal string Foot => _letters != null ? _buttons ? "A: type     X: erase     B: done" : "Enter or Esc: done" : _rows[_chosen].Turn != null ? _buttons ? "D-pad: choose, change     A: next     B: resume" : "W, S: choose     A, D: change     Esc: resume" : _buttons ? _page != Page.Main ? "D-pad: choose     A: go on     B: back" : _rows.Count > 1 ? "D-pad: choose     A: do it     B: resume" : "A or B: resume"
         : _page != Page.Main ? "Up, Down: choose     Enter: go on     Esc: back" : _rows.Count > 1 ? "W, S: choose     Enter: do it     Esc: resume" : "Enter or Esc: resume";
 
     /// <summary>For tests: the middle of the row with this text.</summary>
@@ -133,6 +134,16 @@ public sealed class PauseMenu
                 Row("Host a game", () => { if (_together.CanHost()) Go(Page.Host); });
                 Row("Join a game", () => Go(Page.Join));
             }
+            if (_sharpness != null)
+            {
+                int number = _rows.Count;
+                Row(_sharpness.Text, () => Turn(1), Turn);
+                void Turn(int by)
+                {
+                    _sharpness.Turn(by);
+                    _rows[number].Text!.Text = _sharpness.Text;
+                }
+            }
             if (_exit != null) Row("Exit", _exit);
         }
         else
@@ -152,7 +163,7 @@ public sealed class PauseMenu
         }
         all.Height = y + 52;
         all.Anchor(Anchor.Center);
-        var foot = _foot = Text(15, _palette["chrome"].Mid, Foot);
+        var foot = _foot = Text(15, _palette["chrome"].Mid);
         all.AddChild(foot);
         foot.Anchor(Anchor.Bottom);
         foot.Y = -20;
@@ -166,7 +177,7 @@ public sealed class PauseMenu
             y += Each;
             return row;
         }
-        void Row(string name, Action action)
+        void Row(string name, Action action, Action<int>? turn = null)
         {
             int number = _rows.Count;
             var row = Place();
@@ -176,7 +187,7 @@ public sealed class PauseMenu
             text.Anchor(Anchor.Center);
             row.Click += (_, _) => action();
             row.RollOn += (_, _) => { if (_rows[_chosen].Box == null) Choose(number); };          // not while somebody types
-            _rows.Add((mark, text, null, action));
+            _rows.Add((mark, text, null, action, turn));
         }
         void Box(string name, string hint, int typed, int most)
         {
@@ -191,7 +202,7 @@ public sealed class PauseMenu
             box.TextChanged += (_, _) => _together.Typed[typed] = box.Text ?? "";
             box.GotFocus += (_, _) => { if (_chosen != number) Choose(number); };
             row.AddChild(box.Visual);
-            _rows.Add((null, null, box, () => Choose(number + 1)));
+            _rows.Add((null, null, box, () => Choose(number + 1), null));
         }
     }
 
@@ -200,7 +211,7 @@ public sealed class PauseMenu
         _chosen = row;
         for (int i = 0; i < _rows.Count; i++)
         {
-            var (mark, text, box, _) = _rows[i];
+            var (mark, text, box, _, _) = _rows[i];
             if (box != null)
             {
                 bool on = i == row && Open;
@@ -210,6 +221,7 @@ public sealed class PauseMenu
             mark!.FillColor = i == row ? _palette["orange"].Mid : _palette["indigo"].Mid;
             text!.Color = i == row ? Ink : Color.White;
         }
+        _foot.Text = Foot;
     }
 
     /// <summary>Opens, closes and chooses. Whether the keys and the pad were for this window, also those that just closed it.</summary>
@@ -244,6 +256,8 @@ public sealed class PauseMenu
             bool types = _rows[_chosen].Box != null;
             int by = (Pressed(Key.S) && !types || Pressed(Key.Down) || push.Down > 0 ? 1 : 0) - (Pressed(Key.W) && !types || Pressed(Key.Up) || push.Down < 0 ? 1 : 0);
             if (by != 0) Choose((_chosen + by + _rows.Count) % _rows.Count);
+            int turn = (Pressed(Key.D) || Pressed(Key.Right) || push.Right > 0 ? 1 : 0) - (Pressed(Key.A) || Pressed(Key.Left) || push.Right < 0 ? 1 : 0);
+            if (turn != 0) _rows[_chosen].Turn?.Invoke(turn);
             if (push.A && types) Type(_chosen);
             else if (Pressed(Key.Enter) || push.A) _rows[_chosen].Do();
         }
