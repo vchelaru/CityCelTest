@@ -665,7 +665,7 @@ public class DisturbedTrafficTests(ITestOutputHelper output) : TrafficRuns(outpu
     public void SettingsFromBeforeThereWereWrecksHaveNone()
     {
         string text = Recording.Read("traffic.txt"), old = System.Text.RegularExpressions.Regex.Replace(text, @"(?m)^wrecked_at.*\n", "");
-        Assert.InRange(TrafficSettings.Parse(text).WreckedAt, 1, 90);
+        Assert.InRange(TrafficSettings.Parse(text).WreckedAt, 1, 300);
         Assert.Equal(0, TrafficSettings.Parse(old).WreckedAt);
     }
 }

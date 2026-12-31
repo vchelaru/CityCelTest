@@ -27,7 +27,7 @@ sealed class HitCars
         public bool Anew;                                               // only the hits in Hits count, and until their shape is ready it looks as it did
         public readonly List<Hit> Hits = [];                            // since the last time that its shape was worked out
         public bool Unloads, Boxless;                                   // the wind takes its boxes, with that shape, or has taken them
-        public float Left = 100;                                        // its condition after all hits so far, before their shape is ready
+        public float Strain;                                            // of all hits so far, before their shape is ready
         public bool Wreck;
         public Flat Due;                                             // shares of the next flame and of the next puff of smoke
         public Task<Look>? Work;
@@ -46,7 +46,7 @@ sealed class HitCars
     public Action<int, Shatter[]>? Shattered;
     /// <summary>How easily small parts fall off, see CarDamage.</summary>
     public Func<float> Sheds = () => 1;
-    /// <summary>The condition from which on a car of the traffic is a wreck, and what its wheels hold, see CarDamage.</summary>
+    /// <summary>What makes a wreck of a car of the traffic, and what its wheels hold, see CarDamage.</summary>
     public Func<(float GivesUp, float Holds)> Wrecks = () => default;
     /// <summary>Told about a car of the traffic that is a wreck now, or no longer.</summary>
     public Action<int, bool>? Wrecked;
@@ -188,8 +188,8 @@ sealed class HitCars
             if (car.Boxless = _empty.ContainsKey(body)) car.Damage.Unload();
         }
         car.Hits.Add(new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides));
-        car.Left = CarDamage.After(car.Left, car.Hits[^1]);
-        if (car.Damage.GivesUp > 0 && car.Left <= car.Damage.GivesUp) Wreck(car, true);
+        car.Strain += CarDamage.Strains(car.Hits[^1]);
+        if (CarDamage.Breaks(car.Strain, car.Damage.GivesUp)) Wreck(car, true);
         if (now && Smashed != null) Smashed(body, b, PaintOf(body));
     }
 
@@ -212,7 +212,7 @@ sealed class HitCars
     {
         if (!_cars.TryGetValue(body, out var car)) return;
         car.Hits.Clear();
-        (car.Anew, car.Left) = (true, 100);
+        (car.Anew, car.Strain) = (true, 0);
         Wreck(car, false);
     }
 
@@ -328,12 +328,23 @@ sealed class HitCars
     /// <summary>How far it hangs down for good: pitch and roll.</summary>
     public Flat Sag(int body) => _cars.TryGetValue(body, out var car) && car.Look is { } look ? new(look.Sag.Y, look.Sag.X) : default;
 
-    const float Hood = .36f;                                             // of its length: where the hood is, or was. A truck has none, and burns behind its nose
-
     bool Burns(One car)
     {
         const float within = 300;                                        // m from the driven car
         return car.Look is { Burns: true } && _things.FromCar(car.Body) <= within;
+    }
+
+    /// <summary>
+    /// The middle of the flames, ahead on the hood or where that was, and half as long as they are. A cabin never burns: a car without a hood that has room for them has none,
+    /// and no other one while it moves or stands on its nose, because they would go over the windshield.
+    /// </summary>
+    (float Ahead, float Half)? Flames(One car, Quaternion turn)
+    {
+        const float room = .4f, still = .5f, steep = .25f;               // m, m/s, and how far down the nose points, 1 being straight
+        var f = car.Damage.Body.Form;
+        float hood = f.HoodFront - f.HoodBack;
+        if (hood < room || _things.Motion(car.Body).Velocity.Length() > still || Flat3.Transform(Flat3.UnitX, turn).Z < -steep) return null;
+        return (f.HoodBack + .65f * hood, .15f * hood);
     }
 
     /// <summary>The light of those fires, see NightLights.Fires. It flickers, each in its own way.</summary>
@@ -344,7 +355,8 @@ sealed class HitCars
         {
             if (!Burns(car)) continue;
             var (at, turn) = _things.Place(car.Body, origin);
-            at += Flat3.Transform(new(car.Damage.Body.Form.Length * Hood, 0, 0), turn);
+            if (Flames(car, turn) is not { } flames) continue;
+            at += Flat3.Transform(new(flames.Ahead, 0, 0), turn);
             float t = effects.Time + car.Body * 1.7f;
             fires.Add(new(at.X, at.Y, at.Z, Math.Min(effects.Settings.FireAmount, 1) * (1 + .07f * MathF.Sin(t * 9) + .05f * MathF.Sin(t * 23))));
         }
@@ -358,7 +370,17 @@ sealed class HitCars
             if (!Burns(car)) continue;
             var f = car.Damage.Body.Form;
             var (at, turn) = _things.Place(car.Body, effects.Origin);
-            effects.Burn(at + Flat3.Transform(new(f.Length * Hood, 0, f.Belt - .24f), turn), Flat3.Transform(new(f.Length * .08f, 0, 0), turn), Flat3.Transform(new(0, f.Width * .3f, 0), turn), _things.Motion(car.Body).Velocity, ref car.Due);
+            var velocity = _things.Motion(car.Body).Velocity;
+            if (Flames(car, turn) is { } flames)
+            {
+                effects.Burn(at + Flat3.Transform(new(flames.Ahead, 0, f.Belt - .24f), turn), Flat3.Transform(new(flames.Half, 0, 0), turn), Flat3.Transform(new(0, f.Width * .3f, 0), turn), velocity, ref car.Due);
+                continue;
+            }
+            // beside the front corner that the wind blows away from, or the upper one if it lies on its side: from ahead of the windshield the smoke would go through the cabin
+            var left = Flat3.Transform(Flat3.UnitY, turn);
+            float to = MathF.Abs(left.Z) > .5f ? left.Z : Flat.Dot(effects.Puffs.Wind, new(left.X, left.Y));
+            car.Due.X = 0;                                               // no flames
+            effects.Burn(at + Flat3.Transform(new((f.FrontAxle + f.Length / 2) / 2, (f.Width / 2 + .35f) * (to < 0 ? -1 : 1), .3f), turn), default, Flat3.Transform(new(.25f, 0, 0), turn), velocity, ref car.Due);
         }
     }
 
