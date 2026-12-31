@@ -170,6 +170,8 @@ public class CommandTests
         town Beta x 900,50 32 -80,-80 230,200
         road Link x freeway 5 100,50 -> 900,50
         """;
+    /// <summary>A river 300 m south of Alpha.</summary>
+    static readonly string River = OnHills.Replace("\ntown Alpha", "\nriver Kawa x 10-20 -2000,-300,60,20 -500,-280,14,40 800,-300,8,60 2900,-300,1,60\ntown Alpha");
 
     [Fact]
     public void From_above_is_as_far_above_a_place_on_a_hill()
@@ -215,6 +217,7 @@ public class CommandTests
     [InlineData("unknown option --time", "shot", "Alpha from above", "--time", "9:00")]
     [InlineData("--out needs a value", "map", "--out")]
     [InlineData("--lanes needs a hub with roads", "map", "--lanes")]
+    [InlineData("--heights needs a hub that has a town line in land.txt", "map", "Alpha", "--heights")]
     [InlineData("only small letters", "new-building", "Bath_House")]
     [InlineData("comes with the city", "new-building", "konbini")]
     public void A_wrong_call_says_what_to_change(string says, params string[] args)
@@ -694,6 +697,47 @@ public class CommandTests
         }
     }
 
+    [Fact]
+    public void Compare_lists_what_an_edit_of_the_land_moved()
+    {
+        using var f = new Folder();
+        var land = River.Replace("\ntown Alpha", "\nlake Ike x 9 -900,600 -800,600 -800,700 -900,700\ntown Alpha");
+        f.Write("land.txt", land);
+        f.Write("out/land.txt", land);
+        string[] Compare(params string[] more) => f.Run(["compare", "city.txt", "--land", "out/land.txt", .. more]).Text.Split('\n');
+        Assert.Equal(["no building, road or landmark is different, and no town, river or lake"], Compare());
+
+        // higher ground at one end of the road
+        f.Write("land.txt", land.Replace("900,50 32 ", "900,50 26 "));
+        var lines = Compare();
+        Assert.Contains("Beta: level ground changed, from 32 m high, -80,-80 230,200 slope=170 to 26 m high, -80,-80 230,200 slope=170", lines);
+        Assert.Matches(@"^Link: road .*up to 6\.0 m lower at \d+ m, from \d+ to \d+ m", Assert.Single(lines, l => l.StartsWith("Link")));
+        Assert.DoesNotContain(lines, l => l.StartsWith("Alpha") || l.StartsWith("Kawa") || l.StartsWith("Ike"));
+        Assert.Equal("2 changes. Nothing else changed: no other town, building, road, river or lake", lines[^1]);
+        // a part of the city says nothing about the rest but how much changed there
+        f.Write("towns/Alpha/west.txt", "road Ura street 0,0 -> 0,80");
+        lines = Compare("Alpha/west");
+        Assert.DoesNotContain("Nothing else", string.Join(' ', lines));
+        Assert.StartsWith("outside of the streets of Alpha/west: 2 changes", lines[^1]);
+        File.Delete("towns/Alpha/west.txt");
+
+        // water: its course far from both towns, and a lake
+        f.Write("land.txt", land.Replace("-500,-280,14,40", "-500,-380,14,40").Replace("lake Ike x 9 ", "lake Ike x 9.5 "));
+        lines = Compare();
+        Assert.Matches(@"^Kawa: river moved by up to \d+\.\d m at -\d+,-\d+, from ", Assert.Single(lines, l => l.StartsWith("Kawa")));
+        Assert.Contains("Ike: lake 0.5 m higher, at 9.5 m", lines);
+        Assert.DoesNotContain(lines, l => l.StartsWith("Alpha") || l.StartsWith("Beta"));
+
+        // what is kept is of the land that there is now
+        byte[][] Kept() => Directory.GetFiles(Path.Combine(f.Root, "Content", "Land")).Order().Select(File.ReadAllBytes).ToArray();
+        var kept = Kept();
+        f.Write("out/land.txt", land.Replace("plain 3 30", "plain 4 30"));
+        Compare();
+        Assert.Equal(kept, Kept());
+        Assert.Contains("there is no file", f.Refuses("compare", "city.txt", "--land", "out/nothing.txt"));
+        Assert.Contains("--land is an earlier land.txt of the city itself", f.Refuses("compare", "city.txt", "--land", "out/land.txt", "--plan", "city.txt"));
+    }
+
     /// <summary>Alpha with two sections, on the street Side that they share.</summary>
     static Folder InSections()
     {
@@ -771,6 +815,36 @@ public class CommandTests
         Assert.Contains("city.txt has no mistakes", f.Run("check", "--land", "try/land.txt").Text);
         Assert.False(Directory.Exists(Path.Combine(f.Root, "Content", "Land")));
         Assert.Contains("there is no file", f.Refuses("map", "--land", "try/nothing.txt"));
+    }
+
+    /// <summary>The ground is as if the town weren't there, and the water as it is with the town.</summary>
+    [Fact]
+    public void The_map_shows_the_ground_the_water_and_what_is_made_level()
+    {
+        using var f = new Folder();
+        f.Write("land.txt", River);
+        City.Open();
+        var region = City.Build();
+        byte[][] Kept() => Directory.GetFiles(Path.Combine(f.Root, "Content", "Land")).Order().Select(File.ReadAllBytes).ToArray();
+        var kept = Kept();
+        var ground = TownGround.Of(region, 0)!;
+        Assert.Equal(kept, Kept());                              // nothing of the land without the town
+        var bare = new Land(string.Join('\n', River.Split('\n').Where(l => !l.StartsWith("town Alpha"))));
+        Assert.Equal(20, region.Plan.Land!.Land.Height(100, 50), .01);
+        Assert.Equal(bare.Shaped(100, 50).Z, ground.At(100, 50).Z);
+        Assert.NotInRange(ground.At(100, 50).Z, 19.5, 20.5);
+        var stream = region.Plan.Land.Land.Streams.Single();
+        var (at, level, _) = stream.Points[stream.Points.Length / 2];
+        Assert.True(ground.At(at.X, at.Y) is { Wet: true } water && Math.Abs(water.Z - level) < .1);
+        var names = ground.Waters(new(-600, -600, 900, 700), (_, _) => true).ToArray();
+        Assert.NotEmpty(names);
+        Assert.All(names, n => Assert.Matches(@"^Kawa \d+(\.\d)? m$", n.Text));
+
+        var (text, code) = f.Draw("map", "Alpha", "--heights");
+        Assert.Equal((Path.Combine(f.Root, "out", "map_Alpha_heights.png"), 0), (text, code));
+        var with = File.ReadAllBytes(text);
+        f.Write("land.txt", River.Replace("230,200\ntown Beta", "230,200 slope=60\ntown Beta"));
+        Assert.NotEqual(with, File.ReadAllBytes(f.Draw("map", "Alpha", "--heights").Text));
     }
 
     [Fact]

@@ -291,3 +291,4 @@ freeway Aozora  青空線  Shinto.Ginza north       -> Tenjin.Ohashi south
 freeway Yunagi  夕凪線  Sakura.Ekimae back       -> Shinto.Ginza south
 freeway Renshu  練習場道 Sakura.South_road ahead  -> Playground.Iriguchi east
 freeway Kojima  小島道   Sakura.Old_road ahead    -> Shima.Sando west
+freeway Furumichi 古道   Sakura.Old_road back     -> Shinto.Minami east

@@ -39,14 +39,19 @@ static class Help
             "citycli check Minato"),
         new("map",
             "Draw the city from above, or one hub, to a PNG and print its path",
-            "citycli map [<hub>] [--lanes] [--out <file.png>] [--plan <file>] [--land <file>]",
+            "citycli map [<hub>] [--lanes | --heights] [--out <file.png>] [--plan <file>] [--land <file>]",
             """
             Without a hub: the whole land, with its coordinates for hubs, freeway points and seas.
             With a hub: its roads by name, with the position along each road every 20 m, in the hub's own coordinates. These are the
             numbers that lot and landmark lines and "shot" use. Every building has its type on it.
             In a town with sections, each one has a color for its streets and its name on it. Streets that they share are as ever.
             --lanes             With a hub: the lanes that traffic drives on, with their directions, the turns, and the parking spaces.
-            --out <file.png>    Default: out/map.png or out/map_<hub>.png. An older file is replaced.
+            --heights           With a hub that is in land.txt: the land up to 500 m around the town, to find a place and a height for it. Numbers every
+                                100 m, in the hub's own coordinates: the height of the ground as it is without the "town" line of the hub, and on water
+                                the height of the water. Rivers and lakes with their names and heights, the box that the "town" line makes level, and
+                                how far its slope reaches. End it before a river, or the river rises with it. The names on streets and buildings
+                                are left out.
+            --out <file.png>    Default: out/map.png, out/map_<hub>.png or out/map_<hub>_heights.png. An older file is replaced.
             --plan <file>       Another file in place of city.txt, see "check".
             --land <file>       Another file in place of land.txt, see "check".
             """,
@@ -124,8 +129,8 @@ static class Help
             """,
             "citycli drive \"Sakura shrine\" --from \"Sakura.Ekimae at 20 ahead\" --for 60 --hour 17:45"),
         new("compare",
-            "List what an edit of city.txt changed, with before and after pictures if you name spots",
-            "citycli compare <earlier plan> [<hub>/<section>] [\"<spot>\" ...] [--out <file.png>] [--plan <file>]",
+            "List what an edit of city.txt or land.txt changed, with before and after pictures if you name spots",
+            "citycli compare <earlier plan> [<hub>/<section>] [\"<spot>\" ...] [--out <file.png>] [--plan <file> | --land <earlier land.txt>]",
             """
             The earlier plan is a copy of city.txt from before the edit, or the folder it is in. It is built with buildings/ as it is now.
             Towns with sections need towns/ beside that copy: mkdir -p out/before && cp -r city.txt towns out/before, and compare out/before.
@@ -136,6 +141,11 @@ static class Help
             With spots, written as for "shot": also one picture with BEFORE on the left and AFTER on the right, a row for each.
             --out <file.png>    Default: out/compare.png. An older file is replaced.
             --plan <file>       What to compare with, instead of city.txt. As for "check".
+            --land <file>       A copy of land.txt from before the edit, for the earlier plan. When city.txt is as before, name it as the earlier plan.
+                                Also lists every town whose level ground changed, every freeway and road over the land that moved or has another
+                                height, and every river and lake that moved or has another height. Of a road: where, in meters from the hub that the
+                                plan names first, as "shot" takes them. Of a river: in the coordinates of the whole land. By how much is always the
+                                most, with the place of it. The last line says that nothing else changed. The hills between them are not compared.
             """,
             "citycli compare out/before.txt \"Yunohana.Yunokami at 88 north\""),
         new("show",

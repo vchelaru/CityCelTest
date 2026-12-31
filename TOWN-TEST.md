@@ -60,6 +60,16 @@ lane   -           3310,-820 3385,-850
 lane   -           3320,-905 3300,-985
 ```
 
+## The user's verdict after playing it
+
+Not good enough, and probably nowhere near final. Sakura stays as it is for now, as a test to learn from.
+
+- Long curved roads are boring.
+- The long ways into town are boring too, and just straight.
+- The same buildings come again and again.
+
+So a bend by itself doesn't make a road interesting. We judged the town from above and by single pictures, which hide how long nothing new happens. The next version has to solve these three before it grows.
+
 ## Log
 
 ### What works
@@ -130,7 +140,7 @@ lane   -           3320,-905 3300,-985
 - What pointed at the old streets: 63 places and the bench route in `CityRuns.cs`, examples in the help and the skill, four tests that knew only straight streets. The player's start, the quests and `marks.txt` had nothing there.
 - Slow: finding that the land walled off two streets, and finding why traffic crawled.
 - Dull: the first 300 m of Ekimae from Shinto, housing on both sides behind a railing, and the hamlet in the north, where many houses look alike.
-- Traffic still waits long at crossings without lights (issue 22).
+- Lanes of two sections end 4 m apart on East_loop. A car that waited there and one that crossed in front of it stopped each other for over a minute. A car now waits farther back where that happens (`Crossing.Clears`).
 
 ### Can be reused
 

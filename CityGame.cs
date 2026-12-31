@@ -92,7 +92,7 @@ public sealed partial class CityGame : Game
     double _hudTime;
 
     /// <summary>One picture from above: of a hub, or with null of everything.</summary>
-    public sealed record MapOrder(string? Hub, string Path, bool Lanes = false);
+    public sealed record MapOrder(string? Hub, string Path, bool Lanes = false, bool Heights = false);
 
     public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) => _night = Night.On && args.Contains("--night");
 
@@ -231,7 +231,7 @@ public sealed partial class CityGame : Game
         yield return 20;
         if (_map != null)
         {
-            Draw(region, _map.Hub, _map.Path, _map.Lanes);
+            Draw(region, _map.Hub, _map.Path, _map.Lanes, _map.Heights);
             yield break;
         }
         if (_runs.City == null && !Web) WritePieces(region);
@@ -549,11 +549,11 @@ public sealed partial class CityGame : Game
     void Problem(string text) => _problem = _problem == null ? text : $"{_problem}\n{text}";
     internal string? Trouble => _problem;
 
-    void Draw(Region region, string? hub, string path, bool lanes = false)
+    void Draw(Region region, string? hub, string path, bool lanes = false, bool heights = false)
     {
         int i = region.Plan.Hubs.FindIndex(h => h.Name == hub);
         if (hub == null) CityMap.Save(GraphicsDevice, _sprites, _font, region, path);
-        else CityMap.Save(GraphicsDevice, _sprites, _font, region.Plan.Hubs[i], region.Hubs[i], region.Land, path, lanes ? new Traffic.RoadMap(region).Hub(i) : null);
+        else CityMap.Save(GraphicsDevice, _sprites, _font, region.Plan.Hubs[i], region.Hubs[i], region.Land, path, lanes ? new Traffic.RoadMap(region).Hub(i) : null, heights ? TownGround.Of(region, i) : null);
     }
 
     /// <summary>Null, and the reason on screen, when the file has a mistake.</summary>

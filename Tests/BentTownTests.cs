@@ -182,6 +182,34 @@ public class BentTownTests
         Assert.Empty(run.Gone);
     }
 
+    /// <summary>Lanes of two sections meet a bent street 4 m apart, so two ways into one of them run close past the end of the street's lane. Whoever waits there leaves them room, or the two would wait for each other.</summary>
+    [Theory]
+    [InlineData("Miya", 0)]
+    [InlineData("Loop", -1)]
+    public void A_car_waits_out_of_the_way_of_one_that_crosses_in_front_of_it(string from, int side)
+    {
+        var region = RegionBuilder.Build(RegionPlan.Parse("""
+            hub Machi 町 at 0,0
+            road Loop street 5,50 -> 100,70 -> 190,50 -> 220,-35
+            road Kita street 5,240 -> 130,240
+            road Minami street 5,-75 -> 220,-75
+            road Nishi street 5,-75 -> 5,240
+            road Higashi street 220,-75 -> 220,-35
+            """, [("towns/Machi/north.txt", "road Miya lane 130,240 -> 100,160 -> 100,70"), ("towns/Machi/south.txt", "road Ura lane 110,-75 -> 105,-5 -> 104,70")]));
+        var run = new TrafficRun(region, new World(region), TinyTown.Settings(2, 1), 100, 70);
+        var turns = run.Cars.Map.Hub(0).Crossings.MinBy(c => Math.Abs(c.X - 100) + Math.Abs(c.Y - 70))!.Turns;
+        // the street's car comes from the east when the other one is on its way over the crossing
+        Put(0, turns.First(t => t.Road == from && t.Side == side && t.Next[0].Road == "Ura"), 6, 0);
+        Put(1, turns.First(t => t.Road == "Loop" && t.Side == 0 && t.From!.Way(t.From.Length).X < 0), 25, 4);
+        bool waited = false;
+        run.Run(20, _ => waited |= run.Cars.All[1].Why == "lets car 0 cross");
+        Assert.All(run.Cars.All, c => Assert.True(c.Rolled > 40, $"{c.Number} at {c.X:0.0},{c.Y:0.0}: {c.Why}"));
+        Assert.True(waited);
+        Assert.Empty(run.Touched);
+
+        void Put(int car, Link turn, float before, float speed) => run.Cars.Put(run.Cars.All[car], turn.From!.Length - before, speed, turn.From, turn, turn.Next[0]);
+    }
+
     /// <summary>Also with others behind them: ten minutes in which nobody gets stuck.</summary>
     [Fact]
     public void Nobody_gets_stuck_at_the_open_ends()

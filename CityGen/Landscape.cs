@@ -140,6 +140,13 @@ public sealed class LandGround(Region region)
         return false;
     }
 
+    /// <summary>Where something of land.txt stands by itself.</summary>
+    public bool InYard(double x, double y)
+    {
+        foreach (var s in _land.Stands) if ((s.At - new Spot(x, y)).Length < s.Yard) return true;
+        return false;
+    }
+
     public bool InRiver(double x, double y) => _land.StreamAt(x, y) >= 0;
 
     /// <summary>The closest road: meters to its edge, or a lot when there is none. s: along it.</summary>

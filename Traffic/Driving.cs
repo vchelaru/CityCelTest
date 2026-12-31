@@ -112,7 +112,8 @@ public sealed partial class Cars
             }
             limit = Math.Min(limit, Limit(l.Fastest * mood, to));
             if (l.Kind != LinkKind.Turn || l.Crossing!.Plain) continue;
-            if (to > 0) free = Math.Min(free, to);          // its light may still change
+            float line = to - (l.From?.Wait ?? 0);          // m to where it waits
+            if (to > 0) free = Math.Min(free, Math.Max(line, 0));          // its light may still change
             if (l == must && c.Held.Contains(l)) continue;
             bool room = !Beyond(c, i, out int beyond, out float farther);
             var next = room ? null : c.Route[beyond];
@@ -120,7 +121,7 @@ public sealed partial class Cars
             if (c.Held.Contains(l))
             {
                 // gives the right back while it can still stop, when the light has changed or it couldn't leave the crossing any more
-                if (to < (v < 1 ? 0 : v * v / 6 + .5f) || Clear(c, l, to, out _, out _) && goes && (!l.Crossing.Lights || l.Crossing.Green(Seconds, l.Vertical)))
+                if (line < (v < 1 ? 0 : v * v / 6 + .5f) || Clear(c, l, to, out _, out _) && goes && (!l.Crossing.Lights || l.Crossing.Green(Seconds, l.Vertical)))
                 {
                     must = next ?? must;
                     continue;
@@ -135,7 +136,7 @@ public sealed partial class Cars
                 must = next ?? must;
                 continue;
             }
-            limit = Math.Min(limit, Limit(0, to - .3f));
+            limit = Math.Min(limit, Limit(0, line - .3f));
             break;
         }
         float left = c.Left;
@@ -310,7 +311,7 @@ public sealed partial class Cars
         if (v > 1 && to > 3) c.WantsSince = _step;                              // it hasn't had to wait yet
         c.WantsIn = Math.Max(to, 0) / Math.Max(v, 3);
         c.Stuck = false;
-        if (x.Lights && !x.Green(Seconds, turn.Vertical) && !(turn.Side < 0 && to < 1 && v < 1 && x.Late(Seconds, turn.Vertical))) { why = v < 1 ? x.Rails ? "waits for a train" : "waits at a red light" : ""; return false; }
+        if (x.Lights && !x.Green(Seconds, turn.Vertical) && !(turn.Side < 0 && to < 1 + (turn.From?.Wait ?? 0) && v < 1 && x.Late(Seconds, turn.Vertical))) { why = v < 1 ? x.Rails ? "waits for a train" : "waits at a red light" : ""; return false; }
         if (!Clear(c, turn, to, out bool queues, out int by))
         {
             // the others needn't wait for it then, unless it is one of them who is in its way: that one will soon be gone

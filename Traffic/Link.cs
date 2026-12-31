@@ -47,6 +47,8 @@ public sealed class Link
     public int Number { get; internal set; }            // in its network
     /// <summary>Of a line that one car made for itself: to which side it goes first, from where on it goes back, to which side that is, and where it is in its lane again.</summary>
     internal (int Side, float Back, int Then, float End) Aside;
+    /// <summary>Of a lane that ends at a crossing: m before its end where a car waits, so that it is out of the way of those that cross in front of it.</summary>
+    internal float Wait;
     internal bool Shut;                                 // something lies there that cars couldn't get around
     internal int Load;                                  // cars on it now, looked at twice a second
 
@@ -185,6 +187,34 @@ public sealed class Crossing(double x, double y, bool lights, bool plain, int nu
                 _meet[i, k] = _meet[k, i] = meet;
                 if (meet) Plain = false;
             }
+        foreach (var lane in Turns.Select(t => t.From).OfType<Link>().Distinct()) lane.Wait = Clears(lane);
+    }
+
+    /// <summary>At an angled crossing a way through it can run past the end of another lane so closely that whoever waited there would stop that car, while both wait for each other.</summary>
+    float Clears(Link lane)
+    {
+        const float half = .81f, length = 4, need = 2 * half + .1f, most = 3, step = .25f;      // of the widest car, and what Cars.Look keeps free
+        for (float wait = 0; wait <= most; wait += step) if (Free(wait)) return wait;
+        return 0;                                           // a way beside the whole lane: to wait farther back wouldn't help
+
+        bool Free(float wait)
+        {
+            foreach (var turn in Turns)
+            {
+                if (turn.From == lane || turn.Around) continue;
+                for (float back = wait + half; back <= wait + length - half; back += .5f)
+                {
+                    var q = lane.At(lane.Length - back);
+                    for (float s = 0; s <= turn.Length; s += step)
+                    {
+                        var p = turn.At(s);
+                        float dx = p.X - q.X, dy = p.Y - q.Y;
+                        if (dx * dx + dy * dy < need * need) return false;
+                    }
+                }
+            }
+            return true;
+        }
     }
 }
 
