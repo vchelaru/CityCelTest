@@ -765,6 +765,48 @@ public class LandGroundTests
         Assert.True(wrong.Count == 0, $"{wrong.Count} trees; {string.Join("; ", wrong.Take(5))}");
     }
 
+    /// <summary>A square of the rough land that is left out stands behind a hill with all of its ground, also while the eye moves on as far as that counts.</summary>
+    [Fact]
+    public void NoGroundInViewIsLeftOut()
+    {
+        var tiles = Tiles.Value;
+        var rough = tiles.Rough;
+        int hidden = 0, all = 0;
+        var wrong = new List<string>();
+        foreach (var road in tiles.Look.Ground.Roads)
+            foreach (double share in new[] { .2, .5, .8 })
+            {
+                double s0 = road.Line.Length * share;
+                Vector3 Eye(double s) => road.Line.At(s) is var on ? new((float)on.X, (float)on.Y, (float)road.Z(s) + 3) : default;
+                var from = Eye(s0);
+                Vector3[] eyes = [from, Eye(Math.Max(s0 - (LandWoods.Sight.Sure - .5), 0)), Eye(Math.Min(s0 + LandWoods.Sight.Sure - .5, road.Line.Length)), from + new Vector3(0, 0, LandWoods.Sight.Sure / LandWoods.Sight.Climb - .1f)];
+                for (int t = 0; t < tiles.Count; t++)
+                {
+                    var at = tiles.At(t);
+                    var sight = new LandWoods.Sight(rough, at.X0, at.Y0);
+                    sight.Look(from);
+                    all++;
+                    if (sight.Seen) continue;
+                    hidden++;
+                    foreach (var eye in eyes)
+                    {
+                        if (!sight.HidesGround(eye)) continue;
+                        for (int k = 0; k < 256; k++)
+                        {
+                            double x = at.X0 + (k % 16 + .5) * LandTile.Size / 16, y = at.Y0 + (k / 16 + .5) * LandTile.Size / 16;
+                            var ground = new Vector3((float)x, (float)y, (float)rough.At(x, y).Z + 1);
+                            float far = Vector3.Distance(eye, ground);
+                            bool behind = false;
+                            for (float s = 60; s < far - 20 && !behind; s += 16) behind = Vector3.Lerp(eye, ground, s / far) is var p && rough.At(p.X, p.Y).Z > p.Z;
+                            if (!behind) wrong.Add($"square {t} from ({eye.X:0}, {eye.Y:0}), {Vector3.Distance(from, eye):0} m on: the ground at ({x:0}, {y:0}) is in view");
+                        }
+                    }
+                }
+            }
+        Assert.True(hidden > all / 10, $"{hidden} of {all} squares are behind hills");
+        Assert.True(wrong.Count == 0, $"{wrong.Count} places, {hidden} of {all} squares are behind hills; {string.Join("; ", wrong.Take(5))}");
+    }
+
     /// <summary>What LandTrees says about the size of a tree is what the graphics card makes of it.</summary>
     [Fact]
     public void TreesAreAsHighAsTheirNumberSays()

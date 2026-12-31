@@ -258,7 +258,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         var going = areas.Where(a => a.Woods != null).SelectMany(a => a.Woods!).ToHashSet();
         foreach (var part in _parts.Values)
             if (part.Scene.Whole is { } whole && batches.IndexOf(whole) is >= 0 and var at0)
-                batches[at0] = new Batch(whole.Model, whole.Places, false) { From = whole.From, Hidden = Array.ConvertAll(part.Areas[(part.Task.Result.Region.Hubs.Count + 1)..], a => a.Own != null) };
+                batches[at0] = new Batch(whole.Model, whole.Places, false) { From = whole.From, Sights = whole.Sights, Hidden = Array.ConvertAll(part.Areas[(part.Task.Result.Region.Hubs.Count + 1)..], a => a.Own != null) };
         yield return false;
         var next = new Around(_parts.Select(p => (p.Key, p.Value.Task.Result, Array.ConvertAll(p.Value.Areas, a => a.Own != null))).ToArray(), source.Regions, batches.ToArray(),
             new World(areas.Select(a => a.World!)), _parts.Values.Select(p => p.Map).OfType<MiniMapLand>().ToArray(), areas.SelectMany(a => a.Steam).ToArray(),
