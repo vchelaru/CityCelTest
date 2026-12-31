@@ -536,7 +536,7 @@ public sealed class CelRenderer : IDisposable
         if (_night) DrawCalls += Night!.Prepare(_hour, eye, new(-view.M13, -view.M23, -view.M33), origin);
 
         if (Clouds == null) CityCelTest.Clouds.None(_fx);
-        else DrawCalls += Clouds.Prepare(origin, _sunNow, _look);
+        else DrawCalls += Clouds.Prepare(origin, _sunNow, _look, Haze);
 
         effects?.FindPuffs(eye, _culling.View, origin);
         var smoke = effects?.Smoke;

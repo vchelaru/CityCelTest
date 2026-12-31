@@ -253,6 +253,6 @@
   under: office_120x9a at -4112.46,3436.60,221.17 turn 270, hit -4112.528,3436.682,230.545, 57.7 m away, Tenjin.Tera at -123 east
   view: eye=-4121.6987,3380.5000,220.9599 way=-0.000234,0.994595,-0.103826 wide=69.98 window=1280,720 mouse=793,104 hour=18.1439 car=-4121.700,3386.500,90.014
 
-64 open
+64 fixed: the haze of the rain lay over the land only, the clouds had one of their own
   under: sky
   view: eye=-4548.0732,-1284.1257,343.5367 way=0.985673,-0.080265,-0.148341 wide=69.98 window=1512,949 mouse=789,179 hour=14.1867 car=-4542.093,-1284.613,-4.729
