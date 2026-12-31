@@ -314,4 +314,22 @@ public sealed class LandGround(Region region)
         return (low, high, near);
     }
     const double Under = .25;
+
+    readonly Freeway[] _tunnels = region.Freeways.Where(f => f.Over?.Portals.Length > 0).ToArray();
+
+    /// <summary>
+    /// How far down a wall below the ground may go between two places: to just over the ceiling of a tunnel below it, and anywhere else as far as it likes.
+    /// The land's squares have such walls at their edges, up to 56 m deep, and what is over a tunnel is often less.
+    /// </summary>
+    public double Floor(double x0, double y0, double x1, double y1)
+    {
+        const double step = 4;
+        double floor = -Nothing;
+        int n = (int)Math.Ceiling(Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0)) / step);
+        foreach (var f in _tunnels)
+            for (int i = 0; i <= n; i++)
+                if (f.Line.Locate(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, out double s, out double off) && Math.Abs(off) < f.HalfAt(s) + Landscape.Verge + step && f.Over!.Kind(s) == "tunnel")
+                    floor = Math.Max(floor, f.Z(s) + Landscape.Room + 1);
+        return floor;
+    }
 }

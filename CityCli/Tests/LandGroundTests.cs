@@ -584,7 +584,7 @@ public class LandGroundTests
                     var c = tiles[t].Corners[gj * (N + 1) + gi];
                     float fine = Math.Max(c.Z, c.Bank < 0 ? c.Water : c.Z), rough = (float)Rough.Value(x, y);
                     if (side == 1 && (t + 1) % nx != 0 && tiles[t + 1].Corners[gj * (N + 1)] is var other && Math.Abs(other.Z - c.Z) > .01) wrong.Add($"at {x:0},{y:0} two fine squares are {other.Z - c.Z:0.00} m apart");
-                    if (fine - rough > LandTile.Wall) wrong.Add($"at {x:0},{y:0} the rough land is {fine - rough:0.0} m lower");
+                    if (fine - rough > Math.Min(LandTile.Wall, fine - ground.Floor(x, y, x + 1, y))) wrong.Add($"at {x:0},{y:0} the rough land is {fine - rough:0.0} m lower");
                     // from beside it, at each height between the two, every 32 m
                     for (float z = rough - .5f; z > fine && i % 8 == 3; z -= 2)
                         if (whole.Hit(new Vector3((float)(x - whole.From.X), (float)(y - whole.From.Y), z) - inside, inside, section.First * 3, (section.First + section.Count) * 3) > 1.1f)
