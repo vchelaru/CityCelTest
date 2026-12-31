@@ -115,8 +115,10 @@ public sealed partial class CityGame
         (r.Clouds, r.Bolts, r.Haze, r.Rain, r.Hills.Hills) = (null, null, CityCelTest.Haze.Default, null, null);
         r.SetTime(14, Daylight.Look.Painted());
         var size = GraphicsDevice.PresentationParameters;
-        float aspect = (float)size.BackBufferWidth / size.BackBufferHeight, away = Math.Max(_shownLength / 3.1f, 1);          // a longer car needs more room
-        Vector3 target = new(1.25f * away, 0, 1.12f), eye = target + new Vector3(0, -6.6f, .83f) * away;
+        float aspect = (float)size.BackBufferWidth / size.BackBufferHeight, right = PaintMenu.Part(aspect), at169 = PaintMenu.Part(16 / 9f);
+        // from further away for a longer car, for a window with less room beside the panel, and for a flat one
+        float away = Math.Max(_shownLength / 3.1f, 1) * Math.Max((1 - at169) / (1 - right), aspect / (16 / 9f));
+        Vector3 target = new(1.25f * right / at169 * away, 0, 1.12f), eye = target + new Vector3(0, -6.6f, .83f) * away;
         r.Draw([_workshop, _onShow.Body, _onShow.Wheels, _onShow.Bare], Matrix.CreateLookAt(eye, target, Vector3.UnitZ),
             Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(.53f / aspect), aspect, CelRenderer.Near, 6000), eye, origin: _origin);
         (r.Clouds, r.Bolts, r.Haze, r.Rain) = (clouds, bolts, haze, rain);

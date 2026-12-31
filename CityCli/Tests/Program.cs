@@ -1710,13 +1710,14 @@ static string PaintShop(string[] folder)
     game.Runs = new CityRuns(Array.Empty<string>());
     var (lines, menu) = (new List<string>(), game.PaintMenu);
     void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
-    // the slots of the driven car, and how much of its model has the red of the small car in its colors: a dented one is drawn with its own
+    // with how many hundred pixels of the picture have the red of the small car, and the teal and the black of two looks
     void See(string name)
     {
-        var body = game.Scene.Cars[game.Driven].Body;
-        var red = game.Scene.Palette["red"].Mid;
-        int paint = body.Model.Corners.Count(c => (c.Mid.R, c.Mid.G, c.Mid.B) == (red.R, red.G, red.B) && c.Mid.A is 1 or 2);
-        lines.Add(FormattableString.Invariant($"{name}: {(menu.Open ? menu.Seen : "outside; " + game.StoryView.Seen)}; paint {body.Places[0].Paint.X:0} {body.Places[0].Paint.Y:0}, red {paint > 0}, at {game.Car.InWorld.X:0.0} {game.Car.InWorld.Y:0.0}, money {game.PaintJobs.Money}, paused {game.Pause.Open}"));
+        Frames(1);
+        var pixels = CityCelTest.Capture.Pixels(game.GraphicsDevice);
+        int Are(string material) => game.Scene.Palette[material] is var (a, b, c) ? pixels.Count(p => Near(p, a) || Near(p, b) || Near(p, c)) / 100 : 0;
+        bool Near(Microsoft.Xna.Framework.Color p, Microsoft.Xna.Framework.Color m) => Math.Abs(p.R - m.R) < 3 && Math.Abs(p.G - m.G) < 3 && Math.Abs(p.B - m.B) < 3;          // the light rounds them
+        lines.Add(FormattableString.Invariant($"{name}: {(menu.Open ? menu.Seen : "outside; " + game.StoryView.Seen)}; red {Are("red")}, teal {Are("teal")}, black {Are("black")}, at {game.Car.InWorld.X:0.0} {game.Car.InWorld.Y:0.0}, money {game.PaintJobs.Money}, paused {game.Pause.Open}"));
         if (folder.Length == 0) return;
         Frames(2);
         CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], $"{lines.Count:00}_{name}.png"));
@@ -1770,6 +1771,30 @@ static string PaintShop(string[] folder)
     finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
     PressKey(game, escape);
     Press(Microsoft.Xna.Framework.Input.Keys.G, "cars");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
+
+    // another car, whose pictures are made after it has left tire marks, at night in thick haze and rain
+    game.ChangeTo("van");
+    game.Haze.Set(Haze.At(2));
+    game.Sky.Set(game.Sky.Now with { Rain = 1 });
+    game.Day.Set(1);
+    var way = folder.Length > 0 ? new System.Numerics.Vector2(1, 0) : new(0, 1);                   // along the street, in the city and in the tiny town
+    game.Put(at - way * 14, MathF.Atan2(way.Y, way.X));
+    for (int i = 0; i < 400 && (i < 50 || game.Car.Speed > .1f); i++) { game.Drive(new(System.Numerics.Vector2.Dot(at - game.Car.InWorld, way) > 7 ? 1 : -1, 0), 1 / 50f); if (i % 10 == 0) game.RunOneFrame(); }
+    Frames(90);
+    PressKey(game, enter);
+    PressKey(game, d);
+    Press(enter, "van");
+    string Clear(CarPhysics.CarValues car, string body, string roof)
+    {
+        var picture = game.CarPictures[car, (body, roof)]!;
+        var pixels = new Microsoft.Xna.Framework.Color[picture.Width * picture.Height];
+        picture.GetData(pixels);
+        return $"{pixels.Count(p => p.A < 255)} pixels see-through, {pixels.Count(p => p.PackedValue != pixels[0].PackedValue) > 5000}";
+    }
+    lines.Add("pictures: " + string.Join("; ", new[] { ("wall_cream", "wood"), ("teal", "white"), ("black", "yellow"), ("blue", "white"), ("pink", "white") }.Select(l => Clear(game.Values, l.Item1, l.Item2))));
+    PressKey(game, escape);
+    Press(Microsoft.Xna.Framework.Input.Keys.G, "cars_after_van");
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
     return string.Join('\n', lines);
 }

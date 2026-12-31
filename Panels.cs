@@ -18,6 +18,7 @@ static class Panels
         if (GumService.Default.IsInitialized) return;
         TextRuntime.UseFontOversampling = true;                                 // sharp numbers when the window is enlarged
         GumService.Default.Initialize(game);
+        RenderingLibrary.Graphics.Renderer.TextureFilter = Microsoft.Xna.Framework.Graphics.TextureFilter.Linear;          // the pictures of the cars are drawn smaller than they are
         GumService.Default.EnableZoomToWindow(defaultZoom: game.GraphicsDevice.PresentationParameters.BackBufferHeight / 720f);
     }
 

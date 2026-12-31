@@ -16,6 +16,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | M | | map of the whole land. Click: put the car on the nearest road there; a ring shows where, and M and R wait until it is there. M again: close it. In the middle lies the Playground, with ramps, jumps, a hill, a banked curve and a bridge: click on it to stand before the big jump. To its right lies Yatsuda, a valley of rice fields with dirt tracks. No road leads to either |
 | G | X | another car. A, D or the d-pad choose, Enter or A drives it from where the car stands |
 | Enter, 1 to 4 | | in a circle on the ground: begin what the hint says. In a talk: show the whole line, go on, choose. While parked also W, S or the arrow keys, and Space. The mouse works too. A call on the radio goes on by itself and leaves the car to you |
+| Enter | | in the circle of the paint shop, in front of the white storehouse on Yubatake in Yunohana: go in. W, A, S, D or the arrow keys choose a look, Enter buys it or puts on one you own, Esc leaves. With the mouse, a click on a card does the same |
 | J | | all quests. W, S and Enter: which one shows while driving. J again: close it |
 | V | | a panel with sliders for the haze, while the game goes on. Haze: 0 % is none, 100 % the usual, 200 % far too much, and it moves the three below. Reset: the usual |
 | K | | the same for the clouds: how cloudy it is, the wind, which also pushes the car, bends the trees and, from about 12 m/s on, swings the power lines, their height, and the precipitation, rain or hail, which slants with the wind, brings clouds and haze, and leaves clear air behind. Reset: what `clouds.txt` says Lightning: one strikes ahead at once, but no more than 3 flashes in a second |
@@ -23,7 +24,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | F | | repair the car |
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
-| H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `clouds.txt`, `lightning.txt`, `traffic.txt`, `people.txt`, `city.txt`, `towns/`, `buildings/` and `talks/` again |
+| H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `clouds.txt`, `lightning.txt`, `traffic.txt`, `people.txt`, `paint.txt`, `city.txt`, `towns/`, `buildings/` and `talks/` again |
 | Esc | Start | pause: everything stands still, and a window has Resume and Exit (in a browser only Resume). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume. Host a game and Join a game are here too, see [Playing together](#playing-together); then nothing stands still |
 
 A gamepad can be plugged in at any time, and the keys keep working.
@@ -53,6 +54,7 @@ The time, the weather and the lightning are the host's, so only the keys and pan
 - `lightning.txt`: how often lightning strikes when it is cloudy, how near, how bright and for how long. Press H to see a change.
 - `traffic.txt`: how many cars drive around you (`cars`, 0 for none), how few on lonely roads (`road_each`), how fast, how far away they come and go, and how long they park. Press H to see a change.
 - `people.txt`: how many people are on the sidewalks around you (`people`, 0 for none), how many of them stand and talk, and how early they leap out of the way.
+- `paint.txt`: the money that the game starts with, the looks of the paint shop with their prices, and which cars can be painted. A look belongs to the car it was bought for. Press H to see a change: the money and the looks you have stay. They last until the game is closed.
 - `talks/`: what people say, the choices, the quests, and the spots where they start. `talks/sample.txt` begins with how to write them, and is only a sample: delete it when there is something better. Press H to see a change: quests stay as they are, and a talk that runs begins again. `citycli talk` finds mistakes, and `citycli talk <name>` shows every line. Quests are not saved when the game closes.
 
 - `buildings/`: building types and landmarks of our own, two files each. See below. H loads them too, but only `citycli` builds their models: after a change to one, run `citycli show <type>` first.
