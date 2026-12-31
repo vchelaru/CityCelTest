@@ -51,6 +51,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     public const float Near = 1800, Far = 4000, Keep = 300;
     /// <summary>The physics waits when anything this close isn't complete. The traffic lives up to 900 m away.</summary>
     public const float Solid = 1100;
+    const float Hurry = 120;                                         // m before that, one thread gives it more time in each frame
     internal const float Tile = 1250;
     const float Moved = 50;                                          // m, before it looks again what is needed
     const float Jump = 200;                                          // m from one frame to the next: more than the fastest camera flies
@@ -394,8 +395,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     public void Follow(Flat3 car, Flat3 eye)
     {
         Look((car, eye));
-        // one thread draws and makes the ground: with 2 ms it wasn't there when the car came close, and the game stood still for the rest of it
-        Go((car, eye), Beside.Alone ? 8 : 2, Moved);
+        // one thread draws and makes the ground: with 2 ms it wasn't there when the car came close, and the game stood still for the rest of it, up to 2 s
+        Go((car, eye), !Beside.Alone ? 2 : Now?.Has(new(car.X, car.Y), Solid + Hurry) == true ? 8 : 20, Moved);
     }
 
     /// <summary>Returns when what the physics at a place needs is there, which it nearly always is already. all: when everything is.</summary>
