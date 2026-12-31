@@ -15,8 +15,8 @@ public class PadMenuTests
         var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
         void Has(string step, params string[] parts) => Assert.All(parts, p => Assert.True(said[step].Contains(p), $"{step} without '{p}': {said[step]}"));
 
-        Has("keys", "outside, M, J, G, F, R");
-        Has("street", "outside, Back, LB, X, D-pad down, Y, Start;", "gas 8.0");
+        Has("keys", "outside, M, J, G, F, Q E, R");
+        Has("street", "outside, Back, D-pad up, X, D-pad down, LB RB, Y, Start;", "gas 8.0");
         Has("filled", "gas 27.0", "money 999999999");
 
         Has("gas_keys", "Enter Buy", "gas 8.0");
@@ -45,7 +45,17 @@ public class PadMenuTests
         Has("cars_stick", "cars 1");
         Has("cars_closed", "outside", "drives 0");
         Has("quests", "list, ", "B: close");
+        Has("quests_up", "list, ");
         Has("quests_closed", "outside");
+        Has("signal_left", "outside", "signal 1");
+        Assert.Equal(["left", "none", "left"], said.Where(l => l.Key.StartsWith("signal_arrow")).Select(l => l.Value));
+        Has("signal_right", "signal -1");
+        Has("signal_off", "signal 0 none");
+        Has("signal_again", "signal 1");
+        Has("signal_corrected", "signal 1");
+        Has("signal_steered", "signal 0 none");
+        Has("signal_key", "signal -1");
+        Has("signal_key_off", "signal 0 none");
         Has("pause", "pause, D-pad: choose     A: do it     B: resume");
         Has("pause_closed", "outside");
         Has("quests_keys", "list, ", "J: close");

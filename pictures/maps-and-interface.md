@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-maps-and-interface/signal-dashboard.jpg"><img src="2026-12-31-maps-and-interface/signal-dashboard.jpg" width="480" alt="A green arrow above the speedometer blinks with the turn signal"></a><br>
+A green arrow above the speedometer blinks with the turn signal
+
 <a href="2026-12-31-maps-and-interface/sharpness-scaling.jpg"><img src="2026-12-31-maps-and-interface/sharpness-scaling.jpg" width="480" alt="Half sharpness, plain scaling and the cleaner one"></a><br>
 Half sharpness, plain scaling and the cleaner one
 

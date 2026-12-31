@@ -319,13 +319,19 @@ public class OnlineTests
     {
         var bytes = new byte[Pose.Size];
         var w = new Writer(bytes);
-        var p = new Pose(-123456.789, 98765.432, -12.5f, 3, -.2f, .3f, new(.1f, -.1f), new(12.34f, -56.78f, 9), -1.5f, .6f, 1234.5f, new(.1f, -.1f, .2f, -.2f), 1, true, 200);
+        var p = new Pose(-123456.789, 98765.432, -12.5f, 3, -.2f, .3f, new(.1f, -.1f), new(12.34f, -56.78f, 9), -1.5f, .6f, 1234.5f, new(.1f, -.1f, .2f, -.2f), 1, true, 200) { Signal = -1 };
         p.Write(ref w);
         Assert.Equal(Pose.Size, w.Count);
         var r = new Reader(bytes);
         var q = Pose.Read(ref r);
         Assert.True(r.Ok && r.Left == 0);
-        Assert.Equal((p.X, p.Y, p.Height, p.Spin, p.Held, p.Brakes, p.Put), (q.X, q.Y, q.Height, q.Spin, q.Held, q.Brakes, q.Put));
+        Assert.Equal((p.X, p.Y, p.Height, p.Spin, p.Held, p.Brakes, p.Put, p.Signal), (q.X, q.Y, q.Height, q.Spin, q.Held, q.Brakes, q.Put, q.Signal));
+        // the blinker is in the byte of the brakes, where a version from before it reads the brakes alone and writes 0 or 1
+        Assert.Equal(1 | 4, bytes[Pose.Size - 2]);
+        bytes[Pose.Size - 2] = 1;
+        r = new Reader(bytes);
+        var old = Pose.Read(ref r);
+        Assert.Equal((true, 0), (old.Brakes, old.Signal));
         Assert.True(Vector3.Distance(p.Velocity, q.Velocity) < .01f && MathF.Abs(p.Heading - q.Heading) < .001f && MathF.Abs(p.WheelAngle - q.WheelAngle) < .001f && Vector4.Distance(p.Wheels, q.Wheels) < .002f);
         var b = new Bump(new(1, 2, 3), Vector3.UnitX, 12, 9, 1, new(4, 5, 6));
         Assert.Equal(b, Bump.Read(b.Bytes()));

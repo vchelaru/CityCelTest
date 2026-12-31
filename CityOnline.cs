@@ -374,7 +374,7 @@ public sealed partial class CityGame
         var (s, m) = (_car.State, _car.Motion);
         bool brakes = input.Stop && MathF.Abs(s.Speed) > .3f || input.Throttle < 0 && s.Speed > .5f || input.Throttle > 0 && s.Speed < -.5f;
         _party.Drives(new((double)s.Origin.X + s.Position.X, (double)s.Origin.Y + s.Position.Y, s.Height, s.Heading, s.Pitch, s.Roll, s.Stands, new(m.Velocity, m.Rising), m.Turning,
-            s.WheelAngle, s.WheelSpin, s.Wheels - new System.Numerics.Vector4(s.Height), s.Held, brakes, _put));
+            s.WheelAngle, s.WheelSpin, s.Wheels - new System.Numerics.Vector4(s.Height), s.Held, brakes, _put) { Signal = _signal.Side });
     }
 
     // ------------------------------------------------------------ the time and the weather, which are the host's

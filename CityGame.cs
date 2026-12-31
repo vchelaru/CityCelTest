@@ -709,6 +709,7 @@ public sealed partial class CityGame : Game, ITogether
         bool taken = GoOnJumping(seconds) || menu;
         if (taken && !Together) { base.Update(time); return; }
         var input = new DriverInput();
+        var (signalLeft, signalRight) = (false, false);
         float lookRight = 0, lookAhead = 0;
         taken = taken || IsActive && Screens(keys, last, pad, lastPad);
         if (IsActive && Pressed(Keys.H) && !Web && !menu) LoadFiles();                                   // also while somebody talks: the talk begins again
@@ -743,6 +744,7 @@ public sealed partial class CityGame : Game, ITogether
                 (lookRight, lookAhead) = CameraSwing.Toward(Axis(Keys.Right, Keys.Left), Axis(Keys.Up, Keys.Down), pad.ThumbSticks.Right.X, pad.ThumbSticks.Right.Y);
                 input = new DriverInput(Axis(Keys.W, Keys.S), Axis(Keys.A, Keys.D))
                     .Or(DriverInput.FromPad(pad.Triggers.Right, pad.Triggers.Left, pad.ThumbSticks.Left.X, _car.Handling));
+                (signalLeft, signalRight) = (Pressed(Keys.Q) || Pushed(Buttons.LeftShoulder), Pressed(Keys.E) || Pushed(Buttons.RightShoulder));
             }
         }
         if (_robot?.Step(seconds) is { } does) input = does;
@@ -750,6 +752,7 @@ public sealed partial class CityGame : Game, ITogether
         _day.Advance(seconds);
         Haze.Step(seconds);
         LookAround(lookRight, lookAhead, seconds);
+        StepSignal(signalLeft, signalRight, input.Steer, seconds);
         Drive(input, seconds);
         TellPose(input);
         if (!_free) _story.Drive(_car.State.InWorld, _car.State.Speed);
@@ -948,7 +951,9 @@ public sealed partial class CityGame : Game, ITogether
         SlowFrames.Did(FramePart.Move);
         Dress();
         SlowFrames.Did(FramePart.Dress);
-        Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(own.Body), NumberOf(own.Roof));
+        var body = Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(own.Body), NumberOf(own.Roof));
+        _blinkClock += seconds;
+        if (_scene.Signal is { } lamp) ShowSignal(lamp, _driven, Damaged, _signal.Lit ? _signal.Side : 0, body);
         FollowOthers();
         if (_car.Things is { } things)
         {
@@ -1109,7 +1114,7 @@ public sealed partial class CityGame : Game, ITogether
         if (!_free && Stage.Now?.Plain != true && !_runs.Plain)
         {
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused, OnMaps(), GasShare);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused, OnMaps(), GasShare, _signal.Lit ? _signal.Side : 0);
         }
         else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, _flyKeys.All, paused);
         if (Stage.Now != null) { }
