@@ -268,6 +268,9 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                     batches.Add(new Batch(f.Model, own, Array.ConvertAll(own, b => f.Of[Array.IndexOf(f.Pieces, b.Model.Name)])));
             yield return false;
         }
+        CasterKin.Join(batches);                           // before those that are drawn already
+        FarKin.Join(batches);
+        yield return false;
         var areas = _parts.Values.SelectMany(p => p.Areas).Where(a => a.Own != null).ToArray();
         batches.AddRange(areas.SelectMany(a => a.Own!));
         batches.AddRange(_parts.Values.SelectMany(p => p.Areas).Where(a => a.Woods != null).SelectMany(a => a.Woods!));

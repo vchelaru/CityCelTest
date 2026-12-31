@@ -346,6 +346,35 @@ def wheel():
 BUILDINGS = {}                                   # piece -> its own file
 
 
+def far_window(self, wall, u, z, w, h, frame="chrome", *rest):
+    """A window for the distance: its frame and its glass in one plane, in the colors and sizes of Site.window, so that the wall keeps its brightness."""
+    o, n = wall
+    r = Vector((0, 0, 1)).cross(n)
+    at = lambda a, b: o + r * (u + a) + Vector((0, 0, z + b)) + n * .06
+    a, b, A, B = w / 2, h / 2, w / 2 + .08, h / 2 + .08
+    self.m.face([at(-a, -b), at(a, -b), at(a, b), at(-a, b)], "towerglass" if w > 2.6 else "glassdark")
+    for q in (((-A, -B), (A, -B), (A, -b), (-A, -b)), ((-A, b), (A, b), (A, B), (-A, B)), ((-A, -b), (-a, -b), (-a, b), (-A, b)), ((a, -b), (A, -b), (A, b), (a, b))):
+        self.m.face([at(*p) for p in q], frame)
+
+
+def far_text(self, wall, s, u, z, w, h, mat, out, vertical=False, ball=0.0):
+    """Letters for the distance: a block for each, which covers as much of the board as its strokes do. Laid out as Site.text does."""
+    if ball:
+        return                                   # on a lantern they are too small to be seen from there
+    o, n = wall
+    r = Vector((0, 0, 1)).cross(n)
+    k = len(s)
+    size = min(w * .92, h * .96 / k) if vertical else min(h * .86, w * .96 / k)
+    step = min(h / k, size * 1.25) if vertical else min(w / k, size * 1.12)
+    half = size * .31
+    first = len(self.t.f)
+    for i in range(k):
+        d = i - (k - 1) / 2
+        c = o + n * out + r * (u if vertical else u + d * step) + Vector((0, 0, z - d * step if vertical else z))
+        self.t.face([c + r * a * half + Vector((0, 0, b * half)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], mat)
+    mark(self.t, first, .012)
+
+
 def piece(name):
     """Build one piece at the origin, facing -Y (cars: nose toward +X). Returns its paint slots."""
     if name in BUILDINGS:
@@ -358,16 +387,16 @@ def piece(name):
     kind, *a = name.split("_")
     O = (0, 0, 0)
     size = lambda s: int(s) / 10
-    if kind == "far":                            # the same piece with coarse balls and plain windows, for the distance
+    if kind == "far":                            # the same piece with coarse balls, flat windows and blocks for letters, for the distance
         ball = Mesh.ball
         Mesh.ball = lambda self, c, r, mat, squash=1.0, rings=10, seg=16: ball(self, c, r * 1.06, mat, squash, 4, 6)
-        window, before = Site.window, bigcity.FAR
+        window, letters, before = Site.window, Site.text, bigcity.FAR
         bigcity.FAR = before + 1                 # far_far_: for still farther away
-        Site.window = lambda self, wall, u, z, w, h, *rest: self.slab(wall, u, z, w, h, .06, "glassdark")
+        Site.window, Site.text = far_window, far_text
         try:
             build = piece("_".join(a))
         finally:
-            Mesh.ball, Site.window, bigcity.FAR = ball, window, before
+            Mesh.ball, Site.window, Site.text, bigcity.FAR = ball, window, letters, before
         return build
     if kind == "zakkyo":
         w, floors = a[0].split("x")

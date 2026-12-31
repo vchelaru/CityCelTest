@@ -49,7 +49,7 @@ static class DrawCount
         foreach (var b in batches)
         {
             if (b.Full > 0) { draws += b.Shown == 0 ? 0 : (b.Round > 0 ? 1 : 0) + (b.Shown > b.Round ? 1 : 0); continue; }
-            if (b.Found.Start == b.Found.End) continue;
+            if (b.Found.Start == b.Found.End && (b.Afar == null || !Array.Exists(b.Afar, Found))) continue;
             // the solid parts, the glass, and the outlines, of cars twice more
             draws += Levels(b, b.LodTriangles, m => 1);
             if (b.Model.Reflections != b.Model.Triangles) draws += Levels(b, b.LodReflections, m => 1);
@@ -60,6 +60,8 @@ static class DrawCount
             if (!b.Trees && b.ViewCount[^2] > 0 && b.At(levels - 1).Outlines > 0) draws++;
         }
         return draws;
+
+        static bool Found(Batch b) => b.Found.Start < b.Found.End;
 
         static int Levels(Batch b, int[] size, Func<CelModel, int> each, bool runs = true)
         {
