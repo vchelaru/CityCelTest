@@ -2,7 +2,7 @@
 # Behind the avenue, where Kanda and Tonya begin, are the homes and small shops of the people who work there.
 road Ichiba   main 90,-205 -> 660,-205
 road Uogashi  street 90,-257 -> 660,-257
-road Aomono   street 90,-325 -> 750,-325
+road Aomono   street 90,-325 -> 730,-325
 road Kanda    street 240,30 -> 250,-60 -> 235,-140 -> 235,-205
 road Kanda_ura street 235,-205 -> 235,-325
 road Tonya    street 420,85 -> 425,-60 -> 430,-205

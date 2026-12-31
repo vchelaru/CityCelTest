@@ -4,6 +4,23 @@
 |---|---|---|---|---|---|---|---|---|
 | Sakura 桜町 | 2026-12-30 12:28 | | 16:33 | 1103 | 49 % | 92 % | 700 | "not good enough", 18:10 |
 | Jokamachi 城下町 | 2026-12-31 07:32 | 08:08 | 09:22 | 295 | 0 % | 89 % | 516, and 643 where its second road meets Sakura | |
+| Shinto 新都心 | 2026-12-31 12:03 | | | | | | | |
+
+# Shinto, the big city
+
+The one idea: a road on columns runs through the middle of the city between the signs, from one arriving road to the other, and the radio tower stands at its end. It is a route of its own, highest above the great crossing.
+
+In ten seconds the driver sees fronts of 8 floors and more without a gap, six lanes that bend out of sight, and a road overhead. Tenjin is a hill with one straight avenue, and the old Shinto was four blocks.
+
+| Section | Purpose | Its streets | Recognizable place, with room to stop | Sends out | Needs |
+|---|---|---|---|---|---|
+| Station side (Ekimae) | Trains, department stores | One wide street | The station where the avenue ends | Parcels from the train, passengers | Everything for the stores |
+| Offices | Work by day | A strict grid of 120 m under trees | The ginkgo street, Hibiya_dori | Letters, papers | Lunches |
+| Amusement | Shops, restaurants, cinemas | Run together toward the crossing, with lanes between | The great crossing below the road overhead | Guests to drive home, lunches | Fish, vegetables |
+| Market | Wholesale halls and workshops | Long, straight and parallel | Its car parks on Uogashi | Fish, vegetables, tools | The catch from Minato, crops from Sakura |
+| Homes | Where the people of the city live | Crooked lanes that end at each other | The shrine on Ido, and the rented lot on Ura | People to work | Groceries, parcels |
+
+Through traffic: Kita and Aozora arrive on Nishi_dori and Asahi on Higashi_dori, and the road overhead joins the two. Yunagi arrives on the main avenue, and the old road Furumichi in the market. The trains stop at the northern end of the avenue and cross no street.
 
 # Jokamachi, the castle town
 

@@ -119,11 +119,12 @@ highest 60,-20 floors=9 reach=2200
 
 # the two avenues, and the wide streets that take the traffic around the lanes. Four roads arrive at the ends of Nishi, Higashi and Minami_guchi
 road Showa_dori  avenue -330,-40 -> -210,-40 -> -90,-40 -> 60,-20 -> 240,30 -> 420,85 -> 540,100 -> 660,100
-road Chuo_dori   avenue 90,-280 -> 90,-160 -> 60,-20 -> 66,110 -> 110,220 -> 120,330
-road Nishi_dori  main -330,-430 -> -330,400
+road Chuo_minami avenue 90,-280 -> 90,-160
+road Chuo_dori   avenue 90,-160 -> 90,-145 -> 89,-125 -> 60,-20 -> 66,110 -> 110,220 -> 120,330
+road Nishi_dori  main -330,-370 -> -330,400
 road Higashi_dori main 660,-325 -> 660,400
 road Ekimae      main -330,290 -> -150,340 -> 0,330 -> 120,330 -> 300,330 -> 450,300 -> 660,260
-road Minami_guchi main 90,-430 -> 90,-280
+road Minami_guchi main 90,-370 -> 90,-280
 
 # the road overhead: from Nishi_dori up beside the avenue, over it, highest above the great crossing, and down to Higashi_dori
 deck Kosoku 8.4 -324,2,0 -> -255,2,4 -> -185,-2,7.3 -> -65,-37,8.6 -> 60,-20,11.5 -> 240,30,9.5 -> 400,78,7.8 -> 520,68,7.2 -> 590,62,3.9 -> 654,60,0
@@ -139,7 +140,7 @@ landmark radiotower on Higashi_dori at 100 east
 lot on Ekimae at 415 right = depato
 lot on Ekimae at 505 right = depato
 footbridge Showa_dori at 470
-footbridge Chuo_dori at 575
+footbridge Chuo_dori at 455
 
 # ================================================================ temple town
 hub Teramachi 寺町 at -1250,-1000 seed=4 skyline=hills

@@ -112,7 +112,7 @@ ravines 1500 330 170
 # ================================================================ level 3: every town for a reason
 town Sakura    桜町     3300,-1000   6    -566,-703  836,660  slope=80
 town Minato    港町     4900,3490    3    -110,-60   112,250
-town Shinto    新都心   900,2150     14   -380,-440  760,410  slope=200
+town Shinto    新都心   900,2150     14   -380,-380  740,410  slope=80
 town Teramachi 寺町     -1250,-1000  92   -80,-90    260,190
 town Midori    緑ヶ丘   -500,-4350   110  -140,-60   130,230  slope=130
 town Yunohana  湯ノ花   -4650,-1290  341  -70,-90    260,190  slope=97
@@ -126,9 +126,9 @@ town Jokamachi 城下町  1815,-2250   13.9 -211,-80  214,262  slope=170
 # ================================================================ level 4: only lines so far
 road Wangan   湾岸線   freeway  5   4130,-795 4330,150 bridge 4430,1500 4650,2150 tunnel 4850,2950 -> 4900,3490
 road Asahi    朝日線   coast    7   lanes=2 4900,3680 within=260 5080,3930 5700,4040 tunnel 5990,4240 6330,4390 tunnel 6310,4880 6150,5090 5900,5170 within=400 5780,5380 4700,5310 tunnel 2950,4650 within=700 -> 1560,2560
-road Yunagi   夕凪線   freeway  3   2740,-1000 2500,-900 1650,300 -> 990,1710
+road Yunagi   夕凪線   freeway  3   2740,-1000 2500,-900 1650,300 -> 990,1780
 road Aozora   青空線   freeway  5   570,2560 within=350 50,2430 tunnel -2450,2900 -3300,2960 -> -4000,3260
-road Kita     北線     country  7   lanes=2 570,1710 within=700 -> -1070,-1000
+road Kita     北線     country  7   lanes=2 570,1780 within=700 -> -1070,-1000
 # Yamate and Nishi keep to the ways they had before the towns beside them got shorter slopes: that is what their many points are for.
 # The bridges at the end of Nishi let it climb to Yunohana from the river on, not only at the edge of the town.
 road Yamate   山手線   country  8   lanes=2 -1250,-1000 within=700 -1980,-2700 bridge -2030,-3230 -1750,-4080 within=25 -1512,-4085 -1397,-4132 -1285,-4188 -1168,-4228 -1043,-4231 -924,-4268 -812,-4324 -701,-4380 -586,-4426 within=700 -> -500,-4350
@@ -136,7 +136,7 @@ road Nishi    西線     country  6   lanes=2 -610,-4130 within=30 -648,-4078 -7
 road Tatsumi  竜見峠   mountain 9   lane=4.5 -4650,-1290 within=600 -4215,120 hairpins -4150,550 hairpins -4165,1150 within=200 -4180,1980 within=900 -> -4240,3355
 road Renshu   練習場道 country  6   lane=3.3 2780,-1690 -> 2640,-1870
 road Kojima   小島道   country  6   lane=3.3 4130,-1670 4200,-1720 within=60 4240,-1880 4262,-2050 4350,-2135 bridge 4505,-2045 bridge 4655,-1980 bridge 4819,-1930 bridge 4988,-1900 bridge 5151,-1890 bridge 5330,-1900 -> 5400,-1900
-road Furumichi 古道    country  7   lane=3.3 3300,-345 3271,-281 within=120 3075,-60 3012,90 2990,330 3118,620 3165,960 3215,1230 3130,1345 2960,1365 2890,1480 2930,1600 2720,1720 2400,1735 2230,1650 2130,1660 2050,1770 1940,1840 1800,1845 -> 1660,1825
+road Furumichi 古道    country  7   lane=3.3 3300,-345 3271,-281 within=120 3075,-60 3012,90 2990,330 3118,620 3165,960 3215,1230 3130,1345 2960,1365 2890,1480 2930,1600 2720,1720 2400,1735 2230,1650 2130,1660 2050,1770 1940,1840 1800,1845 -> 1630,1825
 road Shiromi  城見街道 country  6   lane=3.3 2740,-1335 2560,-1348 2430,-1365 2310,-1465 2215,-1590 2110,-1680 2000,-1770 1958,-1870 -> 1937,-1988
 road Minami   南街道   country  6   lane=3.3 2957,-1690 2940,-1860 2860,-1960 2830,-2090 2700,-2180 2540,-2200 2400,-2250 2270,-2200 -> 2029,-2190
 trees Shiromi cherry from=470 to=640
@@ -158,8 +158,6 @@ stands grove 3070,625
 stands farm  3196,1332 0
 stands shrine 2884,1408 70
 stands hamlet 2352,1690 170
-stands tree  1868,2050 200
-stands tree  1400,2010 180
 
 stands wayside  2690,-1349 184
 stands teahouse 2614,-1326 4

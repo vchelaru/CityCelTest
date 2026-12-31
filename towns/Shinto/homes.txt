@@ -5,8 +5,7 @@ road Ido   lane -225,180 -> -150,195 -> -110,180 -> -100,118
 road Saka  lane -150,195 -> -140,260 -> -110,337
 road Yu    lane -30,100 -> -40,190 -> 0,250 -> 0,330
 road Neko  lane -40,190 -> 30,200 -> 104,204
-road Tani  lane -180,85 -> -175,20
-road Tani_higashi lane -66,111 -> -60,20
+road Tani  lane -180,85 -> -176,42 -> -120,22 -> -78,45 -> -68,80 -> -65.3,113.2
 
 area houses -365,5 -> 45,320      homes=city apartment=5 townhouse=3 house=3 zakkyo=1.5 sangai=1
 
