@@ -2,11 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Rain](rain.md) · [Clouds](clouds.md) · [Roads](roads.md) · [Cars](cars.md) · [Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Rain](rain.md) · [Cars](cars.md) · [Clouds](clouds.md) · [Roads](roads.md) · [Towns](towns.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
 
 ## [Rain](rain.md)
 
-<a href="rain.md"><img src="2026-12-30-rain/mark71-before-after.jpg" width="360" alt="Tenjin&#x27;s Kitsune lane at 100 % rain and 20, 38 and 65 m/s, before and after: no drop flies away from a wall any more, and between houses the rain falls steeply (mark 71)"></a>
+<a href="rain.md"><img src="2026-12-30-rain/car-before-after.jpg" width="360" alt="Rain splashes on the driven car at 100 % rain, before and after: standing on roof and hood, at 100 km/h on windshield, front and hood too, and the drops come at a driving car"></a>
+
+## [Cars](cars.md)
+
+<a href="cars.md"><img src="2026-12-30-cars/seven-cars-menu.jpg" width="360" alt="The menu with all seven cars"></a>
 
 ## [Clouds](clouds.md)
 
@@ -15,10 +19,6 @@ Click a topic to see all its pictures, newest first.
 ## [Roads](roads.md)
 
 <a href="roads.md"><img src="2026-12-30-roads/marks-70-72-before-after.jpg" width="360" alt="Before and after: the fields of a town no longer lie over the road or hang over a slope"></a>
-
-## [Cars](cars.md)
-
-<a href="cars.md"><img src="2026-12-30-cars/supercar-driving.jpg" width="360" alt="The supercar on the freeway, as the driver sees it"></a>
 
 ## [Towns](towns.md)
 

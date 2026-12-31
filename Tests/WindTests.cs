@@ -9,7 +9,7 @@ using Xunit.Abstractions;
 public sealed class WindTests(ITestOutputHelper output)
 {
     static readonly Handling Rules = Handling.Parse(Recording.Read("handling.txt"));
-    static readonly (string Name, CarValues Values)[] Cars = Array.ConvertAll(new[] { "kei", "offroad", "sports", "storm", "super", "van" }, n => (n, CarValues.Parse(Recording.Read("cars", n + ".txt"))));
+    static readonly (string Name, CarValues Values)[] Cars = Array.ConvertAll(new[] { "kei", "offroad", "sports", "storm", "super", "oldhatch", "van" }, n => (n, CarValues.Parse(Recording.Read("cars", n + ".txt"))));
     static CarValues Named(string name) => Cars.First(c => c.Name == name).Values;
     const float Light = 3.6f, Storm = 25;
 
@@ -42,7 +42,7 @@ public sealed class WindTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("kei"), InlineData("offroad"), InlineData("sports"), InlineData("storm"), InlineData("super"), InlineData("van")]
+    [InlineData("kei"), InlineData("offroad"), InlineData("sports"), InlineData("storm"), InlineData("super"), InlineData("oldhatch"), InlineData("van")]
     public void Against_the_wind_a_car_is_slower_and_with_it_faster_the_more_it_blows(string name)
     {
         var runs = new[] { -Storm, -Light, 0, Light, Storm }.Select(w => (Wind: w, Is: Runs(Named(name), w))).ToArray();
@@ -65,7 +65,7 @@ public sealed class WindTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("kei"), InlineData("offroad"), InlineData("sports"), InlineData("super"), InlineData("van")]
+    [InlineData("kei"), InlineData("offroad"), InlineData("sports"), InlineData("super"), InlineData("oldhatch"), InlineData("van")]
     public void Wind_from_the_side_pushes_a_car_aside_a_little_and_hardly_turns_it(string name)
     {
         var (light, storm, other) = (Drifts(Named(name), Light), Drifts(Named(name), Storm), Drifts(Named(name), -Storm));
