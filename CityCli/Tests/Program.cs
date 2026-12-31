@@ -1652,13 +1652,12 @@ static string Orderers()
 {
     City.Open();
     var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
-    game.Runs = new CityRuns(Array.Empty<string>());
+    game.Runs = new CityRuns(Array.Empty<string>()) { Super = 1 };                  // or Gum would make new letters for the size of the window here, in the middle of it
     var lines = new List<string>();
     void See(string name)
     {
         var see = new Seen(game, () =>
         {
-            var renderer = Gum.GumService.Default.SystemManagers.Renderer;
             var grouped = RenderingLibrary.Graphics.Renderer.SiblingOrdering;
             (Microsoft.Xna.Framework.Color[] Pixels, int Draws, double Ms) Drawn(bool tree)
             {
@@ -1668,13 +1667,12 @@ static string Orderers()
                 for (int i = 0; i < 21; i++)
                 {
                     game.GraphicsDevice.Clear(Microsoft.Xna.Framework.Color.Gray);
-                    long start = System.Diagnostics.Stopwatch.GetTimestamp();
-                    // the dials first, as in the game, here at the size of the window
-                    Hud.Draw(Dashboard.Layer, new(1280, 720));
-                    draws = renderer.RenderStateChangeStatistics.DrawCallCount;
+                    long before = game.GraphicsDevice.Metrics.DrawCount, start = System.Diagnostics.Stopwatch.GetTimestamp();
+                    // the dials or the keys of the free camera first, as in the game, here at the size of the window
+                    Hud.Draw(name == "flying" ? CityGame.FlyLayer : Dashboard.Layer, new(1280, 720));
                     Gum.GumService.Default.Draw();
                     took.Add(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
-                    draws += renderer.RenderStateChangeStatistics.DrawCallCount;
+                    draws = (int)(game.GraphicsDevice.Metrics.DrawCount - before);
                 }
                 took.Sort();
                 return (CityCelTest.Capture.Pixels(game.GraphicsDevice), draws, took[10]);

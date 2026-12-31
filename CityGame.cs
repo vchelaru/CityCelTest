@@ -64,7 +64,7 @@ public sealed partial class CityGame : Game, ITogether
     internal FrameQueue Queue => _queue;
     SliderPanel _hazePanel = null!, _cloudPanel = null!;                                       // one of them is open at most
     KeyHints? _flyKeys;
-    static readonly RenderingLibrary.Graphics.Layer FlyLayer = new();
+    internal static readonly RenderingLibrary.Graphics.Layer FlyLayer = new();
     Mirror _mirror = null!;
     Story _story = null!;
     Car _car = null!;
