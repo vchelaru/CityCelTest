@@ -52,6 +52,13 @@ public class CameraOrbitTests(ITestOutputHelper output)
             }
     }
 
+    static float Headroom(World world, Vector2 at)
+    {
+        var near = new List<(Plot, float)>();
+        world.Around(at, World.NearEaves, near);
+        return world.Headroom(at, near);
+    }
+
     static bool Stands(World world, Vector2 at, float heading, CarValues car)
     {
         var c = Corners(at, 0, heading, car).Take(4).Select(p => new Vector2(p.X, p.Y)).ToArray();
@@ -81,7 +88,7 @@ public class CameraOrbitTests(ITestOutputHelper output)
                                 Interlocked.Increment(ref n);
                                 if (Vector2.Distance(flat, at) < .79f) { Interlocked.Increment(ref close); wrong.Add("too close " + where); }
                                 if (world.Clear(flat, 1) < .44f) wrong.Add("in the wall " + where);
-                                if (world.Clear(flat, 3) < 1.6f && eye.Z - z > world.Headroom(flat) + .01f) wrong.Add("in the eaves " + where);
+                                if (world.Clear(flat, 3) < 1.6f && eye.Z - z > Headroom(world, flat) + .01f) wrong.Add("in the eaves " + where);
                                 if (!world.Sees(flat, at)) wrong.Add("hidden " + where);
                                 var way = Vector3.Normalize(target - eye);
                                 var right = Vector3.Normalize(Vector3.Cross(way, Vector3.UnitZ));

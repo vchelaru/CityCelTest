@@ -198,16 +198,17 @@ public sealed partial class World : IWorld
 
     public bool Sees(Vector2 from, Vector2 to) => Sight(from, to, 0) == 1;
 
-    /// <summary>How high over the ground of the buildings around it the camera may be at a place: below their eaves, and from where these end on higher and higher.</summary>
-    public float Headroom(Vector2 p)
+    const double EavesReach = 1.7;                                // m from a wall that eaves reach at most
+    /// <summary>From here on eaves are too far away for Headroom.</summary>
+    public const float NearEaves = 4.7f;
+
+    /// <summary>How high over the ground of the buildings around it the camera may be at a place: below their eaves, and from where these end on higher and higher. buildings: from Around.</summary>
+    public float Headroom(Vector2 p, List<(Plot Walls, float Eaves)> buildings)
     {
-        const double eaves = 1.7, under = 2.5, near = .4, rises = 2, most = 3;           // m from a wall that they reach at most; low signs and air conditioners count for nothing; what the picture needs above the eye
+        const double under = 2.5, near = .4, rises = 2;           // m: low signs and air conditioners count for nothing; what the picture needs above the eye
         double x = (double)p.X + _origin.X, y = (double)p.Y + _origin.Y, best = double.MaxValue;
-        var around = Rect.Of(x, y, x, y).Grow(eaves + most);
-        foreach (var area in _areas)
-        if (area.Reach.Overlaps(around))
-        foreach (var (building, low) in area.Buildings(around))
-            if (Beyond(building, x, y) is var far && far < eaves + most) best = Math.Min(best, Math.Max(low - near, under) + Math.Max(far - eaves, 0) * rises);
+        foreach (var (building, low) in buildings)
+            if (Beyond(building, x, y) is var far && far < NearEaves) best = Math.Min(best, Math.Max(low - near, under) + Math.Max(far - EavesReach, 0) * rises);
         return (float)best;
     }
 
@@ -238,22 +239,43 @@ public sealed partial class World : IWorld
         var way = Rect.Of((double)a.X + _origin.X, (double)a.Y + _origin.Y, (double)b.X + _origin.X, (double)b.Y + _origin.Y).Grow(margin);
         foreach (var area in _areas)
         if (area.Reach.Overlaps(way))
-        foreach (var (building, _) in area.Buildings(way))
-        {
-            float t0 = 0, t1 = best;
-            if (!building.Straight)
-            {
-                // the same seen along its sides
-                var (ax, ay) = building.FromLand((double)a.X + _origin.X, (double)a.Y + _origin.Y);
-                var box = building.Box;
-                float dx = (float)(d.X * building.Cos + d.Y * building.Sin), dy = (float)(d.Y * building.Cos - d.X * building.Sin);
-                if (Slab(0, dx, (float)(box.X0 - ax) - margin, (float)(box.X1 - ax) + margin, ref t0, ref t1) && Slab(0, dy, (float)(box.Y0 - ay) - margin, (float)(box.Y1 - ay) + margin, ref t0, ref t1)) best = t0;
-                continue;
-            }
-            var w = Near(building.Box);
-            if (Slab(a.X, d.X, w.Min.X - margin, w.Max.X + margin, ref t0, ref t1) && Slab(a.Y, d.Y, w.Min.Y - margin, w.Max.Y + margin, ref t0, ref t1)) best = t0;
-        }
+        foreach (var (building, _) in area.Buildings(way)) Stops(building, a, d, margin, ref best);
         return best;
+    }
+
+    /// <summary>The same with buildings that Around has found.</summary>
+    public float Sight(Vector2 a, Vector2 b, float margin, List<(Plot Walls, float Eaves)> buildings)
+    {
+        float best = 1;
+        foreach (var (building, _) in buildings) Stops(building, a, b - a, margin, ref best);
+        return best;
+    }
+
+    /// <summary>All buildings that are this close to a place, each of them once.</summary>
+    public void Around(Vector2 p, float reach, List<(Plot Walls, float Eaves)> to)
+    {
+        to.Clear();
+        double x = (double)p.X + _origin.X, y = (double)p.Y + _origin.Y;
+        var around = Rect.Of(x, y, x, y).Grow(reach);
+        foreach (var area in _areas)
+        if (area.Reach.Overlaps(around))
+        foreach (var b in area.Buildings(around)) if (Beyond(b.Walls, x, y) <= reach && !to.Contains(b)) to.Add(b);
+    }
+
+    void Stops(in Plot building, Vector2 a, Vector2 d, float margin, ref float best)
+    {
+        float t0 = 0, t1 = best;
+        if (!building.Straight)
+        {
+            // the same seen along its sides
+            var (ax, ay) = building.FromLand((double)a.X + _origin.X, (double)a.Y + _origin.Y);
+            var box = building.Box;
+            float dx = (float)(d.X * building.Cos + d.Y * building.Sin), dy = (float)(d.Y * building.Cos - d.X * building.Sin);
+            if (Slab(0, dx, (float)(box.X0 - ax) - margin, (float)(box.X1 - ax) + margin, ref t0, ref t1) && Slab(0, dy, (float)(box.Y0 - ay) - margin, (float)(box.Y1 - ay) + margin, ref t0, ref t1)) best = t0;
+            return;
+        }
+        var w = Near(building.Box);
+        if (Slab(a.X, d.X, w.Min.X - margin, w.Max.X + margin, ref t0, ref t1) && Slab(a.Y, d.Y, w.Min.Y - margin, w.Max.Y + margin, ref t0, ref t1)) best = t0;
 
         static bool Slab(float p, float v, float lo, float hi, ref float t0, ref float t1)
         {
