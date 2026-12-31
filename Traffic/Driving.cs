@@ -148,8 +148,8 @@ public sealed partial class Cars
         if (c.Blocker != TrafficCar.Nobody)
         {
             ref readonly var o = ref _shapes[Index(c.Blocker)];
-            free = Math.Min(free, Math.Max(c.Gap - Behind - Closes, 0) + (c.Blocker < 0 ? 0 : _cars[c.Blocker].Doing == Doing.Driving ? _cars[c.Blocker].Free : 0));
-            float along = Math.Max(o.Vx * c.WayX + o.Vy * c.WayY, 0), room = Wreck(c.Blocker) || c.Blocker >= 0 && AtEnd(_cars[c.Blocker]) ? BehindWreck : Behind;
+            float along = Math.Max(o.Vx * c.WayX + o.Vy * c.WayY, 0), room = Far(c.Blocker) ? BehindWreck : Behind;
+            free = Math.Min(free, Math.Max(c.Gap - room - Closes, 0) + (c.Blocker < 0 ? 0 : _cars[c.Blocker].Doing == Doing.Driving ? _cars[c.Blocker].Free : 0));
             float wish = room + v * .8f + v * Math.Max(v - along, -v) / (2 * MathF.Sqrt(Gas * Brake)), gap = Math.Max(c.Gap, .05f);
             gas = Math.Min(gas, c.Gap < room && along < .3f ? -Hard : Math.Max(Gas * (1 - wish * Math.Abs(wish) / (gap * gap)), -Hard));
             // no harder than it takes, unless it must
@@ -175,18 +175,21 @@ public sealed partial class Cars
         return false;
     }
 
-    /// <summary>Does it turn around at the end of its road soon? That takes room behind it.</summary>
+    /// <summary>Once it has gone as far as it can, does it stand at the end of its road? It turns around there, which takes room behind it.</summary>
     static bool AtEnd(TrafficCar c)
     {
         if (c.Doing != Doing.Driving) return false;
         float to = -c.S;
-        for (int i = c.At; i + 1 < c.Route.Count && (to += c.Route[i].Length) < 12; i++) if (c.Route[i + 1].Around) return true;
+        for (int i = c.At; i + 1 < c.Route.Count && (to += c.Route[i].Length) < 12 + c.Free; i++) if (c.Route[i + 1].Around) return true;
         return false;
     }
 
     int Index(int blocker) => blocker >= 0 ? blocker : blocker == TrafficCar.Player ? _cars.Length : _cars.Length + 1 + TrafficCar.Thing - blocker;
     /// <summary>Something that may stand there for long.</summary>
     bool Wreck(int blocker) => blocker <= TrafficCar.Thing || (blocker == TrafficCar.Player ? _shapes[_cars.Length].Speed < .5f : _cars[blocker].Doing == Doing.Hit);
+
+    /// <summary>Does one stay farther behind it than in a queue?</summary>
+    bool Far(int blocker) => Wreck(blocker) || blocker >= 0 && AtEnd(_cars[blocker]);
 
     /// <summary>What stands or drives on its way first, and how far it is from its nose.</summary>
     void Look(TrafficCar c, float seen)
@@ -360,7 +363,7 @@ public sealed partial class Cars
         queues = gap < to && o.Vx * c.WayX + o.Vy * c.WayY < 2;
         // the one ahead makes room as far as it can go itself
         float free = by >= 0 && _cars[by].Doing == Doing.Driving ? _cars[by].Free : o.Speed > 2.5f ? Seen : 0;
-        return !queues && gap - to - turn.Length + free > c.Kind.Length + (Wreck(by) ? BehindWreck : Behind + .6f);
+        return !queues && gap - to - turn.Length + free > c.Kind.Length + (Far(by) ? BehindWreck : Behind + .6f);
     }
 
     static bool Holds(Crossing x, int car)
