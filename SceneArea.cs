@@ -123,6 +123,9 @@ sealed class SceneRegion
             }
     }
 
+    /// <summary>In how many shadow maps a thing is. A texel of the last one is .4 m wide, and of the third .1 m: there a flower and a sign on a wall throw no shadow that is seen.</summary>
+    static int Shaded(string kind, float high) => kind is "flowers" or "tuft" ? 2 : kind is "blade" or "trade" || high < 1 ? 3 : CelRenderer.CascadeCount;
+
     float Step(Piece p) => _stepped.Contains(p) ? .008f : 0;
 
     Batch Of(string piece, IEnumerable<Piece> copies, float rise)
@@ -132,6 +135,7 @@ sealed class SceneRegion
         return new(model, copies.Select(p => ToCopy(p, Step(p), rise)).ToArray(), kind is not ("hill" or "tower"), part: true, trees: CityFiles.IsTree(piece))
         {
             From = _built.Middle, Far = far, Farthest = farthest, Distant = distant, Tinted = kind is "hill" ? Tinted.Mountain : Tinted.City, GlintStrength = kind is "car" or "taxi" or "truck" ? 1 : .6f, FarShadows = CityFiles.IsTree(piece) ? 2 : CelRenderer.CascadeCount - 1,
+            ShadowMaps = Shaded(kind, model.Box.Max.Z),
             Until = _built.Tiles != null && FarTowns.Has(piece) ? FarTowns.From : float.MaxValue,
         };
     }
