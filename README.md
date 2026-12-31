@@ -136,6 +136,7 @@ A building more than 3400 m away, or too small to be seen as its model, is a box
 
 - `-- --plan Tests/bent_town.txt` plays another plan in place of `city.txt`, as `--plan` of citycli reads it. The car begins in the middle of its first town, and H reads the file again.
 - `-- --shots DIR` saves labeled frames of every area (`--only name,name` for some, `--hour 17:50` for another time, `--size 960x720` for another window).
+- `-- --sharpness-bench` measures the steps of Sharpness in Sakura, Tenjin and at Yatsuda north in blocks of 100 frames, each with the time of day: leave out those in which another program used the graphics card. `--rounds` says how often. `--sharpness 0.5` goes with `--shots`.
 - `-- --bench` measures frame times in the first town, downtown, on a freeway, in the countryside and in Tenjin, and at Yatsuda north at 14:00 and 17:42. It says so and ends with exit code 1 when a frame draws more than the budget (see Speed).
 - `-- --costs` counts draws, triangles and allocated bytes of a frame at the places of `budget.txt`, and ends with exit code 1 when one is over its number there. No frame times, so it can run beside anything. `CostTests` runs it: a change that costs more has to raise the number in the same commit.
 - `-- --cross 120,3000,60` moves the car to the east at 120 km/h from x 3000, for 60 seconds and through everything, then jumps on the map, and says how long the frames took. With `--large` the world is twenty copies of the region, each built on its own.
