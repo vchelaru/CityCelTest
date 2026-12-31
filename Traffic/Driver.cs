@@ -13,8 +13,9 @@ public sealed class Driver
     const float Brakes = 1.8f, Gains = 1.8f, Hardest = 7;          // m/s2: for what it sees coming, to get faster, and at most
     const float Aside = 2.3f;                                       // m/s2 to the side in a bend
     const float Around = 3000;                                      // m that it drives rather than turn around, for which a street is too narrow
-    const float HalfParked = .75f;                                  // m, half the width of a parked car
+    const float HalfParked = .75f, HalfLong = 1.6f;                 // m, half the width and the length of a parked car
     const float Passing = 1.75f;                                    // m that another car needs between a parked one and this one
+    const float Over = 12;                                          // m before and behind a parked car where it is not in the middle of its lane
     const float Patience = 12;                                      // s that it lets others go first
 
     readonly RoadMap _map;
@@ -229,7 +230,7 @@ public sealed class Driver
             }
             if (why == "" && _waited < Patience && Narrow(car, s) is { } there && there > v * v / 8)
             {
-                _limit = Math.Min(_limit, MathF.Sqrt(2 * Brakes * Math.Max(there - 3, 0)));
+                _limit = Math.Min(_limit, MathF.Sqrt(2 * Brakes * Math.Max(there - Over + HalfLong, 0)));
                 why = "an oncoming car, next to a parked one";
             }
             if (Ahead(car, s) is var (gap, along) && gap < float.MaxValue)
@@ -296,9 +297,9 @@ public sealed class Driver
             bool across = MathF.Abs(off) > side + 1.2f;
             if (across) over = Math.Min(side + Passing + room - MathF.Abs(off), .4f);
             over = Math.Max(over, 0);
-            for (int i = Math.Max(best - 12, 1); i < _way.Count - 1 && i <= best + 12; i++)
+            for (int i = Math.Max(best - (int)Over, 1); i < _way.Count - 1 && i <= best + Over; i++)
             {
-                float f = Math.Clamp((12 - Math.Abs(i - best)) / before, 0, 1);
+                float f = Math.Clamp((Over - Math.Abs(i - best)) / before, 0, 1);
                 f *= f * (3 - 2 * f);
                 if (across) { if (over * f > MathF.Abs(_across[i])) _across[i] = off > 0 ? over * f : -over * f; }
                 else
@@ -315,19 +316,18 @@ public sealed class Driver
     /// <summary>Meters to a parked car that stands close to its way, when somebody who comes toward it would be there at the same time.</summary>
     float? Narrow(Car car, in CarState s)
     {
-        const float meets = 1.2f, room = 3;                         // m between the sides of two cars; before and behind the parked one
+        const float meets = 1.2f;                                   // m between the sides of two cars
         float half = car.Values.Width / 2, nose = car.Values.Length / 2, v = Math.Max(s.Speed, 3), seen = s.Speed * s.Speed / (2 * Brakes) + 20;
         float? first = null;
         foreach (var p in _parked)
         {
-            const float length = 3.2f;
             if (Beside(p.X, p.Y, p.Height, p.Heading, s, seen) is not var (at, off, _) || off > half + HalfParked + Passing) continue;
-            float begins = at - length / 2 - room, ends = at + length / 2 + room, to = begins + room - nose;
+            float begins = at - Over, ends = at + Over, to = at - HalfLong - nose;
             if (to < 0 || to >= (first ?? float.MaxValue)) continue;
             float enters = Math.Max(begins - nose, 0) / v, leaves = (ends + nose) / v;
             foreach (var o in _traffic!.All)
             {
-                if (o.Doing != Doing.Driving || Beside(o.X, o.Y, o.Height, o.Heading, s, seen + 60) is not var (from, away, with) || with > -.5f || away > half + o.Kind.Half + meets) continue;
+                if (o.Doing != Doing.Driving || Beside(o.X, o.Y, o.Height, o.Heading, s, seen + 60) is not var (from, _, with) || with > -.5f || Between(o, begins, ends) > half + o.Kind.Half + meets) continue;
                 float reach = o.Kind.Length / 2;
                 if (from + reach < begins || (from - reach - ends) / Math.Max(o.Speed, 1) > leaves || (from + reach - begins) / Math.Max(o.Speed, 1) < enters) continue;
                 first = to;
@@ -335,6 +335,18 @@ public sealed class Driver
             }
         }
         return first;
+    }
+
+    /// <summary>How close the way of another car comes to this one, between two places ahead: it may move over for parked cars, too.</summary>
+    float Between(TrafficCar o, float begins, float ends)
+    {
+        float least = float.MaxValue;
+        for (float d = Math.Max(begins, 0); d < ends; d++)
+        {
+            var at = At(_s + d, default);
+            for (int i = o.At; i < o.Route.Count && i < o.At + 3; i++) least = Math.Min(least, o.Route[i].Closest(at.X, at.Y).Far);
+        }
+        return least;
     }
 
     /// <summary>Where a car is along the way, counted from here, how far beside it, and from -1 to 1 whether it goes the same way. Null: not on this stretch.</summary>
