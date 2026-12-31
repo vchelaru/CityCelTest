@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using CarPhysics;
 using CityCelTest;
@@ -44,6 +45,7 @@ public sealed class SessionTests : IDisposable
     {
         var steps = new List<SessionStep>();
         string path;
+        double longest;                                                  // of the slow frame: a busy computer may stop it anywhere, for as long as it likes
         using (var log = new SessionLog(_folder))
         {
             path = log.Path;
@@ -62,18 +64,21 @@ public sealed class SessionTests : IDisposable
             for (int i = 0; i < 5; i++) Frame(1);
             using var made = new ManualResetEventSlim();
             var work = CityGen.Beside.Do(Wait());
+            long before = Stopwatch.GetTimestamp();
             Frame(150);
             made.Set();
             work.Wait();
             Frame(1);
+            longest = Stopwatch.GetElapsedTime(before).TotalMilliseconds;                 // it ends where the next one begins
             SlowFrames.Begin(null, 2, 1280, 720);
             IEnumerable<string?> Wait() { made.Wait(); yield return "done"; }
         }
         var read = Session.Read(path);
-        var slow = read.Events.Where(e => e.Kind == "slow" && e.Value("parts")!.Contains("shards:1")).MaxBy(e => int.Parse(e.Value("ms")!));
+        var slow = read.Events.Where(e => e.Kind == "slow" && e.Step == steps.Count).SingleOrDefault();       // right after the step of that frame, which is the last but one
         Assert.True(slow != null, "there should be a line about the slow frame");
-        Assert.Equal(steps.Count, slow.Step);                            // right after the step of that frame, which is the last but one
-        Assert.InRange(int.Parse(slow.Value("ms")!), 145, 5000);
+        int ms = int.Parse(slow.Value("ms")!);
+        Assert.InRange(ms, 145, longest + 1);
+        Assert.InRange(int.Parse(slow.Value("parts")!.Split(',').Single(p => p.StartsWith("shards:"))["shards:".Length..]), 145, ms);
         Assert.Contains("String", slow.Value("beside"));
         foreach (var name in new[] { "usual", "jit", "methods", "jitbeside", "methodsbeside", "pause", "cpu" }) Assert.True(int.Parse(slow.Value(name)!) >= 0, name);
         Assert.Contains("# \"slow\"", File.ReadAllText(path));

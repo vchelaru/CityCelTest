@@ -3,10 +3,10 @@ namespace CityGen;
 /// <summary>Sizes of the pieces, as the Blender builders in 3d-art/japan.py make them. Local space: front at y = 0 facing -y, x centered.</summary>
 public static class Catalog
 {
-    static readonly HashSet<string> BuildingKinds = new() { "zakkyo", "ramen", "konbini", "house", "townhouse", "apartment", "machiya", "kura", "station", "shrine", "office", "warehouse", "pagoda", "school" };
+    static readonly HashSet<string> BuildingKinds = new() { "zakkyo", "ramen", "konbini", "house", "townhouse", "apartment", "machiya", "kura", "station", "shrine", "office", "warehouse", "pagoda", "school", "home", "rowhome" };
 
     static readonly HashSet<string> OtherKinds = new() { "shop", "blade", "trade", "torii", "lantern", "arch", "pole", "light", "tree", "vending", "guardrail", "railfence", "radiotower", "crane", "containers",
-        "gantry", "car", "truck", "taxi", "track", "train", "traincar", "railboom", "raillamp", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "can", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth", "board", "railsignal", "railgate", "tuft", "pampas", "flowers", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence", "skerry", "buoy", "floats", "trawler", "cumulus", "castle" };
+        "edge", "carport", "gantry", "car", "truck", "taxi", "track", "train", "traincar", "railboom", "raillamp", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "can", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth", "board", "railsignal", "railgate", "tuft", "pampas", "flowers", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence", "skerry", "buoy", "floats", "trawler", "cumulus", "castle" };
     /// <summary>What can stand around a landmark of the buildings folder.</summary>
     public static readonly string[] Things = { "tree_1_7", "tree_2_7", "tree_1_10", "tree_2_10", "tree_1_14", "tree_2_14", "lantern", "torii", "railfence", "guardrail", "vending_red", "vending_blue", "car", "taxi", "truck",
         "boat", "ship", "containers_1", "containers_2", "containers_3" };
@@ -21,10 +21,13 @@ public static class Catalog
     public static string Kind(string name) => name.Split('_')[0];
     public static bool IsBuilding(string name) => BuildingKinds.Contains(Kind(name)) || _own.ContainsKey(name);
 
+    /// <summary>What HomeShapes.cs makes, without a file.</summary>
+    public static bool IsHomeShape(string name) => Kind(name) is "home" or "rowhome" or "edge" or "carport";
+
     /// <summary>Width from a name like zakkyo_56x5 or house_74 (tenths of a meter).</summary>
     public static double Width(string name) => Kind(name) switch
     {
-        "ramen" => 6, "konbini" => 12, "townhouse" => 5.2, "kura" => 5, "station" => 12.2, "shrine" => 11.6, "pagoda" => 9, "school" => 44,
+        "ramen" => 6, "konbini" => 12, "townhouse" or "rowhome" => 5.2, "kura" => 5, "station" => 12.2, "shrine" => 11.6, "pagoda" => 9, "school" => 44,
         _ when OwnType(name) is { } own => own.Width,
         _ => int.Parse(name.Split('_')[1].Split('x')[0]) / 10.0,
     };
@@ -39,7 +42,7 @@ public static class Catalog
     public static double Eaves(string name) => Kind(name) switch
     {
         "zakkyo" => 4.6, "kura" or "warehouse" => 4.4, "station" => 4.2, "pagoda" => 4, "office" => 3.8, "school" => 3.5, "shrine" => 3.2,
-        "apartment" or "konbini" => 9, "townhouse" => 2.7,
+        "apartment" or "konbini" => 9, "townhouse" or "rowhome" => 2.7,
         _ => OwnType(name)?.Eaves ?? LowEaves,
     };
 
@@ -52,7 +55,7 @@ public static class Catalog
         double w = Width(name) / 2;
         return Kind(name) switch
         {
-            "zakkyo" => new(-w, 0, w, 9), "konbini" => new(-w, 0, w, 8.5), "ramen" or "townhouse" or "machiya" => new(-w, 0, w, 8),
+            "zakkyo" => new(-w, 0, w, 9), "konbini" => new(-w, 0, w, 8.5), "ramen" or "townhouse" or "rowhome" or "machiya" => new(-w, 0, w, 8), "home" => new(-w, 0, w, 7),
             "apartment" => new(-w, -1.15, w, 8), "kura" => new(-w, 0, w, 7), "house" => new(-w - .9, -2.75, w + .9, 7),
             "office" => new(-w, 0, w, Width(name) > 14 ? 14.6 : 12.6), "warehouse" => new(-w, 0, w, 12), "pagoda" => new(-w, -w, w, w), "school" => new(-w, 0, w, 9),
             "station" => new(-w, -1.35, w, 6.8), "shrine" => new(-w, -3.1, w, 7.9),
@@ -111,6 +114,8 @@ public static class Catalog
             case "vending": return new[] { Box(0, .36, .53, .36) };
             case "railsignal": return new[] { Box(.32, 0, .42, .24) };       // the mast, and the box that holds the barrier
             case "railgate": return new[] { Box(0, 0, .24, .24) };
+            case "edge": return new[] { Box(0, 0, .5, part[1] == "hedge" ? .3 : .12) };
+            case "carport": return new[] { Box(-1.12, -1.55, .05, .05), Box(1.12, -1.55, .05, .05), Box(-1.12, 1.55, .05, .05), Box(1.12, 1.55, .05, .05) };
             case "guardrail": return new[] { Box(0, 0, 2, .06) };
             case "railfence": return new[] { Box(0, 0, 4.5, .06) };
             case "radiotower": return new[] { Box(-12, -12, .95, .95), Box(12, -12, .95, .95), Box(-12, 12, .95, .95), Box(12, 12, .95, .95), Box(0, 0, 4.2, 4.2) };
