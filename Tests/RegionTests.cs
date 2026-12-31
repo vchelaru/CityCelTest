@@ -137,6 +137,23 @@ public class RegionTests(ITestOutputHelper output)
     [Fact]
     public void No_car_gets_out_of_a_town() => Assert.Empty(CityChecks.Escapes(Region, World));
 
+    /// <summary>A town that thins out on the land has no railings, and a car drives on over the fields where a street ends. The others keep theirs.</summary>
+    [Fact]
+    public void A_car_drives_out_of_an_open_town_over_the_land()
+    {
+        var plan = Region.Plan;
+        Assert.Equal(["Sakura"], plan.Hubs.Where(plan.Open).Select(h => h.Name));
+        for (int i = 0; i < plan.Hubs.Count; i++) Assert.Equal(!plan.Open(plan.Hubs[i]), Region.Hubs[i].Fences.Exists(f => f.Shut));
+        int sakura = plan.Hubs.FindIndex(plan.Open);
+        var (hub, bounds) = (plan.Hubs[sakura], Region.Hubs[sakura].Bounds);
+        var (x, y) = hub.Roads.Find(r => r.Name == "River_road")!.At(12, 0);
+        const float heading = 170 * MathF.PI / 180;
+        var car = new Car(Kei, World, Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt"))));
+        car.Place(new((float)(hub.X + x), (float)(hub.Y + y)), heading);
+        for (int i = 0; i < 90 * 60 && bounds.Grow(30).Contains(car.State.InWorld.X, car.State.InWorld.Y); i++) car.Advance(new(.5f, Math.Clamp(MathF.IEEERemainder(heading - car.State.Heading, MathF.Tau) * 2, -1, 1)), 1 / 60f);
+        Assert.False(bounds.Grow(30).Contains(car.State.InWorld.X, car.State.InWorld.Y), $"it stopped at {car.State.InWorld}, {car.State.Speed} m/s, town {bounds}");
+    }
+
     /// <summary>Wherever the edge of a town lies, and its railings with it. A railing right on a whole meter, where the check looks, once stopped nobody.</summary>
     [Theory]
     [InlineData(0)]

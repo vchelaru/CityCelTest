@@ -128,8 +128,8 @@ public sealed class WorldArea
             for (int k = 0; k < n; k++) walls.Add(new(At((double)k / n), At((k + 1.0) / n), (float)t.Half));
         }
         foreach (var f in layout.Fences.Where(f => f.Shut)) walls.Add(new(new(f.X0, f.Y0), new(f.X1, f.Y1), .08f));
-        // the end of each town, should a car get past its railings, except between the rails of a freeway
-        if (!land && layout.Start == null)
+        // the end of each town, should a car get past its railings, except between the rails of a freeway. A town without railings has no such end
+        if (!land && layout.Start == null && (region.Hubs.IndexOf(layout) is not (>= 0 and var hub) || !region.Plan.Open(region.Plan.Hubs[hub])))
         {
             var e = TownEdge.End(layout);
             var c = new Point[] { new(e.X0, e.Y0), new(e.X1, e.Y0), new(e.X1, e.Y1), new(e.X0, e.Y1) };

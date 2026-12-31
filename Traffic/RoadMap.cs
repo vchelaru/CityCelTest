@@ -201,10 +201,10 @@ public sealed class RoadMap
             }
             if (f.Lanes == 1)
             {
-                // one lane, which parts into two where it arrives at a main road
+                // one lane, which parts into two where it arrives. At a street, which has no second lane, that part is taken away again
                 foreach (var l in lanes[1][..^1]) net.Links.Remove(l);
                 net.Enter.Remove(new(index, forward, 1));
-                if ((forward ? f.Plan.To : f.Plan.From).Road.Class == "main") lanes[0][^2].Next.Add(lanes[1][^1]);
+                lanes[0][^2].Next.Add(lanes[1][^1]);
                 continue;
             }
             // where a car can get into the lane that it needs at the end

@@ -57,6 +57,21 @@ public class LandTests
         for (double x = 90; x < 210; x++) Assert.InRange(land.Height(x + 1, 0) - land.Height(x, 0), -.15, .15);
     }
 
+    /// <summary>In 170 m the land around a town goes over to its height, or in as many as slope= says. Sakura's would have lifted the river beside it.</summary>
+    [Fact]
+    public void ATownChangesTheLandNoFartherThanItsSlope()
+    {
+        const string land = "coast 5000,-6600 5000,8600\nplain 3 30\nravines 3000 1500 1500\nrange Ridge x -4000,-3000,600,2500 -4000,3000,600,2500\n", home = "town Home x 1000,1500 45 -100,-100 100,100";
+        Land alone = new(land), wide = new(land + home), steep = new(land + home + " slope=80");
+        double By(Land l, double m) => Math.Abs(l.Height(1100 + m, 1500) - alone.Height(1100 + m, 1500));
+        Assert.True(By(wide, 90) > 1 && By(steep, 20) > 5, $"{By(wide, 90)} {By(steep, 20)}");
+        Assert.Equal(0, By(steep, 81), .001);
+        Assert.Equal(0, By(wide, 171), .001);
+    }
+
+    [Fact]
+    public void AMistakeInTheSlopeOfATownIsNamed() => Assert.Contains("'steep=80' is not slope=<m>", Assert.ThrowsAny<Exception>(() => new Land("coast 5000,-6600 5000,8600\ntown Home x 1000,1500 25 -100,-100 100,100 steep=80")).Message);
+
     /// <summary>Its level ground goes from -100,-100 to 100,100 around its 0,0.</summary>
     [Fact]
     public void AStreetThatLeavesTheLevelGroundOfItsTownIsFound()
