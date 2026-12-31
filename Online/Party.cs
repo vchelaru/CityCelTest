@@ -70,7 +70,7 @@ public abstract class Party : IDisposable
 
     private protected readonly IWire Wire;
     protected readonly Player?[] All = new Player?[Players];
-    protected double Now { get; private set; }
+    public double Now { get; private set; }
     double _sent = double.NegativeInfinity;
     readonly byte[] _in = new byte[2048], _loose = new byte[Link.Packet];
     readonly SocketAddress _from = new(System.Net.Sockets.AddressFamily.InterNetwork);

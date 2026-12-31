@@ -408,4 +408,52 @@ public class OnlineLongTests(ITestOutputHelper output)
         for (int n = 0; n < 60; n++, net.Now += 1 / 60.0) foreach (Party p in guests.Prepend<Party>(host)) { p.Step(net.Now); while (p.Next(out var h)) Assert.NotEqual(Kind.Strike, h.Kind); }
         Assert.Equal((Why.Closed, 2), (guests[0].Over, host.There.Count()));
     }
+
+    /// <summary>Hits go on while somebody joins, so some are on their way right then: they too arrive once, in the same order.</summary>
+    [Fact]
+    public void Who_joins_while_a_car_is_hit_has_every_dent_once()
+    {
+        for (int k = 0; k < 12; k++)
+        {
+            var (net, all) = SharedTrafficTests.Begin(1, .04, .02, (new(100, 60), 0), (new(110, 60), 0));
+            SharedTrafficTests.Run(net, all, 1 + k * .023);
+            all[1].Place(new((float)all[0].Cars.All[0].X, (float)all[0].Cars.All[0].Y - 4), 0);
+            SharedTrafficTests.Run(net, all, .3);
+            int n = 0;
+            void Hits() { if (++n % 8 == 0) all[n / 8 % 2].Shared.Hit(all[n / 8 % 2].Cars.All[0], new(new(1, 0, .5f), new(-1, 0, 0), 5 + n * .01f, 1, 1, null)); }
+            SharedTrafficTests.Run(net, all, 1, Hits);
+            var late = new Computer(Join(net, (Host)all[0].Party, 9), 1, new(105, 60), 0);
+            SharedTrafficTests.Run(net, all = [.. all, late], 1.5, Hits);
+            SharedTrafficTests.Run(net, all, 2);
+            var dents = all.Select(c => c.Dents.Of(0, c.Shared.Came(c.Cars.All[0])).Select(h => Bump.Read(h)!.Value.Speed).ToArray()).ToArray();
+            Assert.InRange(dents[0].Length, 15, 25);
+            Assert.All(dents, d => Assert.Equal(dents[0], d));
+        }
+    }
+
+    /// <summary>A guest's computer stands still for a moment, and the news of that time come all at once. Then the traffic is again where the host has it: far cars were ahead for half a minute.</summary>
+    [Theory, InlineData(1), InlineData(4)]
+    public void Traffic_is_right_again_after_a_guest_stood_still(double stall)
+    {
+        var (net, all) = SharedTrafficTests.Begin(40, .01, 0, (new(65, 50), 0), (new(560, 30), 0));
+        SharedTrafficTests.Run(net, all, 20);
+        SharedTrafficTests.Run(net, all[..1], stall);
+        SharedTrafficTests.Run(net, all, 1);
+        int far = 0;
+        double most = 0;
+        SharedTrafficTests.Run(net, all, 3, () =>
+        {
+            foreach (var o in all[1].Cars.All)
+            {
+                var h = all[0].Cars.All[o.Number];
+                if (o.Doing != Doing.Driving || h.Doing != Doing.Driving || h.Speed < 6 || all[1].Shared.Came(o) % 4 != h.Came % 4) continue;
+                if (Vector2.Distance(new((float)o.X, (float)o.Y), all[1].Car.State.InWorld) > 380) far++;
+                double ahead = ((o.X - h.X) * Math.Cos(h.Heading) + (o.Y - h.Y) * Math.Sin(h.Heading)) / h.Speed;
+                if (Math.Abs(ahead) > Math.Abs(most)) most = ahead;
+            }
+        });
+        output.WriteLine($"{far} times a far car, at most {most:F2} s ahead");
+        Assert.InRange(far, 50, 100000);
+        Assert.InRange(most, -.2, .2);
+    }
 }
