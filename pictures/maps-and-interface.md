@@ -7,6 +7,18 @@
 <a href="2026-12-31-maps-and-interface/gamepad.jpg"><img src="2026-12-31-maps-and-interface/gamepad.jpg" width="480" alt="With the gamepad: the hints on the road and in the shops name its buttons"></a><br>
 With the gamepad: the hints on the road and in the shops name its buttons
 
+<a href="2026-12-31-maps-and-interface/pause-letters.jpg"><img src="2026-12-31-maps-and-interface/pause-letters.jpg" width="480" alt="Typing the code of a game with a gamepad, in the pause menu"></a><br>
+Typing the code of a game with a gamepad, in the pause menu
+
+<a href="2026-12-31-maps-and-interface/map-destination.jpg"><img src="2026-12-31-maps-and-interface/map-destination.jpg" width="480" alt="A destination set with a click on the Playground, and the line to it"></a><br>
+A destination set with a click on the Playground, and the line to it
+
+<a href="2026-12-31-maps-and-interface/map-ring-whole-land.jpg"><img src="2026-12-31-maps-and-interface/map-ring-whole-land.jpg" width="480" alt="The same ring with the whole land on the map: the name stands where it covers no other sign"></a><br>
+The same ring with the whole land on the map: the name stands where it covers no other sign
+
+<a href="2026-12-31-maps-and-interface/map-ring-in-town.jpg"><img src="2026-12-31-maps-and-interface/map-ring-in-town.jpg" width="480" alt="The ring that a gamepad moves on the map, on the paint shop in Yunohana"></a><br>
+The ring that a gamepad moves on the map, on the paint shop in Yunohana
+
 <a href="2026-12-31-maps-and-interface/paint-shop-seven-cars.jpg"><img src="2026-12-31-maps-and-interface/paint-shop-seven-cars.jpg" width="480" alt="All seven cars in the paint shop: as they came, and in a look that is tried"></a><br>
 All seven cars in the paint shop: as they came, and in a look that is tried
 
