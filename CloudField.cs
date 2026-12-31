@@ -6,7 +6,10 @@ namespace CityCelTest;
 public readonly record struct CloudSky(float Much, float Foot, Vector2 Wind, float Rain = 0, bool Hail = false)
 {
     /// <summary>Rain brings more clouds, and the hardest one all of them. falls: as hard as it rains now.</summary>
-    public CloudSky Under(float falls) => this with { Much = float.Lerp(Much, 1, falls) };
+    public CloudSky Under(float falls) => this with { Much = float.Lerp(Much, 1, falls), Dry = Much };
+
+    /// <summary>Much without what the rain adds. Null: no rain does.</summary>
+    internal float? Dry { get; init; }
 
     /// <summary>As fast as that, the same way. Never quite still, so that the way isn't lost.</summary>
     public CloudSky Blowing(float speed) => this with { Wind = Vector2.Normalize(Wind) * Math.Max(speed, .001f) };
@@ -72,12 +75,20 @@ public sealed class CloudField
     public const float Tile = 24576;
     /// <summary>How much Much rises from the first bit of a cloud to all of it.</summary>
     public const float Grows = .06f;
+    /// <summary>Clouds that need more than Added sink into the closed layer from Sinks on, and at 1 none of them is left, see CloudCover.</summary>
+    public const float Added = .5f, Sinks = .75f;
 
     /// <summary>At: in the square, its height counts from the foot of all. Size: half its length, half its width, and its height for a model that is 1 high, in meters. Shade: it throws one. Quiet: meters around it without smaller ones.</summary>
     public readonly record struct Cloud(Vector3 At, Vector3 Size, float Turn, int Model, float Needs, bool Shade, float Quiet)
     {
         public float Reach => Math.Max(Size.X, Size.Y);
-        public float Grown(float much) { float t = Math.Clamp((much - Needs) / Grows, 0, 1); return t * t * (3 - 2 * t); }
+        /// <summary>How much of its size it has. One that comes only with many clouds goes into the closed layer again as that closes. Rain closes it within a second, and would only let it swell up and go: it doesn't bring any of those.</summary>
+        public float Grown(CloudSky sky)
+        {
+            static float Smooth(float t) => Math.Clamp(t, 0, 1) is var s ? s * s * (3 - 2 * s) : 0;
+            float closed = Math.Max(sky.Much - Sinks, 0) / (1 - Sinks);                   // slowly first, or it would leave a gap before the layer is there
+            return Needs < Added ? Smooth((sky.Much - Needs) / Grows) : Smooth((Math.Min(sky.Dry ?? sky.Much, Sinks) - Needs) / Grows) * (1 - Smooth(closed * closed));
+        }
     }
 
     public Cloud[] Clouds { get; }

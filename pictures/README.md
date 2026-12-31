@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Rain](rain.md)
 
-<a href="rain.md"><img src="2026-12-30-rain/car-before-after.jpg" width="360" alt="Rain splashes on the driven car at 100 % rain, before and after: standing on roof and hood, at 100 km/h on windshield, front and hood too, and the drops come at a driving car"></a>
+<a href="rain.md"><img src="2026-12-30-rain/car-splashes-strip.jpg" width="360" alt="Splashes on the car over half a second, before and after: each one now begins at a new random point, so none sprays like a sprinkler"></a>
 
 ## [Cars](cars.md)
 
@@ -14,7 +14,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Clouds](clouds.md)
 
-<a href="clouds.md"><img src="2026-12-30-clouds/mark68-before-after.jpg" width="360" alt="A cloudy night in the rain without its pale horizon (mark 68), before and after"></a>
+<a href="clouds.md"><img src="2026-12-30-clouds/fewer-town.jpg" width="360" alt="Fewer solid clouds under a closed sky, before and after in a town at 75, 90 and 100 %"></a>
 
 ## [Roads](roads.md)
 

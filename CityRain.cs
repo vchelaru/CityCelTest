@@ -83,7 +83,7 @@ public sealed partial class CityGame
         _rainBuffers.Take(_rain, _cloudPlan!.Rain, eye, ahead, _origin, _roofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), Gray(Daylight.Look.Apply(_day.Look.Light, _cloudPlan.Rain.Color), _cloudPlan.Rain.Gray),      // no evening gold on them
             _free ? default : _rain.Rides, skin, body.ToNumerics());
         if (_hail.Shows(_cloudPlan.Hail)) _hailRoofs!.Around(eye.ToNumerics(), _runs.Active);
-        _rainBuffers.Take(_hail, _cloudPlan.Hail, _cloudPlan.Rain, eye, ahead, _origin, _hailRoofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), Gray(_day.Look.Light, _cloudPlan.Rain.Gray), _free ? default : _rain.Rides, skin, body.ToNumerics());
+        _rainBuffers.Take(_hail, _cloudPlan.Hail, _cloudPlan.Rain, eye, ahead, _origin, _hailRoofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), Gray(Daylight.Look.Apply(_day.Look.Light, new(1)), _cloudPlan.Rain.Gray), _free ? default : _rain.Rides, skin, body.ToNumerics());
     }
 
     /// <summary>For PERFORMANCE.md: the milliseconds that finding all drops of a downpour in a wind of 38 m/s takes, for these sizes of blocks. 0: without shelter.</summary>
@@ -129,6 +129,9 @@ public sealed partial class CityGame
         var to = new RainLine[Rain.Most(plan)];
         var skin = Beside.Wait(_skins[_cars[_driven].File]);
         Roofs();
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        RainSkin.Of(_scene.Cars[_driven].Body.Model).Last();
+        yield return $"its skin, beside the game: {System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds:0} ms";
         foreach (float speed in new[] { 0, 28 })
         {
             var rain = new Rain();
@@ -147,7 +150,7 @@ public sealed partial class CityGame
                 times.Add(System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds);
             }
             var later = times.Skip(100).Order().ToArray();
-            yield return $"on the car at {speed} m/s: middle {later[250]:0.000} ms, worst {later[^1]:0.00} ms, {count / 3} splashes of {skin.Places.Length} places";
+            yield return $"on the car at {speed} m/s: middle {later[250]:0.000} ms, worst {later[^1]:0.00} ms, about {count * 2 / 7} splashes, {skin.Count} triangles";
         }
     }
 

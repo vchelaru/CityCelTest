@@ -54,7 +54,7 @@ public sealed class Hail
     {
         Array.Clear(_moved);
         Array.Fill(_fell, hail);
-        (Falls, _wind, _lee, _rides, _time, _dry, _blown, _calm) = (hail, wind, default, default, 1000, hail > 0 ? 0 : 1000, wind.Length() > Blows ? 1000 : 0, wind.Length() > Blows ? 0 : 1000);
+        (Falls, _wind, _lee, _rides, _time, _dry, _blown, _calm) = (hail, wind, default, default, 1000, hail > 0 ? 0f : 1000f, wind.Length() > Blows ? 1000f : 0f, wind.Length() > Blows ? 0f : 1000f);
     }
 
     /// <summary>Every step of the car, as Rain.Step.</summary>
@@ -68,7 +68,7 @@ public sealed class Hail
         float most = Slowest(plan) * .5f;
         _lee += ((lee.Length() > most ? lee * (most / lee.Length()) : lee) - _lee) * (eases / 2);
         _rides += (rides - _rides) * (1 - MathF.Exp(-seconds / Follows));
-        (_blown, _calm) = Air.Length() > Blows ? (_blown + seconds, 0) : (0, _calm + seconds);
+        (_blown, _calm) = Air.Length() > Blows ? (_blown + seconds, 0f) : (0f, _calm + seconds);
         int sizes = plan.Sizes.Count;
         if (_moved.GetLength(0) != sizes * 2) _moved = new double[sizes * 2, 3];
         for (int k = 0; k < sizes * 2; k++)
@@ -165,18 +165,17 @@ public sealed class Hail
             float s = (float)(turn - Math.Floor(turn)) * plan.Stays, fell = Fell(s);
             if (i >= plan.Lies * rain.Shows(fell)) return;
             uint random = Rain.Mixed((uint)i * 7919u + (uint)(long)Math.Floor(turn) * 104729u);
-            var p = new Vector3(Close((random & 0xFFFF) / 65536f * cube, (double)at.X + origin.X), Close((random >> 16) / 65536f * cube, (double)at.Y + origin.Y), 0) + middle;
+            var p = new Vector3(Close(Rain.Chance(random, 0) * cube, (double)at.X + origin.X), Close(Rain.Chance(random, 1) * cube, (double)at.Y + origin.Y), 0) + middle;
             if (new Vector2(p.X, p.Y).Length() > rain.Reach) return;
             p.Z = roofs.Top(eye.X + p.X, eye.Y + p.Y, out var slope) - eye.Z;
             float far = p.Length(), shows = Fades(far);
             if (shows <= 0 || Vector3.Dot(p, ahead) < far * .5f - 1) return;
             var (driven, steep) = roofs.Reaches(eye + p);
             if ((shows *= Math.Min(driven + steep * rain.LeeDrops, 1)) <= 0) return;
-            random = Rain.Mixed(random + 1);
-            float wide = Size(plan, rain, fell, (random & 1023) / 1023f) * .01f * plan.Large * MathF.Sqrt(Math.Clamp(plan.Stays - s, 0, 1));
-            var (sin, cos) = MathF.SinCos((random >> 10 & 63) * .1f);
+            float wide = Size(plan, rain, fell, Rain.Chance(random, 2)) * .01f * plan.Large * MathF.Sqrt(Math.Clamp(plan.Stays - s, 0, 1));
+            var (sin, cos) = MathF.SinCos(Rain.Chance(random, 3) * MathF.Tau);
             var goes = new Vector2(cos, sin) * .5f + _wind * .1f;
-            var (back, up) = Jump(s, plan.Jumps * (.5f + (random >> 16 & 255) / 255f));
+            var (back, up) = Jump(s, plan.Jumps * (.5f + Rain.Chance(random, 4)));
             if (back > 0)
             {
                 var from = p + new Vector3(-goes * back, Vector2.Dot(-goes * back, slope));
@@ -227,22 +226,22 @@ public sealed class Hail
             float s = (float)(turn - Math.Floor(turn)) * plan.CarStays, fell = Fell(s);
             if (i >= plan.OnCar * rain.Shows(fell)) continue;
             uint random = Rain.Mixed((uint)i * 7919u + (uint)(long)Math.Floor(turn) * 104729u);
-            var place = skin.Places[random % skin.Places.Length];
+            var place = skin.Place(Rain.Chance(random, 0), Rain.Chance(random, 1), Rain.Chance(random, 5));
             var faces = Vector3.TransformNormal(place.Faces, body);
             bool level = faces.Z > .85f;
             float blown = Math.Min(s, _blown);
             // what has jumped off, was blown off, or would have been
             if (blown > off || !level && s > off || _blown == 0 && s > _calm) continue;
-            float size = Size(plan, rain, fell, (random >> 12 & 1023) / 1023f), falls = plan.Speed(size);
+            float size = Size(plan, rain, fell, Rain.Chance(random, 2)), falls = plan.Speed(size);
             var p = Vector3.Transform(place.At, body);
             float hard = -Vector3.Dot(air + new Vector3(0, 0, -falls), faces);
             // one that lies there was hit from above, however the car goes by now
             if (level && blown < s) hard = falls;
-            if (hard / rain.HitSpeed < (random >> 22) / 1024f || roofs.Top(eye.X + p.X, eye.Y + p.Y) > eye.Z + p.Z + .5f) continue;
+            if (hard / rain.HitSpeed < Rain.Chance(random, 6) || roofs.Top(eye.X + p.X, eye.Y + p.Y) > eye.Z + p.Z + .5f) continue;
             var (driven, steep) = roofs.Reaches(eye + p);
-            float shows = Math.Min(driven + steep * rain.LeeDrops, 1), wide = size * .01f * plan.Large, jumps = plan.Jumps * (.5f + (random >> 8 & 255) / 255f);
+            float shows = Math.Min(driven + steep * rain.LeeDrops, 1), wide = size * .01f * plan.Large, jumps = plan.Jumps * (.5f + Rain.Chance(random, 4));
             var side = Vector3.Normalize(Vector3.Cross(faces, MathF.Abs(faces.Z) < .7f ? Vector3.UnitZ : Vector3.UnitX));
-            var (sin, cos) = MathF.SinCos((random >> 4 & 63) * .1f);
+            var (sin, cos) = MathF.SinCos(Rain.Chance(random, 3) * MathF.Tau);
             var goes = (side * cos + Vector3.Cross(faces, side) * sin) * .3f;
             p += faces * (wide * .45f);
             if (level && _blown == 0)
