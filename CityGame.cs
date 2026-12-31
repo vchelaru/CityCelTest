@@ -60,7 +60,7 @@ public sealed partial class CityGame : Game, ITogether
     StoryView _storyView = null!;
     PauseMenu _pause = null!;
     SliderPanel _hazePanel = null!, _cloudPanel = null!;                                       // one of them is open at most
-    Gum.GueDeriving.ContainerRuntime? _flyKeys;
+    KeyHints? _flyKeys;
     Mirror _mirror = null!;
     Story _story = null!;
     Car _car = null!;
@@ -142,6 +142,7 @@ public sealed partial class CityGame : Game, ITogether
             if (!runs.Size.SequenceEqual(game._runs.Size)) throw new InvalidOperationException("all pictures of one process have the same size");
             (game._runs, game._mapOnly, game._map, game._root, game._free, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false);
             game._recordedWind = null;
+            game.ButtonsLast = false;
             (game._purse, game._paintJobs) = (null!, null!);
             game.LoadShops();
             game.Haze.Set(CityCelTest.Haze.Default);
@@ -319,9 +320,9 @@ public sealed partial class CityGame : Game, ITogether
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
         {
-            _flyKeys = _dashboard.Keys(KeyHints.Flying);
-            _flyKeys.Visible = false;
-            _flyKeys.AddToRoot();
+            _flyKeys = _dashboard.Keys(KeyHints.Flying, KeyHints.FlyingButtons);
+            _flyKeys.All.Visible = false;
+            _flyKeys.All.AddToRoot();
         }
         _miniMap ??= new MiniMap(GraphicsDevice);
         yield return 10;
@@ -644,8 +645,9 @@ public sealed partial class CityGame : Game, ITogether
         bool hidden = _hidden == this;                                                           // then the mouse and the gamepad are in use elsewhere
         MouseState mouse = hidden ? Hand : Mouse.GetState(), lastMouse = _mouse;
         (_keys, _mouse) = (keys, mouse);
-        GamePadState pad = hidden ? default : Pad(), lastPad = _pad;
+        GamePadState pad = hidden ? HandPad : Pad(), lastPad = _pad;
         _pad = pad;
+        ReadButtons(keys, pad, lastPad);
         bool Pushed(Buttons b) => pad.IsButtonDown(b) && lastPad.IsButtonUp(b);
         bool Pressed(Keys k) => keys.IsKeyDown(k) && last.IsKeyUp(k);
         float seconds = (float)time.ElapsedGameTime.TotalSeconds;
@@ -655,7 +657,7 @@ public sealed partial class CityGame : Game, ITogether
             if (!_runs.Next(this)) Done = true;
             return;
         }
-        bool menu = IsActive && _shop == null && _pause.Keys(keys, last, pad, lastPad) || _pause.Open;
+        bool menu = IsActive && _shop == null && _pause.Keys(keys, last, _push) || _pause.Open;
         if (menu && !Together)
         {
             _aiming = false;
@@ -681,7 +683,7 @@ public sealed partial class CityGame : Game, ITogether
         if (IsActive && !taken)
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
-            if (Pressed(Keys.F)) { Repair(); FillTank(); }
+            if (Pressed(Keys.F) || Pushed(Buttons.DPadDown) && _story.Talk == null) { Repair(); FillTank(); }
             if (!OwnSky && (Pressed(Keys.V) || Pressed(Keys.K) || Pressed(Keys.T) || Pressed(Keys.OemPeriod) || Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft) || Pushed(Buttons.DPadRight))) Notify("The host has the time and the weather");
             if (OwnSky && Pressed(Keys.V)) (_hazePanel.Open, _cloudPanel.Open) = (!_hazePanel.Open, false);
             if (OwnSky && Pressed(Keys.K)) (_cloudPanel.Open, _hazePanel.Open) = (!_cloudPanel.Open, false);
@@ -718,7 +720,7 @@ public sealed partial class CityGame : Game, ITogether
 
     /// <summary>Gives the keys and the pad to a shop, a talk, the list of quests or the screen with the cars: to one of them at most, and only that one can be open. Whether they were for it.</summary>
     internal bool Screens(KeyboardState keys, KeyboardState last, GamePadState pad, GamePadState lastPad) =>
-        InShop(keys, last) || !_worldMap.Open && (!_free && !_carMenu.Open && _storyView.Keys(keys, last) || ChooseCar(keys, last, pad, lastPad));
+        InShop(keys, last) || !_worldMap.Open && (!_free && !_carMenu.Open && (_storyView.Push(_push) || _storyView.Keys(keys, last)) || ChooseCar(keys, last));
 
     /// <summary>The first gamepad that is plugged in at this moment, with raw values.</summary>
     static GamePadState Pad()
@@ -870,7 +872,8 @@ public sealed partial class CityGame : Game, ITogether
     internal Day Day => _day;
     internal CarState Car => _car.State;
     internal bool ShowsKeys => _dashboard.ShowsKeys;
-    internal bool ShowsFlyKeys => _flyKeys!.Visible;
+    internal string Hints => _dashboard.Hints;
+    internal bool ShowsFlyKeys => _flyKeys!.All.Visible;
     internal FlyCamera Fly => _fly;
     internal string Status => $"{_car.State.Speed * 3.6f:F1} km/h, {_car.State.Rpm:F0} rpm, gear {_car.State.Gear}, needles {_dashboard.Shown}, at {_car.State.InWorld.X:F1}, {_car.State.InWorld.Y:F1}";
 
@@ -1028,13 +1031,13 @@ public sealed partial class CityGame : Game, ITogether
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles);
         _hazePanel.Follow(!Waits && !_storyView.Talks);
         _cloudPanel.Follow(!Waits && !_storyView.Talks);
-        _flyKeys!.Visible = _free && !_runs.Active && Stage.Now == null && !Waits && !_storyView.Talks && !paused;
+        _flyKeys!.All.Visible = _free && !_runs.Active && Stage.Now == null && !Waits && !_storyView.Talks && !paused;
         if (!_free && Stage.Now?.Plain != true)
         {
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
             _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Goal, _route, _storyView.Talks, !_storyView.Talks && !Waits && !paused, paused, OnMaps(), GasShare);
         }
-        else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, _flyKeys, paused);
+        else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, _flyKeys.All, paused);
         if (Stage.Now != null) { }
         else if (_runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.Sheet != null ? 3 : 1.5f);
         else if (_loading == null) DrawHud(time);

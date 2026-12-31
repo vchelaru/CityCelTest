@@ -33,7 +33,7 @@ public sealed class BillMenu : ShopPanel
         (_service, _costs) = (Say(all, 30, 152, 25, Color.White), Say(all, -30, 152, 25, colors["yellow"].Mid, right: true));
         _rate = Say(all, 30, 184, 15, colors["chrome"].Mid);
         (_left, _rest) = (Say(all, 30, 208, 15, colors["chrome"].Mid), Say(all, -30, 208, 15, colors["chrome"].Mid, right: true));
-        _pay = Keys(all, ("Enter", bill.Pay), ("Esc", "Leave"))[0];
+        _pay = Keys(all, ("Enter", "A", bill.Pay), ("Esc", "B", "Leave"))[0];
         Change(bill, money);
     }
 
@@ -57,14 +57,14 @@ public sealed class BillMenu : ShopPanel
         Put(_change, stays, all, bill.Adds < 0 ? Red : Green);
     }
 
-    public Order Press(KeyboardState keys, KeyboardState last)
+    public Order Press(KeyboardState keys, KeyboardState last, PadPress push)
     {
         bool Pressed(Key k) => keys.IsKeyDown(k) && last.IsKeyUp(k);
-        return Pressed(Key.Escape) ? Order.Leave : Pressed(Key.Enter) ? Order.Pay : Order.None;
+        return Pressed(Key.Escape) || push.B ? Order.Leave : Pressed(Key.Enter) || push.A ? Order.Pay : Order.None;
     }
 
     /// <summary>For tests: what can be read.</summary>
-    internal string Seen => $"{MoneyShown}; {_measure.Text} {_value.Text}; {_service.Text} {_costs.Text}; {_left.Text} {_rest.Text}; Enter {(_pay.Parent!.Visible ? _pay.Text : "nothing")}";
+    internal string Seen => $"{MoneyShown}; {_measure.Text} {_value.Text}; {_service.Text} {_costs.Text}; {_left.Text} {_rest.Text}; {Go} {(_pay.Parent!.Visible ? _pay.Text : "nothing")}";
 
     static RectangleRuntime Part(ContainerRuntime bar)
     {
