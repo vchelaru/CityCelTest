@@ -4,6 +4,24 @@
 
 ## 2026-12-30
 
+<a href="2026-12-30-cars/delivery-truck-damage.jpg"><img src="2026-12-30-cars/delivery-truck-damage.jpg" width="480" alt="The delivery truck after a pole, a wall, a car in its side and a car in its rear"></a><br>
+The delivery truck after a pole, a wall, a car in its side and a car in its rear
+
+<a href="2026-12-30-cars/delivery-truck-night.jpg"><img src="2026-12-30-cars/delivery-truck-night.jpg" width="480" alt="A delivery truck at night with its headlamps on"></a><br>
+A delivery truck at night with its headlamps on
+
+<a href="2026-12-30-cars/delivery-truck-turning.jpg"><img src="2026-12-30-cars/delivery-truck-turning.jpg" width="480" alt="A delivery truck turns left with its blinker on, a second one behind"></a><br>
+A delivery truck turns left with its blinker on, a second one behind
+
+<a href="2026-12-30-cars/delivery-truck-side.jpg"><img src="2026-12-30-cars/delivery-truck-side.jpg" width="480" alt="The delivery truck from the side"></a><br>
+The delivery truck from the side
+
+<a href="2026-12-30-cars/delivery-truck-front.jpg"><img src="2026-12-30-cars/delivery-truck-front.jpg" width="480" alt="The delivery truck from the front, the open truck and the small car behind it"></a><br>
+The delivery truck from the front, the open truck and the small car behind it
+
+<a href="2026-12-30-cars/delivery-truck-behind.jpg"><img src="2026-12-30-cars/delivery-truck-behind.jpg" width="480" alt="The delivery truck with a closed box from behind, next to the open truck and the small car"></a><br>
+The delivery truck with a closed box from behind, next to the open truck and the small car
+
 <a href="2026-12-30-cars/seven-cars-menu.jpg"><img src="2026-12-30-cars/seven-cars-menu.jpg" width="480" alt="The menu with all seven cars"></a><br>
 The menu with all seven cars
 

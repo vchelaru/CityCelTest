@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Clouds](clouds.md) · [Rain](rain.md) · [Cars](cars.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Cars](cars.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Cars](cars.md)
+
+<a href="cars.md"><img src="2026-12-30-cars/delivery-truck-damage.jpg" width="360" alt="The delivery truck after a pole, a wall, a car in its side and a car in its rear"></a>
 
 ## [Clouds](clouds.md)
 
@@ -11,10 +15,6 @@ Click a topic to see all its pictures, newest first.
 ## [Rain](rain.md)
 
 <a href="rain.md"><img src="2026-12-30-rain/car-splashes-strip.jpg" width="360" alt="Splashes on the car over half a second, before and after: each one now begins at a new random point, so none sprays like a sprinkler"></a>
-
-## [Cars](cars.md)
-
-<a href="cars.md"><img src="2026-12-30-cars/seven-cars-menu.jpg" width="360" alt="The menu with all seven cars"></a>
 
 ## [Towns](towns.md)
 
