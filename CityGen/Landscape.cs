@@ -98,15 +98,40 @@ public sealed class Landscape(Land land)
             s[i] = line.Near(road.Points[i].At.X, road.Points[i].At.Y, s[i - 1] + step.Length);
         }
         s[^1] = line.Length;
-        // level for as long as it is in the town, whose ground is
-        double Level(double at, double z)
+        // level for as long as it is on the ground of the town, which is level to 15 m around its box and runs out over 45 m more (LandGround.Natural). The road comes down with it,
+        // over a longer way where it would be too steep. Held level for longer, it stood on a bank over the land that falls away
+        const double flat = 15, least = 45, most = 100, round = 400;
+        var ends = new[] { (At: from, Z: road.Points[0].Z), (At: to, Z: road.Points[^1].Z) }.Select(e =>
         {
-            const double level = 60, slope = 100;
-            foreach (var (off, end) in new[] { (at, road.Points[0].Z), (line.Length - at, road.Points[^1].Z) })
-                if (off < level + slope) { double t = Math.Max(off - level, 0) / slope; z = end + (z - end) * t * t * (3 - 2 * t); }
+            // the end of a town's main road can lie some meters outside its box
+            var town = Land.Towns.Find(t => t.Level.Grow(30).Contains(e.At.X, e.At.Y))?.Level;
+            double Outside(Spot p) => town is { } r ? new Spot(Math.Max(Math.Max(r.X0 - p.X, p.X - r.X1), 0), Math.Max(Math.Max(r.Y0 - p.Y, p.Y - r.Y1), 0)).Length : (p - e.At).Length - 45;
+            // no steeper than a quarter more than the road may be elsewhere, as beside water: the land beside it is as steep here. And so round at both ends that the fastest car keeps its wheels on it
+            double slope = least;
+            for (int turn = 0; turn < 3; turn++)
+            {
+                double rise = Math.Abs(road.Points.Where(p => (p.At - e.At).Length < 400).MinBy(p => Math.Abs(Outside(p.At) - flat - slope)).Z - e.Z);
+                slope = Math.Clamp(Math.Max(1.5 * rise / (plan.Grade * 1.25), Math.Sqrt(6 * rise * round)), least, most);
+            }
+            // only on its way out: a road that comes back near the town later lies as the land does there
+            int n = road.Points.Length, first = e.At == from ? 0 : n - 1, way = e.At == from ? 1 : -1, reach = 0;
+            while (reach < n - 1 && Outside(road.Points[first + way * reach].At) < flat + slope) reach++;
+            return (e.At, e.Z, Outside: (Func<Spot, double>)Outside, Slope: slope, From: Math.Min(first, first + way * reach), To: Math.Max(first, first + way * reach));
+        }).ToArray();
+        double Level(int i)
+        {
+            var (at, z, _) = road.Points[i];
+            foreach (var (end, level, outside, slope, a0, a1) in ends)
+            {
+                // or 60 m along the road and 100 m more, whichever lets it go sooner: a road can run on inside the box of its town, where the ground is no longer level.
+                // A freeway keeps to that alone: its end is built for it
+                double along = end == from ? s[i] : line.Length - s[i], t = Math.Clamp((along - 60) / 100, 0, 1);
+                if (plan.Kind != "freeway") t = i >= a0 && i <= a1 ? Math.Max(t, Math.Clamp((outside(at) - flat) / slope, 0, 1)) : 1;
+                z = level + (z - level) * t * t * (3 - 2 * t);
+            }
             return z;
         }
-        return new(f, line) { Over = new(s, road.Points.Select((p, i) => Level(s[i], p.Z)).ToArray(), road.Points.Select(p => p.Kind).ToArray()), Narrow = plan.Kind != "freeway", Lanes = plan.Lanes, Half = plan.Half, Speed = plan is { Kind: "country", Lanes: 1 } ? 40 : null };
+        return new(f, line) { Over = new(s, road.Points.Select((_, i) => Level(i)).ToArray(), road.Points.Select(p => p.Kind).ToArray()), Narrow = plan.Kind != "freeway", Lanes = plan.Lanes, Half = plan.Half, Speed = plan is { Kind: "country", Lanes: 1 } ? 40 : null };
     }
 
     /// <summary>Leads the rivers under the bridges of these roads that stay too low for them.</summary>
@@ -134,6 +159,10 @@ public sealed class LandGround(Region region)
 
     /// <summary>Where no rail stands beside a narrow road, its bank comes down 1 in 3 for so many meters, and a car that leaves it can drive back.</summary>
     const double Eased = 4.5;
+    /// <summary>From there on such a bank comes down 1 in 4, until it meets the land: a road that lies a little higher than the land stands on a rise of grass, not on a wall.</summary>
+    const double Gentle = .25;
+    /// <summary>How far from the edge of a road's strip its bank can reach before it runs out into the land (Roadside).</summary>
+    static double Far(double strip) => Curve.Reach - 12 - strip;
     /// <summary>Of each narrow road, by meter, right and left: 0 where a car can leave it, up to 1 at 8 m from there behind a rail.</summary>
     readonly float[][,] _held = region.Freeways.Select(f =>
     {
@@ -163,7 +192,8 @@ public sealed class LandGround(Region region)
         var held = _held[road];
         if (held.Length == 0) return (.75, .75);                       // a freeway, with rails all along
         int i = Math.Min((int)s, held.GetLength(0) - 2), side = off > 0 ? 1 : 0;
-        return (eased + (steep - eased) * Math.Min(held[i, side], held[i + 1, side]), steep);
+        double rail = Math.Min(held[i, side], held[i + 1, side]);
+        return (eased + (steep - eased) * rail, Gentle + (steep - Gentle) * rail);
     }
 
     /// <summary>How steeply the bank of the closest road falls there.</summary>
@@ -175,17 +205,26 @@ public sealed class LandGround(Region region)
         return beside - Landscape.Verge < Eased ? near : beyond;
     }
 
-    /// <summary>Whether the ground beside a narrow road lies too low for its bank to end on it, or is water, so that a rail has to stand there.</summary>
+    /// <summary>
+    /// Whether a rail has to stand beside a narrow road: the land lies so low that the gentle bank doesn't reach it before it runs out, or the bank would end in water.
+    /// Where the bank meets the land and stays under it, there is nothing to fall from, and no rail. Inside a tight bend the way out from the road ends where another part of the road is closer.
+    /// </summary>
     public bool Drops(Freeway f, double s, int side)
     {
-        double z = f.Z(s), from = f.HalfAt(s) + Landscape.Verge;
-        for (double beside = 0; beside <= Eased; beside += .75)
+        double z = f.Z(s), from = f.HalfAt(s) + Landscape.Verge, far = Far(from);
+        bool met = false;
+        for (double beside = 0; ; beside = Math.Min(beside + (beside < Eased ? .75 : 1.5), far))
         {
             var (x, y) = f.Line.At(s, side * (from + beside));
             var (land, water, bank) = Natural(x, y);
-            if (land < z - 1.6 || bank < 0 && water < z - .6) return true;
+            double foot = z - Under - Math.Min(beside, Eased) / 3 - Math.Max(beside - Eased, 0) * Gentle;
+            if (bank < 0 && water < z - .6 && (beside <= Eased || water < foot)) return true;
+            if (beside <= Eased && land < z - 1.6 - Gentle * Eased) return true;
+            if (met && land < foot - .3) return true;                       // it comes out of the land again further down
+            if (beside >= Eased && land >= foot - .3) met = true;
+            if (!met && beside > Eased && !(f.Line.Locate(x, y, out double back, out _) && Math.Abs(back - s) < 3)) return true;
+            if (beside >= far) return !met;
         }
-        return false;
     }
 
     static double Smooth(double t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
@@ -314,4 +353,22 @@ public sealed class LandGround(Region region)
         return (low, high, near);
     }
     const double Under = .25;
+
+    readonly Freeway[] _tunnels = region.Freeways.Where(f => f.Over?.Portals.Length > 0).ToArray();
+
+    /// <summary>
+    /// How far down a wall below the ground may go between two places: to just over the ceiling of a tunnel below it, and anywhere else as far as it likes.
+    /// The land's squares have such walls at their edges, up to 56 m deep, and what is over a tunnel is often less.
+    /// </summary>
+    public double Floor(double x0, double y0, double x1, double y1)
+    {
+        const double step = 4;
+        double floor = -Nothing;
+        int n = (int)Math.Ceiling(Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0)) / step);
+        foreach (var f in _tunnels)
+            for (int i = 0; i <= n; i++)
+                if (f.Line.Locate(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, out double s, out double off) && Math.Abs(off) < f.HalfAt(s) + Landscape.Verge + step && f.Over!.Kind(s) == "tunnel")
+                    floor = Math.Max(floor, f.Z(s) + Landscape.Room + 1);
+        return floor;
+    }
 }

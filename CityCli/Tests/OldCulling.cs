@@ -166,9 +166,26 @@ sealed class PlainCulling
                     counts[k] = Count - starts[k];
                 }
         }
+        // what throws the same shadows: the copies of all of them after each other, for the first one's model, see CasterKin
+        foreach (var b in batches)
+        {
+            if (b.Casters == b.Sources || b.Casters.Length == 0) continue;
+            for (int c = 0; c < b.ShadowStart.Length; c++)
+            {
+                var had = Array.ConvertAll(b.Casters, s => (From: s.ShadowStart[c], Count: s.ShadowCount[c]));
+                b.ShadowStart[c] = Count;
+                for (int n = 0; n < had.Length; n++)
+                {
+                    for (int i = 0; i < had[n].Count; i++) Places[Count++] = Places[had[n].From + i];
+                    LeftOver += had[n].Count;
+                    b.Casters[n].ShadowCount[c] = 0;
+                }
+                b.ShadowCount[c] = Count - b.ShadowStart[c];
+            }
+        }
     }
 
-    /// <summary>Copies that are in the list a second time, for the model that shop fronts share.</summary>
+    /// <summary>Copies that are in the list a second time, for the model that shop fronts share, or for the one that throws the shadows of its kin.</summary>
     public int LeftOver { get; private set; }
 
     void TakeAll(Batch[] batches, Vector3 eye, float pixelsPerMeter, float smallest, HillMap? hills, int at)

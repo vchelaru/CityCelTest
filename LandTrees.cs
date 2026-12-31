@@ -142,11 +142,11 @@ public static class LandTrees
             return (float)((kinds[k] * (1 - u) + kinds[k + F] * u) * (1 - v) + (kinds[k + n * F] * (1 - u) + kinds[k + n * F + F] * u) * v);
         }
         // free: from the edge of the strip beside a road, and from water. It stands where the land is as it was, neither cut nor filled
-        double? Foot(double x, double y, double free)
+        double? Foot(double x, double y, double free, bool bank = false)
         {
             if (!land.Contains(x, y) || ground.InTown(x, y, 14) || ground.InYard(x, y) || Playground.Near(x, y)) return null;
             var g = ground.At(x, y);
-            if (g.Beside < Landscape.Verge + free || g.Bank < free + 3 || g.Land > g.High - .2 || g.Low > g.Land + .2) return null;
+            if (g.Beside < Landscape.Verge + free || g.Bank < free + 3 || g.Land > g.High - .2 || !bank && g.Low > g.Land + .2) return null;
             if (tile.At(x, y)?.Height is not { } z) return null;
             // under a bridge, or right beside it, only where it is high enough
             foreach (var f in ground.Roads)
@@ -190,7 +190,7 @@ public static class LandTrees
                     if (row is (_, 0, 1e9) && LandLook.Noise(s / 210 + seed, side * 3) < .47) continue;      // a part of a road has no gaps
                     double off = f.HalfAt(s) + Landscape.Verge + 3.5 + 1.5 * Hash(i + seed, side);
                     var (x, y) = f.Line.At(s, side * off);
-                    if (Kind(LandLook.Woods, x, y) > .2 || Foot(x, y, 1.5) is not { } z || Math.Abs(z - f.Z(s)) > 2.5) continue;
+                    if (Kind(LandLook.Woods, x, y) > .2 || Foot(x, y, 1.5, true) is not { } z || Math.Abs(z - f.Z(s)) > 2.5) continue;       // a row stands on the gentle bank of its road too
                     int turn = (int)(Hash(i + 3, side) * 360), sizes = (int)(Hash(i + 9, side) * 16) << 20;
                     for (int k = 0; k < (sort == Woods[0] ? 5 : 1); k++) sizes |= Size(.84 + .42 * Hash(i * 5 + k, side + seed), Hash(i, side + k)) << 4 * k;
                     if (sort != Woods[0]) trees.Add(new(models[Hash(i, side + seed) < .6 ? 0 : models.Length - 1], x, y, Low(tile, x, y, z) - .1, turn, Sizes: sizes));

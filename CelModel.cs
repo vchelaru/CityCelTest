@@ -627,7 +627,33 @@ public sealed class CelModel : IDisposable
         for (int i = 0; i < v.Length; i++) of[i] = first.TryAdd((v[i].Position, LeftOut(v[i])), i) ? i : first[(v[i].Position, LeftOut(v[i]))];
         return Array.ConvertAll(ix, i => of[i]);
     }
-    /// <summary>As in CasterVS.</summary>
+    bool[] _leftOut = [];
+    ulong _casterShape;
+    /// <summary>
+    /// The same number for models that throw the same shadows: of every triangle that CasterVS draws, where its corners are and how large its feature is, in any order.
+    /// So two signs with different letters on the same board have one, as letters are decals.
+    /// </summary>
+    internal ulong CasterShape
+    {
+        get
+        {
+            if (_casterShape != 0) return _casterShape;
+            var (index, sizes) = (_casters ?? _index, _casterSizes ?? _solidSizes);
+            int count = _casterSizes?.Length ?? Reflections;
+            ulong all = 1;
+            for (int t = 0; t < count; t++)
+            {
+                int a = index[t * 3], b = index[t * 3 + 1], c = index[t * 3 + 2];
+                if (_leftOut[a] || _leftOut[b] || _leftOut[c]) continue;
+                var one = new HashCode();
+                foreach (int corner in (ReadOnlySpan<int>)[a, b, c]) one.Add(_corners[corner]);
+                one.Add(t < sizes.Length ? sizes[t] : float.MaxValue);
+                ulong h = (uint)one.ToHashCode();
+                all += (h * 0x9E3779B97F4A7C15 ^ h << 31) * 0xC2B2AE3D27D4EB4F | 1;
+            }
+            return _casterShape = all | 1ul << 63;
+        }
+    }
     static bool LeftOut(in SolidVertex v) => Palette.IsReflection(v) || v.Normal.ToVector4().W > .1f;
 
     IEnumerable<object?> Upload(ToGraphics? graphics, SolidVertex[] v, int[] ix, Edge[] edges)
@@ -645,6 +671,7 @@ public sealed class CelModel : IDisposable
             yield return null;
         }
         (_corners, _index) = (Array.ConvertAll(v, c => c.Position), ix);
+        _leftOut = Array.ConvertAll(v, c => LeftOut(c));
         if (graphics == null) (Corners, Ink) = (v, edges);
         yield return null;
         foreach (var _ in FindWalls()) yield return null;
@@ -665,7 +692,7 @@ public sealed class CelModel : IDisposable
         yield return null;
         if (ix.Length > 0)
         {
-            graphics(d => Solid = new VertexBuffer(d, SolidVertex.Declaration, v.Length, BufferUsage.None));
+            graphics(d => Solid = new VertexBuffer(d, SolidVertex.Declaration, v.Length, BufferUsage.None) { Name = Name });
             Portions(v.Length, 32, (from, n) => Solid.SetData(from * 32, v, from, n, 32));
             graphics(d => SolidIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, ix.Length, BufferUsage.WriteOnly));
             Portions(ix.Length, 4, (from, n) => SolidIndex.SetData(from * 4, ix, from, n));
@@ -693,7 +720,7 @@ public sealed class CelModel : IDisposable
             int i = n * 6, o = n * 4;
             li[i] = o; li[i + 1] = o + 1; li[i + 2] = o + 2; li[i + 3] = o + 2; li[i + 4] = o + 1; li[i + 5] = o + 3;
         }
-        graphics(d => Lines = new VertexBuffer(d, LineVertex.Declaration, lv.Length, BufferUsage.WriteOnly));
+        graphics(d => Lines = new VertexBuffer(d, LineVertex.Declaration, lv.Length, BufferUsage.WriteOnly) { Name = Name });
         Portions(lv.Length, 56, (from, n) => Lines!.SetData(from * 56, lv, from, n, 56));
         graphics(d => LineIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, li.Length, BufferUsage.WriteOnly));
         Portions(li.Length, 4, (from, n) => LineIndex!.SetData(from * 4, li, from, n));

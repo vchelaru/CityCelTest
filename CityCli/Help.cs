@@ -10,13 +10,13 @@ static class Help
     [
         new("check",
             "Print every mistake in city.txt, with its line and what to change, and the models that are not exported yet",
-            "citycli check [<hub>[/<section>]] [--sees <landmark or stands>] [--plan <file>] [--land <file>]",
+            "citycli check [<hub>[/<section>]] [--town-only] [--sees <landmark or stands>] [--plan <file>] [--land <file>]",
             """
             It reads the plan and builds the whole city, so it also finds what only shows then: a lot that is taken, a landmark
             without room, a freeway through a town. When the plan has none of those, it looks at the finished city: streets without
             room for a car, streets that leave the level ground of their town in land.txt, rivers that the slope
             around a town lifts over the ground beside them, buildings that face no sidewalk, things that "stands" in land.txt puts into a town or the edge of a road, with a place that is free,
-            roads that no car can reach, bridges over nothing, every freeway driven both ways, and models that stop a car where only low ground is
+            roads that no car can reach, bridges over nothing, roads on a bank without a reason, every freeway driven both ways, and models that stop a car where only low ground is
             to be seen. It also follows every lane of the traffic, and finds roads over the land that begin lower or higher than their
             town, lanes that something stands in, and towns where cars can't turn around to get to a parking place.
             To put something beside a road over the land, write in land.txt how far along and on which side. It finds the place and faces the road:
@@ -43,6 +43,10 @@ static class Help
             built=.7 at its end leaves gaps between the houses. "center" lets a whole town thin out: see the top of city.txt.
             In an area with new numbers other lots are drawn, so check where its "at" lots are now.
             With a section, as Sakura/center for towns/Sakura/center.txt: its mistakes, lots and streets only, and how many mistakes are elsewhere.
+            With a hub, what concerns the town itself comes first, after 2 to 5 s: mistakes in its lines, lots that don't fit, houses without a sidewalk, blocked
+            streets, crossings too close together, and without any of these its lots and repeats. The rest follows when the whole city is built, with all mistakes once more.
+            --town-only         With a hub: stop after that first part, for the many checks while you edit. Its last line says what it didn't look at, so run
+                                the whole check before you hand anything over. The exit code is only about the first part.
             --sees <name>       With a hub, and instead of everything above: from which of its streets a landmark of the hub, or a thing that a "stands" line of
                                 land.txt puts on the land, is in the driver's view, such as "check Jokamachi --sees castle". For each street and direction
                                 it says how much of its length that is, from where to where, how large the thing gets in the picture, and what hides it.

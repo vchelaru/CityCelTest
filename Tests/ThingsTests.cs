@@ -327,6 +327,35 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
         Assert.NotEqual(steps, read.Replay(_ => new Land()));
     }
 
+    /// <summary>A roof: it falls 45 degrees to both sides of its ridge, which runs along y at x = 0, 2 m high.</summary>
+    sealed class Ridge : IWorld
+    {
+        public Vector2 PushOut(Vector2 center, float radius) => default;
+        public (float, Surface) GroundAt(Vector2 p) => (2 - MathF.Abs(p.X), Surface.Road);
+        public GroundPoint GroundAt(Vector2 p, float below) => 2 - MathF.Abs(p.X) <= below ? new(2 - MathF.Abs(p.X), Surface.Road, new(p.X > 0 ? -1 : 1, 0)) : new(float.MinValue, Surface.Road);
+    }
+
+    // only its corners touched the ground: the rim of the derby's bowl went through a cone that lay across it
+    [Theory]
+    [InlineData("crate")]
+    [InlineData("cone")]
+    [InlineData("barrel")]
+    public void A_ridge_does_not_come_in_up_to_the_middle_of_what_lies_across_it(string kind)
+    {
+        var world = new Ridge();
+        var t = Of(One(kind, height: 2.3f));
+        t.WakeAll();
+        float least = float.MaxValue;
+        for (int i = 0; i < 120 * 2; i++)
+        {
+            t.Step(Frame, world);
+            var at = Middle(t, 0);
+            least = Math.Min(least, at.Z - (2 - MathF.Abs(at.X)));
+        }
+        output.WriteLine($"{kind}: its middle came as close as {least:0.000} m to the roof");
+        Assert.True(least > .05f, $"{least}");
+    }
+
     // a wrong contact shows as a jump, as something in the ground, or as energy from nowhere
     [Fact]
     public void Random_drives_through_all_of_it_give_no_jumps_no_sinking_and_no_energy()
@@ -335,6 +364,7 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
         var world = new Land();
         double worst = 0;
         float deepest = float.MinValue, fastest = 0, jump = 0;
+        string where = "";
         for (int drive = 0; drive < 24; drive++)
         {
             var t = new Movables(Things.InCity(Playground.InCity), Things.Kinds);
@@ -358,7 +388,12 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
                     if (speed == 0) continue;
                     fastest = Math.Max(fastest, speed / Math.Max(top, 5));
                     var at = Middle(t, k);
-                    deepest = Math.Max(deepest, world.GroundAt(new(at.X, at.Y), at.Z + .3f).Height - at.Z);
+                    var under = world.GroundAt(new(at.X, at.Y), at.Z + .3f);
+                    if (under.Height - at.Z > deepest)
+                    {
+                        deepest = under.Height - at.Z;
+                        where = $"{t.Begins(k).Kind} {k} in drive {drive} at step {i}: its middle at {at - new Vector3(Playground.InCity, 0)} in the playground, the ground there at {under.Height:0.00} with slope {under.Slope}, moving {t.Motion(k).Velocity}, and it began at {t.Begins(k).Position - Playground.InCity}";
+                    }
                     var (now, _) = t.Place(k, default);
                     var (last, _) = t.Place(k, default, 0);
                     jump = Math.Max(jump, Vector3.Distance(now, last) - (speed + 3 + t.Motion(k).Spin.Length()) * Frame);
@@ -373,7 +408,7 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
             }
         }
         output.WriteLine($"deepest middle {deepest:0.000} m, fastest {fastest:0.00} x the car, jump {jump:0.000} m, energy from nowhere {worst:0} J");
-        Assert.True(deepest < -.05f, $"{deepest}");
+        Assert.True(deepest < -.05f, $"{deepest}: {where}");
         Assert.True(fastest < 1.8f, $"{fastest}");
         Assert.True(jump < .02f, $"{jump}");
         Assert.True(worst < 300, $"{worst}");

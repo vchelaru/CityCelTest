@@ -16,6 +16,7 @@ static class City
     {
         foreach (var file in new[] { plan, land }) if (file != null && !File.Exists(file)) throw new CliError($"there is no file {Path.GetFullPath(file)}");
         (_name, CityFiles.OtherPlan) = (plan ?? "city.txt", plan == null ? null : Path.GetFullPath(plan));
+        Kept.Writes = plan == null;
         CityFiles.OtherLand = land == null ? null : Path.GetFullPath(land);
         CityFiles.FindRoot();
         Catalog.Use(BuildingType.Load(CityFiles.Buildings));
@@ -32,6 +33,14 @@ static class City
         var texts = CityFiles.CityTexts();
         var plan = file == null ? texts : CityFiles.PlanTexts(file);
         return PlanCheck.Run(plan[0].Text, colors, out region, land: land != null ? new Landscape(new Land(land)) : CityFiles.Land(texts), drawn: CityFiles.Drawn(texts), sections: CityFiles.Sections(plan));
+    }
+
+    /// <summary>One hub by itself and what is wrong in its lines, before the rest is built.</summary>
+    public static IReadOnlyList<Mistake> Town(string hub, out Region? alone)
+    {
+        var texts = CityFiles.CityTexts();
+        var mistakes = PlanCheck.Town(hub, texts[0].Text, CityFiles.Colors(), out alone, CityFiles.Drawn(texts), CityFiles.Sections(texts));
+        return mistakes.Count > 0 || alone == null ? mistakes : CityChecks.Town(alone, CityFiles.Land(texts));
     }
 
     /// <summary>For commands that need a plan without mistakes. file, land: as for Check.</summary>
@@ -62,8 +71,15 @@ static class City
     /// <summary>The car that the game drives.</summary>
     public static (CarValues Values, Handling Handling) Car()
     {
+        var texts = CarTexts();
+        return (CarValues.Parse(texts[1]), Handling.Parse(texts[0]));
+    }
+
+    /// <summary>handling.txt and the file of that car.</summary>
+    public static string[] CarTexts()
+    {
         string Read(params string[] file) => File.ReadAllText(Path.Combine(file.Prepend(CityFiles.Root).ToArray()));
-        var handling = Handling.Parse(Read("handling.txt"));
-        return (CarValues.Parse(Read("cars", handling.Car + ".txt")), handling);
+        var handling = Read("handling.txt");
+        return [handling, Read("cars", Handling.Parse(handling).Car + ".txt")];
     }
 }

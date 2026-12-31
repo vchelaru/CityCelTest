@@ -523,6 +523,11 @@ public class CommandTests
         Assert.Empty(CityChecks.Run(region!, values, handling));
         for (int i = -3; i <= 3; i++) region!.Hubs[0].Sections[0].Pieces.Add(new("vending_red", 160 + i, 50 + 60, 0, 0));
         Assert.Contains(CityChecks.Run(region!, values, handling), m => m.Line == 3 && m.Message.StartsWith("Side in Alpha has no room for a car from 5") && m.Message.EndsWith("in the way: vending"));
+        // the town by itself says the same
+        Assert.Empty(PlanCheck.Town("Alpha", Folder.Plan, null, out var alone));
+        Assert.Empty(CityChecks.Town(alone!, null));
+        for (int i = -3; i <= 3; i++) alone!.Hubs[0].Sections[0].Pieces.Add(new("vending_red", 160 + i, 50 + 60, 0, 0));
+        Assert.Contains(Assert.Single(CityChecks.Town(alone!, null)), CityChecks.Run(region!, values, handling));
         PlanCheck.Run(Folder.Plan, null, out region);
         var (x, y) = region!.Freeways[0].Line.At(300, 6.2);
         region.Land.Sections[0].Pieces.Add(new("vending_red", x, y, 0, 0));
@@ -542,6 +547,40 @@ public class CommandTests
         Assert.Matches($@"\n  Side east: [\d.]+ to {lot.Groups[1].Value} \([^)]+\), {lot.Groups[2].Value} to ", one);
         Assert.DoesNotContain("Gate", one);
         Assert.Contains("Hubs: Alpha, Beta", f.Refuses("check", "Gamma"));
+    }
+
+    [Fact]
+    public void Check_tells_first_what_it_knows_of_the_town_itself()
+    {
+        using var f = new Folder();
+        f.FillModels();
+        (string[] First, string[] Later, string[] Whole) Check()
+        {
+            var whole = f.Run("check", "Alpha").Text;
+            var early = new List<string>();
+            Cli.Early = early.Add;
+            try { return (f.Run("check", "Alpha").Text is var later ? Assert.Single(early).Split('\n') : [], later.Split('\n'), whole.Split('\n')); }
+            finally { Cli.Early = null; }
+        }
+        var (first, rest, whole) = Check();
+        Assert.Matches("^Alpha by itself, after [\\d.]+ s:$", first[0]);
+        Assert.Equal("The whole city follows:", first[^1]);
+        Assert.Contains(first, l => l.StartsWith("line 5: Alpha.Side east, konbini"));
+        Assert.Equal(whole, first[1..^2].Concat(rest));
+        var (only, code) = f.Run("check", "Alpha", "--town-only");
+        Assert.Equal(0, code);
+        Assert.Equal(first[1..^1], only.Split('\n')[..^1]);
+        Assert.StartsWith("NOT THE WHOLE CHECK: ", only.Split('\n')[^1]);
+
+        // a mistake stands in both. That of another town only in the second
+        f.Write("city.txt", Folder.Plan.Replace("= konbini", "= konbin") + "\nlot on Gate at 40 north = ramn");
+        (first, rest, whole) = Check();
+        Assert.Equal(whole, rest);
+        Assert.Equal("1 mistake", first[^2]);
+        Assert.StartsWith("city.txt:5: 'konbin' is not one of", first[1]);
+        Assert.Equal("2 mistakes", rest[^1]);
+        Assert.Equal(1, f.Run("check", "Alpha", "--town-only").Code);
+        Assert.Contains("--town-only needs a hub", f.Refuses("check", "--town-only"));
     }
 
     [Fact]
@@ -953,11 +992,20 @@ public class CommandTests
     public void Compare_takes_pictures_of_both_plans()
     {
         using var f = new Folder();
-        f.Write("out/before.txt", Folder.Plan);
+        f.Write("land.txt", River);
+        string[] Kept() => Directory.GetFiles(Path.Combine(f.Root, "Content", "Land")).Order().Select(p => $"{Path.GetFileName(p)} {Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(p)))}").ToArray();
+        // the other street makes the town another size, and what is kept of the land follows from that
+        f.Write("out/before.txt", Folder.Plan.Replace("60,0 -> 60,80", "60,0 -> 60,70").Replace("0,80 -> 120,80", "0,70 -> 120,70"));
         f.Write("city.txt", Folder.Plan.Replace("= konbini", "= ramen"));
+        f.Draw("shot", "Alpha.Side at 40 east");
+        var kept = Kept();
         var (text, code) = f.Draw("compare", "out/before.txt", "Alpha.Side at 40 east");
         Assert.True(code == 0, text);
         Assert.Contains("ramen, was konbini", text);
+        Assert.Contains(kept, k => k.StartsWith("whole.bin"));
+        Assert.Equal(kept, Kept());
+        File.Delete("land.txt");
+        text = f.Draw("compare", "out/before.txt", "Alpha.Side at 40 east").Text;
         // its left half is the earlier plan
         var picture = File.ReadAllBytes(text.Split('\n')[^1]);
         f.Write("out/before.txt", File.ReadAllText("city.txt"));
