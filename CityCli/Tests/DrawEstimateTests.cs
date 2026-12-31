@@ -27,7 +27,7 @@ public class DrawEstimateTests
         int real = Most(f.Draw("drive", "--hand", "4 speed 20", "--from", "Alpha.Main at 10 east", "--every", "4").Text, @"most draws: (\d+)");
         var (text, code) = f.Run("check", "Alpha");
         int estimated = Most(text, @"draws, estimated: at most about (\d+)");
-        Assert.InRange(estimated - real, -60, 60);
+        Assert.InRange(estimated - real, 15, 50);                                    // 32: a town this small has less traffic than the estimate counts with. Without the outlines it was 2
         Assert.DoesNotContain("PROBABLY OVER", text);
         Assert.Equal(0, code);
     }
