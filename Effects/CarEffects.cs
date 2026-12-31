@@ -9,7 +9,7 @@ public sealed class EffectSettings
     public float MarkDarkness, MarkSensitivity, MarkLifetime;
     public float SmokeAmount, SmokeFrom, SmokeBuildup, BrakeSmoke, CornerSmoke, HitSmoke, WheelDust, GlassAmount, ChipsAmount, SparksAmount, CrashDust, PartsAmount, WheelsAmount, FireAmount, FireSmoke, ExhaustAmount, StreakStrength, StreakLasts, SprayAmount, SteamAmount, RaysStrength, RaysFlicker;
     /// <summary>What the wind takes along, see Leaves.</summary>
-    public float LeavesAmount, LeavesSize, GustsFrom, SteadyFrom, StormFrom, GustEvery, GustLasts, LeavesSingle, LeavesGust, LeavesSteady, LeavesStorm, TwigsShare, DustAmount, PaperAmount, GroundLeaves, SlideFrom, SlideSpeed, LiftFrom;
+    public float LeavesAmount, LeavesSize, GustsFrom, SteadyFrom, StormFrom, GustEvery, GustLasts, LeavesSingle, LeavesGust, LeavesSteady, LeavesStorm, TwigsShare, DustAmount, PaperAmount, GroundLeaves, HitLeaves, BushLeaves, SlideFrom, SlideSpeed, LiftFrom;
 
     public static EffectSettings Parse(string text) => TextFile.Parse<EffectSettings>(text, "effects");
 }
