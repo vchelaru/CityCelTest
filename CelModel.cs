@@ -129,7 +129,45 @@ public sealed class CelModel : IDisposable
         foreach (var _ in SortBySize(v, ix)) yield return null;
         _shared = true;
         if (Fronts.Is(Name)) Source = new(v, ix, e, _solidSizes, _glassSizes);
+        if (Tall.Lowers(Name) is var (tall, names))
+        {
+            (_tall, Lower) = (tall, new CelModel[names.Length]);
+            for (int less = 1; less <= names.Length; less++)
+            {
+                Lower[less - 1] = Lowered(names[less - 1], v, ix, less);
+                yield return null;
+            }
+        }
         foreach (var _ in Upload(graphics, v, ix, e)) yield return null;
+    }
+
+    Tall? _tall;
+    /// <summary>Of a model that stands for lower buildings too: their shapes, those with one floor less first, see Tall.</summary>
+    internal CelModel[] Lower { get; private set; } = [];
+    /// <summary>The shape of a copy.</summary>
+    internal CelModel Of(in Copy copy) => Lower.Length > 0 && copy.Paint.Z < -.5f ? Lower[_tall!.Less(copy.Paint.Z) - 1] : this;
+
+    CelModel Lowered(string name, SolidVertex[] v, int[] ix, int less)
+    {
+        var corners = new List<SolidVertex>(v.Length);
+        var to = new int[v.Length];
+        for (int i = 0; i < v.Length; i++)
+        {
+            to[i] = _tall!.At(v[i].Position.Z, less) is null ? -1 : corners.Count;
+            if (to[i] >= 0) corners.Add(v[i] with { Position = v[i].Position with { Z = _tall.At(v[i].Position.Z, less)!.Value } });
+        }
+        var index = new List<int>(ix.Length);
+        int reflections = 0;
+        for (int i = 0; i < ix.Length; i += 3)
+        {
+            if (to[ix[i]] < 0) continue;
+            for (int k = 0; k < 3; k++) index.Add(to[ix[i + k]]);
+            if (Palette.IsReflection(v[ix[i]])) reflections++;
+        }
+        var made = new CelModel(name) { Triangles = index.Count / 3, Box = BoundingBox.CreateFromPoints(corners.Select(c => c.Position)), _glassSizes = new float[reflections] };
+        foreach (var _ in made.Upload(null, corners.ToArray(), index.ToArray(), [])) { }
+        if (NightPaint.Rooms.TryGetValue(Name, out var rooms)) NightPaint.Rooms[name] = Array.FindAll(rooms, r => _tall!.At(r.Z, less) != null);
+        return made;
     }
 
     /// <summary>Of a shop front, for the model that all of them share.</summary>
@@ -318,6 +356,7 @@ public sealed class CelModel : IDisposable
     /// <summary>How far ahead a ray hits this copy, or infinity.</summary>
     internal float Hit(in Copy copy, Vector3 eye, Vector3 way)
     {
+        if (Of(copy) is var lower && lower != this) return lower.Hit(copy, eye, way);
         var back = copy.Back;
         eye = Vector3.TransformNormal(eye - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), back);
         way = Vector3.TransformNormal(way, back);
@@ -327,6 +366,7 @@ public sealed class CelModel : IDisposable
     /// <summary>The height of this copy at a place, or the lowest number where it isn't.</summary>
     internal float Top(in Copy copy, float x, float y)
     {
+        if (Of(copy) is var lower && lower != this) return lower.Top(copy, x, y);
         const float over = 10;
         var back = copy.Back;
         var way = Vector3.TransformNormal(-Vector3.UnitZ, back);
@@ -390,6 +430,7 @@ public sealed class CelModel : IDisposable
     /// <summary>Does this copy stand anywhere on the way to the sun?</summary>
     internal bool Blocks(in Copy copy, Vector3 from, Vector3 way)
     {
+        if (Of(copy) is var lower && lower != this) return lower.Blocks(copy, from, way);
         var back = copy.Back;
         from = Vector3.TransformNormal(from - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), back);
         way = Vector3.TransformNormal(way, back);
@@ -404,6 +445,7 @@ public sealed class CelModel : IDisposable
     /// <summary>Meters ahead of the camera to the closest surface of this copy in the picture, or most.</summary>
     internal float Closest(in Copy copy, Vector3 eye, in Matrix viewProjection, float most)
     {
+        if (Of(copy) is var lower && lower != this) return lower.Closest(copy, eye, viewProjection, most);
         eye = Vector3.TransformNormal(eye - new Vector3(copy.Place.X, copy.Place.Y, copy.Place.Z), copy.Back);
         float wide = CelRenderer.Corner(viewProjection);
         if (Away(Box) >= most * wide) return most;
