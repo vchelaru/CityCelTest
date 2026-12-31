@@ -33,7 +33,7 @@ public sealed class CityRuns
     /// Drawn: gets what each of some frames took to draw this place, of which there is no picture then. Not all frames draw the same.
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
-        float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, (string Freeway, double Share, bool Back)? On = null,
+        float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, Vector3? Fire = null, (string Freeway, double Share, bool Back)? On = null,
         bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null, bool Paused = false, string? In = null, bool Stays = false, (string Road, double At, bool Back)? Street = null, Action<CelRenderer>? Drawn = null, double Wide = 0, bool Hits = false);
 
     static readonly Shot[] Places =
@@ -182,6 +182,21 @@ public sealed class CityRuns
         new("map", "the map that M opens", 0, 0, 0, Map: true),
         new("night_avenue", "Tenjin, avenue", -5.3f, -190f, 90, 1.2f, .7f, In: "Tenjin"),
         new("night_fires", "Tenjin, avenue, six wrecks that burn", -5.3f, -190f, 90, Talk: SixBurn, In: "Tenjin"),
+        new("fire_catch", "3 s after it caught fire", 0, 0, 0, On: ("Yunagi", .5, false), Talk: g => Wild(g, 3, 1477.5f, 440, 0), Fire: new(24, .5f, 4)),
+        new("fire_full", "in full fire, 20 s", 0, 0, 0, Talk: g => Wild(g, 17), Stays: true, Fire: new(24, .5f, 4)),
+        new("fire_out", "burnt, still smoking, 60 s", 0, 0, 0, Talk: g => Wild(g, 40), Stays: true, Fire: new(24, .5f, 4)),
+        new("fire_burnt", "burnt", 0, 0, 0, Talk: g => Wild(g, 100), Stays: true, Fire: new(24, .5f, 4)),
+        new("fire_wreck", "a wreck that burns close to a tree, 8 s", 0, 0, 0, On: ("Yunagi", .5, false), Talk: g => BurnsAtTree(g, 1477.5f, 440), Beside: new(-9, -9, 4), Hits: true),
+        new("fire_wreck2", "and 20 s later", 0, 0, 0, Talk: g => Wild(g, 20), Stays: true, Beside: new(-9, -9, 4), Hits: true),
+        new("wild_0", "before", 0, 0, 0, On: ("Tatsumi", .625, true), Talk: g => Wild(g, 0, -4029.5f, 973.25f, 3)),
+        new("wild_1", "10 s", 0, 0, 0, Talk: g => Wild(g, 10), Stays: true),
+        new("wild_2", "25 s", 0, 0, 0, Talk: g => Wild(g, 15), Stays: true),
+        new("wild_3", "45 s", 0, 0, 0, Talk: g => Wild(g, 20), Stays: true),
+        new("wild_4", "70 s", 0, 0, 0, Talk: g => Wild(g, 25), Stays: true),
+        new("wild_5", "110 s", 0, 0, 0, Talk: g => Wild(g, 40), Stays: true),
+        new("wild_6", "200 s", 0, 0, 0, Talk: g => Wild(g, 90), Stays: true),
+        new("wild_near", "burnt woods from 60 m", 0, 0, 0, Talk: g => Wild(g, 0), Stays: true, Fire: new(60, -.4f, 22)),
+        new("wild_far", "burnt woods from 500 m", 0, 0, 0, Talk: g => Wild(g, 0), Stays: true, Fire: new(490, -.4f, 110)),
         new("night_avenue2", "Tenjin, avenue, further up", -5.3f, -70f, 90, 1.2f, .7f, In: "Tenjin"),
         new("night_avenue3", "Tenjin, avenue, down the hill", 5.3f, 190f, 270, 1.2f, .7f, In: "Tenjin"),
         new("night_shops", "Tenjin, side street", 148.2f, -80f, 90, 1.2f, .7f, In: "Tenjin"),
@@ -334,6 +349,32 @@ public sealed class CityRuns
         }
         for (int i = 0; i < 270; i++) game.Drive(new(1, 0), 1 / 60f);
         return true;
+    }
+
+    /// <summary>The tree of this trunk of the piece at a place in the world catches fire, unless one has, and so much time passes.</summary>
+    static bool Wild(CityGame game, float seconds, float x = 0, float y = 0, int trunk = 0)
+    {
+        if (x != 0) game.Put(game.Car.InWorld, game.Car.Heading, "shot");                 // it stands still
+        if (x != 0) game.Burn(new((int)MathF.Round(x * 4), (int)MathF.Round(y * 4), trunk, new(3.3f, 1.3f)));
+        for (float t = 0; t < seconds; t += 1 / 60f) game.Drive(default, 1 / 60f);
+        return game.Wildfires.Count > 0;
+    }
+
+    /// <summary>A car of the traffic becomes a wreck and is put beside a tree, 4 m from it, and burns there for 8 s.</summary>
+    static bool BurnsAtTree(CityGame game, float x, float y)
+    {
+        game.Put(game.Car.InWorld, game.Car.Heading, "shot");
+        for (int i = 0; i < 1200; i++)
+        {
+            game.Drive(default, 1 / 60f);
+            if (game.Cars!.Nearest(x, y, o => o.Kind.Model == "carbody" && o.Doing != Doing.Parked) is not { } c || Flat.Distance(new(x, y), new((float)c.X, (float)c.Y)) > 60) continue;
+            for (int k = 0; k < 6; k++) game.Bash(c, new(new(c.Kind.Nose, 0, .5f), new(-1, 0, 0), 16, 1.4f, .75f));
+            for (int k = 0; k < 120; k++) game.Drive(default, 1 / 60f);
+            game.Push(c, new(x + 4, y));                                 // now it moves by itself
+            for (float t = 0; t < 8; t += 1 / 60f) game.Drive(default, 1 / 60f);
+            return game.Wildfires.Count == 0;
+        }
+        return false;
     }
 
     /// <summary>The first six cars of the traffic that come close before the car burn.</summary>
@@ -815,6 +856,12 @@ public sealed class CityRuns
             var (sin, cos) = MathF.SinCos(heading);
             target = at + new Vector3(0, 0, .45f);
             eye = at + new Vector3(b.X * cos - b.Y * sin, b.X * sin + b.Y * cos, b.Z);
+        }
+        if (s.Fire is { } from)                                          // toward its first tree, from so far away on the side of the car, turned by so much, and so high
+        {
+            var first = game.FirstTree;
+            var (sin, cos) = MathF.SinCos(MathF.Atan2(game.Car.InWorld.Y - first.Y, game.Car.InWorld.X - first.X) + from.Y);
+            (target, eye) = (first + new Vector3(0, 0, Math.Min(from.Z + 2, 8)), first + new Vector3(cos * from.X, sin * from.X, from.Z));
         }
         game.Look(eye, target);
         _wait = Film ? 0 : 2;
