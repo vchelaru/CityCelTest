@@ -317,7 +317,7 @@
   view: eye=-4546.7939,-1286.0220,343.5001 way=0.983932,0.099359,-0.148341 wide=69.98 window=1280,720 mouse=757,235 hour=14.3910 car=-4540.825,-1285.419,365.766
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=840.272,336.109 flash=none last=never commit=f41b88ec645dc15dd66d9fe3a80369788ab5df86
 
-79 open
+79 fixed: the bank beside a road without a railing fell 4 to 1, and the check for a railing looked at one point only
   under: ground or rail at -5120.00,-1024.00,0.00 turn 0, hit -4748.604,-1253.245,339.376, 18.9 m away, Tatsumi at 106 toward Tenjin
   view: eye=-4737.0127,-1267.7461,343.0310 way=-0.872376,0.462507,-0.158260 wide=69.98 window=1280,720 mouse=1028,408 hour=14.1683 car=-4742.579,-1264.795,152.083
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=361.642,144.657 flash=none last=never commit=35d1a08cb144a1b7f9bf2f5d466f8e2b2060e02e
@@ -337,7 +337,7 @@
   view: eye=1965.7869,2766.9983,13.5742 way=0.693511,0.705400,-0.146473 wide=69.98 window=1280,720 mouse=624,301 hour=14.1881 car=1969.993,2771.277,45.486
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=1 kind=hail falls=0 hail=1 most=0.45 begins=0 deep=550 damp=1,1 ground=3.343,1.337 drifted=401.566,160.627 flash=none last=12.25 commit=e3f644b4d0f732a7730adf2f44b78fbd912c35d1
 
-83 open
+83 fixed: the concrete of the filling station and the sidewalk that fills the bend in front of it lay in one plane. Each kind of paving has a lift of its own now
   under: ground or rail at 3072.00,-1024.00,6.00 turn 0, hit 2781.444,-985.183,6.140, 6.1 m away, Sakura.Ekimae at 41 left
   view: eye=2786.1055,-988.1964,8.6400 way=-0.585330,0.797110,-0.148340 wide=69.98 window=1280,720 mouse=312,643 hour=15.4071 car=2782.554,-983.360,126.290
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=885.395,354.158 flash=none last=never commit=e917f6438529eb99ab550fc966f8c857d1342f12

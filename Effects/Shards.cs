@@ -95,7 +95,7 @@ public sealed class Shards(int capacity, int lying)
         {
             _made++;
             var at = s.At + side * (s.Along * (Luck(1) * 2 - 1)) + new Vector3(0, 0, .5f * Luck(2) - .2f);
-            New(kind, at, s.Velocity * (.3f + .5f * Luck(3)) + s.Out * (wild * (.2f + .9f * Luck(4))) + side * (wild * (Luck(5) - .5f) * 1.3f) + new Vector3(0, 0, .5f + wild * .9f * Luck(6)), size, Longest, light, shade, s.At.Z - .6f);
+            New(kind, at, s.Velocity * (.3f + .5f * Luck(3)) + s.Out * (wild * (.2f + .9f * Luck(4)) * Reach(Luck(4))) + side * (wild * (Luck(5) - .5f) * 1.3f * Reach(MathF.Abs(Luck(5) * 2 - 1))) + new Vector3(0, 0, .5f + wild * .9f * Luck(6)), size, Longest, light, shade, s.At.Z - .6f);
         }
     }
 
@@ -107,7 +107,7 @@ public sealed class Shards(int capacity, int lying)
         {
             _made++;
             var at = middle + Vector3.Transform(half * new Vector3(Luck(1) * 2 - 1, Luck(2) * 2 - 1, Luck(3) * 2 - 1), turn);
-            New(ShardKind.Glass, at, velocity * (.5f + .4f * Luck(4)) + out_ * (3 * (Luck(5) - .5f)) + new Vector3(Luck(6) - .5f, Luck(7) - .5f, 0) * 2 + new Vector3(0, 0, 2 * Luck(8)), .017f + .015f * Luck(9), Longest, Pane, PaneShade, middle.Z - .8f);
+            New(ShardKind.Glass, at, velocity * (.5f + .4f * Luck(4)) + (out_ * (3 * (Luck(5) - .5f)) + new Vector3(Luck(6) - .5f, Luck(7) - .5f, 0) * 2) * Reach(MathF.Abs(Luck(5) * 2 - 1)) + new Vector3(0, 0, 2 * Luck(8)), .017f + .015f * Luck(9), Longest, Pane, PaneShade, middle.Z - .8f);
         }
     }
 
@@ -135,6 +135,9 @@ public sealed class Shards(int capacity, int lying)
 
     /// <summary>0 to 1, always the same for the same one.</summary>
     float Luck(uint what) => Leaves.Chance(_made, what);
+
+    /// <summary>How much faster one flies off for its luck. 1 for most, over 1.3 for one in ten, and up to 2.5. Taken from the luck that already sends it far, so that the middle one lands where it would without.</summary>
+    static float Reach(float luck) => MathF.Pow(2.5f, MathF.Pow(luck, 12));
 
     void New(ShardKind kind, Vector3 at, Vector3 velocity, float size, float lasts, uint light, uint shade, float under)
     {

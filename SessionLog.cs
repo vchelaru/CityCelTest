@@ -64,6 +64,8 @@ public sealed class SessionLog : IDisposable
         # to compile its shader. jit, methods: ms that .NET compiled on the thread that draws, and how many methods. jitbeside, methodsbeside: on all others. pause: ms of the garbage collector.
         # cpu: ms of all threads of the game together. Much less than ms: it waited, for the card, the driver or other programs. beside: what its other threads made at that time.
         # A replay leaves these four out, too.
+        # "crash": the last line when the game stopped with an error. All of the error is in out/crashes.
+        # "host blocked": the port for hosting didn't open, when "Host a game" was chosen or at Start. "port holder": the program that has it, or why that is unknown. A replay leaves both out.
         # A line with ! is something else that changed the car, before the step with that number: "placed" somewhere (height: of the ground there, if not 0), H, or the text files it
         # runs on from there. A file begins with "> " and its name, and each of its lines with "| ".
 
@@ -186,10 +188,15 @@ public sealed class SessionLog : IDisposable
         catch (IOException) { _ended = true; }                  // a full disk ends the recording, not the game
     }
 
-    public void Dispose()
+    public void Dispose() => Close("end");
+
+    /// <summary>The game stops with an error, see Crash.</summary>
+    public void Crashed(string error) => Close("crash " + error);
+
+    void Close(string last)
     {
         if (_ended) return;
-        Note("end");
+        Note(last);
         _ended = true;
         _ending.Set();
         _writer.Join();

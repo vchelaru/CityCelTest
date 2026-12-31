@@ -124,6 +124,7 @@ public sealed class Dashboard
             NameDry();
         }
     }
+    internal string DryKey => _dryKey.Children.OfType<TextRuntime>().First().Text!;
     void NameDry() => Panels.Name(_dryKey, _buttons ? "D-pad down" : "F");
 
     static readonly Color Ink = new(26, 28, 44);

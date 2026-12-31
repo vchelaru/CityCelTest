@@ -25,8 +25,8 @@ static class SessionCommand
 
         var steps = session.Steps;
         var text = new StringBuilder($"{path}\n{session.Header}\n");
-        bool ended = session.Events[^1].Kind == "end";
-        text.Append(Text($"{steps.Count} steps, {steps.Count * CarPhysics.Car.Step:F1} s of driving, {(ended ? "ended by leaving the game" : "still running, or stopped without leaving the game")}\n"));
+        string last = session.Events[^1].Kind;
+        text.Append(Text($"{steps.Count} steps, {steps.Count * CarPhysics.Car.Step:F1} s of driving, {(last == "end" ? "ended by leaving the game" : last == "crash" ? "ended by a crash, see out/crashes" : "still running, or stopped without leaving the game")}\n"));
         var top = steps.MaxBy(s => s.Motion.Velocity.Length());
         text.Append(Text($"top speed {top.Motion.Velocity.Length() * 3.6f:F1} km/h at step {top.Number}\n"));
         text.Append($"driven: {string.Join(", then ", Driven(session))}\n");

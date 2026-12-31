@@ -58,6 +58,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 | Over a flat plain a slow road showed nothing new for 65 s at 40 km/h, though it bent all the time. | Something new every 20 to 30 s, straight ahead where the road turns away: the camera looks along the road, and what stands on the inner side of a bend is never seen. The next thing shows before the last one is gone. `stands` and `trees ... from= to=` in `land.txt` do this. | Look at `citycli drive --every 5` |
 | Farms on the open land were drawn, but cars drove through them. | What is new on the land has to reach the physics too, and a test should count it in both. | `PushedCarsTests` in `CityCli/Tests` |
 | Hairpins came out as a tangle of kinks. | Give a pass even slopes to climb on and mark its `hairpins` in `land.txt`. | `CityGen/LandRoads.cs` |
+| A car hung over the edge of a road with two wheels. A bank up to 1.6 m high fell as steeply as a wall, with no railing. Deeper ditches had none either: the check looked at one point 6 m out, and before the off-road valley had changed the ground beside a road. | A bank without a railing falls 1 in 3. A railing stands where the ground anywhere on that way is too low for it, or is water. Place railings after everything that changes the ground. | `CityGen/LandRails.cs`, `LandGroundTests.WhereNoRailStandsACarCanDriveOffARoadAndBack`, `ACarThatLeavesTheRoadDrivesBack` |
 | Cuts and fills ended in steps, and ground stuck out through roads. | Let them run out in a slope. Test the ground that is drawn, near and far. | `LandGroundTests.CutsAndFillsDoNotEndInAStep`, `NoGroundSticksThroughARoad` |
 
 ### Bridges and tunnels
@@ -99,6 +100,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 | Streets were full of houses to their last meter, and the town looked like a pattern. | Give it a `center` line. Leave open whole lengths of a street, wide enough to look meant, and let some show the land behind. | `DensityTests` |
 | Low floors looked drivable but stopped the car. | Make such a place drivable, or clearly tall. | `CommandTests.Low_ground_that_stops_a_car_is_a_mistake` in `CityCli/Tests` |
 | Shinto's radio tower was in the plan but not in the game. The town is built alone first, then a freeway took the tower off its plot, and only lots with a building were reported. | Whatever takes something from the plan away reports its line. After laying a road into a town, run `check`. | `StreetRoadTests.What_the_plan_puts_on_a_road_over_the_land_is_a_mistake` |
+| Paving of two colors showed through each other in wedges at 480 lots and landmarks, most of them on bends in Sakura and Tenjin. A lot lies over the sidewalk that fills the bend in front of it and over the edges of its neighbors, all at one height and with one lift. | A new kind of paving gets its own lift in `CityMesh.Over`. Don't change its height: a step shows a line of grass. | `PavingTests` |
 
 ### Map and navigation
 

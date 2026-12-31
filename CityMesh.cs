@@ -442,7 +442,7 @@ public sealed partial class CityMesh
                     if (k == quads.Length - 1) CurbWhere(q[2], q[1], 1);
                     break;
                 case "walk" or "pave_sidewalk":
-                    foreach (var p in Without(BesideRoads(q), Around(q), _beds, _bedBoxes)) Level(p, Curb, "sidewalk", t.Kind == "walk" ? 0 : .02f);
+                    foreach (var p in Without(BesideRoads(q), Around(q), _beds, _bedBoxes)) Level(p, Curb, "sidewalk", t.Kind == "walk" ? 0 : Over("sidewalk"));
                     break;
                 case "ballast" or "deck":
                     foreach (var p in BesideRoads(q)) Level(p, 0, t.Kind == "deck" ? "road" : "ballast");
@@ -654,9 +654,9 @@ public sealed partial class CityMesh
             case "zebra_x": foreach (var r in Pieces(true, .45, .95, .1)) Flat(r, z, "paint", lift); break;
             case "zebra_y": foreach (var r in Pieces(false, .45, .95, .1)) Flat(r, z, "paint", lift); break;
             // paving lies level with the ground around it and a little over its edges: any step or gap would show a line of grass
-            case "pave_sidewalk": Flat(a.Grow(.1), Curb + over, "sidewalk", .02f); break;
-            case "pave_concrete": Flat(a, Curb + over, "concrete", .02f); break;
-            case "pave_sand": Flat(a, Curb, "sand", .02f); break;
+            case "pave_sidewalk": Flat(a.Grow(.1), Curb + over, "sidewalk", Over("sidewalk")); break;
+            case "pave_concrete": Flat(a, Curb + over, "concrete", Over("concrete")); break;
+            case "pave_sand": Flat(a, Curb, "sand", Over("sand")); break;
             case "wave": Flat(a, Water + .02f, "wall_blue", .035f); break;
             case "field_rice" or "field_wheat" or "field_soil" or "field_green":
                 var (soil, planted) = Field(m.Kind);
@@ -665,7 +665,7 @@ public sealed partial class CityMesh
                 break;
             case "pave_stone":
                 float ground = _ground.IsRoad((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2) ? 0 : Curb;
-                Flat(ground > 0 ? a.Grow(.1) : a, ground > 0 ? ground + over : ground, "stone", .02f);
+                Flat(ground > 0 ? a.Grow(.1) : a, ground > 0 ? ground + over : ground, "stone", Over("stone"));
                 if (ground == 0)
                     foreach (var r in Pieces(wide, .05, 1.02, .5)) Flat(r, .014f, "sidewalk", lift);
                 break;
@@ -675,8 +675,11 @@ public sealed partial class CityMesh
     /// <summary>Paving, without what a curved road takes of it.</summary>
     void Paving((double X, double Y)[] shape, string material)
     {
-        foreach (var p in Without(new() { shape.ToList() }, Around(shape), _strips, _stripBoxes)) Level(p, Curb, material, .02f);
+        foreach (var p in Without(new() { shape.ToList() }, Around(shape), _strips, _stripBoxes)) Level(p, Curb, material, Over(material));
     }
+
+    /// <summary>The lift of paving. Lots lie over each other's edges and over the sidewalk in front of a bend, all at one height, so each kind has its own: the sidewalk is the lowest.</summary>
+    static float Over(string paving) => paving switch { "sidewalk" => .011f, "sand" => .014f, "concrete" => .017f, _ => .02f };
 
     /// <summary>When a wire swings: one beside another nearly as that, and those of the next pole at another time.</summary>
     static float Own(Vector3 from) => MathF.Abs(from.X * .173f + from.Y * .119f + from.Z * .05f) % 1;
