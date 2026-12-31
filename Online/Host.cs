@@ -66,6 +66,7 @@ public sealed class Host : Party
     {
         Remember(0, message);
         foreach (var g in _guests) g?.Link.Say(message);
+        if ((Kind)message[1] == Kind.Dent) Did(All[0]!, Kind.Dent, message.AsSpan(Head), 0, true);          // now it has its place among those of the others here too
     }
 
     /// <summary>Tells one who has just come what happened before.</summary>
@@ -147,7 +148,7 @@ public sealed class Host : Party
         if (!Did(All[n]!, kind, data, stamp, false)) return false;
         var bytes = Message(n, kind, stamp, data);
         Remember(n, bytes);
-        for (int i = 0; i < Players; i++) if (i != n) _guests[i]?.Link.Say(bytes);
+        for (int i = 0; i < Players; i++) if (i != n || kind == Kind.Dent) _guests[i]?.Link.Say(bytes);                // a dent to whoever saw it too, who learns its place among the others from that
         return true;
     }
 

@@ -22,7 +22,8 @@ sealed class HitCars
     sealed class One(int body, int place, CarDamage damage)
     {
         public readonly int Body = body, Place = place;                  // its numbers in Movables and in the batches
-        public readonly CarDamage Damage = damage;
+        public CarDamage Damage = damage;
+        public bool Anew;                                               // only the hits in Hits count, and until their shape is ready it looks as it did
         public readonly List<Hit> Hits = [];                            // since the last time that its shape was worked out
         public bool Unloads, Boxless;                                   // the wind takes its boxes, with that shape, or has taken them
         public Task<Look>? Work;
@@ -180,6 +181,14 @@ sealed class HitCars
         if (now && Smashed != null) Smashed(body, b, PaintOf(body));
     }
 
+    /// <summary>The hits that it is told of next are all that it has. What has fallen off doesn't fall again.</summary>
+    public void Anew(int body)
+    {
+        if (!_cars.TryGetValue(body, out var car)) return;
+        car.Hits.Clear();
+        car.Anew = true;
+    }
+
     (uint, uint) PaintOf(int body)
     {
         string color = _things.Begins(body).Color;
@@ -200,9 +209,9 @@ sealed class HitCars
     }
 
     /// <summary>In short steps, see Beside.</summary>
-    static IEnumerable<Look?> Work(BentCar bent, CarDamage car, Hit[] hits, (Color, Color, Color)? paint, bool unloads = false)
+    static IEnumerable<Look?> Work(BentCar bent, CarDamage car, Hit[] hits, (Color, Color, Color)? paint, bool unloads = false, CarDamage? was = null)
     {
-        HashSet<int> before = [.. car.Off], broken = car.Broken;
+        HashSet<int> before = [.. (was ?? car).Off], broken = (was ?? car).Broken;
         foreach (var h in hits)
         {
             car.Take(h);
@@ -234,8 +243,14 @@ sealed class HitCars
                 string color = _things.Begins(car.Body).Color;
                 (Color, Color, Color)? paint = color == "-" ? null : _palette[color];
                 var bent = _kinds[Things.Model(_things.Kind(car.Body).Name)].Bent.Result;
-                car.Work = Beside.Do(Work(bent, car.Damage, hits, paint, car.Unloads));
-                car.Unloads = false;
+                var was = car.Damage;
+                if (car.Anew)
+                {
+                    car.Damage = new(was.Body) { Sheds = Sheds() };
+                    if (car.Boxless) car.Damage.Unload();
+                }
+                car.Work = Beside.Do(Work(bent, car.Damage, hits, paint, car.Unloads, was));
+                (car.Unloads, car.Anew) = (false, false);
             }
             if (car.Work is { } work && (wait || work.IsCompleted)) Take(car, Beside.Wait(work));
         }
