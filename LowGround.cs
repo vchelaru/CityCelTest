@@ -16,12 +16,15 @@ public static class LowGround
     /// </summary>
     public static IEnumerable<string> LooksOpen(IEnumerable<string> pieces, Func<string, CelModel?> model)
     {
-        foreach (var name in pieces.Distinct().Order(StringComparer.Ordinal))
+        // reading them takes the most time, so all processors do
+        return pieces.Distinct().Order(StringComparer.Ordinal).AsParallel().AsOrdered().Select(Look).OfType<string>();
+
+        string? Look(string name)
         {
             var solids = Catalog.Solids(name);
-            if (!solids.Any(r => Math.Min(r.X1 - r.X0, r.Y1 - r.Y0) > 2 * Round) || model(name) is not { Triangles: > 0 } shape || Open(shape, solids) is not var (x, y, area)) continue;
+            if (!solids.Any(r => Math.Min(r.X1 - r.X0, r.Y1 - r.Y0) > 2 * Round) || model(name) is not { Triangles: > 0 } shape || Open(shape, solids) is not var (x, y, area)) return null;
             string where = Catalog.OwnType(name) != null ? $"buildings/{name}.txt" : "CityGen/Catalog.cs";
-            yield return FormattableString.Invariant($"{name} stops cars on {area:0} m2 that look like open ground, around {x:0.#},{y:0.#} of its model. Give it 'solid' lines in {where} that leave this out, or close it with something over {Barrier} m tall");
+            return FormattableString.Invariant($"{name} stops cars on {area:0} m2 that look like open ground, around {x:0.#},{y:0.#} of its model. Give it 'solid' lines in {where} that leave this out, or close it with something over {Barrier} m tall");
         }
     }
 
