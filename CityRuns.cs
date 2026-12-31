@@ -753,7 +753,7 @@ public sealed class CityRuns
 
     // ---- --cross 120,3000,60: 120 km/h to the east from x 3000 for 60 real seconds, through everything, and then a jump on the map. How long the frames took
     readonly float[]? _cross;
-    readonly List<(double Ms, double Moving, double Drawing, float X, double Paused)> _crossed = new();
+    readonly List<(double Ms, double Moving, double Drawing, float X, double Paused, string Beside)> _crossed = new();
     long _crossBegan, _lastFrame;
     double _moving;
     TimeSpan _paused;
@@ -782,7 +782,7 @@ public sealed class CityRuns
         var all = _crossed.Skip(120).ToArray();
         var by = all.OrderBy(f => f.Ms).ToArray();
         Console.WriteLine(FormattableString.Invariant($"{all.Length} frames to x {all[^1].X:F0}: median {by[by.Length / 2].Ms:F2} ms, 99% {by[by.Length * 99 / 100].Ms:F2} ms, worst {by[^1].Ms:F2} ms; over 8.3 ms: {by.Count(f => f.Ms > 8.33)}, over 16.7 ms: {by.Count(f => f.Ms > 16.7)}"));
-        foreach (var f in by.TakeLast(8).Reverse()) Console.WriteLine(FormattableString.Invariant($"  {f.Ms:F2} ms at x {f.X:F0}: moving {f.Moving:F2}, drawing {f.Drawing:F2}, of all of it the collector {f.Paused:F0}"));
+        foreach (var f in by.TakeLast(8).Reverse()) Console.WriteLine(FormattableString.Invariant($"  {f.Ms:F2} ms at x {f.X:F0}: moving {f.Moving:F2}, drawing {f.Drawing:F2}, of all of it the collector {f.Paused:F0}; {f.Beside}"));
         Console.WriteLine($"memory {Environment.WorkingSet / 1048576} MB, of it managed {GC.GetTotalMemory(false) / 1048576} MB, in use {GC.GetTotalMemory(true) / 1048576} MB");
     }
 
@@ -969,7 +969,7 @@ public sealed class CityRuns
             FrameTimer.Finish();
             long now = Stopwatch.GetTimestamp();
             var paused = GC.GetTotalPauseDuration();
-            _crossed.Add((Stopwatch.GetElapsedTime(_lastFrame, now).TotalMilliseconds, _moving, drawing, game.Car.InWorld.X, (paused - _paused).TotalMilliseconds));
+            _crossed.Add((Stopwatch.GetElapsedTime(_lastFrame, now).TotalMilliseconds, _moving, drawing, game.Car.InWorld.X, (paused - _paused).TotalMilliseconds, CityGen.Beside.Since(_lastFrame)));
             _paused = paused;
             _lastFrame = now;
         }
