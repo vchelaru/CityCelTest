@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-roads/bridges-over-nothing.jpg"><img src="2026-12-31-roads/bridges-over-nothing.jpg" width="480" alt="Bridges over nothing: Asahi, Nishi and Yamate before with concrete walls over dry ravines, after on a bank"></a><br>
+Bridges over nothing: Asahi, Nishi and Yamate before with concrete walls over dry ravines, after on a bank
+
 <a href="2026-12-31-roads/mark85-bank-light.jpg"><img src="2026-12-31-roads/mark85-bank-light.jpg" width="480" alt="Mark 85: the bank beside Furumichi, before with a sunny stripe between it and its shadow, after gentle and lit as it lies"></a><br>
 Mark 85: the bank beside Furumichi, before with a sunny stripe between it and its shadow, after gentle and lit as it lies
 

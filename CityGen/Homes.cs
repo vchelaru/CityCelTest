@@ -1,0 +1,161 @@
+namespace CityGen;
+
+/// <summary>
+/// What the word homes= of an area does: every home draws its own distance from the street, what stands at the edge of its garden and where the car is.
+/// Shares and distances are those of WORLD-LOOK.md under "Build". Two neighbors never get the same.
+/// </summary>
+public sealed partial class CityBuilder
+{
+    enum CarPlace { None, Corner, Roof, Garage }
+
+    /// <summary>
+    /// Wide, Narrow: of 100 homes with room beside the door, and of 100 narrow ones, how many have each place for a car. The rest has none. Only the narrow one has a model with a garage.
+    /// Near, Deep: m from the street without a car before the house. Edges: what comes up how often.
+    /// </summary>
+    sealed record HomeMix((CarPlace Place, int Of100)[] Wide, (CarPlace Place, int Of100)[] Narrow, double Near, double Deep, string[] Edges);
+
+    static readonly Dictionary<string, HomeMix> HomeMixes = new()
+    {
+        ["suburb"] = new([(CarPlace.Corner, 36), (CarPlace.Roof, 11)], [(CarPlace.Corner, 18), (CarPlace.Garage, 38)], .9, 4.2, ["wall", "wall", "hedge", "hedge", "hedge", "fence", "fence", ""]),
+        ["city"] = new([(CarPlace.Corner, 14)], [(CarPlace.Corner, 5), (CarPlace.Garage, 9)], .3, 1.9, ["wall", "wall", "fence", "hedge", "", "", ""]),
+        // rows of shops and workshops: only how far each stands back is drawn, and between them now and then a garden behind its wall or a car in a gap
+        ["old"] = new([], [], 0, 1.1, []),
+    };
+    /// <summary>What homes= can be.</summary>
+    public static IEnumerable<string> HomeKinds => HomeMixes.Keys;
+
+    const double CarDeep = 4.1;                                                   // m that a car needs before a house, standing across the street
+    const double CarWide = 2.5;
+
+    /// <summary>Set: m from the street. Edge: the piece at the street, or "". Turned: its side faces the street. Way: the side of the lot with the car or, without one, the back of a turned house. Instead: no building, but this.</summary>
+    sealed record Home(double Set, string Edge, CarPlace Car, bool HasCar, bool Turned, int Way, string Instead = "");
+
+    static double HomeRoom(string homes) => homes == "" ? 0 : Math.Max(HomeMixes[homes].Deep, HomeMixes[homes].Wide.Length > 0 ? CarDeep : 0);
+
+    /// <summary>The draws of a row, one after the other: a home that would repeat the one before it draws again.</summary>
+    void DrawHomes(List<Lot> lots, Measure along, string row, string homes)
+    {
+        if (homes == "") return;
+        var mix = HomeMixes[homes];
+        Home? before = null;
+        double end = double.MinValue;
+        foreach (var lot in lots)
+        {
+            if (lot.Start - end > 2) before = null;                               // a gap lies between them
+            end = lot.Start + lot.Width;
+            string kind = Catalog.Kind(lot.Use.Type);
+            if (lot.Order != null || homes != "old" && kind is not ("house" or "townhouse")) { before = null; continue; }
+            Home? best = null;
+            int least = int.MaxValue;
+            for (int go = 0; go < 8 && least > 0; go++)
+            {
+                var one = Draw(Roll($"home {row}/{Whole(along.U(lot.Start))} {go}"), kind, lot);
+                int same = before == null ? 0 : (Math.Abs(one.Set - before.Set) < (homes == "suburb" ? .7 : .3) ? 1 : 0) + (one.Edge != "" && one.Edge == before.Edge ? 1 : 0)
+                    + (one.Car != CarPlace.None && one.Car == before.Car ? 2 : 0) + (one.Instead != "" && before.Instead != "" ? 4 : 0);
+                if (same < least) (least, best) = (same, one);
+            }
+            before = lot.Home = best;
+            lot.Use = lot.Use with { Depth = lot.Use.Depth - HomeRoom(homes) + best!.Set };
+        }
+
+        Home Draw(Dice dice, string kind, Lot lot)
+        {
+            double set = Math.Round(mix.Near + (mix.Deep - mix.Near) * dice.Unit("set"), 2);
+            if (homes == "old")
+            {
+                double instead = lot.Corner == 0 && lot.Width is > 5.5 and < 9 ? dice.Unit("instead") : 1;
+                return new(set, "", CarPlace.None, dice.Chance("car", .8), false, dice.Chance("way", .5) ? 1 : -1, instead < .07 ? "garden" : instead < .13 ? "gap" : "");
+            }
+            double roll = 100 * dice.Unit("place");
+            var car = (kind == "townhouse" ? mix.Narrow : mix.Wide).FirstOrDefault(p => (roll -= p.Of100) < 0).Place;
+            if (car is CarPlace.Corner or CarPlace.Roof) set = CarDeep;
+            if (car == CarPlace.Garage) set = Math.Min(set, 1.4);                 // the shutter opens to the street
+            return new(set, car == CarPlace.Garage ? "" : dice.Of("edge", mix.Edges), car, dice.Chance("car", .7), kind == "house" && lot.Corner == 0 && dice.Chance("turned", .4), dice.Chance("way", .5) ? 1 : -1);
+        }
+    }
+
+    /// <summary>One home with its garden. P and Pave as in PlaceBuilding, but across the lot from its middle and from the street.</summary>
+    void PlaceHome(Lot lot, Home home, Dice dice, string wall, string roof, Action<string, double, double, int, string[]> p, Action<string, double, double, double, double> pave)
+    {
+        double half = lot.Width / 2, set = home.Set;
+        string kind = Catalog.Kind(lot.Use.Type);
+        void P(string name, double x, double y, int turn = 0, params string[] paint) => p(name, x, y, turn, paint);
+        bool narrow = kind == "townhouse", before = home.Car is CarPlace.Corner or CarPlace.Roof;
+        string model = !narrow ? "home" + lot.Use.Type[5..] : home.Car == CarPlace.Garage ? "townhouse" : "rowhome";
+        double wide = Catalog.Width(model);
+        // the door is on the right of a house, or beside a turned one, so the car stands on the other side
+        int way = home.Turned ? home.Way : -1;
+        double door = home.Turned ? -way * (half - .8) : narrow ? 1.65 : 2.2, car = way * (half - .2 - CarWide / 2);
+        if (home.Turned) P(model, way * (half - .65 - 7), set + wide / 2, way > 0 ? 270 : 90, wall, roof);
+        else P(model, 0, set, 0, wall, roof);
+
+        // paved where a car stands, where someone walks and beside the house. The rest of the garden is green
+        bool open = home.Edge == "" && !before || set < 1.5;
+        if (open) pave("pave_sidewalk", -half, half, -.05, set + .3);
+        else
+        {
+            pave("pave_stone", door - .55, door + .55, -.05, set + .3);
+            if (before) pave("pave_concrete", car - CarWide / 2, car + CarWide / 2, -.05, set + .2);
+        }
+        double body = home.Turned ? 7 : wide;
+        double from = home.Turned ? way * (half - .65 - 3.5) - body / 2 : -body / 2;
+        pave("pave_sidewalk", -half, from + .2, set - .05, lot.Use.Depth);
+        pave("pave_sidewalk", from + body - .2, half, set - .05, lot.Use.Depth);
+
+        if (before)
+        {
+            if (home.HasCar) P("car", car, 2.05, dice.Chance("backwards", .5) ? 90 : 270, dice.Of("color", "teal", "yellow", "gray", "white", "blue", "green", "pink", "white", "gray"));
+            if (home.Car == CarPlace.Roof) P("carport", car, 2.05);
+        }
+        if (home.Edge != "")
+        {
+            string edge = $"edge_{home.Edge}";
+            var free = new List<(double A, double B)> { (-half + .12, half - .12) };
+            void Open(double at, double w) => free = free.SelectMany(f => new[] { (f.A, Math.Min(f.B, at - w / 2)), (Math.Max(f.A, at + w / 2), f.B) }).Where(f => f.Item2 - f.Item1 > .45).ToList();
+            Open(door, 1.1);
+            if (before) Open(car, CarWide);
+            double thick = home.Edge == "hedge" ? .36 : .2;
+            foreach (var (a, b) in free) Run(edge, a, b, thick, false);
+            if (set > 1.4) Run(edge, .3, set + 1.6, -half + thick, true);            // to the neighbor on one side, who does the same on the other
+        }
+        if (open) return;
+        for (int i = 0; i < 3 + (int)set; i++)
+        {
+            double x = (dice.Unit($"x {i}") * 2 - 1) * (half - .9), y = .8 + Math.Max(set - 1.5, .1) * dice.Unit($"y {i}");
+            if (Math.Abs(x - door) < 1 || before && Math.Abs(x - car) < CarWide / 2 + .5) continue;
+            P(dice.Of($"plant {i}", "shrub", "flowers_white_yellow", "flowers_pink_white", "shrub", "tuft"), x, y, dice.Below($"turn {i}", 360));
+        }
+
+        // pieces of a meter that lie over each other a little, so that they end where they should
+        void Run(string piece, double a, double b, double at, bool across)
+        {
+            const double one = 1;
+            if (b - a < one) { if (piece == "edge_hedge") P("shrub", across ? at : (a + b) / 2, across ? (a + b) / 2 : at + .1); return; }
+            int n = (int)Math.Ceiling((b - a) / one - .02);
+            for (int i = 0; i < n; i++)
+            {
+                double u = a + one / 2 + (n == 1 ? 0 : (b - a - one) * i / (n - 1));
+                if (across) P(piece, at, u, 90); else P(piece, u, at);
+            }
+        }
+    }
+
+    /// <summary>Where a row of old houses leaves a place open: a garden behind its wall, or a gap with a car.</summary>
+    void PlaceBetween(Lot lot, Home home, Dice dice, Action<string, double, double, int, string[]> p, Action<string, double, double, double, double> pave)
+    {
+        double half = lot.Width / 2;
+        void P(string name, double x, double y, int turn = 0, params string[] paint) => p(name, x, y, turn, paint);
+        void Wall(double y) { int n = (int)Math.Ceiling(lot.Width - .02); for (int i = 0; i < n; i++) P("edge_plaster", -half + .5 + (lot.Width - 1) * i / (n - 1), y); }
+        if (home.Instead == "garden")
+        {
+            Wall(.25);
+            P($"tree_{dice.Of("seed", 1, 2)}_7", home.Way * (half - 2.2), 3.4, 0, dice.Chance("cherry", .3) ? "blossom" : "leaf");
+            for (int i = 0; i < 4; i++) P(dice.Of($"plant {i}", "shrub", "flowers_white_yellow", "shrub"), (dice.Unit($"x {i}") * 2 - 1) * (half - 1), 1.4 + 4 * dice.Unit($"y {i}"));
+            return;
+        }
+        pave("pave_stone", -half, half, -.05, 6.4);
+        Wall(6.2);
+        P("car", home.Way * (half - 1.7), 3.6, 90, dice.Of("color", "gray", "white", "teal", "yellow", "white"));
+        P("shrub", -home.Way * (half - .8), 5.3);
+    }
+}
