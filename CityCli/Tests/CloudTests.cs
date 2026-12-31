@@ -316,6 +316,40 @@ public class CloudTests
         }
     }
 
+    /// <summary>The clouds that come above half a sky go into the closed layer again. Up to three quarters all is as it was, and nothing opens a gap or changes at once, also when rain closes the sky.</summary>
+    [Fact]
+    public void Clouds_sink_into_the_closed_layer_without_a_jump()
+    {
+        var field = new CloudField(Plan).Clouds;
+        var cover = new CloudCover(Plan, field);
+        static float Before(CloudField.Cloud c, float much) { float t = Math.Clamp((much - c.Needs) / CloudField.Grows, 0, 1); return t * t * (3 - 2 * t); }
+        CloudSky At(float much) => Plan.Sky with { Much = much };
+        foreach (float much in new[] { 0, .3f, .5f, .6f, .75f }) Assert.All(field, c => Assert.Equal(Before(c, much), c.Grown(At(much))));
+        Assert.All(field, c => Assert.Equal(c.Needs < CloudField.Added ? Before(c, 1) : 0, c.Grown(At(1))));
+        Assert.Contains(field, c => c.Needs >= CloudField.Added && c.Grown(At(.75f)) == 1);
+        // the panel moves by a hundredth
+        for (float much = .5f; much < 1; much += .001f) Assert.All(field, c => Assert.True(Math.Abs(c.Grown(At(much + .001f)) - c.Grown(At(much))) < .03f, $"{much}"));
+        // rain takes about 140 steps for it: none swells up and goes
+        for (float falls = 0; falls < 1; falls += .01f)
+            Assert.All(field.Where(c => c.Needs >= CloudField.Added), c => Assert.True(c.Grown(At(.7f).Under(falls + .01f)) <= c.Grown(At(.7f).Under(falls))));
+
+        // the open sky straight above, over the whole square
+        float Open(float much)
+        {
+            var solid = field.Select(c => (c.At, R: c.Reach * .7f * c.Grown(At(much)))).Where(c => c.R > 100).ToArray();
+            return Enumerable.Range(0, 2500).Count(i => new Vector2(i % 50 + .5f, i / 50 + .5f) * CloudField.Tile / 50 is var p && !cover.At(p, Plan.Closed(much))
+                && !solid.Any(c => new Vector2(CloudField.Closest(c.At.X - p.X), CloudField.Closest(c.At.Y - p.Y)).Length() < c.R)) / 2500f;
+        }
+        float open = Open(.5f);
+        for (float much = .55f; much <= 1.001f; much += .05f)
+        {
+            float now = Open(Math.Min(much, 1));
+            Assert.True(now <= open + .005f, $"{much}: {open} to {now}");
+            open = now;
+        }
+        Assert.Equal(0, open);
+    }
+
     /// <summary>The user wants clouds without a gap at the end of the slider, and a fair day as it was. In between the layer covers more and more, and never opens again.</summary>
     [Fact]
     public void The_sky_closes_step_by_step()
