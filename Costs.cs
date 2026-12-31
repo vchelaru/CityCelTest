@@ -1,0 +1,70 @@
+using System.Globalization;
+using Daylight;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace CityCelTest;
+
+/// <summary>
+/// --costs: stands with traffic at the places of budget.txt and counts what a frame there draws and allocates, with the interface and the shadow maps.
+/// Exit code 1 when a place is over its budget. The same version always counts the same, however busy the computer is: frame times are --bench.
+/// </summary>
+public sealed class Costs
+{
+    readonly record struct Place(string Name, string Time, double Draws, double Triangles, double Bytes);
+
+    const string Budget = "budget.txt";
+    const int Warm = 8, Counted = 4;                 // after a jump both far shadow maps are drawn at once, and things are made at their first use. Later the maps take turns, so an even number
+    readonly Place[] _places = Read(File.ReadAllLines(Path.Combine(CityFiles.FindRoot(), Budget)));
+    int _place = -1, _n = Warm + Counted;
+    long _before, _bytes, _draws, _triangles;
+
+    static Place[] Read(string[] lines) => lines.Select(l => l.Split('#')[0]).Where(l => l.Trim().Length > 0).Select(l =>
+    {
+        var w = l.Split(',', StringSplitOptions.TrimEntries);
+        double N(int i) => double.Parse(w[i], CultureInfo.InvariantCulture);
+        return new Place(w[0], w[1], N(2), N(3) * 1e6, N(4));
+    }).ToArray();
+
+    /// <summary>Before each frame. False: all places are counted.</summary>
+    public bool Next(CityGame game)
+    {
+        if (++_n >= Warm + Counted)
+        {
+            if (++_place == _places.Length) return false;
+            _n = 0;
+            var p = _places[_place];
+            game.At(Day.Clock(p.Time) ?? throw new FormatException($"{Budget}: {p.Time} is no time"));
+            var (at, heading) = CityRuns.Standing(p.Name, game.Region);
+            game.Put(at, heading);
+            game.Wait(2);
+            game.Settle();
+        }
+        if (_n == Warm) _bytes = _draws = _triangles = 0;
+        _before = GC.GetAllocatedBytesForCurrentThread();
+        game.Drive(default, 1 / 60f);
+        return true;
+    }
+
+    public void AfterDraw(GraphicsDevice device)
+    {
+        _bytes += GC.GetAllocatedBytesForCurrentThread() - _before;
+        _draws += device.Metrics.DrawCount;
+        _triangles += device.Metrics.PrimitiveCount;
+        if (_n != Warm + Counted - 1) return;
+        var p = _places[_place];
+        double draws = _draws / (double)Counted, triangles = _triangles / (double)Counted, bytes = _bytes / (double)Counted;
+        // as a line of the file, so that a new budget can be read off
+        Console.WriteLine(FormattableString.Invariant($"{p.Name + ",",-15} {p.Time}, {draws,6:0}, {triangles / 1e6,9:0.00}, {bytes,7:0}"));
+        Tell("draws", draws, p.Draws, "0");
+        Tell("million triangles", triangles / 1e6, p.Triangles / 1e6, "0.00");
+        Tell("bytes", bytes, p.Bytes, "0");
+    }
+
+    static void Tell(string what, double now, double most, string form)
+    {
+        if (now <= most) return;
+        Console.WriteLine($"  OVER THE BUDGET of {most.ToString(form, CultureInfo.InvariantCulture)} {what}");
+        Environment.ExitCode = 1;
+    }
+}

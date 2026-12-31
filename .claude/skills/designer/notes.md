@@ -85,6 +85,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - The player chooses relationships by doing the quests that unlock them. The game controls how many are open, so nobody has 50 threads that are impossible to track. People the player hasn't met yet are still there later.
 - Only a few threads are open at once. A new introduction comes when an open thread reaches a resting point, so the player never sees a limit. Two introductions can come together, so the player picks who to meet first.
 - The quest list is organized by person, with one line on where things stand with each.
+- A thread is mostly a few filler quests, and every few quests one that tells the story, where the player really builds a relationship with the person.
 - A thread has an ending. After it, the person leaves the list and stays a friend to visit, with no more tasks.
 - One visit per person per day counts, and visits should have something new in them.
 - Start with one neighborhood and a small cast with real stories.
@@ -146,7 +147,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 ## Story (an idea so far)
 
 - Sentimental and nostalgic, the way the user might look back on their own childhood.
-- The player's parents buy their son or daughter a car and send them to the big city to make something of themselves. To the player it's just exciting: the game opens on a beautiful morning, slowly driving toward the city in wonder.
+- The player's parents buy their son or daughter a car and send them to the big city to make something of themselves. To the player it's just exciting: the game opens on a beautiful morning, slowly driving toward the city in wonder. The user's newer opening scene is in `scenarios.md`.
 - A relative in the city may help, which starts the introductions.
 - The car was secretly a big sacrifice, revealed later in the game.
 - The player can choose to drive back home and build a relationship with the family, or not. Not going means they never thanked them, which makes the reveal hit harder.

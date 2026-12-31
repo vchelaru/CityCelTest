@@ -33,6 +33,13 @@ public sealed class Palette
         }
     }
 
+    /// <summary>The first material with this middle color, or the color itself.</summary>
+    public string NameOf(Color mid)
+    {
+        foreach (var (name, i) in _number) if (_colors[i].Mid is var m && (m.R, m.G, m.B) == (mid.R, mid.G, mid.B)) return name;
+        return $"#{mid.R:X2}{mid.G:X2}{mid.B:X2}";
+    }
+
     static bool IsColor(string w) => w.Length == 7 && w[0] == '#' && w[1..].All(char.IsAsciiHexDigit);
 
     /// <summary>One color, or three, as #RRGGBB.</summary>

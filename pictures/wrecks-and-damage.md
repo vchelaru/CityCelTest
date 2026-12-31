@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-wrecks-and-damage/crash-bits-spray-before-after.jpg"><img src="2026-12-31-wrecks-and-damage/crash-bits-spray-before-after.jpg" width="480" alt="The bits of a crash: most land where they did, and some fly further. The same crash into a wall, before (left) and after (right)"></a><br>
+The bits of a crash: most land where they did, and some fly further. The same crash into a wall, before (left) and after (right)
+
 <a href="2026-12-31-wrecks-and-damage/crash-bits-before-after.jpg"><img src="2026-12-31-wrecks-and-damage/crash-bits-before-after.jpg" width="480" alt="The bits of a crash fly off where the car was hit, and the dent is on that side: before and after"></a><br>
 The bits of a crash fly off where the car was hit, and the dent is on that side: before and after
 

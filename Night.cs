@@ -165,7 +165,7 @@ sealed class NightLights : IDisposable
                     case "lantern": Round(new(0, 0, .8f), 3.5f, Warm, .16f, c); break;
                     case "vending": Front(c, .55f, 2.4f, Cool, 1.1f); break;
                     case "konbini": Front(c, 0, 5, Cool, 1.1f); break;
-                    case "shop" or "ramen" or "zakkyo" or "depato" or "bathhouse" or "ryokan" or "station": Front(c, 0, 2.9f, Warm, 1); break;
+                    case "shop" or "ramen" or "zakkyo" or "depato" or "bathhouse" or "ryokan" or "sangai" or "tsumairi" or "hiraya" or "kurashop" or "station": Front(c, 0, 2.9f, Warm, 1); break;
                     case "office" or "pencil" or "gridhotel" or "slittower" or "adhouse": Front(c, 0, 2.4f, new(214, 236, 220), .7f); break;
                 }
                 void Front(in Copy c, float half, float reach, Color color, float strength)

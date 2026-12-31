@@ -1,0 +1,13 @@
+# A narrow house of three floors. Its model is in sangai.py. Meters.
+width   5.4
+depth   8.2
+beside  0.3
+front   0.1
+paving  pave_stone
+
+# The names of the colors are in materials.txt.
+wall    wood wall_cream white wood_dark
+roof    roof_gray roof_blue roof_brown black
+
+# It has a simpler model for the distance.
+far

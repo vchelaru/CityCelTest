@@ -24,8 +24,8 @@ public class PlaygroundInCityTests(ITestOutputHelper output)
         for (double x = near.X0; x <= near.X1; x += 37)
             for (double y = near.Y0; y <= near.Y1; y += 37)
                 if (!OnRoad(x, y)) Assert.Equal((new Vector2(-60, 0) + Playground.InCity, 0f), LaneSpots.Nearest(City, Ground, Kei, new((float)x, (float)y)));
-        // beside it the road from Sakura may be closer
-        bool OnRoad(double x, double y) => City.Freeways.Any(f => f.Plan.To.Hub == City.Plan.Hubs[^1] && f.Line.Distance(x, y, 100) < 90);
+        // beside it a road may be closer
+        bool OnRoad(double x, double y) => City.Freeways.Any(f => f.Line.Distance(x, y, 100) < 90);
     }
 
     [Fact]
@@ -101,10 +101,10 @@ public class PlaygroundInCityTests(ITestOutputHelper output)
         Assert.False(Land.Grow(15).Contains(at.X, at.Y));                    // past where a town would end
         Assert.Equal(Ground.GroundAt(at, car.Latest.Height + 1).Height, car.Latest.Height, .06f);
         Assert.True(step < .012f && tilt < .05f, $"{step} {tilt}");
-        // the ground itself has no step anywhere around
+        // the ground itself has no step anywhere around, up to the road to the castle town
         var out_ = new Vector2(MathF.Cos(degrees * MathF.PI / 180), MathF.Sin(degrees * MathF.PI / 180));
         var from = new Vector2(x, y) + Playground.InCity;
-        for (float u = 0; u < 200; u += .02f)
+        for (float u = 0; u < 145; u += .02f)
             Assert.True(MathF.Abs(Ground.GroundAt(from + out_ * u, 60).Height - Ground.GroundAt(from + out_ * (u + .02f), 60).Height) < .002f, $"a step at {u:0.00}: {Ground.GroundAt(from + out_ * u, 20).Height} {Ground.GroundAt(from + out_ * (u + .02f), 20).Height}");
     }
 }
