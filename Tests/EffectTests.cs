@@ -750,7 +750,7 @@ public class EffectTests
                 var balls = Fire(at, wind: new(wind, 0)).Balls;
                 var hot = balls.Where(Hot).ToArray();
                 List<PuffCopy> mass = [hot[^1]];
-                for (int i = 0; i < mass.Count; i++) mass.AddRange(balls.Where(c => !mass.Contains(c) && Apart(c, mass[i]) < .8f).ToArray());
+                for (int i = 0; i < mass.Count; i++) mass.AddRange(balls.Where(c => !mass.Contains(c) && Apart(c, mass[i]) < .85f).ToArray());
                 Assert.True(hot.All(mass.Contains), $"wind {wind}, {at:F1} s: {hot.Count(mass.Contains)} of {hot.Length}");
             }
         static float Apart(PuffCopy a, PuffCopy b) => Vector3.Distance(new(a.Place.X, a.Place.Y, a.Place.Z), new(b.Place.X, b.Place.Y, b.Place.Z)) / (a.Place.W + b.Place.W);

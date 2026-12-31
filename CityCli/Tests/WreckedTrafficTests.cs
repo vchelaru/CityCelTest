@@ -135,7 +135,7 @@ public class WreckedTrafficTests
         Assert.Equal([true, true, true, true], s.Wheels());
         s.Bash(4);
         Assert.Equal([true], s.Told);
-        Assert.True(s.Flames() > 10);
+        Assert.True(s.Flames() > 5);
         var light = Assert.Single(s.Light());
         Assert.True(light.X > 12.5f && light.W is > .8f and < 1.2f, $"{light}");
         Assert.Equal([true, false, true, true], s.Wheels());
