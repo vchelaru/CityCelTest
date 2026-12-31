@@ -351,6 +351,21 @@ public class CommandTests
         Assert.Equal(new MarkWeather.Flash(.79f, 911, false, true), read.Flashes.Single());
     }
 
+    /// <summary>Which kind falls and how hard, in the line of a mark and in a recording. A line from before there was hail reads as rain.</summary>
+    [Fact]
+    public void Marks_say_whether_it_hails()
+    {
+        var sky = new CloudSky(.5f, 680, new(11, 4), .8f, true);
+        var mark = new MarkWeather(sky, .1f, Haze.Default, .9f, .6f, default, default, [], null, "abc", .7f);
+        string line = mark.ToString();
+        Assert.Contains(" rain=0.8 kind=hail falls=0.1 hail=0.7 ", line);
+        Assert.EndsWith(" rain=0.8 kind=hail", MarkWeather.Text(sky));
+        var read = MarkWeather.Parse(line);
+        Assert.Equal((true, .8f, .1f, .7f), (read.Sky.Hail, read.Sky.Rain, read.Falls, read.Hail));
+        var old = MarkWeather.Parse(line.Replace(" kind=hail", "").Replace(" hail=0.7", ""));
+        Assert.Equal((false, .8f, .1f, 0), (old.Sky.Hail, old.Sky.Rain, old.Falls, old.Hail));
+    }
+
     [Fact]
     public void Z_marks_when_it_is_let_go_in_the_window()
     {

@@ -34,7 +34,7 @@ public sealed partial class CityGame
     }
 
     /// <summary>What is in the picture now.</summary>
-    internal MarkWeather Weather => MarkWeather.Of(Sky, _rain.Falls, Haze, _car.Wind, _lightning);
+    internal MarkWeather Weather => MarkWeather.Of(Sky, _rain.Falls, Haze, _car.Wind, _lightning, _hail.Falls);
 
     /// <summary>The weather of a mark again, but without its lightning.</summary>
     internal void Restore(MarkWeather then)
@@ -43,8 +43,10 @@ public sealed partial class CityGame
         Haze.Set(then.Haze);
         Blow();
         BeginRain();
-        _rain.Begin(then.Falls, _cloudPlan!.AtGround(then.Sky.Wind), _cloudPlan.Rain);
-        Haze.Settle((then.Damp, then.Washed), _cloudPlan.Rain);
+        var wind = _cloudPlan!.AtGround(then.Sky.Wind);
+        _rain.Begin(then.Falls, wind, _cloudPlan.Rain);
+        _hail.Begin(then.Hail, wind);
+        Haze.Settle((then.Damp, then.Washed), _cloudPlan.Rain, then.Sky.Hail ? _cloudPlan.Hail.Haze : 1);
     }
 
     (SessionLog? To, CloudSky Sky, Haze Haze) _logged;
@@ -208,7 +210,7 @@ public sealed partial class CityGame
         }
     }
 
-    static Flat3 Gray(Flat3 c, float share)
+    internal static Flat3 Gray(Flat3 c, float share)
     {
         float bright = c.X * .299f + c.Y * .587f + c.Z * .114f;
         // a plain gray looks brown beside the blue of the night
@@ -219,7 +221,7 @@ public sealed partial class CityGame
     /// <summary>The colors of the day under the gray sky of the rain, and at night without the pale horizon when it is cloudy.</summary>
     Look InRain(Look day)
     {
-        float gray = Haze.Wet * _cloudPlan!.Rain.Gray, much = Sky.Now.Under(Falls).Much, dim = Clouds.Dims(_cloudPlan, much, Haze.Wet, _day.Hour);
+        float gray = Haze.Wet * _cloudPlan!.Rain.Gray, much = _cloudPlan.Dark(Sky.Now.Under(Falls)), dim = Clouds.Dims(_cloudPlan, much, Haze.Wet, _day.Hour);
         if (gray == 0 && dim == 0) return day;
         for (int i = 0; i < _wet.Sky.Length; i++) _wet.Sky[i] = Gray(day.Sky[i], gray);
         (_wet.Light, _wet.Mid, _wet.Shadow, _wet.Clouds, _wet.Mountain, _wet.Ink) = (day.Light, day.Mid, day.Shadow, day.Clouds, day.Mountain, day.Ink);

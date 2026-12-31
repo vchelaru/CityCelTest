@@ -13,13 +13,16 @@ public static class CityChecks
     public static List<Mistake> Run(Region region, CarValues values, Handling handling)
     {
         var world = new World(region);
-        var found = Faceless(region).Concat(OffLevel(region.Plan)).Concat(Lifted(region.Plan)).Concat(Raised(region.Plan)).Concat(Buried(region)).Concat(Blocked(region, world)).Concat(CloseCrossings(region)).ToList();
+        var found = Dropped(region).Concat(Faceless(region)).Concat(OffLevel(region.Plan)).Concat(Lifted(region.Plan)).Concat(Raised(region.Plan)).Concat(Buried(region)).Concat(Blocked(region, world)).Concat(CloseCrossings(region)).ToList();
         // a road that is closed off is most often one that is blocked, and that says more
         if (found.Count == 0) found.AddRange(Unreachable(region, world));
         found.AddRange(Escapes(region, world));
         found.AddRange(Drive(region, world, values, handling));
         return found.OrderBy(m => m.Line).ToList();
     }
+
+    /// <summary>What the plan asks for on a road over the land. The city loads without it.</summary>
+    public static IEnumerable<Mistake> Dropped(Region region) => region.Dropped;
 
     /// <summary>Buildings whose front is not on a sidewalk.</summary>
     public static IEnumerable<Mistake> Faceless(Region region)

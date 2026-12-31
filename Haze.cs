@@ -58,13 +58,16 @@ public sealed class HazeNow
     /// <summary>The share of it on the clouds: nearly all of what lies on the land early in the rain, as where it begins.</summary>
     public float OnClouds => 1 - MathF.Pow(1 - Wet * _thin, 4);
 
+    /// <summary>How much of the open sky at the horizon the haze hides while it rains: what it hides of the farthest land, as soon as the rain shows. 0: it is dry, and the horizon has the color of the haze by itself.</summary>
+    public float OnSky => MathHelper.SmoothStep(0, 1, Math.Min(Wet / .25f, 1)) * Shown.Most * (1 + FarAir.Low(Shown).X);
+
     /// <summary>As after a long time with this much rain, 0 to 1. thin: the share of the rain's haze that what falls has.</summary>
     public void Settle(float rain, RainPlan plan, float thin = 1) => (_damp, _washed, _rain, _thin) = (plan.Shows(rain), rain, plan, thin);
 
     /// <summary>How much of the rain's haze there is, and of the clear air after it, 0 to 1.</summary>
     public (float Damp, float Washed) Air => (_damp, _washed);
     /// <summary>As much of both as Air said then.</summary>
-    public void Settle((float Damp, float Washed) air, RainPlan plan) => (_damp, _washed, _rain) = (air.Damp, air.Washed, plan);
+    public void Settle((float Damp, float Washed) air, RainPlan plan, float thin = 1) => (_damp, _washed, _rain, _thin) = (air.Damp, air.Washed, plan, thin);
 
     /// <summary>Every step of the car. rain: how hard it falls, 0 to 1.</summary>
     public void Weather(float seconds, float rain, RainPlan plan, float thin = 1)

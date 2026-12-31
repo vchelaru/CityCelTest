@@ -69,8 +69,8 @@ public sealed class Hail
         _lee += ((lee.Length() > most ? lee * (most / lee.Length()) : lee) - _lee) * (eases / 2);
         _rides += (rides - _rides) * (1 - MathF.Exp(-seconds / Follows));
         (_blown, _calm) = Air.Length() > Blows ? (_blown + seconds, 0f) : (0f, _calm + seconds);
+        Fit(plan);
         int sizes = plan.Sizes.Count;
-        if (_moved.GetLength(0) != sizes * 2) _moved = new double[sizes * 2, 3];
         for (int k = 0; k < sizes * 2; k++)
         {
             var speed = Speed(plan, k % sizes, k >= sizes);
@@ -78,6 +78,12 @@ public sealed class Hail
         }
         _time += seconds;
         _fell[(int)(_time * 10) % Tenths] = Falls;
+    }
+
+    /// <summary>A cube for each size, before anything asks for them.</summary>
+    void Fit(HailPlan plan)
+    {
+        if (_moved.GetLength(0) != plan.Sizes.Count * 2) _moved = new double[plan.Sizes.Count * 2, 3];
     }
 
     /// <summary>The air along the car.</summary>
@@ -119,6 +125,7 @@ public sealed class Hail
     public int Write(Span<RainLine> to, HailPlan plan, RainPlan rain, Vector3 eye, Vector3 ahead, Vector2 origin, RainRoofs roofs, DryBox car, float late = 0, Vector3 rides = default)
     {
         if (!Shows(plan)) return 0;
+        Fit(plan);
         if (_places.Length != plan.Grains)
         {
             var rnd = new Random(9);
