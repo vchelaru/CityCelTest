@@ -83,7 +83,8 @@ public sealed class CitySource : IWorldSource
     }
 
     /// <summary>A region that is there already, as the only one.</summary>
-    public CitySource(Region region) => (Regions, _built, _build) = ([(region.Plan, Around(region.Plan))], new WeakReference<Task<BuiltRegion>>?[1], _ => [new(region)]);
+    public CitySource(Region region) : this(new BuiltRegion(region)) { }
+    public CitySource(BuiltRegion built) => (Regions, _built, _build) = ([(built.Region.Plan, Around(built.Region.Plan))], new WeakReference<Task<BuiltRegion>>?[1], _ => [built]);
 
     public Task<BuiltRegion> Ask(int region)
     {
