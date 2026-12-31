@@ -660,7 +660,7 @@ public sealed partial class CityGame : Game
             else
             {
                 float Axis(Keys plus, Keys minus) => (keys.IsKeyDown(plus) ? 1 : 0) - (keys.IsKeyDown(minus) ? 1 : 0);
-                (lookRight, lookAhead) = (Axis(Keys.Right, Keys.Left), Axis(Keys.Up, Keys.Down));
+                (lookRight, lookAhead) = CameraSwing.Toward(Axis(Keys.Right, Keys.Left), Axis(Keys.Up, Keys.Down), pad.ThumbSticks.Right.X, pad.ThumbSticks.Right.Y);
                 input = new DriverInput(Axis(Keys.W, Keys.S), Axis(Keys.A, Keys.D))
                     .Or(DriverInput.FromPad(pad.Triggers.Right, pad.Triggers.Left, pad.ThumbSticks.Left.X, _car.Handling));
             }
