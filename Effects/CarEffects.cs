@@ -62,6 +62,8 @@ public sealed class CarEffects
     public readonly TireWater Water = new();
     /// <summary>They go on when the car jumps somewhere else, so Clear leaves them.</summary>
     public readonly List<Wildfire> Wildfires = [];
+    /// <summary>The cars around the wildfires, as they are drawn.</summary>
+    public readonly List<FireproofCar> Fireproof = [];
     public readonly Shards Shards = new(1024, 2500);
     readonly float[] _smoke = new float[4 + 4 * Most];      // share of the next cluster that is due, of the driven car's tires and then of those that were hit
     readonly float[] _heat = new float[4 + 4 * Most];       // of each tire, 0 to 1

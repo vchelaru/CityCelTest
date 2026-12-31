@@ -16,7 +16,7 @@ sealed class BurntTrees
 
     readonly Dictionary<(int, int), Piece> _pieces = [];
     readonly List<Flat> _fires = [];                                    // where they began
-    Around? _around;
+    Batch[] _batches = [];
 
     /// <summary>By this number of the world every piece is told from the others.</summary>
     static (int, int) Key(Batch b, in Copy c) => ((int)Math.Round((b.From.X + (double)c.Place.X) * 4), (int)Math.Round((b.From.Y + (double)c.Place.Y) * 4));
@@ -43,10 +43,10 @@ sealed class BurntTrees
     }
 
     /// <summary>All trees and bushes that are whole, whose trunks stand no farther than this from a place in the world. origin: what their own places count from.</summary>
-    public static List<Fuel> Around(Around around, Flat at, float reach, Flat origin)
+    public static List<Fuel> Around(Batch[] batches, Flat at, float reach, Flat origin)
     {
         var found = new List<Fuel>();
-        foreach (var b in around.Batches)
+        foreach (var b in batches)
         {
             if (b.Full > 0 || !Burns(b)) continue;
             string kind = Catalog.Kind(b.Model.Name);
@@ -76,9 +76,9 @@ sealed class BurntTrees
     }
 
     /// <summary>What is around the car has changed: the trees of the fires are among other copies.</summary>
-    public void Show(Around around)
+    public void Show(Batch[] batches)
     {
-        _around = around;
+        _batches = batches;
         foreach (var p in _pieces.Values) p.Copies.Clear();
         foreach (var at in _fires) Find(at);
         foreach (var p in _pieces.Values) Tell(p);
@@ -96,7 +96,7 @@ sealed class BurntTrees
 
     void Find(Flat at)
     {
-        foreach (var b in _around!.Batches)
+        foreach (var b in _batches)
         {
             if (!Burns(b)) continue;
             foreach (int i in Close(b, at, Wildfire.Reach + 6))

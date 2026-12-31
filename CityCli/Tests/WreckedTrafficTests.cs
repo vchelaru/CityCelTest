@@ -307,4 +307,29 @@ public class WreckedTrafficTests
         Assert.True(broken.Lamps.Values.Any(v => v >= 1) && Shine(broken) > 0, "the tail lamps are whole");
         Assert.DoesNotContain(bent.Draw(broken).Corners, c => c.Shade.A == 200);
     }
+
+    /// <summary>A wildfire begins at a wreck that has burnt close to a tree for a while, and only once at each.</summary>
+    [Fact]
+    public void A_wreck_that_burns_beside_a_tree_for_a_while_sets_it_on_fire_once()
+    {
+        var s = new Stand("carbody");
+        int lit = 0;
+        bool tree = true;
+        void Wait(float seconds) { for (int i = 0; i < seconds; i++) s.Hit.Light(1, 12, (at, light) => { if (light) lit++; Assert.InRange(at.X, 12.5f, 14); return tree; }); }
+        s.Bash(1);
+        Wait(60);
+        Assert.Equal(0, lit);                                           // it is only bent
+        s.Bash(4);
+        Wait(11);
+        Assert.Equal(0, lit);
+        tree = false;                                                    // pushed away from there
+        Wait(5);
+        tree = true;
+        Wait(11);
+        Assert.Equal(0, lit);
+        Wait(2);
+        Assert.Equal(1, lit);
+        Wait(100);
+        Assert.Equal(1, lit);
+    }
 }

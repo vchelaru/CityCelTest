@@ -6,6 +6,13 @@ namespace Effects;
 /// it from all others, near and far. At: its foot, from the origin of the fire. High, Wide: its size, and half of it.</summary>
 public readonly record struct Fuel(int X, int Y, int Trunk, Vector3 At, float High, float Wide);
 
+/// <summary>A car that no fire may touch: its middle, half its size, and how it is turned.</summary>
+public readonly record struct FireproofCar(Vector3 Middle, Vector3 Half, Quaternion Turn)
+{
+    /// <summary>m from a point to it.</summary>
+    public float Apart(Vector3 point) => Vector3.Max(Vector3.Abs(Vector3.Transform(point - Middle, Quaternion.Conjugate(Turn))) - Half, Vector3.Zero).Length();
+}
+
 /// <summary>
 /// All that a wildfire comes from, and what one computer has to tell another. X, Y: four times the place of the tree that burns first. Wind: when it began, in m/s.
 /// Age: seconds since then. Rain: the age at which rain began to put it out, or infinite.
@@ -50,7 +57,7 @@ public sealed class Wildfire(FireStart start, Vector2 origin)
     public static Burning[] Spread(in FireStart start, IReadOnlyList<Fuel> fuels, EffectSettings s)
     {
         var (x, y, trunk) = (start.X, start.Y, start.Trunk);
-        var all = fuels.OrderBy(f => f.X).ThenBy(f => f.Y).ThenBy(f => f.Trunk).ToArray();
+        var all = fuels.ToArray();
         int first = Array.FindIndex(all, f => f.X == x && f.Y == y && f.Trunk == trunk);
         if (first < 0) return [];
         var burnt = new List<Burning>();
@@ -122,12 +129,15 @@ public sealed class Wildfire(FireStart start, Vector2 origin)
     // ------------------------------------------------------------ what it looks like: for each tree one rolling column of a few large balls, as the fire of a wreck, see CarEffects.Burn
     const int Still = 2, Rising = 6;
     public const int Balls = Still + Rising;
+    /// <summary>m that stay free between a ball and a car, whoever is in it and wherever it goes.</summary>
+    public const float FromCars = .3f;
     const float Apart = .95f;                                   // from one ball of the column to the next, in radii: they overlap
 
     /// <summary>Writes the balls that show and returns how many. origin: what they are to count from. All of it follows from the age, so nothing is kept.</summary>
     /// <param name="wind">Now, in m/s: it takes the smoke along.</param>
+    /// <param name="cars">From the same origin. Close to one a ball is smaller.</param>
     /// <param name="sees">Whether anything of a ball around this point is in the picture.</param>
-    public int Write(Span<PuffCopy> copies, Vector2 origin, Vector2 wind, Vector3 eye, EffectSettings s, Func<Vector3, float, bool> sees)
+    public int Write(Span<PuffCopy> copies, Vector2 origin, Vector2 wind, Vector3 eye, EffectSettings s, List<FireproofCar> cars, Func<Vector3, float, bool> sees)
     {
         if (Trees == null || Over(s)) return 0;
         int n = 0;
@@ -155,7 +165,7 @@ public sealed class Wildfire(FireStart start, Vector2 origin)
                 for (int i = -1; i <= 1; i += 2)
                 {
                     var (y, x) = MathF.SinCos(own);
-                    Put(ref copies[n++], foot0 + new Vector3(x * i, y * i, .05f * MathF.Sin(t * 3 + i)) * (r * .5f), r * (.85f + .06f * i) * (1 + .06f * MathF.Sin(t * 3.7f + 1.2f * i)), scale, from, eye);
+                    Put(copies, ref n, cars, foot0 + new Vector3(x * i, y * i, .05f * MathF.Sin(t * 3 + i)) * (r * .5f), r * (.85f + .06f * i) * (1 + .06f * MathF.Sin(t * 3.7f + 1.2f * i)), scale, from, eye);
                 }
             for (int i = 0; i < Rising; i++)
             {
@@ -164,14 +174,18 @@ public sealed class Wildfire(FireStart start, Vector2 origin)
                 int turn = (int)MathF.Floor(round) * Rising + (Rising - i);
                 var (y, x) = MathF.SinCos(turn * MathF.PI + turn % 7 * .4f);
                 var at = foot0 + new Vector3(new Vector2(x, y) * (r * .3f) + leans * (up * MathF.Pow(age, 1.5f)), up * age);
-                Put(ref copies[n++], at, r * Math.Min(.6f + age * 3, 1) * (.8f + .4f * age) * (1 - gone * gone), scale, from, eye);
+                Put(copies, ref n, cars, at, r * Math.Min(.6f + age * 3, 1) * (.8f + .4f * age) * (1 - gone * gone), scale, from, eye);
             }
         }
         return n;
     }
 
-    static void Put(ref PuffCopy copy, Vector3 at, float radius, float scale, float from, Vector3 eye) =>
-        copy = new() { Place = new(at, radius * Steam.NearEye(at, eye, radius)), Info = new((float)PuffKind.Fire - 1 + scale, from) };
+    static void Put(Span<PuffCopy> copies, ref int n, List<FireproofCar> cars, Vector3 at, float radius, float scale, float from, Vector3 eye)
+    {
+        radius *= Steam.NearEye(at, eye, radius);
+        foreach (var car in cars) radius = Math.Min(radius, car.Apart(at) - FromCars);
+        if (radius > .01f) copies[n++] = new() { Place = new(at, radius), Info = new((float)PuffKind.Fire - 1 + scale, from) };
+    }
 
     /// <summary>Adds its light on the ground, one for each tree that burns: the place, and how strong it is.</summary>
     public void Shine(List<Vector4> fires, Vector2 origin, EffectSettings s)

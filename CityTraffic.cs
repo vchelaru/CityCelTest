@@ -94,7 +94,6 @@ public sealed partial class CityGame
         return new(0, -left * most * Math.Min(_car.Things.Strain(c.Body), 1));
     }
 
-    /// <summary>For pictures: a hit on a car of the traffic, without anything that hits it. Bashed: the last one.</summary>
     /// <summary>For pictures: it stands there now.</summary>
     internal void Push(TrafficCar c, Flat to)
     {
@@ -103,6 +102,7 @@ public sealed partial class CityGame
         _car.Things.Drive(c.Body, _origin, new(to - _origin, _near.GroundAt(to - _origin, at.Z + 5).Height + high), turn, default);
     }
 
+    /// <summary>For pictures: a hit on a car of the traffic, without anything that hits it. Bashed: the last one.</summary>
     internal void Bash(TrafficCar c, Blow blow) => _car.Things!.Hurt!((Bashed = c).Body, blow);
     internal TrafficCar? Bashed { get; private set; }
 

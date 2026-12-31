@@ -107,7 +107,7 @@ public sealed partial class CityGame : Game, ITogether
     internal bool BeganAtNight => _night;
 
     /// <summary>What R does, and Restart in the window of Esc.</summary>
-    void BeginAgain()
+    internal void BeginAgain()
     {
         Begin("R");
         _worldMap.Open = false;
@@ -473,7 +473,7 @@ public sealed partial class CityGame : Game, ITogether
         _near = (World)_world.From(_origin);
         _effectBuffers.Outlets = around.Steam;
         _leafWorld = new(around, _scene.Palette) { Origin = _origin, Near = _near };
-        _burnt.Show(around);
+        _burnt.Show(around.Batches);
         _effects.Leaves.LookAgain();
         if (_people != null) _people.World = _world;
         if (_traffic == null) return;
@@ -1072,6 +1072,7 @@ public sealed partial class CityGame : Game, ITogether
         _scene.Mountain.Move(0, new Copy(aside + from + (_onLand ? new Vector4(0, 0, -50000, 0) : default)), _origin);
         for (int i = 0; i < _scene.Cars.Length; i++) _scene.Cars[i].Body.Own = i == _driven;
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
+        KeepOffCars();
         if (Night.At(_day.Hour) && _nightLights != null) Shine(_nightLights);
         if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _day.Headlights, _day.Reach, OthersDriving());
         _renderer.Haze = Haze.Shown;
