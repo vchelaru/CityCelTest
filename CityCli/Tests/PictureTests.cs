@@ -141,6 +141,16 @@ public class PictureTests
     }
 
     [Fact]
+    public void The_kept_picture_follows_the_size_of_the_window_to_full_screen_and_back()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("kept-sizes");
+        Assert.True(code == 0, text);
+        Assert.Equal(["1280 x 720: dials and hints, at most one step apart", "1920 x 1080: dials and hints, at most one step apart", "1600 x 900: dials and hints, at most one step apart",
+            "1024 x 576: dials and hints, at most one step apart", "1280 x 720: dials and hints, at most one step apart, as at the beginning"], text.Split('\n'));
+    }
+
+    [Fact]
     public void How_sharp_the_picture_is_changes_at_once_with_keys_gamepad_and_mouse()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);

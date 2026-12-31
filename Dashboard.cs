@@ -36,6 +36,8 @@ public sealed class Dashboard
     readonly ContainerRuntime _kept = new();
     readonly List<ContainerRuntime> _faces = new();
     RenderTarget2D? _picture;
+    (int, int, float, float, float) _made;
+    int _again;
     bool _stale = true;
     Rectangle _hintsAt, _facesAt;
     GumBatch? _batch;
@@ -281,7 +283,14 @@ public sealed class Dashboard
     public void Keep()
     {
         var size = _device.PresentationParameters;
-        if (!_stale && _picture != null && _picture.Width == size.BackBufferWidth && _picture.Height == size.BackBufferHeight || _faces.Count == 0) return;
+        var renderer = GumService.Default.SystemManagers.Renderer;
+        // Gum follows a new size of the window a little later than the back buffer does, so its own numbers count too
+        var made = (size.BackBufferWidth, size.BackBufferHeight, renderer.Camera.Zoom, GraphicalUiElement.CanvasWidth, GraphicalUiElement.CanvasHeight);
+        if (_faces.Count == 0) return;
+        // and once more in the next frames: Gum makes sharper letters for a new size only after it has drawn the old ones there
+        if (_stale || made != _made) _again = 3;
+        if (_again == 0) return;
+        (_made, _again) = (made, _again - 1);
         if (_picture == null || _picture.Width != size.BackBufferWidth || _picture.Height != size.BackBufferHeight)
         {
             _picture?.Dispose();
@@ -291,7 +300,6 @@ public sealed class Dashboard
         bool keys = _keys.All.Visible;
         _keys.All.Visible = true;
         _kept.UpdateLayout();
-        var renderer = GumService.Default.SystemManagers.Renderer;
         _device.SetRenderTarget(_picture);
         _device.Clear(Microsoft.Xna.Framework.Color.Transparent);
         renderer.IsDrawingToTransparentTarget = true;                       // so that what lies over each other adds up, and the picture is laid over the scene with AlphaBlend
@@ -311,6 +319,9 @@ public sealed class Dashboard
         (_hintsAt, _facesAt, _stale) = (Around([_keys.All]), Around(_faces), false);
     }
 
+    /// <summary>For tests: which parts of the picture the last frame showed.</summary>
+    internal (bool Hints, bool Faces) KeptShown { get; private set; }
+
     /// <summary>The picture of what stands still. live: for tests, Gum draws it now instead, as it would without the picture.</summary>
     internal void ShowKept(bool hints, bool faces, bool live = false)
     {
@@ -322,6 +333,7 @@ public sealed class Dashboard
             _batch.End();
             return;
         }
+        KeptShown = (hints && _picture != null && !_stale, faces && _picture != null && !_stale);
         if (_picture == null || _stale) return;
         _sprites.Begin(SpriteSortMode.Deferred, Microsoft.Xna.Framework.Graphics.BlendState.AlphaBlend, SamplerState.PointClamp);
         if (hints) _sprites.Draw(_picture, _hintsAt, _hintsAt, Microsoft.Xna.Framework.Color.White);
