@@ -45,6 +45,14 @@ public class PaintJobTests
         Assert.Equal(30000, jobs.Costs("van", Cherry));
     }
 
+    /// <summary>As another player says it.</summary>
+    [Fact]
+    public void A_look_is_found_by_its_name_or_is_none()
+    {
+        Assert.Same(Cherry, Plan.Named("Cherry"));
+        foreach (string? unknown in new[] { null, "", "cherry", "Mint ice", "\ufffd\0[" }) Assert.Null(Plan.Named(unknown));
+    }
+
     [Theory]
     [InlineData("look Cherry: pink gold 5", "line 1: 'gold' is not among")]
     [InlineData("money 5\nlook Cherry: pink 5", "line 2: write look")]

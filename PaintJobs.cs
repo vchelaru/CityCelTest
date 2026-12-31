@@ -10,6 +10,13 @@ public sealed record PaintPlan(long Money, PaintLook[] Looks, Dictionary<string,
 {
     const int Most = 5, Longest = 14;                                    // that fit beside the first look, and into a card
 
+    /// <summary>The one with this name, which another player may have said: anything can be in it. Null: there is none here.</summary>
+    public PaintLook? Named(string? name)
+    {
+        foreach (var l in Looks) if (l.Name == name) return l;
+        return null;
+    }
+
     /// <summary>colors: the materials that a copy of a model can have. Throws a FormatException that names the line.</summary>
     public static PaintPlan Parse(string text, IReadOnlySet<string> colors)
     {

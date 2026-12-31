@@ -242,20 +242,24 @@ public sealed partial class CityGame
             case Kind.Sky: if (Online.Weather.Read(h.Data) is { } weather) Follow(weather); break;
             case Kind.Strike: if (Bolt.Read(h.Data) is { } bolt) Strikes(bolt); break;
             case Kind.Files: if (Same.Read(h.Data) is { } same) { _hostHas = same.Files; CompareFiles(); } break;
-            case Kind.Car or Kind.Hit when h.From != Me: OtherDid(h); break;
+            case Kind.Car or Kind.Hit or Kind.Paint when h.From != Me: OtherDid(h); break;
         }
     }
 
-    /// <summary>Tells the others which car this is, and how it was hit since it was whole.</summary>
+    /// <summary>Tells the others which car this is, how it is painted, and how it was hit since it was whole.</summary>
     void TellCar()
     {
         if (_party == null) return;
         Finish();                                                        // no other thread bends it now
         string file = _cars[_driven].File;
         _party.Say(Kind.Car, Encoding.UTF8.GetBytes(file));
+        TellPaint();
         if (_damage.TryGetValue(file, out var car)) foreach (var e in car.Events) if (e.Repair == 0) TellHit(e.Hit);
         foreach (var hit in _hits) TellHit(hit);
     }
+
+    /// <summary>What it is painted in, and not what is only tried in the shop.</summary>
+    void TellPaint() => _party?.Say(Kind.Paint, Encoding.UTF8.GetBytes(_paintJobs.On(DrivenFile)?.Name ?? ""));
 
     void TellHit(in Hit h) => _party?.Say(Kind.Hit, new Bump(h.At, h.Way, h.Speed, h.Wide, h.High, h.Slides).Bytes());
 

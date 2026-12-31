@@ -89,6 +89,7 @@ public sealed partial class CityGame
         {
             _paintMenu.Change(Looks(), _paintJobs.Money);
             _carMenu.Picture(_driven, PictureOf(_car.Values));
+            TellPaint();
         }
         return true;
     }

@@ -174,16 +174,18 @@ public class OnlineLongTests(ITestOutputHelper output)
         public readonly ulong Who = (ulong)port;
         public readonly string Name = name;
         public Party? Party;
-        public string Car = "";
+        public string Car = "", Paint = "";
         public int Hits;
-        public Dictionary<int, (Player Of, string Car, int Hits)> Sees = [];
+        public Dictionary<int, (Player Of, string Car, int Hits, string Paint)> Sees = [];
         double _told = double.NaN;
 
         public void Take(string car)
         {
-            (Car, Hits) = (car, 0);
+            (Car, Hits, Paint) = (car, 0, "");
             Party!.Say(Kind.Car, Text(car));
         }
+
+        public void Paints(string look) => Party!.Say(Kind.Paint, Text(Paint = look));
 
         public void Hit() { Hits++; Party!.Say(Kind.Hit, new byte[Bump.Size]); }
 
@@ -198,9 +200,10 @@ public class OnlineLongTests(ITestOutputHelper output)
             {
                 if (h.From == Party.Number) continue;
                 var of = Party[h.From]!;
-                var o = Sees.TryGetValue(h.From, out var known) && known.Of == of ? known : (of, "", 0);
-                if (h.Kind == Kind.Car) o = (of, System.Text.Encoding.UTF8.GetString(h.Data), 0);
+                var o = Sees.TryGetValue(h.From, out var known) && known.Of == of ? known : (of, "", 0, "");
+                if (h.Kind == Kind.Car) o = (of, System.Text.Encoding.UTF8.GetString(h.Data), 0, "");
                 if (h.Kind == Kind.Hit) o.Item3++;
+                if (h.Kind == Kind.Paint) o.Item4 = System.Text.Encoding.UTF8.GetString(h.Data);
                 Sees[h.From] = o;
             }
             foreach (int n in Sees.Keys.Where(n => Party[n] != Sees[n].Of).ToArray()) Sees.Remove(n);
@@ -215,10 +218,10 @@ public class OnlineLongTests(ITestOutputHelper output)
         }
 
         /// <summary>Everybody it knows, with their cars.</summary>
-        public string All => string.Join(", ", Party!.There.Select(p => p.Number == Party.Number ? $"{p.Number} {Name} {Car} {Hits}" : Sees.TryGetValue(p.Number, out var o) ? $"{p.Number} {p.Name} {o.Car} {o.Hits}" : $"{p.Number} {p.Name} ?"));
+        public string All => string.Join(", ", Party!.There.Select(p => p.Number == Party.Number ? $"{p.Number} {Name} {Car}{Paint} {Hits}" : Sees.TryGetValue(p.Number, out var o) ? $"{p.Number} {p.Name} {o.Car}{o.Paint} {o.Hits}" : $"{p.Number} {p.Name} ?"));
     }
 
-    /// <summary>Hundreds of times somebody comes, leaves, crashes, comes back, changes the car or is hit, often at the same moment, and the host too ends the game and begins another. A quiet moment later all know the same: who is there, with which name, car and hits.</summary>
+    /// <summary>Hundreds of times somebody comes, leaves, crashes, comes back, changes the car, paints it or is hit, often at the same moment, and the host too ends the game and begins another. A quiet moment later all know the same: who is there, with which name, car, look and hits.</summary>
     [Theory, InlineData(1), InlineData(2), InlineData(3)]
     public void All_know_who_is_there_whatever_happened(int seed)
     {
@@ -236,21 +239,23 @@ public class OnlineLongTests(ITestOutputHelper output)
             for (int i = 0; i < many; i++)
             {
                 var g = guests[luck.Next(guests.Length)];
-                int what = luck.Next(12);
+                int what = luck.Next(14);
                 if (what == 0 && luck.Next(3) == 0) { host.Leaves(luck.Next(2) == 0); Go(luck.Next(2) * .3); Hosts(); }
                 else if (g.Party == null) g.Party = Join(net, (Host)host.Party!, g.Port = port++, name: g.Name, who: g.Who);
                 else if (what < 3) g.Leaves(true);
                 else if (what < 5) g.Leaves(false);
                 else if (what < 8 && g.Party is Joining { Joined: true }) g.Take($"car{luck.Next(9)}");
                 else if (what < 11 && g.Party is Joining { Joined: true }) g.Hit();
-                else host.Hit();
+                else if (what == 11) host.Hit();
+                else if (what == 12 && g.Party is Joining { Joined: true }) g.Paints($"look{luck.Next(9)}");
+                else host.Paints($"look{luck.Next(9)}");
                 if (luck.Next(2) == 0) Go(luck.NextDouble() * .4);           // or at the same moment as the next
             }
             Go(Party.Silence + 2);
             var there = all.Where(p => p.Party != null).ToArray();
             Assert.All(there, p => Assert.True(p.Party is Host or Joining { Joined: true }));
             Assert.InRange(there.Length, 1, 3);
-            var truth = string.Join(", ", there.OrderBy(p => p.Party!.Number).Select(p => $"{p.Party!.Number} {p.Name} {p.Car} {p.Hits}"));
+            var truth = string.Join(", ", there.OrderBy(p => p.Party!.Number).Select(p => $"{p.Party!.Number} {p.Name} {p.Car}{p.Paint} {p.Hits}"));
             foreach (var p in there) Assert.Equal(truth, p.All);
             checks += there.Length;
             if (there.Length == 3) three++;
