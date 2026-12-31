@@ -47,7 +47,7 @@ public sealed class Clouds : IDisposable
     readonly CloudCover _cover;
     readonly Texture2D _coverMap;
     float _shadeClosed;                                             // how closed the sky was when the shade was drawn
-    readonly EffectParameter _from, _way, _light, _mid, _dark, _rim, _steps, _air, _beam, _shift, _mist, _coverFrom, _coverLook, _wet;
+    readonly EffectParameter _from, _way, _light, _mid, _dark, _rim, _steps, _air, _beam, _shift, _mist, _coverFrom, _coverLook, _wet, _even;
     readonly (float Up, float Size)[] _raised;                      // of each cloud: how far it has climbed, and how much of its size it has
     readonly Place[] _ballsOf, _shading;                            // all balls that throw shade, and those of the clouds that are there
     readonly int[] _cloudOf;
@@ -111,7 +111,7 @@ public sealed class Clouds : IDisposable
         (_beam, _shift, _mist) = (p["CloudBeam"], p["CloudShift"], p["CloudMist"]);
         p["CloudMap"].SetValue(_shade);
         (_layer, _layerShade, _coverFrom, _coverLook) = (Pass("CloudCover"), Pass("CloudCoverShade"), p["CoverFrom"], p["CoverLook"]);
-        _wet = p["CloudWet"];
+        (_wet, _even) = (p["CloudWet"], p["CloudEven"]);
         _cover = new(plan, _field);
         (_coverMap = new(device, CloudCover.N, CloudCover.N, false, SurfaceFormat.HalfVector2)).SetData(Array.ConvertAll(_cover.Map, m => new HalfVector2(m.X, m.Y)));
         p["CoverMap"].SetValue(_coverMap);
@@ -232,6 +232,7 @@ public sealed class Clouds : IDisposable
         _rim.SetValue(c.Rim);
         MistColor = c.Mist;
         _steps.SetValue((Vector2)_plan.Steps);
+        _even.SetValue(_plan.Even(Sky.Much));
     }
 
     /// <summary>The light side takes the color of the hour, and the dark one that of the shadows.</summary>
@@ -239,7 +240,18 @@ public sealed class Clouds : IDisposable
     {
         var cold = System.Numerics.Vector4.Lerp(look.Clouds, look.Shadow, .62f);
         Vector3 light = Look.Apply(look.Clouds, plan.Color(0, much)), mid = Look.Apply(System.Numerics.Vector4.Lerp(look.Clouds, cold, .45f), plan.Color(1, much)), dark = Look.Apply(cold, plan.Color(2, much));
-        return (Vector3.Lerp(light, Vector3.One, .25f * MathHelper.Clamp(light.X * 2 - 1, 0, 1)), mid, dark, Look.Apply(cold, plan.Color(3, much)), Vector3.Lerp(mid, dark, .25f));
+        Vector3 rim = Look.Apply(cold, plan.Color(3, much));
+        light = Vector3.Lerp(light, Vector3.One, .25f * MathHelper.Clamp(light.X * 2 - 1, 0, 1));
+        if (plan.Even(much) is > 0 and var even)
+        {
+            // all in the light of the shadows, and close to the color between the middle one and the dark one
+            Vector3 Of(int i) => Look.Apply(cold, plan.Color(i, much));
+            var near = Vector3.Lerp(Of(1), dark, .5f);
+            float left = MathHelper.Lerp(plan.Blanket.Night, plan.Blanket.Contrast, MathHelper.Clamp((near.X * .299f + near.Y * .587f + near.Z * .114f - .12f) / .15f, 0, 1));
+            Vector3 Soft(Vector3 now, Vector3 then) => Vector3.Lerp(now, Vector3.Lerp(near, then, left), even);
+            (light, mid, dark, rim) = (Soft(light, Of(0)), Soft(mid, Of(1)), Soft(dark, dark), Soft(rim, rim));
+        }
+        return (light, mid, dark, rim, Vector3.Lerp(mid, dark, .25f));
     }
 
     /// <summary>How much of the picture is mist for an eye this far from the closest cloud, less than 0 inside: none until so many meters before it, half at its surface, and all of it so many meters inside.</summary>

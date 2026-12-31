@@ -133,9 +133,42 @@ float3 Swung(float2 across, float hangs, float own, float3 at)
     return float3(across * pulled * s, hangs - pulled * c);
 }
 
+float4 Fronts, Gusts;               // of two waves that run over the fields: radians for each m to the east and to the north; and how far they have come, and how strong each is
+
+// How hard it blows at a point just now, 0 to 1, and in y a phase for small swings. The fronts are no straight lines: how they curve doesn't follow the wind, or it would jump when the wind turns. All of it fits 1024 m
+float2 Gust(float2 at)
+{
+    float curve = sin(dot(at, float2(23, -14) * 6.2831853 / 1024)), g = .5 + .5 * dot(sin(float2(dot(at, Fronts.xy), dot(at, Fronts.zw)) - Gusts.xy + curve), Gusts.zw);
+    return float2(g * g * (3 - 2 * g), dot(at, float2(170, 140) * 6.2831853 / 1024));
+}
+
+// How much of the wind there still is so far away, as for the trees
+float Blows(float3 at) { return saturate((SwayEnds.y - distance(at, Eye)) * SwayEnds.x); }
+
+// What grows on a field bends where a gust passes, each corner by itself, so that a field stays whole. v: in the model, turned: from its place. bends, hangs: see Copy.Waving
+float3 Waved(float3 v, float3 turned, float4 place, float bends, float hangs)
+{
+    float3 at = place.xyz + turned;
+    float2 gust = Gust(at.xy), aside = Breeze.xy * (Blows(at) * bends * (.3 + 1.1 * gust.x + .12 * sin(Rhythm.y * 2 + gust.y)));
+    if (hangs > 0)
+    {
+        if (v.z < .3 || v.z > hangs) return 0;                         // the legs of the rack, and its bar
+        float s, c;
+        sincos(place.w, s, c);
+        return float3(float2(-s, c) * (dot(aside, float2(-s, c)) * (hangs - v.z)), 0);
+    }
+    if (v.z <= 0) return 0;
+    float3 bent = float3(aside * (v.z * v.z / (v.z + .2)), v.z);
+    return bent * (v.z / length(bent)) - float3(0, 0, v.z);
+}
+
 float3 Stand(float3 v, float4 place, float4 paint, float lean, float3 grown)
 {
-    if (!IsTree(paint)) return Turn(v, place.w, paint.w, lean);
+    if (!IsTree(paint))
+    {
+        float3 on = Turn(v, place.w, paint.w, lean);
+        return paint.y < -.5 ? on + Waved(v, on, place, -paint.y, paint.z) : on;
+    }
     // a piece of several trees has the number and the middle of each one, in half meters, in the height of its corners, see HandOver in CelModel. Each stays as round as it is
     float part = Part(v.z), s, c;
     v.z -= part * 32;
@@ -263,6 +296,9 @@ SolidOut SolidVS(SolidIn i)
         o.Mid *= hue;
         o.Shade *= hue;
     }
+    // a gust shows as a darker band that runs over the field, as what is bent turns its side to the sky
+    if (i.Paint.y < -.5 && !IsTree(i.Paint) && i.Paint.z == 0)
+        o.Light.rgb = lerp(o.Light.rgb, o.Mid, smoothstep(.35, .65, Gust(o.World.xy).x) * saturate(length(Breeze.xy) * 4) * Blows(o.World.xyz) * .85);
     o.Light.rgb = Tint(o.Light.rgb, TintLight);
     o.Mid = Tint(o.Mid, TintMid);
     o.Shade = Tint(o.Shade, TintShade);
@@ -1460,6 +1496,7 @@ technique Bolt { pass P { VertexShader = compile vs_3_0 BoltVS(); PixelShader = 
 // ------------------------------------------------------------ clouds, see Clouds.cs
 float3 CloudLight, CloudMid, CloudDark, CloudRim;
 float2 CloudSteps;                  // how much a side must face the sun to be light, and not to be dark
+float CloudEven;                    // how much their light comes from everywhere: 1 under a closed sky, where no side faces the sun
 float4 CloudMist;                   // the color of the mist inside, w: how much of the picture it is
 float4 CloudAir;                    // meters where the haze on them begins, 1 / meters until it is thick, the most of it, and meters from the eye where they end
 
@@ -1508,7 +1545,7 @@ float4 CloudPS(CloudOut i) : COLOR0
 {
     float3 n = normalize(i.N.xyz);
     // its foot is dark, and its top a little lighter than the sun alone would make it
-    float tone = dot(n, Sun) + (i.N.w - .45) * .55 - saturate(-n.z) * .5, w = max(fwidth(tone), .0005);
+    float tone = lerp(dot(n, Sun), n.z * .6, CloudEven) + (i.N.w - .45) * .55 - saturate(-n.z) * .5, w = max(fwidth(tone), .0005);
     float3 c = lerp(CloudDark, lerp(CloudMid, CloudLight, saturate((tone - CloudSteps.x) / w + .5)), saturate((tone - CloudSteps.y) / w + .5));
     return float4(CloudFar(Flashed(c, i.P + Eye), i.P), MarkRoom);
 }
@@ -1606,6 +1643,9 @@ float4 CoverPS(SkyOut i) : COLOR0
     d /= CloudFrom.z;
     float steep = c.g - tex2D(CoverSampler, at + CoverLook.zw).g, w = max(fwidth(steep), .0005), edge = CoverFrom.w - c.r, e = max(fwidth(c.r), .0002);
     float3 color = lerp(CloudDark, lerp(CloudMid, CloudLight, saturate((steep - CoverLook.y) / w + .5)), saturate((steep - CoverLook.x) / w + .5));
+    // without a side toward the sun, what hangs lower is darker
+    float2 low = smoothstep(float2(.52, .88), float2(.68, 1.04), c.g);
+    color = lerp(color, lerp(lerp(CloudLight, CloudMid, low.x), CloudDark, low.y), CloudEven);
     color = Flashed(color, Eye + ray * d);
     // the line around a gap, as around a cloud
     color = lerp(CloudRim, color, max(saturate(edge / e - 1.5 * LineScale * Super), smoothstep(2500, 7000, d)));

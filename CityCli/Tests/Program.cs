@@ -11,7 +11,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -428,7 +428,7 @@ static string Wind()
     // where the shadow of its top falls, seen from above and beside it, so that the tree is not in the picture
     var sun = Daylight.SunPath.Light(14);
     var shade = new Microsoft.Xna.Framework.Vector3(-sun.X, -sun.Y, 0) * (7 / sun.Z);
-    return string.Join('\n', new[] { ("tree", "tree_1_10", new(0, -14, 3), new(0, 0, 5)), ("woods", "woods_1", new(0, -22, 5), new(0, 0, 5)), ("shadow", "tree_1_10", shade * 1.9f + new Microsoft.Xna.Framework.Vector3(0, 0, 5), shade * 1.2f), ("wires", "", new(-9, 0, 5), new(0, 0, 9)), ("far", "tree_1_10", new Microsoft.Xna.Framework.Vector3(0, -600, 9), new Microsoft.Xna.Framework.Vector3(0, 0, 5)) }.Select(look =>
+    return string.Join('\n', new[] { ("tree", "tree_1_10", new(0, -14, 3), new(0, 0, 5)), ("woods", "woods_1", new(0, -22, 5), new(0, 0, 5)), ("shadow", "tree_1_10", shade * 1.9f + new Microsoft.Xna.Framework.Vector3(0, 0, 5), shade * 1.2f), ("rice", "ripe", new(0, -5, 1.5f), new(0, 0, .3f)), ("grass", "susuki", new(0, -5, 1.5f), new(0, 0, .8f)), ("stubble", "stubs", new(0, -5, 1.5f), new(0, 0, .1f)), ("wires", "", new(-9, 0, 5), new(0, 0, 9)), ("far", "tree_1_10", new Microsoft.Xna.Framework.Vector3(0, -600, 9), new Microsoft.Xna.Framework.Vector3(0, 0, 5)) }.Select(look =>
     {
         var (name, model, eye, target) = look;
         pieces.Clear();
@@ -440,7 +440,7 @@ static string Wind()
             g.Renderer.Clouds!.Plan.Sway = (leans, .5f, 2, 10000);
             g.Renderer.Clouds.Plan.Wires = (12, leans * 5);
             g.Sky.Begin(g.Sky.Now.Blowing(g.Renderer.Clouds.Plan.Over(wind)));
-            for (int i = 0; i < 300 + steps; i++) g.Sky.Step(1 / 120f, wind);
+            for (int i = 0; i < 300 + steps; i++) g.Sky.Step(1 / 120f, g.Renderer.Clouds.Plan.AtGround(g.Sky.Now.Wind));
             g.Drive(default, 1 / 60f);
             return true;
         });
@@ -489,6 +489,20 @@ static string RainLook(string[] a)
         return true;
     } }).ToArray(), "out", N(a[1]), p => File.WriteAllBytes(a[0] + n++ + ".raw", p.SelectMany(c => new[] { c.R, c.G, c.B }).ToArray())) { Picture = Path.Combine("out", "rain.png") });
     return "ok";
+}
+
+// What the shelter from the rain costs at a place: for each size of the blocks in a steady wind, in one that turns, and while driving, the ms of a picture for all of the rain and how many blocks were found out.
+static string RainCost(string[] a)
+{
+    City.Open();
+    var region = City.Build();
+    var lines = new List<string>();
+    CityGame.Take(new CityRuns([Spot.Read(a[0], region) with { Talk = g =>
+    {
+        lines.AddRange(g.RainCosts([.. a[1..].Select(s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture))]));
+        return true;
+    } }], "out", 14, _ => { }) { Picture = Path.Combine("out", "rain.png") });
+    return string.Join('\n', lines);
 }
 
 static string WindLook(string[] a)
@@ -801,6 +815,22 @@ static string ClosedSky()
         return $"{pictures.Take(6).Sum(p => sky.Count(i => p[i].B - p[i].R > 60))} {sky.Count(i => pictures[0][i] != pictures[6][i])}";
     }
     return $"{Under(.4f)} {Under(1)}";
+}
+
+// The same clouds at 9 and at 15 o'clock, in a folder whose light has the same colors all day: how many of their pixels differ by the way to the sun, at 75 % and all of them.
+static string SunSides()
+{
+    City.Open();
+    var region = City.Build();
+    foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
+    var pictures = new List<Microsoft.Xna.Framework.Color[]>();
+    var eye = new Microsoft.Xna.Framework.Vector3(160, 50, 60);
+    foreach (float much in new[] { .75f, 1 })
+        foreach (double hour in new[] { 9.0, 15 })
+            CityGame.Take(new CityRuns([new("", "", 160, 50, 0, Eye: eye, Target: eye + new Microsoft.Xna.Framework.Vector3(1, 0, .6f), Talk: g => { g.Sky.Begin(new(much, 300, new(11, 4.5f))); return true; })],
+                "out", hour, pictures.Add) { City = region, Picture = Path.Combine("out", $"side{much}{hour}.png") });
+    int Differ(int k) => Enumerable.Range(60 * 1280, 600 * 1280).Count(i => Math.Abs(pictures[k][i].G - pictures[k + 1][i].G) > 2);
+    return $"{Differ(0)} {Differ(2)}";
 }
 
 // Land far away with clouds low over it, and clouds high up, without rain and in the haze of a downpour without its drops: how much of the contrast of each is left, in percent.
