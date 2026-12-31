@@ -21,21 +21,30 @@ public static class CityChecks
         // none needs another, so all go at once
         Task<List<Mistake>> Ask(Func<IEnumerable<Mistake>> check) => Task.Run(() => check().ToList());
         var first = new[] { Ask(() => Dropped(region)), Ask(() => Faceless(region)), Ask(() => OffLevel(region.Plan)), Ask(() => Lifted(region.Plan)), Ask(() => Raised(region.Plan)), Ask(() => Buried(region)), Ask(() => Blocked(region, world)), Ask(() => CloseCrossings(map)),
-            Ask(() => CutOff(map)), Ask(() => OnRoads(region)), Ask(() => OverNothing(region)), Ask(() => Banks(region)), Ask(() => Jumps(region, map).ToList() is var jumps ? jumps.Select(j => j.What).Concat(Uneven(region, map, world, jumps.ConvertAll(j => j.At))) : []) };
+            Ask(() => CutOff(map)), Ask(() => StreetChecks.Slow(map)), Ask(() => StreetChecks.Trucks(region, map, world)), Ask(() => OnRoads(region)), Ask(() => OverNothing(region)), Ask(() => Banks(region)), Ask(() => Jumps(region, map).ToList() is var jumps ? jumps.Select(j => j.What).Concat(Uneven(region, map, world, jumps.ConvertAll(j => j.At))) : []) };
         Task<List<Mistake>> unreachable = Ask(() => Unreachable(region, world)), escapes = Ask(() => Escapes(region, world)), drive = Ask(() => Drive(region, world, values, handling, driven, roads.GetAwaiter().GetResult()));
         var found = first.SelectMany(t => t.GetAwaiter().GetResult()).ToList();
         // a road that is closed off is most often one that is blocked, and that says more
         if (found.Count == 0) found.AddRange(unreachable.GetAwaiter().GetResult());
+        found.AddRange(StreetChecks.Empty(map));
         found.AddRange(escapes.GetAwaiter().GetResult());
         found.AddRange(drive.GetAwaiter().GetResult());
         return found.OrderBy(m => m.Line).ToList();
     }
 
-    /// <summary>What shows when a town is looked at by itself, see PlanCheck.Town. Run finds all of it too. land: that of the whole plan.</summary>
-    public static List<Mistake> Town(Region alone, Landscape? land)
+    /// <summary>What shows when a town is looked at by itself, see PlanCheck.Town. Run finds all of it too. land: that of the whole plan, of which only the town lines count. known: what is wrong in its lines, to which this adds what would work.</summary>
+    public static IReadOnlyList<Mistake> Town(Region alone, Land? land, IReadOnlyList<Mistake> known)
     {
-        var world = new World(alone);
-        return Faceless(alone).Concat(OffLevel(alone.Plan, land)).Concat(Blocked(alone, world)).Concat(CloseCrossings(new RoadMap(alone))).OrderBy(m => m.Line).ToList();
+        var (hub, crossings) = (alone.Plan.Hubs[0], new Crossings(alone.Plan.Hubs[0]));
+        var (world, map) = (new World(alone), new RoadMap(alone));
+        // where two streets can't meet as they do, all else that is wrong comes from that
+        var told = crossings.Wrong.SelectMany(w => new[] { (w.Road, w.U), (Road: w.Other, U: w.V) }).SelectMany(e => Enumerable.Range(-5, 11).Select(i => e.U + i * 10).Where(u => u >= e.Road.A && u <= e.Road.B).Append(e.U).Select(u => At(hub, e.Road, u, 0))).ToList();
+        var jumps = Jumps(alone, map).ToList();
+        var close = CloseCrossings(map).ToList();
+        bool apart = close.Count + told.Count > 0 || crossings.Short(hub).Any();
+        var cut = CutOff(map).Concat(StreetChecks.Empty(map)).Select(m => apart ? m with { Message = m.Message + ". This may only come from the streets that don't join as they should" } : m);
+        return PlanCheck.InOrder([.. StreetChecks.WithBetter(known, hub, crossings), .. Faceless(alone), .. OffLevel(alone.Plan, land), .. Blocked(alone, world), .. close, .. cut, .. jumps.Where(j => !told.Exists(t => Vector2.Distance(t, j.At) < 15)).Select(j => j.What),
+            .. Uneven(alone, map, world, [.. told, .. jumps.ConvertAll(j => j.At)]), .. StreetChecks.Slow(map), .. StreetChecks.Trucks(alone, map, world, told)]);
     }
 
     /// <summary>Places along all roads between the towns.</summary>
@@ -74,13 +83,13 @@ public static class CityChecks
     }
 
     /// <summary>Streets that run past the ground that land.txt makes level for their town.</summary>
-    public static IEnumerable<Mistake> OffLevel(RegionPlan plan) => OffLevel(plan, plan.Land);
+    public static IEnumerable<Mistake> OffLevel(RegionPlan plan) => OffLevel(plan, plan.Land?.Land);
 
-    static IEnumerable<Mistake> OffLevel(RegionPlan plan, Landscape? on)
+    static IEnumerable<Mistake> OffLevel(RegionPlan plan, Land? on)
     {
         foreach (var hub in plan.Hubs)
         {
-            if (on?.Town(hub.Name)?.Level is not { } land) continue;
+            if (on?.Towns.Find(t => t.Name == hub.Name)?.Level is not { } land) continue;
             // as the plan and the town line count
             var level = new Rect(land.X0 - hub.X, land.Y0 - hub.Y, land.X1 - hub.X, land.Y1 - hub.Y);
             foreach (var road in hub.Roads)
@@ -151,8 +160,11 @@ public static class CityChecks
     public static IEnumerable<Mistake> CloseCrossings(RoadMap map)
     {
         for (int h = 0; h < map.Hubs; h++)
-            foreach (var (road, first, second, apart, least) in map.Hub(h).TooClose)
-                yield return new(road.Line, FormattableString.Invariant($"{first} and {second} meet {road.Name} in {map.Plan(h).Name} {apart:0.#} m apart, and traffic has no room between them: put them {Math.Ceiling(least):0} m apart or more"));
+            foreach (var (road, first, second, least) in map.Hub(h).TooClose)
+            {
+                string[] places = [.. new[] { (first.Name, U: second.U - Math.Ceiling(least)), (second.Name, U: first.U + Math.Ceiling(least)) }.Where(p => p.U >= road.A && p.U <= road.B).Select(p => road.At(p.U, 0) is var (x, y) ? FormattableString.Invariant($"{p.Name} at {x:0.#},{y:0.#}") : "")];
+                yield return new(road.Line, FormattableString.Invariant($"{first.Name} and {second.Name} meet {road.Name} in {map.Plan(h).Name} {second.U - first.U:0.#} m apart, and traffic has no room between them: put them {Math.Ceiling(least):0} m apart or more{(places.Length > 0 ? $", with {string.Join(" or ", places)}" : "")}"));
+            }
     }
 
     /// <summary>
@@ -185,9 +197,9 @@ public static class CityChecks
         }
     }
 
-    static IEnumerable<Network> Networks(RoadMap map) => Enumerable.Range(0, map.Hubs).Select(map.Hub).Concat(Enumerable.Range(0, map.Freeways).Select(map.Freeway));
+    internal static IEnumerable<Network> Networks(RoadMap map) => Enumerable.Range(0, map.Hubs).Select(map.Hub).Concat(Enumerable.Range(0, map.Freeways).Where(map.Joined).Select(map.Freeway));
 
-    static Written LineOf(RoadMap map, Network net, string road)
+    internal static Written LineOf(RoadMap map, Network net, string road)
     {
         if (net.Freeway >= 0) return map.Way(net.Freeway).Line;
         var hub = map.Plan(net.Hub);
@@ -195,7 +207,7 @@ public static class CityChecks
     }
 
     /// <summary>A place in the numbers that the plan of its town counts in, or those of the land.</summary>
-    static string Place(RoadMap map, Network net, Vector2 at) => net.Hub < 0 ? FormattableString.Invariant($"at {at.X:0},{at.Y:0} of the land")
+    internal static string Place(RoadMap map, Network net, Vector2 at) => net.Hub < 0 ? FormattableString.Invariant($"at {at.X:0},{at.Y:0} of the land")
         : map.Plan(net.Hub) is var hub ? FormattableString.Invariant($"at {at.X - hub.X:0},{at.Y - hub.Y:0} in {hub.Name}") : "";
 
     /// <summary>Where a lane jumps or turns sharply on its way into the next one: a car twitches there. Most often a road over the land that begins lower or higher than its town. Each two roads are told once.</summary>
@@ -203,7 +215,7 @@ public static class CityChecks
     {
         var told = new HashSet<(Written, Written)>();
         foreach (var l in Networks(map).SelectMany(n => n.Links))
-            foreach (var o in l.Leaves == null ? l.Next : [map.Over(l)])
+            foreach (var o in l.Leaves is not { } gate ? l.Next : map.Joined(gate.Freeway) ? [map.Over(l)] : [])
             {
                 Vector3 a = l.At(l.Length), b = o.At(0);
                 double aside = Math.Sqrt(Math.Pow(l.X + a.X - o.X - b.X, 2) + Math.Pow(l.Y + a.Y - o.Y - b.Y, 2)), step = Math.Abs(a.Z - b.Z);

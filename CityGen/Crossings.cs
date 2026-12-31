@@ -17,10 +17,13 @@ public sealed class Crossings
     public const double GoesOn = 29, Sharpest = 40;
     readonly Dictionary<Road, List<Meeting>> _on = new();
     public readonly List<Joint> Joints = new();
-    /// <summary>What can't be built: the later one of two roads, and why.</summary>
-    public readonly List<(Road Road, string Why)> Wrong = new();
+    /// <summary>What can't be built: the later one of two roads, where it meets the other one, and why.</summary>
+    public readonly List<(Road Road, double U, Road Other, double V, string Why)> Wrong = new();
     /// <summary>In the order of U.</summary>
     public List<Meeting> this[Road r] => _on[r];
+
+    /// <summary>Whether there are traffic lights where two roads meet.</summary>
+    public static bool Lit(Road a, Road b) => a.Zebras && b.Zebras && (a.Rank == 0 || b.Rank == 0);
 
     readonly Plan _plan;
 
@@ -49,7 +52,7 @@ public sealed class Crossings
         foreach (var (u, v) in Places(r, o))
             if (!Apart(r, o)) Meet(r, u, o, v);
             else if (r.At(u, 0) is var (x, y) && !Across(r, u, o, v))
-                Wrong.Add((o, FormattableString.Invariant($"{o.Name} meets {r.Name} of {r.Section} at {x:0},{y:0}. Streets of two sections meet only from both sides of a street that they share: end it before, or write one of the two in city.txt")));
+                Wrong.Add((o, v, r, u, FormattableString.Invariant($"{o.Name} meets {r.Name} of {r.Section} at {x:0},{y:0}. Streets of two sections meet only from both sides of a street that they share: end it before, or write one of the two in city.txt")));
     }
 
     /// <summary>Every place where two roads touch, by the positions on both.</summary>
@@ -115,7 +118,7 @@ public sealed class Crossings
         if (angle < Sharpest)
         {
             var (x, y) = r.At(u, 0);
-            Wrong.Add((o, FormattableString.Invariant($"{o.Name} meets {r.Name} at {x:0},{y:0} at an angle of {angle:0} degrees, and it needs {Sharpest:0} or more: let it arrive more from the side")));
+            Wrong.Add((o, v, r, u, FormattableString.Invariant($"{o.Name} meets {r.Name} at {x:0},{y:0} at an angle of {angle:0} degrees, and it needs {Sharpest:0} or more: let it arrive more from the side")));
             return;
         }
         // one that is straight keeps its lights at all its crossings, and of two others the one that runs more from north to south has those
@@ -183,7 +186,7 @@ public sealed class Crossings
             foreach (double end in new[] { r.A, r.B })
                 foreach (var o in plan.Roads)
                 {
-                    if (o == r || Apart(r, o) || r.Course == null && o.Course == null || _on[r].Exists(c => c.Other == o && Math.Abs(c.U - end) < 20) || Joints.Exists(j => j.A == r && j.B == o || j.A == o && j.B == r)) continue;
+                    if (o == r || Apart(r, o) || r.Course == null && o.Course == null || _on[r].Exists(c => c.Other == o && Math.Abs(c.U - end) < 20) || Joints.Exists(j => j.A == r && j.B == o || j.A == o && j.B == r) || Wrong.Exists(w => w.Road == r && w.Other == o && Math.Abs(w.U - end) < 20 || w.Road == o && w.Other == r && Math.Abs(w.V - end) < 20)) continue;
                     var (x, y) = r.At(end, 0);
                     if (Near(o, x, y) is var (v, far) && far < o.Half + o.Walk + r.Half && o.At(v, 0) is var (px, py))
                         yield return (r, FormattableString.Invariant($"{r.Name} ends at {x:0.#},{y:0.#}, {far:0.#} m beside {o.Name}, and doesn't join it: end it at {px:0.#},{py:0.#}"));

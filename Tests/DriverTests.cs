@@ -53,6 +53,55 @@ public sealed class DriverTests(ITestOutputHelper output) : IDisposable
         Assert.Empty(hits);
     }
 
+    /// <summary>A narrow lane between two streets, and a street that ends too soon for cars to turn around there.</summary>
+    const string Block = """
+        hub Alpha A at 0,0
+        road South street -80,0 -> 80,0
+        road North street -80,80 -> 80,80
+        road West  street -80,0 -> -80,80
+        road East  street 80,0 -> 80,80
+        road Lane  narrow 0,0 -> 0,80
+        road Stub  street 40,80 -> 40,98
+        area houses -80,0 -> 80,80
+        """;
+
+    [Fact]
+    public void It_drives_through_roads_without_lanes_and_stops_in_them()
+    {
+        var region = CityGen.RegionBuilder.Build(CityGen.RegionPlan.Parse(Block));
+        var (map, ground) = (new RoadMap(region), new World(region));
+        Assert.DoesNotContain(map.Hub(0).Links, l => l.Road is "Lane" or "Stub" && l.Kind == LinkKind.Lane);
+        var hits = new List<string>();
+        // along the lane, and out of it into the stub
+        using var out1 = From(new(0, 20), MathF.PI / 2);
+        Go(out1, new(0, 45));
+        Go(out1, new(40, 94));
+        // there it can't turn around
+        var stands = new Driver(map, out1.Traffic, new(-60, 2), null, out1.Car);
+        stands.Next(out1.Car);
+        Assert.True(stands.Lost);
+        // from the street into the lane
+        using var into = From(new(-60, 2), East);
+        Go(into, new(0, 30));
+        Assert.Empty(hits);
+
+        DriveRun From(Vector2 at, float heading)
+        {
+            var run = new DriveRun(Path.Combine(_folder, $"{++_drives}"), _ => ground);
+            run.Begin([("handling.txt", Recording.Read("handling.txt")), ("cars/kei.txt", Recording.Read("cars", "kei.txt"))], [("city.txt", Block)],
+                Things.InGame(new(5000, 5000), 0, TrafficSettings.Parse(Recording.Read("traffic.txt"))), Regex.Replace(Recording.Read("traffic.txt"), @"(?m)^(cars|\w+_each)(\s+)\S+", "$1${2}0"), at, heading, w => ((World)w).StreetAt(at));
+            run.Car.Struck = b => hits.Add($"{b.Speed} m/s at {run.Car.Latest.InWorld}");
+            return run;
+        }
+
+        void Go(DriveRun run, Vector2 goal)
+        {
+            var driver = new Driver(map, run.Traffic, goal, null, run.Car);
+            for (int from = run.Steps.Count; !driver.Arrived && !driver.Lost && run.Steps.Count - from < 120 * 60;) run.Go(driver.Next(run.Car));
+            Assert.True(driver.Arrived && Vector2.Distance(run.Car.Latest.InWorld, goal) < 4, $"{goal}: at {run.Car.Latest.InWorld}, {driver.Why}");
+        }
+    }
+
     /// <summary>The way then has its last point already, and a second one there had no direction.</summary>
     [Fact]
     public void It_drives_a_way_of_whole_meters()

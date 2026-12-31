@@ -43,8 +43,11 @@ static class Help
             built=.7 at its end leaves gaps between the houses. "center" lets a whole town thin out: see the top of city.txt.
             In an area with new numbers other lots are drawn, so check where its "at" lots are now.
             With a section, as Sakura/center for towns/Sakura/center.txt: its mistakes, lots and streets only, and how many mistakes are elsewhere.
-            With a hub, what concerns the town itself comes first, after 2 to 5 s: mistakes in its lines, lots that don't fit, houses without a sidewalk, blocked
-            streets, crossings too close together, and without any of these its lots and repeats. The rest follows when the whole city is built, with all mistakes once more.
+            With a hub, what concerns the town itself comes first, after 2 to 10 s: mistakes in its lines, lots that don't fit, houses without a sidewalk, and all that
+            makes its streets undrivable, at once: blocked streets, angles too sharp, crossings too close together, narrow roads with less than 35 cm beside a car, lanes that jump or lead nowhere, corners where
+            a delivery truck has no room. Where another point for the end of a street works, it names it; it tried it on the two streets alone. Without mistakes its
+            lots and repeats follow, and warnings: traffic lights less than 60 m apart on one road, and what reaches into a road on columns.
+            The rest follows when the whole city is built, with all mistakes once more.
             --town-only         With a hub: stop after that first part, for the many checks while you edit. Its last line says what it didn't look at, so run
                                 the whole check before you hand anything over. The exit code is only about the first part.
             --sees <name>       With a hub, and instead of everything above: from which of its streets a landmark of the hub, or a thing that a "stands" line of
@@ -59,6 +62,18 @@ static class Help
             Exit code 0: nothing to do. 1: something is listed.
             """,
             "citycli check Minato"),
+        new("tight",
+            "Say how many cm a car has left in each narrow street of a town, and which thing is closest there",
+            "citycli tight <hub>[.<road>] [--plan <file>]",
+            """
+            It drives the game's car along the middle of each narrow road, and around the corners at its crossings on the best line that it finds there,
+            with the width of the other road. It measures to the real models from 12 cm to 1.7 m over the ground, so wares, pots and signs count that stop no car.
+            It looks at the town alone and takes a few seconds.
+            For each road one line: its tightest place, the cm to what is closest, and what that is. Everything else that leaves less than 35 cm follows, each marked TOO TIGHT.
+            With a road, as Jokamachi.Kaji: only that one, which can also be an alley. Roads with two lanes are looked at by "check <hub> --town-only".
+            Exit code 0: there are 35 cm everywhere. 1: something is too tight.
+            """,
+            "citycli tight Jokamachi.Kaji"),
         new("review",
             "Say everything about a town in one go: what is wrong, worst first, how the drives in are, and pictures of all its streets",
             "citycli review <hub> [--quick] [--before <plan>] [--out <folder>] [--plan <file>] [--land <file>]",
@@ -154,6 +169,7 @@ static class Help
             "citycli drive \"<place>\" | --hand \"<inputs>\" [--from \"<spot>\" | --after <drive>] [--speed 40] [--for <seconds>] [--every <seconds>] [--hour 17:45] [--car van] [--plan <file>] [--land <file>]",
             """
             It drives with the pedals and the wheel only, in the real traffic: it slows down for bends, stops at red lights and lets others go first.
+            Narrow roads, alleys and dead ends have no lanes: there it keeps to the middle at up to 20 km/h, and it never turns around in them.
             A place is <hub>, <hub> <landmark>, <hub>.<road> at <position>, <hub> <x,y>, or <x,y> of the whole land.
             It prints a sheet of pictures from the driving camera, each with the time of the drive, the place and the speed on it, and in words: how far,
             how fast, how much the car leaned, dipped and bounced, what it waited for, hits, and where it is now. It also says where the most draws and

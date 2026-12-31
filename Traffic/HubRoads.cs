@@ -194,7 +194,7 @@ static class HubRoads
             {
                 double room = w.Ends.Find(e => e.Node == b.Node && e.Way < 0).U - w.Ends.Find(e => e.Node == a.Node && e.Way > 0).U;
                 string Others(Node n) => string.Join(" and ", n.Ways.Where(o => o.Way != w).Select(o => o.Way.Name).Distinct());
-                if (room < 1) net.TooClose.Add((w.Road!, Others(a.Node), Others(b.Node), b.U - a.U, b.U - a.U + 1 - room));
+                if (room < 1) net.TooClose.Add((w.Road!, (Others(a.Node), a.U), (Others(b.Node), b.U), b.U - a.U + 1 - room));
             }
         }
 
@@ -211,7 +211,7 @@ static class HubRoads
         // ---- turns
         foreach (var n in nodes)
         {
-            bool lights = n.Ways.Exists(a => a.Way.Road is { Zebras: true } r && crossings[r].Exists(c => (r.Course != null || c.Other.Course != null) && Math.Abs(c.U - a.U) < 1 && c.Other.Zebras && (r.Rank == 0 || c.Other.Rank == 0))) || n.Ways.Exists(a => a.Way.Road is { Vertical: true } v && n.Ways.Exists(b => b.Way.Road is { Vertical: false } h && v.Zebras && h.Zebras && (v.Rank == 0 || h.Rank == 0)));
+            bool lights = n.Ways.Exists(a => a.Way.Road is { } r && crossings[r].Exists(c => (r.Course != null || c.Other.Course != null) && Math.Abs(c.U - a.U) < 1 && Crossings.Lit(r, c.Other))) || n.Ways.Exists(a => a.Way.Road is { Vertical: true } v && n.Ways.Exists(b => b.Way.Road is { Vertical: false } h && Crossings.Lit(v, h)));
             var c = new Crossing(n.X + plan.X, n.Y + plan.Y, lights, n.Arms.Count <= 2, net.Crossings.Count);
             net.Crossings.Add(c);
             if (n.Arms.Count == 1) Around(net, plan, c, n.Arms[0]);

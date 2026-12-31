@@ -52,7 +52,7 @@ public static class PlanCheck
         yield return mistakes.Count == 0 ? region : null;
     }
 
-    /// <summary>One hub with nothing around it, on level ground, and what is wrong in its own lines: long before the whole region is there. alone is null when it can't be built.</summary>
+    /// <summary>One hub with nothing around it but the first meters of the roads that lead there, on level ground, and what is wrong in its own lines: long before the whole region is there. alone is null when it can't be built.</summary>
     public static IReadOnlyList<Mistake> Town(string name, string text, IReadOnlySet<string>? colors, out Region? alone, Drawn? drawn = null, IEnumerable<(string Name, string Text)>? sections = null)
     {
         var mistakes = new List<Mistake>();
@@ -70,8 +70,29 @@ public static class PlanCheck
             only.Hubs.Add(hub);
             alone = new Region { Plan = only, Land = new Layout { Bounds = layout.Bounds } };
             alone.Hubs.Add(layout);
+            foreach (var f in plan.Freeways) RoadOut(alone, hub, f);
         }
         return InOrder(mistakes);
+    }
+
+    /// <summary>Straight on from the end of its street. So the traffic of a hub by itself goes on there, as it does in the whole city, see RoadMap.Joined.</summary>
+    static void RoadOut(Region alone, Plan hub, FreewayPlan f)
+    {
+        const double far = 400;
+        bool from = f.From.Hub == hub;
+        if (from == (f.To.Hub == hub)) return;
+        var end = from ? f.From : f.To;
+        var (_, _, at, way) = end.Place();
+        (double, double) On(double s) => (at.X + way.X * s, at.Y + way.Y * s);
+        bool street = end.Road.Class == "street";
+        alone.Plan.Freeways.Add(f);
+        alone.Freeways.Add(new(f, from ? new([On(FreewayShape.Mouth), On(far)], way, way) : new([On(far), On(FreewayShape.Mouth)], (-way.X, -way.Y), (-way.X, -way.Y))) { Narrow = street, Lanes = street ? 1 : 2, Over = null });
+        // houses, trees and parked cars make room for it, as in RegionBuilder.Clear. What a line of the plan put there is left, for the whole city to say
+        var land = new Plot(new(0, -end.Road.Half - .5, far, end.Road.Half + .5), at.X, at.Y, way.X, way.Y);
+        alone.Hubs[0].Sections.RemoveAll(s => s.Order == null && s.Title.StartsWith("lot ") && s.Pieces.Exists(p => Catalog.IsBuilding(p.Name) && p.ToPlot(Catalog.Footprint(p.Name)).Grow(.8).Overlaps(land)));
+        foreach (var s in alone.Hubs[0].Sections.Where(s => s.Order == null && s.Landmark == null)) s.Pieces.RemoveAll(p => land.Contains(p.X, p.Y) || p.Solids().Any(q => q.Overlaps(land)));
+        double back = end.Road.Half + 2;
+        alone.Land.Add($"road {f.Name}").Strips.Add(new("road", new([On(-back), On(far)], way, way), 0, far + back, -end.Road.Half, end.Road.Half, -end.Road.Half, end.Road.Half));
     }
 
     static void Colors(RegionPlan plan, IReadOnlySet<string>? colors, List<Mistake> mistakes)

@@ -69,15 +69,7 @@ public class RoadMapTests(ITestOutputHelper output)
 
     /// <summary>Every road that two cars can use has its lanes: one that is left out would stand empty.</summary>
     [Fact]
-    public void EveryRoadHasTrafficBothWays()
-    {
-        foreach (var hub in Hubs)
-            foreach (var road in Map.Plan(hub.Hub).Roads.Where(r => r.Class is not ("alley" or "narrow")).Select(r => r.Name).Concat(Map.Plan(hub.Hub).Decks.Select(d => d.Name)))
-            {
-                var ways = hub.Links.Where(l => l.Kind == LinkKind.Lane && l.Road == road).Select(l => l.Way(l.Length / 2)).ToList();
-                Assert.True(ways.Exists(w => w.X + w.Y > 0) && ways.Exists(w => w.X + w.Y < 0), $"{hub.Name}.{road} has {ways.Count} lanes");
-            }
-    }
+    public void EveryRoadHasTrafficBothWays() => Assert.Empty(StreetChecks.Empty(Map));
 
     /// <summary>A jump or a kink between two links would show as a car that twitches.</summary>
     [Fact]
@@ -85,12 +77,7 @@ public class RoadMapTests(ITestOutputHelper output)
 
     /// <summary>A lane keeps away from parked cars and comes back between them. With a corner in it traffic braked to 14 km/h for each, on a road that is free.</summary>
     [Fact]
-    public void Traffic_need_not_brake_for_the_lane_between_parking_places()
-    {
-        var slow = Hubs.SelectMany(n => n.Links).Where(l => l.Kind == LinkKind.Lane && Map.Plan(l.Network.Hub).Roads.Exists(r => r.Name == l.Road && r.Class == "street") && l.Fastest < .8f * 30 / 3.6f)
-            .Select(l => $"{Name(l)}: {l.Fastest * 3.6f:0} km/h").ToList();
-        Assert.True(slow.Count == 0, $"{slow.Count}\n" + string.Join("\n", slow.Take(20)));
-    }
+    public void Traffic_need_not_brake_for_the_lane_between_parking_places() => Assert.Empty(StreetChecks.Slow(Map));
 
     /// <summary>A car on its lane stands on the asphalt, at the height where the player's car would, with nothing solid in its way. Trucks are the widest.</summary>
     [Fact]
@@ -119,43 +106,10 @@ public class RoadMapTests(ITestOutputHelper output)
     [Fact]
     public void Delivery_trucks_have_room_on_all_roads_that_they_use()
     {
-        var truck = CarKind.All.Single(k => k.Wide);
-        var bad = new List<string>();
-        foreach (var n in All)
-        {
-            var origin = Car.Near(new((float)n.Links[0].X, (float)n.Links[0].Y));
-            var world = Ground.From(origin);
-            var before = n.Links.Where(l => l.Wide).SelectMany(l => l.Next.Select(o => (From: l, To: o))).ToLookup(p => p.To, p => p.From);
-            foreach (var l in n.Links.Where(l => l.Wide))
-            {
-                // the links before and after it matter only at its ends
-                Vector2 from = new((float)(l.X - origin.X), (float)(l.Y - origin.Y));
-                Link[] into = [.. before[l].DefaultIfEmpty(l)], on = [.. l.Next.Where(o => o.Wide).DefaultIfEmpty(l)];
-                var found = into.Select(b => Touches(world, from, l, b, on[0], 0, 4)).Append(Touches(world, from, l, into[0], on[0], 4, l.Length - 4)).Concat(on.Select(a => Touches(world, from, l, into[0], a, Math.Max(l.Length - 4, 0), l.Length)));
-                bad.AddRange(found.OfType<string>().Distinct().Select(what => $"{Name(l)}: {what}"));
-            }
-        }
+        Assert.Empty(StreetChecks.Trucks(City, Map, Ground));
         var towns = Hubs.Where(h => h.Links.Exists(l => l.Wide)).Select(h => h.Name).ToArray();
         output.WriteLine($"{All.Sum(n => n.Links.Count(l => l.Wide))} of {All.Sum(n => n.Links.Count)} links, in {string.Join(", ", towns)}");
-        Assert.True(bad.Count == 0, $"{bad.Count}\n" + string.Join("\n", bad.Take(30)));
         Assert.True(towns.Length >= Hubs.Length * 2 / 3, $"{towns.Length} of {Hubs.Length} towns");
-
-        string? Touches(IWorld world, Vector2 from, Link l, Link b, Link a, float first, float last)
-        {
-            Vector3 At(float s) => s < 0 && b != l ? b.At(b.Length + s) : s > l.Length && a != l ? a.At(s - l.Length) : l.At(s);
-            for (float s = first; s < Math.Min(last, l.Length); s += 1)
-            {
-                Vector3 front = At(s + truck.Front), rear = At(s + truck.Rear), along = Vector3.Normalize(front - rear), middle = rear - along * truck.Rear;
-                Vector2 ahead = Vector2.Normalize(new(along.X, along.Y)), left = new(-ahead.Y, ahead.X), at = from + new Vector2(middle.X, middle.Y);
-                foreach (var w in truck.Body.Wheels)
-                    if (world.GroundAt(at + ahead * w.X + left * w.Y, middle.Z + along.Z * w.X + .5f).Surface is not Surface.Road and var on) return $"a wheel on {on} at {s:0}";
-                for (float x = truck.Tail; x < truck.Nose + .1f; x += truck.Length / 6)
-                    foreach (int side in new[] { 1, -1 })
-                        foreach (float z in new[] { .4f, 2.8f })
-                            if (world.PushOut(at + ahead * x + left * side * truck.Half, .02f, middle.Z + along.Z * x + z) != default) return $"touches something at {s:0}, {x:0.0} m ahead, side {side}, {z} m up";
-            }
-            return null;
-        }
     }
 
     /// <summary>Japan drives on the left: the middle of the road is on the right of every lane.</summary>
@@ -235,7 +189,7 @@ public class RoadMapTests(ITestOutputHelper output)
         var region = RegionBuilder.Build(RegionPlan.Parse(Close.Replace("85,", $"{east},")));
         var all = CityChecks.CloseCrossings(new(region)).ToList();
         Assert.Equal(found, all.Count);
-        if (found > 0) Assert.Equal((2, $"West and East meet Main in A {east - 60} m apart, and traffic has no room between them: put them 18 m apart or more"), (all[0].Line, all[0].Message));
+        if (found > 0) Assert.Equal((2, $"West and East meet Main in A {east - 60} m apart, and traffic has no room between them: put them 18 m apart or more, with West at {east - 18},0 or East at 78,0"), (all[0].Line, all[0].Message));
     }
 
     /// <summary>From one side of the streets nobody can turn around to the other, except by way of Beta, until a street leads into the open.</summary>
