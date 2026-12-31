@@ -65,6 +65,7 @@ public sealed partial class Movables
     const int Rounds = 14, RoundsOut = 5;               // of looking for the pushes
     const float Hit = .8f;                              // m/s from which on something bounces
     const float Slack = .004f, FastestOut = 3;          // m that things may be inside each other, and m/s at which they leave
+    const float Smooth = .05f;                          // grip of what lies on a car. The solid of a truck is a slope over its bed, where a box must not come to rest
     const float Under = .5f;                            // the car touches something from above when it pushes this steeply down, 1 being straight
     const float Quiet = .07f, Rest = .5f;               // m/s below which something rests, and seconds until it sleeps
     const float Fastest = 30;                           // rad/s
@@ -662,7 +663,8 @@ public sealed partial class Movables
                     int n = Touches(b, o, dt, touches, out var to);
                     if (n == 0) continue;
                     if (!o.Awake) Wake(i, dt);
-                    for (int k = 0; k < n; k++) Add(a, i, Key(a, i), touches[k], touches[k].Point - to, MathF.Sqrt(b.Kind.Grip * o.Kind.Grip));
+                    bool load = b.Kind.Spring > 0 != o.Kind.Spring > 0;
+                    for (int k = 0; k < n; k++) Add(a, i, Key(a, i), touches[k], touches[k].Point - to, load && MathF.Abs(touches[k].Normal.Z) > .5f ? Smooth : MathF.Sqrt(b.Kind.Grip * o.Kind.Grip));
                 }
         foreach (int i in _fixed)
         {

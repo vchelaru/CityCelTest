@@ -116,7 +116,7 @@ public sealed class BentCar
             else if (b.StuffOf[t] == Stuff.Engine)                                // a little behind the hood, which it touches at the hinge
                 for (int k = 0; k < 3; k++) solid.Add(c with { Position = car.Now[b.Corners[t * 3 + k]], Normal = Pack(car.Normals[t * 3 + k], -.03f) });
             else Toned(t, c, Whole, b.Lift[t]);
-            if ((piece != null || car.Open && b.PartOf[b.Corners[t * 3]] == Damage.Part.Hood) && b.Lift[t] == 0)                    // its lower side, or the back of what fell off
+            if ((piece is { } own && !CarDamage.IsBox(own) || car.Open && b.PartOf[b.Corners[t * 3]] == Damage.Part.Hood) && b.Lift[t] == 0)                    // its lower side, or the back of what fell off
                 for (int k = 2; k >= 0; k--) solid.Add(c with { Position = car.Now[b.Corners[t * 3 + k]], Normal = Pack(-car.Normals[t * 3 + k], 0), Light = _broken.Light, Mid = _broken.Mid, Shade = _broken.Shade });
         }
         foreach (var m in car.Marks)
