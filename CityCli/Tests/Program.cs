@@ -1880,6 +1880,7 @@ static string PaintShop(string[] folder)
     PressKey(game, escape);
     Frames(10);
     See("dented_left");
+    game.Repair();                                                             // or it would not be painted
     PressKey(game, enter);
     var real = Gum.Forms.FormsUtilities.Cursor;
     var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();

@@ -142,6 +142,8 @@ public sealed partial class CityGame : Game, ITogether
             if (!runs.Size.SequenceEqual(game._runs.Size)) throw new InvalidOperationException("all pictures of one process have the same size");
             (game._runs, game._mapOnly, game._map, game._root, game._free, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false);
             game._recordedWind = null;
+            (game._purse, game._paintJobs) = (null!, null!);
+            game.LoadShops();
             game.Haze.Set(CityCelTest.Haze.Default);
             Finish(game.LoadCity());
         }

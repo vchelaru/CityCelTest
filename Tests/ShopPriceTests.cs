@@ -5,7 +5,7 @@ using Xunit;
 public class ShopPriceTests
 {
     static readonly string[] Cars = ["cars/kei.txt", "cars/super.txt"];
-    static readonly ShopPrices Prices = ShopPrices.Parse("gas 170\nrepair kei 800  # yen\nrepair super 9000", Cars);
+    static readonly ShopPrices Prices = ShopPrices.Parse("gas 170\nrepair kei 800  # yen\nrepair super 9000");
 
     [Fact]
     public void A_repair_costs_more_with_more_damage_and_for_a_better_car() =>
@@ -22,14 +22,13 @@ public class ShopPriceTests
     [Theory]
     [InlineData("gas -5", "line 1: a price")]
     [InlineData("gas 170\nrepair kei", "line 2: write gas")]
-    [InlineData("gas 170\nrepair kei 800", "no repair super")]
     [InlineData("repair kei 800", "no price of gas")]
-    public void A_mistake_in_the_file_is_named(string text, string says) => Assert.Contains(says, Assert.Throws<FormatException>(() => ShopPrices.Parse(text, Cars)).Message);
+    public void A_mistake_in_the_file_is_named(string text, string says) => Assert.Contains(says, Assert.Throws<FormatException>(() => ShopPrices.Parse(text)).Message);
 
     [Fact]
     public void The_file_of_the_game_has_a_price_for_every_car()
     {
         string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
-        ShopPrices.Parse(File.ReadAllText(Path.Combine(root, "shops.txt")), CityFiles.Cars(root));
+        Assert.Superset(CityFiles.Cars(root).ToHashSet(), ShopPrices.Parse(File.ReadAllText(Path.Combine(root, "shops.txt"))).Repairs.Keys.ToHashSet());
     }
 }

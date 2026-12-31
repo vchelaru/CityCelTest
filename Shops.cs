@@ -28,7 +28,7 @@ public sealed partial class CityGame
     bool LoadShops()
     {
         var paint = Load("paint.txt", t => PaintPlan.Parse(t, CityFiles.Colors()));
-        var prices = Load("shops.txt", t => ShopPrices.Parse(t, _cars.Select(c => c.File)));
+        var prices = Load("shops.txt", ShopPrices.Parse);
         foreach (var file in new[] { "paint.txt", "shops.txt" }) _texts.Remove(file);          // no reason not to play together, see FilesHash
         (_paintPlan, _prices) = (paint ?? _paintPlan, prices ?? _prices);
         if (_paintPlan == null || _prices == null) return false;
@@ -73,7 +73,7 @@ public sealed partial class CityGame
                 FormattableString.Invariant($"{liters:0.0} liters at ¥{_prices.Gas}"), "Buy", costs, "The tank is full");
         }
         int damage = DamagePercent;
-        return new("Damage", $"{damage} %", damage / 100f, -damage / 100f, "Repair everything", "", "Repair", _prices.Repair(DrivenFile, damage), "Nothing to repair");
+        return new("Damage", $"{damage} %", damage / 100f, -damage / 100f, "Repair everything", $"{damage} % at ¥{_prices.Repairs.GetValueOrDefault(DrivenFile)}", "Repair", _prices.Repair(DrivenFile, damage), damage == 0 ? "Nothing to repair" : "Not repaired here yet");
     }
 
     void LeaveShop()

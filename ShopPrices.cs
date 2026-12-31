@@ -19,8 +19,8 @@ public sealed class Purse(long money)
 /// <summary>shops.txt: what gas costs for a liter, and a repair for each percent of damage, by the file of the car.</summary>
 public sealed record ShopPrices(int Gas, Dictionary<string, int> Repairs)
 {
-    /// <summary>Throws a FormatException that names the line. Every one of the cars needs its price.</summary>
-    public static ShopPrices Parse(string text, IEnumerable<string> cars)
+    /// <summary>Throws a FormatException that names the line.</summary>
+    public static ShopPrices Parse(string text)
     {
         int? gas = null;
         var repairs = new Dictionary<string, int>();
@@ -36,12 +36,11 @@ public sealed record ShopPrices(int Gas, Dictionary<string, int> Repairs)
             else throw new FormatException($"shops.txt, line {number}: write gas <yen>, or repair <car> <yen>");
         }
         if (gas == null) throw new FormatException("shops.txt has no price of gas");
-        if (cars.FirstOrDefault(c => !repairs.ContainsKey(c)) is { } missing) throw new FormatException($"shops.txt has no repair {Path.GetFileNameWithoutExtension(missing)}");
         return new(gas.Value, repairs);
     }
 
-    /// <summary>For all of the damage, in whole percent.</summary>
-    public long Repair(string car, int damage) => (long)Repairs[car] * damage;
+    /// <summary>For all of the damage, in whole percent. 0 for a car without a price, which can't be repaired there.</summary>
+    public long Repair(string car, int damage) => (long)Repairs.GetValueOrDefault(car) * damage;
 
     /// <summary>As much as is missing, or as the money buys.</summary>
     public (double Liters, long Costs) Fill(double missing, long money)
