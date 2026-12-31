@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Maps and interface](maps-and-interface.md)
 
-<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/a-dry-at-night.jpg" width="360" alt="Out of gas at night: the car rolls out, and the game says that F fills the tank"></a>
+<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/map-zoom-out.jpg" width="360" alt="The map on M zoomed out one step, and all the way"></a>
 
 ## [Multiplayer](multiplayer.md)
 
