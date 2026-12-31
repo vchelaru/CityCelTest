@@ -90,6 +90,15 @@ public sealed partial class World : IWorld
         return GroundAt(p, over?.Top - .01f ?? float.MaxValue).Height;
     }
 
+    /// <summary>The highest bridge at a place, if one can get under it. A hill over a tunnel is none.</summary>
+    public (float Top, float Bottom)? DeckAt(Vector2 p)
+    {
+        float top = GroundAt(p, float.MaxValue).Height, under = GroundAt(p, top - .3f).Height;
+        if (top - under < 2) return null;
+        foreach (var area in Near(p)) if (area.Over(p, under + 2, _origin) is { } over && over.Top > top - .5f) return over;
+        return null;
+    }
+
     /// <summary>Where a car is put when nothing says how high: on the road there, also in a tunnel, and otherwise on the ground.</summary>
     public float StreetAt(Vector2 p)
     {
