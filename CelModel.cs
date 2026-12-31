@@ -112,6 +112,7 @@ public sealed class CelModel : IDisposable
     IEnumerable<object?> Read(ToGraphics? graphics, string path, Palette palette, float scale, string? load = null)
     {
         var file = new MeshFile(path, palette, load);
+        if (scale == 1 && load == null) _file = path;
         var (v, ix, e) = (file.Corners, file.Index, file.Edges);
         Box = new BoundingBox(file.Box.Min * scale, file.Box.Max * scale);
         Triangles = ix.Length / 3;
@@ -629,6 +630,11 @@ public sealed class CelModel : IDisposable
     }
     bool[] _leftOut = [];
     ulong _casterShape;
+    /// <summary>The same number for models whose files are the same, so that they look the same in every way. 0: it has no file of its own.</summary>
+    internal ulong Look => _look != 0 || _file == null ? _look : _look = BitConverter.ToUInt64(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(_file))) | 1;
+    ulong _look;
+    string? _file;
+
     /// <summary>
     /// The same number for models that throw the same shadows: of every triangle that CasterVS draws, where its corners are and how large its feature is, in any order.
     /// So two signs with different letters on the same board have one, as letters are decals.

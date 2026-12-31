@@ -166,6 +166,23 @@ sealed class PlainCulling
                     counts[k] = Count - starts[k];
                 }
         }
+        // what looks the same from afar: the copies of all of them after each other, for the first one's far model, see FarKin
+        foreach (var b in batches)
+        {
+            if (b.Afar == null || b.Afar.Length == 0) continue;
+            for (int k = b.FarFrom; k < b.ViewStart.Length; k++)
+            {
+                var had = Array.ConvertAll(b.Afar, s => (From: s.ViewStart[k], Count: s.ViewCount[k]));
+                b.ViewStart[k] = Count;
+                for (int n = 0; n < had.Length; n++)
+                {
+                    for (int i = 0; i < had[n].Count; i++) Places[Count++] = Places[had[n].From + i];
+                    LeftOver += had[n].Count;
+                    b.Afar[n].ViewCount[k] = 0;
+                }
+                b.ViewCount[k] = Count - b.ViewStart[k];
+            }
+        }
         // what throws the same shadows: the copies of all of them after each other, for the first one's model, see CasterKin
         foreach (var b in batches)
         {
