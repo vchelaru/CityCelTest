@@ -103,7 +103,7 @@ The app stops with a message when the layout uses a piece that has no model yet.
 
     Blender -b -P art/realtime.py -- --export Content/Models/City --pieces out/pieces.txt --buildings buildings
 
-A piece that already has a model is skipped, so delete its `.mesh` after changing how it looks. The types in `buildings/` are built again by themselves. `far_` pieces are simpler models for the distance, of trees and of the `buildings/` types that say `far`.
+A piece that already has a model is skipped, so delete its `.mesh` after changing how it looks. The types in `buildings/` are built again by themselves when the contents of their files change; `Content/Models/City/made-from.txt` says what each was made from, so commit it with the models. `far_` pieces are simpler models for the distance, of trees and of the `buildings/` types that say `far`.
 
 ## Another car
 

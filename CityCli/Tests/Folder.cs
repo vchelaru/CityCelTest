@@ -106,7 +106,9 @@ sealed class Folder : IDisposable
     public void FillModels()
     {
         City.Open();
-        foreach (var p in City.ToExport(City.Build())) File.WriteAllBytes(CityFiles.Model(p), EmptyModel.File);
+        var missing = City.ToExport(City.Build());
+        foreach (var p in missing) File.WriteAllBytes(CityFiles.Model(p), EmptyModel.File);
+        CityFiles.Exported(missing);
     }
 
     public bool Has(params string[] file) => File.Exists(Path.Combine(file.Prepend(Root).ToArray()));
