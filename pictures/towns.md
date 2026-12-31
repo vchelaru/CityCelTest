@@ -46,12 +46,6 @@ Main roads that end in the open have traffic too: cars turn around in one sweep 
 <a href="2026-12-30-towns/station-and-crossing.jpg"><img src="2026-12-30-towns/station-and-crossing.jpg" width="480" alt="The station of the grown Sakura, and a street that crosses its rails"></a><br>
 The station of the grown Sakura, and a street that crosses its rails
 
-<a href="2026-12-30-towns/momiji-naname-130-ahead-above.jpg"><img src="2026-12-30-towns/momiji-naname-130-ahead-above.jpg" width="480" alt="A freeway that begins at the end of a main road that runs at an angle, behind the street that crosses it there"></a><br>
-A freeway that begins at the end of a main road that runs at an angle, behind the street that crosses it there
-
-<a href="2026-12-30-towns/straight-streets-joined.jpg"><img src="2026-12-30-towns/straight-streets-joined.jpg" width="480" alt="A straight street that goes on under another name keeps its traffic. Before, this part of the town had none"></a><br>
-A straight street that goes on under another name keeps its traffic. Before, this part of the town had none
-
 <a href="2026-12-30-towns/straight-streets-joined.jpg"><img src="2026-12-30-towns/straight-streets-joined.jpg" width="480" alt="A straight street that goes on under another name keeps its traffic. Before, this part of the town had none"></a><br>
 A straight street that goes on under another name keeps its traffic. Before, this part of the town had none
 
