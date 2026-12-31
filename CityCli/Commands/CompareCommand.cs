@@ -7,8 +7,12 @@ static class CompareCommand
 {
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("compare", argv, 1, 1000, "out", "plan");
+        var args = new Arguments("compare", argv, 1, 1000, "out", "plan", "land");
         City.Open(args.Get("plan"));
+        // here it is the earlier land, as the first word is the earlier plan
+        if (args.Get("land") != null && args.Get("plan") != null) throw args.Wrong("--land is an earlier land.txt of the city itself, and a plan from --plan has none");
+        if (args.Get("land") is { } old && !File.Exists(old)) throw args.Wrong($"there is no file {Path.GetFullPath(old)}. The earlier land is a copy of land.txt from before the change");
+        var land = args.Get("land") is { } earlier ? File.ReadAllText(earlier) : null;
         var file = args.Positional[0];
         if (Directory.Exists(file)) file = Path.Combine(file, "city.txt");
         if (!File.Exists(file)) throw args.Wrong($"there is no file {Path.GetFullPath(file)}. The earlier plan is a copy of city.txt from before the change");
@@ -20,11 +24,14 @@ static class CompareCommand
         if (part != null) spots = spots[1..];
         if (spots.Length == 0 && args.Get("out") != null) throw args.Wrong("--out is for pictures: name the spots to take them from");
         var now = City.Build();
-        var was = City.Build(file);
+        if (land != null && now.Plan.Land == null) throw args.Wrong("--land needs a land.txt beside city.txt to compare with");
+        var was = land == null ? City.Build(file) : CityFiles.Aside(() => City.Build(file, land));
         var changes = Changes.Between(was, now);
+        if (land != null) changes.AddRange(LandChanges.Between(was, now));
+        bool all = land != null && part == null;                       // then it is about everything
         int outside = part == null ? 0 : changes.RemoveAll(c => !In(c, was) && !In(c, now));
         bool In(string change, Region region) => region.Plan.Hubs.Find(h => h.Name == hub)!.Roads.Exists(r => r.Section == section && change.Split(' ', ':')[0] == $"{hub}.{r.Name}");
-        var text = changes.Count == 0 ? "no building, road or landmark is different" : $"{string.Join("\n", changes)}\n{changes.Count} {(changes.Count == 1 ? "change" : "changes")}";
+        var text = changes.Count == 0 ? $"no building, road or landmark is different{(all ? ", and no town, river or lake" : "")}" : $"{string.Join("\n", changes)}\n{changes.Count} {(changes.Count == 1 ? "change" : "changes")}{(all ? ". Nothing else changed: no other town, building, road, river or lake" : "")}";
         if (part != null) text += $"\noutside of the streets of {part}: {outside} {(outside == 1 ? "change" : "changes")}";
         if (spots.Length == 0) return (text, 0);
 
@@ -41,7 +48,8 @@ static class CompareCommand
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var sheet = new Sheet(path, 2, spots.Length * 2);
         foreach (var (shots, name, city, column) in new[] { (before, "BEFORE", was, 0), (after, "AFTER", now, 1) })
-            CityGame.Take(new CityRuns(shots.Select((s, i) => s with { Label = $"{name} {spots[i]}" }), Path.GetDirectoryName(path)!, null) { City = city, Sheet = sheet, Cell = i => i * 2 + column });
+            Take(city == was && land != null, new CityRuns(shots.Select((s, i) => s with { Label = $"{name} {spots[i]}" }), Path.GetDirectoryName(path)!, null) { City = city, Sheet = sheet, Cell = i => i * 2 + column });
+        static CityGame Take(bool aside, CityRuns runs) => aside ? CityFiles.Aside(() => CityGame.Take(runs)) : CityGame.Take(runs);
         return ($"{text}\n{(missing.Length > 0 ? $"exported first: {string.Join(", ", missing)}\n" : "")}{path}", 0);
     }
 

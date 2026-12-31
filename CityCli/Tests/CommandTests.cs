@@ -697,6 +697,47 @@ public class CommandTests
         }
     }
 
+    [Fact]
+    public void Compare_lists_what_an_edit_of_the_land_moved()
+    {
+        using var f = new Folder();
+        var land = River.Replace("\ntown Alpha", "\nlake Ike x 9 -900,600 -800,600 -800,700 -900,700\ntown Alpha");
+        f.Write("land.txt", land);
+        f.Write("out/land.txt", land);
+        string[] Compare(params string[] more) => f.Run(["compare", "city.txt", "--land", "out/land.txt", .. more]).Text.Split('\n');
+        Assert.Equal(["no building, road or landmark is different, and no town, river or lake"], Compare());
+
+        // higher ground at one end of the road
+        f.Write("land.txt", land.Replace("900,50 32 ", "900,50 26 "));
+        var lines = Compare();
+        Assert.Contains("Beta: level ground changed, from 32 m high, -80,-80 230,200 slope=170 to 26 m high, -80,-80 230,200 slope=170", lines);
+        Assert.Matches(@"^Link: road .*up to 6\.0 m lower at \d+ m, from \d+ to \d+ m", Assert.Single(lines, l => l.StartsWith("Link")));
+        Assert.DoesNotContain(lines, l => l.StartsWith("Alpha") || l.StartsWith("Kawa") || l.StartsWith("Ike"));
+        Assert.Equal("2 changes. Nothing else changed: no other town, building, road, river or lake", lines[^1]);
+        // a part of the city says nothing about the rest but how much changed there
+        f.Write("towns/Alpha/west.txt", "road Ura street 0,0 -> 0,80");
+        lines = Compare("Alpha/west");
+        Assert.DoesNotContain("Nothing else", string.Join(' ', lines));
+        Assert.StartsWith("outside of the streets of Alpha/west: 2 changes", lines[^1]);
+        File.Delete("towns/Alpha/west.txt");
+
+        // water: its course far from both towns, and a lake
+        f.Write("land.txt", land.Replace("-500,-280,14,40", "-500,-380,14,40").Replace("lake Ike x 9 ", "lake Ike x 9.5 "));
+        lines = Compare();
+        Assert.Matches(@"^Kawa: river moved by up to \d+\.\d m at -\d+,-\d+, from ", Assert.Single(lines, l => l.StartsWith("Kawa")));
+        Assert.Contains("Ike: lake 0.5 m higher, at 9.5 m", lines);
+        Assert.DoesNotContain(lines, l => l.StartsWith("Alpha") || l.StartsWith("Beta"));
+
+        // what is kept is of the land that there is now
+        byte[][] Kept() => Directory.GetFiles(Path.Combine(f.Root, "Content", "Land")).Order().Select(File.ReadAllBytes).ToArray();
+        var kept = Kept();
+        f.Write("out/land.txt", land.Replace("plain 3 30", "plain 4 30"));
+        Compare();
+        Assert.Equal(kept, Kept());
+        Assert.Contains("there is no file", f.Refuses("compare", "city.txt", "--land", "out/nothing.txt"));
+        Assert.Contains("--land is an earlier land.txt of the city itself", f.Refuses("compare", "city.txt", "--land", "out/land.txt", "--plan", "city.txt"));
+    }
+
     /// <summary>Alpha with two sections, on the street Side that they share.</summary>
     static Folder InSections()
     {
