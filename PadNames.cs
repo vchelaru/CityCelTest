@@ -17,12 +17,12 @@ public static class PadNames
         return vendor ? PadKind.Nintendo : PadKind.Xbox;
     }
 
-    /// <summary>The name of a button on a pad of this kind, from its name on an Xbox pad. The letters, the sticks and the D-pad are called the same on both.</summary>
-    public static string Of(string button, PadKind kind) => kind != PadKind.Nintendo ? button : button switch
+    /// <summary>The name of a button on a pad of this kind, from its name on an Xbox pad, or of several with spaces between them. The letters, the sticks and the D-pad are called the same on both.</summary>
+    public static string Of(string button, PadKind kind) => kind != PadKind.Nintendo ? button : string.Join(' ', button.Split(' ').Select(b => b switch
     {
         "LB" => "L", "RB" => "R", "LT" => "ZL", "RT" => "ZR", "Back" => "-", "Start" => "+",                  // the map is written with a font that has ASCII alone, so the minus is its hyphen
-        _ => button,
-    };
+        _ => b,
+    }));
 
     /// <summary>For the recording: a gamepad as it was met.</summary>
     public static string Met(string? name, string? identifier, string type, PadKind kind) => $"gamepad name=\"{name}\" id={identifier} type={type} kind={kind}";

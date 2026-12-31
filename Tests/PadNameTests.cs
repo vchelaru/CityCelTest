@@ -24,6 +24,7 @@ public class PadNameTests
     [Theory]
     [InlineData("LB", "L"), InlineData("RB", "R"), InlineData("LT", "ZL"), InlineData("RT", "ZR"), InlineData("Back", "-"), InlineData("Start", "+")]
     [InlineData("A", "A"), InlineData("B", "B"), InlineData("X", "X"), InlineData("Y", "Y"), InlineData("D-pad down", "D-pad down"), InlineData("Left stick", "Left stick")]
+    [InlineData("LB RB", "L R")]
     public void The_buttons_have_the_names_that_are_printed_on_the_pad(string xbox, string nintendo)
     {
         Assert.Equal(xbox, PadNames.Of(xbox, PadKind.Xbox));
