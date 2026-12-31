@@ -62,6 +62,9 @@ static class DriveCommand
             run.Begin([("handling.txt", Read("handling.txt")), (car, Read(car))], texts, things, traffic, at, start.Degrees * MathF.PI / 180, w => ((World)w).StreetAt(at));
         }
 
+        var clouds = CloudPlan.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "clouds.txt")));
+        run.Blow(clouds.AtGround(clouds.Sky.Wind));
+
         // ---- the drive
         int from = run.Steps.Count;
         var hits = new List<(int Step, Blow Blow)>();
