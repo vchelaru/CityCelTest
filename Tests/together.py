@@ -1,7 +1,7 @@
 """Three real copies of the game on this computer play together by themselves, only over 127.0.0.1: python3 Tests/together.py FOLDER MINUTES [--storm]
 Windows open. Build before: dotnet build -c Release. Every 30 s each copy writes what it needs and sees, see CityTogether.cs. Afterwards the three are compared; "--compare" does only that.
 --storm: they stand beside each other in storms, and FOLDER gets a picture of each copy at the same moments."""
-import math, os, re, subprocess, sys
+import math, os, re, subprocess, sys, time
 
 folder, minutes = os.path.abspath(sys.argv[1]), sys.argv[2]
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -10,8 +10,11 @@ def play():
     os.makedirs(folder, exist_ok=True)
     for f in os.listdir(folder): os.remove(os.path.join(folder, f))
     dll = os.path.join(root, "bin", "Release", "net10.0", "CityCelTest.dll")
-    copies = [subprocess.Popen(["dotnet", dll, "--local", "--size", "900x560", "--together", folder, str(i), minutes] + sys.argv[3:], cwd=root,
-                               stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in range(3)]
+    copies = []
+    for i in range(3):
+        copies.append(subprocess.Popen(["dotnet", dll, "--local", "--size", "900x560", "--together", folder, str(i), minutes] + sys.argv[3:], cwd=root,
+                               stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT))
+        time.sleep(.5)                                                   # two that start in the same millisecond want the same session file
     print("started", [c.pid for c in copies], flush=True)
     try:
         for c in copies: c.wait(float(minutes) * 60 + 180)
@@ -59,7 +62,7 @@ def compare():
                     if a in ("True", "False") and a != b: says.append(f"hail {a}, at the host {b}")
                     continue
                 if abs(float(a) - float(b)) > max(.03, abs(float(b)) * .02): says.append(f"weather {name} {a}, at the host {b}")
-            me = guest["players"].get(i) or next((p for p in guest["players"].values() if p[6] == "own"), None)
+            me = next((p for p in guest["players"].values() if p[6] == "own"), None)
             same = far = 0
             if me:
                 for n, h in host["cars"].items():
