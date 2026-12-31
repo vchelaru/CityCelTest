@@ -255,12 +255,15 @@ lot on Higashizaka at -150 west = slittower
 lot on Higashizaka at 110 east  = gridhotel
 lot on Higashizaka at 30 east   = slittower
 
-# ================================================================ the shrine island: where the road over the bridge ends, under old trees, with room to park and turn around
+# ================================================================ the shrine island: where the road over the bridge ends. It turns around the shrine and its trees, past a place to park
 hub Shima 小島 at 5480,-1900 seed=13 skyline=hills
 
 center 0,0 dense=30 reach=90
 
-road Sando street -75,0 -> 60,0
+road Sando  street -75,0  -> 94,0
+road Mori   street -40,48 -> 58,48
+road Nishi  street -40,0  -> -40,48
+road Higashi street 58,0   -> 58,48
 
 area houses -90,-60 -> 80,80 built=.6 apartment=0 townhouse=0 kura=1
 

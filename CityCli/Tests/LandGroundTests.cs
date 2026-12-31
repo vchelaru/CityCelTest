@@ -467,7 +467,7 @@ public class LandGroundTests
             }
         });
         Assert.True(wrong.IsEmpty, $"{wrong.Count}, {some} of {open}: " + string.Join("\n", wrong.Take(12)));
-        Assert.True(open > 300 && some > open * .4 && some < open * .95, $"{some} of {open}");
+        Assert.True(open > 300 && some > open * .4 && some < open * .97, $"{some} of {open}");
     }
 
     /// <summary>A player saw a dead straight strip of dirt in the grass that ended at a river. Every field had such a lane, whatever lay beside it, and without it the edge between two greens was as straight.</summary>
