@@ -131,6 +131,47 @@ public sealed class LandGround(Region region)
         (m.Area, region.Freeways.SelectMany(f => new[] { 0, f.Line.Length }.Select(s => (At: f.Line.At(s), Z: f.Z(s)))).MinBy(e => Math.Abs(e.At.X - (m.Area.X0 + m.Area.X1) / 2) + Math.Abs(e.At.Y - (m.Area.Y0 + m.Area.Y1) / 2)).Z)).ToArray();
     public IReadOnlyList<Freeway> Roads => _roads;
 
+    /// <summary>Where no rail stands beside a narrow road, its bank comes down 1 in 3 for so many meters, and a car that leaves it can drive back.</summary>
+    const double Eased = 4.5;
+    /// <summary>Of each narrow road, by meter, right and left: 0 where a car can leave it, up to 1 at 8 m from there behind a rail.</summary>
+    readonly float[][,] _held = region.Freeways.Select(f =>
+    {
+        int n = f.Narrow ? (int)Math.Ceiling(f.Line.Length) + 1 : 0;
+        var held = new float[n, 2];
+        foreach (var r in region.Land.Rails.Where(r => f.Narrow && r.Line == f.Line && r.Kind != "barrier"))
+            for (int i = (int)Math.Ceiling(r.S0); i <= r.S1 && i < n; i++) held[i, r.Off0 > 0 ? 1 : 0] = 1;
+        for (int side = 0; side < 2; side++)
+        {
+            for (int i = 1; i < n; i++) held[i, side] = Math.Min(held[i, side], held[i - 1, side] + 1 / 8f);
+            for (int i = n - 2; i >= 0; i--) held[i, side] = Math.Min(held[i, side], held[i + 1, side] + 1 / 8f);
+        }
+        return held;
+    }).ToArray();
+
+    /// <summary>How far the bank of a road has come down there. off: from the middle of the road, beside: from the edge of its strip.</summary>
+    double Down(int road, double s, double off, double beside)
+    {
+        const double steep = 4, eased = 1 / 3.0;
+        var held = _held[road];
+        if (held.Length == 0) return beside * .75;                     // a freeway, with rails all along
+        int i = Math.Min((int)s, held.GetLength(0) - 2), side = off > 0 ? 1 : 0;
+        double slope = eased + (steep - eased) * Math.Min(held[i, side], held[i + 1, side]);
+        return Math.Min(beside, Eased) * slope + Math.Max(beside - Eased, 0) * steep;
+    }
+
+    /// <summary>Whether the ground beside a narrow road lies too low for its bank to end on it, or is water, so that a rail has to stand there.</summary>
+    public bool Drops(Freeway f, double s, int side)
+    {
+        double z = f.Z(s), from = f.HalfAt(s) + Landscape.Verge;
+        for (double beside = 0; beside <= Eased; beside += .75)
+        {
+            var (x, y) = f.Line.At(s, side * (from + beside));
+            var (land, water, bank) = Natural(x, y);
+            if (land < z - 1.6 || bank < 0 && water < z - .6) return true;
+        }
+        return false;
+    }
+
     static double Smooth(double t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 
     /// <summary>In a town, which brings its own ground.</summary>
@@ -178,6 +219,9 @@ public sealed class LandGround(Region region)
     /// <summary>A road that is cut lower than a river leads over it: there the water runs through a pipe. Below a bridge with a little room it is as deep as beside it, no shallows.</summary>
     public static double Dry(double bank, double water, double high) => Math.Max(bank, water - high + .3 is var over && over < 0 ? over * 20 : over);
 
+    /// <summary>How far around a town its level still changes the land.</summary>
+    public const double Around = 60;
+
     /// <summary>The land with the towns on it, without roads.</summary>
     public Land.Shape Natural(double x, double y, bool streams = true)
     {
@@ -186,7 +230,7 @@ public sealed class LandGround(Region region)
         foreach (var (r, rise) in _towns)
         {
             double dx = Math.Max(Math.Max(r.X0 - x, x - r.X1), 0), dy = Math.Max(Math.Max(r.Y0 - y, y - r.Y1), 0);
-            if (dx > 60 || dy > 60) continue;
+            if (dx > Around || dy > Around) continue;
             double s = Smooth((Math.Sqrt(dx * dx + dy * dy) - 15) / 45), level = rise + GroundMap.Curb;
             z = level + (z - level) * s;
         }
@@ -207,8 +251,9 @@ public sealed class LandGround(Region region)
     public (double Low, double High, double Beside) Roadside(double x, double y, ref double land)
     {
         double low = -Nothing, high = Nothing, near = 1e3;
-        foreach (var f in _roads)
+        for (int road = 0; road < _roads.Length; road++)
         {
+            var f = _roads[road];
             if (!f.Line.Locate(x, y, out double s, out double off)) continue;
             double h = f.Z(s), beside = Math.Abs(off) - f.HalfAt(s) - Landscape.Verge;
             // at the end of what the road reaches, the slope beside it has run out to the land, however high that is
@@ -222,7 +267,7 @@ public sealed class LandGround(Region region)
                     // the fill at its end goes down on this side too
                     if (f.Over.Ground(s, 30) is { Far: < 30 } fill)
                     {
-                        Fill(fill.Z - Under - Math.Max(beside, 0) * (f.Narrow ? 4 : .75) - fill.Far * 4);
+                        Fill(fill.Z - Under - Down(road, s, off, Math.Max(beside, 0)) - fill.Far * 4);
                         near = Math.Min(near, Math.Max(beside, 0) + fill.Far + Landscape.Verge);
                     }
                     break;
@@ -241,7 +286,7 @@ public sealed class LandGround(Region region)
                     // both begin below the edge of the strip beside the road, and the ground under the road lies well below it
                     double bed = h - Under;
                     Dig(Math.Max(bed + beside * 1.5, h - 1.8));
-                    Fill(bed - beside * (f.Narrow ? 4 : .75));
+                    Fill(bed - Down(road, s, off, beside));
                     break;
             }
         }

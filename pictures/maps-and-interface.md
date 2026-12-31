@@ -4,6 +4,42 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-maps-and-interface/gamepad.jpg"><img src="2026-12-31-maps-and-interface/gamepad.jpg" width="480" alt="With the gamepad: the hints on the road and in the shops name its buttons"></a><br>
+With the gamepad: the hints on the road and in the shops name its buttons
+
+<a href="2026-12-31-maps-and-interface/pause-letters.jpg"><img src="2026-12-31-maps-and-interface/pause-letters.jpg" width="480" alt="Typing the code of a game with a gamepad, in the pause menu"></a><br>
+Typing the code of a game with a gamepad, in the pause menu
+
+<a href="2026-12-31-maps-and-interface/map-destination.jpg"><img src="2026-12-31-maps-and-interface/map-destination.jpg" width="480" alt="A destination set with a click on the Playground, and the line to it"></a><br>
+A destination set with a click on the Playground, and the line to it
+
+<a href="2026-12-31-maps-and-interface/map-ring-whole-land.jpg"><img src="2026-12-31-maps-and-interface/map-ring-whole-land.jpg" width="480" alt="The same ring with the whole land on the map: the name stands where it covers no other sign"></a><br>
+The same ring with the whole land on the map: the name stands where it covers no other sign
+
+<a href="2026-12-31-maps-and-interface/map-ring-in-town.jpg"><img src="2026-12-31-maps-and-interface/map-ring-in-town.jpg" width="480" alt="The ring that a gamepad moves on the map, on the paint shop in Yunohana"></a><br>
+The ring that a gamepad moves on the map, on the paint shop in Yunohana
+
+<a href="2026-12-31-maps-and-interface/paint-shop-seven-cars.jpg"><img src="2026-12-31-maps-and-interface/paint-shop-seven-cars.jpg" width="480" alt="All seven cars in the paint shop: as they came, and in a look that is tried"></a><br>
+All seven cars in the paint shop: as they came, and in a look that is tried
+
+<a href="2026-12-31-maps-and-interface/paint-shop.jpg"><img src="2026-12-31-maps-and-interface/paint-shop.jpg" width="480" alt="The paint shop, from the circle on the ground to the painted car on the street, also dented"></a><br>
+The paint shop, from the circle on the ground to the painted car on the street, also dented
+
+<a href="2026-12-31-maps-and-interface/shops.jpg"><img src="2026-12-31-maps-and-interface/shops.jpg" width="480" alt="The gas station and the repair shop, and the paint shop refusing a car that is too damaged"></a><br>
+The gas station and the repair shop, and the paint shop refusing a car that is too damaged
+
+<a href="2026-12-31-maps-and-interface/map-zoom-out.jpg"><img src="2026-12-31-maps-and-interface/map-zoom-out.jpg" width="480" alt="The map on M zoomed out one step, and all the way"></a><br>
+The map on M zoomed out one step, and all the way
+
+<a href="2026-12-31-maps-and-interface/map-zoom-teramachi.jpg"><img src="2026-12-31-maps-and-interface/map-zoom-teramachi.jpg" width="480" alt="The map on M in Teramachi, before and after"></a><br>
+The map on M in Teramachi, before and after
+
+<a href="2026-12-31-maps-and-interface/map-zoom-yunohana.jpg"><img src="2026-12-31-maps-and-interface/map-zoom-yunohana.jpg" width="480" alt="The map on M in Yunohana, before and after: the brush is the paint shop"></a><br>
+The map on M in Yunohana, before and after: the brush is the paint shop
+
+<a href="2026-12-31-maps-and-interface/map-zoom-tenjin.jpg"><img src="2026-12-31-maps-and-interface/map-zoom-tenjin.jpg" width="480" alt="The map on M in Tenjin, before and after: it opens on the town, with street names"></a><br>
+The map on M in Tenjin, before and after: it opens on the town, with street names
+
 <a href="2026-12-31-maps-and-interface/a-dry-at-night.jpg"><img src="2026-12-31-maps-and-interface/a-dry-at-night.jpg" width="480" alt="Out of gas at night: the car rolls out, and the game says that F fills the tank"></a><br>
 Out of gas at night: the car rolls out, and the game says that F fills the tank
 

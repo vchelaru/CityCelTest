@@ -84,7 +84,11 @@ public sealed partial class CityBuilder
     readonly Crossings _crossings;
     readonly bool _turned;                                                        // some road bends or runs at an angle
     readonly Dictionary<Road, Plot[]> _corridors;
-    readonly List<Plot> _taken = new();                                           // lots and landmarks
+    readonly Dictionary<Road, Rect> _around;                                      // the box around each corridor
+    readonly Nearby _streets;                                                     // all corridors
+    readonly List<Plot> _taken = new();                                           // lots and landmarks. It only grows, see Taken
+    readonly Nearby _lots = new([], 0);                                           // the first _known of _taken
+    int _known;
     readonly List<(Road Road, double At, int Side)> _open = new();                // landmark fronts, kept free of rails and parked cars
 
     readonly List<Railway> _railways = new();
@@ -121,6 +125,8 @@ public sealed partial class CityBuilder
         _crossings = new(plan);
         _turned = plan.Roads.Exists(r => r.Course != null);
         _corridors = plan.Roads.ToDictionary(r => r, r => r.Plots(r.A - Reach(r, r.A, true), r.B + Reach(r, r.B, true), -r.Half - r.Walk, r.Half + r.Walk).ToArray());
+        _around = _corridors.ToDictionary(c => c.Key, c => c.Value.Select(p => p.Around).Aggregate((p, q) => new(Math.Min(p.X0, q.X0), Math.Min(p.Y0, q.Y0), Math.Max(p.X1, q.X1), Math.Max(p.Y1, q.Y1))));
+        _streets = new(Corridors(), 0);
         _thinned = plan.Sections.Append("").Distinct().Where(s => Thinned(s) || plan.Areas.Exists(a => a.Built < 1 && (s == "" || a.Line.Section == "" || a.Line.Section == s))).ToHashSet();
         _deepest = plan.Areas.Select(a => a.Zone).Append(Usual).Max(z => plan.Roads.Max(r => Deepest(r, z)));
         // An area of a section goes before those that all share. A street that they share has the areas of all of them
@@ -160,6 +166,20 @@ public sealed partial class CityBuilder
     IEnumerable<Plot> Carriage(Road r) => r.Plots(r.A - Reach(r, r.A, false), r.B + Reach(r, r.B, false), -r.Half, r.Half);
     /// <summary>A road with its sidewalks.</summary>
     IEnumerable<Plot> Corridors() => _plan.Roads.SelectMany(r => _corridors[r]);
+    /// <summary>All that is taken by now, by where it is.</summary>
+    Nearby Taken()
+    {
+        for (; _known < _taken.Count; _known++) _lots.Add(_taken[_known]);
+        return _lots;
+    }
+    /// <summary>Whether the corridors of two roads lie over each other.</summary>
+    bool Touch(Road r, Road o)
+    {
+        var (mine, its) = (_around[r], _around[o]);
+        if (!mine.Overlaps(its)) return false;
+        var close = _corridors[o].Where(q => q.Around.Overlaps(mine)).ToArray();
+        return close.Length > 0 && _corridors[r].Any(p => p.Around.Overlaps(its) && Array.Exists(close, q => p.Overlaps(q)));
+    }
     static int Facing(Road r, int side, double u) => r.Vertical ? (side > 0 ? 270 : 90) : (side > 0 ? 0 : 180) + r.Turn(u);
     /// <summary>+1 when a building's own x axis runs the same way as the road's coordinate.</summary>
     static int Along(Road r, int side) => r.Vertical ? -side : side;
@@ -350,13 +370,15 @@ public sealed partial class CityBuilder
             for (int j = 0; j < i; j++)
             {
                 var (r, o) = (_plan.Roads[i], _plan.Roads[j]);
-                if (r.Course == null && o.Course == null || !_corridors[r].Any(p => _corridors[o].Any(q => p.Overlaps(q)))) continue;
+                if (r.Course == null && o.Course == null || !Touch(r, o)) continue;
                 bool Meets(double u) => _crossings[r].Exists(c => c.Other == o && Math.Abs(u - c.U) < c.Edge + 6) || _crossings.Joints.Exists(t => (t.A, t.B) == (r, o) && Math.Abs(u - t.U) < 15 || (t.A, t.B) == (o, r) && Math.Abs(u - t.V) < 15);
-                for (double u = r.A; u <= r.B; u += 2)
+                var wide = _corridors[o].Select(p => p.Grow(r.Half + r.Walk)).Where(p => p.Around.Grow(.01).Overlaps(_around[r])).ToArray();
+                for (double u = r.A; u <= r.B && wide.Length > 0; u += 2)
                 {
                     var (x, y) = r.At(u, 0);
+                    if (!Array.Exists(wide, p => p.Contains(x, y))) continue;
                     if (Crossings.Apart(r, o) && _crossings[r].Exists(c => c.Other.Section == "" && Math.Abs(u - c.U) < c.Edge + 6)) continue;        // across a street that both sections share
-                    if (Meets(u) || !_corridors[o].Any(p => p.Grow(r.Half + r.Walk).Contains(x, y)) || _crossings.Wrong.Exists(w => w.Road == r)) continue;
+                    if (Meets(u) || _crossings.Wrong.Exists(w => w.Road == r)) continue;
                     _mistakes.Add(new(r.Line, FormattableString.Invariant($"{r.Name} runs too close beside {o.Name} near {x:0},{y:0}: move it away from there")));
                     break;
                 }
@@ -509,8 +531,22 @@ public sealed partial class CityBuilder
             }
     }
 
+    const double PoleTop = 9.7, PoleArm = 1.2;                   // m: how high japan.pole is with its curb, and how far its wires reach to a side, with some room
     bool UnderDeck(Plot r, double margin) => _layout.Decks.Exists(d => d.Over(r.Around, margin));
     bool UnderDeck(double x, double y, double margin) => UnderDeck(new Rect(x, y, x, y), margin);
+
+    /// <summary>Does something this high on the ground reach into a deck, or closer than margin to its edge? From one place to another, as the wires between two poles.</summary>
+    bool IntoDeck((double X, double Y) a, (double X, double Y) b, double top, double margin)
+    {
+        double from = _relief?.At(a.X, a.Y) ?? 0, to = _relief?.At(b.X, b.Y) ?? 0;
+        int n = (int)Math.Ceiling(Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y)));
+        for (int i = 0; i <= n; i++)
+        {
+            double t = n == 0 ? 0 : (double)i / n, x = a.X + (b.X - a.X) * t, y = a.Y + (b.Y - a.Y) * t, high = from + (to - from) * t + top;
+            if (_layout.Decks.Exists(d => d.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < d.Edge + margin && d.At(s).Z - Deck.Thick < high)) return true;
+        }
+        return false;
+    }
 
     void PlacePiers()
     {
@@ -690,11 +726,11 @@ public sealed partial class CityBuilder
         {
             var free = new List<(double A, double B)> { (a, b) };
             void Take(double x0, double x1) => free = free.SelectMany(f => new[] { (f.A, Math.Min(f.B, x0)), (Math.Max(f.A, x1), f.B) }).Where(f => f.Item2 - f.Item1 > .5).ToList();
-            var blocks = _plan.Roads.Where(o => o != r).SelectMany(o => _corridors[o]).Concat(_taken);
+            IEnumerable<Plot> Blocks(Rect land) => _plan.Roads.Where(o => o != r && _around[o].Overlaps(land)).SelectMany(o => _corridors[o]).Concat(Taken().Over(land).Distinct());
             if (r.Course == null)
             {
                 var strip = r.Band(a, b, side * off, side * (off + deepest));
-                foreach (var block in blocks.Where(o => o.Overlaps(strip, Eps)))
+                foreach (var block in Blocks(strip).Where(o => o.Overlaps(strip, Eps)))
                 {
                     var around = block.Straight ? block.Box : Within(block, strip);
                     Take(r.Vertical ? around.Y0 : around.X0, r.Vertical ? around.Y1 : around.X1);
@@ -705,12 +741,15 @@ public sealed partial class CityBuilder
                 // straight across the lots, everywhere along the road
                 const double step = .25;
                 var land = r.Plots(a, b, side * off, side * (off + deepest)).Select(p => p.Around).Aggregate((p, q) => new(Math.Min(p.X0, q.X0), Math.Min(p.Y0, q.Y0), Math.Max(p.X1, q.X1), Math.Max(p.Y1, q.Y1)));
-                var near = new Nearby(blocks.Where(o => o.Around.Overlaps(land)), deepest + 1);
-                for (double u = a; u < b + step; u += step)
+                var near = new Nearby(Blocks(land).Where(o => o.Around.Overlaps(land)), deepest + 1);
+                var at = new List<double>();
+                for (double u = a; u < b + step; u += step) at.Add(u);
+                var met = Beside.Each(at.Count, i =>
                 {
-                    var (p, q) = (r.At(u, side * off), r.At(u, side * (off + deepest)));
-                    if (near.At(p.X, p.Y).Exists(n => n.Meets(p, q))) Take(u - step, u + step);
-                }
+                    var (p, q) = (r.At(at[i], side * off), r.At(at[i], side * (off + deepest)));
+                    return near.At(p.X, p.Y).Exists(n => n.Meets(p, q));
+                });
+                for (int i = 0; i < met.Length; i++) if (met[i]) Take(at[i] - step, at[i] + step);
             }
             return free.OrderBy(f => f.A).ToList();
         }
@@ -954,7 +993,7 @@ public sealed partial class CityBuilder
             var land = r.Course == null ? r.Band(lot.Start, lot.Start + lot.Width, side * r.Front, side * (r.Front + .05 + lot.Use.Depth))
                 : Ground(r, side, lot.At, lot.At - lot.Width / 2, lot.At + lot.Width / 2, r.Front, r.Front + .05 + lot.Use.Depth, back);
             // where a road bends around so far that it comes back, or bends more and more. The buildings on two lots don't touch yet when the lots do
-            if (r.Course != null && (_taken.Exists(t => t.Overlaps(land, .25)) || Corridors().Any(p => p.Overlaps(land, .05))))
+            if (r.Course != null && (Taken().Over(land.Around).Exists(t => t.Overlaps(land, .25)) || _streets.Over(land.Around).Exists(p => p.Overlaps(land, .05))))
             {
                 if (lot.Order is { } tight) _mistakes.Add(new(tight.Line, $"the {tight.Type} has no room at {tight.At:0.#} on the {SideName(r, side)} side of {r.Name}, where the road bends: move it along the road"));
                 continue;
@@ -1280,9 +1319,11 @@ public sealed partial class CityBuilder
                 double v = new[] { u, u + 4, u - 4 }.FirstOrDefault(q => Clear(r, q, 1.6, side) && q >= r.A && q <= r.B, double.NaN);
                 if (double.IsNaN(v) || Old(v)) { last = null; continue; }
                 n = (int)Math.Round(u / 20);
-                Put(s, r, side, v, r.Half + .3, n % 2 == 0 ? "pole_b" : "pole_a");
                 var p = r.At(v, side * (r.Half + .3));
-                if (last is { } l) s.Wires.Add(new(l.X, l.Y, p.X, p.Y));
+                // where a deck is lower than its top, the row has a gap, and no wire goes through the deck
+                if (IntoDeck(p, p, PoleTop, PoleArm)) { last = null; continue; }
+                Put(s, r, side, v, r.Half + .3, n % 2 == 0 ? "pole_b" : "pole_a");
+                if (last is { } l && !IntoDeck(l, p, PoleTop, PoleArm)) s.Wires.Add(new(l.X, l.Y, p.X, p.Y));
                 last = p;
             }
         }
@@ -1399,18 +1440,24 @@ public sealed partial class CityBuilder
         if (_thinned.Count > 0) foreach (var _ in PlaceFields()) yield return null;
         var keep = new Nearby(Corridors().Concat(_taken), 2.3);
         var land = _layout.Bounds.Grow(14);
-        for (int j = (int)(land.Y0 / 5) - 1; j * 5 <= land.Y1; j++)
+        int first = (int)(land.Y0 / 5) - 1, rows = 0;
+        while ((first + rows) * 5 <= land.Y1) rows++;
+        if (Beside.Alone) for (int j = 0; j < rows; j++) { yield return null; s.Pieces.AddRange(Row(first + j)); }
+        else foreach (var row in Beside.Each(rows, j => Row(first + j))) s.Pieces.AddRange(row);
+
+        List<Piece> Row(int j)
         {
-            yield return null;
+            var trees = new List<Piece>();
             for (int i = (int)(land.X0 / 5) - 1; i * 5 <= land.X1; i++)
             {
                 var dice = Roll($"tree {i},{j}");
                 bool inside = _layout.Bounds.Grow(-8).Contains(i * 5, j * 5);
                 double x = i * 5 + 3 * dice.Unit("x"), y = j * 5 + 3 * dice.Unit("y");
                 if (!dice.Chance("here", _thinned.Count > 0 ? Wooded(x, y) : inside ? .45 : .6) || keep.At(x, y).Exists(k => k.Grow(2.3).Contains(x, y))) continue;
-                s.Pieces.Add(new($"tree_{dice.Of("seed", 1, 2)}_{(inside ? dice.Of("size", 7, 10) : dice.Of("size", 10, 14))}", x, y, 0, dice.Below("turn", 4) * 90,
+                trees.Add(new($"tree_{dice.Of("seed", 1, 2)}_{(inside ? dice.Of("size", 7, 10) : dice.Of("size", 10, 14))}", x, y, 0, dice.Below("turn", 4) * 90,
                     dice.Chance("cherry", .12) ? "blossom" : "leaf"));
             }
+            return trees;
         }
     }
 

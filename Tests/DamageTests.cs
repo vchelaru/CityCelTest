@@ -148,6 +148,49 @@ public sealed class DamageTests
         Assert.InRange(thin.At.Y, 0, .3f);
     }
 
+    /// <summary>The chips flew off beside the car, and the dent was on the wrong side, when it hit the end of a wall.</summary>
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void The_end_of_a_wall_hits_the_side_of_the_front_that_it_covers(int side)
+    {
+        // from .15 m on the other side of the middle on, without an end
+        var blow = Drive((c, r) => c.X + r > 12 && c.Y * side + r > -.15f ? new(12 - c.X - r, 0) : default);
+        Assert.True(blow.Speed > 5 && blow.At.Y * side > 1, $"{blow}");
+        On(blow, y => y * side is > -.3f and < .8f);
+    }
+
+    /// <summary>A post, a corner or the end of a wall, wherever and from whichever side it hits: the ends of what it touches may meet, but for the rounding.</summary>
+    [Fact]
+    public void Something_narrow_can_hit_anywhere()
+    {
+        var random = new Random(1);
+        float Any(float most) => (random.NextSingle() * 2 - 1) * most;
+        for (int i = 0; i < 100_000; i++)
+        {
+            float way = Any(MathF.PI);
+            var (at, along) = new Blow(new(Any(4), Any(3), .5f), new(MathF.Cos(way), MathF.Sin(way), 0), 8, random.NextSingle() * 1.5f, 1).On(3.2f, 1.4f);
+            Assert.InRange(at.X, -1.6f, 1.6f);
+            Assert.InRange(at.Y, -.7f, .7f);
+            Assert.InRange(along, 0, .8f);
+        }
+    }
+
+    [Fact]
+    public void A_car_that_is_hit_off_center_is_hit_on_itself()
+    {
+        var blow = Drive((_, _) => default, new Movables([new("car", new(12, .9f), 0, 0)], Things.Kinds));
+        On(blow, y => y is > 0 and < .8f);
+    }
+
+    /// <summary>Both ends of the place on the kei are there, and at its front.</summary>
+    static void On(Blow blow, Func<float, bool> there)
+    {
+        var kei = CarValues.Parse(Recording.Read("cars", "kei.txt"));
+        var (at, along) = blow.On(kei.Length, kei.Width);
+        Assert.True(along > .1f && at.X > 1.2f && there(at.Y - along) && there(at.Y + along), $"{at} {along} of {blow}");
+    }
+
     /// <summary>Off a terrace with the right wheels first.</summary>
     static List<Blow> Off(float high, float edge = .5f)
     {

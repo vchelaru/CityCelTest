@@ -58,6 +58,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 | Over a flat plain a slow road showed nothing new for 65 s at 40 km/h, though it bent all the time. | Something new every 20 to 30 s, straight ahead where the road turns away: the camera looks along the road, and what stands on the inner side of a bend is never seen. The next thing shows before the last one is gone. `stands` and `trees ... from= to=` in `land.txt` do this. | Look at `citycli drive --every 5` |
 | Farms on the open land were drawn, but cars drove through them. | What is new on the land has to reach the physics too, and a test should count it in both. | `PushedCarsTests` in `CityCli/Tests` |
 | Hairpins came out as a tangle of kinks. | Give a pass even slopes to climb on and mark its `hairpins` in `land.txt`. | `CityGen/LandRoads.cs` |
+| A car hung over the edge of a road with two wheels. A bank up to 1.6 m high fell as steeply as a wall, with no railing. Deeper ditches had none either: the check looked at one point 6 m out, and before the off-road valley had changed the ground beside a road. | A bank without a railing falls 1 in 3. A railing stands where the ground anywhere on that way is too low for it, or is water. Place railings after everything that changes the ground. | `CityGen/LandRails.cs`, `LandGroundTests.WhereNoRailStandsACarCanDriveOffARoadAndBack`, `ACarThatLeavesTheRoadDrivesBack` |
 | Cuts and fills ended in steps, and ground stuck out through roads. | Let them run out in a slope. Test the ground that is drawn, near and far. | `LandGroundTests.CutsAndFillsDoNotEndInAStep`, `NoGroundSticksThroughARoad` |
 
 ### Bridges and tunnels
@@ -94,6 +95,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 |---|---|---|
 | Moving and raising the towns broke whatever had a fixed place or height: lamps, saved spots, marks and tests. | Count every position from its town, heights included. | `RegionTests.A_moved_hub_takes_its_contents_along_and_nothing_else` |
 | Cars could leave a town over open ground. | Close every gap when a town is placed. | `RegionTests.No_car_gets_out_of_a_town` |
+| A power pole stood in the lane of the freeway above Tenjin, and wires crossed it, at six places. Trees, lots and lawns ask what deck is above them; the poles never did. | Whatever is put along a street asks for decks with its own height, and so does what hangs between two of them. | `PoleTests` |
 | Roads weren't level where they enter a town, and two lanes ran into one without merging. | Plan each entrance as a piece of its own, with level ground and matching lanes. | `RegionTests.Every_freeway_can_be_driven_both_ways_at_full_speed` |
 | Streets were full of houses to their last meter, and the town looked like a pattern. | Give it a `center` line. Leave open whole lengths of a street, wide enough to look meant, and let some show the land behind. | `DensityTests` |
 | Low floors looked drivable but stopped the car. | Make such a place drivable, or clearly tall. | `CommandTests.Low_ground_that_stops_a_car_is_a_mistake` in `CityCli/Tests` |
@@ -107,6 +109,12 @@ The tests are in `Tests` and `CityCli/Tests`.
 | Sidewalks were painted over the streets of the towns on the map (M), because each road comes with its sidewalks after it. | Paint by kind: all ground first, then all roads. | `BentStreetTests.On_the_map_no_sidewalk_lies_over_a_road` |
 | The route line takes the shortest way, not the fastest, so it leads over the hairpins. Still so. | Give roads a speed and search by time *(inferred)*. | `RouteTests` pins the shortest way: change it too |
 | After a car turned around on a freeway, the route line still led back along the other side, 5 m away. | Being close to the line is not enough: look for a new way when the car drives against it. | `RouteTests.After_a_car_has_turned_around_in_an_opening_of_a_freeway_the_line_leads_the_way_it_drives` |
+
+### The map on M
+
+| What and why | Next time | Guarded by |
+|---|---|---|
+| A sign or name that has room beside a town on the whole land covers something once the map can be zoomed: a temple under the name of its town, icons in the middle of a street. | Place names and signs anew for each zoom, and close by put a landmark's sign on its own building. Look at a town, a road and the whole land. | `MapTests.Every_landmark_and_town_is_on_the_map_and_nothing_covers_another_name_or_sign` for the whole land; close by only pictures |
 
 ### Performance
 

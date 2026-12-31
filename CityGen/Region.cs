@@ -216,10 +216,11 @@ public sealed class Region
     public GroundMap Ground => _ground ??= new GroundMap(All.ToArray());
     GroundMap? _ground;
 
-    /// <summary>Puts a hub as high as the land is there.</summary>
+    /// <summary>Puts a hub as high as the land is there. The ground around it follows, and with that the rails of the roads which pass it.</summary>
     public void Raise(int hub)
     {
         if (Plan.Land?.Town(Plan.Hubs[hub].Name) is { } t) Hubs[hub].Rise = Plan.Hubs[hub].Rise = t.Z;
+        foreach (var _ in LandRails.Lay(this, Hubs[hub].Bounds)) { }
     }
 
     public string ToText() => string.Join("\n", Hubs.Select((h, i) => $"######## hub {Plan.Hubs[i].Name}\n{h.ToText()}").Append($"######## freeways and land\n{Land.ToText()}"));

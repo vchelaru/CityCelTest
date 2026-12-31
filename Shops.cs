@@ -1,0 +1,132 @@
+using CarPhysics;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+using Stories;
+
+namespace CityCelTest;
+
+/// <summary>The places that a spot in talks/ opens: the player's car in a scene of its own, with a panel. The car itself stays where it stopped.</summary>
+public sealed partial class CityGame
+{
+    ShopPrices _prices = null!;
+    Purse _purse = null!;
+    BillMenu _billMenu = null!;
+    string? _shop;                                                       // the one that is open, as in StoryBook.Opened
+    readonly Dictionary<string, Batch[]> _shopScenes = [];
+    Palette? _shopsOf;
+    (Batch Body, Batch Wheels, Batch Bare) _onShow;
+    CarState _shown;
+
+    string DrivenFile => _cars[_driven].File;
+    internal BillMenu BillMenu => _billMenu;
+    internal Purse Purse => _purse;
+    /// <summary>Of the driven car, in whole percent, 0 only when it is whole.</summary>
+    internal int DamagePercent => Condition < 100 ? Math.Max((int)(100 - Condition), 1) : 0;
+
+    /// <summary>paint.txt and shops.txt. The money that the player has stays. With a mistake the file from before stays, and the reason is on screen.</summary>
+    bool LoadShops()
+    {
+        var paint = Load("paint.txt", t => PaintPlan.Parse(t, CityFiles.Colors()));
+        var prices = Load("shops.txt", ShopPrices.Parse);
+        foreach (var file in new[] { "paint.txt", "shops.txt" }) _texts.Remove(file);          // no reason not to play together, see FilesHash
+        (_paintPlan, _prices) = (paint ?? _paintPlan, prices ?? _prices);
+        if (_paintPlan == null || _prices == null) return false;
+        _purse ??= new(_paintPlan.Money);
+        _paintJobs ??= new(_purse);
+        return paint != null && prices != null;
+    }
+
+    /// <summary>Enter was pressed at a spot.</summary>
+    void Enter(Spot spot)
+    {
+        Session?.Note($"enter spot={spot.Name}");
+        if (spot.Opens == null) return;
+        TakeHits();
+        _shop = spot.Opens;
+        var (body, wheels, bare) = _scene.Cars[_driven];
+        if (_shopsOf != _scene.Palette)
+        {
+            foreach (var b in _shopScenes.Values.SelectMany(s => s)) b.Model.Dispose();
+            _shopScenes.Clear();
+            _shopsOf = _scene.Palette;
+        }
+        if (!_shopScenes.ContainsKey(_shop)) _shopScenes[_shop] = ShopScenes.Make(_shop, work => work(GraphicsDevice), _scene.Palette);
+        _onShow = (new(Damaged?.Model ?? body.Model, new Copy[1], true) { GlintStrength = 1 }, new(wheels.Model, new Copy[4], true), new(bare.Model, new Copy[4], true));
+        var car = new Car(_car.Values, new CarMenu.Level(), _car.Handling);
+        car.Place(default, -.62f);
+        _shown = car.State;
+        string name = _car.Values.Name.Replace('_', ' ');
+        if (_shop == "paint_shop") ShowPaint(name);
+        else _billMenu.Show(_shop == "gas_station" ? "Gas station" : "Repair shop", name, TheBill(), _purse.Money, _scene.Palette);
+    }
+
+    BillMenu.Bill TheBill()
+    {
+        if (_shop == "gas_station")
+        {
+            double missing = Math.Max(TankSize - GasLiters, 0);
+            if (missing < .05) missing = 0;                              // what the car used while it stood here
+            var (liters, costs) = _prices.Fill(missing, _purse.Money);
+            string all = liters < missing ? FormattableString.Invariant($"{liters:0.0} liters") : "Fill the tank";
+            return new("Gas", FormattableString.Invariant($"{GasLiters:0.0} of {TankSize:0} liters"), GasShare, TankSize > 0 ? (float)(liters / TankSize) : 0, all,
+                FormattableString.Invariant($"{liters:0.0} liters at ¥{_prices.Gas}"), "Buy", costs, "The tank is full");
+        }
+        int damage = DamagePercent;
+        return new("Damage", $"{damage} %", damage / 100f, -damage / 100f, "Repair everything", $"{damage} % at ¥{_prices.Repairs.GetValueOrDefault(DrivenFile)}", "Repair", _prices.Repair(DrivenFile, damage), damage == 0 ? "Nothing to repair" : "Not repaired here yet");
+    }
+
+    void LeaveShop()
+    {
+        if (_shop == null) return;
+        _shop = null;
+        LeavePaint();
+        _billMenu.Close();
+        _renderer.Hills.Hills = _around.Hills;
+    }
+
+    /// <summary>What the keys and the mouse do in a shop. Whether one is open.</summary>
+    bool InShop(KeyboardState keys, KeyboardState last)
+    {
+        if (_shop == null) return false;
+        if (_shop == "paint_shop") return InPaintShop(keys, last);
+        var order = _billMenu.Press(keys, last, _push);
+        if (order == BillMenu.Order.Leave) LeaveShop();
+        else if (order == BillMenu.Order.Pay)
+        {
+            TakeHits();
+            var bill = TheBill();
+            if (bill.Costs == 0 || !_purse.Pay(bill.Costs)) return true;
+            if (_shop == "gas_station") AddGas(bill.Adds * TankSize); else Repair();
+            _billMenu.Change(TheBill(), _purse.Money);
+        }
+        return true;
+    }
+
+    void DrawShop(GameTime time)
+    {
+        var r = _renderer;
+        if (_shop != "paint_shop") _billMenu.Change(TheBill(), _purse.Money);          // while playing together the car can be hit here
+        else FollowDamage();
+        var paint = OwnPaint(_driven, LookOf(_driven));
+        var model = Damaged?.Model ?? Whole(_driven);
+        if (_onShow.Body.Model != model) _onShow.Body.Become(model);
+        Put(_shown, _car.Values, Damaged, _onShow, NumberOf(paint.Body), NumberOf(paint.Roof));
+        var scene = _shopScenes[_shop!];
+        foreach (var b in scene) for (int i = 0; i < b.Places.Length; i++) b.Move(i, b.Places[i], _origin);
+
+        // the light of 14:00, whatever the time and the weather are outside
+        var (clouds, bolts, haze, rain) = (r.Clouds, r.Bolts, r.Haze, r.Rain);
+        (r.Clouds, r.Bolts, r.Haze, r.Rain, r.Hills.Hills) = (null, null, CityCelTest.Haze.Default, null, null);
+        r.SetTime(14, Daylight.Look.Painted());
+        var size = GraphicsDevice.PresentationParameters;
+        float aspect = (float)size.BackBufferWidth / size.BackBufferHeight, right = ShopPanel.Part(aspect), at169 = ShopPanel.Part(16 / 9f);
+        // from further away for a longer car, for a window with less room beside the panel, and for a flat one
+        float away = Math.Max(_car.Values.Length / 3.1f, 1) * Math.Max((1 - at169) / (1 - right), aspect / (16 / 9f));
+        Vector3 target = new(1.25f * right / at169 * away, 0, 1.12f), eye = target + new Vector3(0, -6.6f, .83f) * away;
+        r.Draw([.. scene, _onShow.Body, _onShow.Wheels, _onShow.Bare], Matrix.CreateLookAt(eye, target, Vector3.UnitZ),
+            Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(.53f / aspect), aspect, CelRenderer.Near, 6000), eye, origin: _origin);
+        (r.Clouds, r.Bolts, r.Haze, r.Rain) = (clouds, bolts, haze, rain);
+        if (_shop == "paint_shop") _paintMenu.Draw(time); else _billMenu.Draw(time);
+    }
+}

@@ -93,23 +93,44 @@ public class PictureTests
         Assert.Equal("map open: stands, closed: drives", lines[2]);
     }
 
-    /// <summary>With the real mouse, once on a street and once far from any. A second click, R and M in the next frame change nothing.</summary>
     [Fact]
-    public void A_click_on_the_map_shows_a_ring_at_once_and_fades_to_the_car_at_the_new_place()
+    public void A_click_on_the_map_sets_a_destination_and_leaves_the_car_and_the_quest_gets_its_line_back()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0\nroad West street 30,0 -> 30,60\nroad East street 100,0 -> 100,60\nroad Back street 30,60 -> 100,60", here: false);
+        f.Write("talks/one.txt", "quest far: Far away\nstep there: Drive there\n  place Alpha.Main at 60\n  radius 3\n\ntalk begin\nMika: Go there.\nstart far\n");
+        var (text, code) = f.Draw("map-goal");
+        Assert.True(code == 0, text);
+        Assert.Equal([
+            "click: destination 198,70, line 198,70, map True, car stands",
+            "on its flag: destination none, line none, map True, car stands",
+            "there: destination none, line none, map False, car is elsewhere",
+            "quest: destination none, line 160,50, map False, car stands",
+            "A: the line leads there",
+            "there, with the quest: destination none, line 160,50, map False, car is elsewhere",
+            "double click: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True",
+            "X: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True"], text.Split('\n'));
+    }
+
+    [Fact]
+    public void A_gamepad_opens_the_map_with_Back_and_restarts_from_the_window_of_the_pause()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
-        var (text, code) = f.Draw("map-click");
+        f.Write("talks/one.txt", "spot first\n  place Alpha.Main at 60\n  radius 6\n  starts begin\n\ntalk begin\nMika: Hello.\n");
+        var (text, code) = f.Draw("map-pad");
         Assert.True(code == 0, text);
-        var clicks = text.Split('\n').Select(l => l.Split(' ')).ToArray();
-        Assert.Equal(2, clicks.Length);
-        foreach (var c in clicks)
-        {
-            Assert.True(int.Parse(c[1]) > int.Parse(c[0]) + 200, text);                // the ring, in the first frame after the click. The arrow of the car is as yellow
-            Assert.True(int.Parse(c[2]) >= 4, text);                                   // the map fades out over some frames
-            Assert.Equal(("False", "False"), (c[3], c[5]));                            // always darker, and then the map is closed
-        }
-        Assert.InRange(int.Parse(clicks[0][4]), 0, 10);
-        Assert.InRange(int.Parse(clicks[1][4]), 60, 250);
+        Assert.Equal(["Back: map True, pause False", "stick: ring moves, car stands", "B: map False, pause False", "Back twice: map False, pause False", "Restart: map False, pause False", "car is back",
+            "Enter and A on the map: talks False", "A while B closes it: map False, talks False", "Enter after it: talks True"], text.Split('\n'));
+    }
+
+    [Fact]
+    public void A_gamepad_types_an_address_and_a_code_and_joins()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("pause-pad");
+        Assert.True(code == 0, text);
+        Assert.Equal(["Start: Main Resume", "Host: Host box 0", "B: Main Resume", "Join, down: Join box 1", "A: Join types 1", "up from the first letter 0: Join types 1", "held: goes on",
+            "address 127.0.0.1, B: Join box 2", "code ACDE7, B: Join Join", "Join, asks the host: Main Resume", "B: closed",
+            "behind it: map True, destination none, car stands, hint D-pad: choose     A: do it     B: resume"], text.Split('\n'));
     }
 
     [Fact]

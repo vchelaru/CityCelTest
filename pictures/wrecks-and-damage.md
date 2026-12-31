@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2026-12-31
+
+<a href="2026-12-31-wrecks-and-damage/crash-bits-before-after.jpg"><img src="2026-12-31-wrecks-and-damage/crash-bits-before-after.jpg" width="480" alt="The bits of a crash fly off where the car was hit, and the dent is on that side: before and after"></a><br>
+The bits of a crash fly off where the car was hit, and the dent is on that side: before and after
+
 ## 2026-12-29
 
 <a href="2026-12-29-wrecks-and-damage/other-cars-wheels-before-after.jpg"><img src="2026-12-29-wrecks-and-damage/other-cars-wheels-before-after.jpg" width="480" alt="Other cars lose hub caps and get leaning wheels: before and after"></a><br>

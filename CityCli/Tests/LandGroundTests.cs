@@ -296,6 +296,28 @@ public class LandGroundTests
         Assert.True(squares > 1);
     }
 
+    /// <summary>While the game starts, all processors make the ground, and later one thread in short steps: the triangles and their order are the same.</summary>
+    [Fact]
+    public void TheGroundIsTheSameFromOneThreadAndFromAll()
+    {
+        var tiles = Tiles.Value;
+        var mesh = new CityMesh(Real.Value, Folder.Materials);
+        var at = Real.Value.Hubs[0].Bounds;
+        int square = Enumerable.Range(0, tiles.Count).First(i => tiles.At(i).Contains(at.X0, at.Y0));                 // with a part of a town, which is left out
+        Same(atOnce => new CityMesh(mesh).Tile(null, tiles[square], atOnce));
+        Same(atOnce => new CityMesh(mesh).Whole(null, tiles, atOnce));
+
+        static void Same(Func<bool, IEnumerable<CelModel?>> make)
+        {
+            var (one, all) = (make(false).Last(m => m != null)!, make(true).Last(m => m != null)!);
+            Assert.True(one.Triangles > 1000);
+            Assert.Equal(one.Triangles, all.Triangles);
+            Assert.True(one.Corners.AsSpan().SequenceEqual(all.Corners));
+            Assert.True(Enumerable.Range(0, one.Triangles * 3).All(i => one.Corner(i / 3, i % 3) == all.Corner(i / 3, i % 3)));
+            Assert.Equal(one.Sections, all.Sections);
+        }
+    }
+
     /// <summary>In a tall window a river stopped in the middle of the map, where the known land ends.</summary>
     [Fact]
     public void RiversOnTheMapGoOnPastTheEndOfTheLand()
@@ -371,6 +393,81 @@ public class LandGroundTests
                 }
         Assert.InRange(seen, 10, 1000);
         Assert.True(wrong.Count == 0, $"{wrong.Count} at {seen} ends: " + string.Join("\n", wrong.Take(12)));
+    }
+
+    /// <summary>A player's car hung over the edge of a road, half on it: the bank fell as steeply as a wall right beside the strip along the road, and no rail stood there (mark 79).</summary>
+    [Fact]
+    public void WhereNoRailStandsACarCanDriveOffARoadAndBack()
+    {
+        const double wide = .75, most = .6;                           // the bank falls 1 in 3, and the land beyond it may be steeper
+        var region = Real.Value;
+        var ground = Tiles.Value.Look.Ground;
+        var wrong = new List<string>();
+        int open = 0;
+        foreach (var f in region.Freeways)
+        {
+            var rails = region.Land.Rails.Where(r => r.Line == f.Line && r.Kind != "barrier").ToArray();
+            for (double s = 2; s < f.Line.Length; s += 6)
+                foreach (int side in new[] { -1, 1 })
+                {
+                    if (f.Over!.Kind(s) != "" || Array.Exists(rails, r => r.S0 <= s && s <= r.S1 && r.Off0 > 0 == side > 0)) continue;
+                    open++;
+                    double before = f.Z(s) - Landscape.Verge * .1;
+                    for (double beside = Landscape.Verge + wide; beside < 8; beside += wide)
+                    {
+                        var (x, y) = f.Line.At(s, side * (f.HalfAt(s) + beside));
+                        // another road has its own bank, and a town its own ground
+                        if (ground.InTown(x, y) || ground.Road(x, y) is var near && (near.Road != f || near.Beside < Landscape.Verge)) break;
+                        double z = ground.At(x, y).Z;
+                        if (before < f.Z(s) + .5 && before - z > most) wrong.Add($"{f.Plan.Name} at {s:0}, {side * beside:0.0} from its edge: {before - z:0.0} m down");
+                        before = z;
+                    }
+                }
+        }
+        Assert.InRange(open, 1000, 100000);
+        Assert.True(wrong.Count == 0, $"{wrong.Count} beside {open} open places: " + string.Join("\n", wrong.Take(12)));
+    }
+
+    /// <summary>The slowest car leaves the road with two wheels or all four, slow and fast, and drives back by itself. At the mark, and where the banks were highest.</summary>
+    [Theory]
+    [InlineData("Tatsumi", 100, -1)]
+    [InlineData("Furumichi", 700, 1)]
+    [InlineData("Kita", 2030, 1)]
+    [InlineData("Nishi", 5494, -1)]
+    public void ACarThatLeavesTheRoadDrivesBack(string road, double at, int side)
+    {
+        var world = new World(Real.Value, new Playground(Playground.InCity), new Countryside(Countryside.InCity));
+        string Text(string file) => File.ReadAllText(Path.Combine(CityFiles.Root, file));
+        var values = CarPhysics.CarValues.Parse(Text("cars/van.txt"));
+        var f = Real.Value.Freeways.First(f => f.Plan.Name == road);
+        var wrong = new List<string>();
+        foreach (float kmh in new[] { 15f, 60 })
+            foreach (bool all in new[] { false, true })
+            {
+                var (x, y) = f.Line.At(at, side * f.HalfAt(at) / 2);
+                var way = f.Line.Way(at);
+                var car = new CarPhysics.Car(values, world, CarPhysics.Handling.Parse(Text("handling.txt")));
+                car.Place(new((float)x, (float)y), MathF.Atan2((float)way.Y, (float)way.X), (float)f.Z(at));
+                double s = at, off = 0, beside = 0, most = 0, lean = 0, time = 0, there = 0;
+                // out until it has been beside the road for a second, then back to its lane
+                for (; time < 40 && !(there > 1 && Math.Abs(off) < f.HalfAt(s) - 1.2); time += CarPhysics.Car.Step)
+                {
+                    var now = car.Latest;
+                    f.Line.Locate(now.InWorld.X, now.InWorld.Y, out s, out off);
+                    beside = off * side - f.HalfAt(s);
+                    most = Math.Max(most, beside);
+                    lean = Math.Max(lean, Math.Abs(now.Roll));
+                    double goal = Landscape.Verge + (all ? 2.5 : .2);
+                    if (beside > goal - .4) there += CarPhysics.Car.Step;
+                    double ahead = 6 + now.Speed * .6;
+                    var (tx, ty) = f.Line.At(s + ahead, side * (there > 1 ? f.HalfAt(s) / 2 : f.HalfAt(s) + goal + .3));
+                    float turn = MathF.IEEERemainder(MathF.Atan2((float)ty - now.InWorld.Y, (float)tx - now.InWorld.X) - now.Heading, MathF.Tau);
+                    car.Advance(new(Math.Clamp((kmh / 3.6f - now.Speed) * .5f, -1, 1), Math.Clamp(turn * 3, -1, 1)), CarPhysics.Car.Step);
+                }
+                string what = $"{road} at {at}, {kmh} km/h, {(all ? "all" : "two")} wheels off: {most:0.0} m beside the road, leaned {lean * 180 / Math.PI:0} degrees, {time:0.0} s, at {s:0}, {beside:0.0}";
+                if (time >= 40 || lean > .5) wrong.Add(what);
+            }
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
     }
 
     /// <summary>

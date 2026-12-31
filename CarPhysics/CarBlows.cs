@@ -6,7 +6,22 @@ namespace CarPhysics;
 /// One hit that the car took, for whoever bends it. All directions are the car's own, from its middle on the ground: ahead, left, up. At: the middle of what hit it. Way: of the push,
 /// into the car. Speed: how much of it the car lost or gained, in m/s. Wide and High: of what hit it, in m. Slides: only of a fall, how fast the car slid over the ground.
 /// </summary>
-public readonly record struct Blow(Vector3 At, Vector3 Way, float Speed, float Wide, float High, Vector3? Slides = null);
+public readonly record struct Blow(Vector3 At, Vector3 Way, float Speed, float Wide, float High, Vector3? Slides = null)
+{
+    /// <summary>Where it touches a car of this size, and how far that reaches to both sides. What hit it may go on far beside the car, and its middle too.</summary>
+    public (Vector3 At, float Along) On(float length, float width)
+    {
+        float most = MathF.Abs(Way.X) > MathF.Abs(Way.Y) ? width * .4f : .8f;
+        if (Slides != null) return (At, Math.Min(Wide / 2, most));                // of a fall it is the place itself
+        var left = Vector2.Normalize(new(-Way.Y, Way.X));
+        float middle = Vector2.Dot(new(At.X, At.Y), left), end = (MathF.Abs(left.X) * length + MathF.Abs(left.Y) * width) / 2;
+        float from = Math.Clamp(middle - Wide / 2, -end, end), to = Math.Clamp(middle + Wide / 2, -end, end), along = Math.Min((to - from) / 2, most);
+        float center = (from + to) / 2, room = (to - from) / 2 - along;            // never below 0, whatever the rounding: Clamp throws when its ends are the wrong way round
+        var at = new Vector2(At.X, At.Y) + left * (Math.Clamp(middle, center - room, center + room) - middle);
+        // grip turns the push away from the face that was hit
+        return (new(Math.Clamp(at.X, -length / 2, length / 2), Math.Clamp(at.Y, -width / 2, width / 2), At.Z), along);
+    }
+}
 
 /// <summary>The ground stops the body of a car that fell on its roof, a side, its nose or its tail. All directions are the car's own.</summary>
 struct Fall
@@ -74,7 +89,7 @@ public sealed partial class Car
         (_blow, _blowBy, _blowSteps) = (default, default, 0);
     }
 
-    /// <summary>How far the obstacle at this place goes on to both sides. n: out of it.</summary>
+    /// <summary>How far the obstacle at this place goes on to both sides, along Left(n). n: out of it.</summary>
     internal static (float From, float To) Extent(IWorld solid, Vector2 at, Vector2 n, float height)
     {
         const float step = .25f, thin = .1f;
@@ -82,7 +97,7 @@ public sealed partial class Car
         float Reach(int side)
         {
             for (int k = 1; k <= most; k++)
-                if (solid.PushOut(at - n * .06f + Left(n) * (-side * step * k), .04f, height) == Vector2.Zero) return side * (thin + step * (k - 1));
+                if (solid.PushOut(at - n * .06f + Left(n) * (side * step * k), .04f, height) == Vector2.Zero) return side * (thin + step * (k - 1));
             return side * Endless / 2;
         }
         return (Reach(-1), Reach(1));

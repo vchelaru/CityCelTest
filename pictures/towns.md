@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2026-12-31
+
+<a href="2026-12-31-towns/tenjin-pole-in-lane.jpg"><img src="2026-12-31-towns/tenjin-pole-in-lane.jpg" width="480" alt="Tenjin, before and after: a power pole of the alley Neko stood in the lane of the freeway above it"></a><br>
+Tenjin, before and after: a power pole of the alley Neko stood in the lane of the freeway above it
+
 ## 2026-12-30
 
 <a href="2026-12-30-towns/shinto-tower-before-after.jpg"><img src="2026-12-30-towns/shinto-tower-before-after.jpg" width="480" alt="Shinto&#x27;s radio tower, seen from the Yunagi freeway on the way into town. Above: before, when it was missing"></a><br>
@@ -45,12 +50,6 @@ Main roads that end in the open have traffic too: cars turn around in one sweep 
 
 <a href="2026-12-30-towns/station-and-crossing.jpg"><img src="2026-12-30-towns/station-and-crossing.jpg" width="480" alt="The station of the grown Sakura, and a street that crosses its rails"></a><br>
 The station of the grown Sakura, and a street that crosses its rails
-
-<a href="2026-12-30-towns/momiji-naname-130-ahead-above.jpg"><img src="2026-12-30-towns/momiji-naname-130-ahead-above.jpg" width="480" alt="A freeway that begins at the end of a main road that runs at an angle, behind the street that crosses it there"></a><br>
-A freeway that begins at the end of a main road that runs at an angle, behind the street that crosses it there
-
-<a href="2026-12-30-towns/straight-streets-joined.jpg"><img src="2026-12-30-towns/straight-streets-joined.jpg" width="480" alt="A straight street that goes on under another name keeps its traffic. Before, this part of the town had none"></a><br>
-A straight street that goes on under another name keeps its traffic. Before, this part of the town had none
 
 <a href="2026-12-30-towns/straight-streets-joined.jpg"><img src="2026-12-30-towns/straight-streets-joined.jpg" width="480" alt="A straight street that goes on under another name keeps its traffic. Before, this part of the town had none"></a><br>
 A straight street that goes on under another name keeps its traffic. Before, this part of the town had none

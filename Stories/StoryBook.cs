@@ -14,7 +14,7 @@ public sealed class StoryBook
     public readonly List<Spot> Spots = new();             // also those of quest steps
 
     /// <summary>The places that a spot can open. The game shows them, see CityGame.Enter.</summary>
-    public static readonly string[] Opened = ["paint_shop"];
+    public static readonly string[] Opened = ["paint_shop", "repair_shop", "gas_station"];
 
     /// <summary>place: where a place is that the files name, or null when there is none. Throws one FormatException that lists every mistake with its file and line.</summary>
     public static StoryBook Parse(IEnumerable<(string Name, string Text)> files, Func<string, Vector2?> place) => new StoryParser(place).Read(files);
@@ -31,8 +31,10 @@ public sealed record Quest(string Name, string Title)
     public Step[] Steps { get; internal set; } = [];
 }
 
-/// <summary>What to do now, in a few words, and where, if it is somewhere.</summary>
-public sealed record Step(string Name, string Text, Vector2? Place);
+/// <summary>What to do now, in a few words, and where, if it is somewhere. Carries: what lies on the car until the step is over.</summary>
+public sealed record Step(string Name, string Text, Vector2? Place, LoadSize? Carries = null);
+
+public enum LoadSize { Small, Medium, Large }
 
 /// <summary>
 /// Where a talk begins: when the driver asks for it there, or, at the place of a quest's step, as soon as the car is slow, or when it drives through.

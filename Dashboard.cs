@@ -32,7 +32,9 @@ public sealed class Dashboard
     public Palette Palette { set => _palette = value; }
     readonly ContainerRuntime _root = new();
     readonly List<GraphicalUiElement> _low = new();                             // the dials and the map
-    ContainerRuntime _keys = null!;
+    KeyHints _keys = null!;
+    ContainerRuntime _dryKey = null!;
+    bool _buttons;
     CircleRuntime _goal = null!;
     readonly CircleRuntime[] _others = new CircleRuntime[Online.Party.Players - 1];
     static readonly float MapMiddle = Margin + Size / 2, MapRadius = Size / 2 - 11;                      // the ring covers its edge
@@ -91,8 +93,10 @@ public sealed class Dashboard
         _shownGear = 1;
         MapFrame();
         yield return null;
-        _root.AddChild(_keys = Keys(KeyHints.Driving));
-        _root.AddChild(_dry = Panels.Prompt("F", Margin + 60, _palette, "Out of gas: fill up").All);      // above the hint of a circle
+        _root.AddChild((_keys = Keys(KeyHints.Driving, KeyHints.DrivingButtons)).All);
+        (_dry, _dryKey, _) = Panels.Prompt("F", Margin + 60, _palette, "Out of gas: fill up");
+        _root.AddChild(_dry);                                               // above the hint of a circle
+        NameDry();      // above the hint of a circle
 
         var plate = new RectangleRuntime { Width = 116, Height = 50, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
         plate.Anchor(Anchor.TopRight);
@@ -107,7 +111,21 @@ public sealed class Dashboard
     }
 
     /// <summary>A column of keys at its place above the map.</summary>
-    internal ContainerRuntime Keys((string Key, string Text)[] keys) => KeyHints.Make(Margin + 6, Margin + Size + 10, _palette, keys);
+    internal KeyHints Keys((string Key, string Text)[] keys, (string Key, string Text)[] buttons) => new(Margin + 6, Margin + Size + 10, _palette, keys, buttons);
+
+    /// <summary>The gamepad was used last, so the hints name its buttons.</summary>
+    public bool Buttons
+    {
+        set
+        {
+            _keys.Buttons = value;
+            if (value == _buttons) return;
+            _buttons = value;
+            NameDry();
+        }
+    }
+    internal string DryKey => _dryKey.Children.OfType<TextRuntime>().First().Text!;
+    void NameDry() => Panels.Name(_dryKey, _buttons ? "D-pad down" : "F");
 
     static readonly Color Ink = new(26, 28, 44);
     Color Color(string name) => _palette[name].Mid;
@@ -223,7 +241,8 @@ public sealed class Dashboard
     }
 
     /// <summary>For tests: the column with the keys is on screen.</summary>
-    internal bool ShowsKeys => _keys.Visible;
+    internal bool ShowsKeys => _keys.All.Visible;
+    internal string Hints => _keys.Seen;
 
     /// <summary>For tests: where the needle of the gas points, 0 to 1, and what else shows.</summary>
     internal string GasShown => FormattableString.Invariant($"{(From - _gas.Rotation) / Sweep:F2}{(_lamp.Visible ? " lamp" : "")}{(_dry.Visible ? " message" : "")}");
@@ -244,7 +263,7 @@ public sealed class Dashboard
         float bright = shade.X * .299f + shade.Y * .587f + shade.Z * .114f;
         shade = System.Numerics.Vector3.Lerp(new(bright), shade, .4f) * (.7f + .3f * bright);
         if (_low[0].Visible == talking) foreach (var part in _low) part.Visible = !talking;
-        if (_keys.Visible != keys) _keys.Visible = keys;
+        if (_keys.All.Visible != keys) _keys.All.Visible = keys;
         if (_goal.Visible != goal.HasValue) _goal.Visible = goal.HasValue;
         if (goal is { } g)
         {

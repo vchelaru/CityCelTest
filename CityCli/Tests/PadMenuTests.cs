@@ -1,0 +1,53 @@
+using Xunit;
+
+namespace CityCli.Tests;
+
+/// <summary>The shops, the quests, the cars and the pause with the buttons and the stick of a gamepad, and what the hints on the screen say.</summary>
+public class PadMenuTests
+{
+    [Fact]
+    public void Everything_opens_chooses_pays_and_closes_with_the_gamepad()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")]);
+        f.Write("talks/shops.txt", string.Join("\n", new[] { ("paint_shop", 40), ("gas_station", 10) }.Select((s, i) => $"spot shop{i}\nplace Alpha.Side at {s.Item2}\nradius 5\nopens {s.Item1}")));
+        var told = f.Draw("pad");
+        Assert.True(told.Code == 0, told.Text);
+        var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
+        void Has(string step, params string[] parts) => Assert.All(parts, p => Assert.True(said[step].Contains(p), $"{step} without '{p}': {said[step]}"));
+
+        Has("keys", "outside, M, J, G, F, R");
+        Has("street", "outside, Back, LB, X, D-pad down, Y, Start;", "gas 8.0");
+        Has("filled", "gas 27.0", "money 999999999");
+
+        Has("gas_keys", "Enter Buy", "gas 8.0");
+        Has("gas_buttons", "Enter Buy");                                   // a stick that isn't at 0 is no use of it
+        Has("gas_stick", "A Buy", "money 999999999");
+        Has("gas_bought", "The tank is full", "A nothing", "gas 27.0");
+        Has("gas_left", "outside");
+
+        Has("circle_cars", "cars 0");
+        Has("circle_cars_A", "outside");
+        Has("circle_pause", "pause, ");
+        Has("circle_pause_A", "outside");
+        Has("paint_in", ">[Plain red Owned]", "money 999996");              // the A that went in bought nothing
+        Has("paint_right", ">[Milk tea ¥80,000]", "A Buy");
+        Has("paint_stick_down", ">[Night taxi ¥80,000]");                      // a row down, once
+        Has("paint_stick_left", ">[Mint ice ¥80,000]");
+        Has("paint_bought", ">[Mint ice Owned]", "A nothing");
+        Has("paint_left", "outside");
+
+        Has("refused", "limit 20 %. Repair it first (shop or D-pad down)", "A nothing");
+        Has("refused_keys", "Repair it first (shop or F)", "Enter nothing");
+        Assert.EndsWith("message, D-pad down", said["dry"]);
+        Has("mended", "damage 0", "gas 27.0");
+
+        Has("cars", "cars 0, D-pad: choose     A: drive it     B: close");
+        Has("cars_stick", "cars 1");
+        Has("cars_closed", "outside", "drives 0");
+        Has("quests", "list, ", "B: close");
+        Has("quests_closed", "outside");
+        Has("pause", "pause, D-pad: choose     A: do it     B: resume");
+        Has("pause_closed", "outside");
+        Has("quests_keys", "list, ", "J: close");
+    }
+}

@@ -7,8 +7,8 @@ using static CityCelTest.Panels;
 
 namespace CityCelTest;
 
-/// <summary>The keys that a player needs and what they do, in a column above the round map. Without a plate: an outline keeps the words readable on any street.</summary>
-static class KeyHints
+/// <summary>The keys that a player needs and what they do, in a column above the round map, or the buttons of the gamepad when that was used last. Without a plate: an outline keeps the words readable on any street.</summary>
+sealed class KeyHints
 {
     static readonly string Menu = OperatingSystem.IsBrowser() ? "Menu" : "Menu, play together";
 
@@ -46,16 +46,60 @@ static class KeyHints
         ("Esc", Menu),
     };
 
-    const int Outline = 3;
+    /// <summary>What is only for testing needs a key alone, so it isn't here.</summary>
+    public static readonly (string Key, string Text)[] DrivingButtons =
+    {
+        ("Back", "Map"),
+        ("LB", "Quests"),
+        ("X", "Car"),
+        ("D-pad down", "Repair, fill up"),
+        ("Y", "Camera"),
+        ("Start", Menu),
+    };
 
-    /// <summary>bottom: from the lower edge of the window to that of the column.</summary>
-    public static ContainerRuntime Make(float left, float bottom, Palette colors, (string Key, string Text)[] keys)
+    public static readonly (string Key, string Text)[] FlyingButtons =
+    {
+        ("Left stick", "Move"),
+        ("Right stick", "Look"),
+        ("LT", "Down"),
+        ("RT", "Up"),
+        ("RB", "Faster"),
+        ("Y", "Back to the car"),
+        ("Back", "Map"),
+        ("X", "Car"),
+        ("D-pad down", "Repair, fill up"),
+        ("Start", Menu),
+    };
+
+    const int Outline = 3;
+    readonly ContainerRuntime _keys, _buttons;
+    public ContainerRuntime All { get; } = Bare();
+
+    public KeyHints(float left, float bottom, Palette colors, (string Key, string Text)[] keys, (string Key, string Text)[] buttons)
+    {
+        (All.Width, All.WidthUnits, All.Height, All.HeightUnits, All.ChildrenLayout) = (0, DimensionUnitType.RelativeToChildren, 0, DimensionUnitType.RelativeToChildren, ChildrenLayout.TopToBottomStack);
+        All.Anchor(Anchor.BottomLeft);
+        (All.X, All.Y) = (left, -bottom);
+        All.AddChild(_keys = Column(colors, keys));
+        All.AddChild(_buttons = Column(colors, buttons));
+        _buttons.Visible = false;
+    }
+
+    public bool Buttons
+    {
+        set
+        {
+            if (value != _buttons.Visible) (_keys.Visible, _buttons.Visible) = (!value, value);
+        }
+    }
+    /// <summary>For tests: the caps in view.</summary>
+    internal string Seen => string.Join(", ", (_buttons.Visible ? _buttons : _keys).Children.Select(r => ((GraphicalUiElement)((GraphicalUiElement)r).Children[0]).Children.OfType<TextRuntime>().First().Text));
+
+    static ContainerRuntime Column(Palette colors, (string Key, string Text)[] keys)
     {
         var all = Bare();
         (all.Width, all.WidthUnits, all.Height, all.HeightUnits) = (0, DimensionUnitType.RelativeToChildren, 0, DimensionUnitType.RelativeToChildren);
         (all.ChildrenLayout, all.StackSpacing) = (ChildrenLayout.TopToBottomStack, 4);
-        all.Anchor(Anchor.BottomLeft);
-        (all.X, all.Y) = (left, -bottom);
         foreach (var (key, text) in keys)
         {
             var row = Bare();

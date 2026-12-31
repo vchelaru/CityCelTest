@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2026-12-31
+
+<a href="2026-12-31-roads/mark79-gentle-bank.jpg"><img src="2026-12-31-roads/mark79-gentle-bank.jpg" width="480" alt="Mark 79: a car that leaves the road now runs down a gentle bank and can drive back."></a><br>
+Mark 79: a car that leaves the road now runs down a gentle bank and can drive back.
+
 ## 2026-12-30
 
 <a href="2026-12-30-roads/marks-70-72-before-after.jpg"><img src="2026-12-30-roads/marks-70-72-before-after.jpg" width="480" alt="Before and after: the fields of a town no longer lie over the road or hang over a slope"></a><br>

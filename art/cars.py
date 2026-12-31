@@ -6,6 +6,8 @@ Each car is a function here that builds the piece carbody_<name>, a line in WHEE
 """
 import math
 
+import bmesh
+import bpy
 from mathutils import Vector
 
 import japan
@@ -332,6 +334,25 @@ def van(name):
     signs.build(name + "_signs", "signs")
     pipes(name, -2.14, .24, (-.50,))
     return kit.coat(paint, "white", "_ribs")
+
+
+VAN_TAIL = -.70, .60, .68, 1.92                 # of the hole behind the two doors: its end inside, half its width, its bottom and top
+
+
+def vanopen(name):
+    """The same van while the doors of its tail stand open, without them: they are part of what sticks out, see loads.open_van."""
+    slots = van(name)
+    x1, y, z0, z1 = VAN_TAIL
+    for part in ("_body", "_cabin"):
+        hole = Mesh(); hole.box(((x1 - 2.6) / 2, 0, (z0 + z1) / 2), (x1 + 2.6, 2 * y, z1 - z0), "black")
+        carve(bpy.data.objects[name + part], name + part + "_tail", None, hole)
+    for part in ("_details", "_signs"):          # what is on the closed tail, but for the lamps beside the hole
+        me = bpy.data.objects[name + part].data
+        b = bmesh.new(); b.from_mesh(me)
+        on = lambda f: all(v.co.x < -1.88 and abs(v.co.y) < .70 and v.co.z > .66 for v in f.verts) and not all(abs(v.co.y) > .58 and v.co.z < 1.05 for v in f.verts)
+        bmesh.ops.delete(b, geom=[f for f in b.faces if on(f)], context="FACES")
+        b.to_mesh(me); b.free()
+    return slots
 
 
 STORM_DOOR = .46, .95

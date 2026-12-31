@@ -14,13 +14,14 @@
 #
 # quest <name>: <title>
 #   step <name>: <what to do>        one after the other
+#     carries <small|medium|large>   a package lies on the car until this step is over: a parcel, a carton or a piece of furniture
 # spot <name>                        a circle on the ground. A talk starts there when the driver stops in it and presses Enter
 #   place <hub> <x,y>                or <hub>.<road> at <position>, or <x,y> of the whole land. Can stand below a step too, as all of these but "if".
 #                                    A step starts by itself, without Enter: it is enough to roll slowly past the circle
 #   deck                             on the highest bridge there, and not on the road below it
 #   radius <meters>                  8 without this line
 #   starts <talk or radio>           a step without it goes on to the next step
-#   opens <place>                    instead of starts, in a spot: a screen of its own, and leaving it puts the car back there. The only one so far is paint_shop
+#   opens <place>                    instead of starts, in a spot: a screen of its own, and leaving it puts the car back there. paint_shop, repair_shop or gas_station
 #   action <what to do>              for the hint, beginning with a verb. Without this line it is "Talk to" whoever speaks first
 #   driving                          starts whenever a car comes through, at any speed, and shows no circle
 #   if ...
@@ -30,6 +31,7 @@ step carry: Take it to the bridge in Tenjin
   place Tenjin.Ohashi at -235
   radius 12
   action Deliver the parcel
+  carries small
   starts delivered
 
 spot genzo

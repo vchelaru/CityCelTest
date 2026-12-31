@@ -125,6 +125,8 @@ public sealed class Batch
     /// <summary>So many of them are in use, for one without groups.</summary>
     public int Count;
     public readonly bool CastsShadow;
+    /// <summary>Any of its copies may move. Beyond the closest two shadow maps such things don't shade each other or themselves, see FarMaps.</summary>
+    public bool Moves { get; internal set; }
     /// <summary>In how many of the shadow maps, from the closest one on.</summary>
     public int ShadowMaps = CelRenderer.CascadeCount;
     /// <summary>The first of the shadow maps that its far model is in. Under a low sun thousands of trees throw shadows into the view.</summary>
@@ -212,6 +214,7 @@ public sealed class Batch
     /// <summary>moves: any of them may move, so they keep their order and form no groups. part: it becomes a part of a batch, so it has groups in any case. cell: the size of a group, in meters, or infinite for a single one. trees: see Trees.</summary>
     public Batch(CelModel model, Copy[] places, bool castsShadow, bool moves = false, bool part = false, float cell = 100, bool trees = false)
     {
+        Moves = moves;
         float block = Math.Max(800, cell);
         static (int, int) Square(Copy p, float size) => ((int)MathF.Floor(p.Place.X / size), (int)MathF.Floor(p.Place.Y / size));
         (int, int) Cell(Copy p) => Square(p, cell);
@@ -343,7 +346,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>The shade of the mountains.</summary>
     internal readonly HillMap Hills;
     float _gold;                             // of the light, for the streaks
-    readonly EffectPass _solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _inMist;
+    readonly EffectPass _solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _hailGround, _nightHailGround, _inMist;
     readonly GroundPaint _paint;
     /// <summary>Of the next pictures, from SetTime on.</summary>
     public Haze Haze { get; set; } = Haze.Default;
@@ -360,7 +363,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>Null: no rain.</summary>
     public RainBuffers? Rain { get; set; }
     Look _look = Look.Painted();
-    readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
+    readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _riding, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow, _lightAir;
 
     static readonly VertexDeclaration PlaceDeclaration = new(
@@ -416,7 +419,7 @@ public sealed class CelRenderer : IDisposable
         Hills = new HillMap(device, fx);
         _paint = new GroundPaint(device, fx);
         Towns = new FarBoxes(device, fx);
-        (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _inMist) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"), Pass("CloudMistLayer"));
+        (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _hailGround, _nightHailGround, _inMist) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"), Pass("HailGround"), Pass("NightHailGround"), Pass("CloudMistLayer"));
         var p = fx.Parameters;
         (_breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts) = (p["Breeze"], p["Rhythm"], p["SwayEnds"], p["WireWind"], p["Fronts"], p["Gusts"]);
         (_keep, _contour, _behind, _leaving) = (p["Keep"], p["Contour"], p["Behind"], p["Leaving"]);
@@ -431,7 +434,7 @@ public sealed class CelRenderer : IDisposable
         (_glintStrength, _glintFrom, _room, _aloft) = (p["GlintStrength"], p["GlintFrom"], p["MarkRoom"], p["Aloft"]);
         SetTime(14, Look.Painted());
         _room.SetValue(1f);
-        (_depths, _near) = (p["Depths"], p["Near"]);
+        (_depths, _near, _riding) = (p["Depths"], p["Near"], p["Riding"]);
         p["Super"].SetValue((float)Super);
         p["ShadowSize"].SetValue((float)ShadowSize);
         p["ShadowMap"].SetValue(_shadow);
@@ -566,13 +569,20 @@ public sealed class CelRenderer : IDisposable
             _device.RasterizerState = BothSides;
             _cascadeClip.SetValue(new Vector4(_cascades[c].X, _cascades[c].Y, _cascades[c].Z * 2, 0));
             _caster.Apply();
+            bool rides = false;
             foreach (var b in batches)
                 if (b.CastsShadow && c < b.ShadowMaps && b.ShadowCount[c] > 0)
                 {
+                    if ((b.Moves && small == null && FarMaps.Has(c)) != rides)
+                    {
+                        _riding.SetValue((rides = !rides) ? 1f : 0);
+                        _caster.Apply();
+                    }
                     var model = b.Caster(c).Model;
                     if (model.Sections.Length == 0) Instanced(model.Solid, model.CasterIndex, model.TrianglesFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
                     else foreach (var (from, count) in b.ShadowRuns[c]) Instanced(model.Solid, model.SolidIndex, count, b.ShadowStart[c], 1, from);
                 }
+            _riding.SetValue(0f);
             // the last one shows places so far away that smoke is hardly seen there
             if (smoke is { } cloud && c < CascadeCount - 1 && Casts(Vector3.Transform(cloud.Center, _lightView), cloud.Radius, _cascades, c, _culling.SidesOf(c))) DrawCalls += effects!.DrawSmokeShadow();
         }
@@ -618,14 +628,15 @@ public sealed class CelRenderer : IDisposable
         {
             int tinted = -1;
             float strength = -1;
-            bool own = false, ground = false;
+            bool own = false, ground = false, rides = false, lies = false, hails = Rain?.Lies > 0;
             foreach (var b in batches)
             {
                 _device.DepthStencilState = b.Model.Car || b.Tinted == Tinted.Lamp ? Cars : NoCars;      // a lit blinker lies on its car
                 if (glass && b.Model.Reflections == b.Model.Triangles || b.Full > 0 && (glass || b.Shown == 0)) continue;
                 int t = (int)b.Tinted * 3;
-                if (t != tinted || b.GlintStrength != strength || _night && b.Own != own || b.Model.Ground != ground)
+                if (t != tinted || b.GlintStrength != strength || _night && b.Own != own || b.Model.Ground != ground || b.Moves != rides || hails && b.Model.Land != lies)
                 {
+                    _riding.SetValue((rides = b.Moves) ? 1f : 0);
                     if (_night) Night!.Own(own = b.Own);
                     (tinted, strength) = (t, b.GlintStrength);
                     _aloft.SetValue(b.Tinted == Tinted.Clouds ? 1e5f : 0);            // clouds stand higher than any shade
@@ -635,8 +646,9 @@ public sealed class CelRenderer : IDisposable
                     _tintShade.SetValue(_tints[t + 2]);
                     // the painted reflections show the bright sky of the day
                     _glintStrength.SetValue(_night && b.Tinted == Tinted.City ? strength * MathHelper.Lerp(1, .22f, CityCelTest.Night.Lamps(_hour)) : strength);
-                    ground = b.Model.Ground;
-                    (glass ? _glass : _night && t == 0 ? ground && CityCelTest.Night.Pools && CityCelTest.Night.Beam ? _nightGround : Night!.Solid : ground ? _ground : _solid).Apply();
+                    (ground, lies) = (b.Model.Ground, b.Model.Land);
+                    bool white = hails && lies;
+                    (glass ? _glass : _night && t == 0 ? (ground || white) && CityCelTest.Night.Pools && CityCelTest.Night.Beam ? white ? _nightHailGround : _nightGround : Night!.Solid : white ? _hailGround : ground ? _ground : _solid).Apply();
                 }
                 if (b.Full > 0)
                 {
@@ -654,6 +666,7 @@ public sealed class CelRenderer : IDisposable
                     else foreach (var (from, count) in b.Runs) Instanced(model.Solid, model.SolidIndex, count, b.ViewStart[first], 1, from);
                 }
             }
+            _riding.SetValue(0f);
         }
 
         void FarOnes()

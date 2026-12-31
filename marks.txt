@@ -301,3 +301,53 @@
   under: house_74 at 2755.25,-980.75,6.15 turn 356, hit 2757.043,-973.856,11.739, 357.2 m away, Sakura.Ekimae at 16 left
   view: eye=2461.6094,-773.1464,9.2669 way=0.645543,-0.749906,-0.144622 wide=69.98 window=1920,1129 mouse=586,354 hour=22.8133 car=2465.524,-777.694,-49.262
   weather: cloudy=0.61 foot=680 wind=0.001,0 rain=1 kind=rain falls=1 hail=0 most=0.45 begins=0 deep=550 damp=1,1 ground=0,0 drifted=3004.04,1201.616 flash=none last=9.81 commit=1bd000d93bc9d9a3abb2ec118ea4205c3f83daf7
+
+76 fixed: a far shadow map from the frame before had the shadow of the car itself on its back, in every second frame. Far away, what moves no longer shades itself
+  under: carbody at -4468.66,-1285.60,341.00 turn -0, hit -4470.163,-1285.817,341.685, 104.9 m away, Yunohana.Kajika at 4 east
+  view: eye=-4575.0747,-1287.0847,343.5017 way=0.988888,0.009802,-0.148341 wide=69.98 window=1280,720 mouse=638,239 hour=14.2097 car=-4569.075,-1287.025,360.568
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=451.147,180.459 flash=none last=never commit=f41b88ec645dc15dd66d9fe3a80369788ab5df86
+
+77 fixed: a far shadow map from the frame before had the shadow of the car itself on its back, in every second frame. Far away, what moves no longer shades itself
+  under: carbody at -4435.21,-1288.71,341.00 turn -20, hit -4436.075,-1289.074,342.424, 110.8 m away, Nishi at 6250 toward Yunohana
+  view: eye=-4546.7939,-1286.0220,343.5003 way=0.983932,0.099362,-0.148341 wide=69.98 window=1280,720 mouse=759,232 hour=14.3404 car=-4540.825,-1285.419,365.766
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=731.454,292.582 flash=none last=never commit=f41b88ec645dc15dd66d9fe3a80369788ab5df86
+
+78 fixed: a far shadow map from the frame before had the shadow of the car itself on its back, in every second frame. Far away, what moves no longer shades itself
+  under: truckbody at -4455.26,-1288.28,341.00 turn 1, hit -4456.110,-1288.334,342.329, 90.7 m away, Nishi at 6269 toward Yunohana
+  view: eye=-4546.7939,-1286.0220,343.5001 way=0.983932,0.099359,-0.148341 wide=69.98 window=1280,720 mouse=757,235 hour=14.3910 car=-4540.825,-1285.419,365.766
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=840.272,336.109 flash=none last=never commit=f41b88ec645dc15dd66d9fe3a80369788ab5df86
+
+79 fixed: the bank beside a road without a railing fell 4 to 1, and the check for a railing looked at one point only
+  under: ground or rail at -5120.00,-1024.00,0.00 turn 0, hit -4748.604,-1253.245,339.376, 18.9 m away, Tatsumi at 106 toward Tenjin
+  view: eye=-4737.0127,-1267.7461,343.0310 way=-0.872376,0.462507,-0.158260 wide=69.98 window=1280,720 mouse=1028,408 hour=14.1683 car=-4742.579,-1264.795,152.083
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=361.642,144.657 flash=none last=never commit=35d1a08cb144a1b7f9bf2f5d466f8e2b2060e02e
+
+80 fixed: the sides of what a wall reaches to were swapped, and the bits of a crash flew off around the middle of what was hit, which can be beside the car
+  under: ground or rail at -5120.00,-1024.00,0.00 turn 0, hit -4495.980,-1310.063,341.140, 12.8 m away, Yunohana.Yukemuri at 154 south
+  view: eye=-4490.9722,-1298.5852,343.6401 way=-0.595049,-0.789881,-0.148341 wide=69.98 window=1280,720 mouse=426,409 hour=14.1214 car=-4494.582,-1303.377,-126.992
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=260.066,104.027 flash=none last=never commit=d809a04f88c8903207e8e64bb8a671bc57989c54
+
+81 fixed: the sides of what a wall reaches to were swapped, and the bits of a crash flew off around the middle of what was hit, which can be beside the car
+  under: ground or rail at -4096.00,-1024.00,341.00 turn 0, hit -4492.622,-1305.327,341.140, 7.4 m away, Yunohana.Yukemuri at 157 south
+  view: eye=-4490.9722,-1298.5852,343.6402 way=-0.595049,-0.789881,-0.148341 wide=69.98 window=1280,720 mouse=265,569 hour=14.1336 car=-4494.582,-1303.377,-126.992
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=283.743,113.497 flash=none last=never commit=d809a04f88c8903207e8e64bb8a671bc57989c54
+
+82 fixed: placed in a version without the white ground of hail-ground
+  under: ground or rail at 4096.00,4096.00,0.00 turn 0, hit 1986.123,2788.422,11.130, 29.6 m away, Asahi at 8294 toward Shinto
+  view: eye=1965.7869,2766.9983,13.5742 way=0.693511,0.705400,-0.146473 wide=69.98 window=1280,720 mouse=624,301 hour=14.1881 car=1969.993,2771.277,45.486
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=1 kind=hail falls=0 hail=1 most=0.45 begins=0 deep=550 damp=1,1 ground=3.343,1.337 drifted=401.566,160.627 flash=none last=12.25 commit=e3f644b4d0f732a7730adf2f44b78fbd912c35d1
+
+83 open
+  under: ground or rail at 3072.00,-1024.00,6.00 turn 0, hit 2781.444,-985.183,6.140, 6.1 m away, Sakura.Ekimae at 41 left
+  view: eye=2786.1055,-988.1964,8.6400 way=-0.585330,0.797110,-0.148340 wide=69.98 window=1280,720 mouse=312,643 hour=15.4071 car=2782.554,-983.360,126.290
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=885.395,354.158 flash=none last=never commit=e917f6438529eb99ab550fc966f8c857d1342f12
+
+84 open
+  under: woods_1 at 5671.89,-1818.56,30.68 turn 82, hit 5671.947,-1822.666,40.848, 754.6 m away
+  view: eye=4923.6094,-1912.4941,5.0018 way=0.973417,0.174510,-0.148341 wide=69.98 window=1280,720 mouse=694,178 hour=16.2078 car=4929.515,-1911.435,370.165
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=2613.476,1045.391 flash=none last=never commit=e917f6438529eb99ab550fc966f8c857d1342f12
+
+85 open
+  under: ground or rail at 3072.00,0.00,0.00 turn 0, hit 3043.633,10.852,1.245, 7.2 m away, Furumichi at 507 toward Shinto
+  view: eye=3048.0391,5.6691,3.7372 way=-0.397301,0.905620,-0.148335 wide=69.98 window=1280,720 mouse=378,561 hour=14.4039 car=3045.629,11.164,113.679
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=871.654,348.662 flash=none last=never commit=dad17a69211c7758c86e3e48d1b4c8f643bd66b2
