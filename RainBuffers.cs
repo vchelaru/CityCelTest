@@ -8,12 +8,17 @@ public sealed class RainBuffers : IDisposable
 {
     static readonly VertexDeclaration LineLook = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2));
     static readonly RasterizerState Faces = new() { CullMode = CullMode.None, MultiSampleAntiAlias = true, DepthClipEnable = OperatingSystem.IsBrowser() };      // drops may be closer than the first surface
+    /// <summary>After so many cells the grains that the shader paints on the ground repeat, as Cel.fx has it.</summary>
+    const int Cells = 256;
     readonly GraphicsDevice _device;
     readonly VertexBuffer _quad;
     readonly IndexBuffer _index;
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
-    readonly EffectParameter _color;
+    readonly EffectParameter _color, _lies, _far;
     readonly Kind _rain, _hail;
+
+    /// <summary>How much hail lies on the ground, 0 to 1. More than 0: the ground gets white, also far away, see Hailed in Cel.fx.</summary>
+    public float Lies { get; private set; }
 
     /// <summary>What falls, and how it is drawn.</summary>
     sealed class Kind(GraphicsDevice device, EffectPass pass)
@@ -43,6 +48,7 @@ public sealed class RainBuffers : IDisposable
     {
         _device = device;
         (_rain, _hail, _color) = (new(device, fx.Techniques["Rain"].Passes[0]), new(device, fx.Techniques["Hail"].Passes[0]), fx.Parameters["RainColor"]);
+        (_lies, _far) = (fx.Parameters["HailLies"], fx.Parameters["HailFar"]);
         _quad = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
         _quad.SetData(new[] { new Vector3(-1, 0, 0), new Vector3(1, 0, 0), new Vector3(-1, 1, 0), new Vector3(1, 1, 0) });
         _index = new IndexBuffer(device, IndexElementSize.SixteenBits, 6, BufferUsage.WriteOnly);
@@ -77,6 +83,12 @@ public sealed class RainBuffers : IDisposable
             if (skin != null) count += hail.OnCar(_hail.Lines.AsSpan(count), plan, rain, eye.ToNumerics(), skin, body, roofs, late);
         }
         _hail.Take(count, color);
+        Lies = hail.Lying(plan, rain);
+        if (Lies == 0) return;
+        float room = Hail.Room(plan, rain);
+        static float Among(double at, double room) => (float)(at / room - Math.Floor(at / room / Cells) * Cells);
+        _lies.SetValue(new Vector4(Among(origin.X, room), Among(origin.Y, room), room, Lies));
+        _far.SetValue(new Vector4(rain.Reach, plan.Large / 100, 10, .75f));
     }
 
     /// <summary>After everything that is solid, and its lines. Returns the number of draw calls.</summary>

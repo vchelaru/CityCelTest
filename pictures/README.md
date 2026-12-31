@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Multiplayer](multiplayer.md) · [Maps and interface](maps-and-interface.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Cars](cars.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+[Hail ground](hail-ground.md) · [Multiplayer](multiplayer.md) · [Maps and interface](maps-and-interface.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Cars](cars.md) · [Towns](towns.md) · [Roads](roads.md) · [Sun and sky](sun-and-sky.md) · [Light and shadow](light-and-shadow.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [Wrecks and damage](wrecks-and-damage.md) · [People](people.md) · [Smoke and steam](smoke-and-steam.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md) · [Playground](playground.md)
+
+## [Hail ground](hail-ground.md)
+
+<a href="hail-ground.md"><img src="2026-12-31-hail-ground/field-day.jpg" width="360" alt="White ground in hail, first version: a road between fields at 100 %, before and after"></a>
 
 ## [Multiplayer](multiplayer.md)
 
