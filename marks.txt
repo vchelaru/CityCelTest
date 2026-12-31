@@ -228,3 +228,7 @@
 57 fixed: the exhaust had one outlet between the two pipes, and stayed there when damage moved them; now each pipe has its own and takes it along
   under: damaged car at 2562.67,-1951.95,10.00 turn 923, hit 2564.284,-1950.738,10.190, 5.1 m away
   view: eye=2568.7339,-1949.3435,12.3000 way=-0.911441,-0.392149,-0.124478 wide=69.98 window=1512,949 mouse=862,811 hour=15.0777 car=2562.671,-1951.952,923.279
+
+58 open
+  under: woods_1 at -2603.67,-990.73,570.79 turn 17, hit -2601.459,-988.589,582.340, 2000.0 m away
+  view: eye=-4564.2500,-1289.1006,343.5004 way=0.988580,-0.026525,-0.148341 wide=69.98 window=1512,949 mouse=555,175 hour=14.4092 car=-4558.252,-1289.261,-1.536

@@ -1,0 +1,87 @@
+using CarPhysics;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace CityCelTest;
+
+/// <summary>
+/// A picture of every car for the screen that G opens, from the front at a slant, drawn as the one on the loading screen: from the models of the game, always in the light of 14:00.
+/// Each is drawn once, while the city loads, and again only when the car or materials.txt has changed.
+/// </summary>
+sealed class CarPictures(GraphicsDevice device) : IDisposable
+{
+    /// <summary>In units of 1/720 of the window's height. The texture has twice as many pixels, which makes the lines finer and does for large windows.</summary>
+    public const int Wide = 230, High = 100;
+    const float Heading = -.62f, Away = 4.3f, Up = .27f, Margin = 1.06f;     // Away: the camera, in lengths of the car. Margin: around the car
+
+    readonly Dictionary<string, (string Of, RenderTarget2D Picture)> _all = new();
+    /// <summary>What is behind the cars.</summary>
+    public static Color Back(Palette colors) => colors["glass"].Light;
+
+    /// <summary>Null: there is none.</summary>
+    public Texture2D? this[CarValues car] => _all.TryGetValue(Key(car), out var p) ? p.Picture : null;
+
+    static string Key(CarValues c) => FormattableString.Invariant($"{c.Body} {c.Wheel} {c.Wheelbase} {c.Track} {c.AxlesAhead} {c.WheelRadius}");
+
+    /// <summary>Draws those that are missing, one in each step. materials: the text that the colors come from. The hills around the car have to be set again after it.</summary>
+    public IEnumerable<float?> Draw(CelRenderer renderer, Scene scene, CarValues[] cars, string materials)
+    {
+        for (int i = 0; i < cars.Length; i++)
+        {
+            string key = Key(cars[i]);
+            if (_all.TryGetValue(key, out var had) && had.Of == materials) continue;
+            had.Picture?.Dispose();
+            var picture = new RenderTarget2D(device, Wide * 2, High * 2, false, SurfaceFormat.Color, DepthFormat.None);
+            Photograph(renderer, scene.Cars[i].Body.Model, scene.Cars[i].Wheels.Model, cars[i], Back(scene.Palette), picture);
+            _all[key] = (materials, picture);
+            yield return 0;
+        }
+    }
+
+    void Photograph(CelRenderer renderer, CelModel body, CelModel wheel, CarValues car, Color back, RenderTarget2D into)
+    {
+        var turn = Matrix.CreateRotationZ(Heading);
+        var wheels = Enumerable.Range(0, 4).Select(i => new Copy(new Vector4(Vector3.Transform(
+            new Vector3(car.AxlesAhead + (i < 2 ? .5f : -.5f) * car.Wheelbase, (i % 2 == 0 ? .5f : -.5f) * car.Track, car.WheelRadius), turn), Heading))).ToArray();
+        Batch[] batches = [new(body, [new Copy(new Vector4(0, 0, 0, Heading))], true) { GlintStrength = 1 }, new(wheel, wheels, true)];
+
+        // in the middle, and as close as shows all of it
+        var points = Enumerable.Range(0, body.Triangles).Select(body.Triangle).SelectMany(t => new[] { t.A, t.B, t.C }).Select(p => Vector3.Transform(p, turn))
+            .Concat(wheels.SelectMany(w => wheel.Box.GetCorners().Select(c => Vector3.Transform(c, turn) + new Vector3(w.Place.X, w.Place.Y, w.Place.Z)))).ToArray();
+        float far = Away * (body.Box.Max.X - body.Box.Min.X);
+        var target = Vector3.Transform((body.Box.Min + body.Box.Max) / 2, turn);
+        var eye = target + new Vector3(0, -far, far * Up);
+        const float aspect = (float)Wide / High;
+        (Matrix View, Vector2 Low, Vector2 Top) See()
+        {
+            var view = Matrix.CreateLookAt(eye, target, Vector3.UnitZ);
+            var seen = Array.ConvertAll(points, p => Vector3.Transform(p, view) is var v ? new Vector2(v.X, v.Y) / -v.Z : default);
+            return (view, new(seen.Min(p => p.X), seen.Min(p => p.Y)), new(seen.Max(p => p.X), seen.Max(p => p.Y)));
+        }
+        var (view, low, top) = See();
+        var aside = Vector3.TransformNormal(new((low + top) / 2, 0), Matrix.Transpose(view)) * Vector3.Distance(eye, target);
+        (eye, target) = (eye + aside, target + aside);
+        (view, low, top) = See();
+        float lens = new[] { -low.X / aspect, top.X / aspect, -low.Y, top.Y }.Max() * Margin;
+
+        var look = Daylight.Look.Painted();
+        Array.Fill(look.Sky, back.ToVector3().ToNumerics());
+        var (clouds, bolts, haze) = (renderer.Clouds, renderer.Bolts, renderer.Haze);
+        (renderer.Clouds, renderer.Bolts, renderer.Haze, renderer.Hills.Hills) = (null, null, Haze.Default, null);
+        renderer.SetTime(14, look);
+        renderer.MakeRoom(5);
+        using var sprites = new SpriteBatch(device);
+        renderer.Draw(batches, view, Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(lens), aspect, CelRenderer.Near, 8000), eye, small: new(into, large =>
+        {
+            sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp);
+            sprites.Draw(large, into.Bounds, Color.White);
+            sprites.End();
+        }, null, 200, [CelRenderer.Near, 1.5f * far, 4 * far]));
+        (renderer.Clouds, renderer.Bolts, renderer.Haze) = (clouds, bolts, haze);
+    }
+
+    public void Dispose()
+    {
+        foreach (var (_, picture) in _all.Values) picture.Dispose();
+    }
+}
