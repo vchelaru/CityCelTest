@@ -13,6 +13,15 @@ The old road from Sakura to Shinto: under the cherry trees
 <a href="2026-12-30-towns/old-road-shrine.jpg"><img src="2026-12-30-towns/old-road-shrine.jpg" width="480" alt="The old road from Sakura to Shinto: a shrine grove stands ahead where the road turns away"></a><br>
 The old road from Sakura to Shinto: a shrine grove stands ahead where the road turns away
 
+<a href="2026-12-30-towns/sakura-corners.jpg"><img src="2026-12-30-towns/sakura-corners.jpg" width="480" alt="Sakura, corners where streets meet at an angle: before and after"></a><br>
+Sakura, corners where streets meet at an angle: before and after
+
+<a href="2026-12-30-towns/sakura-heights.jpg"><img src="2026-12-30-towns/sakura-heights.jpg" width="480" alt="Sakura, the tall buildings gathered around the station: before and after, by day and at night"></a><br>
+Sakura, the tall buildings gathered around the station: before and after, by day and at night
+
+<a href="2026-12-30-towns/sakura-arrival.jpg"><img src="2026-12-30-towns/sakura-arrival.jpg" width="480" alt="Sakura, the way in from Shinto: before and after the gate, filling station and cherry trees"></a><br>
+Sakura, the way in from Shinto: before and after the gate, filling station and cherry trees
+
 <a href="2026-12-30-towns/sakura-by-day.jpg"><img src="2026-12-30-towns/sakura-by-day.jpg" width="480" alt="The grown Sakura on the real land: in from Minato, past the station and out to Shinto at 40 km/h"></a><br>
 The grown Sakura on the real land: in from Minato, past the station and out to Shinto at 40 km/h
 

@@ -323,6 +323,7 @@ public sealed partial class CityBuilder
             PlaceRoad(r);
             yield return null;
         }
+        FillCorners();
         foreach (var _ in FillGaps()) yield return null;
         foreach (var o in orders)
             _mistakes.Add(new(o.Line, o.At < o.Road.A || o.At > o.Road.B ? $"{o.Road.Name} runs from {o.Road.A:0.#} to {o.Road.B:0.#}, so there is no lot at {o.At:0.#}"
@@ -941,6 +942,8 @@ public sealed partial class CityBuilder
         int CornerAt(double u) => _crossings[r].Exists(c => Leaves(c, side) && Math.Abs(Math.Abs(u - c.U) - (c.Edge + c.Other.Green)) < .5 && c.Edge - c.Other.Half - c.Other.Walk < .5) ? 1 : 0;
         if (lots[0].Start - along.Start < Eps) lots[0].Corner = -CornerAt(a);
         if (lots[^1].Corner == 0 && along.End - lots[^1].Start - lots[^1].Width < Eps) lots[^1].Corner = CornerAt(b);
+        Lot? head = Thins(r) && lots[0].Corner == 0 && lots[0].Start - along.Start < Eps && Angled(r, side, a) ? lots[0] : null;
+        Lot? tail = Thins(r) && lots[^1].Corner == 0 && along.End - lots[^1].Start - lots[^1].Width < Eps && Angled(r, side, b) ? lots[^1] : null;
         if (Thins(r)) lots = Thinned(r, side, lots, along, row);
         foreach (var lot in lots)
         {
@@ -962,6 +965,8 @@ public sealed partial class CityBuilder
             }
             _taken.Add(land);
             PlaceBuilding(lot, back);
+            if (lot == head) _angled.Add((lot, -1, back, _layout.Sections[^1]));
+            if (lot == tail) _angled.Add((lot, 1, back, _layout.Sections[^1]));
         }
     }
 
@@ -1119,7 +1124,7 @@ public sealed partial class CityBuilder
                 if (corner != 0) P($"shop_{shop}_{lot.Use.Type.Split('_')[1]}", corner * w / 2, 4.5, 0, corner * 90);     // a shop on a corner opens to both streets
                 int edge = corner != 0 ? corner : dice.Chance("edge", .5) ? 1 : -1;
                 // every other word is another model, and a town that thins out is seen from end to end
-                int signs = Math.Min(floors - 1, 1 + dice.Below("signs", 4)), words = Thins(r) ? 7 : Words.Length, first = dice.Below("word", words), color = dice.Below("color", SignColors.Length);
+                int signs = Math.Min(floors - 1, 1 + dice.Below("signs", 4)), words = Thins(r) ? 6 : Words.Length, first = dice.Below("word", words), color = dice.Below("color", SignColors.Length);
                 for (int i = 0; i < signs; i++)
                 {
                     var (board, ink) = SignColors[(color + i) % SignColors.Length];
