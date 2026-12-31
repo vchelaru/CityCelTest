@@ -87,6 +87,7 @@ public sealed partial class CityGame : Game, ITogether
     double _markedFor;
     float _lookYaw, _lookZ, _lookSlope;
     readonly CameraSwing _swing = new();
+    readonly CameraOrbit _orbit = new();
     KeyboardState _keys;
     MouseState _mouse;
     GamePadState _pad;
@@ -154,7 +155,7 @@ public sealed partial class CityGame : Game, ITogether
         _graphics = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = _runs.Size[0], PreferredBackBufferHeight = _runs.Size[1], GraphicsProfile = GraphicsProfile.HiDef,
-            SynchronizeWithVerticalRetrace = !_runs.Active && !mapOnly,          // a hidden one would wait forever while the screen is off
+            SynchronizeWithVerticalRetrace = !_runs.Active && !mapOnly && !Hidden.Asked,          // a hidden one would wait forever while the screen is off
         };
         IsFixedTimeStep = false;
         _sleeps = InactiveSleepTime;
@@ -622,6 +623,7 @@ public sealed partial class CityGame : Game, ITogether
         _lookYaw = heading;
         _lookZ = _car.State.Height;
         _lookSlope = Uphill() ?? 0;
+        Orbit(float.PositiveInfinity);
         _rays.Jump();
     }
 
@@ -901,6 +903,7 @@ public sealed partial class CityGame : Game, ITogether
         _lookZ += (s.Height - _lookZ) * (1 - MathF.Exp(-4 * seconds));                // slow, so that a curb kicks the car and not the picture
         _lookZ = Math.Clamp(_lookZ, s.Height - Behind, s.Height + Behind);             // but a fast car that jumps stays in it
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
+        Orbit(seconds);
     }
 
     /// <summary>Draws a car there. paint: 0 for the color of its model. roof: null when it is as the body. Returns the copy of its body.</summary>
@@ -937,14 +940,19 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>How steep the ground rises ahead of the car, or null in the air.</summary>
     float? Uphill() => _car.Contacts.ToArray().Any(c => c.Touches) ? -MathF.Tan(_car.State.Stands.X) : null;
 
+    /// <summary>The way from the car to where the eye wants to be.</summary>
+    Flat Back => new(-MathF.Cos(_lookYaw + _swing.Angle), -MathF.Sin(_lookYaw + _swing.Angle));
+
+    void Orbit(float seconds) => _orbit.Turn(_near, _car.State.Position, _car.Motion.Velocity, Back, _car.Values, seconds);
+
     (Vector3 Eye, Vector3 Target, float Lens) Follow()
     {
         float distance = _car.Values.CameraDistance, up = _car.Values.CameraHeight;
         var s = _car.State;
-        float yaw = _lookYaw + _swing.Angle, slope = _lookSlope * MathF.Cos(_swing.Angle);       // to the side of a hill it is level, and behind it falls
-        var back = new Flat(-MathF.Cos(yaw), -MathF.Sin(yaw));
+        float slope = _lookSlope * MathF.Cos(_swing.Angle);       // to the side of a hill it is level, and behind it falls
+        var back = Back;
         var ahead = s.Position - back * (distance / 2);
-        var (eye, moved) = _near.Eye(s.Position, _lookZ, s.Heading, back, distance, up, slope);
+        var (eye, moved) = _near.Eye(s.Position, _lookZ, s.Heading, back, distance, up, slope, _orbit.Angle, _orbit.Below, _orbit.Late);
         var size = GraphicsDevice.PresentationParameters;
         var (target, lens) = CameraAim.At(eye, new(ahead, _lookZ + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight, (float)size.BackBufferWidth / size.BackBufferHeight);
         return (eye, target, lens);

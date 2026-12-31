@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework;
 
@@ -6,6 +7,9 @@ namespace CityCelTest;
 /// <summary>Runs a game without showing its window, for pictures and measurements.</summary>
 public static class Hidden
 {
+    /// <summary>--hidden: a game as it is played, but without its window, for Tests/together.py.</summary>
+    public static readonly bool Asked = Environment.GetCommandLineArgs().Contains("--hidden");
+
     [DllImport("libc")] static extern int setenv(string name, string value, int overwrite);
 
     /// <summary>Before the game is made: on a Mac, keeps it out of the Dock and leaves the keyboard where it is. On Windows, picks the faster graphics card.</summary>
@@ -21,6 +25,12 @@ public static class Hidden
     public static void Run(Game game, Func<bool> done)
     {
         game.InactiveSleepTime = TimeSpan.Zero;
-        do game.RunOneFrame(); while (!done());
+        do
+        {
+            long began = Stopwatch.GetTimestamp();
+            game.RunOneFrame();
+            if (Asked && 1000 / 60.0 - Stopwatch.GetElapsedTime(began).TotalMilliseconds is > 0 and var rest) Thread.Sleep(TimeSpan.FromMilliseconds(rest));      // no screen makes it wait
+        }
+        while (!done());
     }
 }

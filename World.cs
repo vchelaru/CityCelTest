@@ -198,6 +198,38 @@ public sealed partial class World : IWorld
 
     public bool Sees(Vector2 from, Vector2 to) => Sight(from, to, 0) == 1;
 
+    /// <summary>How high over the ground of the buildings around it the camera may be at a place: below their eaves, and from where these end on higher and higher.</summary>
+    public float Headroom(Vector2 p)
+    {
+        const double eaves = 1.7, under = 2.5, near = .4, rises = 2, most = 3;           // m from a wall that they reach at most; low signs and air conditioners count for nothing; what the picture needs above the eye
+        double x = (double)p.X + _origin.X, y = (double)p.Y + _origin.Y, best = double.MaxValue;
+        var around = Rect.Of(x, y, x, y).Grow(eaves + most);
+        foreach (var area in _areas)
+        if (area.Reach.Overlaps(around))
+        foreach (var (building, low) in area.Buildings(around))
+            if (Beyond(building, x, y) is var far && far < eaves + most) best = Math.Min(best, Math.Max(low - near, under) + Math.Max(far - eaves, 0) * rises);
+        return (float)best;
+    }
+
+    /// <summary>How far a place is from the closest building, up to most.</summary>
+    public float Clear(Vector2 p, float most)
+    {
+        double x = (double)p.X + _origin.X, y = (double)p.Y + _origin.Y, best = most;
+        var around = Rect.Of(x, y, x, y).Grow(most);
+        foreach (var area in _areas)
+        if (area.Reach.Overlaps(around))
+        foreach (var (building, _) in area.Buildings(around)) best = Math.Min(best, Beyond(building, x, y));
+        return (float)best;
+    }
+
+    static double Beyond(in Plot building, double x, double y)
+    {
+        var (u, v) = building.FromLand(x, y);
+        var box = building.Box;
+        double du = Math.Max(Math.Max(box.X0 - u, u - box.X1), 0), dv = Math.Max(Math.Max(box.Y0 - v, v - box.Y1), 0);
+        return Math.Sqrt(du * du + dv * dv);
+    }
+
     /// <summary>How far one can go from a toward b before coming within margin of a building, as a share of the way.</summary>
     public float Sight(Vector2 a, Vector2 b, float margin)
     {
@@ -206,7 +238,7 @@ public sealed partial class World : IWorld
         var way = Rect.Of((double)a.X + _origin.X, (double)a.Y + _origin.Y, (double)b.X + _origin.X, (double)b.Y + _origin.Y).Grow(margin);
         foreach (var area in _areas)
         if (area.Reach.Overlaps(way))
-        foreach (var building in area.Buildings(way))
+        foreach (var (building, _) in area.Buildings(way))
         {
             float t0 = 0, t1 = best;
             if (!building.Straight)
