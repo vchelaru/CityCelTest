@@ -19,7 +19,7 @@ public class FlushRoadTests(ITestOutputHelper say)
         road Furui old 0,80 -> 160,80
         road Hoso narrow 80,80 -> 80,120
         area oldtown -20,60 -> 180,100
-        area houses -20,22 -> 180,58 homes=suburb
+        area houses -20,22 -> 180,39 homes=suburb
         """;
     static readonly Region Region = RegionBuilder.Build(RegionPlan.Parse(Text));
     static readonly Layout Town = Region.Hubs[0];
