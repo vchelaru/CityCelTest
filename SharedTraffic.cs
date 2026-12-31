@@ -19,7 +19,6 @@ sealed class SharedTraffic
     const float Farthest = 1000;                         // m from a player: beyond that no car is told
     const double Gone = 2.5, Lost = .6;                  // s without news until a car isn't there any more, and until the host takes one back
     const double Asks = .6;                              // s in which the host has to agree that a car is moved here
-    const float Least = .05f, Slow = .5f;                // m and m/s: below both, a car that is touched here isn't moved
     const double Fresh = .3;                             // s after a hit in which nobody else gets the car
 
     sealed class One
@@ -33,8 +32,6 @@ sealed class SharedTraffic
         public int Came = -1;                            // what the host calls it; -1: nobody has said yet
         // where it isn't the host's: moved here, since when, and since when it lies still
         public bool Mine, Had, Old;                      // Had: the host agreed. Old: it still says so about the time before
-        public bool Moves;                               // it doesn't only lean against something, so the host has to know
-        public (double X, double Y) From;
         public int Claim;                                // which time it is, see Moving
         public double Since, Lies = double.NaN;
         // at the host: when it was hit here, and when each of the others last told about it, for the how manieth time
@@ -152,20 +149,18 @@ sealed class SharedTraffic
             things.Settle(c.Body);
             (o.Off, o.Mine, awake) = (default, false, false);
         }
-        if (awake && !o.Mine) (o.Mine, o.Moves, o.From, o.Since, o.Lies) = (true, false, (c.X, c.Y), _time, double.NaN);
+        if (awake && !o.Mine) (o.Mine, o.Had, o.Old, o.Since, o.Lies, o.Claim) = (true, false, o.Last.By == _party.Number, _time, double.NaN, (o.Claim + 2) % 3 - 1);
         if (o.Mine)
         {
             var (x, y, height, heading, _, _) = Stands(things, c);
             o.Off = (x - told.X, y - told.Y, height - told.Height, MathF.IEEERemainder(heading - told.Heading, MathF.Tau));
-            if (!o.Moves && awake && (Math.Abs(x - o.From.X) + Math.Abs(y - o.From.Y) > Least || things.Motion(c.Body).Velocity.Length() > Slow))
-                (o.Moves, o.Had, o.Old, o.Since, o.Claim) = (true, false, o.Last.By == _party.Number, _time, (o.Claim + 2) % 3 - 1);
             if (!awake) { if (double.IsNaN(o.Lies)) o.Lies = _time; }
             else if (!double.IsNaN(o.Lies)) (o.Since, o.Lies) = (_time, double.NaN);                      // hit once more
             bool agrees = o.Last.By == _party.Number;
             o.Old &= agrees;
             o.Had |= agrees && !o.Old;
             // until the host has it back, or when it never agreed
-            if (!agrees && (o.Moves && o.Had || _time - o.Since > Asks) || _time - o.Lies > Gone)
+            if (!agrees && (o.Had || _time - o.Since > Asks) || _time - o.Lies > Gone)
             {
                 things.Settle(c.Body);
                 o.Mine = false;
@@ -223,7 +218,7 @@ sealed class SharedTraffic
         foreach (var c in traffic.All)
         {
             var o = _all[c.Number];
-            if (c.Doing == Doing.Away || !Tells && !(o.Mine && o.Moves)) continue;
+            if (c.Doing == Doing.Away || !Tells && !o.Mine) continue;
             double far = Math.Sqrt((c.X - x) * (c.X - x) + (c.Y - y) * (c.Y - y));
             if (far > Farthest) continue;
             var (at, last) = o.Sent[to];
