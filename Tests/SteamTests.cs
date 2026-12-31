@@ -113,6 +113,80 @@ public class SteamTests
         Assert.InRange(Top(new(-100, 0)).X, -32, -15);
     }
 
+    static float Along(PuffCopy p, SteamOutlet o, Vector2 wind) => Vector2.Dot(new Vector2(p.Place.X - o.At.X, p.Place.Y - o.At.Y), Vector2.Normalize(wind));
+
+    [Theory]
+    [InlineData(3.6f, 0, 1)]
+    [InlineData(30, 2.5f, 6)]
+    [InlineData(90, 8, 25)]
+    public void Steam_leans_more_in_more_wind_and_lies_flat_in_a_storm(float speed, float least, float most)
+    {
+        var wind = Vector2.Normalize(Light) * speed;
+        var puffs = Enumerable.Range(0, 20).SelectMany(t => At(t * .37f, Chimney, wind: wind)).ToArray();
+        Assert.InRange(puffs.Max(p => Along(p, Chimney, wind)) / puffs.Max(p => p.Place.Z - Chimney.At.Z), least, most);
+        // it is gone sooner, and there are no more puffs for it
+        var air = new SteamAir();
+        air.Blow(wind, 1);
+        air.Blow(wind, 2);
+        Assert.InRange(7 / (air.Clock - 1), speed > 80 ? .5f : speed > 20 ? 2 : 6.99f, speed > 80 ? 1.5f : speed > 20 ? 3 : 7.01f);
+        Assert.InRange(At(50, Chimney, wind: wind).Length, 38, 46);
+    }
+
+    [Fact]
+    public void A_storm_blows_the_steam_of_a_pool_far_beyond_it_and_keeps_it_low()
+    {
+        var wind = Vector2.UnitX * 90;
+        var puffs = Enumerable.Range(0, 20).SelectMany(t => At(t * .37f, Pool, wind: wind)).ToArray();
+        Assert.True(puffs.Max(p => p.Place.X) > 20 && puffs.Max(p => p.Place.Z) < 2);
+    }
+
+    /// <summary>Speeds in m/s, and the turn in degrees.</summary>
+    [Theory]
+    [InlineData(3.6f, 90, 0)]
+    [InlineData(90, 3.6f, 0)]
+    [InlineData(90, 90, 180)]
+    [InlineData(90, 90, 90)]
+    [InlineData(3.6f, 3.6f, 180)]
+    [InlineData(.001f, 90, 180)]
+    public void No_puff_jumps_when_the_wind_changes_at_once(float from, float to, float turn)
+    {
+        var (sin, cos) = MathF.SinCos(turn * MathF.PI / 180);
+        Vector2 before = new(from, 0), after = to * new Vector2(cos, sin);
+        foreach (var outlet in new[] { Chimney, Pool })
+        {
+            var air = new SteamAir();
+            for (int i = 1; i <= 60; i++) air.Blow(before, i / 60f);
+            var last = Now();
+            for (int i = 61; i <= 480; i++)
+            {
+                air.Blow(after, i / 60f);
+                var now = Now();
+                foreach (var (number, p) in now)
+                    // no faster than a wind of 90 m/s
+                    if (last.TryGetValue(number, out var old)) Assert.InRange(Vector3.Distance(new(p.X, p.Y, p.Z), new(old.X, old.Y, old.Z)), 0, 1.5f);
+                    else Assert.InRange(p.W, 0, .8f);
+                last = now;
+                // it swings round, and never stands up on the way
+                if (from == to && to > 80 && outlet == Chimney) Assert.InRange(now.Values.Max(p => new Vector2(p.X - outlet.At.X, p.Y - outlet.At.Y).Length()), 20, 40);
+            }
+            Assert.InRange(Vector2.Distance(air.Wind, after), 0, .02f * Math.Max(from, to));
+            Dictionary<float, Vector4> Now() => At(air.Clock, outlet, wind: air.Wind).ToDictionary(p => p.Info.Y, p => p.Place);
+        }
+    }
+
+    [Fact]
+    public void The_ball_that_is_checked_against_the_view_holds_the_steam_in_every_wind()
+    {
+        foreach (var o in new[] { Chimney, Pool, Pool with { Area = new(35, 17) }, Chimney with { Strength = .35f } })
+            for (int speed = 0; speed <= 100; speed += 5)
+                for (float t = 0; t < 8; t += .77f)
+                {
+                    var wind = speed * new Vector2(MathF.Cos(t), MathF.Sin(t));
+                    var (center, radius) = Steam.Around(o, wind);
+                    Assert.All(At(t, o, wind: wind), p => Assert.True(Vector3.Distance(center, new(p.Place.X, p.Place.Y, p.Place.Z)) + p.Place.W <= radius));
+                }
+    }
+
     [Fact]
     public void A_building_type_says_where_its_steam_comes_out()
     {
