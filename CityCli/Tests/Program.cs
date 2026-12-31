@@ -1028,7 +1028,7 @@ static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.
             var north = MiniMapView.North(game.Car.Heading) * 30;
             var east = new System.Numerics.Vector2(-north.Y, north.X);
             void Turned(string name) { See(name); lines.Add($"{of}, {name} says: {dial.Says}"); }
-            void Wind(float x) => At(x, panel.Marks()[0].Top - 18, "", "PrimaryPush", "PrimaryClick", "");
+            float track = panel.Marks()[0].Top - 18;
             void To(System.Numerics.Vector2 at, params string[] buttons) => At(middle.X + at.X, middle.Y + at.Y, buttons);
             To(north, "", "PrimaryPush");
             Turned("to N");
@@ -1037,10 +1037,11 @@ static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.
             To(east * 4, "PrimaryClick", "");
             To(north, "");
             Turned("let go");
-            Wind(881);                                                          // the left end of the track
+            At(893, track, "", "PrimaryPush");                                  // the thumb, to the left end
+            At(870, track, "PrimaryDown", "PrimaryClick", "");
             To(-north, "", "PrimaryPush", "PrimaryClick", "");
             Turned("to S without wind");
-            Wind((panel.Marks()[3].Left + panel.Marks()[3].Right) / 2);
+            At(panel.Marks()[3].Thumb, track, "", "PrimaryPush", "PrimaryClick", "");
             Turned("to S again");
         }
         foreach (var m in panel.Marks())
