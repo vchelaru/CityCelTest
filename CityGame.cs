@@ -406,7 +406,7 @@ public sealed partial class CityGame : Game
         (_source, _surroundings, _scene, _drawn, _car.Things) = (source, next, scene, null, things);
         (_traffic, _lights, _people) = (null, null, null);                    // of the world before
         _lost = things == null ? null : new(work => work(GraphicsDevice), things, scene);
-        _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped };
+        _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped, Smashed = SmashOther, Shattered = ShatterOther };
         PrepareDamage();
         _trains?.Dispose();
         _trainBodies = things == null ? null : new(things);

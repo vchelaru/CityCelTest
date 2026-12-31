@@ -7,9 +7,9 @@ namespace CityCelTest;
 /// <summary>What the wind takes along on the graphics card: one draw call for all that is solid, and one for the dust.</summary>
 sealed class LeafBuffers : IDisposable
 {
-    static readonly VertexDeclaration BitDeclaration = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2),
+    internal static readonly VertexDeclaration BitDeclaration = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 1), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 2),
         new VertexElement(32, VertexElementFormat.Color, VertexElementUsage.Color, 0), new VertexElement(36, VertexElementFormat.Color, VertexElementUsage.Color, 1));
-    static readonly VertexDeclaration CornerDeclaration = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0));
+    internal static readonly VertexDeclaration CornerDeclaration = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0));
 
     readonly GraphicsDevice _device;
     readonly Leaves _leaves;

@@ -78,6 +78,13 @@ public sealed class BentCar
         }
     }
 
+    /// <summary>Of its paint, in the sun and in the shade.</summary>
+    internal (uint Light, uint Shade) PaintColor()
+    {
+        var c = _colors[Body.Source[Array.IndexOf(Body.StuffOf, Stuff.Paint)]];
+        return (c.Light.PackedValue, c.Shade.PackedValue);
+    }
+
     static CarForm Form(CarValues c) => new(c.Length, c.Width, c.SideHeight + .04f, c.RoofHeight + .05f, c.AxlesAhead + c.Wheelbase / 2, c.AxlesAhead - c.Wheelbase / 2, c.Track / 2, c.WheelRadius, c.TireWidth + .08f,
         c.Length * .29f, c.Length * .5f - .10f, c.Width / 2 - .13f);
 

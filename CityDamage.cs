@@ -19,7 +19,7 @@ public sealed partial class CityGame
     (int Car, CelModel Whole, BentLook Look)? _dressed;                      // which car of the scene looks bent now
 
     /// <summary>What is drawn of a damaged car. Upload: what is left to do for the graphics card.</summary>
-    sealed record BentLook(string File, CelModel Model, List<Action<GraphicsDevice>> Upload, Vector2 Sag, bool[] Bare, float[] Leans, float Condition, Outlet[] Pipes, LostParts.Part[] Lost, RainSkin Skin);
+    sealed record BentLook(string File, CelModel Model, List<Action<GraphicsDevice>> Upload, Vector2 Sag, bool[] Bare, float[] Leans, float Condition, Outlet[] Pipes, LostParts.Part[] Lost, Shatter[] Shatters, RainSkin Skin);
 
     BentLook? Damaged => _looks.GetValueOrDefault(_cars[_driven].File);
     internal float Condition => Damaged?.Condition ?? 100;
@@ -73,13 +73,15 @@ public sealed partial class CityGame
     internal void Struck(Blow b)
     {
         Hit hit = new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
-        if (hit.Speed > hit.Harmless) _hits.Add(hit);
+        if (hit.Speed <= hit.Harmless) return;
+        _hits.Add(hit);
+        Smash(b);
     }
 
     /// <summary>In short steps, see Beside.</summary>
     static IEnumerable<BentLook?> Bend(string file, BentCar bend, CarDamage car, Hit[] hits)
     {
-        HashSet<int> before = [.. car.Off];
+        HashSet<int> before = [.. car.Off], broken = car.Broken;
         foreach (var h in hits)
         {
             car.Take(h);
@@ -92,7 +94,7 @@ public sealed partial class CityGame
             model = m;
             yield return null;
         }
-        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, null), RainSkin.Of(model!));
+        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, null), car.Shatters(broken), RainSkin.Of(model!));
     }
 
     internal void Repair()
@@ -144,6 +146,7 @@ public sealed partial class CityGame
         var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, s.Heading) * Quaternion.CreateFromAxisAngle(Vector3.UnitY, s.Pitch) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, s.Roll);
         foreach (var part in look.Lost)
             if (_lost?.Drop(part, s.Origin, new(s.Position, s.Height), turn, new Vector3(MathF.Cos(s.Heading), MathF.Sin(s.Heading), 0) * s.Speed) is { } thrown) Dropped(thrown);
+        if (look.Shatters.Length > 0 && look.File == _cars[_driven].File && Pose() is var pose) Shatter(look.Shatters, pose.At, pose.Turn, pose.Velocity);
         _looks.Remove(look.File, out var old);
         _looks[look.File] = look;
         Dented?.Invoke(look.Condition);

@@ -12,6 +12,11 @@ brake_smoke       1.0     # x         0.5 to 1.4.  Puffs from hard braking, befo
 corner_smoke      1.0     # x         0.5 to 1.4.  The same for full steering at speed, from 55 km/h on and most from 75 km/h. Half steering makes none.
 hit_smoke         1.0     # x         0.5 to 2.    Puffs from the tires of both cars in a crash, or of yours at a wall. More with the speed that the hit takes or gives: none below 19 km/h head-on into a parked car, most from 65 km/h.
 
+glass_amount      1.0     # x         0.5 to 2.    Cubes of glass from the lamps and panes that break in a crash. They lie on the road for some seconds.
+chips_amount      1.0     # x         0.5 to 2.    Chips of the car's paint and splinters of dark plastic, at the place of a hit. From 9 km/h that the hit takes on, most from 60.
+sparks_amount     1.0     # x         0.5 to 2.    Sparks, while a car scrapes along a wall or slides on its roof. From 22 km/h on, most from 72.
+crash_dust        1.0     # x         0.5 to 2.    Puffs of dust at the place of a hit, from 14 km/h that it takes on.
+
 exhaust_amount    1.0     # x         0.5 to 2.    Puffs from the tailpipe. More with engine speed and gas.
 
 streak_strength   0.25    # 0 to 1    0.1 to 0.5.  How much the track of a tire in the water on the road shows. Only while it rains, and none under a roof, in a tunnel or off the road.
