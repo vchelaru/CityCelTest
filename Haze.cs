@@ -35,6 +35,9 @@ public sealed class HazeNow
     float _damp, _washed;
     RainPlan _rain = new();
 
+    /// <summary>In a tunnel the haze of the rain begins where the roof ends, so many meters ahead.</summary>
+    public float Covered;
+
     /// <summary>What the picture shows: Now, thicker while it rains, and clearer for a while after it. Now itself never changes with the rain.</summary>
     public Haze Shown
     {
@@ -45,7 +48,7 @@ public sealed class HazeNow
             // no rain makes it thinner than it is without
             var wet = Haze.Between(clear, _rain.Haze, Wet);
             float begins = MathHelper.Lerp(clear.Begins, _rain.Haze.Begins, OnClouds);      // close by first, or light rain would have none where the drops end
-            return new(Math.Min(clear.Begins, begins), Math.Min(clear.Deep, wet.Deep), Math.Max(clear.Most, wet.Most));
+            return new(Math.Min(clear.Begins, begins) + Covered * Wet, Math.Min(clear.Deep, wet.Deep), Math.Max(clear.Most, wet.Most));
         }
     }
 
