@@ -174,7 +174,7 @@ public sealed class MapLabels
                     var (p, q) = (On((all.X0, all.Y1)), On((all.X1, all.Y0)));
                     box = new(p.X, p.Y, q.X, q.Y);
                 }
-                towns.Add((region.Plan.Hubs[i].Name, box, Near(box) ? [] : own));
+                towns.Add((region.Plan.Hubs[i].Name, box, Near(box) ? [] : MapSigns.FromAfar(own).ToArray()));
             }
             alone.AddRange(sights.Where(s => s.Town < 0));
         }
@@ -205,17 +205,40 @@ public sealed class MapLabels
         foreach (var (t, plate) in towns.Zip(plates))
         {
             if (t.Sights.Length == 0) continue;
-            var row = new Vector2(sign.X * t.Sights.Length, sign.Y);
             var others = towns.Zip(plates).Where(o => o.First != t).SelectMany(o => new[] { o.First.At, o.Second ?? o.First.At }).ToArray();
-            // close to the town or to its name, so that nobody takes it for one of the next town
-            if ((new[] { t.At, plate ?? t.At }.Select(b => Closest(b, row, false, 10, others)).Where(c => c != null).MinBy(c => c!.Value.Cost)?.At ?? Closest(t.At, row, false, 90, others)?.At) is not { } at) continue;
-            Take(at);
-            for (int i = 0; i < t.Sights.Length; i++) Signs.Add((t.Sights[i], new(at.X0 + i * sign.X, at.Y0, at.X0 + (i + 1) * sign.X, at.Y1)));
+            Group(t.Sights, t.At, plate ?? t.At, others);
         }
         foreach (var (at, name) in named) Put(name, at, 1, Style.Sight, 0);
         if (car is { } driver) _taken.Add(Box.At(On((driver.X, driver.Y)), new(30 * _unit)));
         foreach (var s in streets ?? []) if (s.Half * 2 * view.Scale > 5.5f * _unit) Along(s);
 
+        // the signs of a town together, in one row or several: a large town has more than fit into one
+        void Group(Sight[] signs, Box town, Box plate, Box[] others)
+        {
+            // close to the town or to its name, so that nobody takes it for one of the next town
+            if ((Shaped(10, town, plate) ?? Shaped(90, town)) is not var (at, across)) return;
+            Take(at);
+            for (int i = 0; i < signs.Length; i++)
+            {
+                int x = i % across, y = i / across;
+                Signs.Add((signs[i], new(at.X0 + x * sign.X, at.Y0 + y * sign.Y, at.X0 + (x + 1) * sign.X, at.Y0 + (y + 1) * sign.Y)));
+            }
+
+            (Box At, int Across)? Shaped(float most, params Box[] beside)
+            {
+                (float Cost, Box At, int Across)? best = null;
+                for (int rows = 1, last = 0; rows <= signs.Length; rows++)
+                {
+                    int across = (signs.Length + rows - 1) / rows;
+                    if (across == last) continue;                                // only an empty row more
+                    last = across;
+                    float far = Math.Max(Math.Max(across, rows) - 4, 0);         // the end of a long row is far from its town
+                    foreach (var b in beside)
+                        if (Closest(b, sign * new Vector2(across, rows), false, most, others) is var (cost, free) && (best == null || cost + far < best.Value.Cost)) best = (cost + far, free, across);
+                }
+                return best is { } found ? (found.At, found.Across) : null;
+            }
+        }
         bool Near(Box town) => Math.Max(town.Size.X, town.Size.Y) > 240 * _unit;
         // at the upper edge of what is in view of the town
         Box? Over(string text, Box town)

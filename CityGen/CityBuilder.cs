@@ -48,6 +48,7 @@ public sealed partial class CityBuilder
         new("warehouse_140", 15.4, 13.4, 3), new("warehouse_180", 19.4, 13.4, 2), new("yard_120", 13.0, 11, 1.4),
     };
     static readonly Land Konbini = new("konbini", 12.8, 9, 0);
+    static readonly Land FarmLot = new("farm", 22, 20, 0);                        // only where a lot line asks for it. The land of Farm in Density.cs
     static readonly string[] CityWalls = { "wall_cream", "wall_mint", "wall_brick", "wall_gray", "wall_pink", "wall_blue" };
     static readonly string[] HouseWalls = { "wall_cream", "wall_mint", "wall_pink", "wall_gray", "white", "wall_blue" };
     static readonly string[] HouseRoofs = { "roof_blue", "roof_brown", "roof_gray", "roof_brown" };
@@ -1086,12 +1087,17 @@ public sealed partial class CityBuilder
             lot.U = along.U;
             if (lot.Id == "") lot.Id = $"{row}/{Whole(along.U(lot.Start))}";
             double back = Back(r, side, lot.At, lot.Width / 2);
-            var land = r.Course == null ? r.Band(lot.Start, lot.Start + lot.Width, side * r.Front, side * (r.Front + .05 + lot.Use.Depth))
-                : Ground(r, side, lot.At, lot.At - lot.Width / 2, lot.At + lot.Width / 2, r.Front, r.Front + .05 + lot.Use.Depth, back);
+            var land = LotLand(r, side, lot.At, lot.Start, lot.Width, lot.Use.Depth);
             // where a road bends around so far that it comes back, or bends more and more. The buildings on two lots don't touch yet when the lots do
             if (r.Course != null && (Taken().Over(land.Around).Exists(t => t.Overlaps(land, .25)) || _streets.Over(land.Around).Exists(p => p.Overlaps(land, .05))))
             {
                 if (lot.Order is { } tight) _mistakes.Add(new(tight.Line, $"the {tight.Type} has no room at {tight.At:0.#} on the {SideName(r, side)} side of {r.Name}, where the road bends: move it along the road"));
+                continue;
+            }
+            // a straight road keeps its rows free as deep as the houses of the area, and an order can be deeper
+            if (r.Course == null && lot.Order is { } deep && lot.Use.Depth > (_plan.Sections.Count == 0 ? _deepest : Deepest(r, area)) + Eps && OnLand(land, r) is { } behind)
+            {
+                _mistakes.Add(new(deep.Line, $"the {deep.Type} at {deep.At:0.#} on the {SideName(r, side)} side of {r.Name} is {lot.Use.Depth:0.#} m deep, and {behind} lies behind it there: move it along the road"));
                 continue;
             }
             if (UnderDeck(land, .6))
@@ -1109,8 +1115,18 @@ public sealed partial class CityBuilder
         }
     }
 
+    /// <summary>The land of a lot. at: its middle as the road counts. start, width: as lots are measured.</summary>
+    static Plot LotLand(Road r, int side, double at, double start, double width, double depth) =>
+        r.Course == null ? r.Band(start, start + width, side * r.Front, side * (r.Front + .05 + depth))
+        : Ground(r, side, at, at - width / 2, at + width / 2, r.Front, r.Front + .05 + depth, Back(r, side, at, width / 2));
+
+    /// <summary>What lies on the land of a lot: another street by its name, or something that stands there. Null: nothing.</summary>
+    string? OnLand(Plot land, Road r) =>
+        _plan.Roads.FirstOrDefault(o => o != r && _around[o].Overlaps(land.Around) && Array.Exists(_corridors[o], p => p.Overlaps(land, .05))) is { } road ? road.Name
+        : _streets.Over(land.Around).Exists(p => p.Overlaps(land, .05)) ? "the road" : Taken().Over(land.Around).Exists(t => t.Overlaps(land, .25)) ? "what stands on the next lot" : null;
+
     /// <summary>All sizes of a type, the widest first.</summary>
-    static List<Land> Sizes(string type) => Shopping.Concat(Houses).Concat(OldTown).Concat(Downtown).Concat(Harbor).Append(Konbini).Concat(Catalog.Own.Select(t => Use(t, 0)))
+    static List<Land> Sizes(string type) => Shopping.Concat(Houses).Concat(OldTown).Concat(Downtown).Concat(Harbor).Append(Konbini).Append(FarmLot).Concat(Catalog.Own.Select(t => Use(t, 0)))
         .Where(u => u.Type.Split('_')[0] == type).Distinct().OrderByDescending(u => u.Width).ToList();
 
     /// <summary>A lot the plan wants with its middle exactly at a position. It replaces the lots it lies over, and the rest of the row stays.</summary>
@@ -1130,13 +1146,22 @@ public sealed partial class CityBuilder
         }
         var sizes = Sizes(o.Type);
         double Room(double at) => 2 * Math.Min(at - from, to - at) + .11;                // so that a position with one decimal is good enough
-        var use = sizes.Find(u => u.Width <= Room(at0));
+        // the rows of an area are kept free as deep as its own houses are. What is deeper, such as a farm, has to find the land behind free too
+        double kept = _plan.Sections.Count == 0 ? _deepest : Deepest(o.Road, area);
+        string? Behind(Land u, double t) => u.Depth <= kept + Eps ? null : OnLand(LotLand(o.Road, o.Side, U(t), t - u.Width / 2, u.Width, u.Depth), o.Road);
+        var use = sizes.Find(u => u.Width <= Room(at0) && Behind(u, at0) == null);
         if (use == null)
         {
-            double need = sizes[^1].Width, near = Math.Round(Math.Clamp(at0, from + need / 2, Math.Max(to - need / 2, from + need / 2)), 1);
+            var least = sizes[^1];
+            double need = least.Width, lo = from + need / 2, hi = Math.Max(to - need / 2, lo), near = Math.Round(Math.Clamp(at0, lo, hi), 1);
+            bool narrow = need > Room(at0), fits = need <= Room(near) && Behind(least, near) == null;
+            for (double d = .5; !fits && need <= Room(near) && (at0 - d >= lo || at0 + d <= hi); d += .5)
+                foreach (double t in new[] { at0 - d, at0 + d })
+                    if (!fits && t >= lo && t <= hi && Behind(least, t) == null) (near, fits) = (Math.Round(t, 1), true);
             string ends = $"runs from {U(from):0.#}{(before != null ? $" (the {before.Type} of line {before.Line})" : "")} to {U(to):0.#}{(after != null ? $" (the {after.Type} of line {after.Line})" : "")}";
-            _mistakes.Add(new(o.Line, $"a {o.Type} centered at {o.At:0.#} needs {U(at0 - need / 2):0.#} to {U(at0 + need / 2):0.#} along {o.Road.Name}, and the free stretch in this area {ends}: "
-                + (need <= Room(near) ? $"the closest place for its middle is {U(near):0.#}" : $"at {to - from:0.#} m it is too short for a {o.Type}")));
+            _mistakes.Add(new(o.Line, (narrow ? $"a {o.Type} centered at {o.At:0.#} needs {U(at0 - need / 2):0.#} to {U(at0 + need / 2):0.#} along {o.Road.Name}, and the free stretch in this area {ends}: "
+                    : $"a {o.Type} centered at {o.At:0.#} is {least.Depth:0.#} m deep, and {Behind(least, at0)} lies behind it there: ")
+                + (fits ? $"the closest place for its middle is {U(near):0.#}" : narrow && need > to - from ? $"at {to - from:0.#} m it is too short for a {o.Type}" : $"it fits nowhere on the free stretch, which {ends}")));
             return;
         }
         double start = at0 - use.Width / 2, end = start + use.Width;
@@ -1215,6 +1240,7 @@ public sealed partial class CityBuilder
         // the side of the building at the intersection, in its own left (-1) and right (1)
         int corner = lot.Corner * Along(r, side);
         double half = lot.Width / 2;
+        if (type == "farm") { Farmstead(s, r, side, lot.At, back, dice, true); return; }
         var palette = Palette(type, r, side, lot.At);
         var (walls, roofs) = lot.Order == null ? (palette.Walls.Own, palette.Roofs.Own) : Catalog.OwnType(type) is { } its ? (its.Walls, its.Roofs) : Looks.GetValueOrDefault(type, (None, None));
         if (r.Green > 0) Pave("pave_sidewalk", lot.Middle - 1.7, lot.Middle + 1.7, r.Half + r.Walk, off);

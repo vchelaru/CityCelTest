@@ -207,26 +207,33 @@ public sealed partial class CityBuilder
                 Take(Land(-half + 1, half - 1, 1, deep));
             }
 
-            // the house, a storehouse beside it and a shed, around a yard that is open to the road
             void Farm(Layout.Section s)
             {
                 (s.On, s.Along) = ((r, side), (g.A, g.B));
                 back = Back(r, side, at, 11);
-                int k = dice.Chance("mirrored", .5) ? 1 : -1;
-                Paint(s, r, "walk", at - 7, at + 7, 0, side * (r.Half + r.Walk));          // the way in
-                s.Marks.Add(Mark.On("pave_sand", Land(-10.5, 10.5, -.05, 15)));
-                P(s, dice.Of("house", "machiya_74", "house_86", "machiya_64"), -k * 4.6, 3.6, 0, dice.Of("wall", "wall_cream", "white", "wood"), dice.Of("roof", "roof_gray", "roof_brown", "roof_blue"));
-                string[] walls = ["wall_cream", "white", "wood"], roofs = ["roof_gray", "roof_brown", "roof_blue"];
-                if (_plan.Varied) _paintable.Add(new(s, s.Pieces[^1], new(walls, walls), new(roofs, roofs)));
-                // a storehouse has no other colors
-                var (hx, hy) = r.At(at, side * r.Front);
-                if (!_plan.Varied || !_layout.Pieces.Any(p => p.Name == "kura" && Far(p.X, p.Y, hx, hy) < Apart + 8)) P(s, "kura", k * 5.6, 3.4);
-                P(s, "shed", k * 5, 13.4);
-                if (dice.Chance("truck", .6)) P(s, "truck", k * 1.3, 2.2, 90);
-                foreach (int i in new[] { -1, 1 }) P(s, $"tree_{(i < 0 ? 1 : 2)}_14", i * 8.5, 17.5, 0, "leaf");
+                Farmstead(s, r, side, at, back, dice, false);
                 Take(Land(-11, 11, 0, 20));
             }
         }
+    }
+
+    /// <summary>A farm: the house, a storehouse beside it and a shed, around a yard that is open to the road. at: its middle along the road. ordered: by a lot line, so it has all its parts.</summary>
+    void Farmstead(Layout.Section s, Road r, int side, double at, double back, Dice dice, bool ordered)
+    {
+        Plot Land(double x0, double x1, double y0, double y1) => Ground(r, side, at, at + Along(r, side) * x0, at + Along(r, side) * x1, r.Front + y0, r.Front + y1, back);
+        void P(string name, double lx, double ly, int turn = 0, params string[] paint) => Put(s, r, side, at, r.Front + back, name, lx, ly, 0, turn, paint);
+        int k = dice.Chance("mirrored", .5) ? 1 : -1;
+        Paint(s, r, "walk", at - 7, at + 7, 0, side * (r.Half + r.Walk));          // the way in
+        s.Marks.Add(Mark.On("pave_sand", Land(-10.5, 10.5, -.05, 15)));
+        P(dice.Of("house", "machiya_74", "house_86", "machiya_64"), -k * 4.6, 3.6, 0, dice.Of("wall", "wall_cream", "white", "wood"), dice.Of("roof", "roof_gray", "roof_brown", "roof_blue"));
+        string[] walls = ["wall_cream", "white", "wood"], roofs = ["roof_gray", "roof_brown", "roof_blue"];
+        if (_plan.Varied) _paintable.Add(new(s, s.Pieces[^1], new(walls, walls), new(roofs, roofs)));
+        // a storehouse has no other colors
+        var (hx, hy) = r.At(at, side * r.Front);
+        if (ordered || !_plan.Varied || !_layout.Pieces.Any(p => p.Name == "kura" && Far(p.X, p.Y, hx, hy) < Apart + 8)) P("kura", k * 5.6, 3.4);
+        P("shed", k * 5, 13.4);
+        if (dice.Chance("truck", .6)) P("truck", k * 1.3, 2.2, 90);
+        foreach (int i in new[] { -1, 1 }) P($"tree_{(i < 0 ? 1 : 2)}_14", i * 8.5, 17.5, 0, "leaf");
     }
 
     /// <summary>Fields on the open land behind the streets, in groups that lie the same way.</summary>

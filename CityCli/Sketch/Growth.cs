@@ -33,7 +33,14 @@ sealed partial class Growth
     public readonly List<Street> Streets = new();
 
     /// <summary>One try, or null when it leaves a side of the town open or a hole in it, or its numbers are none of a real town. The same seed and number give the same plan.</summary>
-    public static Growth? Try(Brief brief, int seed, int number) => new Growth(brief, seed * 1000 + number) is var g && g.Grow() ? g : null;
+    /// <summary>wrong: for a grown city, why there is none.</summary>
+    public static Growth? Try(Brief brief, int seed, int number, out string wrong)
+    {
+        var g = new Growth(brief, seed * 1000 + number);
+        bool done = g.Grow();
+        wrong = g._wrong;
+        return done ? g : null;
+    }
 
     Growth(Brief brief, int seed)
     {

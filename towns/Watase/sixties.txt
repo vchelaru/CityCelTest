@@ -1,5 +1,6 @@
-# Planned at once in the sixties: wide even streets, all of one age.
-# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+# Planned at once in the sixties: wide even streets, all of one age, with the same few homes again and again, each behind its own garden.
+# The school stands on Yamate across the end of Edo, so that everybody on Edo drives toward it. Flats in rows line Yamate beside it.
+# The one corner with shops is where Shinmei and Hachiman cross Kita_machi: the food store of the quarter with its car park, and a few small shops.
 road Shin_machi   street -491,184 -> -530,193 -> -572,195
 road Nishi_Wakaba street -624,191 -> -647,190 -> -671,191 -> -697,196 -> -775,233 -> -806,296 -> -790,369 -> -739,412 -> -702,416 -> -678,414
 road Hagi         street -622,191 -> -678,413
@@ -24,4 +25,38 @@ road Suwa         street -411,352 -> -341,372
 road Hachiman     street -402,317 -> -445,313 -> -459,311 -> -482,305
 road Mori         street -376,206 -> -389,263
 
-area houses -820,180 -> -140,625 homes=city
+# flats in rows along Yamate, in three boxes because it runs at an angle
+area houses -535,345 -> -420,425 homes=city apartment=7 townhouse=1.5 house=1 zakkyo=0
+area houses -420,380 -> -330,465 homes=city apartment=7 townhouse=1.5 house=1 zakkyo=0
+area houses -330,405 -> -190,495 homes=city apartment=7 townhouse=1.5 house=1 zakkyo=0
+# the one corner with shops, around the crossing of Kita_machi
+area shopping -520,282 -> -452,328 konbini=2 zakkyo=3 ramen=2 adhouse=1 townhouse=1 apartment=1 pencil=0
+# a park for the children, with the cherry trees of the street Sakura
+area park -612,330 -> -566,366
+# Wakaba, the last part of the plan, in the west: larger plots, one family each
+area houses -830,180 -> -615,430 homes=suburb house=7 townhouse=1.5 apartment=.4
+# along Kita_machi, the street to the station: narrow homes and small flats close to the street
+area houses -540,180 -> -450,345 homes=city townhouse=4 house=3 apartment=2
+# the homes of the plan
+area houses -820,180 -> -140,625 homes=suburb house=6 townhouse=3 apartment=.8
+
+# the school with its yard, across the end of Edo, and where parents leave the car
+landmark school on Yamate at 182 left name=渡瀬北小学校
+landmark carpark on Yamate at 226 left
+place sixties_school on Yamate at 182 left
+# the food store of the quarter, at the corner of Kita_machi, and the doctor on the way up to the mast
+landmark supermarket on Hachiman at 44 right
+place sixties_store on Hachiman at 44 right
+lot on Kita_machi centered at 620 right = clinic
+# a lot rented by the month for the flats on Yamate
+landmark carpark on Edo at 34.4 right
+landmark carpark on Kiku at 134 left
+landmark carpark on Hagi at 150 left
+# older than the plan: the small shrine at the edge of the fields, which Wakaba was laid around
+landmark shrine on Nishi_Wakaba at 270 left
+# the mast of the sixties at the end of Kita_machi, below the hill: the whole street drives toward it
+landmark radiotower on Kita_machi at 725 left
+
+trees Yamate cherry from=60 to=150
+trees Sakura cherry
+trees Shinmei zelkova
