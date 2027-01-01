@@ -1,0 +1,30 @@
+# Quests
+
+Each `.csv` file here is a quest, and its file name is the quest's name. Edit it in a spreadsheet program or as text, save, and press H in the running game.
+Start it in the game: Esc, "Story: ...". `citycli talk` finds mistakes and names the row, `citycli talk <name>` takes a picture of every line and drives the drives.
+
+| Column | What goes in |
+|---|---|
+| point | Starts a new part of the quest. Empty: the same as above |
+| place | A name from a `place` line in `city.txt` or `towns/`. Empty: that of the point |
+| action | One of the words below |
+| who | For `say` and `fail`: who speaks, with a mood: `Dad (worried)`. The faces are in `Content/Portraits` |
+| details | See below |
+
+| Action | Details | |
+|---|---|---|
+| start | the quest's title | always the first row |
+| say | the line | `{player}` is the player's name |
+| drive | what the quest box says | until the car stops at the place |
+| wait | `1.5` | seconds |
+| fade | `out 1`, `in 2` | |
+| look | `car`, or nothing for the place. `car, in 3`: pans there in 3 seconds | |
+| weather | a `weather` of `clouds.txt` | |
+| hour | `23:30`. `9:00, goes on`: the day goes on from there afterwards | |
+| traffic | `none`, `normal` | |
+| car | a file of `cars/`. Nothing: the player's own car | it stands at the place |
+| ask | `name` | |
+| fail | `hit over 5: Be sure to drive safely!` (percent of damage) or `off the way over 100: ...` (meters) | stands above the `drive`. Its point starts over |
+| end | nothing, or the quest that starts next | always the last row |
+
+When a quest ends or is left, everything it changed is as before.
