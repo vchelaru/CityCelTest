@@ -3,6 +3,12 @@ using Rtc;
 
 namespace CityCelTest;
 
+/// <summary>The internet as a page of a browser gives it, see CityWeb/PageNet.cs.</summary>
+/// <param name="Offers">A channel that offers, with the STUN server to ask. It throws an InvalidOperationException when the browser has none.</param>
+/// <param name="Signal">What asks the signaling file at this address.</param>
+/// <param name="Step">In every frame: hands on what has come.</param>
+public sealed record ByPage(Func<string, IMeets> Offers, Func<string, ISignal> Signal, Action Step);
+
 /// <summary>
 /// Playing over the internet with nothing but the host's code: both ends meet through the signaling file (Online/Signal.cs, Online/Meeting.cs) and then play through a WebRTC channel (Rtc/RtcWire.cs) as they would through UDP.
 /// Whoever hosts is there for it all the time. Whoever types a code is first taken to a game with that code at home, over UDP, and only then over the internet.
@@ -17,6 +23,17 @@ public sealed partial class CityGame
     /// <summary>Nobody outside is met through a signaling on this computer, so no test asks a server in the internet for this one's address.</summary>
     static string[]? StunFor(string url) => Uri.TryCreate(url, UriKind.Absolute, out var at) && at.IsLoopback ? [] : null;
     static string[] Asks(string stun) => stun == "" ? [] : [stun];
+
+    /// <summary>What a browser has in place of sockets and threads: it joins by a code and hosts nothing. Null on a desktop.</summary>
+    internal ByPage? Page { get; set; }
+    bool ITogether.OnlyByCode => Page != null;
+    /// <summary>For the checks of the page: what is marked in the window of Esc, whenever that is something else.</summary>
+    internal Action<string>? RowMarked { get; set; }
+    string _rowMarked = "";
+
+    /// <summary>For the recording. A browser has none, and says it in the console of the page, where a player can copy it.</summary>
+    void Tell(string text) => Told()(text);
+    Action<string> Told() => Session is { } log ? log.Note : Web ? t => Console.WriteLine("online: " + t) : _ => { };
 
     HostMeeting? _hostMeets;
     JoinMeeting? _meets;                                                 // who joins, until the channel is open
@@ -43,14 +60,14 @@ public sealed partial class CityGame
         _hostMeets = new(new HttpSignal(url), host.Code, Same.Version, _wires, (at, offer, stun) => new RtcWire(at, offer, Asks(stun)), t => log?.Note(t), stun: StunFor(url));
     }
 
-    void ITogether.Find() => Find(Typed(PauseMenu.Code), true);
+    void ITogether.Find() => Find(Typed(PauseMenu.Code), Page == null);
 
     /// <summary>Joins the game that has this code. home: first one at home.</summary>
     void Find(string code, bool home)
     {
         ((ITogether)this).Forget();
         _asks = null;
-        Session?.Note($"find begins home={(home ? "yes" : "no")} signaling={(SignalAt != null ? "yes" : "no")}");
+        Tell($"find begins home={(home ? "yes" : "no")} signaling={(SignalAt != null ? "yes" : "no")}");
         if (!home) { Meet(code); return; }
         bool searches = _search == null;
         if (searches) ((ITogether)this).Search(true);
@@ -64,13 +81,12 @@ public sealed partial class CityGame
         _asks = (Wires.Address(0), "signal", true);
         if (SignalAt is not { } url)
         {
-            Session?.Note("join failed by=signal step=begins why=no signaling");
+            Tell("join failed by=signal step=begins why=no signaling");
             Over("No game at home has that code.");
             return;
         }
-        var log = Session;
         _meetsCode = code;
-        _meets = new(new HttpSignal(url), code, Same.Version, stun => new RtcWire(Wires.Address(0), null, Asks(stun)), t => log?.Note(t), StunFor(url));
+        _meets = new(Page?.Signal(url) ?? new HttpSignal(url), code, Same.Version, Page?.Offers ?? (stun => new RtcWire(Wires.Address(0), null, Asks(stun))), Told(), StunFor(url));
     }
 
     /// <summary>The next game at home that wasn't asked yet, and after the last one the internet.</summary>
@@ -82,7 +98,7 @@ public sealed partial class CityGame
             if (_search is not { Looking: false } search) return;
             left = new(search.Games.Where(g => g.Not == Why.None).Select(g => g.At));
             _finds = _finds.Value with { Left = left };
-            Session?.Note($"find at home games={left.Count}");
+            Tell($"find at home games={left.Count}");
         }
         if (left.Count > 0) Ask(left.Dequeue(), "home", code, true);
         else Meet(code);
@@ -90,6 +106,8 @@ public sealed partial class CityGame
 
     void StepMeeting()
     {
+        Page?.Step();
+        if (RowMarked != null && _pause.Seen is var seen && seen != _rowMarked) RowMarked(_rowMarked = seen);
         if (_party is Host) _hostMeets?.Step(_partyTime);
         FindOn();
         if (_meets is not { } meets) return;
@@ -104,7 +122,7 @@ public sealed partial class CityGame
         }
         else if (meets.Failed != MeetWhy.None)
         {
-            Session?.Note($"join failed by=signal step={meets.FailedAt} why={meets.Failed}");
+            Tell($"join failed by=signal step={meets.FailedAt} why={meets.Failed}");
             Over(meets.Failed.Text());
         }
     }

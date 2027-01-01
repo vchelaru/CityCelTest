@@ -1,6 +1,7 @@
 <!-- What both browser builds are made of: CityWeb.csproj (Mono AOT) and ../CityWebNative/CityWebNative.csproj (NativeAOT-LLVM). -->
 <Project>
   <Import Project="../Font/Font.targets" />
+  <Import Project="../WorldSources.props" />
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -21,8 +22,8 @@
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Part of the hash of what they make, see Kept -->
-    <EmbeddedResource Include="../LandFar.cs;../LandLook.cs" LogicalName="%(Filename)%(Extension)" />
+    <!-- Part of the hash of what they make, see Kept. SameWorld compares all of them with the host's -->
+    <EmbeddedResource Include="@(WorldSource)" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../*.cs" Exclude="../Program.cs;../CelGame.cs;../CrashBox.cs" />
@@ -33,7 +34,7 @@
     <ProjectReference Include="../Effects/Effects.csproj" />
     <ProjectReference Include="../Traffic/Traffic.csproj" />
     <ProjectReference Include="../Online/Online.csproj" />
-    <!-- A browser has no playing together, but the game's code for it (CityRtc.cs, CityMeet.cs) is compiled here as everywhere. Its library is looked for only when a channel is made, which no page does. -->
+    <!-- A browser joins through the page (PageNet.cs), but the desktop's code for it (CityRtc.cs, CityMeet.cs) is compiled here as everywhere. Its library is looked for only when somebody hosts, which no page does. -->
     <ProjectReference Include="../Rtc/Rtc.csproj" />
     <ProjectReference Include="../Stories/Stories.csproj" />
   </ItemGroup>

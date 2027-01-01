@@ -9,10 +9,12 @@
 //   leave  {room, secret}                -> {}
 //   join   {room, net, offer}            -> {ticket}             offer and answer are dropped 60 s after the join
 //   wait   {room, ticket}                -> {answer}             null until the host has answered
+// A browser lets a page read the answers only if they name its origin: only the game's own page, PAGE, is named, and nobody's cookies or passwords are ever asked for.
 // error: none (no such game, or not this secret), version, full, silent (nobody there for this ticket), slow (too many tries, wait a minute), bad (not such a request).
 declare(strict_types=1);
 
 const PROTOCOL = 1;
+const PAGE = 'https://vchelaru.github.io';           // the origin of the game in a browser, without a path
 const STATE = __DIR__ . '/citycel-state.php';       // Apache runs it like this file, and its first line ends it: nobody reads it over the web
 const GUARD = "<?php exit; ?>\n";
 const BODY = 16384;                                 // bytes of a request
@@ -32,7 +34,19 @@ define('FAST', $fast >= 2 && $fast <= 100 ? $fast : 1);
 
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
+header('Vary: Origin');
+$page = ($_SERVER['HTTP_ORIGIN'] ?? '') === PAGE;
+if ($page) header('Access-Control-Allow-Origin: ' . PAGE);
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
+if ($method === 'OPTIONS') {                        // what a browser asks before the page's first POST. It touches no state and counts for no limit
+    if ($page) {
+        header('Access-Control-Allow-Methods: POST');
+        header('Access-Control-Allow-Headers: Content-Type');
+        header('Access-Control-Max-Age: 7200');
+    }
+    http_response_code(204);
+    exit;
+}
 if ($method === 'GET' || $method === 'HEAD') {
     header('Content-Type: text/plain; charset=utf-8');
     echo 'citycel signaling ' . PROTOCOL . "\n";
@@ -40,7 +54,7 @@ if ($method === 'GET' || $method === 'HEAD') {
 }
 if ($method !== 'POST') {
     http_response_code(405);
-    header('Allow: GET, POST');
+    header('Allow: GET, POST, OPTIONS');
     exit;
 }
 header('Content-Type: application/json');

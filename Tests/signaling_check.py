@@ -26,8 +26,14 @@ opened, counts, failed, done = {}, dict(all=0, host=0, join=0, wrong=0), [], 0
 tally = threading.Lock()
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))       # straight there: asking Windows for a proxy takes longer than the request
 
-def fetch(method="GET", body=None, to=None):
-    request = urllib.request.Request(to or url, data=body, method=method, headers={"User-Agent": "CityCelTest-check", **({"Content-Type": "application/json"} if body is not None else {})})
+Page = "https://vchelaru.github.io"
+
+def allowed(headers):
+    """What an answer allows pages of other origins, by the names of its headers."""
+    return {h.lower()[len("access-control-"):]: v for h, v in headers.items() if h.lower().startswith("access-control-")}
+
+def fetch(method="GET", body=None, to=None, more={}):
+    request = urllib.request.Request(to or url, data=body, method=method, headers={"User-Agent": "CityCelTest-check", **({"Content-Type": "application/json"} if body is not None else {}), **more})
     try:
         with opener.open(request, timeout=20) as answer: return answer.status, answer.headers, answer.read()
     except urllib.error.HTTPError as e: return e.code, e.headers, e.read()
@@ -101,6 +107,19 @@ def run():
     check("GET answers one line that names the protocol", status == 200 and re.fullmatch(rb"citycel signaling \d+\n?", body) is not None)
     check("GET: no-store, no cookie, no CORS", "no-store" in (headers.get("Cache-Control") or "") and not headers.get("Set-Cookie") and not any(h.lower().startswith("access-control") for h in headers.keys()))
     check("PUT is not allowed", fetch("PUT", b"{}")[0] == 405)
+
+    # the game's own page may ask from a browser, and no other
+    asks = {"Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"}
+    status, headers, body = fetch("OPTIONS", more=dict(asks, Origin=Page))
+    may = allowed(headers)
+    check("the game's page may POST JSON, for two hours, and nothing else is allowed", status == 204 and body == b"" and {k: v.lower() for k, v in may.items()} == {"allow-origin": Page, "allow-methods": "post", "allow-headers": "content-type", "max-age": "7200"}, may)
+    nothing = json.dumps(dict(do="list")).encode()
+    status, headers, body = fetch("POST", nothing, more=dict(Origin=Page))
+    check("and read the answer, without cookies", status == 200 and json.loads(body) == dict(ok=False, error="bad") and allowed(headers) == {"allow-origin": Page} and "origin" in (headers.get("Vary") or "").lower(), allowed(headers))
+    for other in ("https://example.com", Page + ".example.com", "http" + Page[5:], Page + ":8443", "null"):
+        check(f"a page of {other} is allowed nothing", not allowed(fetch("OPTIONS", more=dict(asks, Origin=other))[1]) and not allowed(fetch("POST", nothing, more=dict(Origin=other))[1]))
+    status, headers, _ = fetch("OPTIONS")
+    check("OPTIONS without an origin allows nothing", status == 204 and not allowed(headers))
 
     # the way of a game
     a = room()

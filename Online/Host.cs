@@ -305,9 +305,9 @@ public sealed class Host : Party
         }
     }
 
-    private protected override void SayAlive()
+    private protected override void SayAlive(bool repeats)
     {
-        foreach (var g in _guests) g?.Link.Lives();
+        foreach (var g in _guests) g?.Link.Lives(repeats);
     }
 
     public override void Dispose()

@@ -77,7 +77,7 @@ public sealed partial class CityGame
 
     void ITogether.Search(bool on)
     {
-        if (on == (_search != null)) return;
+        if (Page != null || on == (_search != null)) return;
         _search?.Dispose();
         var log = Session;
         _search = on ? new(Online.Search.Open(HostPort, Local, t => log?.Note(t)), Made(), t => log?.Note(t)) : null;
@@ -152,7 +152,7 @@ public sealed partial class CityGame
         if (!finds) _finds = null;
         ((ITogether)this).Forget();
         _asks = (to, by, code != "");
-        Session?.Note($"join asks at={Home.Text(to)} by={by} code={(code != "" ? "yes" : "no")}");
+        Tell($"join asks at={Home.Text(to)} by={by} code={(code != "" ? "yes" : "no")}");
         // from 127.0.0.1 to 127.0.0.1, so that no firewall has to be asked
         Begin(new Joining(new UdpWire(new(to.Buffer.Span[4] == 127 ? IPAddress.Loopback : IPAddress.Any, 0)), to, code, Made(), Typed(PauseMenu.Name), Joining.This));
     }
@@ -160,7 +160,7 @@ public sealed partial class CityGame
     void ITogether.Leave()
     {
         // by the player's own choice, which no party says: the recording would show a game that is gone for no reason
-        if (_party is Host host) Session?.Note($"online over why=left as=host players={host.There.Count()}");
+        if (_party is Host host) Tell($"online over why=left as=host players={host.There.Count()}");
         else if (_party is Joining { Joined: true }) Ended("left");
         Over();
     }
@@ -169,7 +169,7 @@ public sealed partial class CityGame
     void Ended(string why)
     {
         string wire = _channel == null ? "" : $" channel={(_channel.Ended is { } ended ? ended.Replace(' ', '_') : _channel.Open ? "open" : "not_open")}";
-        Session?.Note(FormattableString.Invariant($"online over why={why}{wire} heard={(_party as Joining)?.Quiet ?? 0:F1}"));
+        Tell(FormattableString.Invariant($"online over why={why}{wire} heard={(_party as Joining)?.Quiet ?? 0:F1}"));
         (_wasOver, _wasWhy) = (_partyTime, why);
     }
     IChannel? _channel;                                                  // of a game that was joined through one, to ask it how it is
@@ -250,7 +250,7 @@ public sealed partial class CityGame
     void CompareFiles()
     {
         if (_hostHas is not { } host || Made() is var here && host == here) return;
-        Session?.Note($"online other world differs={here.Differs(host)} here={here} there={host}");
+        Tell($"online other world differs={here.Differs(host)} here={here} there={host}");
         Notify("The host's city has changed. Get the same files, then join again");
     }
 
@@ -297,7 +297,7 @@ public sealed partial class CityGame
             _looksUp = null;
             if (!found.IsCompletedSuccessfully || found.Result.Length == 0)
             {
-                Session?.Note($"join failed by=address why=no computer with that name error={found.Exception?.InnerException?.Message.ReplaceLineEndings(" ")}");
+                Tell($"join failed by=address why=no computer with that name error={found.Exception?.InnerException?.Message.ReplaceLineEndings(" ")}");
                 Over("There is no computer with that name.");
                 return;
             }
@@ -313,7 +313,7 @@ public sealed partial class CityGame
         if (joined && _channel is { Ended: { } gone } && !_channelEnded)
         {
             _channelEnded = true;                                        // the party only notices after Party.Silence
-            Session?.Note(FormattableString.Invariant($"rtc channel ended why={gone.Replace(' ', '_')} heard={((Joining)party).Quiet:F1}"));
+            Tell(FormattableString.Invariant($"rtc channel ended why={gone.Replace(' ', '_')} heard={((Joining)party).Quiet:F1}"));
         }
         party.Step(_partyTime);
         if (party.Over is Why.Code or Why.NoAnswer && !joined && _finds != null)                 // that game at home is another one: on to the next
@@ -330,7 +330,7 @@ public sealed partial class CityGame
             _finds = null;
             bool wants = party.Over == Why.Code && _asks is { Code: false };
             if (joined && party is Joining) Ended(party.Over.ToString());
-            else Session?.Note($"{(joined ? "online over" : "join failed")} why={(wants ? "wants a code" : party.Over)}{(party is Joining { HostHas: { } has } && Made() is var here ? $" differs={here.Differs(has)} here={here} there={has}" : "")}{(party is Joining { HostRuns: var (build, net) } ? $" hostbuild={build.Commit:x8}@{build.Time} hostversion={net}" : "")}");
+            else Tell($"{(joined ? "online over" : "join failed")} why={(wants ? "wants a code" : party.Over)}{(party is Joining { HostHas: { } has } && Made() is var here ? $" differs={here.Differs(has)} here={here} there={has}" : "")}{(party is Joining { HostRuns: var (build, net) } ? $" hostbuild={build.Commit:x8}@{build.Time} hostversion={net}" : "")}");
             var says = Says(party.Over, (party as Joining)?.HostRuns?.Built, (party as Joining)?.HostRuns?.Version ?? 0);
             if (!_pause.Open) Notify(says[^1]);                          // that window says it too
             Over(wants ? [] : !joined && party.Over == Why.NoAnswer && _asks is { By: "list" } ? ["That game doesn't answer any more."] : says);
@@ -345,7 +345,7 @@ public sealed partial class CityGame
             ShareTraffic();
             AllWhole();
             _pause.Show(false);
-            Session?.Note(FormattableString.Invariant($"joined wire={(_asks is { By: "rtc" or "signal" } ? "rtc" : "udp")} by={_asks?.By}{(double.IsNaN(_wasOver) ? "" : $" follows={_wasWhy} before={_partyTime - _wasOver:F1}")}"));
+            Tell(FormattableString.Invariant($"joined wire={(_asks is { By: "rtc" or "signal" } ? "rtc" : "udp")} by={_asks?.By}{(double.IsNaN(_wasOver) ? "" : $" follows={_wasWhy} before={_partyTime - _wasOver:F1}")}"));
             if (_finds is { Searches: true }) ((ITogether)this).Search(false);
             _finds = null;
             int basic = _cars.FindIndex(c => c.File == Basic);
@@ -521,7 +521,7 @@ public sealed partial class CityGame
     void Notify(string text, string? records = null, float seconds = 5)
     {
         _notice = (text, _drawnFor + seconds);
-        Session?.Note($"online: {records ?? text}");
+        Tell($"online: {records ?? text}");
     }
 
     /// <summary>For tests: the words that are at the top now.</summary>

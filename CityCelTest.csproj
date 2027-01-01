@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="Font/Font.targets" />
+  <Import Project="WorldSources.props" />
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -12,9 +13,8 @@
     <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Part of the hash of what they make, see Kept, LandKept and SameWorld. The second line is only for SameWorld: what else a car drives on and into -->
-    <EmbeddedResource Include="LandFar.cs;CelModel.cs;CityFiles.cs;CityMesh.cs;GroundPaint.cs;LandCut.cs;LandKept.cs;LandLook.cs;LandMesh.cs;LandThings.cs;LandTile.cs;LandTrees.cs;NightPaint.cs;Palette.cs;Playground.cs;CarPhysics/GroundPoint.cs" LogicalName="%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Countryside.cs;HeightField.cs;Terrain.cs;Things.cs;Works.cs;World.cs;WorldArea.cs;WorldSource.cs" LogicalName="%(Filename)%(Extension)" />
+    <!-- Part of the hash of what they make, see WorldSources.props -->
+    <EmbeddedResource Include="@(WorldSource)" LogicalName="%(Filename)%(Extension)" />
     <!-- Only for DrivesKept of citycli. Not named .cs, which SameWorld looks for: two computers may play together with other checks -->
     <EmbeddedResource Include="CityChecks.cs;HeadlightShade.cs;Spread.cs;StreetChecks.cs;Tour.cs" LogicalName="%(Filename)%(Extension).check" />
   </ItemGroup>

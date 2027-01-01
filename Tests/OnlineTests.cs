@@ -647,6 +647,50 @@ public class OnlineTests
     }
 }
 
+public class OneThreadTests
+{
+    /// <summary>A wire that sends by itself what it was told to, as CityWeb/wwwroot/net.js does.</summary>
+    sealed class Page(IWire wire) : IWire
+    {
+        public byte[]? Repeated;
+        public void Send(ReadOnlySpan<byte> packet, SocketAddress to) => wire.Send(packet, to);
+        public void Repeats(ReadOnlySpan<byte> packet, SocketAddress to) => Repeated = packet.ToArray();
+        public int Receive(Span<byte> packet, SocketAddress from) => wire.Receive(packet, from);
+        public void Dispose() => wire.Dispose();
+    }
+
+    /// <summary>A page in the background gets no frames, so nobody calls Step. No thread: a browser has none.</summary>
+    [Theory, InlineData(true), InlineData(false)]
+    public void A_page_in_the_background_stays_by_what_its_wire_repeats(bool repeats)
+    {
+        var (net, files) = (new OnlineTests.Net(), new Same(1));
+        using var host = new Host(net.Wire(1), files, "");
+        var page = new Page(net.Wire(2));
+        using var guest = new Joining(page, OnlineTests.Net.Address(1), host.Code, files, "", 0);
+        guest.KeepAlive(alone: true);
+        void Go(double seconds, bool there)
+        {
+            for (double end = net.Now + seconds, next = net.Now; net.Now < end; net.Now += 1 / 60.0)
+            {
+                host.Step(net.Now);
+                if (there) guest.Step(net.Now);
+                else if (repeats && net.Now >= next) { page.Send(page.Repeated, OnlineTests.Net.Address(1)); next += .5; }
+            }
+        }
+        Go(2, true);
+        Assert.Equal(2, host.There.Count());
+        host.Say(Kind.Car, "kei"u8);                                    // and the repeated packet confirms no message that hasn't come
+        Go(Party.Silence + 4, false);
+        Assert.Equal(repeats ? 2 : 1, host.There.Count());
+        if (!repeats) return;
+        Go(2, true);
+        Assert.Equal((Why.None, 2), (guest.Over, guest.There.Count()));
+        bool heard = false;
+        while (guest.Next(out var h)) heard |= h.Kind == Kind.Car;
+        Assert.True(heard);
+    }
+}
+
 public class WeatherOnlineTests
 {
     static readonly Weather Storm = new(18.5f, .9f, 700, new(12, -3), .8f, true, new(20000, -400), 5, 480, .6f, .7f, .8f);

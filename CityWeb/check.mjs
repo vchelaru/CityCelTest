@@ -1,10 +1,12 @@
 // Opens the browser version in a hidden Chrome and drives: node check.mjs <site folder or URL> <picture.png>
-// Fails if the game doesn't start, stops, or if holding W doesn't change the picture and then run the car into something that dents it, and if at 21:00 it is black or as bright as by day. A folder is served as GitHub Pages does: below /CityCelTest/, nothing compressed.
+// Fails if the game doesn't start, stops, or if holding W doesn't change the picture and then run the car into something that dents it, if at 21:00 it is black or as bright as by day, and if it doesn't join a game by its code (only from a folder: a page of the internet may not ask this computer's signaling). A folder is served as GitHub Pages does: below /CityCelTest/, nothing compressed.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { asks, joinByCode, madeUpHost, netVersion, says, signaling } from "./joins.mjs";
+import "./net.test.mjs";
 
 const [site, picture] = process.argv.slice(2);
 const chrome = process.env.CHROME ?? (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome");
@@ -13,7 +15,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const Limit = 480000;
 const kinds = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".txt": "text/plain" };
 
-let url = site;
+let url = site, signal;
 if (!/^https?:/.test(site)) {
     const server = http.createServer((q, r) => {
         const name = decodeURIComponent(new URL(q.url, "http://x").pathname);
@@ -23,12 +25,13 @@ if (!/^https?:/.test(site)) {
     });
     await new Promise(r => server.listen(0, "127.0.0.1", r));
     url = `http://127.0.0.1:${server.address().port}/CityCelTest/`;
+    signal = await signaling(new URL(url).origin);
 }
 
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "citycheck-"));
 const graphics = process.platform === "darwin" ? ["--use-angle=metal"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"];
 const browser = spawn(chrome, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--mute-audio", "--hide-scrollbars", ...graphics, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
-const errors = [], said = [];                                       // said: the last lines of the console, for a start that doesn't end
+const errors = [], online = [], said = [];                                       // said: the last lines of the console, for a start that doesn't end
 let failure;
 try {
     const port = await new Promise((r, no) => {
@@ -49,6 +52,7 @@ try {
         else if (m.method === "Runtime.consoleAPICalled") {
             const line = m.params.args.map(a => a.value ?? a.description).join(" ");
             if (m.params.type === "error") errors.push(line);
+            if (line.startsWith("online: ")) online.push(line);
             said.push(`${m.params.type}: ${line}`.slice(0, 300));
             if (said.length > 12) said.shift();
         }
@@ -61,7 +65,7 @@ try {
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
     await send("Emulation.setFocusEmulationEnabled", { enabled: true });
     await send("Page.addScriptToEvaluateOnNewDocument", { source: "performance.setResourceTimingBufferSize(2000)" });
-    await send("Page.navigate", { url });
+    await send("Page.navigate", { url: url + (signal ? asks(signal.url) : "") });
     // Where a start stands: what the page shows while it downloads, then how much of the city the game has loaded (Program.cs), with the seconds at which each tenth came.
     const reached = [];
     const stands = async () => {
@@ -109,6 +113,19 @@ try {
     console.log(`dented after ${((Date.now() - from) / 1000).toFixed(1)} s more, condition ${Math.round(condition)} of 100`);
     if (errors.length) throw new Error("Errors on the page.");
 
+    if (signal) {
+        // the whole way of a player who joins, up to the host's answer to the game's own question. join.mjs plays with a real host
+        const [began, code] = [Date.now(), "ACDEFGHJ"];
+        const room = await ask(madeUpHost(signal.url, code, netVersion));
+        if (room !== "open") throw new Error(`The signaling opens no room: ${room}`);
+        await joinByCode(send, ask, "ZOE", code);
+        await says(online, /join failed why=Code/, 90);
+        const saw = await ask("hostSaw");
+        if (saw !== `asked 59544943 net ${netVersion} code ${code}`) throw new Error(`The host saw: ${saw}`);
+        console.log(`joined by code as far as the host's word in ${Math.round((Date.now() - began) / 1000)} s: ${online.find(l => l.includes("channel open"))}`);
+        if (errors.length) throw new Error("Errors on the page while joining.");
+    }
+
     // the night has shaders and a file of its own
     const began = Date.now();
     await send("Page.navigate", { url: url + "?--night" });
@@ -130,6 +147,7 @@ try {
 } catch (e) { failure = e; }
 if (failure) console.error(failure.message, "\n", errors.join("\n"));
 browser.kill();
+signal?.stop();
 await wait(500);
 fs.rmSync(profile, { recursive: true, force: true });
 process.exit(failure ? 1 : 0);
