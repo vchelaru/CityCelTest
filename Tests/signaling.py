@@ -1,5 +1,6 @@
-"""A stand-in for Online/signaling/citycel.php, for tests on a computer without PHP: python3 Tests/signaling.py [PORT] [FAST]
+"""A stand-in for Online/signaling/citycel.php, for tests on a computer without PHP: python3 Tests/signaling.py [PORT] [FAST|steps]
 It speaks the same JSON on 127.0.0.1 only and prints its port as the first line. PORT 0 or none: a free one. FAST: its clock runs that many times faster.
+steps: its clock stands still, and each line on its input is seconds that it goes on by, which it answers with a line. So no test depends on how fast the computer is.
 Tests/signaling_check.py holds both to the same rules, so a change goes into both files. Not signal.py: that name would hide Python's own module from every script in this folder."""
 import hashlib, json, re, secrets, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -12,6 +13,7 @@ Rooms, Waiting, PerRoom, Addresses = 100, 3, 10, 5000
 PerAddress = dict(all=600, host=30, join=40, wrong=5)
 Fields = dict(host=["room", "net"], poll=["room", "secret"], answer=["room", "secret", "ticket", "answer"], leave=["room", "secret"], join=["room", "net", "offer"], wait=["room", "ticket"])
 fast = 1
+clock = time.monotonic
 state = dict(salt=secrets.token_hex(16), rooms={}, frm={})
 lock = threading.Lock()
 
@@ -119,11 +121,20 @@ class Handler(BaseHTTPRequestHandler):
         r = asked(self.rfile.read(length))
         if r is None: says = dict(error="bad")
         else:
-            with lock: says = act(r, self.client_address[0], time.monotonic())
+            with lock: says = act(r, self.client_address[0], clock())
         self.send(200, "application/json", json.dumps(dict(ok=False, **says) if "error" in says else dict(ok=True, **says)).encode())
 
 if __name__ == "__main__":
-    fast = float(sys.argv[2]) if len(sys.argv) > 2 else 1
+    if sys.argv[2:] == ["steps"]:
+        now = 0.
+        clock = lambda: now
+        def steps():
+            global now
+            for line in sys.stdin:
+                now += float(line)
+                print("now", now, flush=True)
+        threading.Thread(target=steps, daemon=True).start()
+    elif len(sys.argv) > 2: fast = float(sys.argv[2])
     ThreadingHTTPServer.request_queue_size = 64
     server = ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1]) if len(sys.argv) > 1 else 0), Handler)
     server.daemon_threads = True
