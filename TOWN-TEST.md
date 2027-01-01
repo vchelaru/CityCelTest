@@ -17,7 +17,7 @@ One section is one file in `towns/Watase/`, for one agent. The streets in all of
 
 | | Section | What the driver finds | Recognizable place, with room to stop | Sends out | Needs | State |
 |---|---|---|---|---|---|---|
-| 1 | center | The station, towers and the avenue Ekimae | The square before the station | Parcels, letters | Lunches, goods for the stores | begun |
+| 1 | center | The station, towers and the avenue Ekimae | The square before the station | Parcels, letters | Lunches, goods for the stores | built |
 | 2 | inns | Low wooden fronts in closed rows along Hon_kaido | The largest inn, where Hon_kaido meets Uo_kaido | Guests | Sake, fish | built |
 | 3 | merchants | Storehouses and narrow lanes | A kimono store on Higashi_Ogawa | Rice, cloth | Dyed cloth | built |
 | 4 | shrine | The shrine below its wooded hill, and its lanes | The shrine on Yamate | Charms | Offerings, flowers | finished |
@@ -54,6 +54,7 @@ Not as in the plan: one track has one station, so the second center in the east 
 - Only tests found that the big bridge of Wangan had sunk to 2 m above the sea, and that a click on the map was slow.
 - `check` didn't find: 15 M triangles, 5 M over the limit. Row houses, homes and storehouses have no far models. The same happened in Shinto.
 - A drive said HIT without what. It names it now.
+- Center: 10 runs of `check`, 4 drives, and a station of its own. The plan left no room behind the sidewalk, since the rails run 11 m from it, so the car park went into the square. Rows of large trees on the avenue hid all its towers, and only the drive showed it: trees on both sides suit low streets.
 - shrine, 32 minutes. The most went into finding room for a bath of 24 m (five tries: `check` gives the free length of a street, and a bend or the houses of a side street make it shorter), then into `review`, which takes 2 to 3 minutes each time and is the only one that names dull streets. The tools didn't tell that a tree and a house hid half of the shrine's gate from its street, or that `area park` plants no wood in a town with `trees=.15`.
 - inns, 25 minutes. Drives and looking at their sheets took the most. The tools didn't tell that on a shared street the section whose name comes first decides: Hon_kaido, Uo_kaido and Higashi_Kitano south of y -400 get their houses from craftsmen, except for ordered lots.
 
