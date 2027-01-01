@@ -52,10 +52,10 @@ public sealed class Dashboard
     ContainerRuntime _dryKey = null!;
     bool _buttons;
     CircleRuntime _goal = null!;
-    readonly CircleRuntime[] _others = new CircleRuntime[Online.Party.Players - 1];
+    readonly SpriteRuntime[] _others = new SpriteRuntime[Online.Party.Players - 1];   // an arrow for each other player, in their color
     static readonly float MapMiddle = Margin + Size / 2, MapRadius = Size / 2 - 11;                      // the ring covers its edge
     readonly GraphicsDevice _device;
-    readonly Texture2D _arrow;
+    readonly Texture2D _arrow, _white;
     readonly RouteLine _route;
     ContainerRuntime _north = null!;
     float _shownNorth;
@@ -75,6 +75,7 @@ public sealed class Dashboard
         KernSmithFontCreator.RegisterFont(Panels.Japanese, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", "NotoSansJP-Bold.otf")), "Bold");
         _device = game.GraphicsDevice;
         _arrow = WorldMap.Arrow(_device);
+        _white = WorldMap.Arrow(_device, Microsoft.Xna.Framework.Color.White);
         _route = new RouteLine(_device);
         _root.Dock(Dock.Fill);
         _root.AddToRoot();
@@ -211,7 +212,11 @@ public sealed class Dashboard
         n.Anchor(Anchor.Center);
         North(_shownNorth);
         for (int i = 0; i < _others.Length; i++)
-            frame.AddChild(_others[i] = new CircleRuntime { Width = 16, Height = 16, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, IsFilled = true, StrokeColor = Ink, StrokeWidth = 3, Visible = false });
+            frame.AddChild(_others[i] = new SpriteRuntime
+            {
+                Texture = _white, WidthUnits = Gum.DataTypes.DimensionUnitType.Absolute, HeightUnits = Gum.DataTypes.DimensionUnitType.Absolute, Width = 28, Height = 28,
+                XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, Visible = false,
+            });
         frame.AddChild(_goal);                                              // over the N, when it lies in the north
 
         void Ring(float r, float width, Color color) => frame.AddChild(new CircleRuntime { X = Size / 2 - r, Y = Size / 2 - r, Width = r * 2, Height = r * 2, IsFilled = false, StrokeColor = color, StrokeWidth = width });
@@ -306,6 +311,9 @@ public sealed class Dashboard
 
     /// <summary>For tests: where the needle of the gas points, 0 to 1, and what else shows.</summary>
     internal string GasShown => FormattableString.Invariant($"{(From - _gas.Rotation) / Sweep:F2}{(_lamp.Visible ? " lamp" : "")}{(_dry.Visible ? " message" : "")}");
+
+    /// <summary>For tests: how far the arrow of each other player on the map is turned, in degrees against the clock from pointing right.</summary>
+    internal string OthersShown => string.Join(' ', _others.Where(o => o.Visible).Select(o => FormattableString.Invariant($"{(o.Rotation % 360 + 360) % 360:0}")));
 
     /// <summary>For tests: the arrow of a blinker that is lit at this moment.</summary>
     internal string SignalShown => _turns[0].Visible ? "left" : _turns[1].Visible ? "right" : "none";
@@ -421,7 +429,7 @@ public sealed class Dashboard
             if (!there) continue;
             var at = map.ToDial(car, others![i].Place);
             at *= Math.Min(1, .93f / Math.Max(at.Length(), .01f)) * MapRadius;
-            (_others[i].X, _others[i].Y, _others[i].FillColor) = (Size / 2 + at.X, Size / 2 + at.Y, others[i].Color);
+            (_others[i].X, _others[i].Y, _others[i].Color, _others[i].Rotation) = (Size / 2 + at.X, Size / 2 + at.Y, others[i].Color, map.Turn(car, others[i].Heading));
         }
         ShowKept(keys, !talking);
         if (!talking)
