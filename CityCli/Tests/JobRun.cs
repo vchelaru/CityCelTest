@@ -61,6 +61,56 @@ static class JobRun
         game.Story.Leave();
         Frames(60);
         See("left: in the circle that was slept at");
+        // Story Mode of the title screen with a game that is past aunt: at home with no money, and its own purse
+        game.AsNew();
+        game.Name("Alex");
+        game.FreeMode();
+        long free = game.Purse.Money;
+        game.Story.Remember(["opening", "birthday", "aunt", "repair", "tofu"]);
+        var story = typeof(CityGame).GetField("_justDriving", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        story.SetValue(game, false);                                        // as if the file had them: a new story would read none
+        game.AsNew();
+        game.Name("Alex");
+        game.Story.Remember(["opening", "birthday", "aunt", "repair", "tofu"]);
+        game.At(13);
+        game.StoryMode();
+        Until(() => game.Cover == 0 && !game.Jumps, "home");
+        Frames(90);
+        See($"Story Mode, purse {game.Purse.Money}, free {free}");
+        void Dent()
+        {
+            while (game.DamagePercent < 45)
+            {
+                float was = game.Condition;
+                game.Struck(new(new(1.5f, .3f, .6f), new(-1, 0, 0), 7, 9, 9));
+                Until(() => game.Condition != was, "the damage");
+            }
+        }
+        void Rows(string what)
+        {
+            for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Story.Playing != null && since.Elapsed.TotalSeconds < 120; game.RunOneFrame())
+                if (game.BillMenu.Open) { See($"{what}: {game.BillMenu.Seen}"); Press(Keys.Enter); See($"{what}: {game.BillMenu.Seen}"); Press(Keys.Escape); }
+                else if (game.StoryView.Talks) { game.StoryView.Finish(); See($"{what}, damage {game.DamagePercent}"); Press(Keys.Enter); }
+                else if (game.Story.DrivesTo is { } to) { Frames(30); See($"{what}, the drive"); game.Put(to.Place, 0, "test"); Frames(60); }
+            lines.Add($"{what} is over: damage {game.DamagePercent}, money {game.Purse.Money}");
+        }
+        Dent();
+        Press(Keys.F);
+        lines.Add($"F in Story Mode: damage {game.DamagePercent}, hints {game.Dashboard.Hints}");
+        Until(() => game.Story.Playing != null, "Aunt Mari");
+        Rows("she pays");
+        game.Put(game.Car.InWorld + new Flat(60, 0), 0, "test");
+        Frames(60);
+        game.Purse.Earn(100000);
+        Dent();
+        game.Put(game.Story.Book.Spots.Single(s => s.Opens == StoryBook.Bed).Place, 0, "test");
+        Until(() => game.Story.Playing != null, "Aunt Mari again");
+        Rows("she sends");
+        game.FreeMode();
+        Dent();
+        Press(Keys.F);
+        lines.Add($"F in Free Mode: damage {game.DamagePercent}, money {game.Purse.Money}");
+        story.SetValue(game, false);
         // the owner's game: aunt is in the file of the settings, and the car comes to the bed in the evening
         game.AsNew();
         game.Name("Alex");

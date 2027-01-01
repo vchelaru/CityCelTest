@@ -33,7 +33,7 @@ public sealed partial class CityGame
     }
 
     /// <summary>Why the car isn't painted now, or null.</summary>
-    string? TooDamaged() => PaintJobs.Refuses(_paintPlan, _toldDamage = DamagePercent) ? $"Damage {_toldDamage} %, limit {_paintPlan.Limit} %. Repair it first (shop or {((_toldButton = ButtonsLast) ? "D-pad down" : "F")})" : null;
+    string? TooDamaged() => PaintJobs.Refuses(_paintPlan, _toldDamage = DamagePercent) ? $"Damage {_toldDamage} %, limit {_paintPlan.Limit} %. Repair it first{((_toldButton = ButtonsLast) is var pad && _storyMode ? "" : $" (shop or {(pad ? "D-pad down" : "F")})")}" : null;
 
     /// <summary>While playing together the car can be hit here.</summary>
     void FollowDamage()

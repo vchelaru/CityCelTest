@@ -172,6 +172,7 @@ public sealed class Dashboard
         _columns.Remove(_eventKeys);
         _columns.Remove(_planeKeys);
         _kept.AddChild((_keys = Keys(KeyHints.Driving, KeyHints.DrivingButtons)).All);
+        _fillsOnly = false;
         _kept.AddChild((_questKeys = Keys(KeyHints.Quest, KeyHints.QuestButtons)).All);
         _questKeys.All.Visible = false;
         _kept.AddChild((_eventKeys = Keys(KeyHints.InEvent, KeyHints.InEventButtons)).All);
@@ -194,7 +195,7 @@ public sealed class Dashboard
         _clock.Anchor(Anchor.Center);
 
         // the player's money below the clock, as wide as its number, and for a while what came in
-        var purse = new RectangleRuntime { WidthUnits = Gum.DataTypes.DimensionUnitType.RelativeToChildren, Width = 24, Height = 38, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
+        var purse = _purse = new RectangleRuntime { WidthUnits = Gum.DataTypes.DimensionUnitType.RelativeToChildren, Width = 24, Height = 38, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
         purse.Anchor(Anchor.TopRight);
         (purse.X, purse.Y) = (-Margin, Margin + 56);
         _root.AddChild(purse);
@@ -206,6 +207,7 @@ public sealed class Dashboard
         _shownMoney = -1;
     }
 
+    RectangleRuntime _purse = null!;
     TextRuntime _money = null!, _gain = null!;
     long _shownMoney = -1, _gained;
     double _gainUntil;
@@ -275,8 +277,21 @@ public sealed class Dashboard
         set
         {
             if (_plate.Visible == value.Stages) _plate.Visible = !value.Stages;
+            bool money = !value.Stages || _gain.Visible;
+            if (_purse.Visible != money) _purse.Visible = money;
             if (_questKeys.All.Visible == value.Plays) return;
             (_questKeys.All.Visible, _keys.All.Visible, _stale) = (value.Plays, !value.Plays, true);
+        }
+    }
+    bool _fillsOnly;
+    /// <summary>F only fills the tank, as in Story Mode: a repair is paid there.</summary>
+    public bool FillsOnly
+    {
+        set
+        {
+            if (value == _fillsOnly) return;
+            foreach (var column in _columns) column.Say(value ? KeyHints.Repairs : KeyHints.Fills, value ? KeyHints.Fills : KeyHints.Repairs);
+            (_fillsOnly, _stale) = (value, true);
         }
     }
     RectangleRuntime _plate = null!;                                            // of the clock
