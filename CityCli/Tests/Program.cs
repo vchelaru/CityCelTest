@@ -2494,6 +2494,12 @@ static string Join(string with, string? folder, string size)
             hand.At = new(x, y);
             foreach (var button in new[] { "", "PrimaryPush", "PrimaryClick", "" }) { hand.Button = button; game.RunOneFrame(); }
         }
+        // the second half of a double click: the mouse hasn't moved, and other rows stand under it now
+        void Again(string after)
+        {
+            foreach (var button in new[] { "PrimaryPush", "PrimaryClick", "" }) { hand.Button = button; game.RunOneFrame(); }
+            lines.Add($"a second click at once after {after}: {game.Pause.Seen}, hosts {game.Party is Online.Host}, the game goes on {!game.Done}");
+        }
         void Write(string text) { foreach (char c in text) Letter(c); }
         const string victor = "Victor's game, 1 of 3 players", ben = "Ben's game, 3 of 3 players";
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
@@ -2512,6 +2518,7 @@ static string Join(string with, string? folder, string size)
             Write("Q");
             Click("Back");
             Say($"Back, name {me.Typed[PauseMenu.Name].Length} letters");
+            Again("Back");
             Click("Join a game");
             Until(() => me.Games.Count() == 3);
             Click(victor);
@@ -2547,6 +2554,7 @@ static string Join(string with, string? folder, string size)
         Write("ZOEQ");
         Click("Start");
         lines.Add($"Start: {game.Pause.Seen}, hosts {game.Party is Online.Host}");
+        Again("Start");
     }
 
     string Recorded()
