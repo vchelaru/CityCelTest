@@ -7,3 +7,4 @@
 Mr. Sato = neighbor
 Aunt Mari = aunt
 Mr. Oki = mechanic
+Mrs. Tomo = tofu_maker
