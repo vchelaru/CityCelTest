@@ -33,6 +33,10 @@ public readonly record struct Knock(Vector2 Way, int By, Vector2 Theirs, float S
     }
 }
 
+/// <summary>What a player can't do while an event runs, because it would make the car whole again or take it away.</summary>
+[Flags]
+public enum Held { None, Repair = 1, Restart = 2, Reload = 4, Jump = 8, Car = 16, Shops = 32, All = 63 }
+
 /// <summary>Where a car is hit.</summary>
 public enum Face { Front, Side, Rear }
 
@@ -55,7 +59,9 @@ public abstract class Event
     /// <summary>s after which it ends by itself.</summary>
     public virtual float Lasts => 180;
     /// <summary>s that the result stays on the screen.</summary>
-    public virtual float Shows => 10;
+    public virtual float Shows => 8;
+    /// <summary>What is off for those who take part, from the start until they stand at their places afterwards.</summary>
+    public virtual Held Holds => Held.All;
     /// <summary>The middle of the circle where one player starts it, in the world, and its radius.</summary>
     public abstract Vector2 Circle { get; }
     public virtual float Radius => 4;

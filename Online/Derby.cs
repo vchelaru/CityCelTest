@@ -14,7 +14,7 @@ public sealed class Derby(Vector2 middle, float wide, float length) : Event
     public const float FrontShare = .25f, FrontSolid = 1;
     const float OnOval = .55f;                                          // of the floor's size: where they begin
     const float Apart = 7;                                              // m between two who stand beside each other afterwards
-    const float Bank = 15, Above = 9;                                   // m that the bank reaches out from the floor, and over it: beyond is outside
+    const float Bank = 18, Above = 9;                                   // m from the floor beyond which a car is outside, 4 more than the bank reaches, and m over the floor
 
     public override byte Number => 1;
     public override string Name => "Demolition derby";

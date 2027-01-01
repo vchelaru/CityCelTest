@@ -113,6 +113,7 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>What R does, and Restart in the window of Esc.</summary>
     internal void BeginAgain()
     {
+        if (EventOff(Online.Held.Restart)) return;
         _story.Leave();
         Begin("R");
         _worldMap.Open = false;
@@ -739,10 +740,10 @@ public sealed partial class CityGame : Game, ITogether
         float lookRight = 0, lookAhead = 0;
         taken = taken || IsActive && Screens(keys, last, pad, lastPad) || _story.Stages;
         if (IsActive && !menu && !Together && _story.Playing != null && (Pressed(Keys.PageDown) || Pressed(Keys.PageUp))) _story.Skip(Pressed(Keys.PageDown) ? 1 : -1);   // for trying a quest
-        if (IsActive && Pressed(Keys.H) && !Web && !menu) LoadFiles();                                   // also while somebody talks: the talk begins again
+        if (IsActive && Pressed(Keys.H) && !Web && !menu && !EventOff(Online.Held.Reload)) LoadFiles();                                   // also while somebody talks: the talk begins again
         if (IsActive && !taken)
         {
-            if (Pressed(Keys.R) && !InEvent) BeginAgain();
+            if (Pressed(Keys.R)) BeginAgain();
             if (Pressed(Keys.M) || Pushed(Buttons.Back) || _worldMap.Open && Pushed(Buttons.B)) _worldMap.Toggle(!Pressed(Keys.M));
             else if (_worldMap.Open) MoveMap(keys, mouse, lastMouse, pad, lastPad, seconds);
         }
@@ -752,7 +753,7 @@ public sealed partial class CityGame : Game, ITogether
         if (IsActive && !taken)
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
-            if ((Pressed(Keys.F) || Pushed(Buttons.DPadDown) && _story.Talk == null) && !InEvent) { Repair(); FillTank(); }
+            if ((Pressed(Keys.F) || Pushed(Buttons.DPadDown) && _story.Talk == null) && !EventOff(Online.Held.Repair)) { Repair(); FillTank(); }
             if (!OwnSky && (Pressed(Keys.V) || Pressed(Keys.K) || Pressed(Keys.T) || Pressed(Keys.OemPeriod) || Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft) || Pushed(Buttons.DPadRight))) Notify("The host has the time and the weather");
             if (OwnSky && Pressed(Keys.V)) (_hazePanel.Open, _cloudPanel.Open) = (!_hazePanel.Open, false);
             if (OwnSky && Pressed(Keys.K)) (_cloudPanel.Open, _hazePanel.Open) = (!_cloudPanel.Open, false);
@@ -1156,6 +1157,7 @@ public sealed partial class CityGame : Game, ITogether
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
             bool stage = _storyView.Talks || _story.Stages || _dark > 0;
             _dashboard.Quest = (_story.Playing != null, _story.Stages);
+            _dashboard.Event = InEvent;
             _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, _route, stage, !stage && !Waits && !paused && _drove < Learned, OnMaps(), GasShare, _signal.Lit ? _signal.Side : 0);
             _mirror.DrawGlass();
         }

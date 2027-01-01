@@ -383,7 +383,10 @@ public sealed partial class CityGame
             var by = car.InWorld - Playground.InCity - Playground.Derby;
             var to = copy == 0 ? Playground.InCity + Playground.OnDerby(MathF.Atan2(by.Y / Playground.DerbyLong, by.X / Playground.DerbyWide) + .3f, .55f)
                 : Now - _ran > 45 ? Playground.InCity + Playground.Derby + new Flat(140, 0)
-                : game._party?[0]?.Car is { Any: true } host ? new Flat((float)host.Newest.X, (float)host.Newest.Y) : car.InWorld;
+                : game._party?[0]?.Car is { Any: true } host ? new Flat((float)host.Newest.X, (float)host.Newest.Y) + new Flat(host.Newest.Velocity.X, host.Newest.Velocity.Y) * (Flat.Distance(new((float)host.Newest.X, (float)host.Newest.Y), car.InWorld) / 16) : car.InWorld;
+            // not up the bank and over its rim while it chases
+            var aim = (to - Playground.InCity - Playground.Derby) / new Flat(Playground.DerbyWide, Playground.DerbyLong);
+            if (copy == 1 && Now - _ran <= 45 && aim.Length() > .8f) to = Playground.InCity + Playground.Derby + aim / aim.Length() * .8f * new Flat(Playground.DerbyWide, Playground.DerbyLong);
             float off = MathF.IEEERemainder(MathF.Atan2(to.Y - car.InWorld.Y, to.X - car.InWorld.X) - car.Heading, MathF.Tau);
             double step = game.TargetElapsedTime.TotalSeconds;
             if (Flat.Distance(car.InWorld, _was) > 2) (_was, _stuck) = (car.InWorld, 0);

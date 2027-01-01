@@ -34,10 +34,21 @@ public sealed partial class CityGame
     /// <summary>For tests and the recording.</summary>
     internal Round? Round => _round;
     internal string EventShown => _inCircle < 0 || _eventKeys == null ? "" : _eventAsked ? $"asked: {_eventKeys[_inCircle].Asked.Seen}" : $"start: {_eventKeys[_inCircle].Start.Seen}";
-    /// <summary>The own car takes part in a round that isn't over.</summary>
-    bool InEvent => _round is { Stage: not Online.Stage.Over } r && r.In[Me];
+    /// <summary>The own car takes part in a round, until that is gone and the car stands at its place afterwards.</summary>
+    bool InEvent => _round is { } r && r.In[Me];
     /// <summary>It is held: the round counts down, or the car is out.</summary>
     bool EventHolds => InEvent && (_round!.Stage == Online.Stage.Ready || _round.Out[Me]);
+    Round? _roundBefore;                                                 // the last one that there was
+
+    /// <summary>Something that the event which runs holds off for those in it. tried: the player just did, and is told.</summary>
+    bool EventOff(Held what, bool tried = true)
+    {
+        if (!InEvent || (_round!.Of.Holds & what) == 0) return false;
+        if (tried) Notify($"Not during the {_round.Of.Name.ToLowerInvariant()}", $"event off what={what}", 2);
+        return true;
+    }
+    /// <summary>For tests: what is on the screen about who came, who won and what is off.</summary>
+    internal string Noticed => _notice is var (text, until) && _drawnFor <= until ? text : "";
 
     void MakeEventKeys(Palette palette)
     {
@@ -172,25 +183,32 @@ public sealed partial class CityGame
         else _round?.Passes(seconds);
         (byte, Online.Stage)? now = _round is { } round ? (round.Serial, round.Stage) : null;
         if (now != _roundWas) RoundChanged(_roundWas, _round);
+        else if (_round != null) _roundBefore = _round;
         _roundWas = now;
         for (int n = 0; n < Party.Players; n++)
         {
             ShowHealth(n, _round is { } shown && shown.In[n] ? shown.Health[n] : -1);
-            SetWreck(n, _round is { Stage: not Online.Stage.Over } burns && burns.In[n] && burns.Out[n]);
+            SetWreck(n, _round is { } burns && burns.In[n] && burns.Out[n]);
         }
     }
 
     void RoundChanged((byte Serial, Online.Stage Stage)? was, Round? r)
     {
         Session?.Note(r == null ? "event none" : FormattableString.Invariant($"event kind={r.Of.Number} round={r.Serial} stage={r.Stage} clock={r.Clock:F1} in={string.Join("", r.In.Select(i => i ? 1 : 0))} out={string.Join("", r.Out.Select(i => i ? 1 : 0))} health={string.Join(',', r.Health.Select(h => h.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)))} winner={r.Winner}"));
-        if (r == null) return;
+        if (r == null)
+        {
+            // the result has been shown: those who took part stand at their places, whole
+            if (_roundBefore is { Stage: Online.Stage.Over } over && over.In[Me] && _party != null) ToEvent(over.After(Me));
+            _roundBefore = null;
+            return;
+        }
+        _roundBefore = r;
         bool began = was?.Serial != r.Serial;
         if (began && r.Stage != Online.Stage.Over && r.In[Me]) ToEvent(r.Begins(Me));
         if (r.Stage == Online.Stage.On) Notify("Go!", "event go");
         if (r.Stage != Online.Stage.Over) return;
         string name = r.Of.Name.ToLowerInvariant();
         Notify(r.Winner == Online.Round.Tie ? $"The {name} is a tie" : r.Winner == Me ? $"You win the {name}" : $"{_party?[r.Winner]?.Name ?? "Nobody"} wins the {name}", $"event over winner={r.Winner}", r.Of.Shows);
-        if (!began && r.In[Me]) ToEvent(r.After(Me));
     }
 
     /// <summary>The car is whole and stands at a place of an event, once the ground there is ready and the picture is covered.</summary>
@@ -214,7 +232,7 @@ public sealed partial class CityGame
     /// <summary>The clock of a round at the top, and for those who take part how they stand.</summary>
     void DrawEvent(Matrix fromWindow)
     {
-        if (_round is not { Stage: not Online.Stage.Over } r) return;
+        if (_round is not { Stage: not Online.Stage.Over } r || _loading != null || Waits) return;
         int left = (int)MathF.Ceiling(r.Clock);
         string text = r.Stage == Online.Stage.Ready ? $"{r.Of.Name} in {left}" : r.In[Me] && r.Out[Me] ? $"You are out   {left / 60}:{left % 60:00}" : $"{r.Of.Name}   {left / 60}:{left % 60:00}";
         float unit = WindowSize.Y / 720f * (r.Stage == Online.Stage.Ready ? 1.8f : 1.2f);

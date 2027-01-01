@@ -105,10 +105,10 @@ public sealed class EventTests
     public void Who_flies_out_of_the_bowl_is_out_at_once_and_the_other_one_wins()
     {
         var r = On();
-        r.Drives(0, Bowl.Circle + new Vector2(0, 61 + 10), 4);          // on the bank
+        r.Drives(0, Bowl.Circle + new Vector2(0, 61 + 15), 6);          // on the rim of the bank
         r.Drives(1, Bowl.Begins(1, 2).At, 0);
         Assert.Equal((Stage.On, false), (r.Stage, r.Out[0]));
-        r.Drives(0, Bowl.Circle + new Vector2(0, 61 + 16), 7);
+        r.Drives(0, Bowl.Circle + new Vector2(0, 61 + 19), 7);
         Assert.Equal((Stage.Over, true, 0f, 1), (r.Stage, r.Out[0], r.Health[0], r.Winner));
     }
 

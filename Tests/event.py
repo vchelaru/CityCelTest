@@ -31,7 +31,7 @@ def read(i):
         elif w[0] == "player":
             m = re.match(r"player (\d) .* hits (\d+) at (\S+) (\S+) speed (\S+)", line)
             now["players"][int(m[1])] = (float(m[3]), float(m[4]), float(m[5]), int(m[2]))
-        elif w[0] == "event" and w[1] != "result": now["event"] = line.strip()[6:]
+        elif w[0] == "event" and not w[1].startswith("result"): now["event"] = line.strip()[6:]
     return all, did
 
 (host, did), (guest, _) = read(0), read(1)

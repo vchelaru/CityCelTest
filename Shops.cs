@@ -41,7 +41,7 @@ public sealed partial class CityGame
     void Enter(Spot spot)
     {
         Session?.Note($"enter spot={spot.Name}");
-        if (spot.Opens == null) return;
+        if (spot.Opens == null || EventOff(Online.Held.Shops)) return;
         TakeHits();
         _shop = spot.Opens;
         var (body, wheels, bare) = _scene.Cars[_driven];
