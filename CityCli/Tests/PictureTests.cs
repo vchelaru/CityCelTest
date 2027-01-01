@@ -300,7 +300,7 @@ public class PictureTests
         // the host there is of a commit a day later
         string says = $"Your version: {Built.Line} | Host version: {Built.Says(Built.Here with { Time = Built.Here.Time + 86400, Commit = 0x43f7fbc4 }, Online.Same.Version)} | Yours is older. Update this computer.";
         Assert.Contains(" · 43f7fbc4 · net ", says);
-        Assert.Equal(["other ends of lines, H: nothing", "changed on disk: nothing", "H: text,land", "list: Victor's game, 1 of 3 players (yours is older)", $"chosen: {says}", $"at the address: {says}",
+        Assert.Equal(["other ends of lines, H: nothing", "changed on disk: nothing", "H: text,land", $"list: Victor's game, 1 of {Online.Party.Players} players (yours is older)", $"chosen: {says}", $"at the address: {says}",
             "worlds recorded: 2, the last one is this: True", "search found: True", "join failed: True"], text.Split('\n'));
     }
 
@@ -313,8 +313,8 @@ public class PictureTests
         Assert.True(code == 0, text);
         const string noName = "says Type your name first, in English letters or digits.";
         Assert.Equal(["Join a game: Join box 0", $"no name: Join box 0, {noName}",
-            "name ZOEQ, games Ben's game, 3 of 3 players (full), Christopher's game, 1 of 3 players (host's is older), Victor's game, 1 of 3 players",
-            "full: Join Ben's game, 3 of 3 players", "chosen: Join Ben's game, 3 of 3 players, says 3 play there already.", "joined without a code: True, closed, at the host Victor, ZOEQ",
+            $"name ZOEQ, games Ben's game, {Online.Party.Players} of {Online.Party.Players} players (full), Christopher's game, 1 of {Online.Party.Players} players (host's is older), Victor's game, 1 of {Online.Party.Players} players",
+            $"full: Join Ben's game, {Online.Party.Players} of {Online.Party.Players} players", $"chosen: Join Ben's game, {Online.Party.Players} of {Online.Party.Players} players, says {Online.Party.Players} play there already.", "joined without a code: True, closed, at the host Victor, ZOEQ",
             "again: name ZOEQ", "Type an address: Address box 0", "wrong address: Address box 0, says That is no address. It looks like 192.168.1.20 or 192.168.1.20:47800.",
             "wants a code: Code box 0", "none typed: Code box 0, says Type the code first.", "wrong code: Code box 0, says The code is wrong. The host sees it in the window of Esc.",
             "joined with the code: True, closed, at the host Victor, ZOEQ", "asks: Address Cancel, says Asking the host...",
@@ -352,9 +352,10 @@ public class PictureTests
         var (text, code) = f.Draw("join", "mouse");
         Assert.True(code == 0, text);
         const string noName = "says Type your name first, in English letters or digits.";
-        Assert.Equal([$"a game without a name: Join box 0, {noName}", "full: Join box 0, says 3 play there already.", "the box again: Join box 0, says 3 play there already.",
-            "Back, name 4 letters: Main Resume", "a second click at once after Back: Main Resume, hosts False, the game goes on True", "joined: True, closed", "no address: Address box 0, says That is no address. It looks like 192.168.1.20 or 192.168.1.20:47800.", "Back: Join box 0",
-            "joined with the code: True, closed", $"Start without a name: Host box 0, {noName}", "Start: Main Leave the game, hosts True", "a second click at once after Start: Main Leave the game, hosts True, the game goes on True"], text.Split('\n'));
+        // which row lies under the mouse after a page changes is the layout's: Exit after Back, so a second click that counted would end the game
+        Assert.Equal([$"a game without a name: Join box 0, {noName}", $"full: Join box 0, says {Online.Party.Players} play there already.", $"the box again: Join box 0, says {Online.Party.Players} play there already.",
+            "Back, name 4 letters: Main Exit", "a second click at once after Back: Main Exit, hosts False, the game goes on True", "joined: True, closed", "no address: Address box 0, says That is no address. It looks like 192.168.1.20 or 192.168.1.20:47800.", "Back: Join box 0",
+            "joined with the code: True, closed", $"Start without a name: Host box 0, {noName}", "Start: Main Resume, hosts True", "a second click at once after Start: Main Resume, hosts True, the game goes on True"], text.Split('\n'));
     }
 
     /// <summary>Before the name is asked for, and again at Start, because it can be taken in between. The check itself leaves the port free.</summary>
