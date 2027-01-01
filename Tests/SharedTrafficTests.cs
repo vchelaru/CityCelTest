@@ -555,7 +555,8 @@ public class SharedTrafficTests(ITestOutputHelper output)
         var head = new Moving.Head(123456, 789, 4000, -2000, 30);
         foreach (var m in new[] {
             new Moving(7, Online.Does.Drives, -1, 3, 0, 4012.345, -2600.001, 31.25f, 2, .05f, 0, default, 0, .3f),
-            new Moving(199, Online.Does.Hit, 0, 1, 2, 3999.5, -1999.25, 28, -3, .7f, 3, new(3, -4, 1), 2.5f, 0) })
+            new Moving(199, Online.Does.Hit, 0, 1, 2, 3999.5, -1999.25, 28, -3, .7f, 3, new(3, -4, 1), 2.5f, 0),
+            new Moving(12, Online.Does.Lies, 1, 2, Party.Players - 1, 3990, -2010, 29, 1, 0, 0, default, 0, 0) })                // moved by the sixth player: its number has a byte of its own
         {
             var bytes = new byte[100];
             var w = new Writer(bytes);

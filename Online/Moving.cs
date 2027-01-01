@@ -7,11 +7,11 @@ public enum Does : byte { Drives, Parked, Hit, Lies }
 
 /// <summary>
 /// One car of the traffic at one moment. Signal: 1 left, -1 right, 0 none. Came: another number after every time that it came into the world. By: the player whose computer moves it,
-/// 0 for the host. Of one that was hit, Signal counts how often that player's computer began to move it: -1, 0, 1, -1 and so on. X, Y: in the world. Steer: of its front wheels.
+/// 0 for the host, and only told of one that was hit. Of one that was hit, Signal counts how often that player's computer began to move it: -1, 0, 1, -1 and so on. X, Y: in the world. Steer: of its front wheels.
 /// </summary>
 public readonly record struct Moving(int Number, Does Does, int Signal, int Came, int By, double X, double Y, float Height, float Heading, float Pitch, float Roll, Vector3 Velocity, float Turning, float Steer)
 {
-    public const int Short = 16, Long = 23;             // bytes, of one that drives or stands on its wheels, and of one that was hit
+    public const int Short = 16, Long = 24;             // bytes, of one that drives or stands on its wheels, and of one that was hit
     const float Fastest = 100;
 
     bool Hit => Does is Does.Hit or Does.Lies;
@@ -40,7 +40,7 @@ public readonly record struct Moving(int Number, Does Does, int Signal, int Came
     public void Write(ref Writer to, in Head head)
     {
         to.Byte(Number);
-        to.Byte((int)Does | Signal + 1 << 2 | (Came & 3) << 4 | By << 6);
+        to.Byte((int)Does | Signal + 1 << 2 | (Came & 3) << 4);
         Three(ref to, X - head.X);
         Three(ref to, Y - head.Y);
         to.Short((ushort)(short)Math.Clamp(Math.Round((Height - head.Height) * Cm), short.MinValue, short.MaxValue));
@@ -57,6 +57,7 @@ public readonly record struct Moving(int Number, Does Does, int Signal, int Came
         to.Angle(Roll);
         foreach (float v in (ReadOnlySpan<float>)[Velocity.X, Velocity.Y, Velocity.Z]) to.Small(v, 100);
         to.Byte((sbyte)Math.Clamp(MathF.Round(Turning * 10), -127, 127));
+        to.Byte(By);                                    // a whole byte: two bits beside Came held no more than four players
 
         static void Three(ref Writer to, double v)
         {
@@ -72,15 +73,15 @@ public readonly record struct Moving(int Number, Does Does, int Signal, int Came
         int number = from.Byte(), state = from.Byte();
         double x = head.X + Three(ref from), y = head.Y + Three(ref from);
         float height = head.Height + (float)((short)from.Short() / Cm), heading = from.Angle(), length = wheelbase(number);
-        var m = new Moving(number, (Does)(state & 3), (state >> 2 & 3) - 1, state >> 4 & 3, state >> 6, x, y, height, heading, 0, 0, default, 0, 0);
-        if (m.Hit) m = m with { Pitch = from.Angle(), Roll = from.Angle(), Velocity = new(from.Small(100), from.Small(100), from.Small(100)), Turning = (sbyte)from.Byte() / 10f };
+        var m = new Moving(number, (Does)(state & 3), (state >> 2 & 3) - 1, state >> 4 & 3, 0, x, y, height, heading, 0, 0, default, 0, 0);
+        if (m.Hit) m = m with { Pitch = from.Angle(), Roll = from.Angle(), Velocity = new(from.Small(100), from.Small(100), from.Small(100)), Turning = (sbyte)from.Byte() / 10f, By = from.Byte() };
         else
         {
             m = m with { Pitch = (sbyte)from.Byte() / 200f };
             float speed = from.Small(100), steer = (sbyte)from.Byte() / 100f;
             m = m with { Steer = steer, Turning = length == 0 ? 0 : speed * MathF.Tan(steer) / length, Velocity = new(MathF.Cos(heading) * speed, MathF.Sin(heading) * speed, -MathF.Sin(m.Pitch) * speed) };
         }
-        if (length == 0 || m.Signal > 1 || m.By >= Party.Players || m.Velocity.Length() > Fastest) from.Wrong();
+        if (length == 0 || m.Signal > 1 || state > 63 || m.By >= Party.Players || m.Velocity.Length() > Fastest) from.Wrong();
         return m;
 
         static double Three(ref Reader from) => ((from.Byte() | from.Short() << 8) << 8 >> 8) / 1000.0;

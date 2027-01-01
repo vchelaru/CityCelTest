@@ -201,6 +201,7 @@ public class PictureTests
             "after its frames: the ring is around the mouse", "after its frames: its number is at the top", "mouse of the mark: 400,420"], text.Split('\n'));
     }
 
+<<<<<<< HEAD
     /// <summary>The user, of the menu of Esc that stayed sharp at 0.5x: "Why isn't it rendering to a render target?" One sharpness is that of everything on the window: the menus, the map and the
     /// shops' windows go into the one picture, and nothing is drawn onto the window after it. The mouse still finds them, because only the drawing is smaller.</summary>
     [Fact]
@@ -211,6 +212,24 @@ public class PictureTests
         var (text, code) = f.Draw("menus-in-picture");
         Assert.True(code == 0, text);
         Assert.Equal(["menu: 0 draws after the picture", "the marked row: drawn where the mouse finds it", "map: 0 draws after the picture", "the car: drawn where the mouse finds it", "shop: 0 draws after the picture"], text.Split('\n'));
+=======
+    /// <summary>
+    /// After Z a button offers a note on the mark, for a click, N or the left stick of a gamepad. It opens a box with OK and Cancel, as the one for the name, behind which the game stands.
+    /// The button and the box stay out of the frames that are kept of the mark.
+    /// </summary>
+    [Fact]
+    public void A_mark_offers_a_button_for_a_note_which_is_typed_into_a_box_and_kept_with_the_mark()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("mark-note");
+        Assert.True(code == 0, text);
+        Assert.Equal(["mark 1: the button is at the top, in its frames False", "rolls: True",
+            "click: Note box 0, Enter: OK     Esc: cancel, the game stands True, button gone", "typed: flickers when I brake", "OK: closed, note 'flickers when I brake', rolls True",
+            "mark 2: the button is at the bottom, in its frames False", "N in its frames: closed, frames in the list 1", "after them: Note box 0, typed '', frames in the list 2", "Esc: closed, no note",
+            "left stick: Note types 3, A: type     X: erase     B: done", "A on two letters: BO", "B: Note OK, D-pad: choose     A: OK     B: cancel", "A: closed, note 'BO'",
+            "N after its frames: Note box 0, typed ''", "Cancel: closed, no note",
+            "in the list after: frames, frames", "read: 1 flickers when I brake, 2 -, 3 BO, 4 -", "citycli mark: note: flickers when I brake / note: BO"], text.Split('\n'));
+>>>>>>> origin/main
     }
 
     /// <summary>The user: "I feel like on resize we lose our 0.5". It was kept: half of a window of 3816 x 2080 is 1908 x 1040, which looks sharp. The scene and the mirror stay at half the window, however it got its size.</summary>

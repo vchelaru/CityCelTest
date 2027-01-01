@@ -1,10 +1,12 @@
 """Three real copies of the game play together by themselves, on this computer only over 127.0.0.1: python3 Tests/together.py FOLDER MINUTES [--storm]
+--players N: so many copies, up to 6. --port P: the UDP port that they play at, 47801 without it: give each run that may go beside another one on this computer its own.
 No windows open on a Mac or on Windows. Build before: dotnet build -c Release. Every 30 s each copy writes what it needs and sees, see CityTogether.cs. Afterwards the three are compared; "--compare" does only that.
 --storm: they stand beside each other in storms, and FOLDER gets a picture of each copy at the same moments.
 On several computers, all with the same commit: --copies 0 --host ADDRESS on the host, whose address in the network that is, and --copies 1,2 --host ADDRESS on another one, in any order.
 They play at UDP port 47801, so that 47800 stays free for whoever plays; ADDRESS needs no port.
---rtc: the guests play through WebRTC channels (Rtc/RtcWire.cs) instead of UDP, with the offers and answers as files in FOLDER. Windows only, and on one computer.
---signal: the guests find the host by its code through Tests/signaling.py, which this starts on 127.0.0.1, and play through WebRTC channels, as over the internet. Windows only, and on one computer.
+--rtc: the guests play through WebRTC channels (Rtc/RtcWire.cs) instead of UDP, with the offers and answers as files in FOLDER. On Windows or a Mac with Apple's chip, and on one computer.
+--lan 1,3: with --signal, these guests join over UDP as at home, and the others through the signaling: a game of both kinds.
+--signal: the guests find the host by its code through Tests/signaling.py, which this starts on 127.0.0.1, and play through WebRTC channels, as over the internet. On Windows or a Mac with Apple's chip, and on one computer.
 Each writes into its own FOLDER. Afterwards, with both on one computer: FOLDER --compare --with OTHERFOLDER"""
 import argparse, hashlib, math, os, re, subprocess, sys, time
 
@@ -12,13 +14,18 @@ args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.Raw
 args.add_argument("folder", type=os.path.abspath)
 args.add_argument("minutes", nargs="?")
 args.add_argument("--storm", action="store_true")
-args.add_argument("--copies", type=lambda s: [int(c) for c in s.split(",")], default=[0, 1, 2])
+args.add_argument("--players", type=int, default=3)
+args.add_argument("--port", type=int)
+args.add_argument("--lan", type=lambda s: [int(c) for c in s.split(",")], default=[])
+args.add_argument("--copies", type=lambda s: [int(c) for c in s.split(",")])
 args.add_argument("--host", default="127.0.0.1")
 args.add_argument("--rtc", action="store_true")
 args.add_argument("--signal", action="store_true")
 args.add_argument("--compare", action="store_true")
 args.add_argument("--with", dest="other", type=os.path.abspath)
 args = args.parse_args()
+N = args.players
+if args.copies is None: args.copies = list(range(N))
 folder, minutes = args.folder, args.minutes
 if not args.compare and not minutes: sys.exit("how many minutes?")
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -33,13 +40,14 @@ def play():
     for f in os.listdir(folder): os.remove(os.path.join(folder, f))
     dll = os.path.join(root, "bin", "Release", "net10.0", "CityCelTest.dll")
     standin = subprocess.Popen([sys.executable, os.path.join(root, "Tests", "signaling.py")], stdout=subprocess.PIPE, text=True) if args.signal else None
-    more = ["--signal", f"http://127.0.0.1:{int(standin.stdout.readline())}/citycel.php"] if standin else []
+    signal = ["--signal", f"http://127.0.0.1:{int(standin.stdout.readline())}/citycel.php"] if standin else []
+    more = ["--players", str(N)] + (["--port", str(args.port)] if args.port else [])
     more += ["--storm"] * args.storm + ["--local"] * (args.host == "127.0.0.1") + ["--hidden"] * (sys.platform in ("darwin", "win32")) + ["--rtc", folder] * args.rtc
-    copies = [subprocess.Popen(["dotnet", dll, "--size", "900x560", "--together", folder, str(i), minutes, code(), args.host] + more, cwd=root,
+    copies = [subprocess.Popen(["dotnet", dll, "--size", "900x560", "--together", folder, str(i), minutes, code(), args.host] + more + (signal if i not in args.lan else []), cwd=root,
                                stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in args.copies]
     print("started", [c.pid for c in copies], flush=True)
     try:
-        end = time.time() + float(minutes) * 60 + (180 if len(args.copies) == 3 else 900)            # until the other computer is there
+        end = time.time() + float(minutes) * 60 + (180 + 40 * (N - 3) if len(args.copies) == N else 900)            # until the other computer is there
         while None in (now := [c.poll() for c in copies]) and not any(now) and time.time() < end: time.sleep(.5)
     finally:
         for c in copies:
@@ -65,13 +73,13 @@ def read(i):
 def dents():
     """Each car hit the end of a wall that covers only one side of its front, 1 for left. The place has to be on that side, and the same for all."""
     all, wrong = {}, 0
-    for i in range(3):
+    for i in range(N):
         name = os.path.join(folder, f"copy{i}.txt")
         for line in open(name if os.path.exists(name) or not args.other else os.path.join(args.other, f"copy{i}.txt")):
             m = re.match(r"dents (\S+) player (\d) (own|seen) left (\S+) right (\S+) hits (.*)", line)
             if m: all.setdefault((int(m[1]), int(m[2])), []).append((i, m[3], float(m[4]), float(m[5]), m[6]))
     for (side, player), seen in sorted(all.items(), reverse=True):
-        same = len(seen) == 3 and len({s[4] for s in seen}) == 1 and max(s[2] for s in seen) - min(s[2] for s in seen) < .1 and max(s[3] for s in seen) - min(s[3] for s in seen) < .1
+        same = len(seen) == N and len({s[4] for s in seen}) == 1 and max(s[2] for s in seen) - min(s[2] for s in seen) < .1 and max(s[3] for s in seen) - min(s[3] for s in seen) < .1
         places = [re.match(r"at \S+ (\S+)", s[4]) for s in seen]
         right = not any(m is None or float(m[1]) * side <= 0 for m in places)
         wrong += not (same and right)
@@ -79,7 +87,7 @@ def dents():
     return wrong
 
 def compare():
-    copies = [read(i) for i in range(3)]
+    copies = [read(i) for i in range(N)]
     wrong = dents()
     for at in sorted(copies[0]):
         host = copies[0][at]
@@ -87,7 +95,7 @@ def compare():
             if at not in copy: print(f"{at:5} s copy {i}: nothing"); continue
             a = copy[at]["about"]
             print(f"{at:5} s copy {i}: working {a['working']} MB, managed {a['managed']} MB, frame {a['median']} / p99 {a['p99']} / worst {a['worst']} ms, sent {int(a['sent']) / 30:.0f} bytes/s, delay {a['delay']} ms, {len(copy[at]['cars'])} cars")
-        for i in (1, 2):
+        for i in range(1, N):
             guest = copies[i].get(at)
             if not guest: continue
             says = []
@@ -122,4 +130,4 @@ def compare():
     print("differences:", wrong)
 
 if not args.compare: play()
-if args.compare or len(args.copies) == 3: compare()
+if args.compare or len(args.copies) == N: compare()

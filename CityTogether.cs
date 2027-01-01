@@ -12,18 +12,21 @@ using Flat = System.Numerics.Vector2;
 namespace CityCelTest;
 
 /// <summary>
-/// A game with others that plays itself, for Tests/together.py: --together DIR COPY MINUTES CODE ADDRESS, where copy 0 hosts and 1 and 2 join it at that address, on this computer or others. All real: the sockets, the
+/// A game with others that plays itself, for Tests/together.py: --together DIR COPY MINUTES CODE ADDRESS, where copy 0 hosts and 1 and 2 join it at that address, on this computer or others. --players N: copies up to N - 1 join, 3 without it.
+/// --port P: the UDP port that they play at, so that two runs on one computer never meet; 47801 without it. All real: the sockets, the
 /// physics. Every 30 s each copy writes what it needs and what it sees, all at the same moment, so that the three can be compared. --storm: they stand beside each other in changing
 /// storms instead, and take pictures at the same moments. --two: for Tests/dropout.py, there is only copy 1 to wait for, they only drive, and write every second. --derby: for Tests/derby.py, as --two, but in the bowl of the playground, where the
 /// host drives before the other one joins, and every 5 s with where the loose things lie. They begin by the clock of the traffic, which is the host's for all.
 /// </summary>
 public sealed partial class CityGame
 {
-    sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm, bool two, bool derby, bool contest, string? watch = null)
+    sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm, bool two, bool derby, bool contest, string? watch = null, int players = 3)
     {
+        /// <summary>The port that --port names, for a run beside another one on the same computer.</summary>
+        public static int PortOf(string[] args) => Array.IndexOf(args, "--port") is >= 0 and var i && i + 1 < args.Length ? int.Parse(args[i + 1]) : Port;
         public const int Port = 47801;                                   // and not Party.Port, where somebody may want to host on the same computer. Tests/dropout.py has it too
         readonly double Each = two || contest ? 1 : 30;                            // s from one line to the next
-        static readonly string[] Names = ["Host", "Ann", "Bob"];
+        static readonly string[] Names = ["Host", "Ann", "Bob", "Cy", "Dan", "Eve"];
         static readonly double[] Pictures = [15, 35, 55, 75, 95];
         const double Asks = 105;                                         // when the host asks for lightning
         const double Starts = 20, Turns = 8;                             // s of the traffic's clock: they begin at a multiple of this, and for so long before it the host turns its wheels
@@ -69,14 +72,14 @@ public sealed partial class CityGame
             _last = now;
             Meet(seconds);
             if (derby && !_goes && _start == null) return copy == 0 ? Derby() : new(0, 0, Stop: true);
-            if (contest && !_goes && _start == null) return copy == 0 ? InCircle() : new(0, 0, Stop: true);
+            if (contest && !_goes && _start == null) return copy == 0 && !Races ? InCircle() : new(0, 0, Stop: true);
             if (!_goes) return new(0, copy == 0 && _start != null && Now > -Turns ? 1 : 0, Stop: true);
             if (Now > minutes * 60 + 3) { if (contest && _overs < Rounds) Console.WriteLine(F($"event result: only {_overs} of {Rounds} rounds ended")); _out.WriteLine("end"); _out.Dispose(); game.Done = true; game.Exit(); return default; }
             if (Math.Floor(Now / Each) is var n && n > _written) { _written = n; Write(); }
             if (storm) { Storm(); return new(0, 0, Stop: true); }
             if (derby && watch != null) return copy == 1 ? Watch() : Through();
             if (derby) return Now < 25 ? Derby() : new(0, 0, Stop: true);
-            if (contest) return Contest();
+            if (contest) return Races ? Race() : Contest();
             if (two) Paints(); else Happens();
             return Drive(seconds);
         }
@@ -92,7 +95,7 @@ public sealed partial class CityGame
                     me.Host();
                     Console.WriteLine(game._party != null ? "hosting" : $"not hosting: {string.Join(' ', me.Lines)}");
                 }
-                if (_begins == null && game._traffic is { } traffic && game._party?.There.Count(p => p.Car.Any) == (two ? 1 : 2)) _begins = Math.Ceiling((traffic.Seconds + Turns + 1) / Starts) * Starts;
+                if (_begins == null && game._traffic is { } traffic && game._party?.There.Count(p => p.Car.Any) == (two ? 1 : players - 1)) _begins = Math.Ceiling((traffic.Seconds + Turns + 1) / Starts) * Starts;
             }
             else if (!game.Together && (derby && _joins == 0 ? _joins = 12 : _joins -= seconds) <= 0)
             {
@@ -153,12 +156,22 @@ public sealed partial class CityGame
             // beside each other, with a picture of each car by all of them
             At("beside, with packages", 1, 1.6, Beside);
             At("beside, with packages", 2, 1.65, Beside);
+            if (copy > 2) At("beside", copy, 1.63 + copy * .015, Beside);
             At("stands", copy, 1.58, () => _stands = Now + 34);
-            for (int i = 0; i < 3; i++)
+            if (players > 3)
+            {
+                // all of them from the seat of each as they drive off, with a bar over every car as in an event
+                At("bars", copy, .05, () => { for (int n = 0; n < Party.Players; n++) game.TryHealth(n, 1 - n * .15f); });
+                At("picture of all", copy, .1, () => _picture = $"all_{k}");
+                At("picture of all, later", copy, .16, () => _picture = $"allb_{k}");
+                At("no bars", copy, .19, () => { for (int n = 0; n < Party.Players; n++) game.TryHealth(n, -1); });
+            }
+            double each = .21 / players;                                 // all pictures in the time that three had
+            for (int i = 0; i < players; i++)
             {
                 int who = i;
-                At($"looks at {who}", copy, 1.9 + who * .07, () => LookAt(who));
-                At($"picture of {who}", copy, 1.94 + who * .07, () => _picture = $"car{who}_{k}");
+                At($"looks at {who}", copy, 1.9 + who * each, () => LookAt(who));
+                At($"picture of {who}", copy, 1.9 + (who + 4 / 7.0) * each, () => _picture = $"car{who}_{k}");
             }
             At("looks at the road", copy, 2.13, () => game.Look(null, default));
             At("cloudy", 0, .5, () => Sky(.9f, 8, .3f, false));
@@ -169,6 +182,7 @@ public sealed partial class CityGame
             At("fair", 0, 5.25, () => Sky(.3f, 4, 0, false));
             At("beside", 1, 6.1, Beside);
             At("beside", 2, 6.2, Beside);
+            if (copy > 2) At("beside", copy, 6.15 + copy * .03, Beside);
             At("leaves", 1, 7.1, () => { ((ITogether)game).Leave(); _joins = 4; });
             At("H", 2, 8.1, game.LoadFiles);
             At("R", 0, 8.6, () => game.Begin("R"));
@@ -207,7 +221,7 @@ public sealed partial class CityGame
         /// <summary>Puts the whole car before the end of a wall in town that only covers one side of its front, 1 for left, and drives into it.</summary>
         void Wall(int side)
         {
-            var town = game.Story.Book.Spots.First(s => s.Opens == Stories.StoryBook.Opened[copy]).Place;
+            var town = game.Story.Book.Spots.First(s => s.Opens == Stories.StoryBook.Opened[copy % Stories.StoryBook.Opened.Length]).Place;
             _rams = false;
             game.Restart(town, 0, "jump");
             var origin = game._origin;                                   // the next Restart may move it
@@ -509,6 +523,80 @@ public sealed partial class CityGame
             float off = MathF.IEEERemainder(MathF.Atan2(to.Y - car.InWorld.Y, to.X - car.InWorld.X) - car.Heading, MathF.Tau);
             return new(car.Speed < 15 ? .9f : 0, Math.Clamp(off * 2, -1, 1));
         }
+        /// <summary>
+        /// --race, with --event: the host makes up a race from where it stands to a road some hundred meters away, as the window of Esc and the map do, and presses Enter on the page that
+        /// asks. Then every copy drives along the line to the end, each at a speed of its own, so that they arrive one after the other. One race.
+        /// </summary>
+        DriverInput Race()
+        {
+            Key = null;
+            var r = game._round;
+            if (r is { Stage: Online.Stage.Over } && _done.Add($"over {r.Serial}"))
+            {
+                _overs++;
+                string result = F($"event result: round {_overs} winner {r.Winner}, times {string.Join(' ', r.Time.Select(t => t.ToString("F1", CultureInfo.InvariantCulture)))}, out {string.Join("", r.Out.Select(o => o ? 1 : 0))}");
+                _out.WriteLine(result);
+                Console.WriteLine(result);
+            }
+            if (r == null && copy == 0 && _overs == 0 && Now > 2 && game._jump == null) MakeUpRace();
+            // when each copy is let go, by the clock that all share, and where it stands then
+            if (r is { Stage: Online.Stage.On } && _done.Add($"go {r.Serial}"))
+            {
+                var at = game._car.Latest;
+                var place = r.Begins(game.Me);
+                _out.WriteLine(F($"does {Now:F1} go utc {DateTime.UtcNow.TimeOfDay.TotalSeconds:F2} clock {game._traffic?.Seconds ?? 0:F2} ran {r.Ran:F2} off {Flat.Distance(at.InWorld, place.At):F1} turned {MathF.Abs(MathF.IEEERemainder(at.Heading - place.Heading, MathF.Tau)) * 180 / MathF.PI:F0} traffic {game._traffic?.All.Count(c => c.Doing != Doing.Away) ?? 0}"));
+            }
+            if (r is not { Stage: Online.Stage.On } || game._jump != null || r.Time[game.Me] > 0 || game.Line is not { Leads: true } line) return new(0, 0, Stop: true);
+            // at a point of the line some meters ahead
+            var car = game._car.Latest;
+            var to = line.Start;
+            float ahead = 12;
+            for (int i = line.First; i < line.Points.Count && ahead > 0; i++)
+            {
+                float far = Flat.Distance(to, line.Points[i]);
+                to = far <= ahead ? line.Points[i] : to + (line.Points[i] - to) * (ahead / far);
+                ahead -= far;
+            }
+            if (ahead > 0) to = line.Goal;
+            float off = MathF.IEEERemainder(MathF.Atan2(to.Y - car.InWorld.Y, to.X - car.InWorld.X) - car.Heading, MathF.Tau);
+            return new(car.Speed < 14 - 3 * copy ? .9f : 0, Math.Clamp(off * 2, -1, 1));
+        }
+
+        static readonly Flat[] RaceWays = [new(400, 0), new(0, 400), new(-400, 0), new(0, -400), new(300, 300), new(-300, -300)];
+        int _raceTry, _raceFrames;
+        double _racePicked;
+
+        void MakeUpRace()
+        {
+            var from = game._car.Latest.InWorld;
+            if (game._raceSetup is not { } s)
+            {
+                if (game._pause.Open || !_done.Add($"setup {_raceTry}")) return;
+                game.BeginRaceSetup();
+                game.PickRace(from + RaceWays[_raceTry % RaceWays.Length] * .05f * (_raceTry / RaceWays.Length));
+                _racePicked = Now;
+                return;
+            }
+            if (s.Finds != null || s.Step == RaceStep.Way) { _racePicked = Now; return; }
+            if (s.Step == RaceStep.Sure)
+            {
+                if (_done.Add($"made {_raceTry}")) _out.WriteLine(F($"does {Now:F1} race made from {s.Grid[0].At.X:F1} {s.Grid[0].At.Y:F1} to {s.End.X:F1} {s.End.Y:F1} meters {s.Meters:F0}"));
+                if (_raceFrames++ % 30 == 10) Key = Keys.Enter;                 // on the page that asks, where Start is marked
+                return;
+            }
+            if (Now - _racePicked < .5) return;
+            // the step asks again: what was chosen was refused
+            if (s.Step == RaceStep.End && _done.Add($"end {_raceTry}")) game.PickRace(s.Start.At + RaceWays[_raceTry % RaceWays.Length]);
+            else
+            {
+                _out.WriteLine(F($"does {Now:F1} race refused {game.Noticed}"));
+                _raceTry++;
+                if (s.Step == RaceStep.Start) game.PickRace(from + RaceWays[_raceTry % RaceWays.Length] * .1f);
+            }
+            _racePicked = Now;
+        }
+        static readonly bool Races = Environment.GetCommandLineArgs().Contains("--race");
+
         double _pushed;                                                  // s since a crash moved the host
         Flat _stood;                                                     // where the host stood before it
         bool _met;                                                       // the guest has been near since the host was put back
@@ -568,7 +656,8 @@ public sealed partial class CityGame
                         all.AppendLine(F($"car {c.Number} {c.Doing} came {came & 3} by {c.By} at {c.X:F2} {c.Y:F2} {c.Height:F2} speed {c.Speed:F1} dents {game._dents.Of(c.Number, came).Count}"));
             }
             if (derby && _written % 5 == 0) Lie(all);
-            if (contest) all.AppendLine(game._round is { } r ? F($"event round {r.Serial} {r.Stage} clock {r.Clock:F0} in {string.Join("", r.In.Select(i => i ? 1 : 0))} out {string.Join("", r.Out.Select(i => i ? 1 : 0))} health {r.Health[0]:F3} {r.Health[1]:F3} {r.Health[2]:F3} winner {r.Winner} far {r.Of.Far(game._car.Latest.InWorld):F2} holds {(game.EventHolds ? 1 : 0)} bars {game.HealthShown}") : "event none");
+            if (contest && Races) all.AppendLine(game._round is { } race ? F($"event round {race.Serial} {race.Stage} clock {race.Clock:F0} ran {race.Ran:F1} in {string.Join("", race.In.Select(i => i ? 1 : 0))} times {string.Join(' ', race.Time.Select(t => t.ToString("F1", CultureInfo.InvariantCulture)))} winner {race.Winner} holds {(game.EventHolds ? 1 : 0)} quiet {(game._traffic?.Quiet == true ? 1 : 0)} left {game.Line?.Left ?? 0:F0} height {game._car.Latest.Height:F1} cars {game._traffic?.All.Count(c => c.Doing != Doing.Away) ?? 0} says {game.EventSays}") : "event none");
+            else if (contest) all.AppendLine(game._round is { } r ? F($"event round {r.Serial} {r.Stage} clock {r.Clock:F0} in {string.Join("", r.In.Take(3).Select(i => i ? 1 : 0))} out {string.Join("", r.Out.Take(3).Select(i => i ? 1 : 0))} health {string.Join(" ", r.Health.Take(3).Select(h => F($"{h:F3}")))} winner {r.Winner} far {r.Of.Far(game._car.Latest.InWorld):F2} holds {(game.EventHolds ? 1 : 0)} bars {game.HealthShown}") : "event none");
             _out.Write(all);
         }
 
@@ -578,7 +667,7 @@ public sealed partial class CityGame
             if (_picture is not { } name) return;
             _picture = null;
             var w = game.TheWeather();
-            string what = name.StartsWith("car") ? $"the car of {Names[name[3] - '0']}" : $"{name} s";
+            string what = name.StartsWith("car") ? $"the car of {Names[name[3] - '0']}" : name.StartsWith("all") ? $"{players} players with names, health bars and arrows on the map" : $"{name} s";
             if (name.StartsWith("watch")) game.Label(F($"{watch}: seen by {Names[copy]}, at {name[5..]} s. {Names[0]} drives through the crates at 8 s"), 1);
             else game.Label(F($"Seen by {Names[copy]} on {Computer}, {what}: wind {game._car.Wind.Length():F0} m/s, {(w.Hail ? "hail" : "rain")} {w.Rain:P0}, {Dashboard.Clock(w.Hour)}"), 1.5f);
             Capture.Save(game.GraphicsDevice, At($"{name}_{copy}.png"));
@@ -588,5 +677,5 @@ public sealed partial class CityGame
 
     readonly TogetherRun? _robot;
 
-    TogetherRun? RobotFrom(string[] args) => Array.IndexOf(args, "--together") is >= 0 and var i ? new(this, args[i + 1], int.Parse(args[i + 2]), double.Parse(args[i + 3], CultureInfo.InvariantCulture), args[i + 4], args[i + 5], args.Contains("--storm"), args.Contains("--two"), args.Contains("--derby"), args.Contains("--event"), Array.IndexOf(args, "--watch") is >= 0 and var w ? args[w + 1] : null) : null;
+    TogetherRun? RobotFrom(string[] args) => Array.IndexOf(args, "--together") is >= 0 and var i ? new(this, args[i + 1], int.Parse(args[i + 2]), double.Parse(args[i + 3], CultureInfo.InvariantCulture), args[i + 4], args[i + 5], args.Contains("--storm"), args.Contains("--two"), args.Contains("--derby"), args.Contains("--event"), Array.IndexOf(args, "--watch") is >= 0 and var w ? args[w + 1] : null, Array.IndexOf(args, "--players") is >= 0 and var n ? int.Parse(args[n + 1]) : 3) : null;
 }

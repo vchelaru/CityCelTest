@@ -1,0 +1,26 @@
+libdatachannel.dylib is libdatachannel 0.25.1 for macOS on Apple's chip (arm64), the same version as win-x64/datachannel.dll. Its project publishes no file for macOS, so this one
+was built from its source, unchanged:
+https://github.com/paullouisageneau/libdatachannel tag v0.25.1, commit a4baabcb729bad013abf4770aa0863d17a014f4e (Mozilla Public License 2.0), with its submodules:
+  deps/libjuice  637a61398cd6461f9870dfefd0c21a6c545292e9 (v1.7.7)
+  deps/usrsctp   b80710d09ae9e5921d32fa23d1f9db22fa851c83
+  deps/libsrtp   d33b8ffb1491a0b4b58a206889f09800cf7310ab
+  deps/plog      94899e0b926ac1b0f4750bfbd495167b4a6ae9ef (headers only)
+deps/json is only for the examples, which were not built.
+OpenSSL 3.6.3 is linked in from its static libraries (libssl.a, libcrypto.a, as Homebrew's openssl@3 for arm64 brings them), so the file needs nothing beside itself:
+otool -L names /usr/lib/libc++.1.dylib and /usr/lib/libSystem.B.dylib only. WebSocket and media are in, as in the Windows file.
+Built with CMake 4.5.2 (Kitware's cmake-4.5.2-macos-universal.tar.gz, SHA-256 55d0cc30ab949dfa074a84cce5b90b45554ed035e032cd6470bc8dae09e86778),
+Apple clang 21.0.0 (clang-2100.5.3.3) and the macOS 27.3 SDK. WORK is any empty folder, OPENSSL the folder of OpenSSL with include/ and lib/:
+
+  git clone --depth 1 --branch v0.25.1 --recurse-submodules --shallow-submodules https://github.com/paullouisageneau/libdatachannel WORK/src
+  cmake -S WORK/src -B WORK/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 -DNO_EXAMPLES=ON -DNO_TESTS=ON \
+    -DOPENSSL_ROOT_DIR=OPENSSL -DOPENSSL_USE_STATIC_LIBS=TRUE -DCMAKE_C_FLAGS=-ffile-prefix-map=WORK/src=libdatachannel -DCMAKE_CXX_FLAGS=-ffile-prefix-map=WORK/src=libdatachannel
+  cmake --build WORK/build --target datachannel -j 6
+  cp WORK/build/libdatachannel.0.dylib libdatachannel.dylib
+  install_name_tool -id @rpath/libdatachannel.dylib libdatachannel.dylib
+  strip -x libdatachannel.dylib
+  codesign -f -s - libdatachannel.dylib
+
+SHA-256 of libdatachannel.dylib: 5bd097ba4465d96eaa77ef53a13ee2e51116761ac5ec5e708b2bf9acda643c5d (6876672 bytes)
+It needs macOS 26 or later, because Homebrew's OpenSSL libraries were built for that; an older macOS needs OpenSSL built from source for it. An Intel Mac needs its own build (x86_64).
+The signature is ad hoc (nobody's identity), which Apple's chip asks of every program. It is not notarized: see what that means for a download in the issue 78.
+licenses/ holds the LICENSE of libdatachannel and of each part that is compiled in.

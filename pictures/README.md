@@ -2,7 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Cars](cars.md) · [Night](night.md) · [Hail ground](hail-ground.md) · [Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Opening](opening.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Race](race.md) · [Multiplayer](multiplayer.md) · [Cars](cars.md) · [Night](night.md) · [Hail ground](hail-ground.md) · [Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Opening](opening.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Race](race.md)
+
+<a href="race.md"><img src="2027-01-01-race/race-steps.jpg" width="360" alt="The host creates a race: the row in the window of Esc, the map asks for the start and the end, the page asks whether to start, the grid with the countdown, and the times at the end"></a>
+
+## [Multiplayer](multiplayer.md)
+
+<a href="multiplayer.md"><img src="2027-01-01-multiplayer/six-players.jpg" width="360" alt="Six players in one game, each car in its own color (red, teal, yellow, blue, white, black), with names and health bars; seen from the blue car"></a>
 
 ## [Cars](cars.md)
 
@@ -83,10 +91,6 @@ Click a topic to see all its pictures, newest first.
 ## [Health bars](health-bars.md)
 
 <a href="health-bars.md"><img src="2026-12-31-health-bars/bars-day-0-5x.jpg" width="360" alt="A health bar over each car for events: whole, half and nearly gone. Gum progress bars, at Sharpness 0.5x"></a>
-
-## [Multiplayer](multiplayer.md)
-
-<a href="multiplayer.md"><img src="2026-12-31-multiplayer/others-push-after.jpg" width="360" alt="After: another player drove through the crates, and they fall on this screen too"></a>
 
 ## [Arc driver](arc-driver.md)
 

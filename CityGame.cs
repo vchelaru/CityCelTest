@@ -107,7 +107,7 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>One picture from above: of a hub, or with null of everything.</summary>
     public sealed record MapOrder(string? Hub, string Path, bool Lanes = false, bool Heights = false, BuiltRegion? Built = null, IReadOnlyList<SketchMap.Cell>? Sketches = null);
 
-    public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) => (_night, _robot, HostPort) = (Night.On && args.Contains("--night"), RobotFrom(args), args.Contains("--together") ? TogetherRun.Port : HostPort);
+    public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) => (_night, _robot, HostPort) = (Night.On && args.Contains("--night"), RobotFrom(args), args.Contains("--together") ? TogetherRun.PortOf(args) : HostPort);
 
     /// <summary>--night: it begins at 21:00 on the freeway to Tenjin, and the clock stands still. T goes on to the next time.</summary>
     readonly bool _night;
@@ -817,6 +817,8 @@ public sealed partial class CityGame : Game, ITogether
         if (IsActive && !taken)
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
+            if (_note.Offers && (Pressed(Keys.N) || Pushed(Buttons.LeftStick) || mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && MarkRooms().Button.Contains(mouse.Position))) _note.Ask();
+            if (_note.Opens(_film != null)) _pause.AskNote(_marked!.Number, note => { if (note.Trim() != "") _marked = _marked.AddNote(note); });
             if (!Web && Pressed(Keys.P)) NotePlace();
             if ((Pressed(Keys.F) || Pushed(Buttons.DPadDown) && _story.Talk == null) && !EventOff(Online.Held.Repair)) { Repair(); FillTank(); }
             if (!OwnSky && (Pressed(Keys.V) || Pressed(Keys.K) || Pressed(Keys.T) || Pressed(Keys.OemPeriod) || Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft) || Pushed(Buttons.DPadRight))) Notify("The host has the time and the weather");
@@ -1365,7 +1367,21 @@ public sealed partial class CityGame : Game, ITogether
         _film = new(_marked.Number, _marked.Mouse, hit?.Name);
     }
 
-    /// <summary>The number of the mark, at once and where the frames after it don't take it, and after them a ring around the marked spot.</summary>
+    /// <summary>Where the number of the mark and the button for a note on it are in the window, and what they say. The button names its key, or its button of the gamepad.</summary>
+    (Rectangle Words, Rectangle Button, string Says, string Offers) MarkRooms()
+    {
+        var (key, does) = (ButtonsLast ? KeyHints.MarkedButtons : KeyHints.Marked)[0];
+        var (says, offers) = ($"Marked {_marked!.Number}", $"{PadNames.Of(key, PadKind)}: {does}");
+        Vector2 words = _font.MeasureString(says) * 1.3f, button = _font.MeasureString(offers) * 1.3f;
+        var (at, under) = MarkNote.Places(WindowSize, _marked.Mouse, new((int)words.X + 12, (int)words.Y + 4), new((int)button.X + 24, (int)button.Y + 12));
+        return (at, under, says, offers);
+    }
+    /// <summary>For tests: the button that offers a note on the last mark, while it is there.</summary>
+    internal Rectangle? NoteButton => _note.Offers ? MarkRooms().Button : null;
+    /// <summary>For tests: the last mark.</summary>
+    internal ZMark? Marked => _marked;
+
+    /// <summary>The number of the mark and the button for a note, at once and where the frames after it don't take them, and after them a ring around the marked spot.</summary>
     void DrawMark(Matrix viewProjection, double seconds, Matrix fromWindow)
     {
         float ring = _note.Ring(_film != null);
@@ -1373,11 +1389,18 @@ public sealed partial class CityGame : Game, ITogether
         _sprites.Begin(transformMatrix: fromWindow);
         var p = Vector4.Transform(new Vector4(_markedAt, 1), viewProjection);
         if (ring > 0 && p.W > 0) Ring(new Vector2((p.X / p.W + 1) * WindowSize.X / 2, (1 - p.Y / p.W) * WindowSize.Y / 2), ring);
-        string text = $"Marked {_marked!.Number}";
-        var size = _font.MeasureString(text) * 1.3f;
-        var room = MarkNote.Place(WindowSize, _marked.Mouse, new((int)size.X + 12, (int)size.Y + 4));
+        var (room, button, text, offers) = MarkRooms();
         _sprites.Draw(_dot, room, Color.Black);
         _sprites.DrawString(_font, text, new Vector2(room.X + 6, room.Y + 2), Color.Yellow, 0, Vector2.Zero, 1.3f, SpriteEffects.None, 0);
+        if (_note.Offers)
+        {
+            bool under = button.Contains(_mouse.Position);
+            var inside = button;
+            inside.Inflate(-2, -2);
+            _sprites.Draw(_dot, button, Color.White);
+            _sprites.Draw(_dot, inside, under ? _scene.Palette["orange"].Mid : _scene.Palette["indigo"].Mid);
+            _sprites.DrawString(_font, offers, new Vector2(button.X + 12, button.Y + 6), under ? Panels.Ink : Color.White, 0, Vector2.Zero, 1.3f, SpriteEffects.None, 0);
+        }
         _sprites.End();
     }
 
