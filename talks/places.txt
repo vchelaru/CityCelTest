@@ -20,3 +20,17 @@ spot gas_station
   radius 5
   action Buy gas
   opens gas_station
+
+# in front of the garage across the field from the factory
+spot mod_shop_watase
+  place Watase -880.1,-283.7
+  radius 4.5
+  action Look at mods for your car
+  opens mod_shop
+
+# the same one in the south of Sakura
+spot mod_shop_sakura
+  place Sakura 194.3,-89.6
+  radius 4.5
+  action Look at mods for your car
+  opens mod_shop

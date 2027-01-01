@@ -22,7 +22,7 @@ public sealed partial class CityGame
         public (int Side, double Since) Blinks;                          // as it came last, and the time here when it began
         public int Type;                                                 // in _cars
         public string? Paint;                                            // the name of its look, as told
-        public LoadSize? Load;                                           // what lies on it, as told
+        public Extras On;                                                // what is on it, as told
         public Coat? Coat;                                               // that Look has, or will have after Work
         public CarDamage?[] Damage = new CarDamage?[1];                  // of the car that it is now. Work makes it, and may still have that of the one before
         public readonly List<Hit> All = [];                              // since it was whole
@@ -55,7 +55,7 @@ public sealed partial class CityGame
     /// <summary>Places for all players that can come, in the scene that is there now. Those who are there already stay, with their damage.</summary>
     void MakeOthers(bool show = true)
     {
-        var before = _others.ToDictionary(o => o.Key, o => (o.Value.Type, o.Value.Paint, o.Value.Load, All: o.Value.All.ToArray()));
+        var before = _others.ToDictionary(o => o.Key, o => (o.Value.Type, o.Value.Paint, o.Value.On, All: o.Value.All.ToArray()));
         ForgetOthers(false);
         var below = SceneRegion.Below(new(Vector4.Zero));
         Batch Of(CelModel model, int count) => new(model, [.. Enumerable.Repeat(below, count)], true, moves: true);
@@ -67,7 +67,7 @@ public sealed partial class CityGame
             _others[i] = other;
             if (!before.TryGetValue(i, out var old)) { Become(other, _driven); continue; }
             Become(other, old.Type);
-            (other.Paint, other.Load) = (old.Paint, old.Load);
+            (other.Paint, other.On) = (old.Paint, old.On);
             foreach (var hit in old.All) { other.All.Add(hit); other.New.Enqueue((hit, true)); }
         }
         _scene.Others = [.. _others.Values.SelectMany(o => new[] { o.Batches.Body, o.Batches.Wheels, o.Batches.Bare, o.Brakes, o.Signal })];
@@ -89,7 +89,7 @@ public sealed partial class CityGame
     void Become(Other o, int type)
     {
         Whole(o);
-        (o.Type, o.Paint, o.Load) = (type, null, null);
+        (o.Type, o.Paint, o.On) = (type, null, default);
         foreach (var (number, other) in _others) if (other == o) _otherCars?.Be(number, _cars[type].Values);
         PrepareDamage(type);
         var (body, wheels, bare) = _scene.Cars[type];
@@ -143,7 +143,7 @@ public sealed partial class CityGame
             Become(o, Math.Max(_cars.FindIndex(c => c.File == file), 0));
         }
         else if (h.Kind == Kind.Paint) o.Paint = Encoding.UTF8.GetString(h.Data);      // as the file: only looked for
-        else if (h.Kind == Kind.Load) o.Load = h.Data is [var size and > 0] && Enum.IsDefined((LoadSize)(size - 1)) && CityFiles.Load(_cars[o.Type].Values, (LoadSize)(size - 1)) != null ? (LoadSize)(size - 1) : null;
+        else if (h.Kind == Kind.Load) o.On = Extras.Read(h.Data, _cars[o.Type].Values);
         else if (Bump.Read(h.Data) is { } b && o.All.Count < Party.MostHits)
         {
             var hit = new Hit(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
@@ -182,7 +182,7 @@ public sealed partial class CityGame
                 p.Height, p.Pitch, p.Roll, p.Wheels + new System.Numerics.Vector4(p.Height), 0, p.Stands, p.WheelAngle, _origin, p.Held);
             o.Pose = s;
             Bend(number, o, s);
-            if (o.Look == null && ((o.Load is { } size ? WithLoad(o.Type, size) : null) ?? WholeOf(o.Type)) is var whole && whole != o.Batches.Body.Model) o.Batches.Body.Become(whole);
+            if (o.Look == null && ((Shows(number, o) is var on && on != default ? Fitted(o.Type, on) : null) ?? WholeOf(o.Type)) is var whole && whole != o.Batches.Body.Model) o.Batches.Body.Become(whole);
             var paint = PaintOf(number, o);
             var body = Put(s, _cars[o.Type].Values, o.Look, o.Batches, NumberOf(paint.Body), NumberOf(paint.Roof));
             var lamps = p.Brakes && !IsWreck(number) ? o.Look != null ? o.Look.Brakes : Brakes(o.Type) : null;
@@ -216,7 +216,7 @@ public sealed partial class CityGame
     CelModel? Brakes(int type)
     {
         string file = _cars[type].File;
-        if (_brakes.TryGetValue(file, out var known) || _bends[(file, null)] is not { IsCompletedSuccessfully: true } bend) return known;
+        if (_brakes.TryGetValue(file, out var known) || _bends[(file, default)] is not { IsCompletedSuccessfully: true } bend) return known;
         return _brakes[file] = bend.Result.Brakes(work => work(GraphicsDevice), new(bend.Result.Body));
     }
 
@@ -241,15 +241,15 @@ public sealed partial class CityGame
         const int most = 50;                                             // hits at once: then it is seen, and the next ones begin
         if (o.Work != null || o.Late is { IsCompleted: false }) return;
         (float, float)? wreck = IsWreck(number) ? Wrecks() : null;
-        if (o.New.Count == 0 && (o.Look == null || o.Coat == CoatOf(number, o) && o.Look.Load == o.Load) && (wreck == null || o.Look is { Wreck: true })) return;        // a bent car has its colors and its load in its model, so another one means another model
+        if (o.New.Count == 0 && (o.Look == null || o.Coat == CoatOf(number, o) && o.Look.On == Shows(number, o)) && (wreck == null || o.Look is { Wreck: true })) return;        // a bent car has its colors and its load in its model, so another one means another model
         List<Hit> hits = [];
         o.WorksOnOld = o.New.TryPeek(out var first) && first.Old;
         o.Coat = CoatOf(number, o);
         while (hits.Count < most && o.New.TryPeek(out var next) && next.Old == o.WorksOnOld) hits.Add(o.New.Dequeue().Hit);
         var own = o.Damage;
-        PrepareDamage(o.Type, o.Load);
-        var load = o.Load;
-        var (file, bends, paint, sheds) = (_cars[o.Type].File, _bends[(_cars[o.Type].File, o.Load)], o.Coat, _effects.Settings.PartsAmount);
+        var on = Shows(number, o);
+        PrepareDamage(o.Type, on);
+        var (file, bends, paint, sheds) = (_cars[o.Type].File, _bends[(_cars[o.Type].File, on)], o.Coat, _effects.Settings.PartsAmount);
         o.Work = Beside.Do(Steps());
 
         IEnumerable<BentLook?> Steps()
@@ -259,7 +259,7 @@ public sealed partial class CityGame
             if (damage?.Body != bent.Body) own[0] = damage = new(bent.Body, damage?.Events, sheds);          // as in Dress
             foreach (var look in Bend(file, bent, damage!, [.. hits], paint, true, wreck))
             {
-                if (look != null) look.Load = load;
+                if (look != null) look.On = on;
                 yield return look;
             }
         }

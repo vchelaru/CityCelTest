@@ -12,7 +12,7 @@ public enum Kind : byte
     Hit,
     /// <summary>The look from the paint shop that this car has from now on, by its name. One that nobody knows, or none: the color that tells the players apart. Its hits stay.</summary>
     Paint,
-    /// <summary>What lies on this car from now on: one byte that the game knows. Another one, or none: nothing. Its hits stay.</summary>
+    /// <summary>What is on this car from now on, a package or a ram bar: one byte that the game knows. Another one, or none: nothing. Its hits stay.</summary>
     Load,
     /// <summary>Its car hit that of another one, see Shove.</summary>
     Shove,
@@ -45,7 +45,7 @@ public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool O
 public readonly record struct Same(ulong Files)
 {
     /// <summary>Another number whenever a packet or a message changes.</summary>
-    public const ushort Version = 13;
+    public const ushort Version = 14;
 
     const int Bits = 21;
     static readonly string[] Parts = ["text", "land", "code"];

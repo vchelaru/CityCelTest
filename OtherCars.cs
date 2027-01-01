@@ -196,7 +196,7 @@ sealed class OtherCars(Party party, Car car)
         var (sin, cos) = MathF.SinCos(o.Net.Heading + o.Off.Turn);
         o.Touch = (_time, new(-way.X * cos - way.Y * sin, -way.Y * cos + way.X * sin));       // the hit that follows is by that car, though only its computer saw the two meet
         o.Took.Add((_time, way * (all - felt)));
-        car.Shove(way * (all - felt), hit.At);
+        car.Shove(way * (all - felt), hit.At, o.Touch.Theirs);
     }
 
     /// <summary>The other player whose car the own one met in the last moments: the way of the push into that car, in its own directions, and the most m/s that the two went against each other. For an event.</summary>

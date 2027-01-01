@@ -5,8 +5,9 @@ namespace CarPhysics;
 /// <summary>
 /// One hit that the car took, for whoever bends it. All directions are the car's own, from its middle on the ground: ahead, left, up. At: the middle of what hit it. Way: of the push,
 /// into the car. Speed: how much of it the car lost or gained, in m/s. Wide and High: of what hit it, in m. Slides: only of a fall, how fast the car slid over the ground.
+/// Met: only of a hit by another car, the way of the push into that one, in its own directions ahead and left.
 /// </summary>
-public readonly record struct Blow(Vector3 At, Vector3 Way, float Speed, float Wide, float High, Vector3? Slides = null)
+public readonly record struct Blow(Vector3 At, Vector3 Way, float Speed, float Wide, float High, Vector3? Slides = null, Vector2? Met = null)
 {
     /// <summary>Where it touches a car of this size, and how far that reaches to both sides. What hit it may go on far beside the car, and its middle too.</summary>
     public (Vector3 At, float Along) On(float length, float width)
@@ -64,8 +65,8 @@ public sealed partial class Car
     int _blowSteps;
     Fall _fall;
 
-    /// <summary>arm: to the place that was hit, from the center of mass. from, to: where what hit it ends, to the right and to the left of that place, seen along the push.</summary>
-    void Strikes(Vector2 arm, Vector2 change, float from, float to, float high)
+    /// <summary>arm: to the place that was hit, from the center of mass. from, to: where what hit it ends, to the right and to the left of that place, seen along the push. met: see Blow.</summary>
+    void Strikes(Vector2 arm, Vector2 change, float from, float to, float high, Vector2? met = null)
     {
         if (Struck == null) return;
         var ahead = Direction(_heading);
@@ -75,7 +76,7 @@ public sealed partial class Car
         if (own.Length() <= _blowBy.Speed) return;
         var way = Vector2.Normalize(own);
         var at = Own(arm) + new Vector2(Ahead, 0) + Left(way) * ((from + to) / 2);
-        _blowBy = new(new(at, Heavy), new(way, 0), own.Length(), to - from, high);
+        _blowBy = new(new(at, Heavy), new(way, 0), own.Length(), to - from, high, Met: met);
     }
 
     /// <summary>At the end of a step.</summary>
@@ -114,10 +115,10 @@ public sealed partial class Car
             var change = new Vector2(push.X, push.Y) / Values.Mass;
             if (change.LengthSquared() < 1e-4f || Things.Kind(body).Mass < Light) continue;
             var (from, to, top) = Things.Across(body, Left(Vector2.Normalize(change)));
-            bool car = Things.Kind(body).Spring > 0 && top < 1.9f;
+            bool drives = Things.Kind(body).Spring > 0, car = drives && top < 1.9f;
             // from the place that was hit instead of its own middle
             float shift = Vector2.Dot(new Vector2(arm.X, arm.Y) - Things.Middle(body, _origin) + Mass, Left(Vector2.Normalize(change)));
-            Strikes(new(arm.X, arm.Y), change, from - shift, to - shift, car ? Bumper : top);
+            Strikes(new(arm.X, arm.Y), change, from - shift, to - shift, car ? Bumper : top, drives ? Things.Pushed(body, -change) : null);
         }
     }
 

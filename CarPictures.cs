@@ -6,9 +6,9 @@ namespace CityCelTest;
 
 /// <summary>
 /// A picture of every car for the screen that G opens, from the front at a slant, drawn as the one on the loading screen: from the models of the game, always in the light of 14:00.
-/// Each is drawn once, while the city loads or in the paint shop, and again only when the car, its paint or materials.txt has changed. whole: a car without its dents, whose colors are not in its model.
+/// Each is drawn once, while the city loads or in the paint shop, and again only when the car, its paint or materials.txt has changed. whole: a car without its dents, whose colors are not in its model, with or without a ram bar.
 /// </summary>
-sealed class CarPictures(GraphicsDevice device, Func<int, CelModel> whole) : IDisposable
+sealed class CarPictures(GraphicsDevice device, Func<int, bool, CelModel> whole) : IDisposable
 {
     /// <summary>In units of 1/720 of the window's height. The texture has twice as many pixels, which makes the lines finer and does for large windows.</summary>
     public const int Wide = 230, High = 100;
@@ -19,27 +19,27 @@ sealed class CarPictures(GraphicsDevice device, Func<int, CelModel> whole) : IDi
     public static Color Back(Palette colors) => colors["glass"].Light;
 
     /// <summary>paint: the materials of its body and its roof, or null for the colors of its model. Null: there is no picture.</summary>
-    public Texture2D? this[CarValues car, (string? Body, string? Roof) paint = default] => _all.TryGetValue(Key(car, paint), out var p) ? p.Picture : null;
+    public Texture2D? this[CarValues car, (string? Body, string? Roof) paint = default, bool bar = false] => _all.TryGetValue(Key(car, paint, bar), out var p) ? p.Picture : null;
 
-    static string Key(CarValues c, (string? Body, string? Roof) paint) => FormattableString.Invariant($"{c.Body} {c.Wheel} {c.Wheelbase} {c.Track} {c.AxlesAhead} {c.WheelRadius} {paint.Body} {paint.Roof}");
+    static string Key(CarValues c, (string? Body, string? Roof) paint, bool bar) => FormattableString.Invariant($"{c.Body} {c.Wheel} {c.Wheelbase} {c.Track} {c.AxlesAhead} {c.WheelRadius} {paint.Body} {paint.Roof}{(bar ? " bar" : "")}");
     string _materials = "";
 
     /// <summary>Draws those that are missing, one in each step. materials: the text that the colors come from. paint: of each car. The hills around the car have to be set again after it.</summary>
-    public IEnumerable<float?> Draw(CelRenderer renderer, Scene scene, CarValues[] cars, string materials, Func<int, (string?, string?)> paint)
+    public IEnumerable<float?> Draw(CelRenderer renderer, Scene scene, CarValues[] cars, string materials, Func<int, (string?, string?)> paint, Func<int, bool> bar)
     {
         _materials = materials;
-        for (int i = 0; i < cars.Length; i++) if (Draw(renderer, scene, i, cars[i], paint(i))) yield return 0;
+        for (int i = 0; i < cars.Length; i++) if (Draw(renderer, scene, i, cars[i], paint(i), bar(i))) yield return 0;
     }
 
     /// <summary>One picture, in the materials that were given last. False: it is there already.</summary>
-    public bool Draw(CelRenderer renderer, Scene scene, int number, CarValues car, (string? Body, string? Roof) paint)
+    public bool Draw(CelRenderer renderer, Scene scene, int number, CarValues car, (string? Body, string? Roof) paint, bool bar = false)
     {
-        string key = Key(car, paint);
+        string key = Key(car, paint, bar);
         if (_all.TryGetValue(key, out var had) && had.Of == _materials) return false;
         had.Picture?.Dispose();
         var picture = new RenderTarget2D(device, Wide * 2, High * 2, false, SurfaceFormat.Color, DepthFormat.None);
         float Number(string? material) => material == null ? 0 : scene.Palette.Number(material) + 1;
-        Photograph(renderer, whole(number), scene.Cars[number].Wheels.Model, car, new(Number(paint.Body), Number(paint.Roof), 0, 0), Back(scene.Palette), picture);
+        Photograph(renderer, whole(number, bar), scene.Cars[number].Wheels.Model, car, new(Number(paint.Body), Number(paint.Roof), 0, 0), Back(scene.Palette), picture);
         _all[key] = (_materials, picture);
         return true;
     }

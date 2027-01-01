@@ -3,15 +3,15 @@ using System.Numerics;
 namespace Online;
 
 /// <summary>
-/// The demolition derby in an oval bowl. A hit into the side or the back of a car harms that car, by the speed at which the two met. The front that rams takes nothing, and of a hit front against front
-/// or against something solid it takes a share, see FrontShare and FrontSolid. Whoever leaves the bowl is out. middle: of the bowl, in the world. wide, length: half the size of its floor, east to west and north to south.
+/// The demolition derby in an oval bowl. A hit into the side or the back of a car harms that car, by the speed at which the two met. Everybody has a ram bar,
+/// so the front that rams takes nothing, and front against front both take a little, see RamBar. Whoever leaves the bowl is out. middle: of the bowl, in the world. wide, length: half the size of its floor, east to west and north to south.
 /// </summary>
 public sealed class Derby(Vector2 middle, float wide, float length) : Event
 {
     /// <summary>m/s below which a hit does nothing, and the share of its health that a car loses for each m/s above it.</summary>
     public const float Harmless = 2, PerSpeed = .018f;
-    /// <summary>The share of the harm that a car takes at its front: from the front of another car, which is light for both, and from something solid. 0: none. 1: as anywhere else.</summary>
-    public const float FrontShare = .25f, FrontSolid = 1;
+    /// <summary>The share of the harm that a car takes at its front, where everybody in the derby has a ram bar: from the front of another car, and from something solid.</summary>
+    public const float FrontShare = RamBar.Nose, FrontSolid = RamBar.Solid;
     const float OnOval = .55f;                                          // of the floor's size: where they begin
     const float Apart = 8;                                              // m between two who stand beside each other afterwards
     /// <summary>m that the bank reaches out from the floor, and m from the floor beyond which a car has left the bowl: past the rim with all of it, and down on the outside.</summary>
@@ -52,9 +52,6 @@ public sealed class Derby(Vector2 middle, float wide, float length) : Event
 
     public override float Harm(in Knock k)
     {
-        bool front = FaceOf(k.Way) == Face.Front;
-        // a nose that rams a side or a back is what the derby is for, and never harmed. Against another nose, and against something solid, it takes its share
-        float share = !front ? 1 : k.By == Knock.Solid ? FrontSolid : FaceOf(k.Theirs) == Face.Front ? FrontShare : 0;
-        return Math.Max(k.Speed - Harmless, 0) * PerSpeed * share;
+        return Math.Max(k.Speed - Harmless, 0) * PerSpeed * RamBar.Share(k.Way, k.By == Knock.Solid ? null : k.Theirs);
     }
 }

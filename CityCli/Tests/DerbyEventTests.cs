@@ -16,6 +16,11 @@ public class DerbyEventTests
         File.WriteAllText(Path.Combine(Path.GetTempPath(), "derby-event.txt"), text);                  // every line of the run, for when something below fails
         var said = text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
         float Number(string line, string after) => float.Parse(said[line].Split(after)[1].Split(',', ' ')[1], System.Globalization.CultureInfo.InvariantCulture);
+        // everybody has a ram bar as long as the round lasts, and a bought one is seen by the others too
+        Assert.Equal("own False 0, guest 0", said["noses before"]);
+        Assert.Equal("own False 0, guest 1084", said["noses, the guest bought one"]);
+        Assert.Equal("own True 1084, guest 1084", said["noses in the round"]);
+        Assert.Equal("own False 0, guest 0", said["noses afterwards"]);
         // alone the circle shows its key, and Enter only says why not
         Assert.Equal("start: Enter", said["alone"]);
         Assert.Equal("start: Enter, round none, says The demolition derby needs 2 players. Esc: play together", said["alone Enter"]);

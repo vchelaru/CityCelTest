@@ -38,6 +38,8 @@ public static class MapSigns
         ["gas_station"] = Shapes($"{Dark} 20,9 24,6 28,10 28,25 25,28 21,25 21,18 23.5,18 23.5,23.5 25.5,23.5 25.5,12 22,11", $"{Red} 5,3 20,3 20,26 5,26", $"{Glass} 8,6 17,6 17,13 8,13", $"{White} 5,17 20,17 20,20 5,20", $"{Dark} 3,26 22,26 22,29.5 3,29.5"),
         // a wrench
         ["repair_shop"] = Shapes($"{Yellow} 11,14.5 14.5,11 28,24.5 28.5,27.5 27.5,28.5 24.5,28", $"{Yellow} 3,8 8.5,13.5 13.5,8.5 8,3 13,3 18,8 17,15.5 15.5,17 8,18 3,13"),
+        // a ram bar: the loop, the hoop and its rubber
+        ["mod_shop"] = Shapes($"{White} 4,9 28,9 30,11 30,24 28,26 4,26 2,24 2,11", $"{Blue} 5.5,12.5 26.5,12.5 26.5,22.5 5.5,22.5", $"{White} 9,28 9,6 11.5,3.5 20.5,3.5 23,6 23,28 19.5,28 19.5,7 12.5,7 12.5,28", $"{Red} 8.5,13 13,13 13,22 8.5,22", $"{Red} 19,13 23.5,13 23.5,22 19,22"),
         ["place"] = Shapes($"{Yellow} 16,2 20,11.5 30,12.2 22.3,18.7 24.8,28.5 16,23 7.2,28.5 9.7,18.7 2,12.2 12,11.5"),
         // three floors of lit rooms under wide eaves
         ["grandinn"] = Shapes($"{Yellow} 5,18 27,18 27,29 5,29", $"{Yellow} 9,9 23,9 23,16 9,16", $"{Brown} 16,2 25,9.5 7,9.5", $"{Brown} 8,13.5 24,13.5 31,19 1,19", $"{Brown} 9.5,19 11.5,19 11.5,29 9.5,29", $"{Brown} 20.5,19 22.5,19 22.5,29 20.5,29", $"{Red} 12.5,21 19.5,21 19.5,25 12.5,25", $"{Dark} 13.5,25 18.5,25 18.5,29 13.5,29"),
@@ -59,6 +61,7 @@ public static class MapSigns
     {
         "okeya" or "kajiya" or "tateguya" or "somemonoya" or "zaimokuya" => Craftsmen,
         "gasstand" => "gas_station",
+        "modshop" => "mod_shop",
         "bikepark" => CarPark,
         _ => kind,
     };

@@ -1,0 +1,13 @@
+# A garage that fits parts to cars, with room for one in front of it: who stops there can go in, see talks/places.txt. Its model is in modshop.py. Meters.
+land    12 19        # its own piece of land: along the road, and away from it. No other building comes here
+width   11           # of the building, along the road
+depth   11           # away from the road
+front   7.5          # between the sidewalk and the front wall: the forecourt
+paving  pave_concrete
+
+# What stops a car.
+solid   -5.5 0  5.5 11  tall
+solid   -.05 -.9  4.2 0          # the tires and the bars in front of the shut bay
+
+# It has a simpler model for the distance.
+far

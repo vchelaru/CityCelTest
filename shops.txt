@@ -1,7 +1,8 @@
-# The gas station and the repair shop. Edit, save, and press H in the running app to load it again. No rebuild.
+# The gas station, the repair shop and the shop for mods. Edit, save, and press H in the running app to load it again. No rebuild.
 #
 # gas <yen>                          for a liter
 # repair <file in cars/> <yen>       for each percent of damage. A light bump comes to 1 or 2 %, a hard crash to about 40, a wreck to 100
+# mod <name> <yen>                   for one car
 
 gas 170
 
@@ -12,3 +13,5 @@ repair offroad 1500
 repair storm 2000
 repair sports 4000
 repair super 9000
+
+mod ram_bar 120000

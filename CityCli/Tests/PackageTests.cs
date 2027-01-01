@@ -18,7 +18,7 @@ public class PackageTests
         foreach (string file in CityFiles.Cars())
         {
             var values = CarValues.Parse(File.ReadAllText(CityFiles.Root + "/" + file));
-            BentCar Made(LoadSize size, string? load) => new(CityFiles.Model(CityFiles.Body(values, size)), values, Folder.Materials, true, load);
+            BentCar Made(LoadSize size, string? load) => new(CityFiles.Model(CityFiles.Body(values, size)), values, Folder.Materials, true, load == null ? [] : [load]);
             foreach (var size in Enum.GetValues<LoadSize>()) if (CityFiles.Load(values, size) is { } load) yield return (load, Made(size, null), Made(size, CityFiles.Model(load)));
         }
     }
@@ -34,6 +34,28 @@ public class PackageTests
             Assert.True((bare.Body.Lamps.Length, bare.Body.Panes.Length) == (car.Body.Lamps.Length, car.Body.Panes.Length), name);
             Assert.True(bare.Body.PartOf.Append(Part.Load).ToHashSet().SetEquals(car.Body.PartOf), name);
             Assert.True(bare.Body.TrimOf.ToHashSet().SetEquals(car.Body.TrimOf), name);
+        }
+    }
+
+    /// <summary>Nor does a ram bar, and it bends with the front and never falls off.</summary>
+    [Fact]
+    public void A_ram_bar_changes_nothing_else_about_the_car_and_bends_with_its_front()
+    {
+        foreach (string file in CityFiles.Cars())
+        {
+            var values = CarValues.Parse(File.ReadAllText(CityFiles.Root + "/" + file));
+            BentCar Made(params string[] on) => new(CityFiles.Model(values.Body), values, Folder.Materials, true, on);
+            var (bare, car) = (Made(), Made(CityFiles.On(values, new(null, true))));
+            Assert.True(bare.PaintColor() == car.PaintColor(), file);
+            Assert.True((bare.Body.Lamps.Length, bare.Body.Panes.Length) == (car.Body.Lamps.Length, car.Body.Panes.Length), file);
+            Assert.True(bare.Body.TrimOf.ToHashSet().SetEquals(car.Body.TrimOf), file);
+            var bar = Enumerable.Range(0, car.Body.Rest.Length).Where(i => car.Body.PartOf[i] == Part.Load).ToArray();
+            Assert.True(bar.Min(i => car.Body.Rest[i].Z) > .1f, file);                                           // over the ground
+            Assert.True(bar.Min(i => car.Body.Rest[i].X) > values.AxlesAhead + values.Wheelbase / 2 + new System.Numerics.Vector2(values.WheelRadius, values.TireWidth / 2).Length(), file);       // and ahead of the wheels, however they turn
+            CarDamage damage = new(car.Body);
+            damage.Take(new(new(car.Body.Form.Length / 2, 0, .5f), -Flat3.UnitX, 25));
+            Assert.True(bar.Average(i => car.Body.Rest[i].X - damage.Now[i].X) > .03f, file);
+            Assert.DoesNotContain((int)Part.Load, damage.Off);
         }
     }
 

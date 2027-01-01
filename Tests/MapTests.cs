@@ -172,7 +172,7 @@ public class MapTests
     {
         string[] own = Catalog.Own.Select(t => t.Name).ToArray(), known = Plan.LandmarkTypes.Except(own).ToArray();
         Assert.All(known, k => Assert.True(MapSigns.Has(k), k));
-        var signs = known.Concat(new[] { "castle", "volcano", "pass", "bridge", "place", "paint_shop", "gas_station", "repair_shop", "grandinn", "supermarket", "zaimokuya", "factory", "diner", "carpark", "something new" }).Select(k => MapSigns.Paint(k, 28)).ToArray();
+        var signs = known.Concat(new[] { "castle", "volcano", "pass", "bridge", "place", "paint_shop", "gas_station", "repair_shop", "mod_shop", "grandinn", "supermarket", "zaimokuya", "factory", "diner", "carpark", "something new" }).Select(k => MapSigns.Paint(k, 28)).ToArray();
         for (int i = 0; i < signs.Length; i++)
         {
             Assert.True(signs[i].Count(p => p.W > .9f) > 150);
@@ -181,7 +181,22 @@ public class MapTests
         Assert.Equal(signs[^1], MapSigns.Paint("another one", 28));
         foreach (var craft in new[] { "okeya", "kajiya", "tateguya", "somemonoya" }) Assert.Equal(MapSigns.Paint("zaimokuya", 28), MapSigns.Paint(craft, 28));
         Assert.Equal(MapSigns.Paint("gas_station", 28), MapSigns.Paint("gasstand", 28));
+        Assert.Equal(MapSigns.Paint("mod_shop", 28), MapSigns.Paint("modshop", 28));
         Assert.Equal(MapSigns.Paint("carpark", 28), MapSigns.Paint("bikepark", 28));
+    }
+
+    /// <summary>The circles of talks/places.txt: a car stands in the middle of each and turns there without touching anything.</summary>
+    [Fact]
+    public void The_circle_of_every_shop_is_on_free_ground()
+    {
+        var world = new World(Whole);
+        var spots = System.Text.RegularExpressions.Regex.Matches(Recording.Read("talks", "places.txt"), @"(?m)^spot (\w+)\n  place (.+)$");
+        Assert.True(spots.Count > 3);
+        Assert.All(spots, spot =>
+        {
+            var at = StoryPlaces.Find(Whole.Plan, spot.Groups[2].Value)!.Value;
+            Assert.True(world.PushOut(at, 2, world.StreetAt(at)) == default, $"{spot.Groups[1].Value} {at} {world.PushOut(at, 2, world.StreetAt(at))}");
+        });
     }
 
     [Fact]

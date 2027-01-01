@@ -83,6 +83,16 @@ public sealed class DamageRuns : Game
             Cell[] cells = [];
             int columns = 2;
             if (sheet == "time") { Times(); continue; }
+            if (sheet == "bar")
+            {
+                // with its ram bar, whole and after a wall
+                string[] bar = CityFiles.On(_values, new(null, true));
+                _plain = new(work => work(GraphicsDevice), CityFiles.Model(_values.Body), new Palette(CityFiles.Materials), bar);
+                _kind = new(CityFiles.Model(_values.Body), _values, new Palette(CityFiles.Materials), bar);
+                string name = _values.Name.Replace('_', ' ').ToUpperInvariant();
+                cells = [new($"{name} - FRONT", With(), new Vector3(far * 1.05f, .01f, 1.0f), Low, .36f), new($"{name} - SLANT", With(), From(1, .75f, .30f), Low, .42f), new($"{name} - SIDE", With(), new Vector3(.01f, far * 1.1f, .9f), Low, .42f),
+                    new($"{name} - AFTER A WALL", With(Wall(Front, 0, -1, 0, 50)), From(1, .75f, .30f), Low, .42f)];
+            }
             if (sheet == "1")
             {
                 var one = new[] { ("1 POLE, front left, 40 km/h", With(Corner)), ("2 WALL, flat front, 50 km/h", With(Wall(Front, 0, -1, 0, 50))),

@@ -13,8 +13,9 @@ static class ShopScenes
     {
         if (shop == "gas_station") return Station(graphics, palette);
         var s = new Shape(palette);
-        Room(s, shop == "paint_shop" ? "wall_mint" : "wall_cream", shop == "paint_shop" ? "wall_blue" : "wall_brick", shop == "paint_shop" ? "roof_blue" : "roof_brown");
-        if (shop == "paint_shop") Paint(s); else Repairs(s);
+        var (wall, low, line) = shop switch { "paint_shop" => ("wall_mint", "wall_blue", "roof_blue"), "mod_shop" => ("white", "indigo", "yellow"), _ => ("wall_cream", "wall_brick", "roof_brown") };
+        Room(s, wall, low, line);
+        if (shop == "paint_shop") Paint(s); else if (shop == "mod_shop") Mods(s); else Repairs(s);
         return [new(s.Model(graphics), [new Copy(Vector4.Zero)], true)];
     }
 
@@ -143,6 +144,51 @@ static class ShopScenes
         foreach (float x in new[] { -3.6f, -3 }) s.Cylinder(new(x, 1.3f, .06f), .06f, .06f, "black", "black", 'x', 12);
         s.Cylinder(new(3.3f, 1.9f, 0), .33f, .95f, "blue", "gray");
         s.Box(3.3f, 1.9f, .96f, .3f, .3f, .05f, "yellow");
+    }
+
+    /// <summary>Bars on the wall behind the car, wheels on racks, and a bench to weld on.</summary>
+    static void Mods(Shape s)
+    {
+        // the board with the bars, in three colors
+        s.Box(0, Back - .06f, 1.25f, 4.6f, .06f, 1.5f, "gray");
+        for (int i = 0; i < 3; i++)
+        {
+            float x = -1.5f + i * 1.5f, y = Back - .2f;
+            string paint = i == 0 ? "chrome" : i == 1 ? "yellow" : "vermilion";
+            foreach (float z in new[] { 1.5f, 2.1f }) s.Cylinder(new(x - .62f, y, z), .055f, 1.24f, paint, paint, 'x', 14);
+            foreach (float side in new[] { -.57f, .57f }) s.Cylinder(new(x + side, y, 1.5f), .055f, .6f, paint, paint, sides: 14);
+            foreach (float side in new[] { -.22f, .22f })
+            {
+                s.Cylinder(new(x + side, y - .07f, 1.4f), .055f, 1.05f, paint, paint, sides: 14);
+                s.Box(x + side, y - .14f, 1.65f, .13f, .08f, .3f, "black");
+            }
+            s.Cylinder(new(x - .25f, y - .07f, 2.45f), .055f, .5f, paint, paint, 'x', 14);
+        }
+        // the bench below them
+        s.Box(0, Back - .42f, .78f, 4.2f, .7f, .08f, "wood");
+        foreach (float x in new[] { -2, 2f }) s.Box(x, Back - .42f, 0, .12f, .6f, .78f, "gray");
+        // wheels on the left and on the right, their hubs to the front
+        foreach (float x in new[] { -4.7f, 4.85f })
+        {
+            foreach (float side in new[] { -1.15f, 1.15f }) s.Box(x + side, Back - .4f, 0, .07f, .6f, 2.7f, "gray");
+            for (int row = 0; row < 3; row++)
+            {
+                s.Box(x, Back - .4f, .25f + row * .85f, 2.3f, .5f, .05f, "gray");
+                for (int i = 0; i < 3; i++)
+                {
+                    s.Cylinder(new(x - .74f + i * .74f, Back - .62f, .65f + row * .85f), .34f, .3f, "tire", "tyre", 'y');
+                    s.Cylinder(new(x - .74f + i * .74f, Back - .64f, .65f + row * .85f), .2f, .03f, "hub", "hub", 'y');
+                }
+            }
+        }
+        // the chest for the tools, and the two bottles of the welder
+        s.Box(-3.2f, 1.5f, .08f, .8f, .5f, .9f, "yellow");
+        for (int i = 0; i < 4; i++) s.Box(-3.2f, 1.23f, .16f + i * .21f, .68f, .03f, .03f, "chrome");
+        for (int i = 0; i < 2; i++)
+        {
+            s.Cylinder(new(3.1f + i * .36f, 1.9f, .05f), .15f, 1.15f, i == 0 ? "red" : "blue", "gray", sides: 18);
+            s.Cylinder(new(3.1f + i * .36f, 1.9f, 1.2f), .05f, .15f, "chrome", "chrome", sides: 12);
+        }
     }
 
     /// <summary>In front of the pumps: the gas station as it stands in the town, with trees behind it.</summary>

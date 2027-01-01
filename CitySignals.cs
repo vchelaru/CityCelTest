@@ -29,7 +29,7 @@ public sealed partial class CityGame
         string file = _cars[type].File;
         if (!_signalLamps.TryGetValue(file, out var known))
         {
-            if (_bends.GetValueOrDefault((file, null)) is not { IsCompletedSuccessfully: true } bend) return null;
+            if (_bends.GetValueOrDefault((file, default)) is not { IsCompletedSuccessfully: true } bend) return null;
             var whole = new CarDamage(bend.Result.Body);
             _signalLamps[file] = known = [bend.Result.Signal(work => work(GraphicsDevice), whole, 1), bend.Result.Signal(work => work(GraphicsDevice), whole, -1)];
         }

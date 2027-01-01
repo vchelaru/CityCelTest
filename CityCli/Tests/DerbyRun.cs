@@ -63,6 +63,9 @@ static class DerbyRun
         string Off(Place place) => F($"{Flat.Distance(game.Car.InWorld, place.At):F1} m and {MathF.Abs(MathF.IEEERemainder(game.Car.Heading - place.Heading, MathF.Tau)) * 180 / MathF.PI:F0} degrees off");
         string Dented() => game.Condition < 100 ? "dented" : "whole";
         int Bars() => game.HealthShown.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length;
+        // the own car has a ram bar, and how many triangles more than a bare one the cars have
+        int bare = 0;
+        string Noses() => $"own {game.HasBar} {game.Scene.Cars[game.Driven].Body.Model.Triangles - bare}, guest {game.Scene.Others[5 * ann!.Number].Model.Triangles - bare}";
         string Wreck(int player)
         {
             var w = game.WreckSeen(player);
@@ -131,6 +134,15 @@ static class DerbyRun
             ann = new Joining(new LineInMemory(net, At(2)), At(1), host.Code, game.Made(), "Ann", 2);
             Wait(() => ann.Joined && game.Dashboard.OthersShown != "");
             int a = ann.Number;
+            // ---- a ram bar that the guest has bought, and nobody else
+            Frames(1);
+            bare = game.Scene.Cars[game.Driven].Body.Model.Triangles;
+            lines.Add($"noses before: {Noses()}");
+            ann.Say(Kind.Load, new Extras(null, true).Bytes());
+            Wait(() => game.Scene.Others[5 * ann!.Number].Model.Triangles > bare, 5);
+            lines.Add($"noses, the guest bought one: {Noses()}");
+            ann.Say(Kind.Load, []);
+            Wait(() => game.Scene.Others[5 * ann!.Number].Model.Triangles == bare, 5);
             Press(Keys.Enter);
             lines.Add($"Enter: {game.EventShown}, round {Stage()}");
             Press(Keys.Escape);
@@ -152,6 +164,7 @@ static class DerbyRun
             lines.Add(F($"placed: {Off(game.Round!.Begins(0))}, the guest {Flat.Distance(annAt.At, game.Car.InWorld):F0} m away, {Dented()}, stage {Stage()}, with W {MathF.Abs(game.Car.Speed):F1} m/s"));
             See("countdown", "The countdown, all in their places");
             Wait(() => game.Round is { Stage: Online.Stage.On }, 8);
+            lines.Add($"noses in the round: {Noses()}");
             lines.Add($"go: stage {Stage()}, hints {game.Dashboard.Hints}");
             // ---- what is off, with a dent to repair
             game.Struck(wall);
@@ -200,6 +213,7 @@ static class DerbyRun
             Wait(() => game.Round == null && !game.Jumps && game.Cover == 0, 15);
             Frames(.5);
             lines.Add(F($"after: round {Stage()}, {Off(derby.After(0, 2))}, {Dented()}, the guest is {Wreck(a)}, hints {game.Dashboard.Hints}"));
+            lines.Add($"noses afterwards: {Noses()}");
             game.Struck(wall);
             Wait(() => game.Condition < 100, 5);
             Press(Keys.F);

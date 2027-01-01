@@ -28,6 +28,9 @@ landmark factory on Showa_dori at 64 right name=渡瀬工業
 landmark carpark on Showa_dori at 66 left
 place west_factory on Showa_dori at 64 right
 
+# the garage that fits parts to cars, in the field beyond the factory, see talks/places.txt
+landmark modshop on Showa_dori at 112 right
+
 # on the way in from Shinto: a teahouse that is left from the old road, and a filling station. Both stand south, so that the factory stays in view
 lot on Kaido_nishi centered at 222 left = hiraya wall=wood roof=roof_brown
 lot on Kaido_nishi centered at 229 left = kura

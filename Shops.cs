@@ -34,6 +34,7 @@ public sealed partial class CityGame
         if (_paintPlan == null || _prices == null) return false;
         _purse ??= new(_paintPlan.Money);
         _paintJobs ??= new(_purse);
+        _mods ??= new(_purse);
         return paint != null && prices != null;
     }
 
@@ -58,6 +59,7 @@ public sealed partial class CityGame
         _shown = car.State;
         string name = _car.Values.Name.Replace('_', ' ');
         if (_shop == "paint_shop") ShowPaint(name);
+        else if (_shop == "mod_shop") ShowMods(name);
         else _billMenu.Show(_shop == "gas_station" ? "Gas station" : "Repair shop", name, TheBill(), _purse.Money, _scene.Palette);
     }
 
@@ -81,6 +83,7 @@ public sealed partial class CityGame
         if (_shop == null) return;
         _shop = null;
         LeavePaint();
+        _modMenu.Close();
         _billMenu.Close();
         _renderer.Hills.Hills = _around.Hills;
     }
@@ -90,6 +93,7 @@ public sealed partial class CityGame
     {
         if (_shop == null) return false;
         if (_shop == "paint_shop") return InPaintShop(keys, last);
+        if (_shop == "mod_shop") return InModShop(keys, last);
         var order = _billMenu.Press(keys, last, _push);
         if (order == BillMenu.Order.Leave) LeaveShop();
         else if (order == BillMenu.Order.Pay)
@@ -106,10 +110,10 @@ public sealed partial class CityGame
     void DrawShop(GameTime time)
     {
         var r = _renderer;
-        if (_shop != "paint_shop") _billMenu.Change(TheBill(), _purse.Money);          // while playing together the car can be hit here
-        else FollowDamage();
+        if (_shop == "paint_shop") FollowDamage();
+        else if (_shop != "mod_shop") _billMenu.Change(TheBill(), _purse.Money);       // while playing together the car can be hit here
         var paint = OwnPaint(_driven, LookOf(_driven));
-        var model = Damaged?.Model ?? Whole(_driven);
+        var model = Damaged?.Model ?? (_on.Bar ? Fitted(_driven, _on) : null) ?? Whole(_driven);
         if (_onShow.Body.Model != model) _onShow.Body.Become(model);
         Put(_shown, _car.Values, Damaged, _onShow, NumberOf(paint.Body), NumberOf(paint.Roof));
         var scene = _shopScenes[_shop!];
@@ -127,6 +131,6 @@ public sealed partial class CityGame
         r.Draw([.. scene, _onShow.Body, _onShow.Wheels, _onShow.Bare], Matrix.CreateLookAt(eye, target, Vector3.UnitZ),
             Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(.53f / aspect), aspect, CelRenderer.Near, 6000), eye, origin: _origin);
         (r.Clouds, r.Bolts, r.Haze, r.Rain) = (clouds, bolts, haze, rain);
-        if (_shop == "paint_shop") _paintMenu.Draw(time); else _billMenu.Draw(time);
+        if (_shop == "paint_shop") _paintMenu.Draw(time); else if (_shop == "mod_shop") _modMenu.Draw(time); else _billMenu.Draw(time);
     }
 }

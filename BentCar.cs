@@ -26,10 +26,10 @@ public sealed class BentCar
     Color _blinker, _blinkerMiddle;
     readonly Dictionary<int, int> _paneOf = [];                         // for the reflections, by their piece: which pane they are on
 
-    /// <summary>The car that is driven. load: the model of what it carries. In a browser as coarse as the others, because the thread that draws works it out.</summary>
-    public BentCar(string mesh, CarValues car, Palette palette, string? load = null) : this(mesh, car, palette, CityGen.Beside.Alone, load) { }
+    /// <summary>The car that is driven. extras: the models of what is on it. In a browser as coarse as the others, because the thread that draws works it out.</summary>
+    public BentCar(string mesh, CarValues car, Palette palette, params string[] extras) : this(mesh, car, palette, CityGen.Beside.Alone, extras) { }
 
-    internal BentCar(string mesh, CarValues car, Palette palette, bool coarse, string? load = null) : this(mesh, Form(car), palette, coarse ? CarBody.Coarse : CarBody.Fine, true, car.Wheel, load) => _pipes = Enumerable.Range(0, car.ExhaustRight.Length).Select(car.Exhaust).ToArray();
+    internal BentCar(string mesh, CarValues car, Palette palette, bool coarse, params string[] extras) : this(mesh, Form(car), palette, coarse ? CarBody.Coarse : CarBody.Fine, true, car.Wheel, extras) => _pipes = Enumerable.Range(0, car.ExhaustRight.Length).Select(car.Exhaust).ToArray();
 
     readonly Flat3[] _pipes = [];
     /// <summary>The ends of its pipes, bent as they are.</summary>
@@ -67,10 +67,10 @@ public sealed class BentCar
         return stuff;
     }
 
-    BentCar(string mesh, CarForm form, Palette palette, float cell, bool fogLamps, string wheel, string? load = null)
+    BentCar(string mesh, CarForm form, Palette palette, float cell, bool fogLamps, string wheel, params string[] extras)
     {
         (_wheel, _bareWheel) = (new MeshFile(CityFiles.Model(wheel), palette), Bare(CityFiles.Model(wheel), palette));
-        var file = new MeshFile(mesh, palette, load);
+        var file = new MeshFile(mesh, palette, extras);
         var (v, ix, e) = (file.Corners, file.Index, file.Edges);
         NightPaint.Tag(Path.GetFileNameWithoutExtension(mesh), file);              // its lamps shine at night, until they break
 
