@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-watase/watase-center.jpg"><img src="2026-12-31-watase/watase-center.jpg" width="480" alt="Watase center: the avenue that ends at the station, the square with its car park, the towers on Showa_dori, the evening quarter under its arch, and two at 20:00"></a><br>
+Watase center: the avenue that ends at the station, the square with its car park, the towers on Showa_dori, the evening quarter under its arch, and two at 20:00
+
 <a href="2026-12-31-watase/watase-riverside.jpg"><img src="2026-12-31-watase/watase-riverside.jpg" width="480" alt="Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00"></a><br>
 Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00
 

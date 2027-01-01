@@ -120,6 +120,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 | The railing that closes a town with a freeway ran across a deck that crossed open land. | A deck and the land below it are inside the town like a street (`TownEdge`). | `RampTests.A_car_drives_up_one_ramp_and_down_the_other_at_60_without_touching_anything` |
 | Three red lights stood within 75 m where Yunagi enters Shinto, because streets from the left and the right met the avenue 25 m apart. | Let streets from both sides meet a main road at one crossing, or 100 m apart. Drive in on every road before calling a town done. | No test |
 | Paving of two colors showed through each other in wedges at 480 lots and landmarks, most of them on bends in Sakura and Tenjin. A lot lies over the sidewalk that fills the bend in front of it and over the edges of its neighbors, all at one height and with one lift. | A new kind of paving gets its own lift in `CityMesh.Over`. Don't change its height: a step shows a line of grass. | `PavingTests` |
+| Wide landmarks beside a bend stood a few cm on the sidewalk, and only a test after the merge said so. The bend was looked at every 3 m, and `check` allowed 10 cm where the test allows none. | `check` is as strict as the tests. | `CityTests.No_building_overlaps_another_or_a_road` |
 
 ### Map and navigation
 
