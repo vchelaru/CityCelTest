@@ -416,6 +416,55 @@ public class CommandTests
         Assert.Equal(new Rectangle(565, 590, 150, 30), MarkNote.Place(window.Size, new(640, 110), new(150, 30)));
     }
 
+    [Fact]
+    public void The_button_for_a_note_is_never_where_the_frames_of_the_mark_are_taken_and_its_box_waits_for_them()
+    {
+        var window = new Rectangle(0, 0, 1280, 720);
+        for (int x = 0; x <= 1280; x += 40)
+            for (int y = 0; y <= 720; y += 20)
+            {
+                var (words, button) = MarkNote.Places(window.Size, new(x, y), new(150, 30), new(220, 40));
+                var film = new Rectangle(Math.Clamp(x - MarkFilm.Half, 0, 1280 - 2 * MarkFilm.Half), Math.Clamp(y - MarkFilm.Half, 0, 720 - 2 * MarkFilm.Half), 2 * MarkFilm.Half, 2 * MarkFilm.Half);
+                Assert.False(words.Intersects(film) || button.Intersects(film), $"mouse {x},{y}");
+                Assert.True(window.Contains(words) && window.Contains(button) && !words.Intersects(button));
+            }
+        Assert.Equal((new Rectangle(565, 100, 150, 30), new Rectangle(530, 136, 220, 40)), MarkNote.Places(window.Size, new(100, 400), new(150, 30), new(220, 40)));
+
+        // offered with the words, until it is taken. The box opens after the frames, so that the game doesn't stand in them
+        var note = new MarkNote();
+        Assert.False(note.Offers);
+        note.Ask();
+        Assert.False(note.Opens(filming: false));
+        note.Start();
+        Assert.True(note.Offers);
+        note.Ask();
+        Assert.False(note.Offers);
+        Assert.Equal((false, true, false), (note.Opens(filming: true), note.Opens(filming: false), note.Opens(filming: false)));
+        note.Start();
+        note.Step(MarkNote.Seconds);
+        Assert.False(note.Offers);
+    }
+
+    [Fact]
+    public void A_note_is_a_line_after_its_mark_and_a_list_without_notes_reads_as_before()
+    {
+        using var f = new Folder();
+        City.Open();
+        var first = Example.Add();
+        File.AppendAllText(ZMark.List, "  frames: 30 after the mark, 96 pixels around it. None differs from the one before in over 2 % of the pixels. out/marks/1_frames.png\n");
+        string before = File.ReadAllText(ZMark.List);                    // as every list was until now
+        Assert.Null(ZMark.Read().Single().Note);
+        Assert.Equal("1 open - " + Example.Under, f.Run("mark").Text.Trim());
+        Assert.Equal("the wall flickers, while I brake", first.AddNote(" the wall flickers,\r\nwhile I brake ").Note);        // pasted with a line break
+        Assert.Equal(before + "  note: the wall flickers, while I brake\n", File.ReadAllText(ZMark.List));
+        Example.Add();
+        Example.Add().AddNote("note: 3");                               // of a window too small for frames
+        var marks = ZMark.Read();
+        Assert.Equal(new[] { "the wall flickers, while I brake", null, "note: 3" }, marks.Select(m => m.Note));
+        Assert.All(marks, m => Assert.Equal((Example.Under, Example.Mouse), (m.Under, m.Mouse)));
+        Assert.Equal($"1 open - {Example.Under}\n  note: the wall flickers, while I brake\n2 open - {Example.Under}\n3 open - {Example.Under}\n  note: note: 3", f.Run("mark").Text.ReplaceLineEndings("\n").Trim());
+    }
+
     static readonly ZMark Example = new(0, "open", new(155.25f, 90.5f, 1.7f), Vector3.Normalize(new(1, .25f, -.05f)), 69.98f, new(1280, 720), new(700, 300), 14.25, new(150, 52, 12.5f), "konbini at 1,2,3, near = nothing");
 
     [Fact]

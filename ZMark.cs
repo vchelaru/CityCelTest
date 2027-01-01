@@ -8,13 +8,14 @@ namespace CityCelTest;
 /// A place where someone saw surfaces flicker: letting go of Z marks what is under the mouse. marks.txt keeps them all, and "citycli mark"
 /// looks at one again. The app only adds to the file. State: open, or what became of it.
 /// </summary>
-public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, float Wide, Point Size, Point Mouse, double Hour, Vector3 Car, string Under, MarkWeather? Weather = null, System.Numerics.Vector2? Shades = null)
+public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, float Wide, Point Size, Point Mouse, double Hour, Vector3 Car, string Under, MarkWeather? Weather = null, System.Numerics.Vector2? Shades = null, string? Note = null)
 {
     const string Intro = """
         # Places marked with Z, where surfaces flicker. The app adds to the end. Each begins with its number and its state:
         # open, fixed: <the cause>, or closed: <why it can't be looked at any more>. "citycli mark <number>" measures one again.
         # drawn: the model under the mark and its level of detail in the lists of that frame, or that the culling left it out, which is a mark on something that comes and goes.
         # frames: the 30 frames after the mark, around it, as the window showed them: which differ from the one before, and the picture of all of them.
+        # note: what the player typed about it, with the button that a mark offers.
 
         """;
     public static string List => Path.Combine(CityFiles.Root, "marks.txt");
@@ -63,6 +64,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
                 try { mark = mark with { Weather = MarkWeather.Parse(lines[++i]["  weather: ".Length..]) }; }
                 catch (FormatException e) { throw new FormatException($"marks.txt:{i + 1}: {e.Message}"); }
             if (i + 1 < lines.Length && lines[i + 1].StartsWith("  frames: ")) i++;             // what the window showed right after, see MarkFilm
+            if (i + 1 < lines.Length && lines[i + 1].StartsWith(Noted)) mark = mark with { Note = lines[++i][Noted.Length..] };          // only where the player wrote one
             marks.Add(mark);
         }
         return marks.ToArray();
@@ -74,6 +76,17 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
         var mark = this with { Number = Read().Select(m => m.Number).DefaultIfEmpty().Max() + 1 };
         File.AppendAllText(List, (File.Exists(List) ? "" : Intro) + "\n" + mark);
         return mark;
+    }
+
+    const string Noted = "  note: ";
+    /// <summary>The line of a note in marks.txt. A line, whatever was pasted.</summary>
+    internal static string NoteLine(string note) => Noted + note.ReplaceLineEndings(" ").Trim();
+
+    /// <summary>What the player typed about this mark, the last one of the list: its line comes after those of the mark and of its frames.</summary>
+    public ZMark AddNote(string note)
+    {
+        File.AppendAllText(List, NoteLine(note) + "\n");
+        return this with { Note = NoteLine(note)[Noted.Length..] };
     }
 
     /// <summary>
