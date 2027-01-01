@@ -25,7 +25,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | J | left shoulder button | all quests. W, S and Enter: which one shows while driving. J again, or B: close it |
 | V | | a panel with sliders for the haze, while the game goes on. Haze: 0 % is none, 100 % the usual, 200 % far too much, and it moves the three below. Reset: the usual |
 | K | | the same for the clouds: how cloudy it is, the wind, which also pushes the car, bends the trees and, from about 12 m/s on, swings the power lines, their height, and the precipitation, rain or hail, which slants with the wind, brings clouds and haze, and leaves clear air behind. Reset: what `clouds.txt` says Lightning: one strikes ahead at once, but no more than 3 flashes in a second |
-| Z | | hold: a ring at the mouse shows what will be marked; let go: mark it as flickering, in `marks.txt`. Let go outside the window: no mark |
+| Z | | hold: a ring at the mouse shows what will be marked; let go: mark it as flickering, in `marks.txt`, which stays on this computer (git ignores it). Let go outside the window: no mark |
 | F | d-pad down | repair the car and fill its tank |
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |

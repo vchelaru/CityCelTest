@@ -7,7 +7,6 @@ on:
     paths:
       - "*.cs"
       - "*.txt"
-      - "!marks.txt"
       - "CityWeb/**"
       - "CityWebNative/**"
       - "CityGen/**"
