@@ -2665,9 +2665,9 @@ static string HealthBars(string[] order)
         lines.Add($"picture {game.Renderer.Picture.X} x {game.Renderer.Picture.Y}, guests {a} {b}");
         See("no bars");
         int without = Draws();
-        game.ShowHealth(0, 1);
-        game.ShowHealth(a, .5f);
-        game.ShowHealth(b, .15f);
+        game.TryHealth(0, 1);
+        game.TryHealth(a, .5f);
+        game.TryHealth(b, .15f);
         See("three bars");
         lines.Add($"draws: {Draws() - without} more with three bars");
         if (folder != null)
@@ -2692,8 +2692,8 @@ static string HealthBars(string[] order)
         See("Ann farther ahead");
         places[0] = new(-60, 0);
         See("Ann behind the camera");
-        game.ShowHealth(b, -1);
-        game.ShowHealth(0, 0);
+        game.TryHealth(b, -1);
+        game.TryHealth(0, 0);
         See("Ben without, the own car at 0");
         return string.Join('\n', lines);
     }
