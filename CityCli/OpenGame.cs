@@ -28,9 +28,9 @@ static class OpenGame
     /// <summary>The folder of the copies and of what is known of each game.</summary>
     static string Home => Path.Combine(Path.GetTempPath(), "citycli-open");
 
-    /// <summary>The runs that it is for: a talk or a quest by its name.</summary>
+    /// <summary>The runs that it is for: a talk or a quest by its name, and the sheet of places.</summary>
     internal static bool Takes(string[] args) => args is ["talk", ..] && !args.Contains(Alone) && !args.Contains("--help") && !args.Contains("-h")
-        && Enumerable.Range(1, args.Length - 1).Any(i => !args[i].StartsWith("--") && (i == 1 || !args[i - 1].StartsWith("--")));
+        && !args.Contains("--text") && (args.Contains("--places") || Enumerable.Range(1, args.Length - 1).Any(i => !args[i].StartsWith("--") && (i == 1 || !args[i - 1].StartsWith("--"))));
 
     /// <summary>
     /// Everything but talks/ and quests/ that a picture follows from, as a hash of names, sizes and times: the text files of the folder and of towns/, buildings/ and cars/,
