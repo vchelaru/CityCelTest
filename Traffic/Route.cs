@@ -9,7 +9,8 @@ namespace Traffic;
 /// </summary>
 /// <param name="around">m at the speed of its road that the way may be longer before turning around on the spot is better.</param>
 /// <param name="shortest">The way with the fewest meters, as for a race, and not the quickest.</param>
-public sealed class Route(RoadMap map, float around = 60, bool shortest = false)
+/// <param name="reach">See WaysTo.Steps.</param>
+public sealed class Route(RoadMap map, float around = 60, bool shortest = false, float reach = 0)
 {
     const float Off = 13, Again = 3, Seen = 80;                   // m: from here on the car has left the way; between two looks for a new one; ahead and back, where the car is looked for on it
 
@@ -79,7 +80,7 @@ public sealed class Route(RoadMap map, float around = 60, bool shortest = false)
         }
         if (wait) Beside.Wait(_lanes);
         if (!_lanes.IsCompletedSuccessfully) return false;
-        _ways = Beside.Do(WaysTo.Steps(_lanes.Result, goal, shortest));
+        _ways = Beside.Do(WaysTo.Steps(_lanes.Result, goal, shortest, reach));
         _new = true;
         return true;
     }

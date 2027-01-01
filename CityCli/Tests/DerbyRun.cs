@@ -155,7 +155,7 @@ static class DerbyRun
             Push(Buttons.A);
             Push(Buttons.A);
             Wait(() => game.Round != null, 3);
-            lines.Add($"A A: round {Stage()}, in {string.Join("", game.Round?.In.Select(i => i ? 1 : 0) ?? [])}, wall {(game.GateStands ? "stands" : "none")}");
+            lines.Add($"A A: round {Stage()}, in {string.Join("", game.Round?.In.Select(i => i ? 1 : 0) ?? []).TrimEnd('0')}, wall {(game.GateStands ? "stands" : "none")}");
             Wait(() => told != null, 3);
             if (told != null) annAt = (told.Begins(a).At, told.Begins(a).Heading);
             Wait(() => game.Jumps, 2);

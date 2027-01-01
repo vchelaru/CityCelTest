@@ -45,7 +45,7 @@ public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool O
 public readonly record struct Same(ulong Files)
 {
     /// <summary>Another number whenever a packet or a message changes.</summary>
-    public const ushort Version = 16;
+    public const ushort Version = 17;
 
     const int Bits = 21;
     static readonly string[] Parts = ["text", "land", "code"];

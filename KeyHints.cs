@@ -91,6 +91,10 @@ sealed class KeyHints
     public static readonly (string Key, string Text)[] EventAsked = { ("Enter", "Start it now for all players"), ("Esc", "Not now") };
     public static readonly (string Key, string Text)[] EventAskedButtons = { ("A", "Start it now for all players"), ("B", "Not now") };
 
+    /// <summary>On the button that is there for some seconds after Z has marked something, which a click takes too.</summary>
+    public static readonly (string Key, string Text)[] Marked = [("N", "Add a note")];
+    public static readonly (string Key, string Text)[] MarkedButtons = [("Press left stick", "Add a note")];
+
     /// <summary>At a bed, below the hour to wake up at.</summary>
     public static readonly (string Key, string Text)[] Sleeping = [("A D", "Hour"), ("Enter", "Sleep"), ("Esc", "Leave")];
     public static readonly (string Key, string Text)[] SleepingButtons = [("D-pad", "Hour"), ("A", "Sleep"), ("B", "Leave")];

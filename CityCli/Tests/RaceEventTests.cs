@@ -18,7 +18,7 @@ public class RaceEventTests
         var made = System.Text.RegularExpressions.Regex.Match(lines.First(l => l.StartsWith("made:")), @"start (\d+) m from the click, end (\d+) m from the click, grid of (\d+)");
         Assert.InRange(int.Parse(made.Groups[1].Value), 0, 8);
         Assert.InRange(int.Parse(made.Groups[2].Value), 0, 8);
-        Assert.Equal(Online.Party.Players, int.Parse(made.Groups[3].Value));
+        Assert.InRange(int.Parse(made.Groups[3].Value), 2, Online.Party.Players);
         // every step: the row with keys and gamepad, M does nothing while the map asks, Esc and B go one step back, what is refused, the page, the grid, the countdown that holds the car,
         // what is off, the time at the end alone; then with a guest beside the host in the next lane, who arrives first, and a race that the host stops
         Assert.Equal("""

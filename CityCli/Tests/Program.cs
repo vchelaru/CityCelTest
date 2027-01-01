@@ -12,7 +12,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "derby-event" ? (DerbyRun.Play(order.ElementAtOrDefault(2)), 0) : order[1] == "race-event" ? (RaceRun.Play(order.ElementAtOrDefault(2)), 0) : order[1] == "talk-again" ? (TalkAgain(), 0) : order[1] == "map-town" ? (MapTown(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4)), 0) : order[1] == "place-key" ? (PlaceKey(order.ElementAtOrDefault(2) ?? "home", order.ElementAtOrDefault(3)), 0) : order[1] == "health-bars" ? (HealthBars(order[2..]), 0) : order[1] == "others-on-maps" ? (OthersOnMaps(order.ElementAtOrDefault(2)), 0) : order[1] == "thrown-leaves" ? (ThrownLeaves(), 0) : order[1] == "kept-sizes" ? (KeptSizes(), 0) : order[1] == "kept-talk" ? (KeptTalk(), 0) : order[1] == "wildfire" ? (BurnsAndR(), 0) : order[1] == "wildfire-host" ? (BurnsAsHost(), 0) : order[1] == "wildfire-guest" ? (BurnsAsGuest(), 0) : order[1] == "mods" ? (ModShop(order[2..]), 0) : order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "sleep" ? (SleepAtHome(order[2..]), 0) : order[1] == "same-world" ? (SameWorlds(order.ElementAtOrDefault(2)), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "hail-far" ? (HailFar(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-sharpness" ? (MirrorSharpness(), 0) : order[1] == "resize-sharpness" ? (ResizeSharpness(order.ElementAtOrDefault(2)), 0) : order[1] == "mouse-sharpness" ? (MouseSharpness(order.ElementAtOrDefault(2)), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "caster-end" ? (CasterEnd(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "glass-light" ? (GlassLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "train-windows" ? (TrainWindows(order.ElementAtOrDefault(2)), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "stories" ? (StoryList(order[2] == "pad", order.ElementAtOrDefault(3)), 0) : order[1] == "quest" ? (Quest(order[2] == "pad"), 0) : order[1] == "draft" ? (Draft(), 0) : order[1] == "quest-waits" ? (QuestWaits(order.ElementAtOrDefault(2)), 0) : order[1] == "quest-left" ? (QuestLeft(), 0) : order[1] == "quest-repair" ? (QuestRepair(order[2], order[3..]), 0) : order[1] == "quest-from" ? (QuestFrom(), 0) : order[1] == "quest-later" ? (QuestLater(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(order.ElementAtOrDefault(2)), 0) : order[1] == "orderers" ? (Orderers(), 0) : order[1] == "own-draws" ? (OwnDrawn(), 0) : order[1] == "kept" ? (KeptPicture(), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "signals" ? (Signals(order[2..]), 0) : order[1] == "player-wreck" ? (PlayerWreck(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : order[1] == "real-join" ? (RealJoin(int.Parse(order[2])), 0) : order[1] == "first-name" ? (FirstName(), 0) : order[1] == "join-code" ? (JoinCode(order[2], order.ElementAtOrDefault(3)), 0) : order[1] == "join" ? (Join(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4) ?? "1280x720"), 0) : order[1] == "tall" ? (TallHouses(), 0) : order[1] == "look-up" ? (LookUp(order[2], order.ElementAtOrDefault(3)), 0) : order[1] == "car-lamps" ? (CarLamps(order.ElementAtOrDefault(2)), 0) : order[1] == "brake-lamps" ? (BrakeLamps(order.ElementAtOrDefault(2)), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "derby-event" ? (DerbyRun.Play(order.ElementAtOrDefault(2)), 0) : order[1] == "race-event" ? (RaceRun.Play(order.ElementAtOrDefault(2)), 0) : order[1] == "talk-again" ? (TalkAgain(), 0) : order[1] == "map-town" ? (MapTown(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4)), 0) : order[1] == "place-key" ? (PlaceKey(order.ElementAtOrDefault(2) ?? "home", order.ElementAtOrDefault(3)), 0) : order[1] == "health-bars" ? (HealthBars(order[2..]), 0) : order[1] == "others-on-maps" ? (OthersOnMaps(order.ElementAtOrDefault(2)), 0) : order[1] == "thrown-leaves" ? (ThrownLeaves(), 0) : order[1] == "kept-sizes" ? (KeptSizes(), 0) : order[1] == "kept-talk" ? (KeptTalk(), 0) : order[1] == "wildfire" ? (BurnsAndR(), 0) : order[1] == "wildfire-host" ? (BurnsAsHost(), 0) : order[1] == "wildfire-guest" ? (BurnsAsGuest(), 0) : order[1] == "mods" ? (ModShop(order[2..]), 0) : order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "sleep" ? (SleepAtHome(order[2..]), 0) : order[1] == "same-world" ? (SameWorlds(order.ElementAtOrDefault(2)), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "hail-far" ? (HailFar(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-sharpness" ? (MirrorSharpness(), 0) : order[1] == "resize-sharpness" ? (ResizeSharpness(order.ElementAtOrDefault(2)), 0) : order[1] == "mouse-sharpness" ? (MouseSharpness(order.ElementAtOrDefault(2)), 0) : order[1] == "mark-note" ? (MarkNotes(order.ElementAtOrDefault(2)), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "caster-end" ? (CasterEnd(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "glass-light" ? (GlassLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "train-windows" ? (TrainWindows(order.ElementAtOrDefault(2)), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "stories" ? (StoryList(order[2] == "pad", order.ElementAtOrDefault(3)), 0) : order[1] == "quest" ? (Quest(order[2] == "pad"), 0) : order[1] == "draft" ? (Draft(), 0) : order[1] == "quest-waits" ? (QuestWaits(order.ElementAtOrDefault(2)), 0) : order[1] == "quest-left" ? (QuestLeft(), 0) : order[1] == "quest-repair" ? (QuestRepair(order[2], order[3..]), 0) : order[1] == "quest-from" ? (QuestFrom(), 0) : order[1] == "quest-later" ? (QuestLater(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(order.ElementAtOrDefault(2)), 0) : order[1] == "orderers" ? (Orderers(), 0) : order[1] == "own-draws" ? (OwnDrawn(), 0) : order[1] == "kept" ? (KeptPicture(), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "signals" ? (Signals(order[2..]), 0) : order[1] == "player-wreck" ? (PlayerWreck(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : order[1] == "real-join" ? (RealJoin(int.Parse(order[2])), 0) : order[1] == "first-name" ? (FirstName(), 0) : order[1] == "join-code" ? (JoinCode(order[2], order.ElementAtOrDefault(3)), 0) : order[1] == "join" ? (Join(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4) ?? "1280x720"), 0) : order[1] == "tall" ? (TallHouses(), 0) : order[1] == "look-up" ? (LookUp(order[2], order.ElementAtOrDefault(3)), 0) : order[1] == "car-lamps" ? (CarLamps(order.ElementAtOrDefault(2)), 0) : order[1] == "brake-lamps" ? (BrakeLamps(order.ElementAtOrDefault(2)), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -200,6 +200,142 @@ static string Mirror()
     }
     return string.Join('\n', Rows(14, null, 360, 460, 545, 735), Rows(14, new(0, -4.2f, 1.2f), 52, 180, 505, 725), Rows(14, new(0, 4.2f, 1.2f), 52, 180, 575, 780),
         Rows(14, new(4.5f, 0, 1.5f), 52, 200, 520, 760), Rows(12, null, 52, 460, 545, 735));
+}
+
+// Z marks four times, and each time the button for a note is taken another way: with a click, with N while the frames of the mark are still kept, with the left stick of a gamepad and the
+// letters on the screen, and with N after the frames. Says what the window of the note shows, whether the game stands behind it, and what marks.txt and "citycli mark" have then.
+// With a folder also pictures of the button and of the box.
+static string MarkNotes(string? folder)
+{
+    const Microsoft.Xna.Framework.Input.Keys z = Microsoft.Xna.Framework.Input.Keys.Z, n = Microsoft.Xna.Framework.Input.Keys.N;
+    City.Open();
+    var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", 14, size: new(1280, 720)) { Traffic = false });
+    game.Runs = new CityRuns(Array.Empty<string>());
+    var lines = new List<string>();
+    var down = (List<Microsoft.Xna.Framework.Input.Keys>)typeof(Microsoft.Xna.Framework.Input.Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+    var typed = ((ITogether)game).Typed;
+    var real = Gum.Forms.FormsUtilities.Cursor;
+    var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
+    var hand = (Mouse)(object)mouse;
+    Gum.Forms.FormsUtilities.SetCursor(mouse);
+    void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
+    void Picture(string name)
+    {
+        if (folder == null) return;
+        var see = new Seen(game, () => CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"{name}.png")));
+        game.Components.Add(see);
+        game.RunOneFrame();
+        game.Components.Remove(see);
+    }
+    // the mouse of the game, which its own button takes
+    void Hand(Microsoft.Xna.Framework.Point at, bool pressed = false) => game.Hand = new(at.X, at.Y, 0, pressed ? Microsoft.Xna.Framework.Input.ButtonState.Pressed : default, default, default, default, default);
+    void Mark(Microsoft.Xna.Framework.Point at)
+    {
+        Hand(at);
+        game.RunOneFrame();
+        down.Add(z);
+        game.RunOneFrame();
+        down.Remove(z);
+        typeof(CityGame).GetField("_letGoZ", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.SetValue(game, true);
+        game.RunOneFrame();
+    }
+    // a key with the letter that the window tells Gum of
+    void Letter(char c, Microsoft.Xna.Framework.Input.Keys? key = null)
+    {
+        if (key is { } k) down.Add(k);
+        typeof(Microsoft.Xna.Framework.GameWindow).GetMethod("OnTextInput", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(game.Window, [new Microsoft.Xna.Framework.TextInputEventArgs(c)]);
+        game.RunOneFrame();
+        if (key is { } was) down.Remove(was);
+        game.RunOneFrame();
+    }
+    // on a row of the window, which Gum takes
+    void Click(string row)
+    {
+        var (x, y) = game.Pause.Middle(row);
+        hand.At = new(x, y);
+        foreach (var button in new[] { "", "PrimaryPush", "PrimaryClick", "" }) { hand.Button = button; game.RunOneFrame(); }
+    }
+    void Push(Microsoft.Xna.Framework.Input.Buttons b) => HoldPad(game, 0, button: b);
+    string Note() => game.Marked!.Note is { } note ? $"note '{note}'" : "no note";
+    bool Stands()
+    {
+        var before = game.Car.InWorld;
+        Frames(5);
+        return game.Car.InWorld == before;
+    }
+    try
+    {
+        for (int i = 0; i < 120; i++) game.Drive(new(1, 0), 1 / 60f);                      // so that it rolls on, unless the game stands
+
+        var at = new Microsoft.Xna.Framework.Point(400, 420);
+        Mark(at);
+        var button = game.NoteButton!.Value;
+        var film = new Microsoft.Xna.Framework.Rectangle(at.X - MarkFilm.Half, at.Y - MarkFilm.Half, 2 * MarkFilm.Half, 2 * MarkFilm.Half);
+        lines.Add($"mark {game.Marked!.Number}: the button is {(button.Y < 360 ? "at the top" : "at the bottom")}, in its frames {button.Intersects(film)}");
+        Picture("button");
+        Frames(MarkFilm.Frames);
+        lines.Add($"rolls: {!Stands()}");
+        Hand(button.Center);
+        Picture("button-under-mouse");
+        Hand(button.Center, true);
+        game.RunOneFrame();
+        Hand(button.Center);
+        game.RunOneFrame();
+        lines.Add($"click: {game.Pause.Seen}, {game.Pause.Foot}, the game stands {Stands()}, button {(game.NoteButton == null ? "gone" : "there")}");
+        foreach (char c in "flickers when I brake") Letter(c);
+        Picture("box");
+        lines.Add($"typed: {typed[PauseMenu.Note]}");
+        Click("OK");
+        lines.Add($"OK: {game.Pause.Seen}, {Note()}, rolls {!Stands()}");
+
+        Mark(new(640, 110));                                                               // where the words were: they go to the bottom
+        lines.Add($"mark {game.Marked!.Number}: the button is {(game.NoteButton!.Value.Y < 360 ? "at the top" : "at the bottom")}, in its frames {game.NoteButton.Value.Intersects(new(640 - MarkFilm.Half, 110 - MarkFilm.Half, 2 * MarkFilm.Half, 2 * MarkFilm.Half))}");
+        Letter('n', n);
+        lines.Add($"N in its frames: {game.Pause.Seen}, frames in the list {File.ReadAllLines(ZMark.List).Count(l => l.StartsWith("  frames: "))}");
+        for (int i = 0; i < MarkFilm.Frames && !game.Pause.Open; i++) game.RunOneFrame();
+        game.RunOneFrame();
+        lines.Add($"after them: {game.Pause.Seen}, typed '{typed[PauseMenu.Note]}', frames in the list {File.ReadAllLines(ZMark.List).Count(l => l.StartsWith("  frames: "))}");
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+        lines.Add($"Esc: {game.Pause.Seen}, {Note()}");
+
+        Mark(at);
+        Frames(MarkFilm.Frames);
+        HoldPad(game, 0, x: .5f);                                                          // Z is a key: the button names the stick once the gamepad is used again
+        Picture("button-pad");
+        Push(Microsoft.Xna.Framework.Input.Buttons.LeftStick);
+        lines.Add($"left stick: {game.Pause.Seen}, {game.Pause.Foot}");
+        Push(Microsoft.Xna.Framework.Input.Buttons.DPadRight);
+        Push(Microsoft.Xna.Framework.Input.Buttons.A);
+        Push(Microsoft.Xna.Framework.Input.Buttons.DPadDown);
+        Push(Microsoft.Xna.Framework.Input.Buttons.A);
+        Picture("letters");
+        lines.Add($"A on two letters: {typed[PauseMenu.Note]}");
+        Push(Microsoft.Xna.Framework.Input.Buttons.B);
+        lines.Add($"B: {game.Pause.Seen}, {game.Pause.Foot}");
+        Push(Microsoft.Xna.Framework.Input.Buttons.A);
+        lines.Add($"A: {game.Pause.Seen}, {Note()}");
+
+        Mark(at);
+        Frames(MarkFilm.Frames);
+        Letter('n', n);
+        lines.Add($"N after its frames: {game.Pause.Seen}, typed '{typed[PauseMenu.Note]}'");
+        Click("Cancel");
+        lines.Add($"Cancel: {game.Pause.Seen}, {Note()}");
+
+        var list = File.ReadAllLines(ZMark.List);
+        lines.Add($"in the list after: {string.Join(", ", list.Select((l, i) => (l, i)).Where(l => l.l.StartsWith("  note: ")).Select(l => list[l.i - 1].Split(':')[0].Trim()))}");
+        lines.Add($"read: {string.Join(", ", ZMark.Read().Select(m => $"{m.Number} {m.Note ?? "-"}"))}");
+        lines.Add($"citycli mark: {string.Join(" / ", Cli.Run(["mark"]).Item1.Split('\n').Where(l => !l.Contains(" - ")).Select(l => l.Trim()))}");
+    }
+    finally
+    {
+        down.Remove(z);
+        down.Remove(n);
+        (game.Hand, game.HandPad) = (default, default);
+        Gum.Forms.FormsUtilities.SetCursor(real);
+        if (game.Pause.Open) game.Pause.Show(false);
+    }
+    return string.Join('\n', lines);
 }
 
 // At 0.5x in a window of 1280 x 720: where the ring of Z is while it aims and after it has marked, beside the mouse. They are drawn into the small picture, the mouse counts in pixels of the window.

@@ -72,14 +72,14 @@ public sealed partial class CityGame
             _last = now;
             Meet(seconds);
             if (derby && !_goes && _start == null) return copy == 0 ? Derby() : new(0, 0, Stop: true);
-            if (contest && !_goes && _start == null) return copy == 0 ? InCircle() : new(0, 0, Stop: true);
+            if (contest && !_goes && _start == null) return copy == 0 && !Races ? InCircle() : new(0, 0, Stop: true);
             if (!_goes) return new(0, copy == 0 && _start != null && Now > -Turns ? 1 : 0, Stop: true);
             if (Now > minutes * 60 + 3) { if (contest && _overs < Rounds) Console.WriteLine(F($"event result: only {_overs} of {Rounds} rounds ended")); _out.WriteLine("end"); _out.Dispose(); game.Done = true; game.Exit(); return default; }
             if (Math.Floor(Now / Each) is var n && n > _written) { _written = n; Write(); }
             if (storm) { Storm(); return new(0, 0, Stop: true); }
             if (derby && watch != null) return copy == 1 ? Watch() : Through();
             if (derby) return Now < 25 ? Derby() : new(0, 0, Stop: true);
-            if (contest) return Contest();
+            if (contest) return Races ? Race() : Contest();
             if (two) Paints(); else Happens();
             return Drive(seconds);
         }
@@ -158,6 +158,14 @@ public sealed partial class CityGame
             At("beside, with packages", 2, 1.65, Beside);
             if (copy > 2) At("beside", copy, 1.63 + copy * .015, Beside);
             At("stands", copy, 1.58, () => _stands = Now + 34);
+            if (players > 3)
+            {
+                // all of them from the seat of each as they drive off, with a bar over every car as in an event
+                At("bars", copy, .05, () => { for (int n = 0; n < Party.Players; n++) game.TryHealth(n, 1 - n * .15f); });
+                At("picture of all", copy, .1, () => _picture = $"all_{k}");
+                At("picture of all, later", copy, .16, () => _picture = $"allb_{k}");
+                At("no bars", copy, .19, () => { for (int n = 0; n < Party.Players; n++) game.TryHealth(n, -1); });
+            }
             double each = .21 / players;                                 // all pictures in the time that three had
             for (int i = 0; i < players; i++)
             {
@@ -515,6 +523,80 @@ public sealed partial class CityGame
             float off = MathF.IEEERemainder(MathF.Atan2(to.Y - car.InWorld.Y, to.X - car.InWorld.X) - car.Heading, MathF.Tau);
             return new(car.Speed < 15 ? .9f : 0, Math.Clamp(off * 2, -1, 1));
         }
+        /// <summary>
+        /// --race, with --event: the host makes up a race from where it stands to a road some hundred meters away, as the window of Esc and the map do, and presses Enter on the page that
+        /// asks. Then every copy drives along the line to the end, each at a speed of its own, so that they arrive one after the other. One race.
+        /// </summary>
+        DriverInput Race()
+        {
+            Key = null;
+            var r = game._round;
+            if (r is { Stage: Online.Stage.Over } && _done.Add($"over {r.Serial}"))
+            {
+                _overs++;
+                string result = F($"event result: round {_overs} winner {r.Winner}, times {string.Join(' ', r.Time.Select(t => t.ToString("F1", CultureInfo.InvariantCulture)))}, out {string.Join("", r.Out.Select(o => o ? 1 : 0))}");
+                _out.WriteLine(result);
+                Console.WriteLine(result);
+            }
+            if (r == null && copy == 0 && _overs == 0 && Now > 2 && game._jump == null) MakeUpRace();
+            // when each copy is let go, by the clock that all share, and where it stands then
+            if (r is { Stage: Online.Stage.On } && _done.Add($"go {r.Serial}"))
+            {
+                var at = game._car.Latest;
+                var place = r.Begins(game.Me);
+                _out.WriteLine(F($"does {Now:F1} go utc {DateTime.UtcNow.TimeOfDay.TotalSeconds:F2} clock {game._traffic?.Seconds ?? 0:F2} ran {r.Ran:F2} off {Flat.Distance(at.InWorld, place.At):F1} turned {MathF.Abs(MathF.IEEERemainder(at.Heading - place.Heading, MathF.Tau)) * 180 / MathF.PI:F0} traffic {game._traffic?.All.Count(c => c.Doing != Doing.Away) ?? 0}"));
+            }
+            if (r is not { Stage: Online.Stage.On } || game._jump != null || r.Time[game.Me] > 0 || game.Line is not { Leads: true } line) return new(0, 0, Stop: true);
+            // at a point of the line some meters ahead
+            var car = game._car.Latest;
+            var to = line.Start;
+            float ahead = 12;
+            for (int i = line.First; i < line.Points.Count && ahead > 0; i++)
+            {
+                float far = Flat.Distance(to, line.Points[i]);
+                to = far <= ahead ? line.Points[i] : to + (line.Points[i] - to) * (ahead / far);
+                ahead -= far;
+            }
+            if (ahead > 0) to = line.Goal;
+            float off = MathF.IEEERemainder(MathF.Atan2(to.Y - car.InWorld.Y, to.X - car.InWorld.X) - car.Heading, MathF.Tau);
+            return new(car.Speed < 14 - 3 * copy ? .9f : 0, Math.Clamp(off * 2, -1, 1));
+        }
+
+        static readonly Flat[] RaceWays = [new(400, 0), new(0, 400), new(-400, 0), new(0, -400), new(300, 300), new(-300, -300)];
+        int _raceTry, _raceFrames;
+        double _racePicked;
+
+        void MakeUpRace()
+        {
+            var from = game._car.Latest.InWorld;
+            if (game._raceSetup is not { } s)
+            {
+                if (game._pause.Open || !_done.Add($"setup {_raceTry}")) return;
+                game.BeginRaceSetup();
+                game.PickRace(from + RaceWays[_raceTry % RaceWays.Length] * .05f * (_raceTry / RaceWays.Length));
+                _racePicked = Now;
+                return;
+            }
+            if (s.Finds != null || s.Step == RaceStep.Way) { _racePicked = Now; return; }
+            if (s.Step == RaceStep.Sure)
+            {
+                if (_done.Add($"made {_raceTry}")) _out.WriteLine(F($"does {Now:F1} race made from {s.Grid[0].At.X:F1} {s.Grid[0].At.Y:F1} to {s.End.X:F1} {s.End.Y:F1} meters {s.Meters:F0}"));
+                if (_raceFrames++ % 30 == 10) Key = Keys.Enter;                 // on the page that asks, where Start is marked
+                return;
+            }
+            if (Now - _racePicked < .5) return;
+            // the step asks again: what was chosen was refused
+            if (s.Step == RaceStep.End && _done.Add($"end {_raceTry}")) game.PickRace(s.Start.At + RaceWays[_raceTry % RaceWays.Length]);
+            else
+            {
+                _out.WriteLine(F($"does {Now:F1} race refused {game.Noticed}"));
+                _raceTry++;
+                if (s.Step == RaceStep.Start) game.PickRace(from + RaceWays[_raceTry % RaceWays.Length] * .1f);
+            }
+            _racePicked = Now;
+        }
+        static readonly bool Races = Environment.GetCommandLineArgs().Contains("--race");
+
         double _pushed;                                                  // s since a crash moved the host
         Flat _stood;                                                     // where the host stood before it
         bool _met;                                                       // the guest has been near since the host was put back
@@ -574,7 +656,8 @@ public sealed partial class CityGame
                         all.AppendLine(F($"car {c.Number} {c.Doing} came {came & 3} by {c.By} at {c.X:F2} {c.Y:F2} {c.Height:F2} speed {c.Speed:F1} dents {game._dents.Of(c.Number, came).Count}"));
             }
             if (derby && _written % 5 == 0) Lie(all);
-            if (contest) all.AppendLine(game._round is { } r ? F($"event round {r.Serial} {r.Stage} clock {r.Clock:F0} in {string.Join("", r.In.Take(3).Select(i => i ? 1 : 0))} out {string.Join("", r.Out.Take(3).Select(i => i ? 1 : 0))} health {string.Join(" ", r.Health.Take(3).Select(h => F($"{h:F3}")))} winner {r.Winner} far {r.Of.Far(game._car.Latest.InWorld):F2} holds {(game.EventHolds ? 1 : 0)} bars {game.HealthShown}") : "event none");
+            if (contest && Races) all.AppendLine(game._round is { } race ? F($"event round {race.Serial} {race.Stage} clock {race.Clock:F0} ran {race.Ran:F1} in {string.Join("", race.In.Select(i => i ? 1 : 0))} times {string.Join(' ', race.Time.Select(t => t.ToString("F1", CultureInfo.InvariantCulture)))} winner {race.Winner} holds {(game.EventHolds ? 1 : 0)} quiet {(game._traffic?.Quiet == true ? 1 : 0)} left {game.Line?.Left ?? 0:F0} height {game._car.Latest.Height:F1} cars {game._traffic?.All.Count(c => c.Doing != Doing.Away) ?? 0} says {game.EventSays}") : "event none");
+            else if (contest) all.AppendLine(game._round is { } r ? F($"event round {r.Serial} {r.Stage} clock {r.Clock:F0} in {string.Join("", r.In.Take(3).Select(i => i ? 1 : 0))} out {string.Join("", r.Out.Take(3).Select(i => i ? 1 : 0))} health {string.Join(" ", r.Health.Take(3).Select(h => F($"{h:F3}")))} winner {r.Winner} far {r.Of.Far(game._car.Latest.InWorld):F2} holds {(game.EventHolds ? 1 : 0)} bars {game.HealthShown}") : "event none");
             _out.Write(all);
         }
 
@@ -584,7 +667,7 @@ public sealed partial class CityGame
             if (_picture is not { } name) return;
             _picture = null;
             var w = game.TheWeather();
-            string what = name.StartsWith("car") ? $"the car of {Names[name[3] - '0']}" : $"{name} s";
+            string what = name.StartsWith("car") ? $"the car of {Names[name[3] - '0']}" : name.StartsWith("all") ? $"{players} players with names, health bars and arrows on the map" : $"{name} s";
             if (name.StartsWith("watch")) game.Label(F($"{watch}: seen by {Names[copy]}, at {name[5..]} s. {Names[0]} drives through the crates at 8 s"), 1);
             else game.Label(F($"Seen by {Names[copy]} on {Computer}, {what}: wind {game._car.Wind.Length():F0} m/s, {(w.Hail ? "hail" : "rain")} {w.Rain:P0}, {Dashboard.Clock(w.Hour)}"), 1.5f);
             Capture.Save(game.GraphicsDevice, At($"{name}_{copy}.png"));
