@@ -294,6 +294,26 @@ public class PictureTests
         if (with == "keys") Assert.Equal("name ''", f.DrawAnew("first-name"));
     }
 
+    /// <summary>The command "join-code", see Program.cs: the signaling is Tests/signaling.py on this computer, and the channel is a real one, which there is for Windows only.</summary>
+    [Theory, InlineData("keys"), InlineData("pad")]
+    public void A_code_alone_finds_the_game_at_home_or_through_the_signaling_and_the_host_reads_whether_it_can_be_found(string with)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("join-code", with);
+        Assert.True(code == 0, text);
+        var lines = text.Split('\n');
+        Assert.Equal(["Join with a code: Code box 0", "none typed: Code box 0, says Type the code first.", "looks: Looking for a game with that code on your home network...",
+            "wrong code: Code box 0, says No game has that code. Is it typed right, and is the host still in the game?", .. with == "pad" ? Array.Empty<string>() : ["pasted: True, ' acde-fghj'"], "joined at home: True, closed, at the host Victor, ZOE",
+            "joined over the internet: True, closed, at the host Victor, ZOE", "hosts: Main Resume", "host: Friends anywhere join with this code: Esc, Join a game, Join with a code.",
+            $"before: says {(with == "pad" ? "A: copy it, to send it to a friend" : "Click or Enter: copy it, to send it to a friend")}", $"the row of the code: Main Code: XXXX-XXXX, in the clipboard True, says {PauseMenu.CopiedSays}",
+            .. with == "pad" ? Array.Empty<string>() : [$"a click on the code: in the clipboard True, says {PauseMenu.CopiedSays}"],
+            "host, signaling gone: Games over the internet can't be reached. Is this computer online?", "host, signaling gone: Friends at home can still join. Others need UDP port PORT passed on.", "recorded: all", "codes in it: 0"], lines.Where(l => !l.StartsWith("step: ")));
+        // how long each step shows depends on the computer: the first is always there, and the host is asked every 2 s
+        Assert.Equal("step: Looking for a game with that code on your home network...", lines.First(l => l.StartsWith("step: ")));
+        Assert.Contains("step: Waiting for the host's answer...", lines);
+    }
+
     [Fact]
     public void The_mouse_does_everything_on_the_pages_for_playing_together()
     {
@@ -302,7 +322,7 @@ public class PictureTests
         Assert.True(code == 0, text);
         const string noName = "says Type your name first, in English letters or digits.";
         Assert.Equal([$"a game without a name: Join box 0, {noName}", "full: Join box 0, says 3 play there already.", "the box again: Join box 0, says 3 play there already.",
-            "Back, name 4 letters: Main Exit", "a second click at once after Back: Main Exit, hosts False, the game goes on True", "joined: True, closed", "no address: Address box 0, says That is no address. It looks like 192.168.1.20 or 192.168.1.20:47800.", "Back: Join box 0",
+            "Back, name 4 letters: Main Resume", "a second click at once after Back: Main Resume, hosts False, the game goes on True", "joined: True, closed", "no address: Address box 0, says That is no address. It looks like 192.168.1.20 or 192.168.1.20:47800.", "Back: Join box 0",
             "joined with the code: True, closed", $"Start without a name: Host box 0, {noName}", "Start: Main Leave the game, hosts True", "a second click at once after Start: Main Leave the game, hosts True, the game goes on True"], text.Split('\n'));
     }
 

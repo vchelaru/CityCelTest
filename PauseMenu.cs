@@ -20,8 +20,10 @@ public interface ITogether
     bool On { get; }
     /// <summary>What there is to say while it is on, or why it is over.</summary>
     IReadOnlyList<string> Lines { get; }
-    /// <summary>What a host needs for players who aren't at home. Empty for everybody else.</summary>
+    /// <summary>What a host needs to know about players who aren't at home, under its code. Empty for everybody else.</summary>
     IReadOnlyList<string> Internet { get; }
+    /// <summary>The host's code, which those players type. Null for everybody else.</summary>
+    string? Code { get; }
     /// <summary>What is in the boxes: what was typed there the last time since the game was started. Never kept for the next start, because different people play at one computer.</summary>
     string[] Typed { get; }
     /// <summary>Whether Host would work now. If not, Lines say why.</summary>
@@ -69,6 +71,8 @@ public sealed class PauseMenu
     Action? _named;                                                             // what a quest that asks for the name does with it
     ContainerRuntime? _all;
     Page _page, _before;                                                        // _before: the one that the page for the code came from
+    bool _copied;                                                               // the host's code is in the clipboard since this page was made
+    string? _copyFailed;
     bool _finds;                                                                // that page was chosen, and no game has asked for its code
     string? _missing;                                                           // what has to be typed first
     int _chosen;
@@ -137,10 +141,10 @@ public sealed class PauseMenu
 
     void Go(Page page)
     {
-        (_page, _letters, _missing, _from) = (page, null, null, 0);
+        (_page, _letters, _missing, _from, _copied, _copyFailed) = (page, null, null, 0, false, null);
         _together?.Search(Open && (page == Page.Join || page == Page.Code && _finds));
         Make();
-        Choose(0);
+        Choose(Math.Max(_rows.FindIndex(r => r.Key.Equals("Resume")), 0));            // and not the row of the code above it
     }
 
     /// <summary>Cancels what is under way, or goes one page back.</summary>
@@ -163,7 +167,7 @@ public sealed class PauseMenu
 
     string Status => NearbyGames.Says(_together!.Looking, _together.Games.Any(), OperatingSystem.IsMacOS());
     string Told => _stories() is var (all, leave, but) ? $"{string.Join(' ', all.Select(q => q.Title))} {leave?.Title} {but}" : "";
-    string Says => $"{_page} {_missing} {_together?.On} {(_page == Page.Join ? $"{Status} {string.Join(' ', _together!.Games)}" : "")} {Told} {string.Join('\n', (_together?.Lines ?? []).Concat(_together?.Internet ?? []))}";
+    string Says => $"{_page} {_missing} {_together?.On} {_together?.Code} {_copied} {_copyFailed} {_buttons} {(_page == Page.Join ? $"{Status} {string.Join(' ', _together!.Games)}" : "")} {Told} {string.Join('\n', (_together?.Lines ?? []).Concat(_together?.Internet ?? []))}";
 
     /// <summary>The rows have just been made and the mouse still lies where it was then: what it clicks now was meant for a row that stood there before, as the second half of a double click is.</summary>
     bool Stale => Gum.Forms.FormsUtilities.Cursor is { } mouse && (mouse.X, mouse.Y) == _mouseWas && System.Diagnostics.Stopwatch.GetElapsedTime(_madeAt).TotalSeconds < Settles;
@@ -187,13 +191,14 @@ public sealed class PauseMenu
         bool on = _together?.On == true;
         if (_page != Page.Named) Tab(all, 22, -22, 24, _palette).Text = _page switch { Page.Stories => "Stories", Page.Host => "Host a game", Page.Join or Page.Address or Page.Code => "Join a game", _ => on ? "Playing together" : "Paused" };
         float y = 36;
-        all.Width = _page == Page.Main && _together is not { Lines.Count: > 0 } ? 430 : 520;                     // first, because the lines wrap in it
+        all.Width = _page == Page.Main && _together is not { Lines.Count: > 0 } ? 430 : _page == Page.Main && _together.Internet.Count > 1 ? 640 : 520;         // wider for why the internet can't be used, or the window is taller than a small screen                     // first, because the lines wrap in it
         if (_page == Page.Main)
         {
             Words(_together?.Lines ?? [], Color.White);
             if (_together?.Internet is { Count: > 0 } internet)
             {
                 Words(["Playing over the internet"], _palette["yellow"].Light, 0);
+                if (_together.Code is { } code) Row($"Code: {code}", () => Copy(code), key: "code", but: _copyFailed ?? (_copied ? CopiedSays : _buttons ? "A: copy it, to send it to a friend" : "Click or Enter: copy it, to send it to a friend"));
                 Words(internet, Color.White);
             }
             Row("Resume", () => Open = false);
@@ -363,6 +368,21 @@ public sealed class PauseMenu
             row.AddChild(box.Visual);
             _rows.Add((typed, null, null, box, () => Choose(number + 1), null));
         }
+    }
+
+    /// <summary>For tests: what the row of the host's code says under it.</summary>
+    internal string? CodeSays => _rows.FirstOrDefault(r => r.Key.Equals("code")).Text?.Parent?.Children.OfType<TextRuntime>().Last().Text;
+    internal const string CopiedSays = "Copied. Paste it into a message to your friend.";
+
+    /// <summary>The code into the clipboard, as it is shown: the page for it takes it with or without the dash.</summary>
+    void Copy(string code)
+    {
+        try
+        {
+            Gum.Clipboard.ClipboardImplementation.PushStringToClipboard(code);
+            (_copied, _copyFailed) = (true, null);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException) { (_copied, _copyFailed) = (false, "This computer has no clipboard to copy to."); }       // TextCopy starts a program for it on Linux, which may be missing
     }
 
     void Choose(int row)
