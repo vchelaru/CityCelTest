@@ -297,7 +297,7 @@ public sealed class CarEffects
     public void Step(Car car)
     {
         Follow(car.Latest.Origin);
-        Puffs.Wind = car.Wind;
+        (Puffs.Car, Puffs.Wind) = (car, car.WindHere);
         _steps++;
         const float dt = (float)Car.Step;
         var wheels = car.Contacts;

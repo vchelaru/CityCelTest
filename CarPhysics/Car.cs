@@ -63,6 +63,15 @@ public interface IWorld
     /// <summary>Is there no building between two places?</summary>
     bool Sees(Vector2 from, Vector2 to) => true;
 
+    /// <summary>How far one gets from one place toward another before a building stands in the way, as a share of the way: what keeps the wind off.</summary>
+    float Sight(Vector2 from, Vector2 to) => 1;
+
+    /// <summary>Sight from one place along each of these ways, 1 long, as far as reach. A world with many buildings looks for those around the place once.</summary>
+    void Sights(Vector2 from, ReadOnlySpan<Vector2> ways, float reach, Span<float> free)
+    {
+        for (int k = 0; k < ways.Length; k++) free[k] = Sight(from, from + ways[k] * reach);
+    }
+
     /// <summary>The same world with all points counted from here. A world that has details far from 0,0 answers this itself, without rounding.</summary>
     IWorld From(Vector2 origin) => origin == Vector2.Zero ? this : new Moved(this, origin);
 
@@ -79,6 +88,8 @@ public interface IWorld
     {
         public Vector2 PushOut(Vector2 center, float radius) => world.PushOut(origin + center, radius);
         public bool Sees(Vector2 from, Vector2 to) => world.Sees(origin + from, origin + to);
+        public float Sight(Vector2 from, Vector2 to) => world.Sight(origin + from, origin + to);
+        public void Sights(Vector2 from, ReadOnlySpan<Vector2> ways, float reach, Span<float> free) => world.Sights(origin + from, ways, reach, free);
         public (float Height, Surface Surface) GroundAt(Vector2 point) => world.GroundAt(origin + point);
         public GroundPoint GroundAt(Vector2 point, float below) => world.GroundAt(origin + point, below);
         public (float Height, Vector2 Slope)? WaterAt(Vector2 point) => world.WaterAt(origin + point);
@@ -236,9 +247,16 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     public CarValues Values = values;
     public Handling Handling = handling;
     /// <summary>The world, counted from 0,0.</summary>
-    public IWorld World { get => _world; set { _world = value.Without(_things?.Gone); Look(); } }
-    /// <summary>At the ground, m/s along x and y. How hard it pushes is in Handling.</summary>
+    public IWorld World { get => _world; set { _world = value.Without(_things?.Gone); _shelter.Clear(); Look(); } }
+    /// <summary>At the ground where nothing stands, m/s along x and y. How hard it pushes is in Handling.</summary>
     public Vector2 Wind;
+    readonly Shelter _shelter = new();
+    /// <summary>What is left of Wind at a place among houses, for all that it moves. p: from the origin of Latest.</summary>
+    public Lee LeeAt(Vector2 p) => _shelter.At(_near, _origin, p, Wind);
+    /// <summary>What blows at a place, in m/s along x and y: Wind, less behind houses. p: from the origin of Latest.</summary>
+    public Vector2 WindAt(Vector2 p) => LeeAt(p).Wind;
+    /// <summary>What blows on the car.</summary>
+    public Vector2 WindHere => WindAt(_position);
     /// <summary>The gas that the engine uses up. Null: it never runs dry.</summary>
     public Tank? Tank;
     IWorld _world = world, _near = world, _solid = world;       // near: the same, counted from _origin. solid: what of it stops the car, which is less when it has things to push
@@ -441,7 +459,8 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         Vector2 ahead = Direction(_heading), left = Left(ahead);
         var (speed, sideways) = (Moving().X, Moving().Y);
         var hill = new Vector2(-_along.Z, -_across.Z) * Gravity;            // what gravity does along the plane
-        var wind = Blown(new(Vector2.Dot(Wind, ahead), Vector2.Dot(Wind, left)), new(speed, sideways));
+        var here = WindHere;
+        var wind = Blown(new(Vector2.Dot(here, ahead), Vector2.Dot(here, left)), new(speed, sideways));
         bool runs = speed > 2;
         var pushed = hill + new Vector2(wind.X, runs ? 0 : wind.Y);         // what the brakes and the tires hold a car against. One that runs holds the wind from the side by its slip alone
         float throttle = input.Stop ? 0 : Math.Clamp(input.Throttle, -1, 1);
@@ -811,7 +830,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     Vector2 Blown(Vector2 wind, Vector2 moving)
     {
         const float strong = 61, strongest = 90;             // m/s where EF3 begins, and EF5
-        float taken = Values.WindTaken + Values.WindRise * Math.Clamp((Wind.Length() - strong) / (strongest - strong), 0, 1);
+        float taken = Values.WindTaken + Values.WindRise * Math.Clamp((wind.Length() - strong) / (strongest - strong), 0, 1);
         var through = wind - moving;
         return (through * through.Length() + moving * moving.Length()) * new Vector2(1, Handling.WindSide) * (Handling.WindPush / Values.Mass) * taken;
     }

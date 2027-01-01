@@ -19,7 +19,7 @@ sealed class DrivesKept(string folder, Region region, string[] car, string[]? so
     internal static readonly string[] Ours = ["Countryside.cs", "HeightField.cs", "LandFar.cs", "Terrain.cs", "Works.cs", "World.cs", "WorldArea.cs", "WorldSource.cs"],
         Checks = ["CityChecks.cs", "HeadlightShade.cs", "Tour.cs"],
         Towns = ["Mistakes.cs", "Plot.cs", "Relief.cs", "TownEdge.cs"],
-        Physics = ["Car.cs", "CarBlows.cs", "CarThings.cs", "Guests.cs", "Handling.cs", "Movables.cs", "MovablesJolts.cs", "MovablesWind.cs", "Solid.cs", "Tank.cs", "ThingBlows.cs"];
+        Physics = ["Car.cs", "CarBlows.cs", "CarThings.cs", "Guests.cs", "Handling.cs", "Movables.cs", "MovablesJolts.cs", "MovablesWind.cs", "Shelter.cs", "Solid.cs", "Tank.cs", "ThingBlows.cs"];
 
     /// <summary>All files together, in bytes: some hundred roads.</summary>
     const long Most = 10_000;

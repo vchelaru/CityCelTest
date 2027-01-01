@@ -246,6 +246,7 @@ public class RainTests
         public float Far(Vector2 at, Vector2 origin) => High(at + origin, 2);
         public float Highest => 60;
         public (float Top, float Bottom)? Deck(Vector2 at, Vector2 origin) => null;
+        public float Sight(Vector2 from, Vector2 to) => Enumerable.Range(0, 97).Select(k => k / 96f).FirstOrDefault(t => High(Vector2.Lerp(from, to, t), 0) > 0, 1);
 
         /// <summary>Whether a way from p meets a house. A block is a meter wide, so it may touch one.</summary>
         public static bool Meets(Vector3 p, Vector3 way)
@@ -267,7 +268,7 @@ public class RainTests
         var eye = new Vector3(2.5f, 0, 2);
         var rain = new Rain();
         rain.Begin(1, way, Plan.Rain);
-        for (int i = 0; i < 600; i++) rain.Step(Step, 1, way, Plan.Rain, roofs.Along(eye, way));
+        for (int i = 0; i < 600; i++) rain.Step(Step, 1, way, Plan.Rain, new Shelter().At(world, default, new(eye.X, eye.Y), way).Along);
         var to = new RainLine[Rain.Most(Plan.Rain)];
         var all = to[..rain.Write(to, Plan.Rain, eye, Vector3.UnitY, default, roofs, default)];
         var drops = all.Where(d => d.Way.Length() > .8f && d.From.Z + eye.Z > .3f).ToArray();

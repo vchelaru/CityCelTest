@@ -54,7 +54,7 @@ sealed partial class CityGame
         if (near.Count == 0) return false;
         if (!light) return true;
         var first = near.MinBy(f => (new Flat(f.At.X, f.At.Y).LengthSquared(), f.X, f.Y, f.Trunk));
-        Burn(new(first.X, first.Y, first.Trunk, _car.Wind));
+        Burn(new(first.X, first.Y, first.Trunk, _car.WindAt(at + new Flat(first.At.X, first.At.Y) - _car.Latest.Origin)));
         return true;
     }
 
