@@ -103,8 +103,6 @@ public sealed partial class CityGame
         if (tried) Notify($"Not during the {_round.Of.Name.ToLowerInvariant()}", $"event off what={what}", 2);
         return true;
     }
-    /// <summary>For tests: what is on the screen about who came, who won and what is off.</summary>
-    internal string Noticed => _notice is var (text, until) && _drawnFor <= until ? text : "";
 
     void MakeEventKeys(Palette palette)
     {

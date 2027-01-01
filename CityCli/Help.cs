@@ -154,11 +154,12 @@ static class Help
             "citycli stage out/people/cast.txt"),
         new("talk",
             "Check the files of talks/ and quests/, or show every line of one talk, radio call or quest as the game does",
-            "citycli talk [<name>] [--from <point> | --only <point>] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>]",
+            "citycli talk [<name>] [--from <point> | --only <point>] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>] [--alone]",
             """
             Without a name: every mistake with its file and line, or a list of all talks, radio calls and quests. A talk that can't end is a mistake.
             For the quests of quests/ the list has their points with their rows, and what the cells can name: every place, who has a face in which moods,
-            every car and every weather.
+            every car and every weather. For a new place, stop the car before it in the game and press P: the line "place ..." for city.txt or towns/ is on
+            the screen and in out/places.txt, and the list has the newest three.
             With a name: one picture of each page, and one after the end, with the car near the spot that starts it.
             With the name of a quest of quests/: plays it from its first row to its last, and then the quests that begin at its end. A picture of each line and three of each
             move of the camera and each drive, which it drives itself at 40 km/h with the real traffic, and how long the drive took. Before each drive it makes every
@@ -166,11 +167,15 @@ static class Help
             Each line of the answer has the point and the row of the spreadsheet. <name>_sheet.png in the folder has all pictures in one, each with its number,
             quest, point and row, FAILS and AGAIN for a failure and the drive after it, and DARK where the scene itself is black.
             --pick and --hour are not for these. quests/README.md says how to write one.
+            A run with a name leaves its hidden game open, and the next run in the same folder is in that game and doesn't wait for one to start. It reads talks/ and
+            quests/ again in every run. When the code or another file of the city has changed, a new game starts. The first line, on stderr, says which it was, why a
+            new one started and how long the run took. The game ends after 10 minutes without a run, and runs from a copy of this program in the temporary folder.
             talks/sample.txt begins with how a talk, a quest and a spot are written.
             --from <point>      Of a quest: begin at the first row of this point and not at the start, to see its end without its drive. The hour, the weather,
                                 the traffic, the lights, the car and where it stands are as the rows above leave them; nothing of those rows is shown.
                                 In the game, Page Up and Page Down do the same while a quest plays: the point before, and the next.
             --only <point>      The same, and it stops where that point ends: the shortest way to see one changed part.
+            --alone             In a game of its own that ends with the run, as every other command.
             --pick <numbers>    Which choice to take at each question, from 1. Default: always the first.
             --hour <h:mm>       Default: the start time in daylight.txt.
             --size <WxH>        Of the window. Default: 1280x720.

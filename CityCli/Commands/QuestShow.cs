@@ -13,20 +13,37 @@ static class QuestShow
 {
     const float Speed = 40 / 3.6f;
     const int Columns = 4;
+    /// <summary>The game of the run before, in a game that stays open, while it is still in the same city.</summary>
+    internal static CityGame? _game;
     static readonly float[] OnTheWay = [.02f, .35f, .7f];                       // shares of a drive, and of a move of the camera
 
     /// <summary>from: the point that it begins at, or null for its first row. only: it ends where that point does.</summary>
     public static string Run(CityGen.Region region, string name, string folder, Microsoft.Xna.Framework.Point size, string? from = null, bool only = false)
     {
-        Blender.Export(City.ToExport(region));
         Directory.CreateDirectory(folder);
-        var game = CityGame.Take(new CityRuns([new CityRuns.Shot("", "", 0, 0, 0, Map: true)], "out", null, size: size) { Traffic = true });
-        game.ShowMap(false);
-        game.Runs = new CityRuns(Array.Empty<string>());
+        bool again = OpenGame.Same && _game != null && _game.AsNew();        // in a game that stays open: the one of the run before, in the same city
+        var game = _game!;
+        if (!again)
+        {
+            Blender.Export(City.ToExport(region));
+            game = CityGame.Take(new CityRuns([new CityRuns.Shot("", "", 0, 0, 0, Map: true)], "out", null, size: size) { Traffic = true });
+            game.ShowMap(false);
+            game.Runs = new CityRuns(Array.Empty<string>());
+        }
+        _game = OpenGame.Serves ? game : null;
         var (story, taken, cells, pan, panned, failed) = (game.Story, new List<string>(), new List<Microsoft.Xna.Framework.Color[]>(), 0, 1f, 0);
         var playing = story.Book.Played.Find(q => q.Quest.Name == name)!;
         string? fails = null;                                                   // the failure that shows now
+        if (again && from == null) game.ToStart();                              // where a new game has the car
+        int jumped = game.Jumped;
         game.PlayQuest(playing, from);
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Passes; game.RunOneFrame())
+            if (since.Elapsed.TotalMinutes > 3) throw new CliError($"{name} stopped in the rows above {from}");
+        if (again && from != null && game.Jumped == jumped)                     // no row above put the car anywhere: it stands where the run before left it
+        {
+            game.ToStart();
+            for (int i = 0; i < 30; i++) game.RunOneFrame();
+        }
         for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Playing is { } now; game.RunOneFrame())
         {
             if (story.Passes) continue;
