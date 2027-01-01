@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Night](night.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Multiplayer](multiplayer.md) · [Night](night.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Story](story.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Multiplayer](multiplayer.md)
+
+<a href="multiplayer.md"><img src="2026-12-31-multiplayer/others-push-after.jpg" width="360" alt="After: another player drove through the crates, and they fall on this screen too"></a>
 
 ## [Night](night.md)
 
@@ -19,10 +23,6 @@ Click a topic to see all its pictures, newest first.
 ## [Story](story.md)
 
 <a href="story.md"><img src="2026-12-31-story/opening-sheet.jpg" width="360" alt="The opening and the birthday on one sheet from citycli talk opening: every line, both failures with the drive that begins again, each with its number, point and row"></a>
-
-## [Multiplayer](multiplayer.md)
-
-<a href="multiplayer.md"><img src="2026-12-31-multiplayer/version-mismatch-new-message.jpg" width="360" alt="A host on another version: the list and the message say both versions and whose is older"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
