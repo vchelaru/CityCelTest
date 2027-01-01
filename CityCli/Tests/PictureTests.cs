@@ -111,6 +111,16 @@ public class PictureTests
             "X: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True"], text.Split('\n'));
     }
 
+    // only in a game do the heading that another player sends, the round map and its arrow meet. PICTURES: a folder for a picture of that map and one of the map on M
+    [Fact]
+    public void The_round_map_shows_another_player_as_an_arrow_that_points_where_their_car_does()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["others-on-maps", pictures] : ["others-on-maps"]);
+        Assert.True(code == 0, text);
+        Assert.Equal("turned on the round map: 180", text);                    // the own car points up, at 90
+    }
+
     [Fact]
     public void A_gamepad_opens_the_map_with_Back_and_restarts_from_the_window_of_the_pause()
     {
@@ -160,6 +170,16 @@ public class PictureTests
         Assert.True(code == 0, text);
         Assert.Equal(["1280 x 720: dials and hints, at most one step apart", "1920 x 1080: dials and hints, at most one step apart", "1600 x 900: dials and hints, at most one step apart",
             "1024 x 576: dials and hints, at most one step apart", "1280 x 720: dials and hints, at most one step apart, as at the beginning"], text.Split('\n'));
+    }
+
+    /// <summary>The rings of Z are drawn into the picture of the scene, which is smaller than the window at 0.5x. The mouse counts in pixels of the window.</summary>
+    [Fact]
+    public void A_coarse_picture_keeps_the_ring_of_a_mark_under_the_mouse()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("mouse-sharpness");
+        Assert.True(code == 0, text);
+        Assert.Equal(["before: no ring at the mouse, 0 pixels", "aiming: the ring is around the mouse", "marked: the ring is around the mouse", "mouse of the mark: 400,420"], text.Split('\n'));
     }
 
     [Fact]

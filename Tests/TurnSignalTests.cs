@@ -52,6 +52,22 @@ public class TurnSignalTests
         Assert.Equal(0, signal.Side);
     }
 
+    /// <summary>The rule counts time and not frames: a screen of 30 Hz and one of 240 Hz turn it off after the same hold, to a frame.</summary>
+    [Theory]
+    [InlineData(1f, .35f)]
+    [InlineData(.5f, .7f)]
+    public void The_hold_that_turns_it_off_is_as_long_at_every_frame_rate(float steer, float hold)
+    {
+        foreach (int rate in new[] { 30, 60, 120, 240, 1000 })
+        {
+            var signal = new TurnSignal();
+            signal.Step(true, false, 0, 1f / rate);
+            float held = 0;
+            while (signal.Side != 0 && held < 5) { signal.Step(false, false, -steer, 1f / rate); held += 1f / rate; }
+            Assert.InRange(held, hold - .001f, hold + 1f / rate + .001f);
+        }
+    }
+
     [Fact]
     public void It_blinks_about_one_and_a_half_times_a_second_and_begins_lit()
     {

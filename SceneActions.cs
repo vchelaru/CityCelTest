@@ -8,7 +8,7 @@ namespace CityCelTest;
 public static class SceneActions
 {
     static readonly (string Word, Func<QuestRow, QuestAction> Make)[] Kinds =
-        [("weather", r => new Weather(r)), ("hour", r => new Hour(r)), ("traffic", r => new Traffic(r)), ("fade", r => new Fade(r)), ("look", r => new Look(r)), ("car", r => new Car(r)), ("ask", r => new Ask(r)), ("fail", Fail)];
+        [("weather", r => new Weather(r)), ("hour", r => new Hour(r)), ("traffic", r => new Traffic(r)), ("lights", r => new Lights(r)), ("fade", r => new Fade(r)), ("look", r => new Look(r)), ("car", r => new Car(r)), ("ask", r => new Ask(r)), ("fail", Fail)];
 
     /// <summary>Adds the quests of the folder quests/ to the book. The places are those that the plans of the towns name.</summary>
     public static void Read(StoryBook book, IEnumerable<CityGen.Plan> towns) =>
@@ -27,7 +27,7 @@ public static class SceneActions
     // ------------------------------------------------------------ what can go wrong
     static readonly (string Words, string Unit, Func<float, Func<CityGame, Func<float, bool>>> Make)[] Fails = [("hit over", "percent of damage", HitOver), ("off the way over", "meters", OffTheWay)];
 
-    /// <summary>details: "hit over 5: Be sure to drive safely." What happened, from how much on, and what is said then. who: says it. The point of the row begins again.</summary>
+    /// <summary>details: "hit over 5: Careful! Please drive safely." What happened, from how much on, and what is said then. who: says it. The point of the row begins again.</summary>
     static QuestAction Fail(QuestRow row)
     {
         string how = $"write {string.Join(" or ", Fails.Select(f => $"'{f.Words} <{f.Unit}>: <what is said then>'"))}";
@@ -131,6 +131,14 @@ public static class SceneActions
     {
         readonly bool _none = row.Details is "none" or "normal" ? row.Details == "none" : throw new FormatException($"'{row.Details}' is no traffic: write none or normal");
         public override void Begin(Story story) => Game(story).SetTraffic(!_none);
+    }
+
+    /// <summary>details: off, and the windows of the place and around it are dark, or on, and the ground floor of the house at the place is lit.</summary>
+    sealed class Lights(QuestRow row) : QuestAction
+    {
+        readonly QuestPlace _at = row.Place;
+        readonly bool _on = row.Details is "on" or "off" ? row.Details == "on" : throw new FormatException($"'{row.Details}' is no light: write on or off");
+        public override void Begin(Story story) => Game(story).SetLights(_at, _on);
     }
 
     /// <summary>details: "in" or "out", and in how many seconds, or at once.</summary>

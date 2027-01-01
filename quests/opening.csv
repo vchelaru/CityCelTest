@@ -1,29 +1,37 @@
 ﻿point,place,action,who,details
-home,neighbors_house,start,,The night you are born
+home,neighbors_house,start,,The night you were born
 ,,fade,,out
 ,,hour,,23:30
 ,,weather,,storm
 ,,traffic,,none
 ,,car,,oldhatch
-,parents_house,look,,
+,parents_house,lights,,off
+,,lights,,on
+,,look,,
 ,,fade,,in 2
 ,,wait,,1
 ,,say,Dad (worried),Is it time?
-,,say,Mom (brave),It is time. The baby is coming soon.
-,,say,Dad (pleading),Let me ask our neighbor if he can drive us.
+,,say,Mom (brave),It's time. The baby is coming!
+,,say,Dad (pleading),We need a car! I'll run next door and ask our neighbor.
 next_door,neighbors_house,look,,in 4
-,,say,Dad (pleading),I'm sorry to wake you. The baby is on the way. Will you drive us to the doctor?
-,,say,Neighbor (sleepy),Of course. Get in!
+,,say,Dad (pleading),"Hello? Wake up, please! It's me, from next door!"
+,,lights,,on
+,,wait,,1
+,,say,Neighbor (sleepy),What's wrong? It's the middle of the night.
+,,say,Dad (pleading),The baby is coming! Can you drive us to the doctor?
+,,say,Neighbor (surprised),"Of course! Get your wife, I'll start the car!"
 ,,fade,,out 1
 drive,neighbors_house,car,,oldhatch
 ,,traffic,,normal
 ,,fade,,in 1
-,,fail,Dad (worried),hit over 5: Be sure to drive safely!
-,,fail,Mom (brave),off the way over 100: Let's get there quickly!
-,doctors_office,drive,,Drive to the doctor's office
+,,fail,Dad (worried),hit over 5: Careful! Please drive safely.
+,,fail,Dad (pleading),"off the way over 100: Wait, this isn't the way! We have to get there quickly."
+,doctors_office,drive,,Drive your neighbors to the doctor
 arrive,,wait,,0.5
 ,,look,,
-,,say,Neighbor (determined),Here we are.
+,,say,Neighbor (determined),We're here! Go on in!
+,,say,Dad (relieved),Thank you! Thank you so much!
 ,,fade,,out 2
+,,say,Mom (happy),"Hello, little one."
 ,,ask,,name
 ,,end,,birthday

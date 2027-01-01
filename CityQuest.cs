@@ -11,6 +11,8 @@ public sealed partial class CityGame
     float _dark, _darkTo, _darkIn;           // 0 to 1, where it goes to, and how much in a second
     string? _weather;                        // of a quest
     bool _noTraffic;
+    float _drove;                            // seconds of this drive that the car was moving
+    const float Learned = 6;                 // of them, and the keys of a drive aren't shown any more
     QuestPlace? _look;
     (Vector3 Eye, Vector3 Target)? _lookFrom;
     float _looked, _lookFor;
@@ -35,12 +37,13 @@ public sealed partial class CityGame
     }
 
     /// <summary>In every frame, but not in a pause.</summary>
-    void StepQuest(float seconds)
+    internal void StepQuest(float seconds)
     {
         float step = Math.Min(seconds, 1 / 15f);                              // after a long frame it goes on from where it was
         if (_dark != _darkTo) _dark = _darkTo > _dark ? Math.Min(_dark + _darkIn * step, _darkTo) : Math.Max(_dark - _darkIn * step, _darkTo);
         if (_looked < _lookFor) _looked = Math.Min(_looked + step, _lookFor);
         _story.Step(step);
+        _drove = _story.Doing is { Drives: true } ? _drove + (MathF.Abs(_car.State.Speed) > 1 ? step : 0) : 0;
         if (_darkTo > 0 && _story.Doing is { Drives: true }) Darken(0, ComesBack);          // nobody drives in the dark
         if (!_story.Stages) (_look, _lookFrom) = (null, null);
     }
@@ -70,11 +73,11 @@ public sealed partial class CityGame
         if (seconds <= 0) _dark = to;
     }
 
-    /// <summary>Over the city and under what is written.</summary>
-    void DrawDark()
+    /// <summary>Over the city and under what is written, into the picture of the scene, which has another size than the window.</summary>
+    void DrawDark(Matrix fromWindow)
     {
         if (_dark == 0) return;
-        _sprites.Begin();
+        _sprites.Begin(transformMatrix: fromWindow);
         _sprites.Draw(_dot, new Rectangle(Point.Zero, WindowSize), Color.Black * (_dark * _dark * (3 - 2 * _dark)));
         _sprites.End();
     }
@@ -97,6 +100,24 @@ public sealed partial class CityGame
         _story.Undo("clock", () => _day.Stands = false);
         _day.Stands = true;
         _day.Set(hour);
+    }
+
+    /// <summary>The houses whose windows a quest lights, among others that it keeps dark. Two at most: another one takes the place of the first.</summary>
+    readonly List<Flat> _litHouses = [];
+    Flat? _darkAt;
+
+    /// <summary>For tests: the lit houses, or nothing when the windows are as ever.</summary>
+    internal string Lights => _darkAt == null ? "as ever" : $"{_litHouses.Count} lit";
+
+    internal void SetLights(QuestPlace at, bool on)
+    {
+        const float far = 80;
+        _story.Undo("lights", () => { _litHouses.Clear(); _darkAt = null; if (_nightLights != null) _nightLights.Quest = (default, 0, []); });
+        _litHouses.Remove(at.Front);
+        if (on) _litHouses.Add(at.Front);
+        if (_litHouses.Count > 2) _litHouses.RemoveAt(0);
+        if (!on || _darkAt == null) _darkAt = at.Front;
+        if (_nightLights != null) _nightLights.Quest = (_darkAt.Value, far, _litHouses);
     }
 
     internal void SetTraffic(bool normal)
@@ -147,7 +168,7 @@ public sealed partial class CityGame
         {
             Vector3 Over(Flat p, float ground, float high) => new(p.X - _origin.X, p.Y - _origin.Y, ground + high);
             float road = _world.StreetAt(at.Stop);
-            (eye, target) = (Over(at.Eye, road, 2.2f), Over(at.Front, road, 2.6f));
+            (eye, target) = (Over(at.Eye, road, 2.2f), Over(at.Front, road, .6f));
         }
         if (_lookFrom is not { } from || _looked >= _lookFor) return (eye, target);
         float share = _looked / _lookFor;

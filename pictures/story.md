@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-story/neighbor.jpg"><img src="2026-12-31-story/neighbor.jpg" width="480" alt="The neighbor&#x27;s light goes on before the answer, and only the two houses of the talk are lit"></a><br>
+The neighbor's light goes on before the answer, and only the two houses of the talk are lit
+
 <a href="2026-12-31-story/birthday.jpg"><img src="2026-12-31-story/birthday.jpg" width="480" alt="The 16th birthday, which begins when the opening ends"></a><br>
 The 16th birthday, which begins when the opening ends
 
