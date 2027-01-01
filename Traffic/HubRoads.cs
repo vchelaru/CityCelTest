@@ -40,6 +40,8 @@ static class HubRoads
         public readonly List<(double U, int Way, Node Node)> Ends = new();        // Way: 1 where the road goes on toward +u from the node
         public List<(double U, int Side, bool Space)> Curb = new();          // parked cars and spaces; side 1 is the left
         public List<(double U, int Side)> Free = new();
+        /// <summary>Where a ramp leaves or joins its outer lane, and which way that lane runs. Then: the link of that lane that ends there, and the one that begins there.</summary>
+        public readonly Dictionary<(double U, int Dir), (Link? Before, Link? After)> Forks = new();
         /// <summary>Where it runs over rails, and how far from there a car waits.</summary>
         public readonly List<(double U, double Reach, Crossing Crossing)> Rails = new();
     }
@@ -151,6 +153,17 @@ static class HubRoads
                 main.Curb.RemoveAll(o => o.Space && (o.U - last) * e.Side > 0);
             }
 
+        // ---- where ramps leave and join: the lane is cut there, and nobody parks beside it
+        foreach (var r in layout.Ramps)
+            foreach (var (end, back) in new[] { (r.From, 0.0), (r.To, Ramp.Lane) })
+            {
+                if (ways.Find(w => w.Name == end.Name && w.Out == null) is not { } w) continue;
+                w.Forks[(end.At, end.Way)] = default;
+                double a = end.At - end.Way * back, b = a + end.Way * Ramp.Lane;
+                w.Free.RemoveAll(f => f.Side == end.Way && f.U > Math.Min(a, b) - Swing - 6 && f.U < Math.Max(a, b) + Swing + 6);
+                w.Curb.RemoveAll(o => o.Space && o.Side == end.Way && o.U > Math.Min(a, b) - Swing - 6 && o.U < Math.Max(a, b) + Swing + 6);
+            }
+
         // a street or a main road that ends in the open: cars turn around there. A lane is too narrow for a taxi to do that, and an avenue is too wide
         foreach (var w in ways.Where(w => w.Road is { Class: "street" or "main" }))
             foreach (double end in new[] { w.A, w.B })
@@ -208,6 +221,8 @@ static class HubRoads
                     yield return null;
                 }
 
+        foreach (var r in layout.Ramps) Lay(net, plan, layout, r, ways, Ground);
+
         // ---- turns
         foreach (var n in nodes)
         {
@@ -228,7 +243,7 @@ static class HubRoads
         {
             Name = r.Name, Half = r.Half, A = r.A, B = r.B, Rank = r.Rank, Road = r, Vertical = r.Vertical,
             Lanes = r.Class switch { "avenue" => [1.9, 5.3, 8.7], "main" => [FreewayShape.Lane(0, 0), FreewayShape.Lane(1, 0)], "street" => [1.6], "quiet" or "old" => [1.25], _ => [.95] },
-            Speed = Kmh(r.Class switch { "avenue" => 50, "main" => 40, "street" => 30, "old" => 25, _ => 20 }),
+            Speed = Kmh(r.Kmh),
             At = (u, off) => r.At(u, r.Vertical ? -off : off),
         };
         if (r.Rank != 1 || r.Flush) return w;                    // where people walk on the edge of the road nobody parks
@@ -314,6 +329,8 @@ static class HubRoads
         foreach (double u in free) { cuts.Add(u - dir * Swing); cuts.Add(u + dir * Swing); }
         var rails = w.Rails.Where(r => (r.U - start) * dir > 0 && (stop - r.U) * dir > 0).ToList();
         foreach (var r in rails) { cuts.Add(r.U - dir * r.Reach); cuts.Add(r.U + dir * r.Reach); }
+        var forks = lane == w.Lanes.Length - 1 ? w.Forks.Keys.Where(f => f.Dir == dir && (f.U - start) * dir > 1 && (stop - f.U) * dir > 1).ToList() : [];
+        cuts.AddRange(forks.Select(f => f.U));
         cuts.Add(stop);
         cuts.Sort((a, b) => (a * dir).CompareTo(b * dir));
         var links = new List<(double A, double B, Link Link)>();
@@ -353,6 +370,8 @@ static class HubRoads
             net.Spaces.Add(new(into, away));
         }
 
+        foreach (var f in forks) w.Forks[f] = (links.Find(l => l.B == f.U).Link, links.Find(l => l.A == f.U).Link);
+
         if (first != null) Set(first.Arms.Find(m => m.Way == w && m.Dir == dir)!, true, links[0].Link);
         else net.Enter[w.In![lane]] = links[0].Link;
         if (last != null) Set(last.Arms.Find(m => m.Way == w && m.Dir == -dir)!, false, links[^1].Link);
@@ -361,6 +380,49 @@ static class HubRoads
             if (arm.In.Length == 0) (arm.In, arm.Out) = (new Link?[w.Lanes.Length], new Link?[w.Lanes.Length]);
             (isOut ? arm.Out : arm.In)[lane] = l;
         }
+    }
+
+    /// <summary>
+    /// The lane of a ramp. It leaves the outer lane of one road without a crossing, and at its end it changes into the outer lane of the other one as
+    /// a car changes lanes on a freeway: whoever is in that lane goes first.
+    /// </summary>
+    static void Lay(Network net, Plan plan, Layout layout, Ramp ramp, List<Way> ways, Func<double, double, double> ground)
+    {
+        Way? Of(string name) => ways.Find(w => w.Name == name && w.Out == null);
+        if (Of(ramp.From.Name) is not { } from || Of(ramp.To.Name) is not { } to) return;
+        if (!from.Forks.TryGetValue((ramp.From.At, ramp.From.Way), out var leaves) || leaves.Before == null || !to.Forks.TryGetValue((ramp.To.At, ramp.To.Way), out var joins) || joins.After == null) return;
+        // the deck of the layout, moved back to the coordinates of the plan
+        var deck = ramp.Deck.Moved(-plan.X, -plan.Y);
+        double length = deck.Line.Length;
+        // on the ramp, or so far on the way from it to the lane beside it
+        Vector3 Point(double s, Way? beside = null, double u = 0, int dir = 0, double share = 0)
+        {
+            var (x, y) = deck.Line.At(s);
+            if (beside != null && beside.At(u, dir * beside.Lanes[^1]) is var (bx, by)) (x, y) = (x + (bx - x) * share, y + (by - y) * share);
+            return new((float)x, (float)y, (float)(deck.At(s).Z + layout.Rise));
+        }
+        Link New(LinkKind kind, IEnumerable<Vector3> points)
+        {
+            var l = new Link(kind, ramp.Deck.Name, Kmh(60), plan.X, plan.Y, points.ToArray()) { Rank = 1, Side = kind == LinkKind.Shift ? -1 : 0 };
+            net.Links.Add(l);
+            return l;
+        }
+        // across without a bend where it begins and ends, since the ramp may bend right up to there
+        static double Gently(double t) => t * t * t * (10 - 15 * t + 6 * t * t);
+        int n = (int)Ramp.Lane, parts = (int)Math.Ceiling((length - 2 * Ramp.Lane) / RoadMap.Longest);
+        var last = New(LinkKind.Lane, Enumerable.Range(0, n + 1).Select(i => Point(i, from, ramp.From.At + ramp.From.Way * i, ramp.From.Way, 1 - Gently((double)i / n))));
+        leaves.Before.Next.Add(last);
+        for (int k = 0; k < parts; k++)
+        {
+            double a = Ramp.Lane + (length - 2 * Ramp.Lane) * k / parts, b = Ramp.Lane + (length - 2 * Ramp.Lane) * (k + 1) / parts;
+            int steps = (int)Math.Ceiling(b - a);
+            var next = New(LinkKind.Lane, Enumerable.Range(0, steps + 1).Select(i => Point(a + (b - a) * i / steps)));
+            last.Next.Add(next);
+            last = next;
+        }
+        var merge = New(LinkKind.Shift, Enumerable.Range(0, n + 1).Select(i => Point(length - Ramp.Lane + i, to, ramp.To.At - ramp.To.Way * (n - i), ramp.To.Way, Gently((double)i / n))));
+        last.Next.Add(merge);
+        merge.Next.Add(joins.After);
     }
 
     /// <summary>The ways through a crossing for the cars that come in on one road: left from the outer lane, right from the inner one, straight on from all.</summary>

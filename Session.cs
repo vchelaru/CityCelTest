@@ -139,6 +139,7 @@ public sealed class Driven(Func<List<(string Name, string Text)>, IWorld> world)
             Traffic?.Reset();
             _stepped = 0;
         }
+        else if (e.Kind == "streets") { if (Traffic != null) Traffic.None = e.Value("empty") == "1"; }
         else if (e.Kind == "part") Car.Things!.Throw(Things.Thrown(e.Value));
         else if (e.Kind == "wreck" && Traffic != null) Traffic.All[int.Parse(e.Value("car")!, CultureInfo.InvariantCulture)].Wrecked = e.Value("is") == "1";
         else if (e.Kind == "wind") Car.Wind = e.Wind;

@@ -22,13 +22,18 @@ static class TalkCommand
         City.Open();
         var region = City.Build();
         StoryBook book;
-        try { book = StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region.Plan, p)); }
+        try
+        {
+            book = StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region.Plan, p));
+            SceneActions.Read(book, region.Plan.Hubs);
+        }
         catch (FormatException e) { return (e.Message, 1); }
         if (args.Positional.Count == 0) return (List(book), 0);
 
         var name = args.Positional[0];
-        if (!book.Talks.ContainsKey(name)) throw args.Wrong($"there is no talk or radio '{name}'. There are: {string.Join(", ", book.Talks.Keys)}");
         var folder = Path.GetFullPath(args.Get("dir") ?? Path.Combine(CityFiles.Root, "out", "talks"));
+        if (book.Played.Exists(q => q.Quest.Name == name)) return (QuestShow.Run(name, folder, size), 0);
+        if (!book.Talks.ContainsKey(name)) throw args.Wrong($"there is no talk or radio '{name}'. There are: {string.Join(", ", book.Talks.Keys.Concat(book.Played.Select(q => q.Quest.Name)))}");
         var at = book.Spots.Find(p => p.Talk?.Name == name)?.Place;
         var lane = at is { } place ? LaneSpots.Nearest(region, new World(region), City.Car().Values, place) : LaneSpots.Nearest(region, new World(region), City.Car().Values, new(-636.8f, 153.5f));
         Blender.Export(City.ToExport(region));
@@ -53,5 +58,7 @@ static class TalkCommand
 
     static string List(StoryBook book) => string.Join('\n', book.Talks.Values.Select(t => $"{(t.Radio ? "radio" : "talk ")} {t.Name}{(book.Spots.Where(s => s.Talk == t).Select(s => FormattableString.Invariant($" at {s.Place.X:0},{s.Place.Y:0}")).ToArray() is { Length: > 0 } at ? string.Concat(at) : "  (no spot starts it)")}")
         .Concat(book.Spots.Where(s => s.Opens != null).Select(s => FormattableString.Invariant($"spot {s.Name} opens {s.Opens} at {s.Place.X:0},{s.Place.Y:0}")))
-        .Concat(book.Quests.Select(q => $"quest {q.Name}: {q.Title} ({string.Join(", ", q.Steps.Select(s => s.Name))})")).Append("no mistakes"));
+        .Concat(book.Quests.Select(q => $"quest {q.Name}: {q.Title} ({string.Join(", ", q.Steps.Select(s => s.Name))})"))
+        .Concat(book.Played.SelectMany(q => q.Faces.Where(f => f.Mood != "" && !(CityFiles.Portrait(f.Speaker, f.Mood)?.EndsWith($"_{f.Mood.ToLowerInvariant()}.png") ?? false)).Select(f => $"  look at this, though it is no mistake: quests/{q.Quest.Name}.csv has '{f.Speaker} ({f.Mood})', and Content/Portraits has no face of that mood")))
+        .Append("no mistakes"));
 }

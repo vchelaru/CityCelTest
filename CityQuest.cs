@@ -1,0 +1,193 @@
+using Microsoft.Xna.Framework;
+using Stories;
+using Flat = System.Numerics.Vector2;
+
+namespace CityCelTest;
+
+/// <summary>What the quests of quests/ do with the game, see SceneActions. Each gives back what it changed when the quest ends or is left.</summary>
+public sealed partial class CityGame
+{
+    const float ComesBack = 1.5f;            // seconds until the picture is there again after a quest that ended in the dark
+    float _dark, _darkTo, _darkIn;           // 0 to 1, where it goes to, and how much in a second
+    string? _weather;                        // of a quest
+    bool _noTraffic;
+    QuestPlace? _look;
+    (Vector3 Eye, Vector3 Target)? _lookFrom;
+    float _looked, _lookFor;
+
+    /// <summary>What the window of Esc offers: a quest to play, or to leave when it plays.</summary>
+    IEnumerable<(string Title, Action Do, string? But)> Quests()
+    {
+        foreach (var q in _story?.Book.Played ?? [])
+            if (_story!.Playing == q) yield return ($"Leave the story: {q.Quest.Title}", _story.Leave, null);
+            else yield return ($"Story: {q.Quest.Title}", () => PlayQuest(q), Together ? "Only when you play alone" : null);
+    }
+
+    internal void PlayQuest(PlayedQuest quest)
+    {
+        if (Together) return;
+        LeaveShop();
+        ShowCars(false);
+        _storyView.List(false);
+        _free = _worldMap.Open = _hazePanel.Open = _cloudPanel.Open = false;
+        (Destination, _toRoad) = (null, null);                                // the line on the map leads where the quest does
+        _story.Play(quest);
+    }
+
+    /// <summary>In every frame, but not in a pause.</summary>
+    void StepQuest(float seconds)
+    {
+        float step = Math.Min(seconds, 1 / 15f);                              // after a long frame it goes on from where it was
+        if (_dark != _darkTo) _dark = _darkTo > _dark ? Math.Min(_dark + _darkIn * step, _darkTo) : Math.Max(_dark - _darkIn * step, _darkTo);
+        if (_looked < _lookFor) _looked = Math.Min(_looked + step, _lookFor);
+        _story.Step(step);
+        if (_darkTo > 0 && _story.Doing is { Drives: true }) Darken(0, ComesBack);          // nobody drives in the dark
+        if (!_story.Stages) (_look, _lookFrom) = (null, null);
+    }
+
+    /// <summary>For when the player has to drive a part again: the weather, the clock and the streets as they are now.</summary>
+    Action KeepWorld()
+    {
+        var (weather, hour) = (Weather, _day.Hour);
+        return () =>
+        {
+            ThingsBack();
+            Restore(weather);
+            _day.Set(hour);
+        };
+    }
+
+    /// <summary>The line on the map to where the quest leads, once it is there.</summary>
+    internal Flat[]? WayOfQuest() => _route is { Leads: true } line && line.Goal == Goal ? [.. line.Points] : null;
+
+    // ------------------------------------------------------------ the dark
+    internal float Dark => _dark;
+    internal bool Darkens => _dark != _darkTo;
+    internal void Darken(float to, float seconds)
+    {
+        _story.Undo("fade", () => (_darkTo, _darkIn) = (0, 1 / ComesBack));
+        (_darkTo, _darkIn) = (to, seconds > 0 ? 1 / seconds : 0);
+        if (seconds <= 0) _dark = to;
+    }
+
+    /// <summary>Over the city and under what is written.</summary>
+    /// <summary>Into the picture of the scene, which has another size than the window.</summary>
+    void DrawDark(Matrix fromWindow)
+    {
+        if (_dark == 0) return;
+        _sprites.Begin(transformMatrix: fromWindow);
+        _sprites.Draw(_dot, new Rectangle(Point.Zero, WindowSize), Color.Black * (_dark * _dark * (3 - 2 * _dark)));
+        _sprites.End();
+    }
+
+    // ------------------------------------------------------------ weather, clock and traffic
+    internal void SetWeather(string name)
+    {
+        var before = Weather;
+        _story.Undo("weather", () => { _weather = null; Restore(before); });
+        _weather = name;
+        Sky.Set(_cloudPlan!.Under(name));
+        Blow();
+        BeginRain();
+    }
+
+    internal void HoldHour(double hour, bool stays)
+    {
+        double before = _day.Hour;
+        _story.Undo("hour", () => _day.Set(before), stays);
+        _story.Undo("clock", () => _day.Stands = false);
+        _day.Stands = true;
+        _day.Set(hour);
+    }
+
+    internal void SetTraffic(bool normal)
+    {
+        _story.Undo("traffic", () => Empty(false));
+        Empty(!normal);
+    }
+
+    void Empty(bool streets)
+    {
+        if (_noTraffic == streets) return;
+        _noTraffic = streets;
+        EmptyStreets();
+    }
+
+    void EmptyStreets()
+    {
+        if (_traffic == null || _traffic.None == _noTraffic) return;
+        _traffic.None = _noTraffic;
+        Session?.Note($"streets empty={(_noTraffic ? 1 : 0)}");
+    }
+
+    // ------------------------------------------------------------ the camera
+    /// <summary>A quest shows something from there, and not from behind the car.</summary>
+    bool Watches => _look != null || _looked < _lookFor;
+    /// <summary>The camera stands where it should, and all that it sees is there.</summary>
+    internal bool LooksThere => _looked >= _lookFor && (_look == null || _surroundings!.Comes(new(_look.Eye, 0)));
+
+    internal void LookAt(QuestPlace? place, float seconds)
+    {
+        _lookFrom = seconds > 0 ? View() : null;
+        (_look, _looked, _lookFor) = (place, 0, seconds);
+    }
+
+    internal void AskName(Action done) => _pause.AskName(() =>
+    {
+        KeptSettings.Write(_settings, "name", Typed(PauseMenu.Name));
+        done();
+    });
+
+    internal (Vector3 Eye, Vector3 Target) View()
+    {
+        var (eye, target, _) = Follow();
+        if (_look is { } at)
+        {
+            Vector3 Over(Flat p, float ground, float high) => new(p.X - _origin.X, p.Y - _origin.Y, ground + high);
+            float road = _world.StreetAt(at.Stop);
+            (eye, target) = (Over(at.Eye, road, 2.2f), Over(at.Front, road, 2.6f));
+        }
+        if (_lookFrom is not { } from || _looked >= _lookFor) return (eye, target);
+        float share = _looked / _lookFor;
+        share = share * share * (3 - 2 * share);
+        return (Vector3.Lerp(from.Eye, eye, share), Vector3.Lerp(from.Target, target, share));
+    }
+
+    // ------------------------------------------------------------ the car
+    internal bool Jumps => _jump != null;
+
+    /// <summary>name: of a car, or "" for the one that is driven. It is whole, and its tank is full.</summary>
+    internal void Seat(string name, Flat stop)
+    {
+        int before = _driven;
+        _story.Undo("car", () =>
+        {
+            _jump = null;
+            if (_driven == before) return;
+            Repair();
+            Change(before);
+        });
+        _look = null;
+        int to = name == "" ? _driven : _cars.FindIndex(c => c.File == $"cars/{name}.txt");
+        BeginJump(Way());
+
+        IEnumerable<(Flat Position, float Heading, float? Height)?> Way()
+        {
+            foreach (var place in Jump(stop))
+            {
+                if (place != null)
+                {
+                    while (Cover < 1) yield return null;                    // nobody sees the other car come
+                    if (to != _driven)
+                    {
+                        Take(to);
+                        Session?.Uses("car", CarTexts);
+                    }
+                    Repair();
+                    FillTank();
+                }
+                yield return place;
+            }
+        }
+    }
+}

@@ -33,6 +33,7 @@ kit.PALETTE.update({
     "sage": ("#A8CC9C", "#84B080", "#54785C"), "khaki": ("#D8C498", "#BCA474", "#80694C"), "slate": ("#8894AC", "#687490", "#444C68"),
     "leather": ("#B4704C", "#905438", "#5C3428"), "coal": ("#4C5064", "#343848", "#20222E"), "sky": ("#A4DCF8", "#78C0EC", "#4C88BC"),
     "scarlet": ("#F86058", "#DC3840", "#981C34"), "bright": ("#FFFFFF", "#F2F4F8", "#ACB6D0"), "coveralls": ("#6CA0D8", "#4C80BC", "#30547C"),
+    "pine": ("#64A878", "#448C60", "#285440"), "oilskin": ("#FFDC50", "#FAC828", "#C08420"),
     "stub1": ("#E8C4B4", "#E8C4B4", "#CC9088"), "stub2": ("#E0B090", "#E0B090", "#BC7C68"), "stub3": ("#C48C68", "#C48C68", "#945C4C"),
     "h_steel": ("#7C84A0",) * 2 + ("#5C6480",), "eyewhite": ("#FCFCFC", "#FCFCFC", "#D0D2E8"),
 })
@@ -42,7 +43,7 @@ kit.GLOW.update({
     "iris_gray": "#74809C", "iris_gray_d": "#2C3048", "sweat": "#9CDCF8", "lens": "#D8F0F8",
 })
 
-CLOTH = ("cream", "mustard", "denim", "navy", "plum", "rose", "sage", "khaki", "slate", "leather", "coal", "sky", "scarlet", "bright", "coveralls", "indigo")
+CLOTH = ("cream", "mustard", "denim", "navy", "plum", "rose", "sage", "khaki", "slate", "leather", "coal", "sky", "scarlet", "bright", "coveralls", "indigo", "pine", "oilskin")
 
 # heads tall, height in meters, and shares of the height: half the shoulders, arm, radius of arm and leg, length of a hand, share of leg
 STYLES = {
@@ -90,7 +91,8 @@ class Person:
         self.chest = self.root @ turn(*p["lean"], to=hips)                    # its 0 is the crotch, its top the neck
         T = self.torso
         neck = put(self.chest, (0, .005 * H, T))
-        x, y, z = np.add(p["head"], {"angry": (9, -4, 4), "yell": (0, 0, 0), "sad": (13, 9, 2), "surprised": (-6, 0, 0), "laugh": (-7, 5, 0), "shy": (8, -8, 0)}.get(mood, (0, 0, 0)) if p.get("act") else (0, 0, 0))
+        x, y, z = np.add(p["head"], {"angry": (9, -4, 4), "yell": (0, 0, 0), "sad": (13, 9, 2), "surprised": (-6, 0, 0), "laugh": (-7, 5, 0), "shy": (8, -8, 0),
+                                       "brave": (5, 5, 2), "worried": (4, -3, 0), "pleading": (-3, 4, 0), "relieved": (-4, 7, 0), "drowsy": (6, 10, 2), "determined": (4, -3, 3)}.get(mood, (0, 0, 0)) if p.get("act") else (0, 0, 0))
         look = turn(x + p["lean"][0] * .35, y + p["lean"][1] * .4, z + p["lean"][2] * .7)
         self.top = self.root @ look
         up = self.top[:3, :3] @ V(0, -.01 * H, self.neck)
@@ -442,13 +444,16 @@ class Person:
             if m in ("happy", "laugh") or f.get("closed"):
                 L.append((stroke(at([(-1.05, -.35), (-.5, .28), (0, .46), (.5, .28), (1.05, -.35)]), lash * 1.25, 6, (.35, .35)), "line", None))
                 continue
-            if m == "sleepy":
+            if m == "relieved":
+                L.append((stroke(at([(-1.05, -.05), (-.5, -.42), (.1, -.52), (.6, -.36), (1.1, .08)]), lash * 1.25, 6, (.35, .35)), "line", None))
+                continue
+            if m == "sleepy" or m == "drowsy" and s < 0:
                 L.append((stroke(at([(-1.0, .15), (-.4, -.25), (.2, -.32), (1.05, .05)]), lash * 1.2, 6, (.3, .3)), "line", None))
                 continue
-            open, slant = {"angry": (1, 0), "sad": (.94, 0), "surprised": (1.14, 0), "wry": (.62 if s > 0 else .9, 0)}.get(m, (f.get("open", 1), f.get("slant", 0)))
+            open, slant = {"angry": (1, 0), "sad": (.94, 0), "surprised": (1.14, 0), "wry": (.62 if s > 0 else .9, 0), "worried": (1.04, 0), "pleading": (1.10, 0), "drowsy": (.9, 0)}.get(m, (f.get("open", 1), f.get("slant", 0)))
             lid = lambda x, y: (x, y * open - (1 - open) * .15 + (slant * -x * .9 if y > 0 else 0))
-            if m in ("angry", "yell", "sad"):            # the lid is a slanted line across the eye
-                high, rise = (.50, .40) if m != "sad" else (.58, -.40)
+            if m in ("angry", "yell", "sad", "brave", "worried", "drowsy", "determined"):            # the lid is a slanted line across the eye
+                high, rise = {"sad": (.58, -.40), "brave": (.40, -.28), "worried": (.82, -.30), "drowsy": (.02, -.10), "determined": (.62, .24)}.get(m, (.50, .40))
                 lid = lambda x, y, plain=lid: (x, min(plain(x, y)[1], high + rise * x))
             upper = [(-1, .02), (-.72, .66), (-.15, 1), (.45, .93), (.88, .52), (1, .12)]
             lower = [(1, .12), (.72, -.70), (.1, -1), (-.52, -.86), (-.92, -.45), (-1, .02)]
@@ -463,7 +468,7 @@ class Person:
                 if self.lash:
                     L.append((stroke(np.concatenate([U[4:], at([(1.32, .42)])]), lash, 2, (.4, .2)), "line", None))
             else:
-                rx = {"B": .74, "C": .66}[self.style] * (.78 if m == "surprised" else 1)
+                rx = {"B": .74, "C": .66}[self.style] * {"surprised": .78, "worried": .88}.get(m, 1)
                 L.append((S, "eyewhite", None))
                 c = at([(gx * .3 - .02, -.02 + gy * .2)])[0]
                 ry = eh * ey * (1.0 if m != "surprised" else .74)
@@ -479,7 +484,8 @@ class Person:
                 if self.style == "C" or self.old:
                     L.append((stroke(at([(-.5, 1.42), (.2, 1.62), (.85, 1.22)]), lash * .34, 5), f"fold{t}", None))
         # ---- brows
-        lift, tilt = {"calm": (.012, .16), "happy": (.05, .1), "laugh": (.07, .15), "angry": (-.085, -1.15), "yell": (-.07, -1.0), "sad": (-.035, 1.05), "surprised": (.075, .1), "wry": (.02, 0), "shy": (.02, .35)}.get(m, (0, f.get("tilt", 0)))
+        lift, tilt = {"calm": (.012, .16), "happy": (.05, .1), "laugh": (.07, .15), "angry": (-.085, -1.15), "yell": (-.07, -1.0), "sad": (-.035, 1.05), "surprised": (.075, .1), "wry": (.02, 0), "shy": (.02, .35),
+                      "brave": (-.005, 1.15), "worried": (.015, 1.25), "pleading": (.045, 1.5), "relieved": (.04, .8), "drowsy": (.05, .2), "determined": (-.05, -.8)}.get(m, (0, f.get("tilt", 0)))
         bz = ez + eh * 1.0 + {"A": .085, "B": .075, "C": .072}[self.style] + f.get("brow_up", 0) + lift
         bw = {"A": .024, "B": .021, "C": .019}[self.style] * f.get("brow", 1) * (1.45 if m == "angry" and not self.old else 1)
         for s in side_of:
@@ -502,8 +508,8 @@ class Person:
         w = {"A": .060, "B": .068, "C": .070}[self.style] * f.get("mouth_wide", 1)
         thick = .016 if A else .013
         line = lambda pts, k=1.0: L.append((stroke(pts, thick * k, 8, (.45, .45)), "lip" if self.lash else "line", None))
-        if m in ("laugh", "happy", "shout", "yell"):
-            k = {"laugh": 1.35, "happy": 1.0, "shout": 1.25, "yell": 1.5}[m]
+        if m in ("laugh", "happy", "relieved", "shout", "yell"):
+            k = {"laugh": 1.35, "happy": 1.0, "relieved": .9, "shout": 1.25, "yell": 1.5}[m]
             top = [(-w * k, z + .022 * k), (0, z + .008 * k), (w * k, z + .022 * k)] if m not in ("shout", "yell") else [(-w * .8, z + .02), (0, z + .042), (w * .8, z + .02)]
             low = [(w * .72 * k, z - .045 * k), (0, z - .080 * k), (-w * .72 * k, z - .045 * k)]
             M = np.concatenate([curve(top, 8), curve([top[-1], *low, top[0]], 6)[1:-1]])
@@ -515,11 +521,20 @@ class Person:
             L += [(oval(0, z - .015, .036, .046), "line", None), (oval(0, z - .017, .026, .036), "mouth", None), (oval(0, z - .042, .02, .014), "tongue", oval(0, z - .017, .026, .036))]
         elif m == "angry":
             line([(-w * 1.0, z - .034), (-w * .1, z + .014), (w * 1.05, z - .028)], 1.35)
+        elif m in ("worried", "pleading"):       # it speaks, with its corners down
+            k = {"worried": .62, "pleading": .95}[m]
+            M = loop([(-w * k, z - .040 * k), (-w * .55 * k, z + .010 * k), (0, z + .022 * k), (w * .55 * k, z + .010 * k), (w * k, z - .040 * k), (0, z - .052 * k)], 5)
+            grow = [0, z - .015 * k] + (M - [0, z - .015 * k]) * (1 + .18 / k)
+            L += [(grow, "line", None), (M, "mouth", None), (oval(0, z - .056 * k, w * .6 * k, .028 * k), "tongue", M)]
+        elif m == "brave":
+            line([(-w * .80, z + .004), (-w * .35, z - .010), (w * .15, z - .004), (w * .85, z + .020)], 1.25)
+        elif m == "determined":
+            line([(-w * .95, z + .010), (0, z - .012), (w * 1.05, z + .026)], 1.4)
         elif m == "sad":
             line([(-w * .62, z - .016), (-w * .2, z + .006), (w * .2, z - .004), (w * .62, z - .020)])
         elif m == "wry":
             line([(-w * .7, z - .012), (0, z - .012), (w * .85, z + .022)], 1.1)
-        elif m == "shy":
+        elif m in ("shy", "drowsy"):
             line([(-w * .5, z), (-w * .2, z - .012), (0, z + .002), (w * .2, z - .012), (w * .5, z)])
         elif m == "stern":
             line([(-w * .8, z - .008), (0, z + .004), (w * .8, z - .008)], 1.2)
@@ -639,6 +654,11 @@ class Person:
                    (218, 232, -34, -26), (248, 260, -14, -16), (268, 280, -16, -2)], color, .065, .026, .25, .9, 1.35, 24)
             for x, y, z, dx, dy in ((.05, .10, 1.03, .10, .10), (-.10, .16, 1.0, -.08, .12), (.0, .30, .93, .03, .15)):
                 lock([(x, y - .06, z - .06), (x + dx * .4, y + dy * .3, z + .035), (x + dx * 1.1, y + dy * 1.2, z + .055)], [.07, .05, .012], color, .7)
+        elif kind == "messy":                    # straight out of bed: the same, and it stands up on all sides
+            shell([(-66, -58, 0, 28), (-48, -34, 12, 25), (-22, -8, 2, 24), (6, 14, 14, 26), (22, 42, 3, 26), (52, 62, 8, 24), (70, 80, -18, 16), (92, 100, -14, -2), (112, 128, -36, -16), (142, 156, -40, -26), (168, 180, -44, -28), (192, 204, -40, -28),
+                   (218, 232, -36, -26), (248, 260, -14, -16), (268, 280, -18, -2)], color, .075, .034, .25, .9, 1.4, 24)
+            for a, e, out, r in ((-62, 48, (-.20, -.02, .06), .085), (-88, 26, (-.17, .0, -.03), .07), (-40, 68, (-.13, -.02, .17), .08), (0, 84, (.05, -.02, .20), .075), (38, 70, (.16, -.02, .16), .085), (66, 44, (.22, -.02, .08), .085), (90, 20, (.17, .0, -.02), .07)):
+                self.strand(a, e, out, color, r, .02)
         elif kind == "neat":                     # combed to the side
             shell([(-68, -60, 12, 30), (-50, -20, 24, 36), (34, 52, 14, 40), (68, 80, -14, 18), (94, 104, -10, 0), (114, 180, -34, -14), (246, 256, -10, -14), (266, 280, -14, 0)], color, .055, .018, .2, .7, 1.45, 24)
         elif kind == "ponytail":
@@ -657,6 +677,13 @@ class Person:
             shell([(-70, -50, 6, 24), (-24, -2, 20, 27), (0, 24, 20, 32), (50, 70, 6, 27), (80, 100, -14, 6), (115, 180, -34, -14), (245, 260, -14, -14)], color, .055, .020, .1, .6, 1.25, 26)
             self.F.add(ball((0, .30, 1.06), .175, .165, .145), color, self.headM)
             self.F.add(tube([(-.26, .30, 1.02), (.26, .28, 1.13)], [.014, .014], 2, 8), "scarlet", self.headM)
+        elif kind == "knot":                     # tied up for the night, and half of it has come loose
+            shell([(-66, -58, -34, 28), (-50, -38, 2, 21), (-28, -8, 11, 24), (6, 20, 9, 29), (32, 44, 1, 22), (54, 62, -30, 21), (72, 84, -14, 8), (100, 140, -30, -10), (180, 220, -30, -28), (260, 280, -14, -12)], color, .055, .02, .5, .8, 1.15, 28, 0, .05)
+            self.F.add(ball((.17, .20, 1.13), .215, .20, .185), color, self.headM)
+            lock([(.02, .16, 1.10), (.10, .02, 1.20), (.26, -.0, 1.19), (.36, .12, 1.08)], [.03, .075, .075, .02], color, .7)
+            self.F.add(tube([(.02, .02, .985), (.14, -.03, 1.0), (.27, .02, .965)], [.036, .042, .036], 4, 10), more[0] if more else "scarlet", self.headM)
+            for a, e, out, r in ((8, 80, (-.16, .02, .16), .045), (60, 72, (.24, .0, .10), .045), (30, 88, (.30, .05, .26), .04)):
+                self.strand(a, e, out, color, r, .05)
         elif kind == "bald":                     # only around the sides and the back
             for s in (1, -1):
                 for a, z, r in ((82, .50, .085), (100, .44, .10), (122, .40, .11), (146, .38, .115), (170, .37, .115)):
@@ -704,6 +731,30 @@ class Person:
         self.F.add(sheet(rows[::-1], .022), color, self.headM)
         if band:
             self.F.add(grid([np.stack([np.cos(a) * (.545 - t * .012) * w * 1.03, .03 + np.sin(a) * (.565 - t * .012), np.full(48, .69 + .075 * t)], 1) for t in (0, 1)], True, (False, False)), band, self.headM)
+
+    def with_rainhat(self, color, band=None):
+        """An oilskin hat: soft, with a brim all around that hangs down at the sides and is longest behind."""
+        self.dome(color, (18, 14, 6), .11, 1.16)
+        a = np.arange(60) * math.tau / 60          # 270 degrees is in front
+        w = self.face["wide"]
+        front = np.maximum(-np.sin(a), 0)
+        rows = []
+        for u in np.linspace(0, 1, 7):
+            long = (.25 + .10 * np.maximum(np.sin(a), 0) - .03 * front) * u
+            down = (.15 - .17 * front ** 1.5 + .06 * np.maximum(np.sin(a), 0)) * u ** 1.3 + .012 * np.cos(a * 5 + .6) * u
+            rows.append(np.stack([np.cos(a) * (.50 * w + long), .03 + np.sin(a) * (.52 + long), .72 - down], 1))
+        rows = [np.concatenate([q, q[:1]]) for q in rows]
+        self.F.add(sheet(rows[::-1], .028), color, self.headM)
+        if band:
+            self.F.add(grid([np.stack([np.cos(a) * (.560 - t * .012) * w * 1.03, .03 + np.sin(a) * (.580 - t * .012), .70 + .075 * t + 0 * a], 1) for t in (0, 1)], True, (False, False)), band, self.headM)
+
+    def with_towel(self, color, stripe=None):
+        """Around the neck, with both ends in front."""
+        T, H, r = self.torso, self.H, self.rn
+        for s in (1, -1):
+            y = -np.interp(.62 * T, [q[0] for q in self.rows], [q[2] for q in self.rows]) - .016 * H
+            pts = [(0, r * 1.75, 1.03 * T), (s * r * 1.75, r * .7, 1.02 * T), (s * r * 1.75, -r * 1.0, .985 * T), (s * r * 1.25, y * .86, .86 * T), (s * r * 1.35, y, .66 * T), (s * r * 1.45, y, .40 * T)]
+            self.F.add(tube(pts, [.020 * H, .022 * H, .024 * H, .026 * H, .029 * H, .030 * H], 7, 20, .62), color, self.chest)
 
     def with_headband(self, color):              # a twisted cloth around the head, tied in front
         w = self.face["wide"]

@@ -25,7 +25,8 @@
     <ProjectReference Include="../Font/FontCut.csproj" />
     <None Include="$(JapaneseFont)" Link="NotoSansJP-Bold.otf" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../World.cs;../Burnable.cs;../Tall.cs;../HeadlightShade.cs;../WorldArea.cs;../WorldSource.cs;../Terrain.cs;../Works.cs;../Playground.cs;../HeightField.cs;../Countryside.cs;../Things.cs;../MapView.cs;../MapSights.cs;../MapStreets.cs;../MapSigns.cs;../MiniMapView.cs;../CameraSwing.cs;../FlyTurn.cs;../FlySpeed.cs;../MirrorSlide.cs;../LaneSpots.cs;../CarSwap.cs;../OtherCars.cs;../SharedTraffic.cs;../Dents.cs;../Tour.cs;../CityChecks.cs;../StreetChecks.cs;../Spread.cs;../SteamOutlets.cs;../LeafSorts.cs;../CityFiles.cs;../SessionLog.cs;../SlowFrames.cs;../FrameTimes.cs;../PortHolder.cs;../NearbyGames.cs;../Session.cs;../DriveRun.cs;../SessionMoments.cs;../StoryPlaces.cs;../PaintJobs.cs;../ShopPrices.cs;../SpotMesh.cs;../TrafficRun.cs;../LandTile.cs;../LandTrees.cs;../LandThings.cs;../LandLook.cs;../LandFar.cs;../HillShade.cs" />
-    <Compile Include="../SameWorld.cs" />
+    <Compile Include="../SameWorld.cs;../KeptSettings.cs;../Sharpness.cs" />
+    <Compile Include="../PadNames.cs" />
     <None Include="../effects.txt;../lightning.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../materials.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../daylight.txt" CopyToOutputDirectory="PreserveNewest" />
@@ -34,6 +35,7 @@
     <None Include="plan.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="tiny_town.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="bent_town.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="ramp_town.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="bent_freeway.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="flat_drives.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="playground_drives.txt" CopyToOutputDirectory="PreserveNewest" />
@@ -45,5 +47,6 @@
     <None Include="../Content/Models/City/*body*.mesh;../Content/Models/City/wheel*.mesh" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../handling.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../talks/*.txt" LinkBase="talks" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../quests/*.csv" LinkBase="quests" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

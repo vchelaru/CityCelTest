@@ -20,7 +20,16 @@ static class CheckCommand
         var early = Early(only, section);
         var (region, mistakes) = Mistakes();
         var told = early.GetAwaiter().GetResult();
+        if (mistakes.Count == 0 && args.Get("plan") == null && Quests(region!) is { } lost) return (lost, 1);
         return mistakes.Count > 0 ? (Text(mistakes, only, section), 1) : Whole(region!, new(() => CityGame.Play(region!)), only, section, told) is var (text, code, _) ? (text, code) : default;
+    }
+
+    /// <summary>What is wrong in quests/, such as a place that no plan names any more, or null.</summary>
+    static string? Quests(Region region)
+    {
+        try { SceneActions.Read(new(), region.Plan.Hubs); }
+        catch (FormatException e) { return e.Message; }
+        return null;
     }
 
     /// <summary>Tells what is known of a town by itself, if somebody waits for it, and gives its lines.</summary>
@@ -58,6 +67,7 @@ static class CheckCommand
             string[] draws = missing.Length == 0 ? [.. DrawEstimate.Report(built.Value, i, section)] : ["draws: not estimated, because models are not exported yet"];
             lines.AddRange(draws);
             if (draws.Length > 1) wrong.Add(new(Bad.Draws, City.Text(new(region.Plan.Hubs[i].Line, string.Join(". ", draws)))));
+            wrong.AddRange(TownShape.Of(region.Plan.Hubs[i]).Warnings().Select(m => new Flaw(Bad.Shape, City.Text(m))));
             wrong.AddRange(Repeats.Wrong(region, i, section).Select(m => new Flaw(Bad.Repeats, City.Text(m))));
         }
         lines.Add(missing.Length > 0
@@ -98,11 +108,12 @@ static class CheckCommand
     static IEnumerable<string> Narrow(Tight.Town narrow, string? section) =>
         narrow.Lines(section).ToList() is { Count: > 0 } lines ? lines.Prepend("tightest places of the narrow roads, in cm that a car has left:") : [];
 
-    /// <summary>What is allowed and still often a fault: lights close together, and what reaches into a road on columns.</summary>
+    /// <summary>The shape of the streets in numbers, and what is allowed and still often a fault: a grid, long straight streets, lights close together, and what reaches into a road on columns.</summary>
     static IEnumerable<string> Warnings(Region region, int hub, string? section, Shapes shapes)
     {
-        var all = StreetChecks.CloseLights(region.Plan.Hubs[hub]).Concat(IntoDecks.Find(region, hub, shapes)).Where(m => section == null || m.Line.Section == section).Select(m => $"  {City.Text(m)}").Distinct().ToList();
-        return all.Count == 0 ? [] : all.Prepend("look at these, though they are no mistakes:");
+        var shape = TownShape.Of(region.Plan.Hubs[hub]);
+        var all = shape.Warnings().Concat(StreetChecks.CloseLights(region.Plan.Hubs[hub])).Concat(IntoDecks.Find(region, hub, shapes)).Where(m => section == null || m.Line.Section == section).Select(m => $"  {City.Text(m)}").Distinct().ToList();
+        return [.. section == null && shape.Line is { } line ? new[] { line } : [], .. all.Count == 0 ? [] : all.Prepend("look at these, though they are no mistakes:")];
     }
 
     /// <summary>Only that, since it is asked again and again while the streets are laid. A model that isn't there yet counts as flat.</summary>

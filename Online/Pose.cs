@@ -5,10 +5,12 @@ namespace Online;
 /// <summary>
 /// A car at one moment. X, Y: in the world. The angles are those of CarState, and so are Stands, WheelAngle, Spin and Held. Wheels: the height of each tire's contact, from Height.
 /// Put: another number after every time that the car was put somewhere instead of driving there.
+/// Signal: the side on which it blinks, 1 left, -1 right, 0 not at all. It travels in the byte of Brakes, in two bits that versions without it leave at 0 and don't read.
 /// </summary>
 public readonly record struct Pose(double X, double Y, float Height, float Heading, float Pitch, float Roll, Vector2 Stands, Vector3 Velocity, float Turning,
     float WheelAngle, float Spin, Vector4 Wheels, float Held, bool Brakes, byte Put)
 {
+    public int Signal { get; init; }
     public const int Size = 47;
     const double Millimeters = 1000;
     const float Fastest = 100, Highest = 5000;                      // m/s, m: no car is faster or higher
@@ -24,7 +26,7 @@ public readonly record struct Pose(double X, double Y, float Height, float Headi
         to.Float(Spin);
         for (int i = 0; i < 4; i++) to.Small(Wheels[i], 1000);
         to.Byte((int)(Math.Clamp(Held, 0, 1) * 255));
-        to.Byte(Brakes ? 1 : 0);
+        to.Byte((Brakes ? 1 : 0) | (Signal > 0 ? 2 : Signal < 0 ? 4 : 0));
         to.Byte(Put);
     }
 
@@ -35,7 +37,9 @@ public readonly record struct Pose(double X, double Y, float Height, float Headi
         float height = (float)Far(ref from);
         var pose = new Pose(x, y, height, from.Angle(), from.Angle(), from.Angle(), new(from.Angle(), from.Angle()), WheelAngle: from.Angle(),
             Velocity: new(from.Small(100), from.Small(100), from.Small(100)), Turning: from.Small(1000), Spin: from.Float(1e9f),
-            Wheels: new(from.Small(1000), from.Small(1000), from.Small(1000), from.Small(1000)), Held: from.Byte() / 255f, Brakes: (from.Byte() & 1) != 0, Put: from.Byte());
+            Wheels: new(from.Small(1000), from.Small(1000), from.Small(1000), from.Small(1000)), Held: from.Byte() / 255f, Brakes: false, Put: 0);
+        int lamps = from.Byte();
+        pose = pose with { Brakes = (lamps & 1) != 0, Signal = (lamps >> 1 & 3) switch { 1 => 1, 2 => -1, _ => 0 }, Put = (byte)from.Byte() };
         if (pose.Velocity.Length() > Fastest || MathF.Abs(height) > Highest) from.Wrong();
         return pose;
     }

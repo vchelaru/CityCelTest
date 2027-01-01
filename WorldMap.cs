@@ -10,6 +10,9 @@ public readonly record struct OnMap(System.Numerics.Vector2 Place, float Heading
 /// <summary>The map that M opens: the town around the car or the way to the closest one, and all the way out the whole land. MapHand moves and zooms it.</summary>
 sealed class WorldMap
 {
+    /// <summary>The gamepad in use, for the names of its buttons.</summary>
+    public PadKind Kind { get; set; }
+    static readonly string[] PadKeys = Enum.GetValues<PadKind>().Select(k => $"Left stick: move     Right stick: zoom     A: set or remove your destination     X: go there at once     B or {PadNames.Of("Back", k)}: close the map").ToArray();
     bool _open, _byPad;
     public bool Open { get => _open; set { _open = value; if (!value) _shows = false; } }
     /// <summary>Opens or closes it. pad: with a gamepad.</summary>
@@ -148,7 +151,7 @@ sealed class WorldMap
         // below the land
         int below = (int)MapLabels.Free(window.X, window.Y).Y1;
         sprites.Draw(dot, new Rectangle(0, below, window.X, window.Y - below), Color.Black);
-        string keys = Hand.Pad ? "Left stick: move     Right stick: zoom     A: set or remove your destination     X: go there at once     B or Back: close the map"
+        string keys = Hand.Pad ? PadKeys[(int)Kind]
             : "Click: set or remove your destination     Double click: go there at once     Drag or W A S D: move     Wheel or + and -: zoom     M: close the map";
         var wide = font.MeasureString(keys);
         float size = Math.Min(1.1f * unit, (window.X - 16) / wide.X);
