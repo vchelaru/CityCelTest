@@ -1,5 +1,5 @@
-# Merchants behind the old road: storehouses and narrow lanes, and shops toward the station.
-# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+# The merchants: shops of black and white plaster under gray tiles, storehouses behind them, and shops of several floors toward the station.
+# Cloth is sold in the south, on Ogawa, Renge and Maruta, rice and sake in the west, toward Naka_bashi. What both keep lies in the storehouses on Minato.
 road Higashi_Fuji old    -352,-410 -> -330,-378 -> -316,-366 -> -219,-325 -> -207,-319 -> -138,-276 -> -116,-271 -> -80,-277
 road Higashi_Fukagawa old    -162,-288 -> -216,-196 -> -233,-182 -> -267,-171
 road Higashi_Midori old    -256,-339 -> -265,-283 -> -280,-261 -> -300,-248
@@ -25,4 +25,48 @@ road Higashi_Hinode old    -80,-325 -> -160,-374
 road Higashi_Maruta old    -86,-455 -> -110,-343
 road Higashi_Sugi old    -93,-420 -> -134,-428
 
-area oldtown -400,-500 -> -60,-125 homes=old
+# the recognizable place: a kimono store with a front as long as three shops, across the end of Renge, with room to stop beside it
+lot on Higashi_Ogawa centered at 119 right = kurashop wall=black roof=roof_gray
+lot on Higashi_Ogawa centered at 128.5 right = kurashop wall=black roof=roof_gray
+lot on Higashi_Ogawa centered at 138 right = kurashop wall=black roof=roof_gray
+landmark carpark on Higashi_Ogawa at 98 right
+place watase_kimono on Higashi_Ogawa at 128.5 right
+
+# what stands at the end of a street: a brewery's chimney before those who come down Nishiki from the station, a bathhouse at the end of Tenma
+lot on Higashi_Fuji centered at 273 right = sakagura wall=black roof=roof_gray
+place watase_brewery on Higashi_Fuji at 273 right
+lot on Higashi_Hashiba centered at 38.5 right = bathhouse roof=roof_gray
+# the merchants' bank on the corner of the avenue
+lot on Ekimae centered at 330 right = oldbank wall=stone
+# a storehouse was pulled down here, and its ground is rented out to park on
+landmark carpark on Higashi_Fuji at 148 right
+
+# the row of storehouses, with yards where trucks load. Halfway the merchant who owns them lives behind a wall with a pine
+place watase_storehouse on Higashi_Minato at 28.7 right
+lot on Higashi_Minato centered at 46 right = bukeyashiki wall=white roof=roof_gray
+lot on Higashi_Minato centered at 22.5 right = kura
+lot on Higashi_Minato centered at 28.7 right = kura
+lot on Higashi_Minato centered at 34.9 right = kura
+lot on Higashi_Minato centered at 57.1 right = kura
+lot on Higashi_Minato centered at 63.3 right = kura
+lot on Higashi_Minato centered at 25 left = kura
+lot on Higashi_Minato centered at 31.2 left = kura
+lot on Higashi_Minato centered at 57 left = kura
+lot on Higashi_Minato centered at 63.2 left = kura
+area oldtown -262,-282 -> -200,-222 homes=craft kura=9 mushiko=1 kurashop=1 hiraya=.5 tsumairi=.5 machiya=0 walls=white,wall_cream,stone,wall_gray,black roofs=roof_gray,black
+
+# a few trees on the corner before it, where a house is gone
+area park -191,-244 -> -178,-229 built=0
+
+# the avenue and Showa_dori: three floors and more, with an old front left between them
+area shopping -112,-335 -> -68,-190 zakkyo=5 pencil=1.5 tsumairi=1 kurashop=1 sangai=1 ramen=.6
+area shopping -90,-380 -> -68,-335 zakkyo=5 pencil=1.5 tsumairi=1 kurashop=1 sangai=1 ramen=.6
+area shopping -82,-420 -> -66,-380 zakkyo=5 pencil=1.5 tsumairi=1 kurashop=1 sangai=1 ramen=.6
+area shopping -300,-165 -> -130,-125 zakkyo=4 pencil=.6 sangai=1.5 tsumairi=1.5 kurashop=1 ramen=1
+# from there the old quarter begins: narrow shops and places to eat
+area oldtown -240,-235 -> -112,-150 homes=old sangai=3 tsumairi=2.5 mushiko=1.5 kurashop=1.5 machiya=1.5 hiraya=1 ramen=.5 zakkyo=.5 kura=.2 walls=white,wall_cream,stone,wood,wall_gray roofs=roof_gray,black,roof_brown
+# cloth
+area oldtown -215,-520 -> -68,-330 homes=old built=.9 kurashop=4 mushiko=2 tsumairi=2 sangai=1 hiraya=1 machiya=.7 kura=.3 walls=black,white,wall_gray,stone,wall_cream roofs=roof_gray,black
+# rice and sake
+area oldtown -400,-500 -> -215,-340 homes=old built=.92 mushiko=2.5 tsumairi=2 hiraya=1.5 kurashop=1.5 sakagura=1.2 machiya=1 kura=.5 walls=white,black,stone,wall_gray,wood_dark roofs=roof_gray,black
+area oldtown -400,-500 -> -68,-125 homes=old kurashop=2.5 mushiko=2.5 tsumairi=2 sangai=1 hiraya=1 machiya=1 sakagura=.5 kura=.4 walls=white,black,stone,wall_gray,wood_dark roofs=roof_gray,black
