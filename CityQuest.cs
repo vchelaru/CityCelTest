@@ -137,6 +137,9 @@ public sealed partial class CityGame
         done();
     });
 
+    /// <summary>How far the camera is on its way to another place, 1 when it isn't on one.</summary>
+    internal float Panned => _lookFrom == null || _looked >= _lookFor ? 1 : _looked / _lookFor;
+
     internal (Vector3 Eye, Vector3 Target) View()
     {
         var (eye, target, _) = Follow();
