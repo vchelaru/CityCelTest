@@ -93,18 +93,14 @@ public static class PlaneSpot
         return Runs;
     }
 
-    /// <summary>Whether the plane gets through the piece of Far m around p. One wide look first: mostly there is nothing at all.</summary>
+    /// <summary>Whether the plane gets through the piece of Far m around p. In small circles: World looks no farther than 1.5 m around a place, see WorldArea.Widest.</summary>
     static bool Passes(IWorld near, Vector2 p, Vector2 way, float ground)
     {
-        bool Clear(Vector2 on, float radius, float z) => near.PushOutFlying(on, radius, ground + z) == Vector2.Zero;
-        if (Clear(p, 7, 1) && Clear(p, 7, WingHigh)) return true;
+        const float radius = 1.45f;
         var side = new Vector2(-way.Y, way.X);
-        for (float along = -Far / 2; along <= Far / 2; along += Far / 4)
-        {
-            if (!Clear(p + way * along, 1.3f, 1)) return false;
-            for (float y = -5; y <= 5; y += 2)
-                if (!Clear(p + way * along + side * y, 1.3f, WingHigh)) return false;
-        }
+        for (float y = 0; y <= 5; y += 2.4f)
+            for (float along = -Far / 2 + 1.25f; along < Far / 2; along += 2.5f)
+                if (near.PushOutFlying(p + way * along + side * y, radius, ground + (y == 0 ? 1 : WingHigh)) != Vector2.Zero || y > 0 && near.PushOutFlying(p + way * along - side * y, radius, ground + WingHigh) != Vector2.Zero) return false;
         return true;
     }
 

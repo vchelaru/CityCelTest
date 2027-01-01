@@ -61,6 +61,7 @@ public sealed partial class CityGame
         if (EventOff(Online.Held.Car)) return;
         if (_story.Playing != null) { Notify("First finish this quest, or leave it with Esc", "plane quest"); return; }
         var s = _car.Latest;
+        long began = System.Diagnostics.Stopwatch.GetTimestamp();
         if (PlaneSpot.Find(_near, _car.Things, _origin, s.Position, s.Heading, s.Height, PlaneValues.Cessna172, OtherPlaces()) is not { } spot)
         {
             Notify("No room for the plane here", "plane no room");
@@ -74,7 +75,8 @@ public sealed partial class CityGame
         PlaneLookOf(Own);
         _dashboard.Build(_car.Values, true);
         if (Flat.Distance(s.InWorld, _flight.Home.Position) is > 100 and var away) Notify($"The plane stands on the next field, {away:0} m from your car");
-        Session?.Note(FormattableString.Invariant($"plane on at={s.InWorld.X:F1},{s.InWorld.Y:F1} stands={_flight.Home.Position.X:F1},{_flight.Home.Position.Y:F1} heading={spot.Heading:F2} free={PlaneSpot.Free(_near, _flight.Plane.Latest.Position, spot.Heading, spot.Height):F0}"));
+        double took = System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds;
+        Session?.Note(FormattableString.Invariant($"plane on took={took:F0} at={s.InWorld.X:F1},{s.InWorld.Y:F1} stands={_flight.Home.Position.X:F1},{_flight.Home.Position.Y:F1} heading={spot.Heading:F2} free={PlaneSpot.Free(_near, _flight.Plane.Latest.Position, spot.Heading, spot.Height):F0}"));
     }
 
     /// <summary>Puts it on its wheels at a place that counts from _origin.</summary>

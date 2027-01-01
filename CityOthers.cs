@@ -81,6 +81,7 @@ public sealed partial class CityGame
     {
         if (_others.Count == 0) return;
         foreach (var o in _others.Values) Whole(o);
+        foreach (int number in _others.Keys) PlaneGone(number);
         _others.Clear();
         foreach (var model in _brakes.Values) model?.Dispose();
         _brakes.Clear();

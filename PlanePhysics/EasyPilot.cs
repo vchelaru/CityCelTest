@@ -23,6 +23,7 @@ public struct EasyPilot
     const float Lands = 10;                      // m above the ground, below which it adds no power by itself
     const float GetsTo = 20;                     // m: gas alone takes it up to here
     const float Helps = 1.5f;                    // m/s²: on the ground with full gas, and fading out above it. With the engine alone it needs 300 m, more than most places have
+    const float Leans = 2.2f;                    // m/s² to the side in a turn on the ground: with more it falls onto a wing
     const float Touchdown = .7f, Rounds = .35f;  // m/s that it sinks at the ground at most, and more for each m above it
 
     /// <summary>Of the engine, 0 to 1. On the ground it follows the gas, as in a car. In the air it stays where it is, and gas and brake move it.</summary>
@@ -58,7 +59,7 @@ public struct EasyPilot
             float wheel = plane.Values.Wheels[0].X - plane.Values.Wheels[1].X;
             if (turn != 0 || over < 1 || _back) _heads = s.Heading;
             float turns = MathF.IEEERemainder(_heads - s.Heading, MathF.Tau);
-            yaw = turn != 0 ? turn * float.Lerp(1, .12f, Math.Clamp(over / 25, 0, 1)) : Math.Clamp((turns * 1.5f - s.Turning.Z * .5f) * wheel / Math.Max(over, 3) / plane.Values.NoseSteer * 2, -1, 1);
+            yaw = turn != 0 ? turn * Math.Min(1, Leans * wheel / Math.Max(over * over, 1) / plane.Values.NoseSteer) : Math.Clamp((turns * 1.5f - s.Turning.Z * .5f) * wheel / Math.Max(over, 3) / plane.Values.NoseSteer * 2, -1, 1);
         }
 
         if (!rolls) _heads = s.Heading;

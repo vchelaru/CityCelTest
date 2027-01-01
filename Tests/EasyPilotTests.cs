@@ -90,6 +90,17 @@ public class EasyPilotTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>However fast it rolls, a turn doesn't tip it onto a wing.</summary>
+    [Theory, InlineData(.3f), InlineData(1)]
+    public void A_turn_on_the_ground_never_tips_it(float gas)
+    {
+        var f = Standing(new Ground());
+        float most = 0;
+        f.Go(30, _ => new(-1, 1, gas, 0), p => { most = Math.Max(most, MathF.Abs(p.Latest.BankLeft)); return p.Latest.Height > 4; });
+        output.WriteLine($"{most / Degrees:F1} degrees, {f.Plane.Latest.Velocity.Length():F1} m/s, turned {f.Plane.Latest.Heading / Degrees:F0}");
+        Assert.InRange(most / Degrees, 0, 9);
+    }
+
     [Theory]
     [InlineData(0, 0)]
     [InlineData(1, 0)]
