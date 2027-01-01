@@ -190,7 +190,7 @@ static class Help
             "citycli talk [<name>] [--from <point> | --only <point>] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>] [--alone]\n       citycli talk --places <town>[/<section>] [--text] [--size 1280x720] [--dir <folder>] [--alone]",
             """
             Without a name: every mistake with its file and line, or a list of all talks, radio calls and quests. A talk that can't end is a mistake.
-            For the quests of quests/ the list has their points with their rows, and what the cells can name: every place, who has a face in which moods,
+            For the quests of quests/ the list has their points with their rows, and what the cells can name: every place, who has a face in which moods, by the name on the box (faces.txt),
             every car and every weather. For a new place, stop the car before it in the game and press P: the line "place ..." for city.txt or towns/ is on
             the screen and in out/places.txt, and the list has the newest three.
             With a name: one picture of each page, and one after the end, with the car near the spot that starts it.
