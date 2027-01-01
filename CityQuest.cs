@@ -58,6 +58,7 @@ public sealed partial class CityGame
         if (_dark != _darkTo) _dark = _darkTo > _dark ? Math.Min(_dark + _darkIn * step, _darkTo) : Math.Max(_dark - _darkIn * step, _darkTo);
         if (_looked < _lookFor) _looked = Math.Min(_looked + step, _lookFor);
         _story.Step(step);
+        if (_questShop && _story.Doing is not SceneActions.Repair) LeaveShop();  // H began its point again
         if (_off && _story.Doing is { Drives: true }) TurnOff(false);
         _drove = _story.Doing is { Drives: true } ? _drove + (MathF.Abs(_car.State.Speed) > 1 ? step : 0) : 0;
         if (_darkTo > 0 && _story.Doing is { Drives: true }) Darken(0, ComesBack);          // nobody drives in the dark

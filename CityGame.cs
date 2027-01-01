@@ -841,7 +841,7 @@ public sealed partial class CityGame : Game, ITogether
 
     /// <summary>Gives the keys and the pad to a shop, a talk, the list of quests or the screen with the cars: to one of them at most, and only that one can be open. Whether they were for it.</summary>
     internal bool Screens(KeyboardState keys, KeyboardState last, GamePadState pad, GamePadState lastPad) =>
-        _story.Stages && !_storyView.Talks || InShop(keys, last) || !_worldMap.Open && (!_free && !_carMenu.Open && (_storyView.Push(_push) || _storyView.Keys(keys, last, pad, lastPad)) || ChooseCar(keys, last));
+        InShop(keys, last) || _story.Stages && !_storyView.Talks || !_worldMap.Open && (!_free && !_carMenu.Open && (_storyView.Push(_push) || _storyView.Keys(keys, last, pad, lastPad)) || ChooseCar(keys, last));
 
     /// <summary>The first gamepad that is plugged in at this moment, with raw values.</summary>
     static GamePadState Pad(out int at)

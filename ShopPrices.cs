@@ -45,6 +45,9 @@ public sealed record ShopPrices(int Gas, Dictionary<string, int> Repairs, Dictio
     /// <summary>For all of the damage, in whole percent. 0 for a car without a price, which can't be repaired there.</summary>
     public long Repair(string car, int damage) => (long)Repairs.GetValueOrDefault(car) * damage;
 
+    /// <summary>The same when somebody else may pay for it (free). Free: they do, so it is a repair that costs nothing, and not a whole car or one without a price.</summary>
+    public (long Costs, bool Free) Repair(string car, int damage, bool free) => free && damage > 0 ? (0, true) : (Repair(car, damage), false);
+
     /// <summary>As much as is missing, or as the money buys.</summary>
     public (double Liters, long Costs) Fill(double missing, long money)
     {

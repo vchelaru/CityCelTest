@@ -2,11 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Maps and interface](maps-and-interface.md) · [Night](night.md) · [Opening](opening.md) · [Places](places.md) · [Towns](towns.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Night](night.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
 
 ## [Maps and interface](maps-and-interface.md)
 
-<a href="maps-and-interface.md"><img src="2027-01-01-maps-and-interface/look-up.jpg" width="360" alt="Looking up: right stick held and left stick up (or an arrow key and Home) tilts the driving camera up to 45 degrees; the eye stays where it is"></a>
+<a href="maps-and-interface.md"><img src="2027-01-01-maps-and-interface/repair-shop-watase-free.jpg" width="360" alt="Repair shop in Watase: its screen when a quest gives the repair away (row repair, free)"></a>
+
+## [Towns](towns.md)
+
+<a href="towns.md"><img src="2027-01-01-towns/repair-shop-watase-stop.jpg" width="360" alt="Repair shop in Watase: the stop before the metal workshop across from the scrap yard (place repair_shop_watase)"></a>
 
 ## [Night](night.md)
 
@@ -19,10 +23,6 @@ Click a topic to see all its pictures, newest first.
 ## [Places](places.md)
 
 <a href="places.md"><img src="2027-01-01-places/watase-places.jpg" width="360" alt="Every place of Watase that a quest can name, by section, from citycli talk --places Watase: name, street and the type of building. NO BUILDING marks village_farm and west_scrapyard"></a>
-
-## [Towns](towns.md)
-
-<a href="towns.md"><img src="2026-12-31-towns/gap-watase-field-corner.jpg" width="360" alt="Before and after: the machines alone at the corner of a field in Watase&#x27;s west are gone, and no wall stands there"></a>
 
 ## [Web version](web-version.md)
 

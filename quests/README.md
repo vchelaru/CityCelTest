@@ -29,6 +29,7 @@ Start it in the game: Esc, Stories. While it plays, Page Down begins it again at
 | traffic | `none`, `normal` | |
 | car | a file of `cars/`. Nothing: the player's own car | it stands at the place |
 | ask | `name` | |
+| repair | `free` | the repair shop's screen opens for the car where it stands, and one repair costs nothing. The next row comes when the player leaves it. A place for it in Watase: `repair_shop_watase` |
 | fail | `hit over 5: Careful! Please drive safely.` (percent of damage) or `off the way over 100: ...` (meters) | stands above the `drive`, in the same point. That point starts over. It holds to the end of its point only |
 | end | nothing, or the quest that starts next | always the last row |
 

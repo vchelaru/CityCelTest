@@ -59,7 +59,12 @@ static class QuestShow
             }
             if (since.Elapsed.TotalMinutes > 3) throw new CliError($"{now.Quest.Name} stopped at {Where()}");
             if (moved.Count > 0 && game.Panned >= 1) Moved();
-            if (game.Pause.Open)
+            if (game.QuestShop)
+            {
+                Picture($"the repair shop: {game.BillMenu.Seen}");
+                game.LeaveShop();
+            }
+            else if (game.Pause.Open)
             {
                 Picture("asks the name");
                 game.Pause.Answer("Alex");

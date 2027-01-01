@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-maps-and-interface/repair-shop-watase-free.jpg"><img src="2027-01-01-maps-and-interface/repair-shop-watase-free.jpg" width="480" alt="Repair shop in Watase: its screen when a quest gives the repair away (row repair, free)"></a><br>
+Repair shop in Watase: its screen when a quest gives the repair away (row repair, free)
+
 <a href="2027-01-01-maps-and-interface/look-up.jpg"><img src="2027-01-01-maps-and-interface/look-up.jpg" width="480" alt="Looking up: right stick held and left stick up (or an arrow key and Home) tilts the driving camera up to 45 degrees; the eye stays where it is"></a><br>
 Looking up: right stick held and left stick up (or an arrow key and Home) tilts the driving camera up to 45 degrees; the eye stays where it is
 
