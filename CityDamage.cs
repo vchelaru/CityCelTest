@@ -151,6 +151,7 @@ public sealed partial class CityGame
     {
         Hit hit = new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
         Session?.Hit(_cars[_driven].File, hit);
+        KnockOf(b);
         if (hit.Speed <= hit.Harmless) return;
         SlowFrames.Did(FramePart.Physics);
         TellHit(hit);

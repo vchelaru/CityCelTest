@@ -47,12 +47,12 @@ public class HealthLookTests
 [Collection("pictures")]
 public class HealthBarTests
 {
-    // only in a game do the cars of the others, the camera and Gum meet. PICTURES: a folder for pictures of it
+    // only in a game do the cars of the others, the camera and Gum meet. PICTURES: a folder for pictures of it, and SHARPNESS: another one than 0.5 for them, which the numbers here don't fit
     [Fact]
     public void A_bar_stands_over_each_car_follows_it_and_goes_when_hidden()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
-        var (text, code) = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["health-bars", pictures] : ["health-bars"]);
+        var (text, code) = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["health-bars", pictures, "1280x720", Environment.GetEnvironmentVariable("SHARPNESS") ?? "0.5"] : ["health-bars"]);
         Assert.True(code == 0, text);
         // of each step: the bars by car, as "middle top width filled r,g,b window r,g,b", in pixels of the picture
         var steps = new Dictionary<string, Dictionary<int, string[]>>();
