@@ -172,6 +172,16 @@ public class PictureTests
             "1024 x 576: dials and hints, at most one step apart", "1280 x 720: dials and hints, at most one step apart, as at the beginning"], text.Split('\n'));
     }
 
+    /// <summary>The rings of Z are drawn into the picture of the scene, which is smaller than the window at 0.5x. The mouse counts in pixels of the window.</summary>
+    [Fact]
+    public void A_coarse_picture_keeps_the_ring_of_a_mark_under_the_mouse()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("mouse-sharpness");
+        Assert.True(code == 0, text);
+        Assert.Equal(["before: no ring at the mouse, 0 pixels", "aiming: the ring is around the mouse", "marked: the ring is around the mouse", "mouse of the mark: 400,420"], text.Split('\n'));
+    }
+
     [Fact]
     public void How_sharp_the_picture_is_changes_at_once_with_keys_gamepad_and_mouse()
     {

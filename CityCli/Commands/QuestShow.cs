@@ -43,7 +43,7 @@ static class QuestShow
             }
         }
         while (game.Darkens || game.Cover > 0) game.RunOneFrame();
-        Picture("after it");
+        if (story.Playing == null) Picture("after it");                         // or it is the first of the next quest
         return string.Join('\n', taken);
 
         void Picture(string what)
@@ -69,7 +69,7 @@ static class QuestShow
                 if (next < OnTheWay.Length && all > 0 && 1 - driver.Left / all >= OnTheWay[next]) { next++; Picture(FormattableString.Invariant($"driving, {driven:0} s on the way")); }
                 if (driver.Lost || driven > 400) throw new CliError($"{quest.Title}: the way to {goal} ends at {game.Car.InWorld}: {(driver.Lost ? "no road leads there" : driver.Why)}");
                 story.Drive(game.Car.InWorld, game.Car.Speed);
-                story.Step((float)Car.Step);
+                game.StepQuest((float)Car.Step);
                 hardest = Math.Max(hardest, game.DamagePercent);
             }
             taken.Add(FormattableString.Invariant($"arrived after {driven:0} s at 40 km/h, damage {hardest:0} %"));

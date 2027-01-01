@@ -8,7 +8,7 @@ namespace CityCelTest;
 public static class SceneActions
 {
     static readonly (string Word, Func<QuestRow, QuestAction> Make)[] Kinds =
-        [("weather", r => new Weather(r)), ("hour", r => new Hour(r)), ("traffic", r => new Traffic(r)), ("fade", r => new Fade(r)), ("look", r => new Look(r)), ("car", r => new Car(r)), ("ask", r => new Ask(r)), ("fail", Fail)];
+        [("weather", r => new Weather(r)), ("hour", r => new Hour(r)), ("traffic", r => new Traffic(r)), ("lights", r => new Lights(r)), ("fade", r => new Fade(r)), ("look", r => new Look(r)), ("car", r => new Car(r)), ("ask", r => new Ask(r)), ("fail", Fail)];
 
     /// <summary>Adds the quests of the folder quests/ to the book. The places are those that the plans of the towns name.</summary>
     public static void Read(StoryBook book, IEnumerable<CityGen.Plan> towns) =>
@@ -27,7 +27,7 @@ public static class SceneActions
     // ------------------------------------------------------------ what can go wrong
     static readonly (string Words, string Unit, Func<float, Func<CityGame, Func<float, bool>>> Make)[] Fails = [("hit over", "percent of damage", HitOver), ("off the way over", "meters", OffTheWay)];
 
-    /// <summary>details: "hit over 5: Be sure to drive safely." What happened, from how much on, and what is said then. who: says it. The point of the row begins again.</summary>
+    /// <summary>details: "hit over 5: Careful! Please drive safely." What happened, from how much on, and what is said then. who: says it. The point of the row begins again.</summary>
     static QuestAction Fail(QuestRow row)
     {
         string how = $"write {string.Join(" or ", Fails.Select(f => $"'{f.Words} <{f.Unit}>: <what is said then>'"))}";
@@ -133,6 +133,14 @@ public static class SceneActions
         public override void Begin(Story story) => Game(story).SetTraffic(!_none);
     }
 
+    /// <summary>details: off, and the windows of the place and around it are dark, or on, and the ground floor of the house at the place is lit.</summary>
+    sealed class Lights(QuestRow row) : QuestAction
+    {
+        readonly QuestPlace _at = row.Place;
+        readonly bool _on = row.Details is "on" or "off" ? row.Details == "on" : throw new FormatException($"'{row.Details}' is no light: write on or off");
+        public override void Begin(Story story) => Game(story).SetLights(_at, _on);
+    }
+
     /// <summary>details: "in" or "out", and in how many seconds, or at once.</summary>
     sealed class Fade : QuestAction
     {
@@ -147,7 +155,7 @@ public static class SceneActions
         public override bool Step(Story story, float seconds) => !Game(story).Darkens;
     }
 
-    /// <summary>The camera, apart from the car. details: a place, or car for the view of the driver. With seconds, as in "car, in 3", or "in 3" for the place of the row, it goes there from where it is.</summary>
+    /// <summary>The camera, apart from the car. details: a place, close for only the house at the place of the row, or car for the view of the driver. With seconds, as in "car, in 3", or "in 3" for the place of the row, it goes there from where it is.</summary>
     sealed class Look : QuestAction
     {
         readonly QuestPlace? _at;
@@ -155,7 +163,7 @@ public static class SceneActions
         public Look(QuestRow row)
         {
             (var word, _seconds) = Timed((row.Details.StartsWith("in ") ? row.Place?.Name + ", " + row.Details : row.Details).Replace(", in ", " "), 0);
-            _at = word == "car" ? null : word == "" ? row.Place : row.Find(word);
+            _at = word == "car" ? null : word == "" ? row.Place : word == "close" ? row.Place with { Eye = (row.Place.Eye + row.Place.Front) / 2 } : row.Find(word);
         }
         public override void Begin(Story story) => Game(story).LookAt(_at, _seconds);
         public override bool Step(Story story, float seconds) => Game(story).LooksThere;

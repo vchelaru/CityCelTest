@@ -71,6 +71,8 @@ public sealed class CarEffects
     readonly float[] _hit = new float[1 + Most];            // what is left of a hit, 0 to 1, of the driven car and then of those others
     readonly float[] _dust = new float[4 + 4 * Most];       // as _smoke, of dust
     float[] _guestDust = [];                                // and of the cars of other players, 4 for each
+    /// <summary>The engine is off: no exhaust.</summary>
+    public bool Off;
     float _exhaust, _fumes;
     int _pipe, _cloud;                                      // whose turn it is, and puffs of the hood so far
     int _gear;
@@ -319,7 +321,7 @@ public sealed class CarEffects
         var v = car.Values;
         var s = Drawn(car);
         float effort = Math.Clamp(s.Rpm / v.Redline, 0, 1) * s.Gas;
-        if (car.Tank is { Dry: true }) return;
+        if (Off || car.Tank is { Dry: true }) return;
         _exhaust += (IdleRate + (FullRate - IdleRate) * effort) * Settings.ExhaustAmount * dt;
         if (s.Gear != _gear) _exhaust += 2 * Settings.ExhaustAmount;
         _gear = s.Gear;

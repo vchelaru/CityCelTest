@@ -27,6 +27,10 @@ sealed class KeyHints
         ("Esc", Menu),
     };
 
+    /// <summary>At the beginning of a drive of a quest: only how to drive.</summary>
+    public static readonly (string Key, string Text)[] Quest = { ("W", "Gas"), ("S", "Brake"), ("A D", "Steer") };
+    public static readonly (string Key, string Text)[] QuestButtons = { ("RT", "Gas"), ("LT", "Brake"), ("Left stick", "Steer") };
+
     /// <summary>With the free camera: how it flies, and which of the other keys work then too.</summary>
     public static readonly (string Key, string Text)[] Flying =
     {

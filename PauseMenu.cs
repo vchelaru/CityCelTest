@@ -96,7 +96,7 @@ public sealed class PauseMenu
             _foot.Text = Foot;
         }
     }
-    internal string Foot => _letters != null ? _buttons ? "A: type     X: erase     B: done" : "Enter or Esc: done" : _rows[_chosen].Turn != null ? _buttons ? "D-pad: choose, change     A: next     B: resume" : "W, S: choose     A, D: change     Esc: resume" : _buttons ? _page != Page.Main ? _rows.Count > 1 ? "D-pad: choose     A: go on     B: back" : "A or B: cancel" : _rows.Count > 1 ? "D-pad: choose     A: do it     B: resume" : "A or B: resume"
+    internal string Foot => _letters != null ? _buttons ? "A: type     X: erase     B: done" : "Enter or Esc: done" : _page == Page.Named ? _buttons ? _chosen == 0 ? "A: type" : "A: go on" : "Enter: go on" : _rows[_chosen].Turn != null ? _buttons ? "D-pad: choose, change     A: next     B: resume" : "W, S: choose     A, D: change     Esc: resume" : _buttons ? _page != Page.Main ? _rows.Count > 1 ? "D-pad: choose     A: go on     B: back" : "A or B: cancel" : _rows.Count > 1 ? "D-pad: choose     A: do it     B: resume" : "A or B: resume"
         : _page != Page.Main ? _rows.Count > 1 ? "Up, Down: choose     Enter: go on     Esc: back" : "Enter or Esc: cancel" : _rows.Count > 1 ? "W, S: choose     Enter: do it     Esc: resume" : "Enter or Esc: resume";
 
     /// <summary>For tests: the middle of the row with this text, or with "" of the box.</summary>
@@ -165,7 +165,7 @@ public sealed class PauseMenu
         _root.AddChild(all);
         Panel(all, 16, _palette);
         bool on = _together?.On == true;
-        Tab(all, 22, -22, 24, _palette).Text = _page switch { Page.Host => "Host a game", Page.Join or Page.Address or Page.Code => "Join a game", Page.Named => "Born today", _ => on ? "Playing together" : "Paused" };
+        if (_page != Page.Named) Tab(all, 22, -22, 24, _palette).Text = _page switch { Page.Host => "Host a game", Page.Join or Page.Address or Page.Code => "Join a game", _ => on ? "Playing together" : "Paused" };
         float y = 36;
         all.Width = _page == Page.Main && _together is not { Lines.Count: > 0 } ? 430 : 520;                     // first, because the lines wrap in it
         if (_page == Page.Main)
@@ -204,7 +204,16 @@ public sealed class PauseMenu
         else
         {
             if (_page == Page.Code) Words(["This game is not on your home network, so it asks for a code. The host sees it in the window of Esc, under Playing over the internet."], Color.White);
-            if (_page is Page.Host or Page.Join or Page.Named) Box("Your name", "", Name, Online.Party.LongestName);
+            if (_page == Page.Named)
+            {
+                var asks = Text(26, Color.White, "What is your name?");
+                all.AddChild(asks);
+                asks.Anchor(Anchor.Top);
+                asks.Y = y - 4;
+                y += 44;
+                Box("", "", Name, Online.Party.LongestName);
+            }
+            if (_page is Page.Host or Page.Join) Box("Your name", "", Name, Online.Party.LongestName);
             if (_page == Page.Address) Box("Address of the host", "192.168.1.20", Address, 60);
             if (_page == Page.Code) Box("Code", "on the host's screen", Code, 12);
             if (_letters == null) Words(_missing != null ? [_missing] : _together?.Lines ?? [], _palette["yellow"].Light);
@@ -232,7 +241,7 @@ public sealed class PauseMenu
         all.AddChild(foot);
         foot.Anchor(Anchor.Bottom);
         foot.Y = -40;
-        var built = Text(13, _palette["chrome"].Shade, Built.Line);
+        var built = Text(13, _palette["chrome"].Shade, _page == Page.Named ? "" : Built.Line);
         all.AddChild(built);
         built.Anchor(Anchor.Bottom);
         built.Y = -18;
@@ -289,6 +298,7 @@ public sealed class PauseMenu
             text.Anchor(Anchor.Left);
             var box = new TextBox { Width = 270, Height = 40, MaxLength = most, Placeholder = hint, Text = _typed[typed] };
             box.Visual.Anchor(Anchor.Right);
+            if (name == "") (box.Visual.Width, box.Visual.WidthUnits) = (0, DimensionUnitType.RelativeToParent);
             ((TextBoxVisual)box.Visual).BackgroundColor = Ink;
             box.TextChanged += (_, _) =>
             {
