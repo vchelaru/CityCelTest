@@ -17,12 +17,12 @@ One section is one file in `towns/Watase/`, for one agent. The streets in all of
 
 | | Section | What the driver finds | Recognizable place, with room to stop | Sends out | Needs | State |
 |---|---|---|---|---|---|---|
-| 1 | center | The station, towers and the avenue Ekimae | The square before the station | Parcels, letters | Lunches, goods for the stores | begun |
+| 1 | center | The station, towers and the avenue Ekimae | The square before the station | Parcels, letters | Lunches, goods for the stores | built |
 | 2 | inns | Low wooden fronts in closed rows along Hon_kaido | The largest inn, where Hon_kaido meets Uo_kaido | Guests | Sake, fish | built |
 | 3 | merchants | Storehouses and narrow lanes | A kimono store on Higashi_Ogawa | Rice, cloth | Dyed cloth | built |
 | 4 | shrine | The shrine below its wooded hill, and its lanes | The shrine on Yamate | Charms | Offerings, flowers | finished |
 | 5 | east | Shops on the way to the freeway, apartments behind | A large store with a car park on Showa_dori | Groceries | Vegetables from the village | built |
-| 6 | village | Farmhouses on bent lanes, shops on Uo_kaido | A farm with its yard on Mura_michi | Vegetables | Tools | streets |
+| 6 | village | Farmhouses on bent lanes, shops on Uo_kaido | A farm with its yard on Mura_michi | Vegetables | Tools | built |
 | 7 | sixties | Wide even streets, all of one age | The school on Yamate | People to work | Groceries | streets |
 | 8 | craftsmen | Workshops with small yards | The dyer at the old arm of the river | Dyed cloth, tools | Rice | streets |
 | 9 | riverside | The first houses from Sakura, and the old river arm as a green strip | The green strip at Naka_bashi | | Parcels | streets |
@@ -54,8 +54,11 @@ Not as in the plan: one track has one station, so the second center in the east 
 - Only tests found that the big bridge of Wangan had sunk to 2 m above the sea, and that a click on the map was slow.
 - `check` didn't find: 15 M triangles, 5 M over the limit. Row houses, homes and storehouses have no far models. The same happened in Shinto.
 - A drive said HIT without what. It names it now.
+- Center: 10 runs of `check`, 4 drives, and a station of its own. The plan left no room behind the sidewalk, since the rails run 11 m from it, so the car park went into the square. Rows of large trees on the avenue hid all its towers, and only the drive showed it: trees on both sides suit low streets.
 - shrine, 32 minutes. The most went into finding room for a bath of 24 m (five tries: `check` gives the free length of a street, and a bend or the houses of a side street make it shorter), then into `review`, which takes 2 to 3 minutes each time and is the only one that names dull streets. The tools didn't tell that a tree and a house hid half of the shrine's gate from its street, or that `area park` plants no wood in a town with `trees=.15`.
 - inns, 25 minutes. Drives and looking at their sheets took the most. The tools didn't tell that on a shared street the section whose name comes first decides: Hon_kaido, Uo_kaido and Higashi_Kitano south of y -400 get their houses from craftsmen, except for ordered lots.
+  - The largest inn is the landmark `grandinn`, set back behind a court, so that its gable is in view from 45 m. Uo_kaido bends, so it first shows about 60 m before the end.
+  - Models name no town: `name=` at the end of a lot or landmark line writes the sign of an inn, bath, workshop or school (`name` in `buildings/<type>.txt`).
 
 - east, 31 December, 25 minutes: from the ramp the filling station and the family restaurant on Showa_higashi, the store with its car park on Showa_dori at 1545 left, shops under billboards along the wide road, the shopping streets Yoshino, Tokiwa and Miyuki, flats on the quiet streets with a bath on Higashi_Sakura, a small park and a rented lot on Suzuki. Places: `east_store`, `east_gasstand`, `east_bath`.
   - The store is a `depato`, because there is no supermarket. When the model `supermarket` exists, change `lot on Showa_dori centered at 1545 left = depato` in `towns/Watase/east.txt`.
@@ -67,6 +70,12 @@ Not as in the plan: one track has one station, so the second center in the east 
   - Cost the most: the row of storehouses. All `kura` looked like one house copied, a mixed `area` left only single ones, since `varied` never puts two alike side by side. Groups of two and three are ordered now.
   - Draws: at most 631 on the drives in and through. Two long views elsewhere were over 700 before and have 20 to 24 more now: Nishi_Zaimoku at 95 back 782, Showa_dori at 1690 back 765. Fewer kinds on Ekimae and Showa_dori changed nothing there.
   - The tools didn't tell: the twins were at 6 % while that row looked bad. `review --quick` leaves out the boring streets without saying so.
+
+- village, 31 December, 35 minutes: older shops on Uo_kaido from Sugi to the Bypass, the old street Hiyoshi with a brewery at Yoshino, Kobiki under cherries to the shrine and its grove at the end, the one car park at Kobiki 42, farmhouses out of line with yards, sheds and small trucks on the lanes, fields where Takeya, Ogawa and Nishi_Yoko end, and the farm on Mura_michi at 188 right. Places: `village_farm`, `village_shrine`. 242 buildings, were 301; twins 0 %, were 27 %; the same model within 60 m 91 %, was 100 %; about 459 draws at most by `check`, 428 and 4.3 M triangles in the drives.
+  - The farm is a `hiraya` and a `kura` on open land, without yard, shed or truck, because a farm can't be ordered in a town (issue 68). When it can, change the two `lot on Mura_michi` lines in `towns/Watase/village.txt`.
+  - Cost the most: reading (about 15 minutes), then the farm, three maps to learn that no line makes one.
+  - The tools didn't tell: which buildings carry a name of another town. The `workshop` says 桜町製作所 on its front, so the village has none. `drive` from Uo_kaido into Sugi touches a car of the traffic that waits at the line, every time, and `check` has no mistake there (issue 69). `compare out/before Watase/village` counts 108 changes outside its streets: on Uo_kaido, Mura_michi and the Bypass beside it, and 4 at the end of Yaoya. `drive --plan out/before/city.txt` printed nothing in 8 minutes, so the triangles before are not measured.
+  - Not as the table says: the village needs tools but has no smith; nothing in it shows that yet.
 
 # Shinto, the big city
 

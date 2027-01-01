@@ -180,7 +180,7 @@ sealed class NightLights : IDisposable
                         Round(new(-6.3f, -2, 1.45f), 5, Warm, .3f, c);
                         Round(new(6.3f, -2, 1.45f), 5, Warm, .3f, c);
                         break;
-                    case "shop" or "ramen" or "zakkyo" or "depato" or "bathhouse" or "ryokan" or "sangai" or "tsumairi" or "hiraya" or "kurashop" or "station": Front(c, 0, 2.9f, Warm, 1); break;
+                    case "shop" or "ramen" or "zakkyo" or "depato" or "bathhouse" or "ryokan" or "sangai" or "tsumairi" or "hiraya" or "kurashop" or "station" or "mainstation": Front(c, 0, 2.9f, Warm, 1); break;
                     case "office" or "pencil" or "gridhotel" or "slittower" or "adhouse": Front(c, 0, 2.4f, new(214, 236, 220), .7f); break;
                 }
                 void Front(in Copy c, float half, float reach, Color color, float strength)
