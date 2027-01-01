@@ -1164,11 +1164,6 @@ float3 Inside(NightOut i, float3 n)
     color = lerp(color, shelf, full);
     color = lerp(color, float3(.55, .34, .34), step(z, .95));                             // the counter
     color = lerp(color, float3(.78, .50, .40), step(z, .95) * step(.86, z));
-    // somebody, here and there
-    float spot = floor(x / 3.1);
-    float2 who = float2(x - (spot + .3 + .4 * Chance(float2(spot, i.Cell.z))) * 3.1, z);
-    float body = step(length((who - float2(0, 1.05)) / float2(.26, .52)), 1) + step(length((who - float2(0, 1.62)) / float2(.15, .18)), 1);
-    color = lerp(color, float3(.30, .20, .34), min(body, 1) * step(.55, Chance(float2(spot + 2, i.Cell.z))));
     return lerp(color, wall * .9, saturate((blur - .05) / .10));
 }
 
