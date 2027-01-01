@@ -204,16 +204,6 @@ public sealed class PauseMenu
                 Row("Host a game", () => { if (_together.CanHost()) Go(Page.Host); });
                 Row("Join a game", () => Go(Page.Join));
             }
-            if (_sharpness != null)
-            {
-                int number = _rows.Count;
-                Row(_sharpness.Text, () => Turn(1), Turn, _sharpness);
-                void Turn(int by)
-                {
-                    _sharpness.Turn(by);
-                    _rows[number].Text!.Text = _sharpness.Text;
-                }
-            }
             if (_hints != null)
             {
                 int number = _rows.Count;
@@ -222,6 +212,16 @@ public sealed class PauseMenu
                 {
                     _hints.Turn();
                     _rows[number].Text!.Text = _hints.Text;
+                }
+            }
+            if (_sharpness != null)
+            {
+                int number = _rows.Count;
+                Row(_sharpness.Text, () => Turn(1), Turn, _sharpness);
+                void Turn(int by)
+                {
+                    _sharpness.Turn(by);
+                    _rows[number].Text!.Text = _sharpness.Text;
                 }
             }
             if (_exit != null) Row("Exit", _exit);
