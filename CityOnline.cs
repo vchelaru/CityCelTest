@@ -473,6 +473,9 @@ public sealed partial class CityGame
         Session?.Note($"online: {records ?? text}");
     }
 
+    /// <summary>For tests: the words that are at the top now.</summary>
+    internal string? Noticed => _notice is var (text, until) && _drawnFor <= until ? text : null;
+
     /// <summary>Who came, who left, and why it is over: at the top, for some seconds.</summary>
     void DrawNotice(Matrix? fromWindow = null)
     {

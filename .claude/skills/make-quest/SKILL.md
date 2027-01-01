@@ -14,6 +14,7 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 | To | Use |
 |---|---|
 | know which places, faces with their moods, cars and weathers a cell can name, and the points of each quest | `citycli talk` |
+| make a new place | P in the game, with the car before it: the `place` line is on the screen and in `out/places.txt` |
 | see every screen, each failure with the drive after it, and the quests that follow | `citycli talk <quest> --dir out/<quest>`, then read `out/<quest>/<quest>_sheet.png` |
 | see only the part that changed | the same with `--only <point>`, or `--from <point>` to play on from there |
 | wait less for the next run | nothing: the hidden game of a run stays open 10 minutes, and its first line says whether the run was in it. `--alone` runs without it |

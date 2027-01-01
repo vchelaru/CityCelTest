@@ -578,6 +578,15 @@ public sealed partial class CityGame : Game, ITogether
         _renderer.Clouds!.Land = _cloudLand == null ? null : new(_cloudLand, _renderer.Clouds.Plan, _renderer.Clouds.Widest);
     }
 
+    /// <summary>What P does, for who writes a quest: the line of a place for where the car stands, on the screen and in out/places.txt. See PlaceLine.</summary>
+    void NotePlace()
+    {
+        var car = _car.State;
+        if (PlaceLine.Of(RegionAt(car.InWorld).Plan, car.InWorld, car.Heading) is not { } place) { Notify("A place for a quest is on a street of a town, and here is none"); return; }
+        PlaceLine.Add(place);
+        Notify($"{place.Line}   for {place.File}, and kept in out/places.txt", seconds: 12);
+    }
+
     /// <summary>No talk has been heard and no quest begun, and talks/ and quests/ are read.</summary>
     void NewStory()
     {
@@ -784,6 +793,7 @@ public sealed partial class CityGame : Game, ITogether
         if (IsActive && !taken)
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
+            if (!Web && Pressed(Keys.P)) NotePlace();
             if ((Pressed(Keys.F) || Pushed(Buttons.DPadDown) && _story.Talk == null) && !InEvent) { Repair(); FillTank(); }
             if (!OwnSky && (Pressed(Keys.V) || Pressed(Keys.K) || Pressed(Keys.T) || Pressed(Keys.OemPeriod) || Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft) || Pushed(Buttons.DPadRight))) Notify("The host has the time and the weather");
             if (OwnSky && Pressed(Keys.V)) (_hazePanel.Open, _cloudPanel.Open) = (!_hazePanel.Open, false);

@@ -74,6 +74,8 @@ static class TalkCommand
         if (book.Played.Count == 0) yield break;
         string Files(string folder, string ending) => Path.Combine(CityFiles.Root, folder) is var f && Directory.Exists(f) ? string.Join(", ", Directory.GetFiles(f, "*" + ending).Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal)) : "";
         yield return $"  place: {string.Join(", ", places)}";
+        yield return $"  a new place: stop the car before it in the game and press P. Its line for city.txt or towns/ is on the screen and in {Path.GetRelativePath(CityFiles.Root, PlaceLine.List).Replace('\\', '/')}";
+        foreach (var line in PlaceLine.Newest(3)) yield return $"    {line}";
         yield return $"  who: {string.Join("; ", Files("Content/Portraits", ".png").Split(", ", StringSplitOptions.RemoveEmptyEntries).GroupBy(n => n!.Split('_')[0]).Select(g => $"{char.ToUpperInvariant(g.Key[0])}{g.Key[1..]}{(g.Count(n => n.Contains('_')) == 0 ? "" : $" ({string.Join(", ", g.Where(n => n.Contains('_')).Select(n => n[(n.IndexOf('_') + 1)..]))})")}"))}. Anybody else speaks without a face";
         yield return $"  car: {Files("cars", ".txt")}";
         yield return $"  weather: {string.Join(", ", CloudPlan.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "clouds.txt"))).Weathers.Keys)}";

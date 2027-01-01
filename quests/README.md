@@ -8,7 +8,7 @@ Start it in the game: Esc, Stories. While it plays, Page Down begins it again at
 | Column | What goes in |
 |---|---|
 | point | Starts a new part of the quest. Empty: the same as above |
-| place | A name from a `place` line in `city.txt` or `towns/`. Empty: that of the point |
+| place | A name from a `place` line in `city.txt` or `towns/`. Empty: that of the point. For a new one, stop the car before it in the game and press P: the line is on the screen and in `out/places.txt` |
 | action | One of the words below |
 | who | For `say` and `fail`: who speaks, with a mood: `Dad (worried)`. The faces are in `Content/Portraits` |
 | details | See below |

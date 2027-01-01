@@ -158,7 +158,8 @@ static class Help
             """
             Without a name: every mistake with its file and line, or a list of all talks, radio calls and quests. A talk that can't end is a mistake.
             For the quests of quests/ the list has their points with their rows, and what the cells can name: every place, who has a face in which moods,
-            every car and every weather.
+            every car and every weather. For a new place, stop the car before it in the game and press P: the line "place ..." for city.txt or towns/ is on
+            the screen and in out/places.txt, and the list has the newest three.
             With a name: one picture of each page, and one after the end, with the car near the spot that starts it.
             With the name of a quest of quests/: plays it from its first row to its last, and then the quests that begin at its end. A picture of each line and three of each
             move of the camera and each drive, which it drives itself at 40 km/h with the real traffic, and how long the drive took. Before each drive it makes every
