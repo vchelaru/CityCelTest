@@ -181,6 +181,7 @@ public sealed partial class CityGame : Game, ITogether
             // what the pictures before tried stays out of these: a bar stood in the middle of the next pictures, over what they looked at, and a destination behind the next map
             for (int n = 0; n < game._barTried.Length; n++) game.TryHealth(n, -1);
             (game.Destination, game._toRoad, game._click) = (null, null, null);
+            game._problem = null;                                              // a mistake in the files of the folder before
             (game._purse, game._paintJobs, game._mods) = (null!, null!, null!);
             game.LoadShops();
             game.Haze.Set(CityCelTest.Haze.Default);
