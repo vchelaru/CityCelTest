@@ -128,7 +128,7 @@ town Watase    渡瀬     3450,2100   7    -1115,-895  1115,650  slope=110
 town Jokamachi 城下町  1815,-2250   13.9 -211,-80  214,262  slope=170
 
 # ================================================================ level 4: only lines so far
-road Wangan   湾岸線   freeway  5   4130,-795 4330,150 bridge 4230,1100 -> 4300,1215
+road Wangan   湾岸線   freeway  5   4130,-795 4330,110 bridge -> 4300,1215
 road Asahi    朝日線   coast    7   lanes=2 4900,3680 within=260 5080,3930 5700,4040 tunnel 5990,4240 6330,4390 tunnel 6310,4880 6150,5090 5900,5170 within=400 5780,5380 4700,5310 tunnel 2950,4650 within=700 -> 1560,2560
 road Yunagi   夕凪線   freeway  3   2740,-1000 2500,-900 1650,300 -> 990,1780
 road Aozora   青空線   freeway  5   570,2560 within=350 50,2430 tunnel -2450,2900 -3300,2960 -> -4000,3260

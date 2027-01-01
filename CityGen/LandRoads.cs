@@ -48,7 +48,7 @@ public static class LandRoads
         {
             for (int i = 1; i < 3; i++) (at[i], at[^(i + 1)]) = (line[i].At, line[^(i + 1)].At);
             var whole = at.Zip(line, (p, l) => (At: p, l.Kind)).ToList();
-            for (int end = 0; end < 2; end++) { Leave(whole, tightest * 1.15); whole.Reverse(); }
+            for (int end = 0; end < 2; end++) { Leave(whole, tightest * 1.15, freeway); whole.Reverse(); }
             (line, at) = (whole, whole.Select(w => w.At).ToArray());
         }
         Widen(at, tightest);
@@ -197,7 +197,7 @@ public static class LandRoads
     static double Smooth(double t) { t = Math.Clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 
     /// <summary>From the straight out of a town, the way turns toward its further course with a bend of this radius.</summary>
-    static void Leave(List<(Spot At, string Kind)> line, double radius)
+    static void Leave(List<(Spot At, string Kind)> line, double radius, bool freeway)
     {
         var p = line[2].At;
         var way = (p - line[1].At).Unit;
@@ -212,8 +212,10 @@ public static class LandRoads
             p += way * 10;
             bend.Add((p, ""));
         }
+        // a large bridge that the plan asks for reaches as far as before. On other roads the land alone says where the last one ends
+        var kept = bend.Select(b => (b.Item1, freeway ? line.GetRange(3, to - 2).MinBy(l => (l.At - b.Item1).Length).Kind : "")).ToList();
         line.RemoveRange(3, to - 3);
-        line.InsertRange(3, bend);
+        line.InsertRange(3, kept);
     }
 
     /// <summary>Softens the bends that are tighter than this radius. The ends keep their direction.</summary>

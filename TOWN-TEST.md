@@ -5,6 +5,40 @@
 | Sakura 桜町 | 2026-12-30 12:28 | | 16:33 | 1103 | 49 % | 92 % | 700 | "not good enough", 18:10 |
 | Jokamachi 城下町 | 2026-12-31 07:32 | 08:08 | 09:22 | 295 | 0 % | 89 % | 516, and 643 where its second road meets Sakura | |
 | Shinto 新都心 | 2026-12-31 12:03 | 13:10 | 14:06 | 1700 | 9 % | 85 % | 679, on Yunagi | "some good things, some bad things … an improvement" |
+| Watase 渡瀬 | 2026-12-31 | 18:45 | | 4750 | 15 % | 96 % | 717, on Showa_dori | "the map looks great!" |
+
+# Watase, the largest city
+
+An old road from Sakura to Shinto met the old arm of the Tatsugawa here. Everything since then was added to it: 2.2 x 1.5 km, 3.5 times the area of Shinto.
+
+The ages, in order: the old road with its inns, the river and the shrine; the railway and the quarter at its station; homes planned at once in the sixties; what filled the gaps later; a village in the east that the city reached.
+
+One section is one file in `towns/Watase/`, for one agent. The streets in all of them are settled, and two sections meet only across a street of `city.txt`, so nobody waits for anybody. Build them in this order, by "One section" in the grow-town skill:
+
+| | Section | What the driver finds | Recognizable place, with room to stop | Sends out | Needs | State |
+|---|---|---|---|---|---|---|
+| 1 | center | The station, towers and the avenue Ekimae | The square before the station | Parcels, letters | Lunches, goods for the stores | begun |
+| 2 | inns | Low wooden fronts in closed rows along Hon_kaido | The largest inn, where Hon_kaido meets Uo_kaido | Guests | Sake, fish | streets |
+| 3 | merchants | Storehouses and narrow lanes | A kimono store on Higashi_Ogawa | Rice, cloth | Dyed cloth | streets |
+| 4 | shrine | The shrine below its wooded hill, and its lanes | The shrine on Yamate | Charms | Offerings, flowers | streets |
+| 5 | east | Shops on the way to the freeway, apartments behind | A large store with a car park on Showa_dori | Groceries | Vegetables from the village | streets |
+| 6 | village | Farmhouses on bent lanes, shops on Uo_kaido | A farm with its yard on Mura_michi | Vegetables | Tools | streets |
+| 7 | sixties | Wide even streets, all of one age | The school on Yamate | People to work | Groceries | streets |
+| 8 | craftsmen | Workshops with small yards | The dyer at the old arm of the river | Dyed cloth, tools | Rice | streets |
+| 9 | riverside | The first houses from Sakura, and the old river arm as a green strip | The green strip at Naka_bashi | | Parcels | streets |
+| 10 | south | Homes that end at the fields | The last house on Kashiwa | | Groceries | streets |
+| 11 | west | Small factories and homes between fields | A factory on Showa_dori | Goods for the freeway | Parts | streets |
+| 12 | between | Fields with a few houses between shrine and village | A farm stand on Nishi_Inari | Crops | | streets |
+
+Not as in the plan: one track has one station, so the second center in the east has none. The ground of a town is level, so the old arm of the river holds no water, and the hill stands just outside. One ramp leads in from Sakura; the other ways between the freeway and the city use crossings.
+
+## Log
+
+- The sketch tool drew the map after four rounds with remarks. Each round was 1 to 2 hours of changing the tool, and seconds of drawing.
+- From the agreed map to a city that `check` accepts took 14 runs of `check`, 10 to 48 s each. By hand: the points of 12 streets, where the sections end, which streets stay empty.
+- `check` found late, only with the land: a freeway that begins inside the level ground, a street of 7 m that no road over the land may join, a delivery truck at the end of an avenue.
+- `check` didn't find: 15 M triangles, 5 M over the limit. Row houses, homes and storehouses have no far models. The same happened in Shinto.
+- A drive said HIT without what. It names it now.
 
 # Shinto, the big city
 

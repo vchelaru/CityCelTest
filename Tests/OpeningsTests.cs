@@ -146,7 +146,7 @@ public class OpeningsTests(ITestOutputHelper output)
     public void A_car_slips_through_at_60(string name)
     {
         var f = Divided.First();
-        var o = f.Openings[2];
+        var o = f.Openings[^1];
         var watched = new Touched();
         var car = Place(name, watched, f, o.From - 130, f.Lane(0, o.From), 1);
         while (On(f, car) is var at && at.S < o.To + 20)
@@ -167,7 +167,7 @@ public class OpeningsTests(ITestOutputHelper output)
     public void A_car_that_hits_an_end_crashes(string name)
     {
         var f = Divided.First();
-        var o = f.Openings[2];
+        var o = f.Openings[^1];
         foreach (double off in new[] { 0, .3, -.6 })
         {
             // as fast as it gets in the length of the opening
