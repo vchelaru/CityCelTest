@@ -91,7 +91,7 @@ public sealed partial record PlayedQuest(Quest Quest, (string Point, QuestAction
             var (point, first, last) = ("", 0, 1);
             foreach (var (number, cells) in table.Skip(1))
             {
-                if (cells.All(c => c == "")) continue;
+                if (cells.All(c => c == "") || cells.First(c => c != "").StartsWith('#')) continue;        // a comment
                 string Cell(string column) => cells.ElementAtOrDefault(Array.IndexOf(head, column)) ?? "";
                 last = number;
                 if (Cell("point") is { Length: > 0 } next && next != point && !points.Add(point = next)) Wrong(number, $"there is another point {next} above: give this one its own name");

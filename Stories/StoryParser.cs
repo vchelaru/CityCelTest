@@ -202,11 +202,11 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
             }
         }
         if (!seen.Contains("place")) Wrong(head, $"{head.First} {(of == null ? name : head.Rest.Split(':')[0])} has no place");
-        bool marks = of == null && !seen.Contains("starts") && opens == null && sign != null;             // it only marks a place on the map
-        if (of == null && !seen.Contains("starts") && opens == null && sign == null) Wrong(head, $"spot {name} starts nothing: write starts <talk or radio>, or opens <{string.Join(" or ", StoryBook.Opened)}>, or sign <{string.Join(" or ", StoryBook.Signs)}> for one that only marks a place on the map");
+        bool marks = of == null && !seen.Contains("starts") && opens == null && plays == null && sign != null;             // it only marks a place on the map
+        if (of == null && !seen.Contains("starts") && opens == null && plays == null && sign == null) Wrong(head, $"spot {name} starts nothing: write starts <talk or radio>, or opens <{string.Join(" or ", StoryBook.Opened)}>, or plays <quest>, or sign <{string.Join(" or ", StoryBook.Signs)}> for one that only marks a place on the map");
         if (marks && driving) Wrong(head, $"spot {name} only marks a place on the map: leave out driving");
-        if (plays != null && !seen.Contains("starts")) Wrong(head, $"spot {name} plays {plays} and starts nothing until that can begin: write starts <talk>");
-        if (plays != null && opens != null || driving && (plays != null || hours != null) || marks && hours != null) Wrong(head, $"spot {name}: plays goes with starts, and hours with a spot where the player presses Enter");
+        if (plays != null && (action == null || called == null)) Wrong(head, $"spot {name} plays {plays}: write action <what the player does there>, and name <what the place is called>");
+        if (plays != null && (opens != null || sign != null) || driving && (plays != null || hours != null) || marks && hours != null) Wrong(head, $"spot {name}: plays is for a spot that opens nothing, and hours with a spot where the player presses Enter");
         if (seen.Contains("closed") && hours == null) Wrong(head, $"spot {name} has no hours that it is closed after: write hours 6:00 to 19:00");
         // whatever has a sign on the map has a name for it
         if (called == null && (opens != null || marks || of == null && !driving && talk != null && !talk.Lines.OfType<Say>().Any(s => s.Speaker != "")))

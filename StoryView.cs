@@ -27,6 +27,7 @@ public sealed partial class StoryView
     readonly QuestList _list;
     readonly Hint _hint;
     Spot? _hinted;
+    bool _closed;
     bool _press;                                                                // the hint names the key
     Story _story = new(StoryBook.Empty);
     int _shown = -1, _chosen, _marked = -1;
@@ -301,13 +302,21 @@ public sealed partial class StoryView
         var spot = Lists ? null : _story.Inside;
         bool press = spot is { Asks: true } && _story.SlowEnough;
         string key = ButtonsLast() ? "A" : "Enter";
-        if (spot == _hinted && press == _press && key == _hintKey) return;
+        bool closed = spot != null && !_story.IsOpen(spot);
+        press &= !closed || _story.Closes(spot!);                               // somebody is still there and says that it is closed
+        if (spot == _hinted && press == _press && key == _hintKey && closed == _closed) return;
+        _closed = closed;
         (_hinted, _press, _hintKey) = (spot, press, key);
         _hint.All.Visible = spot != null;
         if (spot == null) return;
         _hint.Key.Visible = press;
         Write(_hint.Key.Children.OfType<TextRuntime>().Single(), key);
         var action = spot.Action;
+        if (closed)
+        {
+            Write(_hint.Text, $"{spot.Called}: closed. Open {spot.Hours}");
+            return;
+        }
         string slower = spot.Asks ? "Stop" : "Slow down";
         Write(_hint.Text, press ? action! : action == null ? slower : $"{slower} to {char.ToLowerInvariant(action[0])}{action[1..]}");
     }

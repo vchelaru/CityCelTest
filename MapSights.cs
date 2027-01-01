@@ -159,7 +159,7 @@ public sealed class MapLabels
         foreach (var t in towns) if (!Near(t.At)) _taken.Add(t.At);
         if (goal is { } g) _taken.Add(Box.At(On((g.Place.X, g.Place.Y)), new(32 * _unit)));
         // a sign only where the player can do something. Never two that overlap: the more important one first, and one without room beside its place goes
-        foreach (var s in (places ?? []).OrderBy(s => Array.IndexOf(MapSigns.Kinds, s.Kind)))
+        foreach (var s in (places ?? []).OrderBy(s => Array.IndexOf(MapSigns.Kinds, MapSigns.Kind(s.Kind))))
         {
             var at = On((s.X, s.Y));
             if (!_free.Holds(at)) continue;

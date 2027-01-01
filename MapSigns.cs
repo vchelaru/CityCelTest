@@ -11,7 +11,7 @@ public static class MapSigns
 {
     const float Grid = 32, Outline = 2.2f;
 
-    const string Red = "E03C34", White = "FFF8E8", Dark = "3C4664", Blue = "4C8CDC", Glass = "A8E0F4", Yellow = "FFD23C";
+    const string Red = "E03C34", White = "FFF8E8", Dark = "3C4664", Blue = "4C8CDC", Glass = "A8E0F4", Yellow = "FFD23C", Box = "D89850", Lid = "EBB878";
 
     // each shape: a color and the corners, on a square of 32, y down. A later one lies on the earlier ones.
     // The most important sign comes first: where two would overlap on the map, the later one goes.
@@ -21,6 +21,8 @@ public static class MapSigns
         [Stories.StoryBook.House] = Shapes($"{Dark} 22,4 26.5,4 26.5,13 22,13", $"{White} 5,15 27,15 27,29.5 5,29.5", $"{Red} 16,2 31,15 29,18 16,7.5 3,18 1,15", $"{Dark} 9,20 14.5,20 14.5,29.5 9,29.5", $"{Glass} 18,20 23.5,20 23.5,25 18,25"),
         // somebody has something to say: a speech bubble
         [Talk] = Shapes($"{White} 5,4 27,4 30,7 30,19 27,22 16,22 8,29 9.5,22 5,22 2,19 2,7", $"{Dark} 11.7,13.0 11.1,14.6 9.5,15.2 7.9,14.6 7.3,13.0 7.9,11.4 9.5,10.8 11.1,11.4", $"{Dark} 18.2,13.0 17.6,14.6 16.0,15.2 14.4,14.6 13.8,13.0 14.4,11.4 16.0,10.8 17.6,11.4", $"{Dark} 24.7,13.0 24.1,14.6 22.5,15.2 20.9,14.6 20.3,13.0 20.9,11.4 22.5,10.8 24.1,11.4"),
+        // a box with a tape around it: something to deliver, for pay
+        [Job] = Shapes($"{Box} 3,10 29,10 29,28 3,28", $"{Lid} 6,4 26,4 29,10 3,10", $"{White} 13,4 19,4 19.5,10 19.5,17 12.5,17 12.5,10", $"{Dark} 21,21 26,21 26,25 21,25"),
         // a bed from the side under a moon: the player sleeps here
         [Stories.StoryBook.Bed] = Shapes($"{Yellow} 28.8,8.9 27.8,10.6 26.2,11.9 24.3,12.5 22.3,12.5 20.4,11.7 18.9,10.3 18.1,8.4 17.9,6.4 18.5,4.5 19.7,2.9 21.5,1.8 23.4,1.4 22.3,2.7 21.7,4.4 21.8,6.1 22.6,7.7 23.8,8.9 25.4,9.5 27.2,9.5", $"{Dark} 2,12 5.5,12 5.5,29 2,29", $"{Dark} 26.5,19 30,19 30,29 26.5,29", $"{Dark} 2,21.5 30,21.5 30,25 2,25", $"{White} 6.5,16 12,16 13,17 13,21.5 6.5,21.5", $"{Blue} 14,15.5 25,15.5 26.5,17 26.5,21.5 14,21.5"),
         // a pump with its hose
@@ -34,6 +36,12 @@ public static class MapSigns
     };
     /// <summary>The sign of a spot that starts a talk.</summary>
     public const string Talk = "talk";
+    /// <summary>The sign of a spot that plays a quest.</summary>
+    public const string Job = "job";
+    /// <summary>After a kind: the same sign in gray, for a place that is closed at this hour.</summary>
+    public const string Closed = " closed";
+    /// <summary>The kind of a sign, whether or not the place is closed.</summary>
+    public static string Kind(string sign) => sign.EndsWith(Closed) ? sign[..^Closed.Length] : sign;
 
     static (Vector3, Vector2[])[] Shapes(params string[] all) => all.Select(text =>
     {
@@ -50,7 +58,8 @@ public static class MapSigns
     /// <summary>The sign as a square of so many pixels, each red, green, blue and how much it covers, already multiplied by that.</summary>
     public static Vector4[] Paint(string kind, int size)
     {
-        var shapes = All[kind];
+        var shapes = All[Kind(kind)];
+        bool closed = kind.EndsWith(Closed);
         var pixels = new Vector4[size * size];
         float pixel = Grid / size;
         for (int i = 0; i < pixels.Length; i++)
@@ -65,6 +74,7 @@ public static class MapSigns
                 color = Vector3.Lerp(color, paint, Math.Clamp(.5f - away / pixel, 0, 1));
             }
             float covers = Math.Clamp(.5f - (nearest - Outline) / pixel, 0, 1);
+            if (closed) color = new(.25f + .5f * (color.X * .299f + color.Y * .587f + color.Z * .114f));
             pixels[i] = new(color * covers, covers);
         }
         return pixels;

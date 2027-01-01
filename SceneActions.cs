@@ -8,10 +8,13 @@ namespace CityCelTest;
 public static class SceneActions
 {
     static readonly (string Word, Func<QuestRow, QuestAction> Make)[] Kinds =
-        [("weather", r => new Weather(r)), ("hour", r => new Hour(r)), ("traffic", r => new Traffic(r)), ("lights", r => new Lights(r)), ("fade", r => new Fade(r)), ("look", r => new Look(r)), ("car", r => new Car(r)), ("ask", r => new Ask(r)), ("repair", r => new Repair(r)), ("fail", Fail), ("open", r => new QuestActions.Open(r, Measures))];
+        [("weather", r => new Weather(r)), ("hour", r => new Hour(r)), ("traffic", r => new Traffic(r)), ("lights", r => new Lights(r)), ("fade", r => new Fade(r)), ("look", r => new Look(r)), ("car", r => new Car(r)), ("ask", r => new Ask(r)), ("repair", r => new Repair(r)), ("fail", Fail), ("open", r => new QuestActions.Open(r, Measures, Facts)), ("refuse", r => new QuestActions.Refuse(r, Measures, Facts))];
 
     /// <summary>What a quest can wait for with open: "damage over 40".</summary>
     static readonly Dictionary<string, QuestMeasure> Measures = new() { ["damage"] = new("percent", 0, 100, s => Game(s).DamagePercent) };
+
+    /// <summary>What can be so or not: "can pay the repair", "can't pay the repair".</summary>
+    static readonly Dictionary<string, Func<Story, bool>> Facts = new() { ["can pay the repair"] = s => Game(s).CanPayRepair };
 
     /// <summary>Adds the quests of the folder quests/ to the book. The places are those that the plans of the towns name.</summary>
     public static void Read(StoryBook book, IEnumerable<CityGen.Plan> towns) =>
@@ -115,12 +118,18 @@ public static class SceneActions
         }
     }
 
-    /// <summary>The screen of the repair shop, for the car where it stands. details: free, and one repair there costs nothing. The next row comes when the player leaves the shop.</summary>
+    /// <summary>details: free or paid, and the screen of the repair shop opens for the car where it stands: one repair costs nothing, or the player pays. The next row comes when the player leaves it.
+    /// Or done: the car is whole at once, and somebody else has paid.</summary>
     internal sealed class Repair : QuestAction
     {
-        public Repair(QuestRow row) { if (row.Details != "free") throw new FormatException($"'{row.Details}' is no repair: write free"); }
-        public override void Begin(Story story) => Game(story).RepairFree();
-        public override void Pass(Story story) { }
+        public Repair(QuestRow row) { if ((_how = row.Details) is not ("free" or "paid" or "done")) throw new FormatException($"'{row.Details}' is no repair: write free, paid or done"); }
+        readonly string _how;
+        public override void Begin(Story story)
+        {
+            if (_how == "done") Game(story).RepairDone();
+            else Game(story).RepairShop(_how == "free");
+        }
+        public override void Pass(Story story) { if (_how == "done") Begin(story); }
         public override bool Step(Story story, float seconds) => !Game(story).QuestShop;
     }
 

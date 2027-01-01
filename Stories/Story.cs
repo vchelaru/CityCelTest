@@ -205,7 +205,7 @@ public sealed partial class Story
     static (int, int) At(Vector2 p) => ((int)MathF.Floor(p.X / Cell), (int)MathF.Floor(p.Y / Cell));
 
     /// <summary>The spots anywhere that wait for Enter as things are now: a place to go into, or a talk. The map has a sign for each.</summary>
-    public IEnumerable<Spot> Waiting => Book.Spots.Where(s => s.Asks && Holds(s.If));
+    public IEnumerable<Spot> Waiting => Book.Spots.Where(s => s.Asks && There(s));
 
     /// <summary>What the map has a sign for as things are now: the spots that wait, and those that only mark a place, such as the player's home.</summary>
     public IEnumerable<Spot> Signs => Waiting.Concat(Book.Marks.Where(s => Holds(s.If)));
@@ -253,7 +253,7 @@ public sealed partial class Story
 
         void Look(Spot spot)
         {
-            if (_used.Contains(spot) || !Holds(spot.If)) return;
+            if (_used.Contains(spot) || !There(spot)) return;
             if (!spot.Driving) Shown.Add(spot);
             if (Talk != null && !(Talk.Radio && spot == _driveTo)) return;         // a line that is said on the way doesn't keep the drive from ending
             float far = Vector2.Distance(spot.Place, car) - spot.Radius;

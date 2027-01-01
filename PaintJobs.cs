@@ -51,11 +51,11 @@ public sealed record PaintPlan(long Money, int Limit, PaintLook[] Looks, Diction
     }
 }
 
-/// <summary>The looks that the player has bought: each for one car. Null is the look that a car comes with. They last until the game is closed.</summary>
-public sealed class PaintJobs(Purse purse)
+/// <summary>The looks that the player has bought: each for one car. Null is the look that a car comes with. They are kept as the money is that paid for them: file, see KeptSettings, and looks, those that there are.</summary>
+public sealed class PaintJobs(Purse purse, string? file = null, IEnumerable<PaintLook>? looks = null)
 {
-    readonly HashSet<(string Car, string Look)> _bought = [];
-    readonly Dictionary<string, PaintLook?> _on = [];
+    readonly HashSet<(string Car, string Look)> _bought = [.. CarsKept.Pairs(file, "looks")];
+    readonly Dictionary<string, PaintLook?> _on = CarsKept.Pairs(file, "wears").Select(w => (w.Car, Look: looks?.FirstOrDefault(l => l.Name == w.What))).Where(w => w.Look != null).ToDictionary(w => w.Car, w => w.Look);
 
     public PaintLook? On(string car) => _on.GetValueOrDefault(car);
     public bool Owns(string car, PaintLook? look) => look == null || _bought.Contains((car, look.Name));
@@ -71,6 +71,8 @@ public sealed class PaintJobs(Purse purse)
         if (!purse.Pay(Costs(car, look))) return false;
         if (look != null) _bought.Add((car, look.Name));
         _on[car] = look;
+        CarsKept.Write(file, "looks", _bought);
+        CarsKept.Write(file, "wears", _on.Where(o => o.Value != null).Select(o => (o.Key, o.Value!.Name)));
         return true;
     }
 }

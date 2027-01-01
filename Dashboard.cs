@@ -170,6 +170,38 @@ public sealed class Dashboard
         _clock = Text(Times[_shownTime], 28, Microsoft.Xna.Framework.Color.White);
         plate.AddChild(_clock);
         _clock.Anchor(Anchor.Center);
+
+        // the player's money below the clock, as wide as its number, and for a while what came in
+        var purse = new RectangleRuntime { WidthUnits = Gum.DataTypes.DimensionUnitType.RelativeToChildren, Width = 24, Height = 38, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
+        purse.Anchor(Anchor.TopRight);
+        (purse.X, purse.Y) = (-Margin, Margin + 56);
+        _root.AddChild(purse);
+        purse.AddChild(_money = Text("", 20, Microsoft.Xna.Framework.Color.White));
+        _money.Anchor(Anchor.Center);
+        _root.AddChild(_gain = Text("", 24, new(120, 214, 150)));
+        _gain.Anchor(Anchor.TopRight);
+        (_gain.X, _gain.Y, _gain.OutlineThickness, _gain.Visible) = (-Margin - 6, Margin + 98, 2, false);
+        _shownMoney = -1;
+    }
+
+    TextRuntime _money = null!, _gain = null!;
+    long _shownMoney = -1, _gained;
+    double _gainUntil;
+    /// <summary>What the player has.</summary>
+    public long Money
+    {
+        set { if (value != _shownMoney) _money.Text = ShopPanel.Yen(_shownMoney = value); }
+    }
+    /// <summary>So much came in: it shows for some seconds.</summary>
+    public void Gain(long yen) => (_gained, _gainUntil) = (yen, -1);
+    /// <summary>For tests: the money on the screen, and what came in while that shows.</summary>
+    internal string MoneyShown => _money.Text + (_gain.Visible ? " " + _gain.Text : "");
+
+    void ShowGain(double now)
+    {
+        if (_gained == 0) return;
+        if (_gainUntil < 0) (_gainUntil, _gain.Text, _gain.Visible) = (now + 6, "+" + ShopPanel.Yen(_gained), true);
+        else if (now > _gainUntil) (_gained, _gain.Visible) = (0, false);
     }
 
     /// <summary>A column of keys at its place above the map.</summary>
@@ -509,6 +541,7 @@ public sealed class Dashboard
         bool dry = gas <= 0 && keys;
         if (_dry.Visible != dry) _dry.Visible = dry;
         if (car.Gear != _shownGear) _gear.Text = GearNames[Math.Max(_shownGear = car.Gear, 0)];
+        ShowGain(time.TotalGameTime.TotalSeconds);
         int now = Minute(hour, step);
         if (now != _shownTime) _clock.Text = Times[_shownTime = now];
         Hud.Draw(Layer, new(window.Width, window.Height));

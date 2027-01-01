@@ -56,8 +56,8 @@ public sealed class QuestTerms
         }
         foreach (var (what, over, under) in states)
             if (measures[what] is var m && (over >= m.Most || under <= m.Least || over >= under))
-                throw new FormatException(FormattableString.Invariant($"this can never be, so the quest can never open: {what} is from {m.Least} to {m.Most} {m.Unit}, and never {(over == null ? "" : $"over {over}")}{(over != null && under != null ? " and " : "")}{(under == null ? "" : $"under {under}")}"));
-        if (holds.Exists(h => holds.Contains((h.What, !h.Is))) || after.Intersect(before).Any()) throw new FormatException($"this can never be: '{Text}' asks for something and for its opposite");
+                throw new FormatException(FormattableString.Invariant($"this quest can never open: {what} is from {m.Least} to {m.Most} {m.Unit}, and never {(over == null ? "" : $"over {over}")}{(over != null && under != null ? " and " : "")}{(under == null ? "" : $"under {under}")}"));
+        if (holds.Exists(h => holds.Contains((h.What, !h.Is))) || after.Intersect(before).Any()) throw new FormatException($"this quest can never open: '{Text}' asks for something and for its opposite");
         (After, Before, States, _measures, Facts, _facts) = ([.. after], [.. before], [.. states], [.. states.Select(s => measures[s.What])], [.. holds], [.. holds.Select(h => facts[h.What])]);
     }
 
@@ -151,6 +151,9 @@ public sealed partial class Story
 
     /// <summary>The quest that Enter begins at a spot now, or null: it has none, or that one still waits for something.</summary>
     public PlayedQuest? Offers(Spot spot) => spot.Plays is { } name && Book.Played.Find(q => q.Quest.Name == name) is { } quest && (quest.Opens?.Terms.Hold(this) ?? true) && (State(name) != QuestState.Done || quest.Opens is { EveryTime: true }) ? quest : null;
+
+    /// <summary>Whether it is there as things are now: its "if" holds, and it has more to do than to begin a quest that still waits for something.</summary>
+    bool There(Spot spot) => Holds(spot.If) && (spot.Plays == null || spot.Talk != null || Offers(spot) != null);
 
     /// <summary>The quests of quests/ that were played to their end, for keeping them until the next time.</summary>
     public IEnumerable<string> Finished => Book.Played.Where(q => q.Opens is not { EveryTime: true }).Select(q => q.Quest.Name).Where(q => State(q) == QuestState.Done);

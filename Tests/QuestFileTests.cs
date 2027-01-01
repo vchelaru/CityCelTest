@@ -134,7 +134,7 @@ public class QuestFileTests
     }
 
     [Theory]
-    [InlineData("repair", 3, "damage over 40 or money under 5", "'damage over 40 or money under 5' is no condition: write 'after <quest>', 'damage over <percent>', 'damage under <percent>', with 'and' between several")]
+    [InlineData("repair", 3, "damage over 40 or money under 5", "'damage over 40 or money under 5' is no condition: write 'after <quest>', 'before <quest>', 'damage over <percent>', 'damage from <percent>', 'damage under <percent>', 'hour 6:00 to 12:00', with 'and' between several")]
     [InlineData("repair", 3, "money under 5", "'money under 5' is no condition")]
     [InlineData("repair", 3, "after nobody", "there is no quest 'nobody' that it could come after: write aunt, repair")]
     [InlineData("repair", 3, "damage over 100", "this quest can never open: damage is from 0 to 100 percent, and never over 100")]
@@ -251,7 +251,7 @@ public class QuestFileTests
         => Assert.Equal("Yes, it's time", Read("point;place;action;who;details\na;home;start;;Yes, it's time\n;;end;;").Quests.Single().Title);
 
     [Theory]
-    [InlineData("a,home,start,,T\n,,dance,,\n,,end,,", 3, "'dance' is no action: write start, say, wait, drive, on the way, end")]
+    [InlineData("a,home,start,,T\n,,dance,,\n,,end,,", 3, "'dance' is no action: write start, say, wait, say one of, customer, drive, pay, carries, on the way, end")]
     [InlineData("a,nowhere,start,,T\n,,end,,", 2, "there is no place 'nowhere' on any map")]
     [InlineData("a,\"62,0\",start,,T\n,,end,,", 2, "there is no place '62,0' on any map")]
     [InlineData("a,,start,,T\n,,drive,,Go\n,,end,,", 3, "this needs a place")]
