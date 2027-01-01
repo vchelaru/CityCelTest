@@ -163,8 +163,21 @@ public sealed record LandmarkPlan(string Type, Road Road, double At, int Side, W
 public sealed record LotPlan(Road Road, double At, int Side, string Type, IReadOnlyDictionary<string, string> Options, Written Line, bool Centered = false);
 
 /// <summary>Layer 1 of one hub: what a person writes. See the comments in city.txt for the format. RegionPlan reads the whole file.</summary>
+/// <summary>
+/// A lot or a landmark that isn't in the plan, for which the builder tells at every place along its road whether it would have room there, and why not.
+/// From, To: the lot it would get. For "citycli check --fits".
+/// </summary>
+public sealed class Probe
+{
+    public const double Step = .5;
+    public LotPlan? Lot;
+    public LandmarkPlan? Landmark;
+    public readonly List<(double At, string? Why, double From, double To)> Found = new();
+}
+
 public sealed class Plan
 {
+    public Probe? Probe;
     static readonly LotType[] BuiltIn =
     {
         new("zakkyo", new[] { "wall", "floors", "shop" }, 2, 9), new("ramen", new[] { "roof" }), new("konbini", Array.Empty<string>()), new("house", new[] { "wall", "roof" }),
