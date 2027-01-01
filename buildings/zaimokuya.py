@@ -23,6 +23,7 @@ def build(name, width, depth):
     m.box((0, .1, high - .75), (width, .24, 1.3), "wall_cream")
     if not far():
         s.sign(front, "渡瀬材木店", -1.0, high - .75, 9.6, 1.1, "wall_cream", "ink", .05, .05)
+        s.slab(front, -1.0, high - 1.55, 9.6, .16, .16, "lamplight", .1)
     # boards on end, the longest in the middle of each bay
     n = 2 if far() else 9
     m.box((0, 3, 2.4), (width - .4, .1, 4.8), "ink")

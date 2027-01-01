@@ -3,28 +3,25 @@ from mathutils import Vector
 
 from japan import Site, far, gable, gable_end, pent, walls
 
-CLOTH = ("indigo", "white", "vermilion", "indigo", "teal", "white", "yellow", "indigo", "pink", "white", "blue", "indigo", "orange", "white", "teal", "indigo", "vermilion", "blue")
+# no sign colors besides indigo: they would shine at night
+CLOTH = ("indigo", "white", "indigo", "indigo", "wall_brick", "white", "indigo", "white", "indigo", "wheat", "indigo", "white", "white", "indigo")
 
 
-def cloth(m, x, y, top, low, color, i, w=.92):
-    """One length over the bar: it swings a little, and some are dyed in bands."""
-    t = .04
-    k = 1 if far() else 4
-    def at(f):
-        return y + (.16 if i % 2 else -.16) * f * f + (0 if far() else .07 * (1 if round(f * k) % 2 else -1) * f), top + (low - top) * f
+def cloth(m, x, y, top, low, color, i, w):
+    """One length, whole from the bar to its end, which swings a little to the front or the back."""
+    t, out = .04, (.3, -.2, .1, -.35)[i % 4]
     def ring(y0, z):
         return [Vector((x - w / 2, y0 - t, z)), Vector((x + w / 2, y0 - t, z)), Vector((x + w / 2, y0 + t, z)), Vector((x - w / 2, y0 + t, z))]
-    for j in range(k):
-        m.hexa(ring(*at((j + 1) / k)), ring(*at(j / k)), "white" if color != "white" and i % 3 == 0 and j == 2 else color)
+    m.hexa(ring(y + out, low), ring(y, top), color)
 
 
 def build(name, width, depth):
     s = Site(name, (0, 0, 0))
     m = s.m
     half = width / 2
-    # two frames, the one behind higher. The cloth ends above the heads of those who work under it
+    # two frames of one height: a lower one in front would cut the cloth behind it into squares. The cloth ends above the heads of those who work under it
     x0, x1 = -half, half - 11.2
-    for row, (y, top, low) in enumerate(((3.2, 7.6, 2.3), (8.4, 10.2, 3.4))):
+    for row, (y, top, low) in enumerate(((3.2, 9.6, 2.3), (8.4, 9.6, 3.0))):
         for i in range(0, 5, 2 if far() else 1):
             x = x0 + .3 + (x1 - x0 - .6) * i / 4
             m.box((x, y, top / 2 + .15), (.26, .26, top + .3), "wood")
@@ -33,12 +30,12 @@ def build(name, width, depth):
         for dy in (0,) if far() else (-.22, .22):
             m.box(((x0 + x1) / 2, y + dy, top + .1), (x1 - x0 + .6, .13, .18), "wood_dark")
         m.box(((x0 + x1) / 2, y, 1.0), (x1 - x0 - .6, .1, .12), "wood_dark")
-        step = 2.16 if far() else 1.08
+        step = 2.6 if far() else 1.3
         count = int((x1 - x0 - 1) / step)
         for i in range(count):
             x = (x0 + x1) / 2 + (i - (count - 1) / 2) * step
             j = i * 2 if far() else i
-            cloth(m, x, y, top + .22, low + ((j * 7) % 4) * .18, CLOTH[(j + row * 5) % len(CLOTH)], j + row, step * .85)
+            cloth(m, x, y, top + .22, low + ((j * 7) % 5) * .32, CLOTH[(j + row * 5) % len(CLOTH)], j + row, step * .74)
     # vats before the cloth, each with another color
     for i, c in enumerate(("indigo", "vermilion", "teal", "yellow")) if not far() else ():
         x = x0 + 2.2 + i * 2.3
