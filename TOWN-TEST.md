@@ -27,7 +27,7 @@ One section is one file in `towns/Watase/`, for one agent. The streets in all of
 | 8 | craftsmen | Workshops with small yards | The dyer at the old arm of the river | Dyed cloth, tools | Rice | built |
 | 9 | riverside | The first houses from Sakura, and the old river arm as a green strip | The green strip at Naka_bashi | | Parcels | built |
 | 10 | south | Homes that end at the fields | The last house on Kashiwa | | Groceries | streets |
-| 11 | west | Small factories and homes between fields | A factory on Showa_dori | Goods for the freeway | Parts | streets |
+| 11 | west | Small factories and homes between fields | A factory on Showa_dori | Goods for the freeway | Parts | built |
 | 12 | between | Fields with a few houses between shrine and village | A farm stand on Nishi_Inari | Crops | | built |
 
 What each should be. Nothing is above 3 floors outside center and east, except where it says so. The one building of each that people recognize may need a new type.
@@ -54,6 +54,7 @@ Not as in the plan: one track has one station, so the second center in the east 
 - Only tests found that the big bridge of Wangan had sunk to 2 m above the sea, and that a click on the map was slow.
 - `check` didn't find: 15 M triangles, 5 M over the limit. Row houses, homes and storehouses have no far models. The same happened in Shinto.
 - A drive said HIT without what. It names it now.
+- The most time went into the map, with its four rounds, and then into what only drives and tests found: triangles, the bridge, the clicks. `check` should count triangles in its estimate, as issue 54 wants.
 - Center: 10 runs of `check`, 4 drives, and a station of its own. The plan left no room behind the sidewalk, since the rails run 11 m from it, so the car park went into the square. Rows of large trees on the avenue hid all its towers, and only the drive showed it: trees on both sides suit low streets.
 - shrine, 32 minutes. The most went into finding room for a bath of 24 m (five tries: `check` gives the free length of a street, and a bend or the houses of a side street make it shorter), then into `review`, which takes 2 to 3 minutes each time and is the only one that names dull streets. The tools didn't tell that a tree and a house hid half of the shrine's gate from its street, or that `area park` plants no wood in a town with `trees=.15`.
 - inns, 25 minutes. Drives and looking at their sheets took the most. The tools didn't tell that on a shared street the section whose name comes first decides: Hon_kaido, Uo_kaido and Higashi_Kitano south of y -400 get their houses from craftsmen, except for ordered lots.
@@ -65,6 +66,11 @@ Not as in the plan: one track has one station, so the second center in the east 
   - Cost the most: a delivery truck that touched "shop" at the end of Higashi_Azuma, four runs of `check` to find that it meant the goods of the house across Uo_kaido (issue 65), and reading positions along Showa_dori off the map, 100 m wrong the first time.
   - The tools didn't tell: `check Watase/east` lists free lengths only for the section's own streets, though its store stands on a shared one. `compare out/before Watase/east` counts 405 changes outside its streets and lists none; without the section it shows them on Uo_kaido, Showa_dori, Bypass and Higashi_Kaji, and 3 each on a few streets of neighbors. Which kinds add draws in a view, no tool says: Showa_dori at 1757 looking west had 701 draws before and has 707 to 713 now, 782 at night; triangles there went from 14.0 M to 12.6 M.
   - The ramp from the freeway joins Showa_higashi at 740 heading west, so the filling station and the restaurant at 775 and 845 north are seen across the road from the ramp and then lie behind the driver. They face those who leave the city.
+- west, 31 December, 38 minutes: the factory at the corner of Showa_dori, seen over the field from Shinto, the depot and the truck drivers' restaurant after it, the sawmill on Higashi_Ota, the scrap yard on Nishi_Maruta, the workers' flats on Nishi_Kashiwa, a haulier on Hama, a shrine between the fields on Midori. Places: `west_factory`, `west_depot`, `west_diner`, `west_gasstand`, `west_sawmill`, `west_scrapyard`, `west_flats`, `west_shrine`, `west_doctor`.
+  - **The lot for the model of a factory is Showa_dori right, 35 to 110**, on the inner side of a bend. Four lots stand there until then: a workshop, a brewery for its chimney, a warehouse and a yard. Move `place west_factory` with it. The car park across from it stays.
+  - The scrap yard is a `yard`, so it shows containers instead of scrap.
+  - Cost the most: `review`, 5.5 minutes while others built too.
+  - The tools didn't tell: how much longer a lot gets on the inner side of a bend before it is ordered (a front of 16 m took 22 m). `check Watase/west` gives the repeats of the section alone (0 %), `check Watase` only those of the whole town.
 - merchants, 31 December, 35 minutes: shops of black and white plaster under gray tiles, so that nobody takes it for Jokamachi. The kimono store across the end of Renge with its car park on Ogawa, the storehouses on Minato with their owner's house between them, a brewery at the end of Nishiki and one on Tomoe, a bath on Hashiba, the doctor on Fuji, the bank on the corner of Ekimae. Places: `merchants_kimono`, `merchants_brewery`, `merchants_storehouse`.
   - The kimono store is three `kurashop` side by side, because no model has one long front with a long curtain. When there is one, it replaces the three lots at 119 to 138 on Higashi_Ogawa.
   - Cost the most: the row of storehouses. All `kura` looked like one house copied, a mixed `area` left only single ones, since `varied` never puts two alike side by side. Groups of two and three are ordered now.
