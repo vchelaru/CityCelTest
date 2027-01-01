@@ -162,9 +162,16 @@ public sealed class PauseMenu
     string Told => _stories() is var (all, leave, but) ? $"{string.Join(' ', all.Select(q => q.Title))} {leave?.Title} {but}" : "";
     string Says => $"{_page} {_missing} {_together?.On} {(_page == Page.Join ? $"{Status} {string.Join(' ', _together!.Games)}" : "")} {Told} {string.Join('\n', (_together?.Lines ?? []).Concat(_together?.Internet ?? []))}";
 
+    /// <summary>The rows have just been made and the mouse still lies where it was then: what it clicks now was meant for a row that stood there before, as the second half of a double click is.</summary>
+    bool Stale => Gum.Forms.FormsUtilities.Cursor is { } mouse && (mouse.X, mouse.Y) == _mouseWas && System.Diagnostics.Stopwatch.GetElapsedTime(_madeAt).TotalSeconds < Settles;
+    const double Settles = .5;                                                  // seconds: longer than between the clicks of a double click
+    (int, int) _mouseWas;
+    long _madeAt;
+
     void Make()
     {
         _made = Says;
+        (_mouseWas, _madeAt) = (Gum.Forms.FormsUtilities.Cursor is { } mouse ? (mouse.X, mouse.Y) : default, System.Diagnostics.Stopwatch.GetTimestamp());
         object? chosen = _chosen < _rows.Count ? _rows[_chosen].Key : null;
         var (first, caret) = _rows.Count > 0 ? (_rows[0].Key, _rows[0].Box?.CaretIndex) : (null, null);          // somebody may be typing while a game is found
         foreach (var r in _rows) if (r.Box != null) r.Box.IsFocused = false;
@@ -328,7 +335,7 @@ public sealed class PauseMenu
                 why.Anchor(Anchor.Center);
                 why.Y = 11;
             }
-            row.Click += (_, _) => action();
+            row.Click += (_, _) => { if (!Stale) action(); };
             row.RollOn += (_, _) => { if (_rows[_chosen].Box == null) Choose(number); };          // not while somebody types
             _rows.Add((key ?? name, mark, text, null, action, turn));
         }
