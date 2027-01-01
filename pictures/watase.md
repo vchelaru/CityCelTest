@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-watase/tower-names.jpg"><img src="2026-12-31-watase/tower-names.jpg" width="480" alt="Names on the department store, hotel, tower and bank in Watase, before and after, 14:00 and 20:00; the tower in Tenjin keeps its own"></a><br>
+Names on the department store, hotel, tower and bank in Watase, before and after, 14:00 and 20:00; the tower in Tenjin keeps its own
+
 <a href="2026-12-31-watase/watase-center.jpg"><img src="2026-12-31-watase/watase-center.jpg" width="480" alt="Watase center: the avenue that ends at the station, the square with its car park, the towers on Showa_dori, the evening quarter under its arch, and two at 20:00"></a><br>
 Watase center: the avenue that ends at the station, the square with its car park, the towers on Showa_dori, the evening quarter under its arch, and two at 20:00
 

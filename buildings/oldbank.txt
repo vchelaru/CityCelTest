@@ -8,5 +8,8 @@ paving  pave_stone
 # The names of the colors are in materials.txt.
 wall    stone wall_cream wall_gray
 
+# Its name: x and y of the middle of the letters, z, the room for them, what it says when the plan has no name for it, and the color
+name    0 -.472 5.6  4.6 .92  銀行 yellow
+
 # It has a simpler model for the distance: its .py leaves things out where bigcity.FAR is set.
 far

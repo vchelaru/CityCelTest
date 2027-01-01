@@ -198,6 +198,8 @@ public sealed class Plan
     public readonly List<AreaPlan> Areas = new();
     public readonly List<CenterPlan> Centers = new();
     public HighestPlan? Highest;
+    /// <summary>What the signs of a type say in this town, where the line of a building gives no name.</summary>
+    public readonly Dictionary<string, string> Names = new();
     public readonly List<LandmarkPlan> Landmarks = new();
     public readonly List<LotPlan> Lots = new();
     public readonly List<DeckPlan> Decks = new();
@@ -260,7 +262,7 @@ public sealed class Plan
             return (road, at, side == road.Sides.Plus ? 1 : -1);
         }
 
-        if (line.File != "" && w[0] is "hub" or "freeway" or "sea" or "heights" or "deck" or "ramp" or "canal" or "railway" or "highest")
+        if (line.File != "" && w[0] is "hub" or "freeway" or "sea" or "heights" or "deck" or "ramp" or "canal" or "railway" or "highest" or "names")
         {
             Bad($"'{w[0]}' is about more than one section: write it in city.txt");
             return;
@@ -352,6 +354,15 @@ public sealed class Plan
                 if (Highest != null) Bad("this hub has a highest line already");
                 if (Centers.Count == 0) Bad("highest is for a town that thins out, so write its center line above it");
                 if (ok) Highest = new(top.X, top.Y, (int)floors, wide);
+                break;
+            case "names":
+                if (!Shape(w.Length > 1 && w.Skip(1).All(o => o.Split('=') is { Length: 2 }), "names <type>=<text> [<type>=<text> ...]")) break;
+                foreach (var kv in w.Skip(1).Select(o => o.Split('=')))
+                {
+                    if (Catalog.NameSpot(kv[0]) == null) Bad($"a {kv[0]} has no sign for a name, so leave out '{kv[0]}={kv[1]}'");
+                    else if (!FitsSign(kv[1])) Bad($"the name of a {kv[0]} {SignRule}");
+                    if (ok) Names[kv[0]] = kv[1];
+                }
                 break;
             case "landmark":
                 bool larger = w.Length == 8 && w[1] == "station";
@@ -484,7 +495,7 @@ public sealed class Plan
                 if (ok) Railways.Add(new(rails, line));
                 break;
             default:
-                Bad($"'{w[0]}' is not one of: hub, road, center, highest, area, landmark, lot, heights, deck, ramp, canal, railing, trees, footbridge, gate, place, railway, freeway, sea");
+                Bad($"'{w[0]}' is not one of: hub, road, center, highest, names, area, landmark, lot, heights, deck, ramp, canal, railing, trees, footbridge, gate, place, railway, freeway, sea");
                 break;
         }
     }
