@@ -289,7 +289,7 @@ static class QuestShow
                 }
                 if (story.Talk != null && story.Doing is { Drives: true }) throw new CliError(FormattableString.Invariant($"{quest.Title}: on the way to {goal} the drive failed by itself at {game.Car.InWorld} after {driven:0} s, with {hardest:0} % of damage: {story.Speaker}: {story.Text}"));
             }
-            taken.Add(FormattableString.Invariant($"arrived after {driven:0} s at 40 km/h, damage {hardest:0} %"));
+            taken.Add(FormattableString.Invariant($"arrived after {driven:0} s at 40 km/h with the traffic, {all:0} m, damage {hardest:0} %"));
             if (Lights(way) is { Length: > 0 } lights) taken.Add(lights);
             Phase(before);
         }
