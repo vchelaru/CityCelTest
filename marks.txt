@@ -406,3 +406,8 @@
   under: tower_fins_28 at 573.54,1945.55,14.00 turn 0, hit 567.557,1952.901,14.889, 11.9 m away, Shinto.Nishi_dori at -197 west, surfaces: towerglass of tower_fins_28 +0 mm lift 0 mm, light: faces the sun -0.53, lies -0.53, before the sun: pencil after 13.17 m
   view: eye=569.6824,1964.5430,16.3000 way=0.069957,-0.989753,-0.124479 wide=69.98 window=1512,949 mouse=1031,472 hour=14.4474 car=570.148,1957.959,-805.957 shades=512,2048
   weather: cloudy=0.25 foot=200 wind=-0.001,0 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=-0,0 drifted=-620.888,3026.953 flash=none last=never commit=04ad1ea3477dc95842e5036377ddd92b7780f38f
+
+97 fixed: the blue-green lamp of a red light was painted teal, as bright as one that is on, also that for people on foot. Off it has a dark paint of its own now, sig_blue_off
+  under: light_red_36 at -4115.80,3361.60,218.14 turn 270, hit -4115.950,3357.789,224.076, 25.2 m away, Tenjin.Kawabata at -116 north, surfaces: pole of light_red_36 +0 mm lift 0 mm, light: faces the sun 0.72, lies 0.72, before the sun: nothing
+  view: eye=-4141.0112,3356.8149,221.3001 way=0.987991,0.004634,-0.154440 wide=69.98 window=1512,949 mouse=718,181 hour=15.3638 car=-4133.411,3356.851,-359.731 shades=-4096,3072
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=2952.649,1181.06 flash=none last=never commit=246db5e27b3ff65ac453e4a6f4d3fd808644f3a6

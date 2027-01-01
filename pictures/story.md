@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-story/stories-list.jpg"><img src="2026-12-31-story/stories-list.jpg" width="480" alt="All stories under one item of the window of Esc, here with 30 test files"></a><br>
+All stories under one item of the window of Esc, here with 30 test files
+
 <a href="2026-12-31-story/birthday-car.jpg"><img src="2026-12-31-story/birthday-car.jpg" width="480" alt="The birthday car stands in front of the parents&#x27; house, which the camera shows from close by before"></a><br>
 The birthday car stands in front of the parents' house, which the camera shows from close by before
 

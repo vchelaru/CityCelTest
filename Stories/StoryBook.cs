@@ -14,6 +14,17 @@ public sealed class StoryBook
     public readonly List<Spot> Spots = new();             // also those of quest steps
     /// <summary>The files of quests/. Their quests are among Quests too.</summary>
     public readonly List<PlayedQuest> Played = new();
+    /// <summary>As the story goes: each one is followed by the one that begins at its end. Those that lead on come first, and apart from that they are in the order of their files.</summary>
+    public IEnumerable<PlayedQuest> InOrder
+    {
+        get
+        {
+            var told = new List<PlayedQuest>();
+            foreach (var first in Played.OrderBy(q => Played.Exists(p => p.Next == q.Quest.Name)).ThenBy(q => q.Next == ""))
+                for (var q = first; q != null && !told.Contains(q); q = Played.Find(p => p.Quest.Name == q.Next)) told.Add(q);
+            return told;
+        }
+    }
 
     /// <summary>The places that a spot can open. The game shows them, see CityGame.Enter.</summary>
     public static readonly string[] Opened = ["paint_shop", "repair_shop", "gas_station"];

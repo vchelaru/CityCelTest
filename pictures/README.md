@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Story](story.md)
 
-<a href="story.md"><img src="2026-12-31-story/birthday-car.jpg" width="360" alt="The birthday car stands in front of the parents&#x27; house, which the camera shows from close by before"></a>
+<a href="story.md"><img src="2026-12-31-story/stories-list.jpg" width="360" alt="All stories under one item of the window of Esc, here with 30 test files"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
