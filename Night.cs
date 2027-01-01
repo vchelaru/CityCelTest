@@ -176,6 +176,10 @@ sealed class NightLights : IDisposable
                         break;
                     case "konbini": Front(c, 0, 5, Cool, 1.1f); break;
                     case "supermarket": Front(c, 15.5f, 7, Cool, 1.1f); break;
+                    case "grandinn":                     // the lamps beside its entrance
+                        Round(new(-6.3f, -2, 1.45f), 5, Warm, .3f, c);
+                        Round(new(6.3f, -2, 1.45f), 5, Warm, .3f, c);
+                        break;
                     case "shop" or "ramen" or "zakkyo" or "depato" or "bathhouse" or "ryokan" or "sangai" or "tsumairi" or "hiraya" or "kurashop" or "station": Front(c, 0, 2.9f, Warm, 1); break;
                     case "office" or "pencil" or "gridhotel" or "slittower" or "adhouse": Front(c, 0, 2.4f, new(214, 236, 220), .7f); break;
                 }

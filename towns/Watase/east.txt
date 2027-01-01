@@ -63,7 +63,7 @@ landmark diner on Showa_higashi at 845 north
 place east_gasstand on Showa_higashi at 775 north
 
 # the bath of the quarter, on the back street behind the shops, and the doctor on Miyuki
-lot on Higashi_Sakura centered at 30 right = bathhouse
+lot on Higashi_Sakura centered at 30 right = bathhouse name=さくら湯
 place east_bath on Higashi_Sakura at 30 right
 lot on Higashi_Miyuki centered at 250 right = clinic
 # a lot rented by the month for the flats, which have no room for cars

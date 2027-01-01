@@ -29,7 +29,7 @@ road Nishi_Komeya old    -446,-138 -> -478,-164 -> -487,-174 -> -500,-192
 road Nishi_Jizo   old    -432,-168 -> -479,-214
 
 # the largest inn, across the end of Uo_kaido, so that everybody on it drives toward the inn, with a car park for the guests beside it
-lot on Hon_kaido centered at 291 left = bathhouse wall=wall_cream roof=roof_gray
+lot on Hon_kaido centered at 291 left = grandinn roof=roof_brown name=渡瀬楼
 landmark carpark on Hon_kaido at 263 left
 # the oldest inn, where lords stayed: low, behind its wall and a pine. And inns at the corners and across the ends of lanes
 lot on Uo_kaido centered at 228 left = bukeyashiki wall=white roof=roof_gray
