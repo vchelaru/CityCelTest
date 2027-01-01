@@ -586,7 +586,7 @@ public class CommandTests
         using var f = new Folder(Folder.Plan.Replace("hub Beta", "landmark shrine on Back at 20 north\nhub Beta"));
         var (says, code) = f.Run("check", "Alpha", "--sees", "shrine");
         Assert.Equal(0, code);
-        Assert.StartsWith("Alpha shrine, ", says);
+        Assert.StartsWith("Alpha shrine on Back at 20, ", says);
         Assert.Contains("  not ahead on ", says);
         Assert.Contains("--sees needs a hub", f.Refuses("check", "--sees", "shrine"));
     }
