@@ -1,0 +1,34 @@
+# A brick weaving mill with its yard and gate. Its model is in factory.py. Meters.
+land    40 31        # its own piece of land: along the road, and away from it. No other building comes here
+width   33           # of the building, along the road
+depth   14           # away from the road
+front   15           # between the sidewalk and the front wall: the yard. Cars come in through the gate at the middle, 9 m wide
+paving  pave_concrete
+ground  pave_asphalt   -5 0  5 15            # from the gate to where trucks load
+
+put     truck       -11.5 9    turn=90
+put     car         -16.8 9.5  turn=90  color=blue
+put     tree_1_7     17.6 3.2  color=leaf
+put     tree_2_7    -17.6 3.2  color=blossom
+
+# The names of the colors are in materials.txt.
+wall    wall_brick
+roof    roof_gray
+
+# Its name: x and y of the middle of the letters, z, the room for them, what it says when the plan has no name=, and the color
+name    4.6 -.32 4.5  6 .9  第一工場 yellow
+
+# The smoke of its chimney: x to the right and y back from the middle of the front wall, z up, and how strong it is
+steam   -13.2 9.6 25.6  .9
+
+# What stops a car. It can drive through the gate and across the yard.
+solid   -16.5 0  16.5 14  tall
+solid   -19.6 -14.9  -4.5 -13.9       # the wall along the road, with the pillars of the gate
+solid   4.5 -14.9  19.6 -13.6
+solid   -8.5 -13.7  -6.3 -11.5        # the hut
+solid   7.6 -2.7  12.8 -1.3           # the bales
+solid   13.9 -1.4  16.2 -.6           # the drums
+solid   3.7 -4  6.7 -2.8              # the forklift
+
+# It has a simpler model for the distance.
+far

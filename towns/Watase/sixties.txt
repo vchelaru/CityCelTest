@@ -41,7 +41,7 @@ area houses -540,180 -> -450,345 homes=city townhouse=4 house=3 apartment=2
 area houses -820,180 -> -140,625 homes=suburb house=6 townhouse=3 apartment=.8
 
 # the school with its yard, across the end of Edo, and where parents leave the car
-landmark school on Yamate at 182 left
+landmark school on Yamate at 182 left name=渡瀬北小学校
 landmark carpark on Yamate at 226 left
 place sixties_school on Yamate at 182 left
 # the food store of the quarter, at the corner of Kita_machi, and the doctor on the way up to the mast
