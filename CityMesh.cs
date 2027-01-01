@@ -720,7 +720,7 @@ public sealed partial class CityMesh
                 for (double u = land.Box.X0 + 1.2; u + .5 <= land.Box.X1; u += 3) Level((land with { Box = land.Box with { X0 = u, X1 = u + .5 } }).Corners, Curb + .005f, rows, .035f);
                 return;
             }
-            var paving = m.Kind switch { "pave_sidewalk" => "sidewalk", "pave_concrete" => "concrete", "pave_sand" => "sand", _ => "stone" };
+            var paving = m.Kind switch { "pave_sidewalk" => "sidewalk", "pave_concrete" => "concrete", "pave_sand" => "sand", "pave_asphalt" => "road", _ => "stone" };
             Paving((m.Kind is "pave_sidewalk" or "pave_stone" ? land.Grow(.1) : land).Corners, paving);
             return;
         }
@@ -744,6 +744,7 @@ public sealed partial class CityMesh
             // paving lies level with the ground around it and a little over its edges: any step or gap would show a line of grass
             case "pave_sidewalk": Flat(a.Grow(.1), Curb + over, "sidewalk", Over("sidewalk")); break;
             case "pave_concrete": Flat(a, Curb + over, "concrete", Over("concrete")); break;
+            case "pave_asphalt": Flat(a, Curb + over, "road", Over("road")); break;
             case "pave_sand": Flat(a, Curb, "sand", Over("sand")); break;
             case "wave": Flat(a, Water + .02f, "wall_blue", .035f); break;
             case "field_rice" or "field_wheat" or "field_soil" or "field_green":
@@ -770,7 +771,7 @@ public sealed partial class CityMesh
     }
 
     /// <summary>The lift of paving. Lots lie over each other's edges and over the sidewalk in front of a bend, all at one height, so each kind has its own: the sidewalk is the lowest.</summary>
-    static float Over(string paving) => paving switch { "sidewalk" => .011f, "sand" => .014f, "concrete" => .017f, _ => .02f };
+    static float Over(string paving) => paving switch { "sidewalk" => .011f, "sand" => .014f, "concrete" => .017f, "road" => .023f, _ => .02f };
 
     /// <summary>When a wire swings: one beside another nearly as that, and those of the next pole at another time.</summary>
     static float Own(Vector3 from) => MathF.Abs(from.X * .173f + from.Y * .119f + from.Z * .05f) % 1;
