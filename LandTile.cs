@@ -98,9 +98,16 @@ public sealed class LandTile : IRough
     {
         Fine.Clear();
         var at = new Corner[(N + 1) * (N + 1)];
+        var bare = new Corner[at.Length];                                // without what the roads make of it
         for (int j = 0; j <= N; j++)
         {
-            for (int i = 0; i <= N; i++) at[j * (N + 1) + i] = Corner.Of(_look.Ground.At(X0 + i * Step, Y0 + j * Step));
+            for (int i = 0; i <= N; i++)
+            {
+                double x = X0 + i * Step, y = Y0 + j * Step;
+                var (z, water, bank) = _look.Ground.Natural(x, y);
+                bare[j * (N + 1) + i] = new((float)z, 0, 0, (float)water, (float)bank, 0);
+                at[j * (N + 1) + i] = Corner.Of(_look.Ground.At(x, y, z, water, bank));
+            }
             if (j % 8 == 0) yield return null;
         }
         // one more square around, to know where the smaller ones end
@@ -122,15 +129,19 @@ public sealed class LandTile : IRough
                 if (!IsAt(i, j)) continue;
                 if (n++ % 50 == 49) yield return null;
                 var h = new Corner[m * m];
-                Corner A = at[j * (N + 1) + i], B = at[j * (N + 1) + i + 1], C = at[(j + 1) * (N + 1) + i + 1], D = at[(j + 1) * (N + 1) + i];
+                Corner Between(Corner[] of, float a, float b)
+                {
+                    Corner A = of[j * (N + 1) + i], B = of[j * (N + 1) + i + 1], C = of[(j + 1) * (N + 1) + i + 1], D = of[(j + 1) * (N + 1) + i];
+                    return a > b ? A + (B - A) * a + (C - B) * b : A + (C - D) * a + (D - A) * b;
+                }
                 for (int v = 0; v < m; v++)
                     for (int u = 0; u < m; u++)
                     {
                         float a = (float)u / Parts, b = (float)v / Parts;
-                        // the land itself is smooth enough for the large squares: only what the road makes of it is finer, and a narrow river
-                        var flat = a > b ? A + (B - A) * a + (C - B) * b : A + (C - D) * a + (D - A) * b;
                         // along a large neighbor its edge is straight
                         bool plain = u is 0 or Parts && v is 0 or Parts || v == 0 && !IsAt(i, j - 1) || v == Parts && !IsAt(i, j + 1) || u == 0 && !IsAt(i - 1, j) || u == Parts && !IsAt(i + 1, j);
+                        // the land itself is smooth enough for the large squares: only what the road makes of it is finer, and a narrow river
+                        var flat = Between(plain ? at : bare, a, b);
                         if (!plain)
                         {
                             if (OnBrook(i, j) || u == 0 && OnBrook(i - 1, j) || u == Parts && OnBrook(i + 1, j) || v == 0 && OnBrook(i, j - 1) || v == Parts && OnBrook(i, j + 1))
