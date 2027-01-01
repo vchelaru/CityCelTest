@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Maps and interface](maps-and-interface.md)
 
-<a href="maps-and-interface.md"><img src="2027-01-01-maps-and-interface/look-up.jpg" width="360" alt="Looking up: right stick held and left stick up (or an arrow key and Home) tilts the driving camera up to 45 degrees; the eye stays where it is"></a>
+<a href="maps-and-interface.md"><img src="2027-01-01-maps-and-interface/sleep.jpg" width="360" alt="Sleep at home: stop in the circle, Enter, choose the hour to wake up at with A D or the slider, and the morning after with the car at its parking place. With a gamepad the caps show its buttons."></a>
 
 ## [Night](night.md)
 

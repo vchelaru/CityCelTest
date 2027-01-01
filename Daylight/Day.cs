@@ -85,6 +85,29 @@ public sealed class Day
         Set(hour);
     }
 
+    /// <summary>At this hour at once, also in the middle of a glide, as after sleeping.</summary>
+    public void Jump(double hour)
+    {
+        _glide = _glideLeft = 0;
+        Set(hour);
+    }
+
+    /// <summary>How many seconds of real time the clock takes for its next so many hours: what Advance needs to get as far. 0 when the file stops the clock.</summary>
+    public double SecondsFor(double hours)
+    {
+        if (Minutes <= 0) return 0;
+        double sunny = SunPath.Set - SunPath.Rise, dark = 24 - sunny, gap = Whole ? _night : Gap, hour = Hour, days = 0;
+        while (hours > 1e-9)
+        {
+            bool sun = hour >= SunPath.Rise && hour < SunPath.Set;
+            double speed = sun ? sunny / (1 - gap) : dark / gap, left = sun ? SunPath.Set - hour : (SunPath.Rise - hour + 24) % 24;
+            double go = Math.Min(hours, left);
+            hour = go < left ? (hour + go) % 24 : sun ? SunPath.Set : SunPath.Rise;
+            (days, hours) = (days + go / speed, hours - go);
+        }
+        return days * Minutes * 60;
+    }
+
     /// <summary>Adds the times of another file.</summary>
     public Day With(Day more)
     {

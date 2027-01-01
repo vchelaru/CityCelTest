@@ -43,6 +43,7 @@ public sealed partial class CityGame
     {
         Session?.Note($"enter spot={spot.Name}");
         if (spot.Opens == null || EventOff(Online.Held.Shops)) return;
+        if (spot.Opens == StoryBook.Bed) { GoToBed(spot); return; }
         TakeHits();
         _shop = spot.Opens;
         var (body, wheels, bare) = _scene.Cars[_driven];
@@ -85,6 +86,7 @@ public sealed partial class CityGame
         LeavePaint();
         _modMenu.Close();
         _billMenu.Close();
+        _sleepMenu.Close();
         _renderer.Hills.Hills = _around.Hills;
     }
 
@@ -94,6 +96,7 @@ public sealed partial class CityGame
         if (_shop == null) return false;
         if (_shop == "paint_shop") return InPaintShop(keys, last);
         if (_shop == "mod_shop") return InModShop(keys, last);
+        if (_shop == StoryBook.Bed) return InBed(keys, last);
         var order = _billMenu.Press(keys, last, _push);
         if (order == BillMenu.Order.Leave) LeaveShop();
         else if (order == BillMenu.Order.Pay)

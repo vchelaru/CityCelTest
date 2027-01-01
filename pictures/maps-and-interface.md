@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-maps-and-interface/sleep.jpg"><img src="2027-01-01-maps-and-interface/sleep.jpg" width="480" alt="Sleep at home: stop in the circle, Enter, choose the hour to wake up at with A D or the slider, and the morning after with the car at its parking place. With a gamepad the caps show its buttons."></a><br>
+Sleep at home: stop in the circle, Enter, choose the hour to wake up at with A D or the slider, and the morning after with the car at its parking place. With a gamepad the caps show its buttons.
+
 <a href="2027-01-01-maps-and-interface/look-up.jpg"><img src="2027-01-01-maps-and-interface/look-up.jpg" width="480" alt="Looking up: right stick held and left stick up (or an arrow key and Home) tilts the driving camera up to 45 degrees; the eye stays where it is"></a><br>
 Looking up: right stick held and left stick up (or an arrow key and Home) tilts the driving camera up to 45 degrees; the eye stays where it is
 

@@ -33,3 +33,5 @@ Start it in the game: Esc, Stories. While it plays, Page Down begins it again at
 | end | nothing, or the quest that starts next | always the last row |
 
 When a quest ends or is left, everything it changed is as before.
+
+A home with a bed is a spot in `talks/` that `opens bed`: the player sleeps there and chooses the hour to wake up at. `if <quest> done` below it keeps it until the quest is over. `talks/sample.txt` says how.
