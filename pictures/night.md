@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2027-01-01
+
+<a href="2027-01-01-night/m109-train-windows-before-after.jpg"><img src="2027-01-01-night/m109-train-windows-before-after.jpg" width="480" alt="Mark 109: the lit windows of a train changed with every half meter it drove (above, two frames in a row), and now stay (below)"></a><br>
+Mark 109: the lit windows of a train changed with every half meter it drove (above, two frames in a row), and now stay (below)
+
 ## 2026-12-31
 
 <a href="2026-12-31-night/glow-fades-200.jpg"><img src="2026-12-31-night/glow-fades-200.jpg" width="480" alt="Yunagi toward Shinto at 2:00, before and after: the glow in the sky over a town falls with its windows to 60 % in deep night"></a><br>

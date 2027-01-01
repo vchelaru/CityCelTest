@@ -1133,7 +1133,9 @@ NightOut NightVS(SolidIn i)
         o.Painted.rgb = lerp(o.Painted.rgb, dot(o.Painted.rgb, float3(.299, .587, .114)) * float3(.98, .98, .70), green * .72);
     }
     float2 at = fmod(i.Place.xy + Windows.xy + 6400, 64);
-    o.Cell = float4(dot(i.Position.xy, float2(-i.Normal.y, i.Normal.x)), i.Position.z, floor(at.x * 2 + .5) + floor(at.y * 2 + .5) * 131 + floor(i.Place.z * 2 + .5) * 17, kind > 140 && kind < 160 ? -1 : min(OwnCar, 1));
+    // what can move has one number wherever it is, or its windows would go on and off as it drives: a train, a machine that a car knocks over. 7: its glass is lit
+    float building = Riding > .5 ? 7 : floor(at.x * 2 + .5) + floor(at.y * 2 + .5) * 131 + floor(i.Place.z * 2 + .5) * 17;
+    o.Cell = float4(dot(i.Position.xy, float2(-i.Normal.y, i.Normal.x)), i.Position.z, building, kind > 140 && kind < 160 ? -1 : min(OwnCar, 1));
     return o;
 }
 
