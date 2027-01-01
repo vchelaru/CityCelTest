@@ -39,7 +39,7 @@ Tests and the merge only show that it runs. Before the user is told about it, wh
 2. **What changed since the last screen, and does a line or the camera say so?** A change of place, time or of who the player is needs one.
 3. **Who am I, and what do I do now?** The goal says both.
 4. **Read each word aloud, also titles, buttons and hints.** Would a person say it? Is it there for the player, or is it a label of ours?
-5. **Does the picture agree with the line?** Nobody is woken in a house with all its lights on, and a surprise isn't in view before its line.
+5. **Does the picture agree with the line?** Nobody is woken in a house with all its lights on, a parked car is off, and a surprise isn't in view before its line.
 6. **What is on the screen that this moment doesn't need?** Keys, clock, build line, frame rate.
 
 Fix what fails before handing over. What only the user can judge, such as the tone, is said with it in one line.

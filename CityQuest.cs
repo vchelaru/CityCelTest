@@ -12,6 +12,7 @@ public sealed partial class CityGame
     string? _weather;                        // of a quest
     bool _noTraffic;
     float _drove;                            // seconds of this drive that the car was moving
+    bool _off;                               // a car that a quest puts down stands there with its engine and lamps off until the player drives
     const float Learned = 6;                 // of them, and the keys of a drive aren't shown any more
     QuestPlace? _look;
     (Vector3 Eye, Vector3 Target)? _lookFrom;
@@ -43,6 +44,7 @@ public sealed partial class CityGame
         if (_dark != _darkTo) _dark = _darkTo > _dark ? Math.Min(_dark + _darkIn * step, _darkTo) : Math.Max(_dark - _darkIn * step, _darkTo);
         if (_looked < _lookFor) _looked = Math.Min(_looked + step, _lookFor);
         _story.Step(step);
+        if (_off && _story.Doing is { Drives: true }) TurnOff(false);
         _drove = _story.Doing is { Drives: true } ? _drove + (MathF.Abs(_car.State.Speed) > 1 ? step : 0) : 0;
         if (_darkTo > 0 && _story.Doing is { Drives: true }) Darken(0, ComesBack);          // nobody drives in the dark
         if (!_story.Stages) (_look, _lookFrom) = (null, null);
@@ -177,6 +179,13 @@ public sealed partial class CityGame
     }
 
     // ------------------------------------------------------------ the car
+    internal bool Off => _off;
+    void TurnOff(bool off)
+    {
+        _off = _effects.Off = off;
+        if (_nightLights != null) _nightLights.CarOff = off;
+    }
+
     internal bool Jumps => _jump != null;
 
     /// <summary>name: of a car, or "" for the one that is driven. It is whole, and its tank is full.</summary>
@@ -186,6 +195,7 @@ public sealed partial class CityGame
         _story.Undo("car", () =>
         {
             _jump = null;
+            TurnOff(false);
             if (_driven == before) return;
             Repair();
             Change(before);
@@ -208,6 +218,7 @@ public sealed partial class CityGame
                     }
                     Repair();
                     FillTank();
+                    TurnOff(true);
                 }
                 yield return place;
             }

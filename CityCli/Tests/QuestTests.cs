@@ -69,27 +69,27 @@ public class QuestTests
         using var f = City();
         var told = f.Draw("quest", with);
         Assert.True(told.Code == 0, told.Text);
-        const string day = "14:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock goes, lights as ever;", night = "rain 0.8, wind 26, car 2, ", ride = "at 158 70: 23:00, " + night + "damage 0, traffic normal, dark 0.0, clock stands, lights 2 lit; quest [Night / Drive to the doctor]";
+        const string day = "14:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock goes, lights as ever, engine on;", night = "rain 0.8, wind 26, car 2, ", ride = "at 158 70: 23:00, " + night + "damage 0, traffic normal, dark 0.0, clock stands, lights 2 lit, engine on; quest [Night / Drive to the doctor]";
         Assert.Equal($"""
             before: {day}
             Main Story: Night
-            first: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 1 lit; talk Dad: Is it time, dear? (more)
-            second: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 2 lit; talk Neighbor: Get in, "now"! (more)
+            first: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 1 lit, engine off; talk Dad: Is it time, dear? (more)
+            second: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 2 lit, engine off; talk Neighbor: Get in, "now"! (more)
             drive, {ride}
             gas: drives
             keys: {(with == "pad" ? "RT, LT, Left stick" : "W, S, A D")} True, after some seconds False
             hit: damage 5, goes on
             hit: damage 11, fails
-            hit: 12:00, {night}damage 11, traffic normal, dark 1.0, clock stands, lights 2 lit; talk Dad: Be sure to drive safely. (more)
+            hit: 12:00, {night}damage 11, traffic normal, dark 1.0, clock stands, lights 2 lit, engine on; talk Dad: Be sure to drive safely. (more)
             again, {ride}
             a wrong turn: goes on
-            detour: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands, lights 2 lit; talk Mom: Let's get there quickly! (more)
+            detour: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands, lights 2 lit, engine on; talk Mom: Let's get there quickly! (more)
             once more, {ride}
-            arrived: 23:00, {night}damage 0, traffic normal, dark 0.0, clock stands, lights 2 lit; talk Neighbor: Here we are. (more)
-            asks: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands, lights 2 lit;
+            arrived: 23:00, {night}damage 0, traffic normal, dark 0.0, clock stands, lights 2 lit, engine on; talk Neighbor: Here we are. (more)
+            asks: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands, lights 2 lit, engine on;
             no name: Type your name first, in English letters or digits.
             typed: {(with == "pad" ? "AB" : "WR")}, stands
-            morning: 9:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock stands, lights as ever; talk Mom: Good morning, {(with == "pad" ? "AB" : "WR")}! (more)
+            morning: 9:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock stands, lights as ever, engine off; talk Mom: Good morning, {(with == "pad" ? "AB" : "WR")}! (more)
             the camera goes to the car without a cut
             after: {day.Replace("14:00", "9:00")}
             """, told.Text);
