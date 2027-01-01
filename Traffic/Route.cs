@@ -8,7 +8,8 @@ namespace Traffic;
 /// beside the game: until then there is no line. No graphics.
 /// </summary>
 /// <param name="around">m at the speed of its road that the way may be longer before turning around on the spot is better.</param>
-public sealed class Route(RoadMap map, float around = 60)
+/// <param name="shortest">The way with the fewest meters, as for a race, and not the quickest.</param>
+public sealed class Route(RoadMap map, float around = 60, bool shortest = false)
 {
     const float Off = 13, Again = 3, Seen = 80;                   // m: from here on the car has left the way; between two looks for a new one; ahead and back, where the car is looked for on it
 
@@ -78,7 +79,7 @@ public sealed class Route(RoadMap map, float around = 60)
         }
         if (wait) Beside.Wait(_lanes);
         if (!_lanes.IsCompletedSuccessfully) return false;
-        _ways = Beside.Do(WaysTo.Steps(_lanes.Result, goal));
+        _ways = Beside.Do(WaysTo.Steps(_lanes.Result, goal, shortest));
         _new = true;
         return true;
     }

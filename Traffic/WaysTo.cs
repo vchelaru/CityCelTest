@@ -142,11 +142,17 @@ public sealed class WaysTo
     readonly float[] _start, _end, _goal;                         // s to the goal from both ends of each link; where on it the goal is in m, or -1
     readonly int[] _next, _onto;                                  // the link after it, and the lane beside it to change to before that, or -1
     readonly List<OnLane> _near = new(64);
+    bool _shortest;
+
+    /// <summary>What a stretch of a link counts for: its seconds, or its meters.</summary>
+    float Counts(Link l, float meters) => _shortest ? meters : meters / l.Fastest;
+    float Whole(Link l) => _shortest ? l.Length + (l.Kind == LinkKind.Turn && l.Around ? 25 * l.Fastest : 0) : Router.Takes(l);
 
     /// <summary>In short steps, see Beside. Each looks at a few hundred links.</summary>
-    public static IEnumerable<WaysTo?> Steps(Lanes lanes, Vector2 goal)
+    /// <summary>shortest: the ways with the fewest meters, as for a race, and not those that take the fewest seconds. A U-turn where the road allows one still counts as far as it takes long.</summary>
+    public static IEnumerable<WaysTo?> Steps(Lanes lanes, Vector2 goal, bool shortest = false)
     {
-        var made = new WaysTo(lanes);
+        var made = new WaysTo(lanes) { _shortest = shortest };
         foreach (var _ in made.Search(goal)) yield return null;
         yield return made;
     }
@@ -167,7 +173,7 @@ public sealed class WaysTo
     {
         var open = new PriorityQueue<int, float>();
         _lanes.Near(goal, null, _near);
-        foreach (var g in _near) open.Enqueue(g.Link, _start[g.Link] = (_goal[g.Link] = g.S) / _lanes.All[g.Link].Fastest);
+        foreach (var g in _near) open.Enqueue(g.Link, _start[g.Link] = Counts(_lanes.All[g.Link], _goal[g.Link] = g.S));
         // backward from the goal
         for (int count = 1; open.TryDequeue(out int i, out float far); count++)
         {
@@ -182,7 +188,7 @@ public sealed class WaysTo
             {
                 if (rest >= _end[l]) return;
                 (_end[l], _next[l], _onto[l]) = (rest, i, onto);
-                float whole = rest + Router.Takes(_lanes.All[l]);
+                float whole = rest + Whole(_lanes.All[l]);
                 if (whole >= _start[l]) return;
                 _start[l] = whole;
                 open.Enqueue(l, whole);
@@ -205,9 +211,9 @@ public sealed class WaysTo
         {
             var l = _lanes.All[n.Link];
             bool before = _goal[n.Link] >= n.S;
-            float rest = before ? (_goal[n.Link] - n.S) / l.Fastest : _end[n.Link] == float.MaxValue ? float.MaxValue : _end[n.Link] + (l.Length - n.S) / l.Fastest;
+            float rest = before ? Counts(l, _goal[n.Link] - n.S) : _end[n.Link] == float.MaxValue ? float.MaxValue : _end[n.Link] + Counts(l, l.Length - n.S);
             if (rest == float.MaxValue) continue;
-            rest += Vector2.Dot(l.Way(n.S), new(cos, sin)) < 0 ? around / l.Fastest : 0;
+            rest += Vector2.Dot(l.Way(n.S), new(cos, sin)) < 0 ? Counts(l, around) : 0;
             if (rest < least) (from, least) = (n, rest);
         }
         if (least == float.MaxValue) return false;
