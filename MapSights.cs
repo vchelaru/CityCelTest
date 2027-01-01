@@ -174,7 +174,7 @@ public sealed class MapLabels
                     var (p, q) = (On((all.X0, all.Y1)), On((all.X1, all.Y0)));
                     box = new(p.X, p.Y, q.X, q.Y);
                 }
-                towns.Add((region.Plan.Hubs[i].Name, box, Near(box) ? [] : own));
+                towns.Add((region.Plan.Hubs[i].Name, box, Near(box) ? [] : MapSigns.FromAfar(own).ToArray()));
             }
             alone.AddRange(sights.Where(s => s.Town < 0));
         }
