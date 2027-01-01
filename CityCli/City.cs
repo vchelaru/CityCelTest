@@ -32,7 +32,7 @@ static class City
         var colors = CityFiles.Colors();
         var texts = CityFiles.CityTexts();
         var plan = file == null ? texts : CityFiles.PlanTexts(file);
-        return PlanCheck.Run(plan[0].Text, colors, out region, land: land != null ? new Landscape(new Land(land)) : CityFiles.Land(texts), drawn: CityFiles.Drawn(texts), sections: CityFiles.Sections(plan));
+        return PlanCheck.Run(plan[0].Text, colors, out region, land: land != null ? new Landscape(new Land(land)) : Took.Of("land read", () => CityFiles.Land(texts)), drawn: CityFiles.Drawn(texts), sections: CityFiles.Sections(plan));
     }
 
     /// <summary>One hub by itself and what is wrong in its lines, before the rest is built. plan: lines to read in place of the file, without sections.</summary>

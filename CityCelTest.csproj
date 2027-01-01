@@ -16,7 +16,7 @@
     <EmbeddedResource Include="LandFar.cs;CelModel.cs;CityFiles.cs;CityMesh.cs;GroundPaint.cs;LandCut.cs;LandKept.cs;LandLook.cs;LandMesh.cs;LandThings.cs;LandTile.cs;LandTrees.cs;NightPaint.cs;Palette.cs;Playground.cs;CarPhysics/GroundPoint.cs" LogicalName="%(Filename)%(Extension)" />
     <EmbeddedResource Include="Countryside.cs;HeightField.cs;Terrain.cs;Things.cs;Works.cs;World.cs;WorldArea.cs;WorldSource.cs" LogicalName="%(Filename)%(Extension)" />
     <!-- Only for DrivesKept of citycli. Not named .cs, which SameWorld looks for: two computers may play together with other checks -->
-    <EmbeddedResource Include="CityChecks.cs;HeadlightShade.cs;Tour.cs" LogicalName="%(Filename)%(Extension).check" />
+    <EmbeddedResource Include="CityChecks.cs;HeadlightShade.cs;Spread.cs;StreetChecks.cs;Tour.cs" LogicalName="%(Filename)%(Extension).check" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="CityGen/**;CarPhysics/**;Traffic/**;Online/**;Daylight/**;Damage/**;Effects/**;Stories/**;Font/**;Tests/**;CityCli/**;LandMaps/**;CityWeb/**;CityWebNative/**;out/**" />
