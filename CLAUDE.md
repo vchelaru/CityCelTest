@@ -27,6 +27,7 @@
 - Whoever makes something faster, or tries and drops it, adds a row to `PERFORMANCE.md` in the same change.
 - **Speed on the desktop still counts.** The slowest computer we play on, the Lenovo (i5-10210U, Intel UHD), runs at about 30 frames a second (user, 2026-12-31), and the game keeps growing. A gain isn't small because a fast laptop already has a short frame: say what it gives on the Lenovo.
 - **Work for the coder is handed over as GitHub issues in this repo.** The coder looks at the open ones (`gh issue list`) when choosing what to do next, and closes each with the commit that finishes it.
+- **A tool is also worth building when it saves tokens and no time.** Agents use the tools far more often than the user does. A command answers in one run with a short answer, so that nobody reads plan files, opens pictures one by one or runs it five times; say in the report how much less an agent has to read or run.
 - Quests and story scenes: `.claude/skills/make-quest/SKILL.md`. They count as ready only after somebody has gone through every screen with its questions.
 - Larger towns that look grown: `.claude/skills/grow-town/SKILL.md`. Each phase also improves the process, through issues in this repo or that skill.
 - Scenes, buildings and the look the user wants: `.claude/skills/citycli/SKILL.md`.
