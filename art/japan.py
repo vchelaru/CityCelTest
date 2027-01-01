@@ -525,6 +525,9 @@ def machiya(name, place, w=6.0, d=8.0, word="そば", cloth="indigo", ink="white
         s.slab(side, 0, 3.9, d - .3, 2.4, .04, "wall_cream" if plaster else "wood")
         for a in () if far() else (-d / 4, d / 4):
             s.slab(side, a, 3.9, .16, 2.5, .07, "wood_dark")
+        s.slab(side, 0, 4.1, 1.5, .9, .02, "glassdark", .04)                 # a barred window with a paper screen: the room shines through at night
+        for i in range(0 if far() else 5):
+            s.slab(side, (i - 2) * .3, 4.1, .08, .9, .03, "wood_dark", .06)
     gable(s, w, d, h, 1.9, tile, .8)
     gable_end(s, w, d, h, 1.9, "wall_cream" if plaster else "wood")
     s.slab(F, 0, 4.35, w - .3, 1.5, .04, "wall_cream" if plaster else "wood")
