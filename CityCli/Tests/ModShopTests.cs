@@ -42,5 +42,6 @@ public class ModShopTests
         Has("mouse_click", ">[Ram bar Owned]", "money 999639999", "bar True");
         Has("back_in_it", "bar True");
         Assert.Equal(Triangles("street"), Triangles("back_in_it"));
+        Has("seated", "outside", "bar False");
     }
 }

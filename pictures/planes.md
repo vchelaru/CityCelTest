@@ -1,0 +1,17 @@
+# Planes
+
+[All topics](README.md)
+
+## 2027-01-01
+
+<a href="2027-01-01-planes/plane-ground.jpg"><img src="2027-01-01-planes/plane-ground.jpg" width="480" alt="On the grass, where L put it"></a><br>
+On the grass, where L put it
+
+<a href="2027-01-01-planes/plane-together.jpg"><img src="2027-01-01-planes/plane-together.jpg" width="480" alt="The plane of another player, in the player&#x27;s color"></a><br>
+The plane of another player, in the player's color
+
+<a href="2027-01-01-planes/plane-turn.jpg"><img src="2027-01-01-planes/plane-turn.jpg" width="480" alt="A steep turn: the camera stays level behind it"></a><br>
+A steep turn: the camera stays level behind it
+
+<a href="2027-01-01-planes/plane-shinto.jpg"><img src="2027-01-01-planes/plane-shinto.jpg" width="480" alt="The plane 300 m over Shinto"></a><br>
+The plane 300 m over Shinto

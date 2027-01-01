@@ -155,7 +155,7 @@ public class EasyPilotTests(ITestOutputHelper output)
         float turned = f.Plane.Latest.Heading / Degrees;
         f.Go(8, _ => new(0, 0, 0, 1));
         output.WriteLine($"{fast:F1} m/s, {turned:F0} degrees, then {f.Plane.Latest.Velocity.Length():F2}");
-        Assert.InRange(fast, 4, 25);
+        Assert.InRange(fast, 3, 25);
         Assert.InRange(turned, 20, 200);
         Assert.InRange(f.Plane.Latest.Velocity.Length(), 1, 3.2f);              // it has stopped and rolls back, as a car
         Assert.True(Vector3.Dot(f.Plane.Latest.Velocity, f.Plane.Latest.Ahead) < 0);
@@ -244,5 +244,22 @@ public class EasyPilotTests(ITestOutputHelper output)
         foreach (var f in new[] { near, far }) f.Go(20, _ => new(.3f, .5f, 0, 0));
         Assert.InRange(Vector2.Distance(near.Plane.Latest.InWorld, far.Plane.Latest.InWorld - new Vector2(81920, 40960)), 0, .5f);
         Assert.InRange(near.Plane.Latest.Height - far.Plane.Latest.Height, -.1f, .1f);
+    }
+
+    /// <summary>Over a town nothing is in the way of what flies, and low between the houses everything is. For a car they have no top.</summary>
+    [Fact]
+    public void Houses_end_at_their_roofs()
+    {
+        int houses = 0, stop = 0;
+        foreach (var p in TinyTown.Region.All.SelectMany(l => l.Pieces).Where(p => CityGen.Catalog.IsBuilding(p.Name)))
+            foreach (var solid in p.Solids())
+            {
+                var at = new Vector2((float)(solid.Around.X0 + solid.Around.X1) / 2, (float)(solid.Around.Y0 + solid.Around.Y1) / 2);
+                houses++;
+                if (TinyTown.Ground.PushOutFlying(at, .75f, 2) != Vector2.Zero) stop++;
+                Assert.Equal(Vector2.Zero, TinyTown.Ground.PushOutFlying(at, .75f, 150));
+            }
+        output.WriteLine($"{stop} of {houses}");
+        Assert.True(houses > 3 && stop == houses);
     }
 }

@@ -2437,7 +2437,7 @@ static string Sharp(string? folder)
     void Say(string what) { game.RunOneFrame(); lines.Add($"{what}: {game.Pause.Seen}, {game.Renderer.Drawn.X} x {game.Renderer.Drawn.Y}, {game.Renderer.DrawnSamples} samples"); }
     void Press(params Microsoft.Xna.Framework.Input.Keys[] all) { foreach (var key in all) { PressKey(game, key); game.RunOneFrame(); } Say(string.Join(", ", all)); }
     void Push(Microsoft.Xna.Framework.Input.Buttons button) { HoldPad(game, 0, button: button); Say(button.ToString()); }
-    Press(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Keys.W, Microsoft.Xna.Framework.Input.Keys.W);
+    Press(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Keys.W, Microsoft.Xna.Framework.Input.Keys.W, Microsoft.Xna.Framework.Input.Keys.W);
     lines.Add(game.Pause.Foot);
     See("keys");
     Press(Microsoft.Xna.Framework.Input.Keys.D);
@@ -2842,10 +2842,10 @@ static string Join(string with, string? folder, string size)
         var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
         var hand = (Mouse)(object)mouse;
         Gum.Forms.FormsUtilities.SetCursor(mouse);
-        void Click(string row)
+        void Click(string row, float below = 0)
         {
             var (x, y) = game.Pause.Middle(row);
-            hand.At = new(x, y);
+            hand.At = new(x, y + below);
             foreach (var button in new[] { "", "PrimaryPush", "PrimaryClick", "" }) { hand.Button = button; game.RunOneFrame(); }
         }
         // the second half of a double click: the mouse hasn't moved, and other rows stand under it now
@@ -2870,7 +2870,7 @@ static string Join(string with, string? folder, string size)
             Click("");
             Say("the box again");
             Write("Q");
-            Click("Back");
+            Click("Back", 12);                                                           // where Exit will be, and not the gap above it
             Say($"Back, name {me.Typed[PauseMenu.Name].Length} letters");
             Again("Back");
             Click("Join a game");
@@ -4046,6 +4046,11 @@ static string ModShop(string[] folder)
     Until(() => game.HasBar, 1);
     Frames(30);
     See("back_in_it");
+    // a quest puts the player into a car without one, in the middle of a jump
+    game.Seat("super", game.Story.Book.Spots.Single(p => p.Opens == "mod_shop").Place);
+    Until(() => game.Values.Name.StartsWith("super", StringComparison.OrdinalIgnoreCase), 10);
+    Frames(90);
+    See("seated");
     return string.Join('\n', lines);
 }
 

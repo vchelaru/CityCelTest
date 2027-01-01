@@ -12,6 +12,7 @@ on:
       - "Directory.Build.props"
       - "CityGen/**"
       - "CarPhysics/**"
+      - "PlanePhysics/**"
       - "Damage/**"
       - "Daylight/**"
       - "Effects/**"
