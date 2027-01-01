@@ -70,9 +70,10 @@ jobs:
             $file = Get-Item (Join-Path $from[0].FullName $name) -ErrorAction Stop
             if (Test-Path "$game\$name") { throw "$name is in the published folder already" }
             $signed = Get-AuthenticodeSignature $file.FullName
-            if ($signed.Status -ne "Valid" -or $signed.SignerCertificate.Subject -notmatch "^CN=Microsoft Corporation, O=Microsoft Corporation, ") { throw "$name is not signed by Microsoft: $($signed.Status), $($signed.SignerCertificate.Subject)" }
+            $by = $signed.SignerCertificate
+            if ($signed.Status -ne "Valid" -or $by.Subject -notmatch "^CN=Microsoft [^,]+, O=Microsoft Corporation, L=Redmond, S=Washington, C=US$" -or $by.Issuer -notmatch "^CN=Microsoft [^,]+, O=Microsoft Corporation, ") { throw "$name is not signed by Microsoft: $($signed.Status), $($by.Subject), issued by $($by.Issuer)" }
             Copy-Item $file.FullName $game
-            $said += "$name $($file.VersionInfo.FileVersion), $($file.Length) bytes, SHA-256 $((Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLower()), signed by $($signed.SignerCertificate.Subject)"
+            $said += "$name $($file.VersionInfo.FileVersion), $($file.Length) bytes, SHA-256 $((Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLower()), signed by $($by.Subject)"
           }
           $said
           (Get-Content Rtc/win-x64/Microsoft-VC-runtime.txt) + $said | Set-Content "$game\licenses\Microsoft-VC-runtime.txt" -Encoding utf8
