@@ -33,6 +33,8 @@ public sealed partial class CityGame
 
     /// <summary>For tests and the recording.</summary>
     internal Round? Round => _round;
+    internal Online.Event[] Events => _events;
+
     internal string EventShown => _inCircle < 0 || _eventKeys == null ? "" : _eventAsked ? $"asked: {_eventKeys[_inCircle].Asked.Seen}" : $"start: {_eventKeys[_inCircle].Start.Seen}";
     /// <summary>The own car takes part in a round, until that is gone and the car stands at its place afterwards.</summary>
     bool InEvent => _round is { } r && r.In[Me];
@@ -41,7 +43,7 @@ public sealed partial class CityGame
     Round? _roundBefore;                                                 // the last one that there was
     readonly float[] _barsSet = [-1, -1, -1];                            // what this last said of each player's bar and wreck
     readonly bool[] _wrecksSet = new bool[Party.Players];
-    const float GateThick = 1;
+    const float GateThick = 1, GateAhead = .3f;
     (Scene In, Batch Wall, float Long, float High)? _gate;               // the wall of the event that runs, in the scene that it was made for
     bool _gateStands;
 
@@ -62,7 +64,9 @@ public sealed partial class CityGame
         float foot = _world.StreetAt(middle), length = Flat.Distance(a, b);
         // its inner side along the edge of the floor
         var outward = Flat.Normalize(new(b.Y - a.Y, a.X - b.X)) * (GateThick / 2);
-        _world.Wall = (a + outward, b + outward, GateThick / 2, foot + high);
+        // what stops a car is a little before what is seen, or a nose would stand in it
+        var stops = outward * (1 - GateAhead / (GateThick / 2));
+        _world.Wall = (a + stops, b + stops, GateThick / 2, foot + high);
         if (!_gateStands) Session?.Note(FormattableString.Invariant($"event wall stands=1 from={a.X:F1},{a.Y:F1} to={b.X:F1},{b.Y:F1} foot={foot:F2} high={high:F2}"));
         _gateStands = true;
         if (_gate is not var (made, batch, was, tall) || made != _scene || was != length || tall != high)
@@ -111,9 +115,9 @@ public sealed partial class CityGame
 
         KeyHints Make((string, string)[] keys, (string, string)[] buttons)
         {
-            var hints = new KeyHints(0, 190, palette, keys, buttons);
+            var hints = new KeyHints(0, 14, palette, keys, buttons);
             hints.All.Anchor(Gum.Wireframe.Anchor.Bottom);
-            hints.All.Y = -190;
+            hints.All.Y = -14;                                         // between the round map and the dials, under the car
             hints.All.Visible = false;
             Hud.Add(hints.All, EventLayer);
             return hints;

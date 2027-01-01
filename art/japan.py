@@ -233,7 +233,7 @@ def gable(site, w, d, z, rise, tile, over=.55, x=0, y=None, along="x", ridge=Tru
             m.cyl(a, b, .05, tile, seg=6)
     if ridge:
         a, b = pt(-L - .05, 0, z + rise + t + .05), pt(L + .05, 0, z + rise + t + .05)
-        m.cyl(a, b, .13, tile, seg=8)
+        m.cyl(a, b, .13, tile, seg=4 if far() else 8)
     return pt
 
 
@@ -254,7 +254,7 @@ def pent(site, wall, u, z, w, reach, tile, drop=.45):
          o + r * (u + w / 2) + UP * z, o + r * (u - w / 2) + UP * z]
     site.m.hexa(q, [p + UP * .13 for p in q], tile)
     k = max(3, round(w / .5))
-    for i in range(k + 1):
+    for i in range(0 if far() else k + 1):
         site.m.cyl(q[0].lerp(q[1], i / k) + UP * .15, q[3].lerp(q[2], i / k) + UP * .15, .045, tile, seg=6)
 
 
@@ -425,8 +425,9 @@ def house(name, place, w=8.0, d=7.0, wall="wall_cream", tile="roof_blue", fence=
         s.window(side, -1.4, 4.7, 1.3, 1.1)
         s.window(side, 1.4, 1.7, 1.3, 1.1)
     s.ac(R, .3, .75)
-    s.m.cyl((w * .3, d / 2, h + 1.9), (w * .3, d / 2, h + 3.4), .03, "pole", seg=5)      # aerial
-    for i in range(4):
+    if not far():
+        s.m.cyl((w * .3, d / 2, h + 1.9), (w * .3, d / 2, h + 3.4), .03, "pole", seg=5)      # aerial
+    for i in range(0 if far() else 4):
         s.m.box((w * .3, d / 2, h + 2.8 + i * .16), (.7 - i * .12, .03, .03), "pole")
     if fence:
         y = -2.6
@@ -437,10 +438,11 @@ def house(name, place, w=8.0, d=7.0, wall="wall_cream", tile="roof_blue", fence=
             s.m.box((x, y + 2.2, .6), (.18, 4.5, 1.2), "block")
         for x in (1.3, 3.1):
             s.m.box((x, y, .75), (.36, .36, 1.5), "stone")
-        for i in range(8):
+        for i in range(0 if far() else 8):
             s.m.box((1.58 + i * .177, y, .65), (.05, .05, 1.0), "black")
-        s.m.box((2.2, y, 1.05), (1.5, .05, .06), "black")
-        s.m.box((1.3, y - .22, 1.05), (.24, .1, .3), "red")
+        if not far():
+            s.m.box((2.2, y, 1.05), (1.5, .05, .06), "black")
+            s.m.box((1.3, y - .22, 1.05), (.24, .1, .3), "red")
     s.done()
 
 
@@ -521,22 +523,22 @@ def machiya(name, place, w=6.0, d=8.0, word="そば", cloth="indigo", ink="white
     s.m.box((0, d / 2, .15), (w + .1, d + .1, .3), "stone")
     for side in (L, R):
         s.slab(side, 0, 3.9, d - .3, 2.4, .04, "wall_cream" if plaster else "wood")
-        for a in (-d / 4, d / 4):
+        for a in () if far() else (-d / 4, d / 4):
             s.slab(side, a, 3.9, .16, 2.5, .07, "wood_dark")
     gable(s, w, d, h, 1.9, tile, .8)
     gable_end(s, w, d, h, 1.9, "wall_cream" if plaster else "wood")
     s.slab(F, 0, 4.35, w - .3, 1.5, .04, "wall_cream" if plaster else "wood")
     s.slab(F, 0, 4.3, w * .62, 1.15, .05, "glass", .04)
-    for i in range(13):
+    for i in range(0 if far() else 13):
         s.slab(F, (i - 6) * w * .62 / 12, 4.3, .07, 1.15, .06, "wood_dark", .06)
     pent(s, F, 0, 3.35, w + .5, 1.3, tile, .5)
     s.slab(F, w * .26, 1.35, w * .42, 2.1, .04, "glass")                      # sliding door
-    for i in range(5):
+    for i in range(0 if far() else 5):
         s.slab(F, w * .26 + (i - 2) * w * .10, 1.35, .07, 2.1, .05, "wood", .04)
-    for z in (.4, 1.35, 2.35):
+    for z in () if far() else (.4, 1.35, 2.35):
         s.slab(F, w * .26, z, w * .42, .07, .05, "wood", .04)
     s.slab(F, -w * .23, 1.35, w * .46, 2.0, .05, "wood")                      # lattice bay
-    for i in range(12):
+    for i in range(0 if far() else 12):
         s.slab(F, -w * .23 + (i - 5.5) * w * .038, 1.4, .08, 1.7, .10, "wood_dark", .05)
     if word:
         s.noren(F, word, w * .26, 2.0, w * .42, .72, cloth, ink, .16)
@@ -573,12 +575,13 @@ def townhouse(name, place, w=5.2, d=8.0, wall="wall_cream", tile="roof_blue"):
     gable(s, w, d, h, 1.7, tile, .4, along="y")
     gable_end(s, w, d, h, 1.7, wall, along="y")
     s.slab(F, -.85, 1.30, 2.9, 2.3, .05, "chrome")                           # garage shutter
-    for i in range(7):
+    for i in range(0 if far() else 7):
         s.slab(F, -.85, .42 + i * .29, 2.7, .05, .03, "block", .05)
     s.slab(F, 1.65, 1.30, 1.0, 2.1, .07, "wood")
     s.slab(F, 1.65, 1.70, .28, .8, .02, "glass", .07)
     s.slab(F, 1.65, 2.75, 1.5, .10, .9, "concrete")
-    s.m.box((2.42, -.12, 1.25), (.22, .12, .3), "red")
+    if not far():
+        s.m.box((2.42, -.12, 1.25), (.22, .12, .3), "red")
     s.window(F, -.5, 4.55, 2.5, 1.7)
     balcony(s, F, -.5, 3.45, 3.9, .9, wall)
     s.window(F, -.9, 7.05, 1.7, 1.2)
@@ -601,16 +604,16 @@ def kura(name, place, w=5.0, d=7.0, tile="roof_gray"):
     for wall, span in ((F, w), (L, d), (R, d)):
         s.slab(wall, 0, 1.05, span + .12, 1.4, .06, "roof_gray")
         k = round(span / .7)
-        for i in range(1, k):                                                # white joints between the foot's tiles
+        for i in range(1, 1 if far() else k):                                # white joints between the foot's tiles
             s.slab(wall, -span / 2 + i * span / k, 1.05, .06, 1.4, .02, "white", .06)
-        for z in (.72, 1.38):
+        for z in () if far() else (.72, 1.38):
             s.slab(wall, 0, z, span + .1, .06, .02, "white", .06)
         s.slab(wall, 0, h - .35, span + .2, .22, .10, "white")
     gable(s, w, d, h, 1.8, tile, .5, along="y")
     gable_end(s, w, d, h, 1.8, "white", along="y")
     s.slab(F, 0, 1.45, 1.9, 2.5, .12, "white")
     s.slab(F, 0, 1.40, 1.5, 2.2, .04, "wood_dark", .12)
-    for i in range(5):
+    for i in range(0 if far() else 5):
         s.slab(F, (i - 2) * .3, 1.40, .06, 2.2, .03, "wood", .16)
     s.slab(F, 0, 4.15, 1.0, 1.0, .10, "wood_dark")
     for a in (-.85, .85):
