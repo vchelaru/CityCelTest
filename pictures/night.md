@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-night/glow-fades-200.jpg"><img src="2026-12-31-night/glow-fades-200.jpg" width="480" alt="Yunagi toward Shinto at 2:00, before and after: the glow in the sky over a town falls with its windows to 60 % in deep night"></a><br>
+Yunagi toward Shinto at 2:00, before and after: the glow in the sky over a town falls with its windows to 60 % in deep night
+
 <a href="2026-12-31-night/night-horizon-mark99.jpg"><img src="2026-12-31-night/night-horizon-mark99.jpg" width="480" alt="The horizon at 2:45 before and after: the dawn&#x27;s lighter violet band no longer comes in from 20:15 on (mark 99)"></a><br>
 The horizon at 2:45 before and after: the dawn's lighter violet band no longer comes in from 20:15 on (mark 99)
 
