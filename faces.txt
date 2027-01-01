@@ -6,4 +6,4 @@
 
 Mr. Sato = neighbor
 Aunt Mari = aunt
-Mechanic = mechanic
+Mr. Oki = mechanic

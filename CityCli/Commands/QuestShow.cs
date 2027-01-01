@@ -63,6 +63,15 @@ static class QuestShow
             if (game.QuestShop)
             {
                 Picture($"the repair shop: {game.BillMenu.Seen}");
+                if (game.DamagePercent > 0)                                     // as the player does: the real key, and the car as it is then
+                {
+                    var down = (List<Microsoft.Xna.Framework.Input.Keys>)typeof(Microsoft.Xna.Framework.Input.Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+                    down.Add(Microsoft.Xna.Framework.Input.Keys.Enter);
+                    game.RunOneFrame();
+                    down.Remove(Microsoft.Xna.Framework.Input.Keys.Enter);
+                    game.RunOneFrame();
+                    Picture($"the repair shop, after Enter: {game.BillMenu.Seen}");
+                }
                 game.LeaveShop();
             }
             else if (game.Pause.Open)

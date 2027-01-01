@@ -1,0 +1,19 @@
+﻿point,place,action,who,details
+begin,aunts_house,start,,A dented car
+,,open,,after aunt and damage over 40
+,,wait,,0.5
+,,look,,
+,,say,Aunt Mari,"What happened to your car, {player}?"
+,,say,Aunt Mari,Don't worry. Mr. Oki can fix that!
+,,say,Aunt Mari,His repair shop is in the west of town.
+,,say,Aunt Mari,I'll tell him you're coming. The first repair is free!
+to_repair_shop,repair_shop_watase,look,,car
+,,drive,,Drive to Mr. Oki's repair shop
+at_repair_shop,,wait,,0.5
+,,look,,
+,,say,Mr. Oki,"Oh, you're {player}! Mari told me you'd come."
+,,say,Mr. Oki,"Let's get that car fixed. This one's free, for Mari."
+,,repair,,free
+repaired,,say,Mr. Oki,There! As good as new.
+,,say,Mr. Oki,Next time it costs money. You'll find me right here.
+,,end,,

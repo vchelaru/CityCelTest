@@ -1176,7 +1176,7 @@ static string Circle()
     var region = City.Build();
     foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
     region.All.SelectMany(l => l.Sections).First().Pieces.Add(new("konbini", 164, 78, 0, 0));
-    var book = Stories.StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region.Plan, p));
+    var book = Stories.StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region.Plan, p), StoryPlaces.Played());
     var pictures = new List<Microsoft.Xna.Framework.Color[]>();
     CityRuns.Shot With(Stories.StoryBook talks) => new("", "", 155, 50, 0, Eye: new(160, 42, 1.2f), Target: new(160, 60, 1.2f), Talk: g => { g.Story.Book = talks; g.Story.Drive(g.Car.InWorld, 0); return true; });
     CityGame.Take(new CityRuns([With(Stories.StoryBook.Empty), With(Stories.StoryBook.Empty), With(book)], "out", 14, pictures.Add) { City = region, Picture = Path.Combine("out", "circle.png") });

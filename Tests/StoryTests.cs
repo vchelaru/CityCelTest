@@ -414,7 +414,7 @@ public class StoryTests
         Catalog.Use(BuildingType.Load(Path.Combine(folder, "buildings")));
         Assert.Empty(PlanCheck.Run(File.ReadAllText(Path.Combine(folder, "city.txt")), null, out var region, land: RegionTests.Landscape, drawn: RegionTests.Drawn, sections: RegionTests.Sections));
         CityFiles.Root = folder;
-        return (region!, StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region!.Plan, p)));
+        return (region!, StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region!.Plan, p), StoryPlaces.Played()));
     }
 
     [Fact]
@@ -479,5 +479,17 @@ public class StoryTests
         Assert.Null(Book("spot home\nplace here\naction Sleep\nopens bed").Spots[0].Parks);
         Assert.Contains("line 5: there is no place 'nowhere'", Mistakes("spot home\nplace here\naction Sleep\nopens bed\nparks nowhere"));
         Assert.Contains("parks goes with opens bed", Mistakes("spot shop\nplace here\naction Buy gas\nopens gas_station\nparks there"));
+    }
+
+    /// <summary>A spot can wait for a quest of quests/, which is read after the talks: the bed at the aunt's is there once she has welcomed the player.</summary>
+    [Fact]
+    public void A_spot_waits_for_a_quest_of_the_folder_quests()
+    {
+        const string home = "spot home\nplace here\naction Sleep\nopens bed\nif aunt done";
+        Assert.Contains("line 5: there is no quest 'aunt'", Mistakes(home));
+        var story = new Story(StoryBook.Parse([("talks/test.txt", home)], Place, ["aunt"]));
+        Assert.Empty(story.Waiting);
+        story.Remember(["aunt"]);
+        Assert.Equal("home", Assert.Single(story.Waiting).Name);
     }
 }
