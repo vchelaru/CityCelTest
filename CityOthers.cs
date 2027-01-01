@@ -216,7 +216,9 @@ public sealed partial class CityGame
     CelModel? Brakes(int type)
     {
         string file = _cars[type].File;
-        if (_brakes.TryGetValue(file, out var known) || _bends[(file, default)] is not { IsCompletedSuccessfully: true } bend) return known;
+        if (_brakes.TryGetValue(file, out var known)) return known;
+        if (_runs.Active) Beside.Wait(_bends[(file, default)]);          // the same pictures every time
+        if (_bends[(file, default)] is not { IsCompletedSuccessfully: true } bend) return null;
         return _brakes[file] = bend.Result.Brakes(work => work(GraphicsDevice), new(bend.Result.Body));
     }
 
@@ -266,7 +268,7 @@ public sealed partial class CityGame
     }
 
     /// <summary>Those with their lights on, for the night.</summary>
-    (Vector3, float, CarValues)[] OthersDriving() => _party == null ? [] : [.. _others.Where(o => o.Value.Pose != null && !IsWreck(o.Key)).Select(o => o.Value).Select(o => (new Vector3(o.Pose!.Value.Position.X, o.Pose.Value.Position.Y, o.Pose.Value.Height), o.Pose.Value.Heading, _cars[o.Type].Values))];
+    (Vector3, float, CarValues, int)[] OthersDriving() => _party == null ? [] : [.. _others.Where(o => o.Value.Pose != null && !IsWreck(o.Key)).Select(o => o.Value).Select(o => (new Vector3(o.Pose!.Value.Position.X, o.Pose.Value.Position.Y, o.Pose.Value.Height), o.Pose.Value.Heading, _cars[o.Type].Values, o.Look?.HeadOut ?? 0))];
 
     OnMap[] OnMaps() => _party == null ? [] : [.. _others.Where(o => o.Value.Pose != null && _party[o.Key] != null).Select(o => new OnMap(new((float)o.Value.Now.X, (float)o.Value.Now.Y), o.Value.Now.Heading, ColorOf(o.Key), _party[o.Key]!.Name))];
 }

@@ -12,6 +12,11 @@ namespace CityCelTest;
 static class Night
 {
     public static readonly bool On = Environment.GetEnvironmentVariable("NIGHT") != "off";
+    /// <summary>For OneLamp in Cel.fx: .5 while only the left headlamp of a car shines, -.5 while only the right one does. lampsOut: 1 the left one, 2 the right one.</summary>
+    public static float Side(int lampsOut) => lampsOut == 1 ? -.5f : lampsOut == 2 ? .5f : 0;
+    /// <summary>side: 1 the left lamp, -1 the right one.</summary>
+    public static bool Out(int lampsOut, int side) => (lampsOut & (side > 0 ? 1 : 2)) != 0;
+
     public static bool Windows = true, Pools = true, Beam = true, Far = true, Moon = true, Fires = true;
 
     /// <summary>The night shaders draw between these hours.</summary>
@@ -137,7 +142,7 @@ sealed class NightLights : IDisposable
     }
 
     /// <summary>A patch of light. ahead: half its length and way; aside: half its width.</summary>
-    static void Pool(List<LightVertex> to, Vector3 middle, Vector2 ahead, Vector2 aside, Color color, int shape, float strength)
+    static void Pool(List<LightVertex> to, Vector3 middle, Vector2 ahead, Vector2 aside, Color color, float shape, float strength)
     {
         foreach (var (x, y) in Corners) to.Add(new() { At = middle + new Vector3(ahead * x + aside * y, 0), Color = color, Info = new(x, y, shape, strength) });
     }
@@ -281,14 +286,16 @@ sealed class NightLights : IDisposable
     public (int Towns, int Points, int Lamps, int Pools) Count => (_towns.Count, _towns.Sum(t => t.Count / 4), _pointList.Count / 4, _poolList.Count / 4);
 
     /// <summary>The cars that drive, and the driven one. Places count from origin.</summary>
-    public void Cars(Cars? traffic, World world, Flat origin, Vector3 at, float heading, float pitch, float nose, float strength, float reach, IReadOnlyList<(Vector3 At, float Heading, CarPhysics.CarValues Car)>? others = null)
+    public void Cars(Cars? traffic, World world, Flat origin, Vector3 at, float heading, float pitch, float nose, float strength, float reach, IReadOnlyList<(Vector3 At, float Heading, CarPhysics.CarValues Car, int Out)>? others = null, int lampsOut = 0, Func<int, int>? trafficOut = null)
     {
         var (beams, lamps) = (_beamList, _lampList);
         beams.Clear();
         lamps.Clear();
         // the light before a car of the traffic. It ends at the first car or wall in its way
-        void Shine(List<LightVertex> to, Traffic.TrafficCar? c, int player, Vector3 p, float turned, float before, Vector2 ahead, Vector2 aside)
+        void Shine(List<LightVertex> to, Traffic.TrafficCar? c, int player, Vector3 p, float turned, float before, Vector2 ahead, Vector2 aside, int dark)
         {
+            if (dark == 3) return;
+            float kind = 1 + Night.Side(dark) / 2;                                      // PoolPS reads the lamp that is left out of it
             const float length = 15, half = 4, close = 90;                              // as in PoolPS
             Vector3 from = p + new Vector3(ahead * before, 0);
             bool cut = false;
@@ -308,13 +315,13 @@ sealed class NightLights : IDisposable
                 Others(_beamShade, player);
                 foreach (float free in _beamShade.Free) cut |= free < length + HeadlightShade.Behind;
             }
-            if (!cut) { Pool(to, from + new Vector3(ahead * length / 2, 0), ahead * length / 2, aside * half, Ahead, 1, 1.2f); return; }
+            if (!cut) { Pool(to, from + new Vector3(ahead * length / 2, 0), ahead * length / 2, aside * half, Ahead, kind, 1.2f); return; }
             for (int i = 0; i < _beamShade.Free.Length - 1; i++)                        // from the middle of a column to the next: no steps where the light ends, no gaps between
             {
                 float t0 = _beamShade.Way(i + .5f), t1 = _beamShade.Way(i + 1.5f);
                 float far0 = Math.Min(_beamShade.Free[i] + .3f, length + HeadlightShade.Behind), far1 = Math.Min(_beamShade.Free[i + 1] + .3f, length + HeadlightShade.Behind);
                 foreach (var (x, t) in stackalloc[] { (HeadlightShade.Behind, t0), (HeadlightShade.Behind, t1), (far0, t0), (far1, t1) })
-                    to.Add(new() { At = from + new Vector3(ahead * (x - HeadlightShade.Behind) + aside * (x * t), 0), Color = Ahead, Info = new((x - HeadlightShade.Behind) / length * 2 - 1, x * t / half, 1, 1.2f) });
+                    to.Add(new() { At = from + new Vector3(ahead * (x - HeadlightShade.Behind) + aside * (x * t), 0), Color = Ahead, Info = new((x - HeadlightShade.Behind) / length * 2 - 1, x * t / half, kind, 1.2f) });
             }
         }
         if (traffic != null)
@@ -326,17 +333,18 @@ sealed class NightLights : IDisposable
                 var aside = new Vector2(-sin, cos);
                 var p = new Vector3((float)(c.X - origin.X), (float)(c.Y - origin.Y), c.Height);
                 float front = c.Kind.Nose;
-                Shine(beams, c, -1, p, c.Heading, front, ahead, aside);
+                int dark = trafficOut?.Invoke(c.Body) ?? 0;
+                Shine(beams, c, -1, p, c.Heading, front, ahead, aside, dark);
                 foreach (int side in stackalloc[] { -1, 1 })
-                    Quad(lamps, p + new Vector3(ahead * (front + .04f) + aside * side * c.Kind.Lamps.Side, c.Kind.Lamps.Height), Toward(Beam, c.Heading), .16f, 2);
+                    if (!Night.Out(dark, side)) Quad(lamps, p + new Vector3(ahead * (front + .04f) + aside * side * c.Kind.Lamps.Side, c.Kind.Lamps.Height), Toward(Beam, c.Heading), .16f, 2);
             }
         for (int i = 0; i < (others?.Count ?? 0); i++)
         {
-            var (p, turned, car) = others![i];
+            var (p, turned, car, dark) = others![i];
             Vector2 ahead = new(MathF.Cos(turned), MathF.Sin(turned)), aside = new(-ahead.Y, ahead.X);
-            Shine(beams, null, i, p, turned, car.Length / 2, ahead, aside);
+            Shine(beams, null, i, p, turned, car.Length / 2, ahead, aside, dark);
             foreach (int side in stackalloc[] { -1, 1 })
-                Quad(lamps, p + new Vector3(ahead * (car.Length / 2 + .04f) + aside * side * (car.Width / 2 - .25f), .62f), Toward(Beam, turned), .16f, 2);
+                if (!Night.Out(dark, side)) Quad(lamps, p + new Vector3(ahead * (car.Length / 2 + .04f) + aside * side * (car.Width / 2 - .25f), .62f), Toward(Beam, turned), .16f, 2);
         }
         static Color Toward(Color c, float way) => new(c.R, c.G, c.B, (byte)(((way / MathF.Tau % 1) + 1) % 1 * 250));       // seen only from before it
         void Others(HeadlightShade shade, int but)
@@ -345,6 +353,7 @@ sealed class NightLights : IDisposable
                 if (i != but) shade.Box(new(others![i].At.X, others[i].At.Y), new(MathF.Cos(others[i].Heading), MathF.Sin(others[i].Heading)), others[i].Car.Length / 2, others[i].Car.Width / 2);
         }
         _reach.SetValue(reach);
+        if (lampsOut == 3) strength = 0;
         if (strength > 0 && Night.Beam)
         {
             var (sin, cos) = MathF.SinCos(heading);
@@ -379,7 +388,7 @@ sealed class NightLights : IDisposable
         lamps.CopyTo(0, _movingNow, first, n - first);
         if (n > 0) _moving.SetData(_movingNow, 0, n, SetDataOptions.Discard);
         var (s, k) = MathF.SinCos(heading);
-        _beamAt.SetValue(at + new Vector3(k * nose, s * nose, .66f));
+        _beamAt.SetValue(new Vector4(at + new Vector3(k * nose, s * nose, .66f), Night.Side(lampsOut)));
         _beamWay.SetValue(new Vector4(k, s, -MathF.Tan(pitch), strength));
     }
 

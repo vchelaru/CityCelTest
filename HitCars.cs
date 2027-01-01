@@ -36,7 +36,7 @@ sealed class HitCars
         public Look? Look;
     }
 
-    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, bool[] Bare, bool[] Off, bool Burns, float Down, float[] Leans, LostParts.Part[] Lost, Shatter[] Shatters, Flat3 Push, (float Back, float Front) Hood, (Flat3 At, Flat3 Out, Flat3 Cab, Flat3 Foot, Flat3 Under)[] Corners);
+    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, int HeadOut, bool[] Bare, bool[] Off, bool Burns, float Down, float[] Leans, LostParts.Part[] Lost, Shatter[] Shatters, Flat3 Push, (float Back, float Front) Hood, (Flat3 At, Flat3 Out, Flat3 Cab, Flat3 Foot, Flat3 Under)[] Corners);
 
     /// <summary>Told about every part that falls off.</summary>
     public Action<Movables.Thrown>? Dropped;
@@ -255,7 +255,7 @@ sealed class HitCars
             yield return null;
         }
         bool Dark(int side) => car.Body.Lamps.Any(l => car.Lamps.GetValueOrDefault(l.Piece) >= 1 && car.Body.Rest[car.Body.Corners[l.Triangles[0] * 3]].Y * side > 0);
-        yield return new(model!, upload, car.Sag + car.Lies.Sag, Dark(1), Dark(-1), Array.ConvertAll(car.Wheels, w => w >= 1), [car.WheelOff(0), car.WheelOff(1), car.WheelOff(2), car.WheelOff(3)], car.Wreck, car.Lies.Down, [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], LostParts.Of(bent, car, before, paint), car.Shatters(broken), hits.Aggregate(Flat3.Zero, (sum, h) => sum + (h.Way * h.Speed) with { Z = 0 }), car.Hood, HasHood(car.Body.Form) ? [] : [car.FrontCorner(-1), car.FrontCorner(1)]);
+        yield return new(model!, upload, car.Sag + car.Lies.Sag, Dark(1), Dark(-1), bent.HeadlampsOut(car), Array.ConvertAll(car.Wheels, w => w >= 1), [car.WheelOff(0), car.WheelOff(1), car.WheelOff(2), car.WheelOff(3)], car.Wreck, car.Lies.Down, [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], LostParts.Of(bent, car, before, paint), car.Shatters(broken), hits.Aggregate(Flat3.Zero, (sum, h) => sum + (h.Way * h.Speed) with { Z = 0 }), car.Hood, HasHood(car.Body.Form) ? [] : [car.FrontCorner(-1), car.FrontCorner(1)]);
     }
 
     /// <summary>Takes the shapes that are ready and begins those that aren't. wait: for pictures, which are the same every time.</summary>
@@ -383,6 +383,9 @@ sealed class HitCars
     }
 
     /// <summary>The lamps on this side, 1 for the left one, no longer light up.</summary>
+    /// <summary>The headlamps of this car that are out, see BentCar.HeadlampsOut.</summary>
+    public int HeadOut(int body) => _cars.TryGetValue(body, out var car) && car.Look is { } shown ? shown.HeadOut : 0;
+
     public bool Dark(int body, int side) => _cars.TryGetValue(body, out var car) && car.Look is { } look && (side > 0 ? look.DarkLeft : look.DarkRight);
 
     /// <summary>It is whole again, as when a car of the traffic leaves the world and comes back as another one.</summary>

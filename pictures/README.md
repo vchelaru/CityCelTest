@@ -2,7 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Hail ground](hail-ground.md) · [Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Opening](opening.md) · [Night](night.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Cars](cars.md) · [Night](night.md) · [Hail ground](hail-ground.md) · [Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Opening](opening.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Cars](cars.md)
+
+<a href="cars.md"><img src="2027-01-01-cars/sheet-brakes.jpg" width="360" alt="The driven car&#x27;s brake lamps, by day and at night, braking and rolling"></a>
+
+## [Night](night.md)
+
+<a href="night.md"><img src="2027-01-01-night/sheet-headlamps.jpg" width="360" alt="A smashed headlamp is out: both, left out, right out, none"></a>
 
 ## [Hail ground](hail-ground.md)
 
@@ -19,10 +27,6 @@ Click a topic to see all its pictures, newest first.
 ## [Opening](opening.md)
 
 <a href="opening.md"><img src="2027-01-01-opening/aunt-arrival-dusk.jpg" width="360" alt="The road to Aunt Mari&#x27;s: leaving at 17:00, arriving in the dusk at 18:30"></a>
-
-## [Night](night.md)
-
-<a href="night.md"><img src="2027-01-01-night/far-lights-sheet.jpg" width="360" alt="Watase from the Wangan freeway at 21:00: before, a start in Yunohana left most far lights out; after, both starts give the same picture"></a>
 
 ## [Roads](roads.md)
 
@@ -87,10 +91,6 @@ Click a topic to see all its pictures, newest first.
 ## [Arc driver](arc-driver.md)
 
 <a href="arc-driver.md"><img src="2026-12-31-arc-driver/glint-wet-tracks-zoom.jpg" width="360" alt="Intel Arc: reflections on glass took the color of wet tracks (before), white again (after), 14:00, x4"></a>
-
-## [Cars](cars.md)
-
-<a href="cars.md"><img src="2026-12-31-cars/signal-close.jpg" width="360" alt="Turn signals of the driven car: the left one lit, by day and at night (Q and E, or LB and RB)"></a>
 
 ## [Smoke and steam](smoke-and-steam.md)
 

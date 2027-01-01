@@ -1058,7 +1058,7 @@ float3 Ambient;                     // on everything that no lamp lights: darker
 float4 QuestDark;                    // where a quest keeps the windows dark, and z: how far around it, 0 for nowhere
 float4 QuestLit;                     // two houses whose ground floor is lit there, xy and zw
 float4 Windows;                     // xy: the renderer's point in the world, modulo 64, so that each copy keeps its own windows. z: how far the lamps are on, 0 to 1. w: the share of the windows that are lit, 0 to 1. One vector, as UniformTests counts them
-float3 BeamAt;                      // between the headlights of the driven car
+float4 BeamAt;                      // between the headlights of the driven car. w: .5 while only its left lamp shines and -.5 while only its right one does, see Night.Side and OneLamp
 float4 BeamWay;                     // ahead xy, slope, strength
 float BeamReach;                    // meters
 float4 CityGlow[4];                 // on the horizon: way xy, half the width of its glow, strength
@@ -1167,6 +1167,13 @@ float3 Inside(NightOut i, float3 n)
     return lerp(color, wall * .9, saturate((blur - .05) / .10));
 }
 
+// The light of a car with one headlamp out ends close beside the middle of the car on the side of that lamp: what this adds to how far sideways a point is in the drop of light.
+// side: m to the left of the car's middle. ahead: m. lamp: .5 while only the left one shines, -.5 for the right one, 0 for both
+float OneLamp(float side, float ahead, float lamp)
+{
+    return abs(lamp) * 2 * max(-side * sign(lamp), 0) / (.05 * ahead);
+}
+
 // What the lamps on the ground and our headlights make of a color. flat_: below 0 for rock, see NightPaint. lamp: their light alone
 float3 UnderLamps(float3 world, float3 n, float3 painted, float3 color, float flat_, bool pools, bool beam, out float3 lamp)
 {
@@ -1192,10 +1199,10 @@ float3 UnderLamps(float3 world, float3 n, float3 painted, float3 color, float fl
     }
     if (beam)
     {
-        float3 d = world - BeamAt;
+        float3 d = world - BeamAt.xyz;
         float ahead = dot(d.xy, BeamWay.xy), side = dot(d.xy, float2(-BeamWay.y, BeamWay.x)), up = d.z - ahead * BeamWay.z;
         // long drops inside each other that all begin at the bumper, the shortest one the brightest. They end in a line on what stands ahead
-        float x = max(ahead, .05), y = max(abs(side) - .5, 0) / (.27 * x);
+        float x = max(ahead, .05), y = max(abs(side) - .5, 0) / (.27 * x) + OneLamp(side, x, BeamAt.w);
         float f = 1 - x / max(1 - y * y, .001) / BeamReach;
         f = min(f, (.35 + ahead * .055 - up) * 2) * max(step(dot(n, d), 0), step(flat_, -.5)) * step(.02, ahead);
         // nothing gets past the first thing in the way, see HeadlightShade.cs
@@ -1315,9 +1322,9 @@ PoolOut PoolVS(float3 position : POSITION0, float4 color : COLOR0, float4 info :
 float4 PoolPS(PoolOut i) : COLOR0
 {
     float2 a = i.Info.xy;
-    // 0: round. 1: the beam of a car, a.x from its nose. 2: before a shop, a.x from its front
+    // 0: round. 1: the beam of a car, a.x from its nose, .75 with its left lamp out and 1.25 with its right one. 2: before a shop, a.x from its front
     float ahead = a.x * .5 + .5;
-    float side = max(abs(a.y) * 4 - .5, 0) / (.27 * max(ahead * 15, .05));          // a drop, as our own light. It begins farther ahead than the car itself looks up its light (.9 m and a texel), or its front flickers
+    float side = max(abs(a.y) * 4 - .5, 0) / (.27 * max(ahead * 15, .05)) + OneLamp(a.y * 4, max(ahead * 15, .05), (i.Info.z - 1) * 2);          // a drop, as our own light. It begins farther ahead than the car itself looks up its light (.9 m and a texel), or its front flickers
     float f = i.Info.z < .5 ? 1 - length(a) : i.Info.z < 1.5 ? min(1 - ahead / max(1 - side * side, .001), (ahead * 15 - 1.5) / .6) : min(1 - ahead, (1 - abs(a.y)) * 5);
     f = saturate(f * i.Info.w);
     return float4(i.Color.rgb * f, i.Color.a);
@@ -1947,8 +1954,8 @@ float4 RainColor;
 // The headlights shine on it, as on the road in NightColor. By day they are lost in its own color. bright: above 1 it is brighter at night
 float3 RainLit(float3 p, float bright)
 {
-    float3 d = p + Eye - BeamAt;
-    float ahead = dot(d.xy, BeamWay.xy), y = max(abs(dot(d.xy, float2(-BeamWay.y, BeamWay.x))) - .5, 0) / (.27 * max(ahead, .05));
+    float3 d = p + Eye - BeamAt.xyz;
+    float ahead = dot(d.xy, BeamWay.xy), side = dot(d.xy, float2(-BeamWay.y, BeamWay.x)), y = max(abs(side) - .5, 0) / (.27 * max(ahead, .05)) + OneLamp(side, max(ahead, .05), BeamAt.w);
     float f = min(1 - ahead / max(1 - y * y, .001) / BeamReach, (.35 + ahead * .055 - d.z + ahead * BeamWay.z) * 2) * step(.02, ahead);
     float night = saturate((.7 - RainColor.g) * 5), lit = saturate(f * 4) * BeamWay.w * night;
     return lerp(RainColor.rgb * lerp(1, max(bright, 1), night), float3(1, .96, .78), lit * .8);

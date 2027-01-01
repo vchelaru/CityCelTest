@@ -39,6 +39,8 @@ public sealed partial class CityGame
         public Extras On;
         /// <summary>The lamps that shine while it brakes, for a car of another player.</summary>
         public CelModel? Brakes;
+        /// <summary>The headlamps that are out, see BentCar.HeadlampsOut.</summary>
+        public int HeadOut;
         /// <summary>The lamps that blink on the left and on the right, see BentCar.Signal.</summary>
         public CelModel?[] Signals = [null, null];
         /// <summary>It is a wreck, see CityWrecks: the wheels that are off, how far its middle is down because of them, and where it burns.</summary>
@@ -57,6 +59,8 @@ public sealed partial class CityGame
 
     BentLook? Damaged => _looks.GetValueOrDefault(_cars[_driven].File);
     internal float Condition => Damaged?.Condition ?? 100;
+    /// <summary>The headlamps of the driven car that are out: 1 the left one, 2 the right one.</summary>
+    internal int HeadlampsOut => Damaged?.HeadOut ?? 0;
 
     /// <summary>Makes what the car needs to bend, and tries it once so that the first hit is as fast as the others.</summary>
     void PrepareDamage() => PrepareDamage(_driven);
@@ -130,7 +134,7 @@ public sealed partial class CityGame
     void Repaint(string file)
     {
         var on = _looks[file].On;
-        var look = Bend(file, _bends[(file, on)].Result, _damage[file], [], OwnCoat(_cars.FindIndex(c => c.File == file))).Last()!;
+        var look = Bend(file, _bends[(file, on)].Result, _damage[file], [], OwnCoat(_cars.FindIndex(c => c.File == file)), true).Last()!;
         look.On = on;
         foreach (var work in look.Upload) work(GraphicsDevice);
         look.Upload.Clear();
@@ -191,6 +195,7 @@ public sealed partial class CityGame
         {
             // the lamps of a wreck are dark
             Brakes = brakes && !car.Wreck ? bend.Brakes(upload.Add, car) : null,
+            HeadOut = bend.HeadlampsOut(car),
             Signals = car.Wreck ? [null, null] : [bend.Signal(upload.Add, car, 1), bend.Signal(upload.Add, car, -1)],
             Off = [car.WheelOff(0), car.WheelOff(1), car.WheelOff(2), car.WheelOff(3)],
             Down = car.Lies.Down,
@@ -272,7 +277,7 @@ public sealed partial class CityGame
                 // with something else on it, it is another body that had the same hits
                 if (!_damage.TryGetValue(file, out var car) || car.Body != bent.Body) _damage[file] = car = new(bent.Body, car?.Events, _effects.Settings.PartsAmount);
                 car.Sheds = _effects.Settings.PartsAmount;
-                foreach (var look in Bend(file, bent, car, hits, paint, wreck: wreck))
+                foreach (var look in Bend(file, bent, car, hits, paint, true, wreck))
                 {
                     if (look?.Took is { } took) look.Took = took with { Struck = struck, Waited = Stopwatch.GetElapsedTime(struck, began).TotalMilliseconds, Prepared = prepared };
                     if (look != null) look.On = on;
