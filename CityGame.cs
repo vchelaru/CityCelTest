@@ -404,7 +404,7 @@ public sealed partial class CityGame : Game, ITogether
 
     internal void At(double hour) => _day.Set(hour);
     NightLights? _nightLights;
-    internal string NightCount => _nightLights == null ? "" : $"{_nightLights.Count}, light picture {_nightLights.Memory / 1048576} MB";
+    internal string NightCount => _nightLights == null ? "" : FormattableString.Invariant($"{_nightLights.Count}, light picture {_nightLights.Memory / 1048576} MB, far points {_nightLights.FarBytes / 1048576.0:0.0} MB made in {_nightLights.FarSeconds:0.00} s");
     Batch? _avenueLamps;
 
     /// <summary>What shines around the car. The avenues have no lamps in the plan yet: here they get some, only while night is on.</summary>
