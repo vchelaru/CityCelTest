@@ -48,6 +48,8 @@ public partial class EdgeTests(ITestOutputHelper output)
         CarState _before = car.Latest, _last = car.Latest;
         readonly Queue<(float Energy, float Way)> _past = new();
         float _way;
+        readonly float[] _stopped = new float[6];
+        int _step;
         public readonly Dictionary<string, (float Over, string Where)> Worst = new();
 
         public void Advance(DriverInput input)
@@ -57,8 +59,10 @@ public partial class EdgeTests(ITestOutputHelper output)
             (_before, _last) = (_last, s);
             if (Between(s.Heading, b.Heading) > 2) (a, b) = (a.TurnedOver(), b.TurnedOver());       // over its nose or tail: the same pose in other angles
             float moved = Vector2.Distance(s.Position, b.Position), moving = Vector2.Distance(b.Position, a.Position);
-            // a wall may stop the car, and turn it with the speed that it stops. It eases out what got inside at 1 m/s. The ground that stops a fall rubs with a quarter of it
-            Rule("position", moved - moving - .015f - .25f * MathF.Abs(s.Height - 2 * b.Height + a.Height));
+            // a wall may stop the car, and turn it with the speed that it stops. It eases out what got inside at 1 m/s. The ground that stops a fall rubs with a quarter of it,
+            // also a few steps later: a car that comes down on its nose is stopped there first, and rubs when the rest of it arrives
+            _stopped[_step++ % _stopped.Length] = MathF.Abs(s.Height - 2 * b.Height + a.Height);
+            Rule("position", moved - moving - .015f - .25f * _stopped.Max());
             Rule("heading", Between(s.Heading, b.Heading) - Between(b.Heading, a.Heading) - .02f - .6f * moving);
             Rule("height", MathF.Abs(s.Height - b.Height) - MathF.Abs(b.Height - a.Height) - .035f);
             Rule("tilt", Math.Max(Between(s.Pitch, b.Pitch), Between(s.Roll, b.Roll)) - .08f);

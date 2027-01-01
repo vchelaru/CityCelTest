@@ -139,7 +139,7 @@ public class QuestTests
 
     /// <summary>Nobody has to crash or to take a detour to see what a failure says, and the quest that begins at the end is on the same sheet.</summary>
     [Fact]
-    public void Talk_shows_a_quest_with_each_failure_and_the_quest_that_follows_on_one_sheet()
+    public void Talk_shows_a_quest_with_each_failure_and_the_quest_that_follows_on_one_sheet_or_one_point_of_it()
     {
         using var f = City();
         var told = f.Draw("talk", "night", "--dir", Path.Combine(f.Root, "out", "seen"));
@@ -160,6 +160,10 @@ public class QuestTests
         Assert.Equal($"all {pictures} pictures, each with its number, point and row", lines[^1]);
         Assert.True(new FileInfo(Path.Combine(f.Root, "out", "seen", "night_sheet.png")).Length > 10000);
         Assert.Equal(pictures, Directory.GetFiles(Path.Combine(f.Root, "out", "seen"), "night_??.png").Length);
+
+        Assert.Contains("night has no point 'nowhere'. It has: home, drive, arrive", f.Refuses("talk", "night", "--only", "nowhere"));
+        var part = f.Draw("talk", "night", "--only", "arrive", "--dir", Path.Combine(f.Root, "out", "part"));
+        Assert.Equal(["arrive, row 25: Neighbor: Here we are.", "arrive, row 27: asks the name, the scene is dark", "all 2 pictures, each with its number, point and row"], part.Text.Split('\n').Select(l => l[(l.IndexOf(".png  ") + 6)..]));
     }
 
     /// <summary>The strings of the drive and of the arrival are those of the test that plays up to them.</summary>

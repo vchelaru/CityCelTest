@@ -15,7 +15,7 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 |---|---|
 | know which places, faces with their moods, cars and weathers a cell can name, and the points of each quest | `citycli talk` |
 | see every screen, each failure with the drive after it, and the quests that follow | `citycli talk <quest> --dir out/<quest>`, then read `out/<quest>/<quest>_sheet.png` |
-| see only the part that changed | the same with `--from <point>` |
+| see only the part that changed | the same with `--only <point>`, or `--from <point>` to play on from there |
 | try a point in the game | Page Down and Page Up while the quest plays. H loads the changed file and stays at the point |
 
 The sheet makes each failure happen by itself. Whether a hit or a detour really sets it off is what `QuestTests` shows, on its own small quest.
