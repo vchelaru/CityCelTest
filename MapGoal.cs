@@ -22,7 +22,7 @@ public sealed partial class CityGame
     /// <summary>Where the line leads: the player's own destination first, and then that of the quest.</summary>
     Flat? Leads => EventLeads ?? Destination ?? Goal;
     /// <summary>For tests: where the line that is on the maps leads.</summary>
-    internal Flat? LineTo => _route is { Leads: true } line ? line.Goal : null;
+    internal Flat? LineTo => Line is { Leads: true } line ? line.Goal : null;
 
     /// <summary>One frame of the open map.</summary>
     void MoveMap(KeyboardState keys, MouseState mouse, MouseState lastMouse, GamePadState pad, GamePadState lastPad, float seconds)

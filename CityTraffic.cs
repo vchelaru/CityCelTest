@@ -13,6 +13,9 @@ public sealed partial class CityGame
 {
     TrafficSettings _trafficSettings = null!;
     Route? _route;                           // to where the quest leads
+    Route? _shortRoute;                      // to where an event leads: the shortest way, and not the quickest
+    /// <summary>The line that is on the maps now.</summary>
+    Route? Line => EventLeads != null ? _shortRoute : _route;
     Cars? _traffic;                          // null: without traffic, as in the pictures of citycli
     TrafficLights? _lights;
     Trains? _trains;
@@ -40,6 +43,7 @@ public sealed partial class CityGame
         var source = _source;
         var roads = _roadMap = new RoadMap(source.Regions, source.AskRegion);
         _route = new Route(roads);
+        _shortRoute = new Route(roads, shortest: true);
         if (_car.Things is not { } things) return;
         Session?.Uses("things", new[] { ("things.txt", Things.ToText(Enumerable.Range(0, things.Count).Select(things.Begins))) });
         if (!_runs.Traffic || _trafficSettings.Cars < 1) return;
