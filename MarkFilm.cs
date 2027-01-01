@@ -61,3 +61,28 @@ sealed class MarkFilm(int number, Point at, string? model)
         return string.Create(CultureInfo.InvariantCulture, $"  frames: {frames.Count} after the mark, {(int)Math.Sqrt(frames[0].Length)} pixels around it. {(differ.Count == 0 ? "None differs" : differ.Count + " differ")} from the one before in over {Share * 100:0} % of the pixels{(differ.Count == 0 ? "" : ": " + string.Join(", ", differ))}.{seen} {picture}");
     }
 }
+
+/// <summary>
+/// What tells the player that a mark was taken. The words are there from the frame of the mark on and stay, at a place the film doesn't take,
+/// so that nothing shows, goes and comes back. The ring is around the marked spot, in the middle of the film, and waits for its end.
+/// </summary>
+sealed class MarkNote
+{
+    public const double Seconds = 4;
+    double _left;
+
+    public void Start() => _left = Seconds;
+    public void Step(double seconds) => _left -= seconds;
+    /// <summary>The words are read at full strength until they go.</summary>
+    public bool Words => _left > 0;
+    /// <summary>How strong the ring is, which fades in its last second.</summary>
+    public float Ring(bool filming) => filming ? 0 : (float)Math.Clamp(_left, 0, 1);
+
+    /// <summary>Where the words of this size go in the window: in the middle under the notices at the top, or at the bottom when the film takes that.</summary>
+    public static Rectangle Place(Point window, Point mouse, Point size)
+    {
+        var film = new Rectangle(Math.Clamp(mouse.X - MarkFilm.Half, 0, Math.Max(0, window.X - 2 * MarkFilm.Half)), Math.Clamp(mouse.Y - MarkFilm.Half, 0, Math.Max(0, window.Y - 2 * MarkFilm.Half)), 2 * MarkFilm.Half, 2 * MarkFilm.Half);
+        var top = new Rectangle((window.X - size.X) / 2, window.Y * 100 / 720, size.X, size.Y);
+        return top.Intersects(film) ? top with { Y = window.Y - top.Y - size.Y } : top;
+    }
+}
