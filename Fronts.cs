@@ -251,7 +251,8 @@ sealed class Fronts
                 float Given(int slot, int kind) => given[Array.FindIndex(_of, o => o.Kind == kind)].Paint is var p ? slot == 0 ? p.X % 1000 : slot == 1 ? p.Y : p.Z : 0;
                 slots = Array.ConvertAll(new[] { 0, 1, 2 }, slot => rows.Keys.Where(r => Enumerable.Range(0, _kinds.Length).All(k => Given(slot, k) > 0 && Paint(InRow(r, k)) == (int)Given(slot, k))).DefaultIfEmpty(ulong.MaxValue).First());
             }
-            float Painted(int slot, int kind) => slot < slots.Length ? Paint(InRow(slots[slot], kind)) : 0;
+            // a slot can be empty: the near fronts of a town with few kinds fill fewer than three, and the far ones may have nothing in a paint of theirs
+            float Painted(int slot, int kind) => slot < slots.Length && slots[slot] != ulong.MaxValue ? Paint(InRow(slots[slot], kind)) : 0;
             yield return null;
 
             Vector3 Put(int model, Vector3 p, int move, int kind, int width) =>
