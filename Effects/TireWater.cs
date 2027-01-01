@@ -120,7 +120,7 @@ public sealed class TireWater
             s.Now = new()
             {
                 At = at, Way = new(along + left * (outer * (.9f + 2.3f * s.Strong) * far), (.7f + 2 * s.Strong) * far), Foot = along + left * (outer * (.3f + .7f * s.Strong)),
-                Wind = car.Wind, Slope = w.Slope, Strong = s.Strong, Much = much, Step = _step,
+                Wind = car.WindHere, Slope = w.Slope, Strong = s.Strong, Much = much, Step = _step,
             };
             _throws[i * Kept + s.Threw++ % Kept] = s.Now;
         }

@@ -65,11 +65,7 @@ public sealed partial class CityGame
     {
         if (Falls > 0 && _wetSteps++ % 12 == 0)
         {
-            Roofs();
-            var s = _car.State;
-            var at = new Flat3(s.Position.X, s.Position.Y, s.Height + 2);
-            (_houses as IRainHouses)!.Around(s.Position, _origin);
-            _along = _roofs.Along(at, _car.Wind);
+            _along = _car.LeeAt(_car.Latest.Position).Along;
         }
         var now = Sky.Now;
         var rides = new Flat3(_car.Motion.Velocity, _car.Motion.Rising);
@@ -130,6 +126,7 @@ public sealed partial class CityGame
                 (plan.Block, plan.Shelter) = (Math.Max(size, .5f), size == 0 ? 0 : 6);
                 var times = new List<double>();
                 Flat along = default;
+                var shelter = new Shelter();
                 for (int i = 0; i < 300; i++)
                 {
                     float t = i / 60f;
@@ -139,7 +136,7 @@ public sealed partial class CityGame
                     long began = System.Diagnostics.Stopwatch.GetTimestamp();
                     roofs.Use(_near, _origin, _world, houses);
                     roofs.Around(eye);
-                    if (i % 6 == 0) along = roofs.Along(eye, turned);
+                    if (i % 6 == 0) along = shelter.At(_near, _origin, new(eye.X, eye.Y), turned).Along;
                     rain.Write(to, plan, eye, Flat3.UnitY, _origin, roofs, default);
                     times.Add(System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds);
                 }
