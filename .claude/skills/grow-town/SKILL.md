@@ -59,6 +59,7 @@ A phase isn't done until what got in the way is written down where the next agen
 
 ## Traps
 
+- **Height follows what the land is worth** (user, mark 104 in Shinto: a tower beside a grass field). People build high only where no land is left, so a town never starts with tall buildings. From open land it goes: single low houses with gaps, then closed rows, then 3 or 4 floors, and towers only in the middle of that. A building over 3 floors has built land on every side.
 - **Long roads bore, bent or straight, and so do repeated buildings.** Aim for something new in view at least every 30 s, also on the roads between towns, and for the same house twice within 60 m in under 10 % of the cases; Jokamachi has none, with more kinds of houses in its mix. The user's verdict on Sakura is at the top of `TOWN-TEST.md`. `review` names the boring streets of a town, and `citycli drive` the stretches of a road between towns.
 - **A town with a `center` on a land has no railings and no wall around it** (`RegionPlan.Open`), so cars can leave it anywhere. Where something drops off, write a `railing` line.
 - **A new point early in a bent street moves everything after it.** Positions are meters from the first point, so lots, landmarks and trees further on need new numbers. `map` shows them. Settle the points of a street before placing things on it. A straight street that gets a bend also gets new houses, as `drawn.txt` is only for straight ones.
