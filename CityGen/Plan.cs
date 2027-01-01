@@ -156,7 +156,8 @@ public sealed record AreaPlan(Zone Zone, Rect Land, Written Line, double Built =
 public sealed record CenterPlan(double X, double Y, double Dense, double Reach, Written Line, double Trees = 1);
 /// <summary>Where the highest buildings of a town stand. From Floors there they get lower in all directions, down to 2 at Reach.</summary>
 public sealed record HighestPlan(double X, double Y, int Floors, double Reach);
-public sealed record LandmarkPlan(string Type, Road Road, double At, int Side, Written Line);
+/// <summary>Building: what stands there in place of the small station, a type of buildings/.</summary>
+public sealed record LandmarkPlan(string Type, Road Road, double At, int Side, Written Line, string? Building = null);
 public sealed record LotPlan(Road Road, double At, int Side, string Type, IReadOnlyDictionary<string, string> Options, Written Line, bool Centered = false);
 
 /// <summary>Layer 1 of one hub: what a person writes. See the comments in city.txt for the format. RegionPlan reads the whole file.</summary>
@@ -341,10 +342,13 @@ public sealed class Plan
                 if (ok) Highest = new(top.X, top.Y, (int)floors, wide);
                 break;
             case "landmark":
-                if (!Shape(w.Length == 7 && w[2] == "on" && w[4] == "at", $"landmark <{string.Join('|', LandmarkTypes)}> on <road> at <x or y> <side>")) break;
+                bool larger = w.Length == 8 && w[1] == "station";
+                if (!Shape((w.Length == 7 || larger) && w[2] == "on" && w[4] == "at", $"landmark <{string.Join('|', LandmarkTypes)}> on <road> at <x or y> <side>, and for a larger station = <type of buildings/>")) break;
                 One(w[1], LandmarkTypes);
                 var l = Spot(3);
-                if (ok) Landmarks.Add(new(w[1], l.Road, l.At, l.Side, line));
+                if (larger && !(Catalog.OwnType(w[7]) is { IsLandmark: false } at && at.Width <= CityBuilder.StationWidth && at.Front + at.Depth <= CityBuilder.StationDepth))
+                    Bad($"'{w[7]}' is no type of buildings/ that fits a station: up to {CityBuilder.StationWidth} m wide, and {CityBuilder.StationDepth} m from the sidewalk to its back, since the rails lie behind it");
+                if (ok) Landmarks.Add(new(w[1], l.Road, l.At, l.Side, line, larger ? w[7] : null));
                 break;
             case "lot":
                 bool centered = w.Length > 3 && w[3] == "centered";

@@ -1,5 +1,5 @@
-# A village that the city swallowed: narrow bent streets, farmhouses, and the second station's shops on Uo_kaido.
-# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+# A village that the city swallowed: bent lanes of farmhouses with yards, sheds and small trucks, fields where the lanes end in the north.
+# Hiyoshi is its old street with the brewery and the older shops, Kobiki leads under cherries to the shrine and its grove, and the farm stands on Mura_michi.
 road Nishi_Benten quiet  691,419 -> 720,407 -> 746,397
 road Nishi_Yoko   quiet  803,381 -> 825,373 -> 845,361
 road Hiyoshi      old    935,191 -> 840,211 -> 827,215 -> 744,255 -> 731,259 -> 653,271
@@ -24,4 +24,33 @@ road Ota          old    736,319 -> 671,329
 road Hashiba      old    688,268 -> 705,324
 road Murasaki     old    684,367 -> 740,350
 
-area oldtown 620,80 -> 1110,500 homes=old
+# the farm on Mura_michi, between Sugi and Tsukiji: a low house and its storehouse alone between their beds
+area oldtown 634,172 -> 666,209 built=0 hiraya=3 kura=2
+# farmhouses along Mura_michi
+area oldtown 622,95 -> 668,215 homes=craft built=.7 hiraya=3 kura=2 machiya=1.5 tsumairi=1 mushiko=1
+# Uo_kaido keeps its older shops as far as the Bypass, in three boxes because it runs at an angle
+area shopping 785,50 -> 850,115 kurashop=3 machiya=2 tsumairi=2 sangai=1.5 ramen=1.5 zakkyo=1.5 mushiko=1 pencil=0 adhouse=0 apartment=0
+area shopping 845,85 -> 900,140 kurashop=3 machiya=2 tsumairi=2 sangai=1.5 ramen=1.5 zakkyo=1.5 mushiko=1 pencil=0 adhouse=0 apartment=0
+area shopping 895,118 -> 945,175 kurashop=3 machiya=2 tsumairi=2 sangai=1.5 ramen=1.5 zakkyo=1.5 mushiko=1 pencil=0 adhouse=0 apartment=0
+# Hiyoshi, the village's own street: shops in old houses, closed rows
+area oldtown 830,180 -> 940,222 homes=old machiya=2.5 kurashop=2.5 tsumairi=2 mushiko=1.5 sangai=1 hiraya=1 kura=.6 ramen=.5
+area oldtown 740,205 -> 832,266 homes=old machiya=2.5 kurashop=2.5 tsumairi=2 mushiko=1.5 sangai=1 hiraya=1 kura=.6 ramen=.5
+area oldtown 650,248 -> 742,285 homes=old machiya=2.5 kurashop=2.5 tsumairi=2 mushiko=1.5 sangai=1 hiraya=1 kura=.6 ramen=.5
+# the grove of the shrine at the end of Kobiki
+area park 878,292 -> 935,352
+# the last lanes in the north: more field than house
+area oldtown 680,335 -> 870,425 homes=craft built=.5 hiraya=3 machiya=2 kura=1.5 tsumairi=1.5 mushiko=1 house=1
+# farmhouses on the lanes: out of line, with yards, sheds and small trucks
+area oldtown 620,80 -> 1110,500 homes=craft built=.85 hiraya=3 machiya=2.5 tsumairi=2 mushiko=1.2 kura=1.5 house=1 sangai=.3
+
+# the shrine of the village, where Kobiki ends, and the one place to leave the car
+landmark shrine on Kobiki at 112 right
+place village_shrine on Kobiki at 112 right
+landmark carpark on Kobiki at 42 right
+trees Kobiki cherry from=60 to=126
+# the brewery on the old street
+lot on Hiyoshi centered at 148.9 left = sakagura
+# the farm that sends its vegetables to the store in the east
+lot on Mura_michi centered at 188 right = hiraya
+lot on Mura_michi centered at 200 right = kura
+place village_farm on Mura_michi at 188 right
