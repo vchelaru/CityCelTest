@@ -1,11 +1,11 @@
 ---
 name: grow-town
-description: "Turning a square town into one that looks grown, in phases, and improving the process each time. Triggers: larger or organic town, bent or angled streets, town sections, density that thins out, TOWN-TEST.md."
+description: "Turning a square town into one that looks grown, in phases, and improving the process each time. Triggers: larger or organic town, bent or angled streets, town sections, density that thins out, TOWN-TEST.md, towns/<Town>/NOTES.md."
 ---
 
 # Growing a town
 
-Many towns will be made this way, so each one has to be easier than the last. `TOWN-TEST.md` has the results, plans and logs of all of them. The commands are in the `citycli` skill, and lessons about the land in `MAP-LEARNINGS.md`.
+Many towns will be made this way, so each one has to be easier than the last. Each town's results, plan and log are in `towns/<Town>/NOTES.md`; `TOWN-TEST.md` has only the table that compares the towns. The commands are in the `citycli` skill, and lessons about the land in `MAP-LEARNINGS.md`.
 
 Before the sketch, read `WORLD.md`, the rules for how the world works, and in `WORLD-LOOK.md` the kinds of place that the town has. Every building, road and bridge follows them. The towns built before them don't, so don't copy their streets.
 
@@ -37,7 +37,7 @@ Change the streets for what `check` says about their shape before any building s
 
 For an agent that gets one section of a town whose streets are settled, on any computer. Edit only `towns/<hub>/<section>.txt`; what has to change in `city.txt` goes into the report.
 
-1. Read the town in `TOWN-TEST.md`: what the section is for, its recognizable place, what it sends out and needs. Look at `map <hub>`, and at `WORLD-LOOK.md` for that kind of place.
+1. Read the town's `towns/<Town>/NOTES.md`: what the section is for, its recognizable place, what it sends out and needs. Look at `map <hub>`, and at `WORLD-LOOK.md` for that kind of place.
 2. Write the `area` lines: at least five kinds of fronts that suit it, `homes=` for streets of homes. Nothing else yet.
 3. Order the recognizable place, with room to stop beside it, and two or three more things that a driver remembers. Point a `place` line at each that a quest could use.
 4. Trees, and gaps with a reason: a rented car park, a garden, an empty plot.
@@ -54,7 +54,7 @@ A phase isn't done until what got in the way is written down where the next agen
 - **The tool or code is wrong, missing something or slow:** fix it if it is small and part of the task. Otherwise make a GitHub issue in this repo, after a search for duplicates, with the steps and what should happen instead, so that an agent can work from it alone.
 - **A trap or a way around it that will come up in the next town:** a line or two here, under Traps. Remove it when the issue behind it is fixed.
 - **A weakness of a map we have** (a dull stretch, repeated houses, a layout that bores) never becomes an issue and isn't mended, because these maps get replaced (user). What it teaches goes here or into `WORLD.md`, for the next map. Issues are for tools, code and real bugs.
-- **What happened in this town:** the log in `TOWN-TEST.md`, with how long the slow steps took.
+- **What happened in this town:** the log in `towns/<Town>/NOTES.md`, with how long the slow steps took.
 - **After each finished town:** compare its times with the table in `TOWN-TEST.md`, name the largest cost, and get the tool or rule that removes it built before the next town begins.
 
 ## Traps
@@ -63,7 +63,7 @@ A phase isn't done until what got in the way is written down where the next agen
 - **A street or road bends only for a reason the driver can see** (user, mark 107 on Furumichi_nishi): a hill, water, a rock, an old building or the edge of somebody's land. Where nothing is in the way, people build straight. A bend put in only to look grown or to hide what comes next reads as fake.
 - **Height follows what the land is worth** (user, mark 104 in Shinto: a tower beside a grass field). People build high only where no land is left, so a town never starts with tall buildings. From open land it goes: single low houses with gaps, then closed rows, then 3 or 4 floors, and towers only in the middle of that. A building over 3 floors has built land on every side.
 - **The road a building faces caps its height** (agreed with the user): lanes up to 3 floors, ordinary streets about 5, main roads about 10, and towers only on avenues inside the one or two districts of towers. Towers stand with other towers. Height drops within one row behind the avenue, so a tower's back or side may touch a lane of low houses: tall walls along the wide road and a maze of low houses behind them is the look of a Japanese city. `review <hub>[/<section>] --quick` lists under "tall buildings" every building over 3 floors with open land on a side, and every one higher than its road allows.
-- **Long roads bore, bent or straight, and so do repeated buildings.** Aim for something new in view at least every 30 s, also on the roads between towns, and for the same house twice within 60 m in under 10 % of the cases; Jokamachi has none, with more kinds of houses in its mix. The user's verdict on Sakura is at the top of `TOWN-TEST.md`. `review` names the boring streets of a town, and `citycli drive` the stretches of a road between towns.
+- **Long roads bore, bent or straight, and so do repeated buildings.** Aim for something new in view at least every 30 s, also on the roads between towns, and for the same house twice within 60 m in under 10 % of the cases; Jokamachi has none, with more kinds of houses in its mix. The user's verdict on Sakura is in `towns/Sakura/NOTES.md`. `review` names the boring streets of a town, and `citycli drive` the stretches of a road between towns.
 - **A town with a `center` on a land has no railings and no wall around it** (`RegionPlan.Open`), so cars can leave it anywhere. Where something drops off, write a `railing` line.
 - **A new point early in a bent street moves everything after it.** Positions are meters from the first point, so lots, landmarks and trees further on need new numbers. `map` shows them. Settle the points of a street before placing things on it. A straight street that gets a bend also gets new houses, as `drawn.txt` is only for straight ones.
 - **Cars turn around where a street ends in the open**, if the end is 25 m or more from its last crossing (`HubRoads.cs`). An avenue or a lane that ends in the open has no traffic there. A town where nobody can turn around gets none at all, and none over its freeways.

@@ -64,7 +64,7 @@ static class CheckCommand
         var mistakes = Took.Of("region", () => City.Check(out region));
         if (region is not { } built) return (null, mistakes, null);
         var models = Task.Run(() => Models.Of(built));
-        // one town after the other: side by side they weren't faster, see PERFORMANCE.md
+        // one town after the other: side by side they weren't faster, see PERFORMANCE-TRIED.md
         var narrow = Task.Run(() => Took.Of("narrow roads", () => built.Plan.Hubs.Zip(built.Hubs).SelectMany(h => Tight.Town.Of(h.First, h.Second, new()).Mistakes()).ToList()));
         var driven = DrivesKept.Of(built);
         var wrong = Took.Of("checks", () => CityChecks.Run(built, City.Car().Values, City.Car().Handling, driven, ChecksKept.Of(built, driven)));

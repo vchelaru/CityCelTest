@@ -49,7 +49,7 @@ public sealed class RainRoofs
     int _finds = int.MaxValue, _asks = int.MaxValue, _tops = int.MaxValue;
     float _size = 1, _far, _edge = 1;
 
-    /// <summary>For the tests and PERFORMANCE.md: how many blocks were found out so far.</summary>
+    /// <summary>For the tests and PERFORMANCE-TRIED.md: how many blocks were found out so far.</summary>
     public int Found { get; private set; }
 
     /// <summary>world: counted from origin. of: when it is another one, the world has changed.</summary>
