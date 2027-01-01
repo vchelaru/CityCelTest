@@ -53,12 +53,16 @@ public sealed partial class CityBuilder
             // no wall between the two where they lie side by side. The other one's begins again where the ramp's own stands clear of it
             deck.Gaps.Add((0, Ramp.Lane, -1, true));
             deck.Gaps.Add((length - Ramp.Lane, length, -1, true));
+            // its lane grows out of the edge of the one road and narrows into the edge of the other, and its outer wall with it
+            deck.Tapers.Add((Ramp.Taper, 0));
+            deck.Tapers.Add((length - Ramp.Taper, length));
             foreach (var (side, along, first) in new[] { (from, leaves, true), (to, joins, false) })
             {
                 if (side.Deck is not { } other) continue;
                 double far = 0;
                 while (far < 60 && deck.Line.At(first ? Ramp.Lane + far : length - Ramp.Lane - far, -Ramp.Half) is var (x, y) && other.Line.Distance(x, y, 30) < other.Edge + .05) far += 1;
-                var (a, b) = first ? (along.A, along.B + side.Way * far) : (along.A - side.Way * far, along.B);
+                // at the point of the lane the two walls meet. A deck is built in pieces of 2 m: its wall reaches up to one piece into the ramp's, and never ends short of it
+                var (a, b) = first ? (along.A + side.Way, along.B + side.Way * far) : (along.A - side.Way * far, along.B - side.Way);
                 other.Gaps.Add((Math.Min(a, b), Math.Max(a, b), side.Way, false));
             }
             _layout.Decks.Add(deck);
@@ -71,7 +75,10 @@ public sealed partial class CityBuilder
                 if ((way > 0 ? from : to).Deck != null) continue;
                 double end = start;
                 while (Math.Abs(end - start) < length / 2 && Low(end + way) < GroundMap.Curb + .03) end += way;
-                foot.Strips.Add(new("road", deck.Line, Math.Min(start, end), Math.Max(start, end), -deck.Edge, deck.Edge, -deck.Edge, deck.Edge));
+                // as wide as the lane and its wall are there
+                double full = start + way * Math.Min(Ramp.Taper, Math.Abs(end - start));
+                foreach (var (a, b) in new[] { (Math.Min(start, full), Math.Max(start, full)), (Math.Min(full, end), Math.Max(full, end)) })
+                    if (b > a) foot.Strips.Add(new("road", deck.Line, a, b, -deck.Edge, deck.Left(a) + Deck.Parapet, -deck.Edge, deck.Left(b) + Deck.Parapet));
             }
         }
     }
@@ -92,6 +99,14 @@ public sealed partial class CityBuilder
             double t = (double)i / n, u = 1 - t, w0 = u * u * u, w1 = 3 * u * u * t, w2 = 3 * u * t * t, w3 = t * t * t;
             yield return (w0 * b.X + w1 * (b.X + from.X * handle) + w2 * (c.X - to.X * handle) + w3 * c.X, w0 * b.Y + w1 * (b.Y + from.Y * handle) + w2 * (c.Y - to.Y * handle) + w3 * c.Y, b.Z + (c.Z - b.Z) * t * t * (3 - 2 * t));
         }
+    }
+
+    /// <summary>Where the lane of a ramp lies beside a straight road on this side. The edge line of the road is dashes there.</summary>
+    IEnumerable<(double From, double To)> BesideRamps(Road r, int side)
+    {
+        int way = r.Vertical ? -side : side;
+        foreach (var end in _plan.Ramps.SelectMany(p => new[] { (p.From, At: p.From.At), (p.To, At: p.To.At - way * Ramp.Lane) }))
+            if (end.Item1.On == r.Name && end.Item1.Side == SideName(r, side)) yield return (Math.Min(end.At, end.At + way * Ramp.Lane), Math.Max(end.At, end.At + way * Ramp.Lane));
     }
 
     /// <summary>The road or the deck that a ramp leaves or joins, or null with a mistake.</summary>

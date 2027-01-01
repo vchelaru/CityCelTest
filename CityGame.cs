@@ -102,7 +102,7 @@ public sealed partial class CityGame : Game, ITogether
     double _hudTime;
 
     /// <summary>One picture from above: of a hub, or with null of everything.</summary>
-    public sealed record MapOrder(string? Hub, string Path, bool Lanes = false, bool Heights = false, BuiltRegion? Built = null);
+    public sealed record MapOrder(string? Hub, string Path, bool Lanes = false, bool Heights = false, BuiltRegion? Built = null, IReadOnlyList<SketchMap.Cell>? Sketches = null);
 
     public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) => (_night, _robot, HostPort) = (Night.On && args.Contains("--night"), RobotFrom(args), args.Contains("--together") ? TogetherRun.Port : HostPort);
 
@@ -281,7 +281,8 @@ public sealed partial class CityGame : Game, ITogether
         yield return 20;
         if (_map != null)
         {
-            Draw(region, _map.Hub, _map.Path, _map.Lanes, _map.Heights);
+            if (_map.Sketches is { } sketches) SketchMap.Save(GraphicsDevice, _sprites, _font, sketches, _map.Path);
+            else Draw(region, _map.Hub, _map.Path, _map.Lanes, _map.Heights);
             yield break;
         }
         if (_runs.City == null && !Web) WritePieces(region);

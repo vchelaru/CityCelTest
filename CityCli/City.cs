@@ -35,11 +35,11 @@ static class City
         return PlanCheck.Run(plan[0].Text, colors, out region, land: land != null ? new Landscape(new Land(land)) : CityFiles.Land(texts), drawn: CityFiles.Drawn(texts), sections: CityFiles.Sections(plan));
     }
 
-    /// <summary>One hub by itself and what is wrong in its lines, before the rest is built.</summary>
-    public static IReadOnlyList<Mistake> Town(string hub, out Region? alone)
+    /// <summary>One hub by itself and what is wrong in its lines, before the rest is built. plan: lines to read in place of the file, without sections.</summary>
+    public static IReadOnlyList<Mistake> Town(string hub, out Region? alone, string? plan = null)
     {
         var texts = CityFiles.CityTexts();
-        var mistakes = PlanCheck.Town(hub, texts[0].Text, CityFiles.Colors(), out alone, CityFiles.Drawn(texts), CityFiles.Sections(texts));
+        var mistakes = PlanCheck.Town(hub, plan ?? texts[0].Text, CityFiles.Colors(), out alone, CityFiles.Drawn(texts), plan != null ? [] : CityFiles.Sections(texts));
         // of the land only the lines of the towns count here, and without small rivers and ravines it is there at once
         return alone == null ? mistakes : CityChecks.Town(alone, texts.FirstOrDefault(t => t.Name == "land.txt").Text is { } land ? new Land(land, 1) : null, mistakes);
     }
