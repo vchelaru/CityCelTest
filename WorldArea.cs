@@ -190,7 +190,7 @@ public sealed class WorldArea
         foreach (var p in layout.Pieces)
         {
             // they give way
-            bool vending = Catalog.Kind(p.Name) == "vending", car = vending || p.Name is "car" or "taxi" or "truck" || Catalog.IsLoose(p.Name);
+            bool vending = Catalog.Kind(p.Name) == "vending", car = Catalog.GivesWay(p.Name);
             // as it is drawn: level, also on a hill
             if (car) parked.Add(new(p.Name, p.X, p.Y, rise + ((float?)p.Base ?? (region.Ground.IsRoad(p.X, p.Y) ? 0 : GroundMap.Curb) + (layout.Relief?.Drawn(p.X, p.Y) ?? 0)) + (float)p.Z, (float)(p.Turn * Math.PI / 180), vending ? p.Name[(p.Name.IndexOf('_') + 1)..] : p.Paint is [{ Length: > 0 } color, ..] ? color : "-"));
             foreach (var r in p.Solids())
