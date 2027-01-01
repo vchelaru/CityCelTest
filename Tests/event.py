@@ -1,15 +1,17 @@
-"""Real copies of the game, hidden, on this computer only, play the demolition derby: python3 Tests/event.py FOLDER [list] [three] [straight]
+"""Real copies of the game, hidden, on this computer only, play the demolition derby: python3 Tests/event.py FOLDER [list] [three] [straight] [ram]
 Build before: dotnet build -c Release. The host waits in the circle of the bowl, the others join, the host presses Enter and Enter again, all are placed and drive into each other, and
 after a while each guest drives at the way out, where the wall stops it. It wins no more: it is a wreck by the wall, or out over the bank beside it. Says what each copy saw of the round, second by second, and whether they saw the same.
 Two copies play one round, about two minutes. three: three copies play two rounds in a row, about four minutes. In each round all must begin whole and inside, nobody may be out in the first
 8 s, and all three must agree on health, on who is out and why, and on the winner. straight, with three: one round in which the last copy only holds the gas from its place, as somebody
-who doesn't steer; it says when and why that one is out, and checks nothing about it."""
+who doesn't steer; it says when and why that one is out, and checks nothing about it. ram, with two: the host stands and the guest drives into its side at 15 m/s again and again;
+the host must lose no more than (15 - 2) * 0.018 for a crash, the guest next to nothing, both must see the same steps of the health, and the guest wins."""
 import glob, os, random, re, subprocess, sys, time
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 folder = os.path.abspath(sys.argv[1])
 three = "three" in sys.argv[2:]
 straight = "straight" in sys.argv[2:]
+ram = "ram" in sys.argv[2:]
 address = "list" if "list" in sys.argv[2:] else "127.0.0.1"
 n = 3 if three else 2
 os.makedirs(folder, exist_ok=True)
@@ -18,7 +20,7 @@ for f in os.listdir(folder):
 code = "".join(random.choices("ACDEFGHJKLMNPQRTUVWXY34679", k=8))
 dll = os.path.join(root, "bin", "Release", "net10.0", "CityCelTest.dll")
 began = time.time()
-copies = [subprocess.Popen(["dotnet", dll, "--size", "640x400", "--together", folder, str(i), "1.2" if straight else "4.2" if three else "1.8", code, address, *([] if three else ["--two"]), *(["--straight"] if straight else []), "--event", "--local", "--hidden"], cwd=root,
+copies = [subprocess.Popen(["dotnet", dll, "--size", "640x400", "--together", folder, str(i), "1.2" if straight else "4.2" if three else "1.8", code, address, *([] if three else ["--two"]), *(["--straight"] if straight else []), *(["--ram"] if ram else []), "--event", "--local", "--hidden"], cwd=root,
                            stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in range(n)]
 print("started", [c.pid for c in copies], flush=True)
 try:
@@ -76,17 +78,31 @@ for i, r in enumerate(results): print(f"results at {'the host' if i == 0 else f'
 if any(r != results[0] for r in results): wrong.append("the copies don't agree on the results")
 rounds = 2 if three and not straight else 1
 if len(results[0]) != rounds and not straight: wrong.append(f"{len(results[0])} of {rounds} rounds ended")
-if not straight and any("winner 0" not in r for r in results[0]): wrong.append("the host didn't win a round in which only it stayed")
+if not straight and not ram and any("winner 0" not in r for r in results[0]): wrong.append("the host didn't win a round in which only it stayed")
 print("stages seen:", " ".join(f"{r}:{s}" for r, s in stages))
 if [s for _, s in stages] != ["Ready", "On", "Over"] * rounds and not straight: wrong.append("stages")
 wall = 2310 + 54.9
 print(f"in the way out copy 1 came as far east as {east:.1f}; the wall is at {wall:.1f}")
 if east > wall: wrong.append("copy 1 got through the wall")
-if east < wall - 6 and not straight: wrong.append("copy 1 never came to the wall")
+if east < wall - 6 and not straight and not ram: wrong.append("copy 1 never came to the wall")
 # what the recordings of these copies say about everybody who was out
 for path in sorted(glob.glob(os.path.join(root, "out", "sessions", "*.txt"))):
     if os.path.getmtime(path) < began: continue
     lines = [l.strip() for l in open(path, errors="replace") if "event drop" in l or "online: event go" in l]
     if lines: print(os.path.basename(path), *lines, sep="\n  ")
+if ram:
+    # every step down of the host's health, as the host saw it and as the guest saw it
+    steps = []
+    for s in seen:
+        values = [health(s[0][t]["event"]) for t in sorted(s[0]) if "round" in s[0][t]["event"] and " On " in s[0][t]["event"]]
+        steps.append(([round(a[0] - b[0], 3) for a, b in zip(values, values[1:]) if a[0] - b[0] > .001], min((v[1] for v in values), default=1)))
+    once = (15 - 2) * .018
+    for i, (lost, guest) in enumerate(steps): print(f"{'host' if i == 0 else 'guest'} saw the host lose {lost}; by the rules {once:.3f} each; the guest's lowest health {guest}")
+    if steps[0][0] != steps[1][0]: wrong.append("the two saw other steps of the host's health")
+    # a crash never costs more than its speed says. It may cost less: the host takes the middle of what both told, the one that rams tells a little less than 15 m/s, and not every hit is square.
+    # Small steps are the two touching again while the guest still pushes
+    if any(l > once * 1.05 for l in steps[0][0][:-1]) or len([l for l in steps[0][0] if l > .1]) < 3: wrong.append(f"a crash cost more than its speed says, or there were fewer than 3: {steps[0][0]}")
+    if any(g < .95 for _, g in steps): wrong.append("the nose that rams lost health")
+    if any("winner 1" not in r for r in results[0]): wrong.append("the guest didn't win")
 print("OK" if not wrong else "NOT OK: " + "; ".join(wrong))
 sys.exit(0 if not wrong else 1)

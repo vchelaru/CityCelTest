@@ -7,15 +7,14 @@ namespace CityCli.Tests;
 
 public class FarModelTests
 {
-    /// <summary>The panes of a model at night: for each its middle, the number that says whether its room is lit, and what kind of pane it is.</summary>
+    /// <summary>The panes of a model at night: for each corner that looks to a side where it is, the number that says whether its room is lit, and what kind of pane it is.</summary>
     static (Vector3 At, byte Room, byte Kind)[] Panes(string model)
     {
         var file = new MeshFile(CityFiles.Model(model), Folder.Materials);
         NightPaint.Tag(model, file);
         bool[] panes = file.Are("glassdark", "glass", "towerglass");
-        return file.Corners.Select((c, i) => (c, i)).Where(c => panes[file.Of[c.i]] && !Palette.IsReflection(c.c)).GroupBy(c => (c.c.Mid.A, c.c.Shade.A))
-            .SelectMany(g => g.GroupBy(c => (MathF.Round(c.c.Normal.ToVector4().X), MathF.Round(c.c.Normal.ToVector4().Y), MathF.Round(c.c.Normal.ToVector4().Z))).Where(side => side.Key.Item3 == 0))
-            .Select(side => (BoundingBox.CreateFromPoints(side.Select(c => c.c.Position)) is var box ? (box.Min + box.Max) / 2 : default, side.First().c.Mid.A, side.First().c.Shade.A)).ToArray();
+        // corner by corner: a tower has more panes than numbers, so that two of them far apart share one
+        return file.Corners.Where((c, i) => panes[file.Of[i]] && !Palette.IsReflection(c) && MathF.Round(c.Normal.ToVector4().Z) == 0).Select(c => (c.Position, c.Mid.A, c.Shade.A)).Distinct().ToArray();
     }
 
     /// <summary>A window that is lit at night stays lit when its building changes to the far model at 250 m, and a dark one dark: both number their rooms in the same way.</summary>
@@ -25,6 +24,9 @@ public class FarModelTests
     [InlineData("pencil")]
     [InlineData("shop_book_56")]
     [InlineData("shop_fish_48")]
+    [InlineData("office_120x16a")]
+    [InlineData("office_160x16b")]
+    [InlineData("office_120x16c")]
     [InlineData("machiya_64")]
     [InlineData("house_74")]
     [InlineData("townhouse")]
@@ -35,14 +37,13 @@ public class FarModelTests
         CityFiles.FindRoot();
         var (near, far) = (Panes(model), Panes("far_" + model));
         Assert.NotEmpty(far);
-        var other = far.Select(f => (Far: f, Near: near.Where(n => Vector3.Distance(n.At, f.At) < .25f).ToArray())).ToArray();
+        var other = far.Select(f => (Far: f, Near: near.Where(n => Vector3.DistanceSquared(n.At, f.At) < .25f * .25f).ToArray())).ToArray();
         Assert.Empty(other.Where(o => !o.Near.Any(n => n.Room == o.Far.Room && n.Kind == o.Far.Kind)).Select(o => $"{o.Far.At}: room {o.Far.Room} kind {o.Far.Kind}, near {string.Join(" ", o.Near.Select(n => $"{n.Room}/{n.Kind}"))}"));
     }
 
     /// <summary>Why a kind of building that fills streets has no far model. Every other kind has one, so a town of thousands of houses draws them in full only within 250 m.</summary>
     static readonly Dictionary<string, string> LeftOut = new()
     {
-        ["office"] = "40 models of a few copies each: a far model of each would add draws, which they cost most",
         ["apartment"] = "its laundry is drawn by chance when the model is made, so a second model would hang it elsewhere",
         ["konbini"] = "one or two in a town",
         ["warehouse"] = "only at a harbor, some dozens",
