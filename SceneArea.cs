@@ -101,7 +101,7 @@ sealed class SceneRegion
 
     /// <summary>The models that the copies in an area need.</summary>
     public IEnumerable<string> Pieces(int area) => (area < _areas.Length ? _areas[area].Pieces : []).Select(p => Tall.Model(p.Name)).Distinct()
-        .SelectMany(n => _lights && IsLight(n) ? LightsOf(n[n.LastIndexOf('_')..]) : [n]);
+        .SelectMany(n => _lights && IsLight(n) ? LightsOf(n[n.LastIndexOf('_')..]) : [n]).Concat(area < _areas.Length && _areas[area].Pieces.Any(p => Tall.MastOn(p.Name) != null) ? [Tall.Mast] : []);
     static string[] LightsOf(string size) => ["light_red" + size, "light_blue" + size];
 
     /// <summary>The copies of the shared models in an area, by model. In short steps, with null for those that have no result.</summary>
@@ -114,6 +114,11 @@ sealed class SceneRegion
         {
             foreach (var _ in _models.Load(g.Key)) yield return null;
             yield return (g.Key, Of(g.Key, g, rise));
+        }
+        if (Tall.Masts(layout.Pieces, p => _city.HeightAt(p.X, p.Y)).ToArray() is { Length: > 0 } masts)
+        {
+            foreach (var _ in _models.Load(Tall.Mast)) yield return null;
+            yield return (Tall.Mast, Of(Tall.Mast, masts, rise));
         }
         if (!_lights) yield break;
         foreach (var size in layout.Pieces.Where(p => IsLight(p.Name)).GroupBy(p => p.Name[p.Name.LastIndexOf('_')..]))
@@ -141,7 +146,7 @@ sealed class SceneRegion
         {
             From = _built.Middle, Far = far, Farthest = farthest, Distant = distant, Tinted = kind is "hill" ? Tinted.Mountain : Tinted.City, GlintStrength = kind is "car" or "taxi" or "truck" ? 1 : .6f, FarShadows = CityFiles.IsTree(piece) ? 2 : CelRenderer.CascadeCount - 1,
             ShadowMaps = Shaded(kind, model.Box.Max.Z),
-            Until = _built.Tiles != null && FarTowns.Has(piece) ? FarTowns.From : float.MaxValue,
+            Until = _built.Tiles != null && (FarTowns.Has(piece) || piece == Tall.Mast) ? FarTowns.From : float.MaxValue,
         };
     }
 

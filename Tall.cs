@@ -39,6 +39,17 @@ sealed record Tall(string Kind, float Ground, float Floor, int Most)
     /// <summary>For a model of the highest: how the lower ones are made, those with one floor less first.</summary>
     public static (Tall Of, string[] Names)? Lowers(string model) => Find(model) is (var of, _, 0) ? (of, Enumerable.Range(1, of.Most - 2).Select(less => model[..(model.LastIndexOf('x') + 1)] + (of.Most - less) + model[(model.LastIndexOf('x') + 1 + of.Most.ToString(CultureInfo.InvariantCulture).Length)..]).ToArray()) : null;
 
+    /// <summary>The red mast on the roof of an office of 12 floors and more: a model of its own, so that the offices below it stay copies of one.</summary>
+    public const string Mast = "mast";
+
+    /// <summary>Where the mast of this piece stands, counted as the piece itself is, or null: it has none. As in art/hubs.py.</summary>
+    public static (double X, double Y, double Z)? MastOn(string piece) =>
+        Find(piece) is ({ Kind: "office" } of, _, var less) && of.Most - less >= 12 && CityGen.Catalog.Width(piece) is var w ? (w * .14, (w > 14 ? 14.6 : 12.6) * .55, of.Top - less * of.Floor + 3.4) : null;
+
+    /// <summary>The masts of these pieces, as pieces.</summary>
+    public static IEnumerable<CityGen.Piece> Masts(IEnumerable<CityGen.Piece> pieces, Func<CityGen.Piece, double> ground) => pieces.Select(p => MastOn(p.Name) is var (x, y, z) && CityGen.Piece.Rotate(x, y, p.Turn) is var (dx, dy)
+        ? new CityGen.Piece(Mast, p.X + dx, p.Y + dy, p.Z + z, p.Turn) { Base = p.Base ?? ground(p) } : null).OfType<CityGen.Piece>();
+
     static readonly string[] Boards = ["indigo", "teal", "blue", "vermilion"];
     /// <summary>The color of the board over the door of an office, which its name draws: the one model of all heights has it as its second paint. Null for any other piece.</summary>
     public static string? Board(string piece) => piece.StartsWith("office_") ? Boards[piece.Sum(c => c) % Boards.Length] : null;

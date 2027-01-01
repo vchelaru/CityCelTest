@@ -50,7 +50,9 @@ static class Repeats
         }
     }
 
-    static (int Houses, double Twins, double Alike, List<Place> Worst, List<Layout.Section> Beside) Of(Region region, int hub, string? section)
+    static (int Houses, double Twins, double Alike, List<Place> Worst, List<Layout.Section> Beside) Of(Region region, int hub, string? section) => Of(region, hub, section, out _);
+
+    static (int Houses, double Twins, double Alike, List<Place> Worst, List<Layout.Section> Beside) Of(Region region, int hub, string? section, out List<(House A, House B, string Firm)> firms)
     {
         var name = region.Plan.Hubs[hub].Name;
         var here = new HashSet<House>(ReferenceEqualityComparer.Instance);
@@ -64,6 +66,7 @@ static class Repeats
                 if (section == null || s.On?.Road.Section == section) here.Add(all[^1]);
             }
         var (twins, alike, worst) = Count(all, here.Contains);
+        firms = SameFirm(all).Where(p => here.Contains(p.A) || here.Contains(p.B)).ToList();
         return (here.Count, twins, alike, worst, Beside(region.Hubs[hub]).Where(s => section == null || s.On!.Value.Road.Section == section).ToList());
     }
 
@@ -76,11 +79,27 @@ static class Repeats
             yield return new(road.Key.Line, $"{region.Plan.Hubs[hub].Name}.{road.Key.Name}: houses beside one of the same kind, at {string.Join(", ", road.Select(s => FormattableString.Invariant($"{(s.Along.From + s.Along.To) / 2:0.#} {CityBuilder.SideName(road.Key, s.On!.Value.Side)}")))}");
     }
 
+    /// <summary>m between the middles of two offices whose boards are read together.</summary>
+    public const double Read = 40;
+
+    /// <summary>Pairs of offices with the same firm's name on their boards, close enough to be read together. Each office in one pair at most, the closest first.</summary>
+    public static List<(House A, House B, string Firm)> SameFirm(IReadOnlyList<House> all)
+    {
+        var offices = all.Where(h => Catalog.Firm(h.Model) != null).ToArray();
+        var pairs = new List<(House A, House B, string Firm)>();
+        var taken = new HashSet<House>(ReferenceEqualityComparer.Instance);
+        foreach (var (a, b, far) in offices.SelectMany((a, i) => offices.Skip(i + 1).Select(b => (a, b, Far: Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y)))))
+                     .Where(p => p.Far <= Read && Catalog.Firm(p.a.Model) == Catalog.Firm(p.b.Model)).OrderBy(p => p.Far).ThenBy(p => p.a.Spot, StringComparer.Ordinal))
+            if (!taken.Contains(a) && !taken.Contains(b) && taken.Add(a) && taken.Add(b)) pairs.Add((a, b, Catalog.Firm(a.Model)!));
+        return pairs;
+    }
+
     /// <summary>For people. section: only its streets.</summary>
     public static IEnumerable<string> Report(Region region, int hub, string? section)
     {
-        var (houses, twins, alike, worst, beside) = Of(region, hub, section);
+        var (houses, twins, alike, worst, beside) = Of(region, hub, section, out var firms);
         if (houses == 0) yield break;
+        foreach (var (a, b, firm) in firms) yield return $"offices with the same name on their boards ({firm}) within {Read:0} m: {a.Spot} ({a.Model}) and {b.Spot} ({b.Model}). Another width or style (a, b, c) has another name";
         yield return FormattableString.Invariant($"repeated buildings, within {Near:0} m, of {houses}: {Math.Round(twins * 100):0} % have one of the same model and colors, {Math.Round(alike * 100):0} % one of the same model{(worst.Count > 0 ? ". Worst:" : "")}");
         if (beside.Count > 0) yield return $"  beside one of the same kind: {string.Join(", ", beside.Take(Most).Select(s => FormattableString.Invariant($"{s.On!.Value.Road.Name} at {(s.Along.From + s.Along.To) / 2:0.#} {CityBuilder.SideName(s.On.Value.Road, s.On.Value.Side)}")))}{(beside.Count > Most ? $" and {beside.Count - Most} more" : "")}";
         foreach (var w in worst) yield return $"  {w.At.Spot}: {w.At.Model} with {w.Alike} more, {(w.Twins == 0 ? "none" : w.Twins.ToString(CultureInfo.InvariantCulture))} of them in its colors";

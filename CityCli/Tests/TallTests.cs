@@ -1,4 +1,5 @@
 using CityCelTest;
+using CityGen;
 using Microsoft.Xna.Framework;
 using Xunit;
 
@@ -47,6 +48,19 @@ public class TallTests
             Assert.True(Vector3.Distance(own.Box.Min, lower.Box.Min) + Vector3.Distance(own.Box.Max, lower.Box.Max) < .001f, name);
             Assert.Equal(Triangles(own), Triangles(lower));
         }
+    }
+
+    /// <summary>All heights of a width and a style carry one firm's name, so two of them side by side read the same: check says where.</summary>
+    [Fact]
+    public void Offices_with_the_same_name_close_to_each_other_are_told()
+    {
+        Repeats.House At(string model, double x) => new(model, "", x, 0, model + " at " + x);
+        Assert.NotEqual(Catalog.Firm("office_120x9a"), Catalog.Firm("office_120x9b"));
+        Assert.Equal(Catalog.Firm("office_120x9a"), Catalog.Firm("office_120x14a"));
+        Assert.Null(Catalog.Firm("zakkyo_56x5"));
+        var pairs = Repeats.SameFirm([At("office_120x9a", 0), At("office_120x14a", 13), At("office_120x9b", 26), At("office_120x5a", 100), At("zakkyo_56x5", 20)]);
+        var (a, b, firm) = Assert.Single(pairs);
+        Assert.Equal(("office_120x9a at 0", "office_120x14a at 13", Catalog.Firm("office_120x9a")), (a.Spot, b.Spot, firm));
     }
 
     /// <summary>The board over an office's door is painted for each copy, in a color that its name draws, so that a street of them still differs.</summary>
