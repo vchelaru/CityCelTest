@@ -63,7 +63,14 @@ public sealed partial class CityBuilder
         double scale = Uses(zone).Sum(l => l.Weight) / uses.Sum(l => l.Weight);                 // so that rare means the same
         return uses.Select(l => l with { Weight = l.Weight * scale }).Where(l => l.Weight > .01).ToArray();
     }
-    double Deepest(Road r, Zone zone) => (Thins(r) ? Uses(zone, .5).Concat(Uses(zone)) : Uses(zone)).Max(l => l.Depth);
+    /// <summary>The same for all roads that thin out and for all others, and asked for each road and area and each row of lots.</summary>
+    double Deepest(Road r, Zone zone)
+    {
+        bool thins = Thins(r);
+        if (!_depths.TryGetValue((thins, zone), out double deep)) _depths[(thins, zone)] = deep = (thins ? Uses(zone, .5).Concat(Uses(zone)) : Uses(zone)).Max(l => l.Depth);
+        return deep;
+    }
+    readonly Dictionary<(bool Thins, Zone Zone), double> _depths = new();
 
     /// <summary>The highest buildings stand in the middle.</summary>
     int Floors(int usual, Road r, int side, double u)

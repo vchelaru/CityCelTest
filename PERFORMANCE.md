@@ -291,6 +291,7 @@ From Enter after `dotnet run -c Release` until the car can be driven, on a Ryzen
 | The finished towns kept as files | not built: making them is 0.95 s of a start, and any changed lot makes its town anew | dropped |
 | Work of the main thread moved beside the making of the ground: the shapes of the clouds, the first scene, the pictures of the cars. The boxes of far buildings on all processors | 0.1 s on top of the kept ground, nothing without it *(the same 16 rounds)* | dropped, it is in the history of the branch `town-cache` |
 | The build in front of a start: no content builder, no restore, no question to git | about 0.5 s at the most, of 2 when nothing changed | dropped. Without the content builder `Hud.xnb` is deleted |
+| Building a town works out the deepest lot of an area once (`Deepest` in `Density.cs`) instead of again for each of its roads: in Watase, 268 roads for every area | the region 5.2 to 3.6 s, so at each start of the game too. `citycli check Watase` 11.3 to 9.6 s, processor 26.2 to 23.7 s *(3 each in turns, quiet Mac)* | kept. The same city, bit for bit |
 
 What the far world costs at Yatsuda north, 17:42, by the same repeated draws, on a busy Mac *(rough)*. Vertices: the same into a picture of 32 x 18.
 
