@@ -409,6 +409,7 @@ public sealed partial class CityGame
             if (r is not { Stage: Online.Stage.On } || game._jump != null) return new(0, 0, Stop: true);
             _ran ??= Now;
             if (Straight && copy == 2) return new(1, 0);
+            if (Rams) return Ram(r);
             // to the wall: from the middle straight at the way out, as somebody who wants to leave
             double leaves = two ? 45 : 12 + 8 * copy;
             // with three each in its own lane, and again from the middle after every hit, so that a round is short
@@ -431,6 +432,30 @@ public sealed partial class CityGame
             if (_back > 0) { _back -= step; return new(-.7f, .5f); }
             return new(car.Speed < (copy == 0 ? 9 : goes && !two ? 40 : 16) ? .9f : 0, Math.Clamp(off * 2, -1, 1));
         }
+        /// <summary>
+        /// --ram, with --two: the host stands at its place, and the other one drives from its own place straight into the host's side, at 15 m/s, again and again from there, until the host
+        /// is out. Each crash is alone, so that what it costs can be read on both computers: by the rules (15 - 2) * 0.018 of the health each.
+        /// </summary>
+        DriverInput Ram(Round r)
+        {
+            if (copy == 0) return new(0, 0, Stop: true);
+            var car = game._car.Latest;
+            double step = game.TargetElapsedTime.TotalSeconds;
+            if (Flat.Distance(car.InWorld, _was) > 1) (_was, _stuck) = (car.InWorld, Math.Min(_stuck, 0));
+            else _stuck += step;
+            if (_stuck > 1.2)
+            {
+                var from = r.Begins(copy);
+                game.Restart(_was = from.At, from.Heading, "jump");
+                _stuck = -1.5;
+                _out.WriteLine(F($"does {Now:F1} rams again, health {r.Health[0]:F3} {r.Health[1]:F3}"));
+            }
+            if (game._party?[0]?.Car is not { Any: true } host) return new(0, 0, Stop: true);
+            var to = new Flat((float)host.Newest.X, (float)host.Newest.Y);
+            float off = MathF.IEEERemainder(MathF.Atan2(to.Y - car.InWorld.Y, to.X - car.InWorld.X) - car.Heading, MathF.Tau);
+            return new(car.Speed < 15 ? .9f : 0, Math.Clamp(off * 2, -1, 1));
+        }
+        static readonly bool Rams = Environment.GetCommandLineArgs().Contains("--ram");
         double? _ran, _idle;                                             // when the round let them drive, and since when none runs
         int _overs;                                                      // rounds that ended
         int Rounds => two || Straight ? 1 : 2;

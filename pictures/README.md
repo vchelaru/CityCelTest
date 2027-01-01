@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Watase](watase.md)
 
-<a href="watase.md"><img src="2026-12-31-watase/watase-between.jpg" width="360" alt="Watase between: the farm stand on Nishi_Inari and its car park, cherry trees on Kitano, hay racks and the workshop on Yaoya, the packing shed at the end of Sanno, from above, and three at 20:00"></a>
+<a href="watase.md"><img src="2026-12-31-watase/watase-sixties.jpg" width="360" alt="Watase, the quarter of the sixties: the school across the end of Edo, the food store at Kita_machi by day and at 20:00, cherry trees on Sakura, the mast at the end of Kita_machi, the small shrine at the fields of Wakaba"></a>
 
 ## [Night](night.md)
 

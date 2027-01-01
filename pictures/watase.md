@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-watase/watase-sixties.jpg"><img src="2026-12-31-watase/watase-sixties.jpg" width="480" alt="Watase, the quarter of the sixties: the school across the end of Edo, the food store at Kita_machi by day and at 20:00, cherry trees on Sakura, the mast at the end of Kita_machi, the small shrine at the fields of Wakaba"></a><br>
+Watase, the quarter of the sixties: the school across the end of Edo, the food store at Kita_machi by day and at 20:00, cherry trees on Sakura, the mast at the end of Kita_machi, the small shrine at the fields of Wakaba
+
 <a href="2026-12-31-watase/watase-between.jpg"><img src="2026-12-31-watase/watase-between.jpg" width="480" alt="Watase between: the farm stand on Nishi_Inari and its car park, cherry trees on Kitano, hay racks and the workshop on Yaoya, the packing shed at the end of Sanno, from above, and three at 20:00"></a><br>
 Watase between: the farm stand on Nishi_Inari and its car park, cherry trees on Kitano, hay racks and the workshop on Yaoya, the packing shed at the end of Sanno, from above, and three at 20:00
 
