@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-multiplayer/others-push-after.jpg"><img src="2026-12-31-multiplayer/others-push-after.jpg" width="480" alt="After: another player drove through the crates, and they fall on this screen too"></a><br>
+After: another player drove through the crates, and they fall on this screen too
+
+<a href="2026-12-31-multiplayer/others-push-before.jpg"><img src="2026-12-31-multiplayer/others-push-before.jpg" width="480" alt="Before: another player drove through these crates, and on this screen they still stand"></a><br>
+Before: another player drove through these crates, and on this screen they still stand
+
 <a href="2026-12-31-multiplayer/version-mismatch-new-message.jpg"><img src="2026-12-31-multiplayer/version-mismatch-new-message.jpg" width="480" alt="A host on another version: the list and the message say both versions and whose is older"></a><br>
 A host on another version: the list and the message say both versions and whose is older
 

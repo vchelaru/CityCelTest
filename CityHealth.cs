@@ -8,6 +8,7 @@ namespace CityCelTest;
 public sealed partial class CityGame
 {
     HealthBars? _health;
+    const float OverOwn = .15f;                                            // m over the roof of the own car
     const float NamesReach = 1000;                                         // m: as far away as one can find each other by a name
 
     /// <summary>
@@ -16,24 +17,24 @@ public sealed partial class CityGame
     /// </summary>
     internal void ShowHealth(int player, float health) => (_health ??= new HealthBars(Party.Players)).Show(player, health);
 
-    /// <summary>Where the point half a meter over the roof of a car is in the picture, before the division by W. Null behind the camera and beyond the reach of the names.</summary>
-    Vector4? Over(CarPhysics.CarState s, float roof, in Matrix viewProjection)
+    /// <summary>Where the point this far over the roof of a car is in the picture, before the division by W. Null behind the camera and beyond the reach of the names.</summary>
+    Vector4? Over(CarPhysics.CarState s, float roof, in Matrix viewProjection, float over = .5f)
     {
         if (Flat.Distance(s.Position, _car.State.Position) > NamesReach) return null;
-        var p = Vector4.Transform(new Vector4(s.Position.X, s.Position.Y, s.Height + roof + .5f, 1), viewProjection);
+        var p = Vector4.Transform(new Vector4(s.Position.X, s.Position.Y, s.Height + roof + over, 1), viewProjection);
         return p.W <= 0 ? null : p;
     }
 
-    /// <summary>Into the picture of the world, under the names.</summary>
+    /// <summary>Into the picture of the world, under the names. The own car has no name and is close, where half a meter is far in the picture: its bar stands right on that point, lower.</summary>
     void DrawHealth(in Matrix viewProjection, Point picture)
     {
         if (_health is not { Any: true } bars) return;
         for (int n = 0; n < Party.Players; n++)
         {
             Vector4? p = !bars.Shows(n) ? null
-                : n == Me ? Over(_car.State, _car.Values.RoofHeight, viewProjection)
+                : n == Me ? Over(_car.State, _car.Values.RoofHeight, viewProjection, OverOwn)
                 : _party?[n] != null && _others.TryGetValue(n, out var o) && o.Pose is { } s ? Over(s, _cars[o.Type].Values.RoofHeight, viewProjection) : null;
-            bars.Place(n, p is { } at ? new((at.X / at.W + 1) / 2, (1 - at.Y / at.W) / 2) : null);
+            bars.Place(n, p is { } at ? new((at.X / at.W + 1) / 2, (1 - at.Y / at.W) / 2) : null, n == Me);
         }
         bars.Draw(picture);
     }

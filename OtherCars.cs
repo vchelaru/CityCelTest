@@ -22,9 +22,11 @@ sealed class OtherCars(Party party, Car car)
     const float Touches = 7;                             // m between the middles of two cars, and how far they drive in the time that the news take comes on top
     const float Least = 1;                               // m/s that a hit has to give for the other one to be told
     const double Lately = 1;                             // s: the hit that the news are about was in these
+    const double Touching = .4;                          // s after the two met in which a hit of the own car is one by the other, and over which their speed against each other counts
     const double Steady = .3;                            // s over which the other car's speed is measured, and not believed
     const float Bounces = 1.3f, Margin = 3;              // times the speed at which the two met, and m/s on top: more than that no hit gives
     const float Hardest = 40;                            // m/s that this car takes from hits that it didn't see: at once, or in 4 s
+    const double PushesAgain = 10;                       // s without pushing any thing here, and the next one is told to Pushes again
 
     sealed class One(CarValues values)
     {
@@ -40,12 +42,18 @@ sealed class OtherCars(Party party, Car car)
         public readonly Queue<(double When, float Speed)> Meets = [];                   // how fast the two came closer to each other, in the last moments
         public double Shoved = double.NegativeInfinity;
         public Rate Shoves = new(Hardest / 4, Hardest);
+        public double Pushed = double.NegativeInfinity;  // a thing here, the last time
+        public (double When, Flat Theirs) Touch = (double.NegativeInfinity, default);   // the last time that the own car met it, and the way of the push into it, in its own directions
+        public readonly Queue<(double When, float Speed)> Nears = [];                   // how fast the two went against each other, in the last moments
     }
 
     readonly One[] _all = [.. Enumerable.Range(0, Party.Players).Select(_ => new One(car.Values))];
     Movables? _things;
     int _resets;                                         // of those, when the others were put there
     double _time;
+
+    /// <summary>Called when the car of another player begins to push the loose things of this computer: the player's number, and the number of the first thing.</summary>
+    public Action<int, int>? Pushes;
 
     /// <summary>What somebody drives from now on.</summary>
     public void Be(int number, CarValues values)
@@ -106,6 +114,13 @@ sealed class OtherCars(Party party, Car car)
         bool awake = things.IsAwake(body);
         if (awake && !o.Awake) (o.Free, o.Calm) = (0, 0);
         bool met = things.Met(body, out var gave, out var where);
+        while (o.Nears.TryPeek(out var near) && _time - near.When > Touching) o.Nears.Dequeue();
+        o.Nears.Enqueue((_time, (goes - car.Motion.Velocity).Length()));
+        if (met && (gave.Length() > .01f ? gave : -where) is var into && into.Length() > 1e-4f)
+        {
+            var (sin, cos) = MathF.SinCos(net.Heading + o.Off.Turn);
+            o.Touch = (_time, Flat.Normalize(new(into.X * cos + into.Y * sin, into.Y * cos - into.X * sin)));
+        }
         if (awake || o.Awake)
         {
             var (place, turn) = things.Place(body, mine.Origin);
@@ -135,6 +150,11 @@ sealed class OtherCars(Party party, Car car)
             things.Drive(body, mine.Origin, new(at + o.Off.By, net.Height), turn, net.Velocity);
         }
         things.Pass(body, o.Passes);
+        if (things.Woke(body) is >= 0 and var thing)
+        {
+            if (_time - o.Pushed > PushesAgain) Pushes?.Invoke(number, thing);
+            o.Pushed = _time;
+        }
         o.Awake = awake;
         o.Before = put ? Seen(o) : o.Now;
         o.Now = Seen(o);
@@ -173,8 +193,24 @@ sealed class OtherCars(Party party, Car car)
         felt = Math.Max(felt, 0);                        // what pushed it the other way was another hit
         if (all - felt < Math.Max(all * .4f, Least) || !o.Shoves.May(_time, all - felt)) return;
         o.Shoved = _time;
+        var (sin, cos) = MathF.SinCos(o.Net.Heading + o.Off.Turn);
+        o.Touch = (_time, new(-way.X * cos - way.Y * sin, -way.Y * cos + way.X * sin));       // the hit that follows is by that car, though only its computer saw the two meet
         o.Took.Add((_time, way * (all - felt)));
         car.Shove(way * (all - felt), hit.At);
+    }
+
+    /// <summary>The other player whose car the own one met in the last moments: the way of the push into that car, in its own directions, and the most m/s that the two went against each other. For an event.</summary>
+    public (int Player, Flat Theirs, float Speed)? Touched()
+    {
+        for (int n = 0; n < _all.Length; n++)
+        {
+            var o = _all[n];
+            if (n == party.Number || !o.There || _time - o.Touch.When > Touching) continue;
+            float fastest = 0;
+            foreach (var (_, speed) in o.Nears) fastest = Math.Max(fastest, speed);
+            return (n, o.Touch.Theirs, fastest);
+        }
+        return null;
     }
 
     /// <summary>Who is there, for the traffic.</summary>

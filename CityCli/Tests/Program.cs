@@ -2641,7 +2641,9 @@ static string HealthBars(string[] order)
         foreach (var bar in shown.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
             var n = bar.Split(' ')[1..4].Select(t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-            var c = pixels[(int)((n[1] + 1) / super) * size[0] + (int)((n[0] - n[2] * 3 / 8) / super)];
+            int x = (int)((n[0] - n[2] * 3 / 8) / super), y = (int)((n[1] + 1) / super);
+            if ((uint)x >= (uint)size[0] || (uint)y >= (uint)size[1]) { lines.Add($"{bar} outside"); continue; }
+            var c = pixels[y * size[0] + x];
             lines.Add($"{bar} window {c.R},{c.G},{c.B}");
         }
     }
@@ -2668,6 +2670,24 @@ static string HealthBars(string[] order)
         game.ShowHealth(b, .15f);
         See("three bars");
         lines.Add($"draws: {Draws() - without} more with three bars");
+        if (folder != null)
+        {
+            // the camera swings with the arrows, and C lets it fly
+            var down = (List<Microsoft.Xna.Framework.Input.Keys>)typeof(Microsoft.Xna.Framework.Input.Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+            foreach (var key in new[] { Microsoft.Xna.Framework.Input.Keys.Right, Microsoft.Xna.Framework.Input.Keys.Up, Microsoft.Xna.Framework.Input.Keys.Down })
+            {
+                down.Add(key);
+                See($"camera {key}");
+                down.Remove(key);
+            }
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.C);
+            down.Add(Microsoft.Xna.Framework.Input.Keys.S);
+            See("camera flies back");
+            down.Remove(Microsoft.Xna.Framework.Input.Keys.S);
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.C);
+            lines.RemoveAll(l => l.Contains("camera"));
+            for (int i = lines.Count - 1; i >= 0 && !lines[i].StartsWith("draws"); i--) lines.RemoveAt(i);
+        }
         places[0] = new(34, 5);
         See("Ann farther ahead");
         places[0] = new(-60, 0);
@@ -3475,12 +3495,12 @@ static string PlayerWreck(string[] order)
         var w = game.WreckSeen(player);
         return !w.Wreck ? "whole" : $"a wreck, lamps {(w.Dark ? "dark" : "lit")}, {(w.Balls == 0 ? "nothing rises" : w.FireAhead is { } ahead ? $"burns {(ahead > 0 ? "ahead of" : "behind")} the windshield" : "only smokes")}";
     }
-    void See(string name, float ahead = 6, float left = -5.5f, float up = 2.6f)
+    void See(string name, float ahead = 10, float left = -7.5f, float up = 3.6f)
     {
         if (folder == null) return;
         var (sin, cos) = MathF.SinCos(game.Car.Heading);
         var at = new Microsoft.Xna.Framework.Vector3(game.Car.Position.X, game.Car.Position.Y, game.Car.Height);
-        game.Fly.LookAt(at + new Microsoft.Xna.Framework.Vector3(cos * ahead - sin * left, sin * ahead + cos * left, up), at + new Microsoft.Xna.Framework.Vector3(cos * 3 - sin * 2, sin * 3 + cos * 2, .8f));
+        game.Fly.LookAt(at + new Microsoft.Xna.Framework.Vector3(cos * ahead - sin * left, sin * ahead + cos * left, up), at + new Microsoft.Xna.Framework.Vector3(cos * 3.5f - sin * 2.5f, sin * 3.5f + cos * 2.5f, 1.4f));
         for (int i = 0; i < 3; i++) Frame();
         var see = new Seen(game, () => CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, name + ".png")));
         game.Components.Add(see);
@@ -3493,8 +3513,8 @@ static string PlayerWreck(string[] order)
         int me = game.Party!.Number, other = guest.Number;
         if (folder != null) PressKey(game, Microsoft.Xna.Framework.Input.Keys.C);
         lines.Add($"before: own {Seen(me)}, other {Seen(other)}");
-        game.SetWreck(me, true);
-        game.SetWreck(other, true);
+        game.TryWreck(me, true);
+        game.TryWreck(other, true);
         Wait(() => game.WreckSeen(me).Balls > 20 && game.WreckSeen(other).Balls > 20);
         for (var all = System.Diagnostics.Stopwatch.StartNew(); folder != null && all.Elapsed.TotalSeconds < 4; ) Frame();       // until the smoke stands over them
         lines.Add($"out: own {Seen(me)}, other {Seen(other)}, is {game.IsWreck(me)} {game.IsWreck(other)}");
@@ -3511,8 +3531,8 @@ static string PlayerWreck(string[] order)
         Wait(() => game.WreckSeen(me).Wreck, 5);
         for (int i = 0; i < 30; i++) Frame();
         lines.Add($"repaired: own {Seen(me)}");
-        game.SetWreck(me, false);
-        game.SetWreck(other, false);
+        game.TryWreck(me, false);
+        game.TryWreck(other, false);
         for (int i = 0; i < 30; i++) Frame();
         lines.Add($"back: own {Seen(me)}, other {Seen(other)}, condition {game.Condition:0}");
         if (folder != null) PressKey(game, Microsoft.Xna.Framework.Input.Keys.C);
@@ -3520,8 +3540,8 @@ static string PlayerWreck(string[] order)
     }
     finally
     {
-        game.SetWreck(game.Party?.Number ?? 0, false);
-        game.SetWreck(guest.Number, false);
+        game.TryWreck(game.Party?.Number ?? 0, false);
+        game.TryWreck(guest.Number, false);
         ((ITogether)game).Leave();
         game.ChangeTo("kei");
     }

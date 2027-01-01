@@ -151,6 +151,7 @@ public sealed partial class CityGame
     {
         Hit hit = new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides);
         Session?.Hit(_cars[_driven].File, hit);
+        KnockOf(b);
         if (hit.Speed <= hit.Harmless) return;
         SlowFrames.Did(FramePart.Physics);
         TellHit(hit);
@@ -333,7 +334,7 @@ public sealed partial class CityGame
         (_effects.Sag, _effects.Pipes) = (Damaged?.Sag ?? default, Damaged?.Pipes);
         _effects.Water.Rain = _rain.Falls;
         _effects.Step(car);
-        if (Condition < from) _effects.Fume(car, 1 - Condition / from);
+        if (Condition < from && !IsWreck(Me)) _effects.Fume(car, 1 - Condition / from);          // a wreck burns or smokes instead, as those of the traffic
         _hitCars?.Burn(_effects);
         BurnPlayers();
     }
