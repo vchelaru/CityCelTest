@@ -314,6 +314,8 @@ public sealed partial class CityBuilder
     /// <summary>Is u clear of every intersection by pad? side 0: any side, otherwise only roads leaving on that side.</summary>
     bool Clear(Road r, double u, double pad, int side = 0) =>
         _crossings[r].TrueForAll(c => side != 0 && !Leaves(c, side) || Math.Abs(u - c.U) >= c.Half + pad) && !OnRails(r, u, pad);
+    /// <summary>Is a length of a road without sidewalks across from the end of a street? A truck that turns out of it needs all of the asphalt there.</summary>
+    bool AcrossEnd(Road r, int side, double a, double b) => r.Flush && _crossings[r].Exists(c => !Leaves(c, side) && c.Other.Half >= 2.5 && a < c.U + c.Half && b > c.U - c.Half);
     bool OnRails(Road r, double u, double pad) => _layout.LevelCrossings.Exists(c => c.Road == r && Math.Abs(u - c.U) < c.Reach + pad);
 
     static void Put(Layout.Section s, Road r, int side, double u, double off, string name, double lx = 0, double ly = 0, double z = 0, int turn = 0, params string[] paint)
@@ -1304,7 +1306,10 @@ public sealed partial class CityBuilder
                 if (_relief != null) floors = dice.Alternate("few floors", k, 5, 3, 7);
                 if (Option("floors") is { } f) floors = int.Parse(f);
                 else if (Thins(r)) floors = Floors(floors, r, side, lot.At);
-                string shop = Option("shop") ?? dice.Alternate("shop", k, _relief != null ? Plan.ShopKinds[..4] : Plan.ShopKinds);
+                var shops = _relief != null ? Plan.ShopKinds[..4] : Plan.ShopKinds;
+                bool Goods(string kind) => Catalog.Solids($"shop_{kind}_{lot.Use.Type.Split('_')[1]}").Length > 0;
+                string shop = Option("shop") ?? dice.Alternate("shop", k, shops);
+                if (Option("shop") == null && Goods(shop) && AcrossEnd(r, side, x0, x1)) shop = dice.Alternate("shop", k, [.. shops.Where(s => !Goods(s))]);
                 P($"{lot.Use.Type}x{floors}", 0, 0, 0, 0, Option("wall") ?? dice.Alternate("wall", k, walls));
                 P($"shop_{shop}_{lot.Use.Type.Split('_')[1]}", 0, 0);
                 if (corner != 0) P($"shop_{shop}_{lot.Use.Type.Split('_')[1]}", corner * w / 2, 4.5, 0, corner * 90);     // a shop on a corner opens to both streets

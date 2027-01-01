@@ -856,7 +856,9 @@ public class CommandTests
             var (alone, looks) = CityCli.Commands.ShowCommand.Alone(type, towns);
             Assert.True(!Colors(real).Except(Colors(alone)).Any(), $"{type}: {string.Join(' ', Colors(real))}, alone: {string.Join(' ', Colors(alone))}");
             Assert.Equal(looks.Length, looks.Distinct().Count());
-            Assert.All(alone.Hubs[0].Pieces.Where(p => Catalog.IsBuilding(p.Name)), p => Assert.Equal(type, Catalog.Kind(p.Name)));
+            // a farm is a lot of several buildings, each of a type of its own
+            if (type == "farm") Assert.Equal(["kura", "machiya"], alone.Hubs[0].Pieces.Where(p => Catalog.IsBuilding(p.Name)).Select(p => Catalog.Kind(p.Name)).Order());
+            else Assert.All(alone.Hubs[0].Pieces.Where(p => Catalog.IsBuilding(p.Name)), p => Assert.Equal(type, Catalog.Kind(p.Name)));
         }
         var (text, code) = f.Draw("show", "house");
         Assert.True(code == 0, text);
