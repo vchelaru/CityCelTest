@@ -14,6 +14,8 @@ public sealed partial class CityGame
     float _drove;                            // seconds of this drive that the car was moving
     bool _off;                               // a car that a quest puts down stands there with its engine and lamps off until the player drives
     const float Learned = 6;                 // of them, and the keys of a drive aren't shown any more
+    int _keptAt;                             // Story.Changes when the finished quests were last looked at
+    string _kept = "";                       // the finished quests of quests/, as they are in the file of KeptSettings
     QuestPlace? _look;
     bool _lookOver;
     (Vector3 Eye, Vector3 Target)? _lookFrom;
@@ -21,7 +23,7 @@ public sealed partial class CityGame
 
     /// <summary>What the window of Esc offers: every quest, and to leave the one that plays.</summary>
     ((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But) StoriesNow() => _story == null ? ([], null, null) :
-        (_story.Book.InOrder.Select(q => (q.Quest.Title, (Action)(() => PlayQuest(q)))).ToArray(),
+        (_story.Book.InOrder.Where(q => !_story.Hides(q)).Select(q => (q.Quest.Title, (Action)(() => PlayQuest(q)))).ToArray(),
         _story.Playing is { } now ? ($"Leave the story: {now.Quest.Title}", _story.Leave) : null, Together ? "Only when you play alone" : null);
 
     /// <summary>from: a point of it to begin at, for trying it. Nothing: from its first row.</summary>
@@ -44,7 +46,7 @@ public sealed partial class CityGame
     }
 
     /// <summary>A drive that is passed over: the car stands where it led, with its engine on, and the picture is there as on every drive.</summary>
-    void CarryTo(Flat stop)
+    internal void CarryTo(Flat stop)
     {
         BeginJump(Jump(stop));
         TurnOff(false);
@@ -58,6 +60,7 @@ public sealed partial class CityGame
         if (_dark != _darkTo) _dark = _darkTo > _dark ? Math.Min(_dark + _darkIn * step, _darkTo) : Math.Max(_dark - _darkIn * step, _darkTo);
         if (_looked < _lookFor) _looked = Math.Min(_looked + step, _lookFor);
         _story.Step(step);
+        if (_story.Changes != _keptAt && (_keptAt = _story.Changes) > 0 && _story.Book.Played.Count > 0 && string.Join(' ', _story.Finished) is var done && done != _kept) KeptSettings.Write(_settings, "finished", _kept = done);
         if (_off && _story.Doing is { Drives: true }) TurnOff(false);
         _drove = _story.Doing is { Drives: true } ? _drove + (MathF.Abs(_car.State.Speed) > 1 ? step : 0) : 0;
         if (_darkTo > 0 && _story.Doing is { Drives: true }) Darken(0, ComesBack);          // nobody drives in the dark

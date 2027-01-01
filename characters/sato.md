@@ -5,4 +5,5 @@
 - **How they speak:** not decided.
 - **With the player:** he has known them since the night they were born.
 - **Said so far:** `opening`: "Of course! Get your wife, I'll start the car!"
-- **Open:** his first name. His box still says "Neighbor" (issue 72).
+- **Face:** `neighbor` in `Content/Portraits`, by his line in `faces.txt`. His box says "Mr. Sato".
+- **Open:** his first name.
