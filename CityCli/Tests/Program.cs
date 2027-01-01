@@ -2126,6 +2126,7 @@ static string Sharp(string? folder)
     }
     finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
     Push(Microsoft.Xna.Framework.Input.Buttons.B);
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.I);                   // without the key hints: small letters are never the same at a quarter of the pixels, and this is about the scene
     var low = Picture();
     game.Runs = new CityRuns(Array.Empty<string>()) { Super = 2 };
     game.RunOneFrame();
