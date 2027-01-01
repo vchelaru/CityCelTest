@@ -13,6 +13,8 @@ public static class Catalog
     /// <summary>What gives way to a car and to a strong wind and stands before a house: never a part of the house's model. Any building of the buildings folder can put these before its front wall.</summary>
     public static readonly string[] Loose = { "planter", "shopbench" };
     public static bool IsLoose(string name) => Array.IndexOf(Loose, name) >= 0;
+    /// <summary>What stands until a car pushes it away: a parked car, a vending machine and what is loose.</summary>
+    public static bool GivesWay(string name) => Kind(name) == "vending" || name is "car" or "taxi" or "truck" || IsLoose(name);
 
     /// <summary>The loose things that belong to a building, wherever it is placed. Measured as the building.</summary>
     public static IEnumerable<Thing> Before(string building) =>

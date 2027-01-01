@@ -102,12 +102,13 @@ public static class Things
         Car(-58, -88, 90, "white");
         Car(-55.5f, -88, 90, "yellow");
 
-        // ---- in the bowl of the derby, from its middle: light things only, in piles between the pillars
+        // ---- in the bowl of the derby, from its middle: light things only, in piles between the pillars. None where the derby puts a car: along the oval on which a round begins,
+        // and down the middle from north to south, where they stand afterwards
         var derby = Playground.Derby;
-        Vector2[] crates = [new(-30, -4), new(8, 28), new(-8, -28), new(30, -14), new(-12, 44), new(6, -10)],
-            cartons = [new(28, 12), new(-26, 16), new(10, -20), new(-18, -40), new(-30, -18), new(20, 22), new(-6, -52), new(32, -20)],
+        Vector2[] crates = [new(-30, -4), new(10, 20), new(-9, -24), new(30, -14), new(-12, 44), new(6, -10)],
+            cartons = [new(28, 12), new(-26, 16), new(10, -20), new(-18, -40), new(-30, -18), new(25, 22), new(-6, -52), new(32, -20)],
             walls = [new(12, 38), new(-12, -38), new(-14, -6), new(16, -45)],
-            pins = [new(2, 0), new(-4, 20), new(18, -34), new(-20, 38), new(-12, -16), new(12, 12)];
+            pins = [new(10, 0), new(-9, 19), new(18, -34), new(-20, 38), new(-12, -16), new(12, 12)];
         for (int i = 0; i < crates.Length; i++) Pyramid("crate", derby + crates[i], 4 + i % 2, .7f);
         foreach (var at in cartons) Pyramid("carton", derby + at, 4, .4f);
         foreach (var at in walls)
@@ -121,15 +122,36 @@ public static class Things
         for (int i = 0; i < 32; i++) all.Add(new("cone", Playground.OnDerby((i + .5f) * MathF.Tau / 32, .9f), 0, 0));
         // and single ones all over the floor, where no pile, no pillar and not the way in is
         var taken = crates.Concat(cartons).Concat(walls).Concat(pins).Concat(Playground.DerbyPillars).ToArray();
+        var bowl = new Online.Derby(default, Playground.DerbyWide, Playground.DerbyLong);
+        var places = Enumerable.Range(2, Playground.DerbyCars - 1).SelectMany(of => Enumerable.Range(0, of).SelectMany(slot => new[] { bowl.Begins(slot, of).At, bowl.After(slot, of).At })).Distinct().ToArray();
+        var singles = new List<Vector2>();
+        var moved = new List<int>();
+        bool OnPlace(Vector2 at) => places.Any(p => Vector2.Distance(p, at) < Playground.DerbyClear + .5f);
+        bool Free(Vector2 at) => OnFloor(at) && !taken.Any(t => Vector2.Distance(t, at) < 6) && !OnPlace(at) && !singles.Any(o => Vector2.Distance(o, at) < 3);
+        static bool OnFloor(Vector2 at) => at.X * at.X / (Playground.DerbyWide * Playground.DerbyWide) + at.Y * at.Y / (Playground.DerbyLong * Playground.DerbyLong) <= .7f && !(at.X > 20 && MathF.Abs(at.Y) < 6);
         for (int x = -36, n = 0; x <= 36; x += 6)
             for (int y = -54; y <= 54; y += 6, n++)
             {
                 var at = new Vector2(x + n * 7 % 5 - 2, y + n * 11 % 5 - 2);
-                if (at.X * at.X / (Playground.DerbyWide * Playground.DerbyWide) + at.Y * at.Y / (Playground.DerbyLong * Playground.DerbyLong) > .7f || at.X > 20 && MathF.Abs(at.Y) < 6) continue;
+                if (!OnFloor(at)) continue;
                 if (taken.Any(t => Vector2.Distance(t, at) < 6)) continue;
+                if (OnPlace(at)) moved.Add(all.Count);
+                else singles.Add(at);
                 all.Add(n % 3 == 0 ? new("crate", derby + at, 0, n) : n % 3 == 1 ? new("carton", derby + at, 0, n) : new("barrel", derby + at, 0, n, colors[n % 3]));
             }
+        // one that would stand on a place stands beside it, as near as there is room between the others
+        foreach (int i in moved)
+        {
+            var at = all[i].Position - derby;
+            for (int far = 1, found = 0; found == 0; far++)
+                for (int turn = 0; turn < 8 && found == 0; turn++)
+                    if (Free(at + Step(far, turn))) (at, found) = (at + Step(far, turn), 1);
+            singles.Add(at);
+            all[i] = all[i] with { Position = derby + at };
+        }
         return all;
+
+        static Vector2 Step(int far, int turn) => new Vector2(MathF.Cos(turn * MathF.Tau / 8), MathF.Sin(turn * MathF.Tau / 8)) * far;
 
         void Car(float x, float y, float degrees, string color) => all.Add(new("car", new(x, y), 0, degrees * MathF.PI / 180, color));
 

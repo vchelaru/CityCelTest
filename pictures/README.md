@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Night](night.md) · [Towns](towns.md) · [Story](story.md) · [Derby](derby.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Night](night.md) · [Towns](towns.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Derby](derby.md)
+
+<a href="derby.md"><img src="2026-12-31-derby/derby-bowl-clear.jpg" width="360" alt="Derby bowl from above: nothing loose on a starting place. The oval where a round begins and the middle where the cars stand afterwards are free of boxes and barrels, for up to 8 cars"></a>
 
 ## [Ram bars](ram-bars.md)
 
@@ -31,10 +35,6 @@ Click a topic to see all its pictures, newest first.
 ## [Story](story.md)
 
 <a href="story.md"><img src="2026-12-31-story/opening-01.jpg" width="360" alt="citycli talk: a move of the camera is one picture of four moments, each with how far it is (opening, next_door)"></a>
-
-## [Derby](derby.md)
-
-<a href="derby.md"><img src="2026-12-31-derby/derby-wreck.jpg" width="360" alt="Demolition derby: the car that is out burns in front of its windshield until the result was shown; the bars and the wall are gone"></a>
 
 ## [Performance](performance.md)
 
