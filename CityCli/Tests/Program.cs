@@ -708,7 +708,7 @@ static string Oncoming(string model)
 }
 
 // Every kind of car, side by side in an empty city, drives away from the sun at 14 m/s, and the eye behind them at the same speed, so that they stay where they are in the picture:
-// 105 and then 200 m away, how many of their pixels change from one frame to the next, the most in any frame.
+// 105 and then 200 m away, how many of the pixels on them change from one frame to the next, the most in any frame.
 static string FarShade()
 {
     City.Open();
@@ -731,10 +731,11 @@ static string FarShade()
             }
             return true;
         })), "out", 14, pictures.Add) { City = region, Film = true, Picture = Path.Combine("out", $"far_shade_{away}.png") });
-        // from .4 m above the road, which has the shadows of the cars, to the lowest roof
+        // from .4 m above the road, which has the shadows of the cars, to the lowest roof, and .6 m to both sides of the middle of each car: beside them the edges of the grass slide by, which is no flicker
         float meter = 640 / .7f / away;
         int Row(float up) => (int)(360 - (up - .7f) * meter);
-        changes.Add(Enumerable.Range(2, pictures.Count - 2).Max(f => Enumerable.Range(Row(1.2f), Row(.4f) - Row(1.2f)).Sum(y => Enumerable.Range(640 - (int)(22 * meter), (int)(44 * meter)).Count(x =>
+        var across = Enumerable.Range(0, cars.Length).SelectMany(i => Enumerable.Range((int)(640 + ((i - cars.Length / 2) * 4 - .6f) * meter), (int)(1.2f * meter))).ToArray();
+        changes.Add(Enumerable.Range(2, pictures.Count - 2).Max(f => Enumerable.Range(Row(1.2f), Row(.4f) - Row(1.2f)).Sum(y => across.Count(x =>
             pictures[f - 1][y * 1280 + x] is var a && pictures[f][y * 1280 + x] is var b && Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) > 60))));
     }
     return $"{cars.Length} {string.Join(' ', changes)}";
