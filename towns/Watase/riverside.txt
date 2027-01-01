@@ -1,5 +1,5 @@
 # Where the road from Sakura comes in: the old arm of the river, dry now and a green strip, and houses on its banks.
-# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+# The first minute of the city, so it stays low and open: behind the strip stand the towers.
 road Higashi_Bancho street 98,-709 -> 56,-673 -> 46,-663 -> 10,-623 -> 1,-612 -> -37,-562 -> -45,-551 -> -70,-511 -> -78,-492 -> -86,-455
 road Higashi_Tsukiji quiet  125,-555 -> 17,-632
 road Higashi_Gion street 46,-663 -> 75,-639 -> 100,-611
@@ -13,4 +13,60 @@ road Nishi_Teppo  street 151,-683 -> 160,-719 -> 167,-733 -> 191,-773
 road Nishi_Minato street -121,-761 -> -108,-727 -> -103,-714 -> -96,-686
 road Nishi_Kamiya street -11,-751 -> -2,-797 -> 7,-836
 
-area houses -390,-850 -> 200,-440 homes=suburb
+# the recognizable place: the strip of the old river arm where Naka_bashi crosses it, with room to stop beside the road, and the same strip where Higashi_Bancho crosses it.
+# East of Naka_bashi nothing is built from there down to Dote, so that the towers stand over the strip for everybody who comes from Sakura
+landmark reedbank on Naka_bashi at 326 left
+landmark reedbank on Naka_bashi at 323 right
+landmark reedbank on Higashi_Bancho at 208 left
+area park -178,-760 -> -125,-650 built=0 trees=0
+area park -191,-650 -> -60,-590 built=0 trees=0
+area park -206,-590 -> -62,-555 built=0 trees=0
+area park -222,-555 -> -62,-530 built=0 trees=0
+area park -240,-530 -> -62,-490 built=0 trees=0
+place riverside_strip on Naka_bashi at 326 left
+
+# the edge of the city: what people need who come in from Sakura
+landmark gasstand on Kaido_minami at 62 left
+place riverside_gasstand on Kaido_minami at 62 left
+lot on Dote centered at 92 right = konbini
+place riverside_store on Dote at 92 right
+# the small shrine of the river, and cherry trees on the embankment behind it
+landmark shrine on Dote at 232 right
+place riverside_shrine on Dote at 232 right
+trees Dote cherry from=325 to=385
+# an inn that was there when boats still came, and the bath of the quarter
+lot on Dote centered at 345 left = ryokan wall=wall_cream roof=roof_gray
+place riverside_inn on Dote at 345 left
+lot on Nishi_Nagai centered at 100 left = bathhouse
+place riverside_bath on Nishi_Nagai at 100 left
+# the ferryman's old house on the bank, older than the road
+lot on Naka_bashi centered at 292 right = mushiko wall=wood roof=roof_gray
+place riverside_ferryman on Naka_bashi at 292 right
+lot on Naka_bashi centered at 430 right = mushiko
+lot on Nishi_Nagai centered at 44 right = kurashop
+lot on Dote centered at 432 right = mushiko
+# the last house of each short street, so that none ends at nothing
+lot on Nishi_Teppo centered at 88 left = hiraya
+lot on Nishi_Kamiya centered at 76 right = tsumairi
+lot on Nishi_Minato centered at 68 right = hiraya
+lot on Higashi_Gion centered at 66 right = tsumairi
+lot on Higashi_Naniwa centered at 66 left = hiraya
+place riverside_last_house on Nishi_Teppo at 88 left
+# what one passes on the longer streets: workshops, a garden behind its wall, shops
+lot on Higashi_Bancho centered at 140 right = tateguya
+lot on Nishi_Nagai centered at 178 right = okeya
+lot on Nishi_Nagai centered at 205 left = bukeyashiki
+lot on Dote centered at 40 right = kurashop
+lot on Dote centered at 540 left = tateguya
+lot on Higashi_Bancho centered at 85 left = ramen
+lot on Higashi_Tsukiji centered at 100 left = tsumairi
+landmark carpark on Higashi_Tsukiji at 52 left
+
+area houses -440,-900 -> -230,-760 homes=suburb built=.6 house=4 hiraya=2 tsumairi=2 townhouse=1 apartment=0 mushiko=1
+area houses -440,-780 -> -180,-600 homes=suburb house=4 townhouse=2.5 hiraya=2 tsumairi=1.5 sangai=1 apartment=.4
+area houses -300,-600 -> -180,-480 homes=suburb house=3 townhouse=3 hiraya=1.5 tsumairi=1.5 sangai=1.5 apartment=.6
+# south of Kawara in steps, because its fronts belong to the section south
+area houses -390,-850 -> -20,-470 homes=suburb house=4 townhouse=2 hiraya=2 tsumairi=1.5 sangai=.7 apartment=.5
+area houses -20,-850 -> 60,-530 homes=suburb house=4 townhouse=2 hiraya=2 tsumairi=1.5 sangai=.7 apartment=.5
+area houses 60,-850 -> 100,-562 homes=suburb house=4 townhouse=2 hiraya=2 tsumairi=1.5 sangai=.7 apartment=.5
+area houses 100,-850 -> 200,-612 homes=suburb house=4 townhouse=2 hiraya=2 tsumairi=1.5 sangai=.7 apartment=.5
