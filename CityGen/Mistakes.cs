@@ -55,7 +55,7 @@ public static class PlanCheck
     }
 
     /// <summary>One hub with nothing around it but the first meters of the roads that lead there, on level ground, and what is wrong in its own lines: long before the whole region is there. alone is null when it can't be built.</summary>
-    public static IReadOnlyList<Mistake> Town(string name, string text, IReadOnlySet<string>? colors, out Region? alone, Drawn? drawn = null, IEnumerable<(string Name, string Text)>? sections = null)
+    public static IReadOnlyList<Mistake> Town(string name, string text, IReadOnlySet<string>? colors, out Region? alone, Drawn? drawn = null, IEnumerable<(string Name, string Text)>? sections = null, Action<Plan>? first = null)
     {
         var mistakes = new List<Mistake>();
         var plan = RegionPlan.Read(text, mistakes, sections);
@@ -67,6 +67,7 @@ public static class PlanCheck
         alone = null;
         if (!hub.Incomplete && plan.Placed(hub))
         {
+            first?.Invoke(hub);
             var layout = CityBuilder.Build(hub, mistakes).Moved(hub.X, hub.Y);
             var only = new RegionPlan();
             only.Hubs.Add(hub);

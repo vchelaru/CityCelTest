@@ -7,11 +7,12 @@ static class CheckCommand
 {
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("check", argv, 0, 1, "plan", "land", "sees", "town-only?");
+        var args = new Arguments("check", argv, 0, 1, "plan", "land", "sees", "fits", "town-only?");
         City.Open(args.Get("plan"), args.Get("land"));
         var (only, section, wrong) = City.Part(args.Positional.FirstOrDefault());
         if (wrong != null) throw args.Wrong(wrong);
         if (args.Get("sees") is { } what) return (Look(only ?? throw args.Wrong("--sees needs a hub"), section, what), 0);
+        if (args.Get("fits") is { } line) return Fits.Report(only ?? throw args.Wrong("--fits needs a hub"), section, line);
         if (args.Get("town-only") != null)
         {
             var (its, right) = Itself(only ?? throw args.Wrong("--town-only needs a hub"), section);
