@@ -7,7 +7,7 @@ static class ShotCommand
 {
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("shot", argv, 1, 1000, "hour", "dir", "plan", "land");
+        var args = new Arguments("shot", argv, 1, 1000, "hour", "dir", "plan", "land", "sharpness", "msaa");
         // one spot written without quotes
         var spots = args.Positional.Count > 1 && args.Positional.All(p => !p.Contains(' ')) ? new List<string> { string.Join(' ', args.Positional) } : args.Positional;
         string? hour = args.Get("hour");
@@ -18,7 +18,12 @@ static class ShotCommand
         var folder = Path.GetFullPath(args.Get("dir") ?? Path.Combine(CityFiles.Root, "out", "shots"));
         var missing = City.ToExport(region);
         Blender.Export(missing);
-        CityGame.Take(new CityRuns(shots, folder, time) { Built = CityGame.Play(region) });
+        CityGame.Take(new CityRuns(shots, folder, time)
+        {
+            Built = CityGame.Play(region),
+            Super = args.Get("sharpness") is { } sharp ? float.Parse(sharp, System.Globalization.CultureInfo.InvariantCulture) : null,
+            Samples = args.Get("msaa") is { } msaa ? int.Parse(msaa) : null,
+        });
         return ((missing.Length > 0 ? $"exported first: {string.Join(", ", missing)}\n" : "") + string.Join("\n", shots.Select(s => Path.Combine(folder, s.Name + ".png"))), 0);
     }
 
