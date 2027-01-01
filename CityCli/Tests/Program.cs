@@ -3513,8 +3513,8 @@ static string PlayerWreck(string[] order)
         int me = game.Party!.Number, other = guest.Number;
         if (folder != null) PressKey(game, Microsoft.Xna.Framework.Input.Keys.C);
         lines.Add($"before: own {Seen(me)}, other {Seen(other)}");
-        game.SetWreck(me, true);
-        game.SetWreck(other, true);
+        game.TryWreck(me, true);
+        game.TryWreck(other, true);
         Wait(() => game.WreckSeen(me).Balls > 20 && game.WreckSeen(other).Balls > 20);
         for (var all = System.Diagnostics.Stopwatch.StartNew(); folder != null && all.Elapsed.TotalSeconds < 4; ) Frame();       // until the smoke stands over them
         lines.Add($"out: own {Seen(me)}, other {Seen(other)}, is {game.IsWreck(me)} {game.IsWreck(other)}");
@@ -3531,8 +3531,8 @@ static string PlayerWreck(string[] order)
         Wait(() => game.WreckSeen(me).Wreck, 5);
         for (int i = 0; i < 30; i++) Frame();
         lines.Add($"repaired: own {Seen(me)}");
-        game.SetWreck(me, false);
-        game.SetWreck(other, false);
+        game.TryWreck(me, false);
+        game.TryWreck(other, false);
         for (int i = 0; i < 30; i++) Frame();
         lines.Add($"back: own {Seen(me)}, other {Seen(other)}, condition {game.Condition:0}");
         if (folder != null) PressKey(game, Microsoft.Xna.Framework.Input.Keys.C);
@@ -3540,8 +3540,8 @@ static string PlayerWreck(string[] order)
     }
     finally
     {
-        game.SetWreck(game.Party?.Number ?? 0, false);
-        game.SetWreck(guest.Number, false);
+        game.TryWreck(game.Party?.Number ?? 0, false);
+        game.TryWreck(guest.Number, false);
         ((ITogether)game).Leave();
         game.ChangeTo("kei");
     }
