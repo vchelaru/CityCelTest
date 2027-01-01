@@ -4,6 +4,33 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-quests/aunt-bed.jpg"><img src="2027-01-01-quests/aunt-bed.jpg" width="480" alt="aunt, after the quest: Enter opens the bed at the parking spot"></a><br>
+aunt, after the quest: Enter opens the bed at the parking spot
+
+<a href="2027-01-01-quests/aunt-sleep-hint.jpg"><img src="2027-01-01-quests/aunt-sleep-hint.jpg" width="480" alt="aunt, after the quest: Enter Sleep where the car stopped, without moving it"></a><br>
+aunt, after the quest: Enter Sleep where the car stopped, without moving it
+
+<a href="2027-01-01-quests/aunt-welcome-parking.jpg"><img src="2027-01-01-quests/aunt-welcome-parking.jpg" width="480" alt="aunt, the welcome: the parking spot, beside the car park"></a><br>
+aunt, the welcome: the parking spot, beside the car park
+
+<a href="2027-01-01-quests/aunt-welcome-house.jpg"><img src="2027-01-01-quests/aunt-welcome-house.jpg" width="480" alt="aunt, the welcome where the car stops: her house with its light on"></a><br>
+aunt, the welcome where the car stops: her house with its light on
+
+<a href="2027-01-01-quests/aunt-goal.jpg"><img src="2027-01-01-quests/aunt-goal.jpg" width="480" alt="aunt, the drive ends once, in the circle before the car park across from Aunt Mari&#x27;s house"></a><br>
+aunt, the drive ends once, in the circle before the car park across from Aunt Mari's house
+
+<a href="2027-01-01-quests/aunt-lights-come-on.jpg"><img src="2027-01-01-quests/aunt-lights-come-on.jpg" width="480" alt="aunt, the drive: the street lights come on at 55 % of the way, 17:45, in the avenue of the city"></a><br>
+aunt, the drive: the street lights come on at 55 % of the way, 17:45, in the avenue of the city
+
+<a href="2027-01-01-quests/aunt-sendoff-lights.jpg"><img src="2027-01-01-quests/aunt-sendoff-lights.jpg" width="480" alt="aunt, send-off: Dad&#x27;s goodbye about the street lights, measured on the drive"></a><br>
+aunt, send-off: Dad's goodbye about the street lights, measured on the drive
+
+<a href="2027-01-01-quests/aunt-sendoff-dad-room.jpg"><img src="2027-01-01-quests/aunt-sendoff-dad-room.jpg" width="480" alt="aunt, send-off: Dad says the room at home stays theirs"></a><br>
+aunt, send-off: Dad says the room at home stays theirs
+
+<a href="2027-01-01-quests/aunt-sendoff-mom.jpg"><img src="2027-01-01-quests/aunt-sendoff-mom.jpg" width="480" alt="aunt, send-off: Mom&#x27;s first line, the player moves out for good"></a><br>
+aunt, send-off: Mom's first line, the player moves out for good
+
 <a href="2027-01-01-quests/on-the-way.jpg"><img src="2027-01-01-quests/on-the-way.jpg" width="480" alt="A row on the way: the line shows in the small box at the top while the player drives on; the road, the dials, the map and the distance stay free"></a><br>
 A row on the way: the line shows in the small box at the top while the player drives on; the road, the dials, the map and the distance stay free
 

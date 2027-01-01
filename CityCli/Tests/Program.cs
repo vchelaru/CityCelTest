@@ -4694,7 +4694,7 @@ static string AuntHome(string? folder)
     var driver = new Traffic.Driver(new Traffic.RoadMap(game.Region), game.Cars, goal, 40 / 3.6f, game.CarNow);
     Frames(120);
     float all = 0, driven = 0;
-    bool glow = false, lit = false;
+    bool glow = false, lit = false, near = false;
     var began = game.Car.InWorld;
     Picture("20_drive_start", $"the drive begins, {Clock()}");
     while (game.Story.Doing is { Drives: true })
@@ -4709,6 +4709,7 @@ static string AuntHome(string? folder)
         float lamps = CityCelTest.Night.Lamps(game.Day.Hour), share = all > 0 ? 1 - driver.Left / all : 0;
         if (!glow && lamps > .5f) { glow = true; lines.Add(FormattableString.Invariant($"lamps half on: {share * 100:0} % of the way, {Clock()}")); Picture("21_lights_come_on", FormattableString.Invariant($"the street lights come on: {share * 100:0} % of the way, {Clock()}")); }
         if (!lit && lamps >= 1) { lit = true; lines.Add(FormattableString.Invariant($"lamps fully on: {share * 100:0} % of the way, {Clock()}")); Picture("22_lights_on", FormattableString.Invariant($"the street lights are fully on: {share * 100:0} % of the way, {Clock()}")); }
+        if (!near && all > 100 && driver.Left < 30) { near = true; Picture("23_goal", $"30 m before the goal: its circle, {Clock()}"); }
         if (driver.Lost || driven > 900) throw new InvalidOperationException($"the drive never ended, at {game.Car.InWorld}: {driver.Why}");
     }
     lines.Add(FormattableString.Invariant($"arrived: {driven:0} s, {all:0} m, {Clock()}"));
@@ -4718,7 +4719,7 @@ static string AuntHome(string? folder)
     Frames(60);
     var home = game.Story.Book.Spots.Single(p => p.Opens == "bed");
     lines.Add(FormattableString.Invariant($"after the quest: the car moved {System.Numerics.Vector2.Distance(game.Car.InWorld, stopped):0.0} m since it stopped, {System.Numerics.Vector2.Distance(game.Car.InWorld, home.Place):0.0} m from the bed's spot of radius {home.Radius:0}, {Clock()}; {game.StoryView.Seen}"));
-    Picture("30_after_the_quest", $"the quest is over, the car hasn't moved: the Sleep circle, {Clock()}");
+    Picture("30_after_the_quest", "the quest is over, the car stands as it stopped");
     PressKey(game, enter);
     Frames(30);
     lines.Add($"Enter: {(game.SleepMenu.Open ? game.SleepMenu.Seen : "NO BED OPENS")}");
