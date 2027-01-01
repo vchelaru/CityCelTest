@@ -237,8 +237,10 @@ public class PictureTests
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         var (text, code) = f.Draw("same-world");
         Assert.True(code == 0, text);
-        const string says = "The host's city is not the same as yours. Get the newest version of the game on both computers, without changes in its files, and start both again.";
-        Assert.Equal(["other ends of lines, H: nothing", "changed on disk: nothing", "H: text,land", "list: Victor's game, 1 of 3 players (another version of the city)", $"chosen: {says}", $"at the address: {says}",
+        // the host there is of a commit a day later
+        string says = $"Your version: {Built.Line} | Host version: {Built.Says(Built.Here with { Time = Built.Here.Time + 86400, Commit = 0x43f7fbc4 }, Online.Same.Version)} | Yours is older. Update this computer.";
+        Assert.Contains(" · 43f7fbc4 · net ", says);
+        Assert.Equal(["other ends of lines, H: nothing", "changed on disk: nothing", "H: text,land", "list: Victor's game, 1 of 3 players (yours is older)", $"chosen: {says}", $"at the address: {says}",
             "worlds recorded: 2, the last one is this: True", "search found: True", "join failed: True"], text.Split('\n'));
     }
 
@@ -251,7 +253,7 @@ public class PictureTests
         Assert.True(code == 0, text);
         const string noName = "says Type your name first, in English letters or digits.";
         Assert.Equal(["Join a game: Join box 0", $"no name: Join box 0, {noName}",
-            "name ZOEQ, games Ben's game, 3 of 3 players (full), Christopher's game, 1 of 3 players (another version of the game), Victor's game, 1 of 3 players",
+            "name ZOEQ, games Ben's game, 3 of 3 players (full), Christopher's game, 1 of 3 players (host's is older), Victor's game, 1 of 3 players",
             "full: Join Ben's game, 3 of 3 players", "chosen: Join Ben's game, 3 of 3 players, says 3 play there already.", "joined without a code: True, closed, at the host Victor, ZOEQ",
             "again: name ZOEQ", "Type an address: Address box 0", "wrong address: Address box 0, says That is no address. It looks like 192.168.1.20 or 192.168.1.20:47800.",
             "wants a code: Code box 0", "none typed: Code box 0, says Type the code first.", "wrong code: Code box 0, says The code is wrong. The host sees it in the window of Esc.",

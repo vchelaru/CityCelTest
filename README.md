@@ -35,7 +35,7 @@ A gamepad can be plugged in at any time, and the keys keep working. The hints on
 Up to three players drive in one city, each on their own computer. It belongs to the one who hosts; the others come and leave whenever they want.
 
 1. The host presses Esc, chooses Host a game, types a name and chooses Start.
-2. The others press Esc, choose Join a game, type a name and choose the game from the list of those on the home network. A game that can't be joined says why: it is full, or has another version of the game or other text files.
+2. The others press Esc, choose Join a game, type a name and choose the game from the list of those on the home network. A game that can't be joined says why: it is full, or has another version, and then both versions and whose is older.
 
 Each start of the game asks for the name again. With a gamepad, A on a box opens letters to choose from: A types, X erases, B is done.
 

@@ -62,6 +62,8 @@ public sealed class Host : Party
         }
     }
     Same _same;
+    /// <summary>Of this game, for those who can't join to see whose is older.</summary>
+    public Build Built { get; init; }
     public override long Sent => _sent + _guests.Sum(g => g?.Link.Sent ?? 0);
 
     /// <param name="code">Only for tests between computers. Null: a random one.</param>
@@ -182,6 +184,7 @@ public sealed class Host : Party
         w.Byte(There.Count());
         w.Byte(Players);
         w.Text(All[0]!.Name);
+        Built.Write(ref w);                                             // older games don't read on
         Wire.Send(w.Written, from);
         Note("search answered", from, $"error={Wire.Error}");
     }
@@ -244,6 +247,7 @@ public sealed class Host : Party
         w.Long(nonce);
         w.Byte((byte)why);
         if (why == Why.Files) w.Long(_same.Files);                      // older games don't read on
+        if (why is Why.Version or Why.Files) { w.Short(Same.Version); Built.Write(ref w); }
         Wire.Send(w.Written, to);
         Note("join refused", to, why == Why.Files ? $"why={why} differs={_same.Differs(has)} here={_same} there={has}" : $"why={why}");
     }
