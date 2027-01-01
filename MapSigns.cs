@@ -47,13 +47,21 @@ public static class MapSigns
         [Craftsmen] = Shapes($"{White} 2,3 6,2 23,17 17,23", $"{Brown} 20,17 24,17 30,24 29,29 24,30 17,24", $"{Wood} 20,9 23,12 6,30 2.5,26.5", $"{Dark} 15,5 20,1.5 30.5,12 26.5,17"),
         // a saw-tooth roof and a chimney
         ["factory"] = Shapes($"{Brick} 23,3 28,3 29,18 22,18", $"{White} 22.7,7 28.3,7 28.6,11 22.4,11", $"{Brick} 3,18 3,11 11,18 11,11 19,18 30,18 30,29 3,29", $"{Glass} 6,21 11,21 11,25 6,25", $"{Glass} 14,21 19,21 19,25 14,25", $"{Dark} 22,21 27,21 27,29 22,29"),
+        // a fork and a knife
+        ["diner"] = Shapes($"{Red} 29.0,16.0 28.4,20.0 26.5,23.6 23.6,26.5 20.0,28.4 16.0,29.0 12.0,28.4 8.4,26.5 5.5,23.6 3.6,20.0 3.0,16.0 3.6,12.0 5.5,8.4 8.4,5.5 12.0,3.6 16.0,3.0 20.0,3.6 23.6,5.5 26.5,8.4 28.4,12.0", $"{White} 8,7 9.6,7 9.6,12 10.7,12 10.7,7 12.3,7 12.3,12 13.4,12 13.4,7 15,7 15,14 13,16 13,25 10,25 10,16 8,14", $"{White} 18,25 18,7 20,7 22.5,10 23,17 21,18 21,25"),
         [CarPark] = Shapes($"{Blue} 4,4 28,4 28,28 4,28", $"{White} 10,7.5 18.5,7.5 21.5,9 23,11.5 23,14.5 21.5,17 18.5,18.5 14,18.5 14,25 10,25", $"{Blue} 14,11 17.5,11 19,12 19,14 17.5,15 14,15"),
         [Other] = Shapes($"{Glass} 12,3 20,3 23,29 9,29", $"{Blue} 16,3 20,3 23,29 16,29", $"{White} 11.3,8 20.7,8 21,10.5 11,10.5", $"{White} 10.6,14 21.4,14 21.7,16.5 10.3,16.5", $"{White} 9.9,20 22.1,20 22.4,22.5 9.6,22.5"),
     };
     const string Other = "", Craftsmen = "craftsmen", CarPark = "carpark";
 
     /// <summary>The sign that a kind shares with others.</summary>
-    static string Of(string kind) => kind is "okeya" or "kajiya" or "tateguya" or "somemonoya" or "zaimokuya" ? Craftsmen : kind;
+    static string Of(string kind) => kind switch
+    {
+        "okeya" or "kajiya" or "tateguya" or "somemonoya" or "zaimokuya" => Craftsmen,
+        "gasstand" => "gas_station",
+        "bikepark" => CarPark,
+        _ => kind,
+    };
 
     static (Vector3, Vector2[])[] Shapes(params string[] all) => all.Select(text =>
     {
@@ -65,7 +73,7 @@ public static class MapSigns
     public static bool Has(string kind) => kind != Other && All.ContainsKey(Of(kind));
 
     /// <summary>What a town shows of its landmarks from afar: one of each sign. What has no sign of its own, and where to park, is only worth one from close by.</summary>
-    public static IEnumerable<Sight> FromAfar(IEnumerable<Sight> town) => town.Where(s => Has(s.Kind) && s.Kind != CarPark).DistinctBy(s => Of(s.Kind));
+    public static IEnumerable<Sight> FromAfar(IEnumerable<Sight> town) => town.Where(s => Has(s.Kind) && Of(s.Kind) != CarPark).DistinctBy(s => Of(s.Kind));
 
     /// <summary>The sign as a square of so many pixels, each red, green, blue and how much it covers, already multiplied by that.</summary>
     public static Vector4[] Paint(string kind, int size)

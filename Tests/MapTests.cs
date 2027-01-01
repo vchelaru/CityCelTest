@@ -55,9 +55,9 @@ public class MapTests
     {
         var land = Whole.Plan.Land!.Land;
         // from afar a town has one sign of each kind
-        string Sign(Sight s) => s.Town < 0 ? $"{s}" : $"{Whole.Plan.Hubs[s.Town].Name} {(s.Kind is "somemonoya" or "zaimokuya" or "okeya" or "kajiya" or "tateguya" ? "craftsmen" : s.Kind)}";
-        var expected = MapSights.In(Whole).Where(s => s.Town < 0 || MapSigns.Has(s.Kind) && s.Kind != "carpark").Select(Sign).Distinct().Order().ToArray();
-        foreach (var kind in new[] { "Watase grandinn", "Watase supermarket", "Watase craftsmen", "Watase station", "Watase shrine", "Sakura school" }) Assert.Contains(kind, expected);
+        string Sign(Sight s) => s.Town < 0 ? $"{s}" : $"{Whole.Plan.Hubs[s.Town].Name} {(s.Kind is "somemonoya" or "zaimokuya" or "okeya" or "kajiya" or "tateguya" ? "craftsmen" : s.Kind == "gasstand" ? "gas_station" : s.Kind)}";
+        var expected = MapSights.In(Whole).Where(s => s.Town < 0 || MapSigns.Has(s.Kind) && s.Kind is not ("carpark" or "bikepark")).Select(Sign).Distinct().Order().ToArray();
+        foreach (var kind in new[] { "Watase grandinn", "Watase supermarket", "Watase craftsmen", "Watase gas_station", "Watase diner", "Watase station", "Watase shrine", "Sakura school" }) Assert.Contains(kind, expected);
         int marked = land.Marks.Count(m => m.Kind is "place" or "pass");
         foreach (var (width, height) in Windows)
             foreach (var goal in new (Vector2, string)?[] { null, (new((float)Whole.Plan.Hubs[0].X, (float)Whole.Plan.Hubs[0].Y), "A parcel for somebody") })
@@ -83,10 +83,10 @@ public class MapTests
         var region = RegionTests.Copy();
         var town = region.Plan.Hubs.First(h => h.Landmarks.Count > 0);
         int index = region.Plan.Hubs.IndexOf(town);
-        string[] kinds = { "station", "shrine", "radiotower", "crane", "pagoda", "school", "grandinn", "supermarket", "zaimokuya", "factory" };
+        string[] kinds = { "station", "shrine", "radiotower", "crane", "pagoda", "school", "grandinn", "supermarket", "zaimokuya", "factory", "gasstand", "diner" };
         var one = town.Landmarks[0];
         town.Landmarks.Clear();
-        foreach (var kind in kinds.Concat(new[] { "somemonoya", "carpark", "no sign" }))
+        foreach (var kind in kinds.Concat(new[] { "somemonoya", "carpark", "bikepark", "no sign" }))
             for (int i = 0; i < 4; i++) town.Landmarks.Add(one with { Type = kind, At = one.At + town.Landmarks.Count });
         foreach (var (width, height) in Windows)
         {
@@ -172,7 +172,7 @@ public class MapTests
     {
         string[] own = Catalog.Own.Select(t => t.Name).ToArray(), known = Plan.LandmarkTypes.Except(own).ToArray();
         Assert.All(known, k => Assert.True(MapSigns.Has(k), k));
-        var signs = known.Concat(new[] { "castle", "volcano", "pass", "bridge", "place", "paint_shop", "gas_station", "repair_shop", "grandinn", "supermarket", "zaimokuya", "factory", "carpark", "something new" }).Select(k => MapSigns.Paint(k, 28)).ToArray();
+        var signs = known.Concat(new[] { "castle", "volcano", "pass", "bridge", "place", "paint_shop", "gas_station", "repair_shop", "grandinn", "supermarket", "zaimokuya", "factory", "diner", "carpark", "something new" }).Select(k => MapSigns.Paint(k, 28)).ToArray();
         for (int i = 0; i < signs.Length; i++)
         {
             Assert.True(signs[i].Count(p => p.W > .9f) > 150);
@@ -180,6 +180,8 @@ public class MapTests
         }
         Assert.Equal(signs[^1], MapSigns.Paint("another one", 28));
         foreach (var craft in new[] { "okeya", "kajiya", "tateguya", "somemonoya" }) Assert.Equal(MapSigns.Paint("zaimokuya", 28), MapSigns.Paint(craft, 28));
+        Assert.Equal(MapSigns.Paint("gas_station", 28), MapSigns.Paint("gasstand", 28));
+        Assert.Equal(MapSigns.Paint("carpark", 28), MapSigns.Paint("bikepark", 28));
     }
 
     [Fact]
