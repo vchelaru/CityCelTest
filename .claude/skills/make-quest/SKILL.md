@@ -51,6 +51,8 @@ Each of these was a mistake the user found by playing (1 January 2027). Check th
 
 Read the file of each person who speaks in `characters/` first, and add to it what the quest settles about them.
 
+Before the first line, write one sentence that says what the scene means to the people in it, and hold every line against it. "Their child moves out for good today" gives other lines than "drive to Aunt Mari's", which reads like a visit to a friend. A scene without such a sentence gets lines that only move the player along.
+
 Write all lines of a quest in one go, as plain text, before any of them goes into a table. Then work on them:
 
 1. **Say each line aloud as the person, to the person it is meant for.** Nobody tells their wife what she already knows, or explains the game.
