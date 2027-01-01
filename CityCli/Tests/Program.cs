@@ -12,7 +12,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "thrown-leaves" ? (ThrownLeaves(), 0) : order[1] == "kept-sizes" ? (KeptSizes(), 0) : order[1] == "kept-talk" ? (KeptTalk(), 0) : order[1] == "wildfire" ? (BurnsAndR(), 0) : order[1] == "wildfire-host" ? (BurnsAsHost(), 0) : order[1] == "wildfire-guest" ? (BurnsAsGuest(), 0) : order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "same-world" ? (SameWorlds(order.ElementAtOrDefault(2)), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "caster-end" ? (CasterEnd(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "glass-light" ? (GlassLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "quest" ? (Quest(order[2] == "pad"), 0) : order[1] == "quest-left" ? (QuestLeft(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(order.ElementAtOrDefault(2)), 0) : order[1] == "orderers" ? (Orderers(), 0) : order[1] == "own-draws" ? (OwnDrawn(), 0) : order[1] == "kept" ? (KeptPicture(), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "signals" ? (Signals(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : order[1] == "real-join" ? (RealJoin(int.Parse(order[2])), 0) : order[1] == "first-name" ? (FirstName(), 0) : order[1] == "join" ? (Join(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4) ?? "1280x720"), 0) : order[1] == "tall" ? (TallHouses(), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "thrown-leaves" ? (ThrownLeaves(), 0) : order[1] == "kept-sizes" ? (KeptSizes(), 0) : order[1] == "kept-talk" ? (KeptTalk(), 0) : order[1] == "wildfire" ? (BurnsAndR(), 0) : order[1] == "wildfire-host" ? (BurnsAsHost(), 0) : order[1] == "wildfire-guest" ? (BurnsAsGuest(), 0) : order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "same-world" ? (SameWorlds(order.ElementAtOrDefault(2)), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-sharpness" ? (MirrorSharpness(), 0) : order[1] == "mouse-sharpness" ? (MouseSharpness(order.ElementAtOrDefault(2)), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "caster-end" ? (CasterEnd(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "glass-light" ? (GlassLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "quest" ? (Quest(order[2] == "pad"), 0) : order[1] == "quest-left" ? (QuestLeft(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(order.ElementAtOrDefault(2)), 0) : order[1] == "orderers" ? (Orderers(), 0) : order[1] == "own-draws" ? (OwnDrawn(), 0) : order[1] == "kept" ? (KeptPicture(), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "signals" ? (Signals(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : order[1] == "real-join" ? (RealJoin(int.Parse(order[2])), 0) : order[1] == "first-name" ? (FirstName(), 0) : order[1] == "join" ? (Join(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4) ?? "1280x720"), 0) : order[1] == "tall" ? (TallHouses(), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -199,6 +199,93 @@ static string Mirror()
     }
     return string.Join('\n', Rows(14, null, 360, 460, 545, 735), Rows(14, new(0, -4.2f, 1.2f), 52, 180, 505, 725), Rows(14, new(0, 4.2f, 1.2f), 52, 180, 575, 780),
         Rows(14, new(4.5f, 0, 1.5f), 52, 200, 520, 760), Rows(12, null, 52, 460, 545, 735));
+}
+
+// At 0.5x in a window of 1280 x 720: where the ring of Z is while it aims and after it has marked, beside the mouse. They are drawn into the small picture, the mouse counts in pixels of the window.
+// With a folder also pictures of that, of reversing with a turn signal on, of the menu of Esc and of the map, and where the mouse would have to be for Resume and for the car.
+static string MouseSharpness(string? folder)
+{
+    City.Open();
+    var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", 14, size: new(1280, 720)) { Traffic = false });
+    game.Runs = new CityRuns(Array.Empty<string>()) { Super = .5f };
+    var lines = new List<string>();
+    var mouse = new Microsoft.Xna.Framework.Point(400, 420);
+    var down = (List<Microsoft.Xna.Framework.Input.Keys>)typeof(Microsoft.Xna.Framework.Input.Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+    Microsoft.Xna.Framework.Color[] See(string name)
+    {
+        Microsoft.Xna.Framework.Color[] seen = [];
+        var see = new Seen(game, () => { seen = CityCelTest.Capture.Pixels(game.GraphicsDevice); if (folder != null) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, name + ".png")); });
+        game.Components.Add(see);
+        game.RunOneFrame();
+        game.Components.Remove(see);
+        return seen;
+    }
+    // the middle of what is yellow within 22 pixels of the mouse: the ring has 18, and the number of a mark begins at 24
+    void Ring(string what, Microsoft.Xna.Framework.Color[] p)
+    {
+        var yellow = (from y in Enumerable.Range(mouse.Y - 22, 45) from x in Enumerable.Range(mouse.X - 22, 45) let c = p[y * 1280 + x] where c.R > 170 && c.G > 170 && c.B < 110 select (x, y)).ToList();
+        lines.Add(yellow.Count < 60 ? $"{what}: no ring at the mouse, {yellow.Count} pixels"
+            : Math.Max(Math.Abs(yellow.Average(q => q.x) - mouse.X), Math.Abs(yellow.Average(q => q.y) - mouse.Y)) is var off && off <= 2 ? $"{what}: the ring is around the mouse" : FormattableString.Invariant($"{what}: the ring is {off:0.0} pixels off"));
+    }
+    try
+    {
+        game.Hand = new(mouse.X, mouse.Y, 0, default, default, default, default, default);
+        game.RunOneFrame();
+        Ring("before", See("before"));
+        down.Add(Microsoft.Xna.Framework.Input.Keys.Z);
+        game.RunOneFrame();
+        Ring("aiming", See("aiming"));
+        down.Remove(Microsoft.Xna.Framework.Input.Keys.Z);
+        typeof(CityGame).GetField("_letGoZ", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.SetValue(game, true);
+        game.RunOneFrame();
+        Ring("marked", See("marked"));
+        lines.Add($"mouse of the mark: {ZMark.Read().Single().Mouse.X},{ZMark.Read().Single().Mouse.Y}");
+        if (folder != null)
+        {
+            game.Hand = default;
+            // in reverse with the left signal on: the mirror and the arrow over the dials
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.Q);
+            down.Add(Microsoft.Xna.Framework.Input.Keys.S);
+            for (int i = 0, lit = 0; i < 900 && (lit < 3 || i < 150); i++) { game.RunOneFrame(); lit = game.SignalShown == "left" ? lit + 1 : 0; }
+            See("reverse-signal");
+            down.Remove(Microsoft.Xna.Framework.Input.Keys.S);
+            lines.Add($"in reverse: signal {game.SignalShown}");
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+            var (x, y) = game.Pause.Middle("Resume");
+            See("pause");
+            lines.Add(FormattableString.Invariant($"Resume at {x:0},{y:0}"));
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+            for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < 1; ) game.RunOneFrame();
+            var car = game.OnMap(new(game.Car.InWorld.X, game.Car.InWorld.Y));
+            See("map");
+            lines.Add($"car on the map at {car.X},{car.Y}");
+        }
+    }
+    finally { down.Remove(Microsoft.Xna.Framework.Input.Keys.Z); game.Hand = default; }
+    return string.Join('\n', lines);
+}
+
+// In reverse, at each step of Sharpness: how large the scene and the mirror are drawn. Then how far the glass of the mirror at 0.5x is from that at 2x, and from the same the other way round,
+// and whether the clock and the dials have hard edges at 1x and at 0.5x.
+static string MirrorSharpness()
+{
+    City.Open();
+    var region = City.Build();
+    var lines = new List<string>();
+    var glasses = new List<int[]>();
+    var edges = new List<int>();
+    // neighbors that are far apart, on the clock and on the dials
+    int Hard(Microsoft.Xna.Framework.Color[] p) => new[] { (1160, 24, 95, 32), (1090, 530, 165, 165) }.Sum(r => Enumerable.Range(r.Item2, r.Item4).Sum(y => Enumerable.Range(r.Item1, r.Item3).Count(x => Math.Abs(p[y * 1280 + x].G - p[y * 1280 + x + 1].G) > 150)));
+    foreach (float step in Sharpness.Steps)
+    {
+        var game = CityGame.Take(new CityRuns([new("", "", 110, 50, 0, Seconds: 1.6f, Throttle: -1)], "out", 14, p => { edges.Add(Hard(p)); glasses.Add([.. Enumerable.Range(40, 126).SelectMany(y => Enumerable.Range(382, 516).Select(x => (int)p[y * 1280 + x].G))]); }) { City = region, Super = step, Picture = Path.Combine("out", "mirror-sharpness.png") });
+        lines.Add(FormattableString.Invariant($"{step}x: {game.Renderer.Drawn.X} x {game.Renderer.Drawn.Y}, mirror {game.Renderer.SmallDrawn.X} x {game.Renderer.SmallDrawn.Y}"));
+    }
+    double Apart(Func<int, int> at) => Enumerable.Range(0, 126 * 516).Average(i => Math.Abs(glasses[^1][i] - glasses[0][at(i)]));
+    double same = Apart(i => i), turned = Apart(i => i / 516 * 516 + 515 - i % 516);
+    return string.Join('\n', [.. lines, same * 2 < turned ? "the same picture" : $"{same:0.0} apart, turned {turned:0.0}",
+        edges[2] > 100 && edges[^1] * 5 < edges[2] ? "dials as coarse as the scene" : $"hard edges of the dials: {string.Join(' ', edges)}"]);
 }
 
 // The mirror under many clouds that are still white, in an empty city, after the car has left tire marks: how many of its pixels above the horizon are darker than any cloud or sky by day, and how many differ from the bare sky of a second picture.
@@ -1664,13 +1751,12 @@ static string Orderers()
 {
     City.Open();
     var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
-    game.Runs = new CityRuns(Array.Empty<string>());
+    game.Runs = new CityRuns(Array.Empty<string>()) { Super = 1 };                  // or Gum would make new letters for the size of the window here, in the middle of it
     var lines = new List<string>();
     void See(string name)
     {
         var see = new Seen(game, () =>
         {
-            var renderer = Gum.GumService.Default.SystemManagers.Renderer;
             var grouped = RenderingLibrary.Graphics.Renderer.SiblingOrdering;
             (Microsoft.Xna.Framework.Color[] Pixels, int Draws, double Ms) Drawn(bool tree)
             {
@@ -1680,10 +1766,12 @@ static string Orderers()
                 for (int i = 0; i < 21; i++)
                 {
                     game.GraphicsDevice.Clear(Microsoft.Xna.Framework.Color.Gray);
-                    long start = System.Diagnostics.Stopwatch.GetTimestamp();
+                    long before = game.GraphicsDevice.Metrics.DrawCount, start = System.Diagnostics.Stopwatch.GetTimestamp();
+                    // the dials or the keys of the free camera first, as in the game, here at the size of the window
+                    Hud.Draw(name == "flying" ? CityGame.FlyLayer : Dashboard.Layer, new(1280, 720));
                     Gum.GumService.Default.Draw();
                     took.Add(System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds);
-                    draws = renderer.RenderStateChangeStatistics.DrawCallCount;
+                    draws = (int)(game.GraphicsDevice.Metrics.DrawCount - before);
                 }
                 took.Sort();
                 return (CityCelTest.Capture.Pixels(game.GraphicsDevice), draws, took[10]);
@@ -1716,6 +1804,20 @@ static string Orderers()
     return string.Join('\n', lines);
 }
 
+// The dial faces and key hints in a picture as large as that of the scene, on this ground.
+static Microsoft.Xna.Framework.Color[] KeptOn(CityGame game, bool live, Microsoft.Xna.Framework.Color ground)
+{
+    var size = game.Renderer.Picture;
+    using var into = new RenderTarget2D(game.GraphicsDevice, size.X, size.Y);
+    game.GraphicsDevice.SetRenderTarget(into);
+    game.GraphicsDevice.Clear(ground);
+    game.Dashboard.ShowKept(true, true, live);
+    game.GraphicsDevice.SetRenderTarget(null);
+    var pixels = new Microsoft.Xna.Framework.Color[size.X * size.Y];
+    into.GetData(pixels);
+    return pixels;
+}
+
 // The picture that the dashboard keeps of its dial faces and key hints, beside the same drawn by Gum at once: how far the pixels are apart, at two sizes of the window's picture.
 static string KeptPicture()
 {
@@ -1727,9 +1829,7 @@ static string KeptPicture()
     {
         Microsoft.Xna.Framework.Color[] Drawn(bool live)
         {
-            game.GraphicsDevice.Clear(new Microsoft.Xna.Framework.Color(70, 130, 110));
-            game.Dashboard.ShowKept(true, true, live);
-            return CityCelTest.Capture.Pixels(game.GraphicsDevice);
+            return KeptOn(game, live, new Microsoft.Xna.Framework.Color(70, 130, 110));
         }
         var (kept, live) = (Drawn(false), Drawn(true));
         int shown = live.Count(c => c != new Microsoft.Xna.Framework.Color(70, 130, 110)), most = kept.Zip(live, (a, b) => Math.Max(Math.Abs(a.R - b.R), Math.Max(Math.Abs(a.G - b.G), Math.Abs(a.B - b.B)))).Max();
@@ -1770,9 +1870,7 @@ static string KeptSizes()
         {
             Microsoft.Xna.Framework.Color[] Drawn(bool live)
             {
-                game.GraphicsDevice.Clear(ground);
-                game.Dashboard.ShowKept(true, true, live);
-                return CityCelTest.Capture.Pixels(game.GraphicsDevice);
+                return KeptOn(game, live, ground);
             }
             var (kept, live) = (Drawn(false), Drawn(true));
             var size = game.GraphicsDevice.PresentationParameters;

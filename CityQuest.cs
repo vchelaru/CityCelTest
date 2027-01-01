@@ -73,11 +73,11 @@ public sealed partial class CityGame
         if (seconds <= 0) _dark = to;
     }
 
-    /// <summary>Over the city and under what is written.</summary>
-    void DrawDark()
+    /// <summary>Over the city and under what is written, into the picture of the scene, which has another size than the window.</summary>
+    void DrawDark(Matrix fromWindow)
     {
         if (_dark == 0) return;
-        _sprites.Begin();
+        _sprites.Begin(transformMatrix: fromWindow);
         _sprites.Draw(_dot, new Rectangle(Point.Zero, WindowSize), Color.Black * (_dark * _dark * (3 - 2 * _dark)));
         _sprites.End();
     }

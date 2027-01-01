@@ -9,7 +9,7 @@ using static CityCelTest.Panels;
 namespace CityCelTest;
 
 /// <summary>
-/// The rear-view mirror at the top center while the car is in reverse: a second view, backward and flipped, in the frame of the dials. In units of 1/720 of the window's
+/// The rear-view mirror at the top center while the car is in reverse: a second view, backward and flipped, in the frame of the dials. It is drawn with as many pixels as it covers in the picture of the renderer. In units of 1/720 of the window's
 /// height, as the dashboard. While it isn't there it draws nothing.
 /// </summary>
 public sealed class Mirror : IDisposable
@@ -28,7 +28,6 @@ public sealed class Mirror : IDisposable
     readonly GraphicsDevice _device;
     readonly SpriteBatch _sprites;
     readonly ContainerRuntime _root = Bare(), _frame = Bare();
-    readonly SpriteRuntime _glass;
     readonly MirrorSlide _slide = new();
     readonly Action<Texture2D> _finish;
     RenderTarget2D? _picture;
@@ -39,7 +38,7 @@ public sealed class Mirror : IDisposable
     {
         (_device, _sprites, _finish) = (device, new SpriteBatch(device), Finish);
         _root.Dock(Dock.Fill);
-        _root.AddToRoot();
+        Hud.Add(_root, Dashboard.Layer);
         _root.Visible = false;
         _root.AddChild(_frame);
         _frame.Anchor(Anchor.Top);
@@ -53,9 +52,6 @@ public sealed class Mirror : IDisposable
         Fill(_frame, 0, Round + Rim, Ink);
         Fill(_frame, 4, Round + Rim - 4, colors["chrome"].Mid);
         Fill(_frame, 9, Round + Rim - 9, Ink);
-        _glass = new SpriteRuntime { WidthUnits = DimensionUnitType.Absolute, HeightUnits = DimensionUnitType.Absolute, Width = Wide, Height = High };
-        _glass.Anchor(Anchor.Center);
-        _frame.AddChild(_glass);
     }
 
     public void Dispose()
@@ -72,13 +68,13 @@ public sealed class Mirror : IDisposable
         bool shown = _slide.Share > 0 && !covered;
         if (_root.Visible != shown) _root.Visible = shown;
         if (!shown) return;
-        float unit = _device.PresentationParameters.BackBufferHeight / 720f;
+        float unit = renderer.Picture.Y / 720f;
         int w = Math.Max((int)MathF.Round(Wide * unit), 1), h = Math.Max((int)MathF.Round(High * unit), 1);
         if (_picture == null || _picture.Width != w || _picture.Height != h)
         {
             _picture?.Dispose();
             _corners?.Dispose();
-            _glass.Texture = _picture = new RenderTarget2D(_device, w, h, false, SurfaceFormat.Color, DepthFormat.None);
+            _picture = new RenderTarget2D(_device, w, h, false, SurfaceFormat.Color, DepthFormat.None);
             _corners = Corners(w, h, Round * unit);
         }
         // from below the roof, right before the rear window
@@ -88,16 +84,27 @@ public sealed class Mirror : IDisposable
         var view = Matrix.CreateLookAt(eye, eye + back - new Vector3(0, 0, Down), Vector3.UnitZ);
         const float aspect = Wide / High;
         var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(HalfWidth / aspect), aspect, CelRenderer.Near, far);
-        renderer.Draw(batches, view, projection, eye, effects, origin, circles: circles, small: new(_picture, _finish, own, Reach, Shadows));
+        renderer.Draw(batches, view, projection, eye, effects, origin, circles: circles, small: new(_picture, _finish, own, Reach, Shadows, Inside: true));
         _frame.Y = MathHelper.Lerp(-_frame.Height - 4, Top, _slide.Share);
     }
 
-    /// <summary>From the large picture of the renderer: flipped, and with round corners.</summary>
-    void Finish(Texture2D large)
+    /// <summary>The glass, over its frame and pixel for pixel, into the picture of the renderer.</summary>
+    public void DrawGlass()
+    {
+        if (!_root.Visible) return;
+        var picture = _device.Viewport;
+        float unit = picture.Height / 720f;
+        _sprites.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone);
+        _sprites.Draw(_picture!, new Vector2((picture.Width - _picture!.Width) / 2, MathF.Round((_frame.Y + Rim) * unit)), Color.White);
+        _sprites.End();
+    }
+
+    /// <summary>From what the renderer drew at the same size: flipped, and with round corners.</summary>
+    void Finish(Texture2D drawn)
     {
         _device.Clear(Color.Black);
         _sprites.Begin(SpriteSortMode.Deferred, Colors, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
-        _sprites.Draw(large, _picture!.Bounds, null, Color.White, 0, Vector2.Zero, SpriteEffects.FlipHorizontally, 0);
+        _sprites.Draw(drawn, _picture!.Bounds, null, Color.White, 0, Vector2.Zero, SpriteEffects.FlipHorizontally, 0);
         _sprites.End();
         _sprites.Begin(SpriteSortMode.Deferred, Cut, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone);
         _sprites.Draw(_corners!, _picture.Bounds, Color.White);

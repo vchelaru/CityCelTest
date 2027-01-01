@@ -25,7 +25,7 @@ Start it in the game: Esc, "Story: ...". `citycli talk` finds mistakes and names
 | traffic | `none`, `normal` | |
 | car | a file of `cars/`. Nothing: the player's own car | it stands at the place |
 | ask | `name` | |
-| fail | `hit over 5: Be sure to drive safely!` (percent of damage) or `off the way over 100: ...` (meters) | stands above the `drive`. Its point starts over |
+| fail | `hit over 5: Careful! Please drive safely.` (percent of damage) or `off the way over 100: ...` (meters) | stands above the `drive`. Its point starts over |
 | end | nothing, or the quest that starts next | always the last row |
 
 When a quest ends or is left, everything it changed is as before.

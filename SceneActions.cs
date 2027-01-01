@@ -27,7 +27,7 @@ public static class SceneActions
     // ------------------------------------------------------------ what can go wrong
     static readonly (string Words, string Unit, Func<float, Func<CityGame, Func<float, bool>>> Make)[] Fails = [("hit over", "percent of damage", HitOver), ("off the way over", "meters", OffTheWay)];
 
-    /// <summary>details: "hit over 5: Be sure to drive safely." What happened, from how much on, and what is said then. who: says it. The point of the row begins again.</summary>
+    /// <summary>details: "hit over 5: Careful! Please drive safely." What happened, from how much on, and what is said then. who: says it. The point of the row begins again.</summary>
     static QuestAction Fail(QuestRow row)
     {
         string how = $"write {string.Join(" or ", Fails.Select(f => $"'{f.Words} <{f.Unit}>: <what is said then>'"))}";

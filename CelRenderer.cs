@@ -348,8 +348,9 @@ public sealed class Batch
 }
 
 /// <summary>A small picture besides the main one, drawn before it. Finish makes it from the large one, in Into. Without: what isn't in it. Reach: how far it shows the city, in meters.
-/// Shadows: where each of its shadow maps begins and the last one ends; beyond, everything is in the sun.</summary>
-public sealed record SmallPicture(RenderTarget2D Into, Action<Texture2D> Finish, Batch? Without, float Reach, float[] Shadows);
+/// Shadows: where each of its shadow maps begins and the last one ends; beyond, everything is in the sun.
+/// Inside: it becomes a part of the main one, pixel for pixel. Without it is for a menu, and drawn larger than Into.</summary>
+public sealed record SmallPicture(RenderTarget2D Into, Action<Texture2D> Finish, Batch? Without, float Reach, float[] Shadows, bool Inside = false);
 
 /// <summary>Draws instanced batches: four shadow cascades, solids, sky, then outlines.</summary>
 public sealed class CelRenderer : IDisposable
@@ -358,12 +359,16 @@ public sealed class CelRenderer : IDisposable
     const int ShadowSize = 2048;
     public const float Near = .3f;
     internal const float DepthStart = 4;              // where depth begins at the latest
-    /// <summary>The scene is drawn at so many times the size of the window, on top of 4x MSAA. Twice keeps thin road lines whole far away.</summary>
+    /// <summary>The picture has so many times the size of the window, on top of 4x MSAA. Twice keeps thin road lines whole far away.</summary>
     public float Super { get; set; } = 2;
+    /// <summary>How large the one picture is that everything but the menus and the map is drawn into: the scene, the mirror and the dials. ToWindow brings it to the size of the window.</summary>
+    public Point Picture => new((int)MathF.Round(_device.PresentationParameters.BackBufferWidth * Super), (int)MathF.Round(_device.PresentationParameters.BackBufferHeight * Super));
     /// <summary>Of MSAA. Another number only for measurements.</summary>
     internal int Samples = 4;
     /// <summary>For tests: the size that the scene was drawn at.</summary>
     internal Point Drawn => _big == null ? default : new(_big.Width, _big.Height);
+    /// <summary>And the last small picture.</summary>
+    internal Point SmallDrawn => _bigSmall == null ? default : new(_bigSmall.Width, _bigSmall.Height);
     internal const float DepthRange = 1200;
     float[] _splits;                // where each cascade begins and the last one ends, in meters from the eye
     internal static readonly float[] LineBands = { 25, 80, 250, 500, 1000, 1e9f };     // farthest distance of each level of detail
@@ -379,7 +384,7 @@ public sealed class CelRenderer : IDisposable
     int _maps = CascadeCount;                // shadow maps of this picture
     readonly FarMaps _far = new();
     readonly bool[] _old = new bool[CascadeCount];                             // the maps that are not drawn in this picture, but read as they are
-    Point _size;                             // of this picture
+    Point _size;                             // of this picture, in pixels of the window
     bool _more;                              // the small picture was just drawn, and the counts go on from it
     DynamicVertexBuffer _instances;
     readonly VertexBuffer _screen;
@@ -577,13 +582,16 @@ public sealed class CelRenderer : IDisposable
         _tints[6] = _tints[7] = _tints[8] = Under(look.Mountain);
     }
 
-    /// <summary>origin: the point of the world, close by, that view, eye and effects count from.</summary>
-    public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default, SunRays? rays = null, float rayStrength = 0, SpotCircles? circles = null, SmallPicture? small = null)
+    /// <summary>origin: the point of the world, close by, that view, eye and effects count from. more: something is drawn over it into the same picture, so the caller calls ToWindow after that.
+    /// Until then nothing else may be drawn into, or the picture is lost.</summary>
+    public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default, SunRays? rays = null, float rayStrength = 0, SpotCircles? circles = null, SmallPicture? small = null, bool more = false)
     {
         if (!_more) DrawCalls = Triangles = 0;
         if (!_more) _own.Count();
         _more = small != null;
-        _size = small == null ? new(_device.PresentationParameters.BackBufferWidth, _device.PresentationParameters.BackBufferHeight) : new(small.Into.Width, small.Into.Height);
+        float super = small is { Inside: false } ? Math.Clamp(Super, 1, 2) : Super;
+        _size = small == null ? new(_device.PresentationParameters.BackBufferWidth, _device.PresentationParameters.BackBufferHeight)
+            : small.Inside ? new((int)MathF.Round(small.Into.Width / super), (int)MathF.Round(small.Into.Height / super)) : new(small.Into.Width, small.Into.Height);
         _splits = small?.Shadows ?? _mainSplits;
         _maps = _splits.Length - 1;
         if (origin != _origin)
@@ -668,9 +676,7 @@ public sealed class CelRenderer : IDisposable
 
         SlowFrames.Did(FramePart.Shadows);
         // ---- the scene
-        int w = _size.X, h = _size.Y;
-        float super = small == null ? Super : Math.Clamp(Super, 1, 2);
-        int across = (int)MathF.Round(w * super), down = (int)MathF.Round(h * super);
+        var (across, down) = small == null ? Picture : small.Inside ? new(small.Into.Width, small.Into.Height) : new((int)MathF.Round(_size.X * super), (int)MathF.Round(_size.Y * super));
         ref var big = ref small == null ? ref _big : ref _bigSmall;
         if (big == null || big.Width != across || big.Height != down || big.MultiSampleCount != Samples)
         {
@@ -903,13 +909,19 @@ public sealed class CelRenderer : IDisposable
             return;
         }
 
-        // ---- to the size of the window
+        if (!more) ToWindow();
+    }
+
+    /// <summary>The picture, at the size of the window.</summary>
+    public void ToWindow()
+    {
+        var size = _device.PresentationParameters;
         _device.SetRenderTarget(null);
-        if (super < 1)
+        if (_big.Width < size.BackBufferWidth)
         {
             (_device.BlendState, _device.DepthStencilState, _device.RasterizerState) = (BlendState.Opaque, DepthStencilState.None, RasterizerState.CullNone);
-            _fx.Parameters["SmallMap"].SetValue(big);
-            _fx.Parameters["SmallSize"].SetValue(new Vector2(across, down));
+            _fx.Parameters["SmallMap"].SetValue(_big);
+            _fx.Parameters["SmallSize"].SetValue(new Vector2(_big.Width, _big.Height));
             _larger.Apply();
             _device.SetVertexBuffer(_screen);
             _device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
@@ -917,7 +929,7 @@ public sealed class CelRenderer : IDisposable
         else
         {
             _sprites.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone);
-            _sprites.Draw(big, new Rectangle(0, 0, w, h), Color.White);
+            _sprites.Draw(_big, new Rectangle(0, 0, size.BackBufferWidth, size.BackBufferHeight), Color.White);
             _sprites.End();
         }
         DrawCalls++;
