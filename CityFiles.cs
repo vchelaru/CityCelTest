@@ -52,10 +52,20 @@ public static class CityFiles
     /// <summary>The files of the models that are on this car.</summary>
     public static string[] On(CarValues car, Extras extras) => [.. new[] { extras.Load is { } size ? Load(car, size) : null, extras.Bar ? Bar(car) : null }.OfType<string>().Select(Model)];
 
+    /// <summary>faces.txt: "Mr. Sato = neighbor" gives the name on a box the face of Content/Portraits that is called otherwise. Face "": the line isn't written that way.</summary>
+    public static IEnumerable<(int Line, string Name, string Face)> ReadFaces(string text) => text.Split('\n').Select((l, i) => (Line: i + 1, Text: l.Split('#')[0].Trim())).Where(l => l.Text != "")
+        .Select(l => l.Text.Split('=', StringSplitOptions.TrimEntries) is [{ Length: > 0 } name, { Length: > 0 } face] ? (l.Line, name, face.ToLowerInvariant()) : (l.Line, l.Text, ""));
+
+    /// <summary>Those of the folder's faces.txt, or none.</summary>
+    public static (int Line, string Name, string Face)[] Faces(string? root = null) => Path.Combine(root ?? Root, "faces.txt") is var file && File.Exists(file) ? [.. ReadFaces(File.ReadAllText(file))] : [];
+
+    /// <summary>The name of the files of this speaker's face in Content/Portraits: what faces.txt says, or else their own name in small letters.</summary>
+    public static string Face(string speaker, string? root = null) => Faces(root).FirstOrDefault(f => f.Face != "" && f.Name.Equals(speaker, StringComparison.OrdinalIgnoreCase)).Face ?? speaker.ToLowerInvariant();
+
     /// <summary>The picture of somebody who speaks: in this mood, or else as they usually look. Null: there is none of them.</summary>
     public static string? Portrait(string speaker, string mood, string? root = null)
     {
-        string who = speaker.ToLowerInvariant();
+        string who = Face(speaker, root);
         return new[] { $"{who}_{mood.ToLowerInvariant()}", who }.Select(n => Path.Combine(root ?? Root, "Content", "Portraits", n + ".png")).FirstOrDefault(File.Exists);
     }
 
@@ -199,7 +209,8 @@ public static class CityFiles
         while (piece.StartsWith("far_")) piece = piece[4..];
         // not Catalog.Own: a type that "new-building" just made isn't in there yet
         if (!File.Exists(Path.Combine(Buildings, piece + ".txt"))) return null;
-        var files = new[] { ".py", ".txt" }.Select(e => Path.Combine(Buildings, piece + e)).Select(f => File.Exists(f) ? File.ReadAllText(f).Replace("\r", "") : "");
+        // how many floors it has says nothing to the model: the line can come and go without a new one
+        var files = new[] { ".py", ".txt" }.Select(e => Path.Combine(Buildings, piece + e)).Select(f => File.Exists(f) ? string.Join('\n', File.ReadAllText(f).Replace("\r", "").Split('\n').Where(l => !l.StartsWith("floors "))) : "");
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\0', files))))[..16];
     }
 }

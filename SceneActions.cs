@@ -8,7 +8,10 @@ namespace CityCelTest;
 public static class SceneActions
 {
     static readonly (string Word, Func<QuestRow, QuestAction> Make)[] Kinds =
-        [("weather", r => new Weather(r)), ("hour", r => new Hour(r)), ("traffic", r => new Traffic(r)), ("lights", r => new Lights(r)), ("fade", r => new Fade(r)), ("look", r => new Look(r)), ("car", r => new Car(r)), ("ask", r => new Ask(r)), ("repair", r => new Repair(r)), ("fail", Fail)];
+        [("weather", r => new Weather(r)), ("hour", r => new Hour(r)), ("traffic", r => new Traffic(r)), ("lights", r => new Lights(r)), ("fade", r => new Fade(r)), ("look", r => new Look(r)), ("car", r => new Car(r)), ("ask", r => new Ask(r)), ("repair", r => new Repair(r)), ("fail", Fail), ("open", r => new QuestActions.Open(r, Measures))];
+
+    /// <summary>What a quest can wait for with open: "damage over 40".</summary>
+    static readonly Dictionary<string, QuestMeasure> Measures = new() { ["damage"] = new("percent", 0, 100, s => Game(s).DamagePercent) };
 
     /// <summary>Adds the quests of the folder quests/ to the book. The places are those that the plans of the towns name.</summary>
     public static void Read(StoryBook book, IEnumerable<CityGen.Plan> towns) =>

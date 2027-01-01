@@ -17,9 +17,9 @@ next_door,neighbors_house,look,,in 4
 ,,say,Dad (pleading),"Hello? Wake up, please! It's me, from next door!"
 ,,lights,,on
 ,,wait,,1
-,,say,Neighbor (sleepy),What's wrong? It's the middle of the night.
+,,say,Mr. Sato (sleepy),What's wrong? It's the middle of the night.
 ,,say,Dad (pleading),The baby is coming! Can you drive us to the hospital?
-,,say,Neighbor (surprised),"Of course! Get your wife, I'll start the car!"
+,,say,Mr. Sato (surprised),"Of course! Get your wife, I'll start the car!"
 ,,fade,,out 1
 drive,neighbors_house,car,,oldhatch
 ,,traffic,,normal
@@ -29,7 +29,7 @@ drive,neighbors_house,car,,oldhatch
 ,doctors_office,drive,,Drive to the hospital
 arrive,,wait,,0.5
 ,,look,,
-,,say,Neighbor (determined),We're here! Go on in!
+,,say,Mr. Sato (determined),We're here! Go on in!
 ,,say,Dad (relieved),Thank you! Thank you so much!
 ,,fade,,out 2
 ,,say,Mom (happy),"Hello, little one."

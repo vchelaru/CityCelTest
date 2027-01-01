@@ -13,6 +13,18 @@ Looking up: right stick held and left stick up (or an arrow key and Home) tilts 
 <a href="2027-01-01-maps-and-interface/look-level.jpg"><img src="2027-01-01-maps-and-interface/look-level.jpg" width="480" alt="Looking up, before: the driving camera as it is while the right stick points ahead"></a><br>
 Looking up, before: the driving camera as it is while the right stick points ahead
 
+<a href="2027-01-01-maps-and-interface/signs-after.jpg"><img src="2027-01-01-maps-and-interface/signs-after.jpg" width="480" alt="All signs of the map, numbers only, as citycli map --signs writes them: talk, gas, repair, mods, paint"></a><br>
+All signs of the map, numbers only, as citycli map --signs writes them: talk, gas, repair, mods, paint
+
+<a href="2027-01-01-maps-and-interface/after-map-yunohana-opens.jpg"><img src="2027-01-01-maps-and-interface/after-map-yunohana-opens.jpg" width="480" alt="AFTER: Yunohana on M: paint, repair, gas and a talk that waits"></a><br>
+AFTER: Yunohana on M: paint, repair, gas and a talk that waits
+
+<a href="2027-01-01-maps-and-interface/after-map-watase-opens.jpg"><img src="2027-01-01-maps-and-interface/after-map-watase-opens.jpg" width="480" alt="AFTER: the map on M over Watase, a sign only where the player can do something: the mod shop"></a><br>
+AFTER: the map on M over Watase, a sign only where the player can do something: the mod shop
+
+<a href="2027-01-01-maps-and-interface/before-map-watase-opens.jpg"><img src="2027-01-01-maps-and-interface/before-map-watase-opens.jpg" width="480" alt="BEFORE: the map on M over Watase, 52 signs, one for every landmark line"></a><br>
+BEFORE: the map on M over Watase, 52 signs, one for every landmark line
+
 ## 2026-12-31
 
 <a href="2026-12-31-maps-and-interface/arrows-map.jpg"><img src="2026-12-31-maps-and-interface/arrows-map.jpg" width="480" alt="The map on M with another player: an arrow in their color with their name, turned the way their car points"></a><br>

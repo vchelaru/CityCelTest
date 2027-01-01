@@ -101,11 +101,16 @@ static class Help
                                     what was new before and after it, all that is new at one moment counting as one, and how much came into view without being new. A model has its lot beside it, as a "lot" line names it.
                                     What is ordered within 40 m and never counted has a line with the reason: too low, beside the car, or hidden by which house.
                                     For a section all of it, for a town 15 lines and the rest in <hub>_boring.txt. With --all every thing by name and second.
+              tall buildings        Facts for whoever plans the town, which fail nothing. A count line, then two lists by street and place, 8 lines of each and the rest in <hub>_tall.txt and <hub>_high.txt:
+                                    the buildings over 3 floors that have, on one side, no building and no paved ground for 30 m, streets not counted, with that side and what lies there: grass, field, the town's edge,
+                                    or by name a park, a square, a river, water, rails or the land of a landmark. "for 40 m": then a building follows. And the buildings higher than the road they face allows:
+                                    a lane 3 floors, a street 5, a main road 10, and more only on an avenue within 100 m of another tower. Floors are the number in a model's name (zakkyo_56x5),
+                                    and for a type of buildings/ its "floors" line: without one it is never named. With --all what every side of a building meets.
               pictures              One from each end of every street into it by day, and one of each main road and road out at 21:00, up to 16 on a sheet, each with its spot.
             <hub>/<section>     Only the streets of that section, and those of city.txt on which it has a lot or a landmark. It drives on no road into the town.
                                 Mistakes are still told from everywhere.
             --all               Also the lots, the free lots, the tight places, the houses that repeat, and every line of the long lists.
-            --quick             Without the drives and the pictures, for after an edit. It still names the boring streets. "check <hub> --town-only" is faster still, and looks at the town alone.
+            --quick             Without the drives and the pictures, for after an edit. It still names the boring streets and the tall buildings. "check <hub> --town-only" is faster still, and looks at the town alone.
             --before <plan>     An earlier city.txt, or the folder that it is in with its towns/ folder.
             --out <folder>      Default: out/review. Lists there of another review of the same town that are older than its plan are removed, and it says which. The sheets are <hub>_day_1.png, <hub>_night.png and so on, or <hub>_<section>_day_1.png, and older ones are replaced.
             --plan <file>       Another file in place of city.txt, see "check".
@@ -115,7 +120,7 @@ static class Help
             "citycli review Watase/east --quick"),
         new("map",
             "Draw the city from above, or one hub, to a PNG and print its path",
-            "citycli map [<hub>] [--lanes | --heights] [--out <file.png>] [--plan <file>] [--land <file>]",
+            "citycli map [<hub>] [--lanes | --heights | --signs] [--out <file.png>] [--plan <file>] [--land <file>]",
             """
             Without a hub: the whole land, with its coordinates for hubs, freeway points and seas.
             With a hub: its roads by name, with the position along each road every 20 m, in the hub's own coordinates. These are the
@@ -127,6 +132,9 @@ static class Help
                                 the height of the water. Rivers and lakes with their names and heights, the box that the "town" line makes level, and
                                 how far its slope reaches. End it before a river, or the river rises with it. The names on streets and buildings
                                 are left out.
+            --signs             No map: every sign of the map on M on one sheet, as large as the map shows it in a window of 1280 x 720, with a number
+                                and no name, and beside it a .txt that says what each number is meant to be. Show the sheet alone to an agent that
+                                knows nothing of the game, and ask what each pictogram shows: a sign that it can't name is drawn again. Default: out/signs.png.
             --out <file.png>    Default: out/map.png, out/map_<hub>.png or out/map_<hub>_heights.png. An older file is replaced.
             --plan <file>       Another file in place of city.txt, see "check".
             --land <file>       Another file in place of land.txt, see "check".
@@ -182,7 +190,7 @@ static class Help
             "citycli talk [<name>] [--from <point> | --only <point>] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>] [--alone]\n       citycli talk --places <town>[/<section>] [--text] [--size 1280x720] [--dir <folder>] [--alone]",
             """
             Without a name: every mistake with its file and line, or a list of all talks, radio calls and quests. A talk that can't end is a mistake.
-            For the quests of quests/ the list has their points with their rows, and what the cells can name: every place, who has a face in which moods,
+            For the quests of quests/ the list has their points with their rows, and what the cells can name: every place, who has a face in which moods, by the name on the box (faces.txt),
             every car and every weather. For a new place, stop the car before it in the game and press P: the line "place ..." for city.txt or towns/ is on
             the screen and in out/places.txt, and the list has the newest three.
             With a name: one picture of each page, and one after the end, with the car near the spot that starts it.
@@ -192,6 +200,8 @@ static class Help
             failure of the rows "fail" above it happen once, without a hit or a detour: a picture of what is said, and one of the drive that begins again.
             Each line of the answer has the point and the row of the spreadsheet. <name>_sheet.png in the folder has all pictures in one, each with its number,
             quest, point and row, FAILS and AGAIN for a failure and the drive after it, and DARK where the scene itself is black.
+            A quest with a row "open" lies in wait: the list has its place and what it waits for, and a condition that nobody knows, or that can never hold, is a
+            mistake. Played by its name, the car stands at that place first, with the damage that it waits for.
             --pick and --hour are not for these. quests/README.md says how to write one.
             A run with a name leaves its hidden game open, and the next run in the same folder is in that game and doesn't wait for one to start. It reads talks/ and
             quests/ again in every run. When the code or another file of the city has changed, a new game starts. The first line, on stderr, says which it was, why a
@@ -362,7 +372,8 @@ static class Help
               buildings/<name>.txt    its size, the space around it, its colors, where steam comes out, and the areas where it comes up by itself
               buildings/<name>.py     builds the model, in Blender
             --as landmark    A landmark: the .txt also has its own piece of land, with what stands on it and other grounds, and landmark
-                             lines place it instead of lot lines.
+                             lines place it instead of lot lines. No building has a sign on the map on M: a sign is only where the player
+                             can do something, and comes from a spot in talks/ with its "action" line.
             From then on lot lines can use the type. It prints what to do next.
             Building models needs Blender and the scripts in art/. Set CITY_BLENDER to Blender's program file, or CITY_ART to the scripts' folder, if they are somewhere else.
             """,

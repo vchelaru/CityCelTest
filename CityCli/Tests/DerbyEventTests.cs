@@ -10,7 +10,7 @@ public class DerbyEventTests
     public void A_derby_from_the_circle_to_the_place_afterwards_with_a_second_player()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
-        f.Write("talks/shops.txt", "spot shop0\nplace Alpha.Main at 40\nradius 5\nopens paint_shop\nspot shop1\nplace Alpha.Main at 80\nradius 5\nopens repair_shop");
+        f.Write("talks/shops.txt", "spot shop0\nplace Alpha.Main at 40\nradius 5\naction Paint your car\nopens paint_shop\nspot shop1\nplace Alpha.Main at 80\nradius 5\naction Repair your car\nopens repair_shop");
         var (text, code) = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["derby-event", pictures] : ["derby-event"]);
         Assert.True(code == 0, text);
         File.WriteAllText(Path.Combine(Path.GetTempPath(), "derby-event.txt"), text);                  // every line of the run, for when something below fails

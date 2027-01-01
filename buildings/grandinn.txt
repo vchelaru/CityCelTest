@@ -2,6 +2,7 @@
 land    25 27        # its own piece of land: along the road, and away from it. No other building comes here
 width   24           # of the building, along the road
 depth   14           # away from the road
+floors  4
 front   12           # between the sidewalk and the front wall: far enough back for its gable to be seen from the street that ends here
 paving  pave_stone
 put     lantern     -9.5 2

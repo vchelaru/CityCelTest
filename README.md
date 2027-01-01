@@ -4,6 +4,8 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 
 **[Play in the browser](https://vchelaru.github.io/CityCelTest/)** (needs a keyboard or a gamepad)
 
+**[Download for Windows](https://github.com/vchelaru/CityCelTest/releases/tag/windows-latest)**: the latest build of `main`. Unpack the zip and start `CityCelTest.exe`; nothing else has to be installed. The exe is not signed, so Windows SmartScreen warns at the first start: choose "More info", then "Run anyway". Only games with the same network version play together; the loading screen shows it in a corner.
+
     dotnet run -c Release
 
 | Key | Gamepad | |
