@@ -66,7 +66,7 @@ sealed class Street
     }
 
     /// <summary>The tightest bend that traffic takes without braking.</summary>
-    static double Least(string type) => type switch { "avenue" => 45, "main" => 38, "street" => 42, _ => 26 };
+    static double Least(string type) => type switch { "avenue" => 45, "main" => 38, "street" => 45, _ => 26 };
 
     /// <summary>The place on it closest to a point.</summary>
     public (double X, double Y, double U) Near(Point p) => Line.MinBy(l => Far((l.X, l.Y), p));

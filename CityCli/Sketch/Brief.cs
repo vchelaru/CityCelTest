@@ -14,7 +14,7 @@ sealed class Brief
     public readonly List<Arrival> Arrivals = new();
     public List<(double X, double Y)>? OldRoad;
     /// <summary>The station, a shrine: what the first roads lead to.</summary>
-    public readonly List<(double X, double Y)> Places = new();
+    public readonly List<(string Sort, (double X, double Y) At)> Places = new();
     /// <summary>Rivers and the feet of slopes. Only the first roads cross them.</summary>
     public readonly List<(string Sort, List<(double X, double Y)> Line)> Barriers = new();
 
@@ -48,7 +48,7 @@ sealed class Brief
                 case "river" or "slope": b.Barriers.Add((w[0], Line($"{w[0]} <x,y> -> <x,y> [-> <x,y> ...]"))); break;
                 case "station" or "shrine":
                     if (w.Length != 2) throw Wrong($"{w[0]} <x,y>");
-                    b.Places.Add(Point(w[1], $"{w[0]} <x,y>"));
+                    b.Places.Add((w[0], Point(w[1], $"{w[0]} <x,y>")));
                     break;
                 default: throw new CliError($"{file}:{n}: '{w[0]}' is not one of: town, arrives, old, river, slope, station, shrine");
             }

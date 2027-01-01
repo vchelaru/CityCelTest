@@ -12,7 +12,7 @@ Before the sketch, read `WORLD.md`, the rules for how the world works, and in `W
 ## Working order
 
 1. Read the ground first: level land, rivers, and the roads that already arrive. `citycli map <hub> --heights` shows them up to 500 m around the town, and `Land.Ground` in `CityGen/Land.cs` gives height and water anywhere.
-2. Give the town a reason and an old road through it, then a sketch from above. The user gets to see it, but building goes on without waiting for an answer.
+2. Give the town a reason and an old road through it, then let `citycli sketch` draw six street plans from a few lines (`sketch --help`), take one with `--to` and edit that. Don't type streets point by point: it took 40 minutes a town and became a grid. The user gets to see it, but building goes on without waiting for an answer.
 3. Give every section a purpose, one place that shows it from the road with room to stop beside it, and something it sends to and needs from the others. Deliveries follow from that.
 4. Try the riskiest new thing alone, on made-up ground, before it goes into a town.
 5. Write the streets that sections share in `city.txt` and each section in `towns/<hub>/<section>.txt`. The top of `city.txt` explains it, and Sakura is a whole town. Settle the shared streets first, since every section stands on them.
