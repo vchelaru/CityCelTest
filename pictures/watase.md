@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-watase/watase-kimono.jpg"><img src="2026-12-31-watase/watase-kimono.jpg" width="480" alt="Watase merchants: the cloth store across the end of Renge in place of three plaster shops, before and after, and at night"></a><br>
+Watase merchants: the cloth store across the end of Renge in place of three plaster shops, before and after, and at night
+
+<a href="2026-12-31-watase/watase-factory.jpg"><img src="2026-12-31-watase/watase-factory.jpg" width="480" alt="Watase west: the factory on Showa_dori in place of a workshop, a brewery and a warehouse, before and after, and at night"></a><br>
+Watase west: the factory on Showa_dori in place of a workshop, a brewery and a warehouse, before and after, and at night
+
 <a href="2026-12-31-watase/watase-riverside.jpg"><img src="2026-12-31-watase/watase-riverside.jpg" width="480" alt="Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00. Below: the Tatsugawa from the bridge of Furumichi, and the teahouse before it"></a><br>
 Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00. Below: the Tatsugawa from the bridge of Furumichi, and the teahouse before it
 
