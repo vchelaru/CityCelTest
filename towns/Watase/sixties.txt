@@ -41,18 +41,17 @@ area houses -540,180 -> -450,345 homes=city townhouse=4 house=3 apartment=2
 area houses -820,180 -> -140,625 homes=suburb house=6 townhouse=3 apartment=.8
 
 # the school with its yard, across the end of Edo, and where parents leave the car
-landmark school on Yamate at 182 left
+landmark school on Yamate at 182 left name=渡瀬北小学校
 landmark carpark on Yamate at 226 left
 place sixties_school on Yamate at 182 left
 # the food store of the quarter, at the corner of Kita_machi, and the doctor on the way up to the mast
 landmark supermarket on Hachiman at 44 right
 place sixties_store on Hachiman at 44 right
-lot on Kita_machi centered at 590 right = clinic
-# one block of flats among the homes of Hagi
-lot on Hagi centered at 110 right = apartment wall=wall_cream
+lot on Kita_machi centered at 620 right = clinic
 # a lot rented by the month for the flats on Yamate
 landmark carpark on Edo at 34.4 right
 landmark carpark on Kiku at 134 left
+landmark carpark on Hagi at 150 left
 # older than the plan: the small shrine at the edge of the fields, which Wakaba was laid around
 landmark shrine on Nishi_Wakaba at 270 left
 # the mast of the sixties at the end of Kita_machi, below the hill: the whole street drives toward it
