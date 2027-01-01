@@ -34,10 +34,15 @@ center 777,-136 dense=80 reach=240
 
 # a small park for the children of the flats on Suzuki
 area park 795,-105 -> 850,-52
+# the old road Uo_kaido keeps its older shops, in four boxes because it runs at an angle
+area shopping 180,-45 -> 300,20 zakkyo=3 kurashop=3 machiya=2 tsumairi=2 sangai=1.5 ramen=2 pencil=0 adhouse=0 apartment=.5
+area shopping 300,-12 -> 480,45 zakkyo=3 kurashop=3 machiya=2 tsumairi=2 sangai=1.5 ramen=2 pencil=0 adhouse=0 apartment=.5
+area shopping 480,-25 -> 640,35 zakkyo=3 kurashop=3 machiya=2 tsumairi=2 sangai=1.5 ramen=2 pencil=0 adhouse=0 apartment=.5
+area shopping 640,-15 -> 800,60 zakkyo=3 kurashop=3 machiya=2 tsumairi=2 sangai=1.5 ramen=2 pencil=0 adhouse=0 apartment=.5
 # the wide road: low shops under billboards, each with room beside it
-area shopping 130,-245 -> 525,-188 built=.85 adhouse=4 zakkyo=2 konbini=2 ramen=2 pencil=0 workshop=1 apartment=1
-area shopping 520,-285 -> 640,-215 built=.85 adhouse=4 zakkyo=2 konbini=2 ramen=2 pencil=0 workshop=1 apartment=1
-area shopping 600,-330 -> 1000,-262 built=.85 adhouse=4 zakkyo=2 konbini=2 ramen=2 pencil=0 workshop=1 apartment=1
+area shopping 130,-245 -> 525,-188 built=.85 adhouse=4 zakkyo=2 konbini=2 ramen=2 pencil=0 apartment=1
+area shopping 520,-285 -> 640,-215 built=.85 adhouse=4 zakkyo=2 konbini=2 ramen=2 pencil=0 apartment=1
+area shopping 600,-330 -> 1000,-262 built=.85 adhouse=4 zakkyo=2 konbini=2 ramen=2 pencil=0 apartment=1
 # flats and narrow homes on the quiet streets behind the shops
 area houses 210,-188 -> 330,-130 homes=city apartment=4 townhouse=2 house=2 sangai=1.5 zakkyo=1
 area houses 300,-85 -> 565,-18 homes=city apartment=4 townhouse=2 house=2 sangai=1.5 zakkyo=1
@@ -56,8 +61,6 @@ place east_store on Showa_dori at 1545 left
 landmark gasstand on Showa_higashi at 775 north
 landmark diner on Showa_higashi at 845 north
 place east_gasstand on Showa_higashi at 775 north
-# at this corner goods on the street are in the way of trucks
-lot on Uo_kaido at 1215 left = zakkyo shop=book
 
 # the bath of the quarter, on the back street behind the shops, and the doctor on Miyuki
 lot on Higashi_Sakura centered at 30 right = bathhouse
