@@ -26,7 +26,7 @@ public sealed partial class CityBuilder
     }
 
     const double Eps = .01, StationHalf = 15;
-    internal const double StationWidth = 26, StationDepth = 11.4;
+    public const double StationWidth = 26, StationDepth = 11.4;
     static readonly Land[] Shopping =
     {
         new("zakkyo_48", 5.1, 9, 3), new("zakkyo_56", 5.9, 9, 4), new("zakkyo_66", 6.9, 9, 3), new("ramen", 7.0, 8, 1.2),
