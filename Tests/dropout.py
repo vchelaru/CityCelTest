@@ -1,4 +1,5 @@
-"""Two real copies of the game, hidden, on this computer only over 127.0.0.1, whose line and whose computer fail: python3 Tests/dropout.py FOLDER
+"""Two real copies of the game, hidden, on this computer only over 127.0.0.1, whose line and whose computer fail: python3 Tests/dropout.py FOLDER [--rtc]
+--rtc: the guest plays through a WebRTC channel (Rtc/RtcWire.cs) instead of UDP. This script carries the offer and the answer between the two and names its relay in them as the only way to the other.
 Windows only. Build before: dotnet build -c Release. The guest plays through a relay in this script. One copy is stopped as a whole for 1 or 3 s, or the line is dead for 2 or 12 s: after 8 the guest is gone,
 and has to come back. Every second both write what they see, see CityTogether.cs. Before and 5 s after each failure they have to see the same. It takes about 2 minutes."""
 import ctypes, datetime, os, random, select, socket, string, subprocess, sys, threading, time
@@ -8,20 +9,52 @@ Lag = .03                                                       # s one way
 Fails = [("the guest stands", 1, 1), ("the guest stands", 1, 3), ("the host stands", 0, 1), ("the host stands", 0, 3), ("no line", None, 2), ("no line", None, 12)]
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 folder = os.path.abspath(sys.argv[1])
+rtc = "--rtc" in sys.argv[2:]
 dead = over = False
 
 def relay(near, far, host):
-    guest, waiting = None, []
+    """host: None when it is whoever sends to far, as the guest is whoever sends to near"""
+    guest, waiting, known = None, [], host is not None
     while not over:
         for s in select.select([near, far], [], [], .002)[0]:
             try: data, at = s.recvfrom(4096)
             except ConnectionResetError: continue               # nobody listens there
             if s is near: guest = at
+            elif not known: host = at
             if not dead: waiting.append((time.perf_counter() + Lag, s is near, data))
         while waiting and waiting[0][0] <= time.perf_counter():
             _, up, data = waiting.pop(0)
-            if up: far.sendto(data, host)
+            if up and host: far.sendto(data, host)
             elif guest: near.sendto(data, guest)
+
+def pair():
+    both = socket.socket(socket.AF_INET, socket.SOCK_DGRAM), socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    for s in both: s.bind(("127.0.0.1", 0))
+    return both
+
+def through(text, way):
+    """The offer or answer with that socket as the only address of whoever wrote it"""
+    lines = [l for l in text.splitlines() if not l.startswith("a=candidate")]
+    lines.insert(lines.index("a=end-of-candidates") if "a=end-of-candidates" in lines else len(lines), f"a=candidate:1 1 UDP 2114977791 127.0.0.1 {way.getsockname()[1]} typ host")
+    return "\r\n".join(lines) + "\r\n"
+
+def carry(guests, hosts):
+    """Each offer of the guest goes to the host and the answer back, with a relay of its own between the two"""
+    ways = {}
+    def hand(name, to, way):
+        with open(name, newline="") as f: text = through(f.read(), way)
+        with open(to + ".tmp", "w", newline="") as f: f.write(text)
+        os.replace(to + ".tmp", to)
+    while not over:
+        time.sleep(.05)
+        for f in os.listdir(guests):
+            if not f.startswith("offer-") or not f.endswith(".txt") or f[6:] in ways: continue
+            near, far = pair()
+            ways[f[6:]] = near
+            threading.Thread(target=relay, args=(near, far, None), daemon=True).start()
+            hand(os.path.join(guests, f), os.path.join(hosts, f), far)
+        for f in os.listdir(hosts):
+            if f.startswith("answer-") and f.endswith(".txt") and not os.path.exists(os.path.join(guests, f)): hand(os.path.join(hosts, f), os.path.join(guests, f), ways[f[7:]])
 
 def stand(process, seconds):
     ctypes.windll.ntdll.NtSuspendProcess(int(process._handle))
@@ -70,13 +103,18 @@ def compare(t):
 os.makedirs(folder, exist_ok=True)
 for f in os.listdir(folder):
     if f.startswith(("copy", "out")): os.remove(os.path.join(folder, f))
-near, far = socket.socket(socket.AF_INET, socket.SOCK_DGRAM), socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-near.bind(("127.0.0.1", 0)); far.bind(("127.0.0.1", 0))
-threading.Thread(target=relay, args=(near, far, ("127.0.0.1", 47801)), daemon=True).start()
+near, far = pair()
+sides = [os.path.join(folder, "host"), os.path.join(folder, "guest")]
+if rtc:
+    for side in sides:
+        os.makedirs(side, exist_ok=True)
+        for f in os.listdir(side): os.remove(os.path.join(side, f))
+    threading.Thread(target=carry, args=(sides[1], sides[0]), daemon=True).start()
+else: threading.Thread(target=relay, args=(near, far, ("127.0.0.1", 47801)), daemon=True).start()
 code = "".join(random.choices("ACDEFGHJKLMNPQRTUVWXY34679", k=8))
 minutes = (sum(f[2] + 12 for f in Fails) + 8) / 60
 dll = os.path.join(root, "bin", "Release", "net10.0", "CityCelTest.dll")
-copies = [subprocess.Popen(["dotnet", dll, "--size", "640x400", "--together", folder, str(i), f"{minutes:.3f}", code, f"127.0.0.1:{near.getsockname()[1]}", "--two", "--local", "--hidden"], cwd=root,
+copies = [subprocess.Popen(["dotnet", dll, "--size", "640x400", "--together", folder, str(i), f"{minutes:.3f}", code, f"127.0.0.1:{near.getsockname()[1]}", "--two", "--local", "--hidden"] + ["--rtc", sides[i]] * rtc, cwd=root,
                            stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in (0, 1)]
 print("started", [c.pid for c in copies], flush=True)
 did, wrong = [], 0

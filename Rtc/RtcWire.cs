@@ -8,7 +8,7 @@ namespace Rtc;
 
 /// <summary>A WebRTC data channel to one other computer, through libdatachannel (datachannel.dll). Packets may get lost and come in another order, as on every wire: the channel sends nothing again.
 /// One end offers, the other answers, and somebody carries both texts across. The library calls back on its own threads, which only set fields here. Send may be called from any thread.</summary>
-public sealed unsafe class RtcWire : IWire
+public sealed unsafe class RtcWire : IChannel
 {
     const string Lib = "datachannel";
     /// <summary>Bytes of a UDP packet that the library fills. Its own 1280 cuts a packet of Link.Packet bytes in two, and then either half that is lost loses both. With this, 1200 bytes travel as one of 1281.</summary>

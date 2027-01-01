@@ -25,6 +25,9 @@ sealed class Link(IWire wire, SocketAddress to, ulong token)
     public double Heard;
     /// <summary>Seconds that a packet takes, one way.</summary>
     public double Delay { get; private set; }
+    const int KeptBack = 100;                                           // ms longer than the fastest, from which on a packet says nothing about the way
+    readonly int[] _ahead = new int[64];                                // of the last packets, see Held: 2 s, after which a way that has become longer is the way
+    int _heard;
     uint _theirs;                                                       // the time in the last packet that came, and when that was
     double _came;
     public bool Full => _out.Count > Most;
@@ -98,12 +101,26 @@ sealed class Link(IWire wire, SocketAddress to, ulong token)
         int confirmed = (ushort)(r.Short() - _first);
         var (theirs, own, waited) = (r.Int(), r.Int(), r.Short());
         if (!r.Ok) return;
-        (_theirs, _came) = (theirs, now);
-        int took = (int)((uint)(long)(now * 1000) - own - waited);
-        if (own != 0 && took is >= -2 and < 2000) Delay += (Math.Max(took, 0) / 2000.0 - Delay) * .05;
+        uint here = (uint)(long)(now * 1000);
+        bool held = theirs != 0 && Held((int)(here - theirs));
+        // an older one than the last is not answered either: the other end would take the time between the two for the way
+        if (theirs == 0 || !held && (_theirs == 0 || (int)(theirs - _theirs) > 0)) (_theirs, _came) = (theirs, now);
+        int took = (int)(here - own - waited);
+        if (!held && own != 0 && took is >= -2 and < 2000) Delay += (Math.Max(took, 0) / 2000.0 - Delay) * .05;
         if (!r.Ok || confirmed > _out.Count) return;                    // of an older packet
         _out.RemoveRange(0, confirmed);
         _first += (ushort)confirmed;
+    }
+
+    /// <summary>Whether this packet was kept somewhere on its way: it took much longer than the fastest of the last ones. A channel does that after a gap in the line, where UDP loses,
+    /// and a computer that stood still finds such packets waiting. They say nothing about how long the way is.</summary>
+    /// <param name="ahead">ms from the clock there, when it was sent, to the clock here now.</param>
+    bool Held(int ahead)
+    {
+        int least = int.MaxValue;
+        for (int i = Math.Min(_heard, _ahead.Length) - 1; i >= 0; i--) least = Math.Min(least, _ahead[i]);
+        _ahead[_heard++ % _ahead.Length] = ahead;
+        return ahead - (long)least > KeptBack;
     }
 
     /// <summary>The message in a section, if it is the next one.</summary>
