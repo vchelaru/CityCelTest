@@ -17,6 +17,8 @@ public sealed class Driver
     const float Passing = 1.75f;                                    // m that another car needs between a parked one and this one
     const float Over = 12;                                          // m before and behind a parked car where it is not in the middle of its lane
     const float NoLanes = 20 / 3.6f;                                // m/s where only one car fits
+    const float Apart = 2.5f;                                       // m between its way and the lane of those who come toward it, which it keeps in a bend
+    const float Crawls = 1.8f;                                      // m/s in the tightest turn, where the wheels of a small car still turn far enough for a corner of two streets 7 m wide
     const float Patience = 12;                                      // s that it lets others go first
 
     readonly RoadMap _map;
@@ -66,7 +68,7 @@ public sealed class Driver
         float turned = _steer / Lock(car.Values, s.Speed);
         if (_goal is { } goal)
         {
-            if (!_planned) (_planned, _fixed) = (true, OffLane(goal, s));
+            if (!_planned) (_planned, _fixed) = (true, OffLane(goal, s, car.Values));
             if (Lost) return new(Pedals(car, 0), turned, true);
             if (!_fixed)
             {
@@ -75,7 +77,7 @@ public sealed class Driver
                 if (_known != (_route.Points.Count, _route.Points[0], _route.Points[1]))
                 {
                     _known = (_route.Points.Count, _route.Points[0], _route.Points[1]);
-                    Lay(s, _route.Points, 0, 0);
+                    Lay(s, car.Values, _route.Points, 0, 0);
                 }
             }
             Advance(s);
@@ -109,6 +111,15 @@ public sealed class Driver
     /// <summary>The largest angle of the wheels, as the car has it at this speed.</summary>
     static float Lock(CarValues v, float speed) => float.Lerp(v.SteerSlow, v.SteerAtSpeed, Math.Clamp(MathF.Sqrt(MathF.Abs(speed) * 3.6f / v.SteerSpeed), 0, 1)) * MathF.PI / 180;
 
+    /// <summary>The speed in m/s up to which the wheels turn far enough for a bend of this radius: the faster, the less they turn.</summary>
+    static float Turns(CarValues v, float radius)
+    {
+        float needs = MathF.Atan(v.Wheelbase / radius) * 180 / MathF.PI;
+        if (needs <= v.SteerAtSpeed) return float.MaxValue;
+        float share = Math.Clamp((v.SteerSlow - needs) / (v.SteerSlow - v.SteerAtSpeed), 0, 1);
+        return Math.Max(share * share * v.SteerSpeed / 3.6f, Crawls);
+    }
+
     /// <summary>Toward a point of the way that is farther ahead the faster it goes.</summary>
     float Steer(Car car, in CarState s)
     {
@@ -133,7 +144,7 @@ public sealed class Driver
     }
 
     /// <summary>When it stands on a road without lanes or goes to one: lays the shortest way, and keeps to it. False when lanes lead all the way.</summary>
-    bool OffLane(Vector2 goal, in CarState s)
+    bool OffLane(Vector2 goal, in CarState s, CarValues values)
     {
         var (here, there) = (OffLanes.Of(_map, s.InWorld), OffLanes.Of(_map, goal));
         if (here == null && there == null) return false;
@@ -160,12 +171,12 @@ public sealed class Driver
             }
         }
         if (best.Count < 2) return Lost = here != null;              // there is no room to turn around on such a road
-        Lay(s, best, first, last);
+        Lay(s, values, best, first, last);
         return true;
     }
 
     /// <summary>first, last: m of the line at both ends that have no lanes.</summary>
-    void Lay(in CarState s, IReadOnlyList<Vector2> line, float first, float last)
+    void Lay(in CarState s, CarValues values, IReadOnlyList<Vector2> line, float first, float last)
     {
         _way.Clear();
         _way.Add(line[0]);
@@ -210,10 +221,20 @@ public sealed class Driver
 
         _fast = new float[n];
         var on = new string?[n];
+        var against = new float[n];                                 // m to the closest lane of those who come toward it, on the outer side of its bend
+        Array.Fill(against, float.MaxValue);
         foreach (var l in nets.SelectMany(net => net.Links))
             for (float at = 0; l.Kind == LinkKind.Lane && at <= l.Length; at++)
+            {
+                var p = Lanes.Place(l, at);
+                float far = Close(p, out int i);
+                if (far > Apart + .4f || i >= n - 1) continue;
+                var goes = Vector2.Normalize(_way[i + 1] - _way[i]);
+                float with = Vector2.Dot(goes, l.Way(at));
                 // not of a road that only crosses it
-                if (Close(Lanes.Place(l, at), out int i) < 1 && i < n - 1 && Vector2.Dot(Vector2.Normalize(_way[i + 1] - _way[i]), l.Way(at)) > .9f) (_fast[i], on[i]) = (l.Fastest, l.Road);
+                if (far < 1 && with > .9f) (_fast[i], on[i]) = (l.Fastest, l.Road);
+                else if (with < -.5f && Vector2.Dot(p - _way[i], new(goes.Y, -goes.X)) * Bend(i, 3) > 0) against[i] = Math.Min(against[i], far);
+            }
         _roads.Clear();
         Ways++;
         for (int i = 0; i < n - 1; i++)
@@ -237,6 +258,8 @@ public sealed class Driver
         for (int i = 0; i < n; i++) if (i < first || i > n - last) _fast[i] = _fast[i] > 0 ? Math.Min(_fast[i], NoLanes) : NoLanes;
         const int reach = 5;                                        // m to both sides of a place, over which a bend is looked at
         for (int i = 0; i < n; i++) _fast[i] = Math.Min(_fast[i], MathF.Sqrt(Aside / Math.Max(MathF.Abs(Bend(i, reach)), 1e-4f)));
+        // and no faster than its wheels still turn far enough, or it leaves a tight turn on the lane of those who come toward it
+        for (int i = 0; i < n; i++) _fast[i] = Math.Min(_fast[i], Turns(values, 1 / Math.Max(MathF.Abs(Bend(i, 3)), 1e-4f)));
         _fast[^1] = 0;
         for (int i = n - 2; i >= 0; i--) _fast[i] = Math.Min(_fast[i], MathF.Sqrt(_fast[i + 1] * _fast[i + 1] + 2 * Brakes));
 
@@ -248,12 +271,17 @@ public sealed class Driver
                     foreach (var t in x.Turns)
                         if (Close(Lanes.Place(t, 0), out int from) < 1 && Close(Lanes.Place(t, t.Length / 2), out int middle) < 1 && Close(Lanes.Place(t, t.Length), out int end) < 1 && from < middle && middle < end)
                             _turns.Add((from, t));
-        // a little wide in tight bends, or the inner rear wheel would roll over the curb
+        // a little wide in tight bends, or the inner rear wheel would roll over the curb. Less through a whole bend that ends beside the lane of those who
+        // come toward it: one of them may wait there
+        var most = new float[n];
+        for (int i = 0; i < n; i++) most[i] = Math.Min(.4f, Math.Max(against[i] - Apart, 0));
+        for (int i = 1; i < n; i++) if (MathF.Abs(Bend(i, 3)) > .02f) most[i] = Math.Min(most[i], most[i - 1]);
+        for (int i = n - 2; i >= 0; i--) if (MathF.Abs(Bend(i, 3)) > .02f) most[i] = Math.Min(most[i], most[i + 1]);
         var wide = new Vector2[n];
         for (int i = 0; i < n; i++)
         {
             var d = Vector2.Normalize(_way[Math.Min(i + 1, n - 1)] - _way[Math.Max(i - 1, 0)]);
-            wide[i] = _way[i] + new Vector2(d.Y, -d.X) * Math.Clamp(Bend(i, 3) * 2, -.4f, .4f);
+            wide[i] = _way[i] + new Vector2(d.Y, -d.X) * Math.Clamp(Bend(i, 3) * 2, -most[i], most[i]);
         }
         for (int i = 0; i < n; i++) _way[i] = wide[i];
         (_lane, _toLeft, _toRight, _across, _own) = (wide, new float[n], new float[n], new float[n], new float[n]);
