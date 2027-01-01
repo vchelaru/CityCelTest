@@ -791,11 +791,12 @@ public class CommandTests
         plan.Land = CityFiles.Land([("land.txt", File.ReadAllText(Path.Combine(Folder.Real, "land.txt")))]);
         plan.Drawn = Drawn.Parse(File.ReadAllText(Path.Combine(Folder.Real, "drawn.txt")));
         var real = RegionBuilder.Build(plan);
+        var towns = CityCli.Commands.ShowCommand.Recolored(plan);
         foreach (var type in Plan.LotTypes.Select(t => t.Name))
         {
             string[] Colors(Region r) => r.Hubs.SelectMany(h => h.Sections).Where(s => s.Order == null && s.Landmark == null || r != real).SelectMany(s => s.Pieces).Where(p => Catalog.IsBuilding(p.Name) && Catalog.Kind(p.Name) == type)
                 .SelectMany(p => p.Paint.Take(type == "apartment" ? 1 : 2)).Where(c => c != "").Distinct().ToArray();
-            var (alone, looks) = CityCli.Commands.ShowCommand.Alone(type);
+            var (alone, looks) = CityCli.Commands.ShowCommand.Alone(type, towns);
             Assert.True(!Colors(real).Except(Colors(alone)).Any(), $"{type}: {string.Join(' ', Colors(real))}, alone: {string.Join(' ', Colors(alone))}");
             Assert.Equal(looks.Length, looks.Distinct().Count());
             Assert.All(alone.Hubs[0].Pieces.Where(p => Catalog.IsBuilding(p.Name)), p => Assert.Equal(type, Catalog.Kind(p.Name)));
