@@ -15,16 +15,16 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 |---|---|
 | begin a quest | `citycli new-quest <name> <place> <place> ...`: the file plays at once, with the car at the first place and a drive to each further one, and its answer is the file with row numbers. Only the title and the lines are `(to write)`, and `citycli talk` names the rows that still are |
 | know which places, faces with their moods, cars and weathers a cell can name, and the points of each quest | `citycli talk` |
-| pick a place: what is built there, on which street, and whether a car can stop | `citycli talk --places <town> --text` for the list in seconds. Without `--text` also pictures: read `out/places/<town>_<section>_places.png`, one section at a time |
+| pick a place: what is built there, on which street, and whether a car can stop | `citycli talk --places <town> --text` for the list in seconds. Without `--text` also pictures: read `out/places/<town>_<section>_places.png`, one section at a time. It also works while a quest names a place that is gone: each such place is one line `MISSING:` with its rows |
 | make a new place | P in the game, with the car before it: the `place` line is on the screen and in `out/places.txt` |
 | see every screen, each failure with the drive after it, and the quests that follow | `citycli talk <quest> --dir out/<quest>`, then read `out/<quest>/<quest>_sheet.png` |
 | judge a move of the camera | its one picture on the sheet: four moments from its start to its end, each with how far it is |
 | see only the part that changed | the same with `--only <point>`, or `--from <point>` to play on from there |
 | see it as a player with a gamepad does (buttons in the hints, letters for the name) | the same with `--pad` |
 | wait less for the next run | nothing: the hidden game of a run stays open 10 minutes, and its first line says whether the run was in it. `--alone` runs without it |
-| let a quest wait for the player's state (a wrecked car, another quest's end) | a row `open` below `start`, see `quests/README.md`. `citycli talk` lists what it waits for, and `citycli talk <quest>` puts the car at its place with that damage |
+| let a quest wait for the player's state (a wrecked car, another quest's end) | a row `open` below `start`, see `quests/README.md`. `citycli talk` lists what it waits for. `citycli talk <quest>` first stops a whole car at its place and says in one line that nothing begins, then puts the car there with that damage |
 | see a free repair | the row `repair`: the sheet has the shop before, presses Enter as the player does, and has it again with the car repaired |
-| open a spot of `talks/` only after a quest of `quests/` (a bed, a shop) | `if <quest> done` below the spot |
+| open a spot of `talks/` only after a quest of `quests/` (a bed, a shop) | `if <quest> done` below the spot. `citycli talk <quest>` says in one line each that the spot isn't there before the quest and is there after it |
 | try a point in the game | Page Down and Page Up while the quest plays. H loads the changed file and stays at the point |
 
 The sheet makes each failure happen by itself. Whether a hit or a detour really sets it off is what `QuestTests` shows, on its own small quest.
@@ -87,7 +87,6 @@ Fix what fails before handing over. What only the user can judge, such as the to
 
 - **A drive ends when the car stops within 8 m of the place** (`Drive` in `Stories/QuestActions.cs`). Two places that follow each other need more than 17 m between them, or the second drive is over before it begins.
 - **Two positions 6 m apart can be one building.** `talk --places` names only the type, so find a pair of houses on `citycli map <town>` before writing their lines.
-- **The sheet wrecks the car where it stands** for a quest that waits for damage, so its hood and bumper lie before it. A player's car lost them somewhere else.
 - **The sheet puts the car in the lane of the place's side.** A player who arrives from the other end stands in the other lane, so judge a short second drive from where the first one really ends.
 
 ## Every quest improves the process
