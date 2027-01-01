@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Watase](watase.md)
 
-<a href="watase.md"><img src="2026-12-31-watase/watase-west.jpg" width="360" alt="Watase west: the factory from the road to Shinto and from Showa_dori, the depot and the truck drivers&#x27; restaurant, the sawmill, the scrap yard, the small shrine between the fields, the workers&#x27; flats, homes on Masago, the last houses on Senro_dori, and three at 20:00"></a>
+<a href="watase.md"><img src="2026-12-31-watase/watase-riverside.jpg" width="360" alt="Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00"></a>
 
 ## [Night](night.md)
 
