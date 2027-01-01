@@ -305,6 +305,8 @@ public sealed partial class CityBuilder
     static readonly Zone Usual = new("houses");                                   // land in no area
     Zone ZoneAt(double x, double y, string section = "") => _areas[section].Find(a => a.Land.Contains(x, y))?.Zone ?? Usual;
     string AreaAt(double x, double y, string section = "") => ZoneAt(x, y, section).Type;
+    /// <summary>What the area there says about its trees, or null.</summary>
+    double? TreesAt(double x, double y) => _areas[""].Find(a => a.Land.Contains(x, y))?.Trees;
     static string Whole(double v) => Math.Round(v).ToString(CultureInfo.InvariantCulture);
     static bool Leaves(Meeting c, int side) => side > 0 ? c.Plus : c.Minus;
 
@@ -649,7 +651,7 @@ public sealed partial class CityBuilder
             var (x, y) = on.Road.At(middle, on.Side * on.Road.Front);
             double z = _relief!.At(x, y) + GroundMap.Curb;
             for (int i = 0; i < s.Pieces.Count; i++)
-                if (Catalog.IsBuilding(s.Pieces[i].Name) || Catalog.Kind(s.Pieces[i].Name) is "shop" or "blade" or "board" or "trade" or "roof") s.Pieces[i] = s.Pieces[i] with { Base = z };
+                if (Catalog.IsBuilding(s.Pieces[i].Name) || Catalog.Kind(s.Pieces[i].Name) is "shop" or "blade" or "board" or "lettering" or "trade" or "roof") s.Pieces[i] = s.Pieces[i] with { Base = z };
         }
     }
 
@@ -676,6 +678,7 @@ public sealed partial class CityBuilder
         _taken.Add(land);
         _open.Add((r, m.At, m.Side));
         var dice = Roll($"landmark {m.Type}");
+        void Name(double front) { if (Catalog.NameSpot(m.Type) is { } sign) Put(s, r, m.Side, m.At, off + back, sign.Piece(m.Name), sign.X, front + sign.Y, sign.Z, 0); }
         if (own != null)
         {
             if (own.Paving != "") s.Marks.Add(Mark.On(own.Paving, land));
@@ -683,6 +686,7 @@ public sealed partial class CityBuilder
             int right = Along(r, m.Side);
             foreach (var g in own.Grounds) s.Marks.Add(Mark.On(g.Kind, Land(m.At + right * g.Area.X0, m.At + right * g.Area.X1, off + g.Area.Y0, off + g.Area.Y1)));
             P(m.Type, 0, own.Front, 0, own.Walls.Length > 0 ? dice.Of("wall", own.Walls) : "", own.Roofs.Length > 0 ? dice.Of("roof", own.Roofs) : "");
+            Name(own.Front);
             foreach (var t in own.Things) P(t.Piece, t.X, t.Y, t.Turn, t.Color == "" ? Array.Empty<string>() : new[] { t.Color });
         }
         else if (m.Type == "station")
@@ -761,6 +765,7 @@ public sealed partial class CityBuilder
         {
             s.Marks.Add(Mark.On("pave_sand", Land(m.At - half, m.At + half, off, off + 17)));
             P("school", 0, 18.5);
+            Name(18.5);
             foreach (int k in new[] { -1, 1 })
             {
                 for (int i = 0; i < 2; i++) P("railfence", k * (8.5 + i * 9), .6);
@@ -1232,6 +1237,7 @@ public sealed partial class CityBuilder
             Free();
             Step(front);
             if (Walled(type) && Lit(r, side, lot.At)) P("lantern", own.Door - .75, front + 1);       // inside its gate
+            if (own.Sign is { } sign) P(sign.Piece(Option("name") ?? ""), sign.X, front + sign.Y, sign.Z);
             foreach (var (bx, by, bz, bw, bh) in own.Boards)
             {
                 var (word, ground, ink) = dice.Alternate($"board {bx}", k, Boards);
@@ -1590,6 +1596,7 @@ public sealed partial class CityBuilder
     }
 
     // ------------------------------------------------------------ green and horizon
+    const double Closed = .6;                                // of the places for a tree, in a closed wood
     IEnumerable<object?> PlaceGreen()
     {
         var s = _layout.Add("trees behind the lots");
@@ -1615,7 +1622,7 @@ public sealed partial class CityBuilder
                 var dice = Roll($"tree {i},{j}");
                 bool inside = _layout.Bounds.Grow(-8).Contains(i * 5, j * 5);
                 double x = i * 5 + 3 * dice.Unit("x"), y = j * 5 + 3 * dice.Unit("y");
-                if (!dice.Chance("here", _thinned.Count > 0 ? Wooded(x, y) : inside ? .45 : .6) || keep.At(x, y).Exists(k => k.Grow(2.3).Contains(x, y)) || UnderDeck(x, y, 3)) continue;
+                if (!dice.Chance("here", TreesAt(x, y) * Closed ?? (_thinned.Count > 0 ? Wooded(x, y) : inside ? .45 : .6)) || keep.At(x, y).Exists(k => k.Grow(2.3).Contains(x, y)) || UnderDeck(x, y, 3)) continue;
                 trees.Add(new($"tree_{dice.Of("seed", 1, 2)}_{(inside ? dice.Of("size", 7, 10) : dice.Of("size", 10, 14))}", x, y, 0, dice.Below("turn", 4) * 90,
                     dice.Chance("cherry", .12) ? "blossom" : "leaf"));
             }
@@ -1639,7 +1646,7 @@ public sealed partial class CityBuilder
                 bool park = AreaAt(x, y) == "park";
                 if (AreaAt(x, y) == "plaza") continue;
                 int size = dice.Of("size", 8, 12);
-                if (!land.Contains(x, y) || !dice.Chance("here", .5) || Array.Exists(keep, k => k.Grow(size * .22).Contains(x, y)) || UnderDeck(x, y, size * .3) || _layout.Piers.Exists(p => p.Area.Grow(1).Contains(x, y))) continue;
+                if (!land.Contains(x, y) || !dice.Chance("here", TreesAt(x, y) * Closed ?? .5) || Array.Exists(keep, k => k.Grow(size * .22).Contains(x, y)) || UnderDeck(x, y, size * .3) || _layout.Piers.Exists(p => p.Area.Grow(1).Contains(x, y))) continue;
                 s.Pieces.Add(new($"crown_{dice.Of("sort", "zelkova", "camphor", "zelkova", "camphor", "ginkgo", park ? "cherry" : "camphor")}_1_{size}", x, y, 0, dice.Below("turn", 8) * 45));
             }
         }

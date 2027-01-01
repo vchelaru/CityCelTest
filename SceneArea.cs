@@ -129,7 +129,7 @@ sealed class SceneRegion
     }
 
     /// <summary>In how many shadow maps a thing is. A texel of the last one is .4 m wide, and of the third .1 m: there a flower, a hedge, a pole and a sign on a wall throw no shadow that is seen.</summary>
-    static int Shaded(string kind, float high) => kind is "flowers" or "tuft" ? 2 : kind is "blade" or "trade" or "pole" or "lamp" or "lantern" or "vending" || high < 1.6 && kind != "car" ? 3 : CelRenderer.CascadeCount;
+    static int Shaded(string kind, float high) => kind is "flowers" or "tuft" ? 2 : kind is "blade" or "lettering" or "trade" or "pole" or "lamp" or "lantern" or "vending" || high < 1.6 && kind != "car" ? 3 : CelRenderer.CascadeCount;
 
     float Step(Piece p) => _stepped.Contains(p) ? .008f : 0;
 
