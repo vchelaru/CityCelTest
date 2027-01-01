@@ -40,6 +40,9 @@ public abstract class QuestWatch : QuestAction
 /// <summary>A file of quests/: its rows, one after the other.</summary>
 public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)[] Rows)
 {
+    /// <summary>The quest that begins when it ends, or "".</summary>
+    public string Next => (Rows[^1].Action as QuestActions.End)?.Next ?? "";
+
     /// <summary>Who speaks in it, and in which mood.</summary>
     public IEnumerable<(string Speaker, string Mood)> Faces => Rows.SelectMany(r => r.Action is QuestWatch watch ? watch.Then : [r.Action]).OfType<QuestActions.Say>().Select(s => s.Face).Distinct();
 
