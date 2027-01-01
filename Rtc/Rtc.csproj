@@ -7,8 +7,15 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Online/Online.csproj" />
-    <!-- libdatachannel as its own releases give it, see win-x64/from.txt. Whoever references this project gets it beside the exe, also when published. -->
+    <!-- libdatachannel: for Windows as its own releases give it (win-x64/from.txt), for Macs with Apple's chip built from the same tag (osx-arm64/from.txt). Whoever references
+         this project gets it beside the exe, also when published. The choice goes by the computer that builds, as a Mac can't build the Windows download and the other way round. -->
+  </ItemGroup>
+  <ItemGroup Condition="!$([MSBuild]::IsOSPlatform('OSX'))">
     <Content Include="win-x64/datachannel.dll" Link="datachannel.dll" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="win-x64/licenses/*.txt" Link="licenses/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <Content Include="osx-arm64/libdatachannel.dylib" Link="libdatachannel.dylib" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="osx-arm64/licenses/*.txt" Link="licenses/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -426,7 +426,7 @@ static class Help
                                 different networks need. Without it only two in the same network, or two copies on one computer, find each other.
             --seconds <n>       So long instead of 60.
             The lines hold the addresses of the computer, so they are for the other player only.
-            Only on Windows: it needs datachannel.dll (libdatachannel), which lies beside citycli.
+            Only on Windows and on Macs with Apple's chip: it needs libdatachannel (datachannel.dll, libdatachannel.dylib), which lies beside citycli.
             Exit code 0: packets came, all of them whole. 1: no channel, or nothing came.
             """,
             "citycli rtc offer --stun"),
