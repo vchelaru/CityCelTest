@@ -49,6 +49,7 @@ public sealed partial class CityGame
     internal void CarryTo(Flat stop)
     {
         BeginJump(Jump(stop));
+        ArriveLater();
         TurnOff(false);
         if (_darkTo > 0) Darken(0, 0);
     }
@@ -63,6 +64,7 @@ public sealed partial class CityGame
         if (_questShop && _story.Doing is not SceneActions.Repair) LeaveShop();  // H began its point again
         if (_story.Changes != _keptAt && (_keptAt = _story.Changes) > 0 && _story.Book.Played.Count > 0 && string.Join(' ', _story.Finished) is var done && done != _kept) KeptSettings.Write(_settings, "finished", _kept = done);
         if (_off && _story.Doing is { Drives: true }) TurnOff(false);
+        StepLater();
         _drove = _story.Doing is { Drives: true } ? _drove + (MathF.Abs(_car.State.Speed) > 1 ? step : 0) : 0;
         if (_darkTo > 0 && _story.Doing is { Drives: true }) Darken(0, ComesBack);          // nobody drives in the dark
         if (!_story.Stages && !_showsPlace) (_look, _lookFrom) = (null, null);
@@ -79,6 +81,9 @@ public sealed partial class CityGame
             _day.Set(hour);
         };
     }
+
+    /// <summary>For the sheet of a quest: why the car isn't at the place that the quest leads to, though it stands there.</summary>
+    internal string WhyNotThere() => _story.DrivesTo is { } spot ? _circles.WhyNot(spot, _car.State.InWorld, _car.State.Height) : "no quest leads anywhere";
 
     /// <summary>The line on the map to where the quest leads, once it is there.</summary>
     internal Flat[]? WayOfQuest() => _route is { Leads: true } line && line.Goal == Goal ? [.. line.Points] : null;
@@ -113,13 +118,42 @@ public sealed partial class CityGame
         BeginRain();
     }
 
-    internal void HoldHour(double hour, bool stays)
+    internal void HoldHour(double hour, bool stays, double? atArrival = null)
     {
         double before = _day.Hour;
         _story.Undo("hour", () => _day.Set(before), stays);
-        _story.Undo("clock", () => _day.Stands = false);
+        _story.Undo("clock", () => { _day.Stands = false; _later = null; });
         _day.Stands = true;
         _day.Set(hour);
+        _later = atArrival is { } to ? (hour, to, 0, 0, false) : null;
+    }
+
+    /// <summary>The hour that gets later along the next drive of the quest: at its start and at its end, the longest way that was left, the largest share of it that is driven, and whether that drive has begun.</summary>
+    (double From, double To, float Far, float Share, bool Drives)? _later;
+
+    /// <summary>The share of a way that is driven, when so much of it is left. It never gets smaller: a detour doesn't turn the clock back.</summary>
+    internal static float ShareDriven(float left, float far, float before) => far <= 0 ? before : Math.Clamp(Math.Max(before, 1 - left / far), 0, 1);
+
+    /// <summary>The clock follows the way and not the time, so that a quick driver and a slow one arrive in the same light.</summary>
+    void StepLater()
+    {
+        if (_later is not var (from, to, far, share, drives)) return;
+        if (_story.Doing is { Drives: true } && Goal is { } goal)
+        {
+            float left = _route is { Leads: true } line && line.Goal == goal ? line.Left : Flat.Distance(_car.State.InWorld, goal);
+            far = Math.Max(far, left);
+            share = ShareDriven(left, far, share);
+            _later = (from, to, far, share, true);
+            _day.Set(from + (to - from) * share);
+        }
+        else if (drives) ArriveLater();
+    }
+
+    void ArriveLater()
+    {
+        if (_later is not { } later) return;
+        _day.Set(later.To);
+        _later = null;
     }
 
     /// <summary>The houses whose windows a quest lights, among others that it keeps dark. Two at most: another one takes the place of the first.</summary>

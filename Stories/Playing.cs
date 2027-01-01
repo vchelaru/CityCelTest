@@ -8,6 +8,8 @@ public sealed partial class Story
     public int Row => _row;
     Spot? _driveTo;                                         // where the player drives to
     bool _reached;
+    /// <summary>The place that the quest leads to now, until the car is there.</summary>
+    public Spot? DrivesTo => _driveTo;
     readonly List<(string What, Action Back, bool Stays)> _undo = new();
 
     public PlayedQuest? Playing { get; private set; }

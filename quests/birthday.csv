@@ -12,5 +12,13 @@ morning,parents_house,start,,Your first car
 ,,look,,in 3
 ,,say,Dad (relieved),Your very own car!
 ,,say,Mom (happy),"Go on, take it for a drive!"
-,,look,,"car, in 2"
-,,end,,
+,,say,Dad (relieved),Take the road out to the farm and back. It's nice and quiet.
+to_farm,village_farm,look,,"car, in 2"
+,,drive,,Drive to the farm
+to_home,parents_house,drive,,Drive back home
+back_home,,wait,,0.5
+,,look,,close
+,,say,Dad (relieved),"Welcome back, {player}!"
+,,say,Mom (calm),Come in and eat something. You have a long drive to the city later today.
+,,fade,,out 2
+,,end,,aunt
