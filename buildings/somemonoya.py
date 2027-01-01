@@ -4,7 +4,7 @@ from mathutils import Vector
 from japan import Site, far, gable, gable_end, pent, walls
 
 # no sign colors besides indigo: they would shine at night
-CLOTH = ("indigo", "white", "indigo", "indigo", "wall_brick", "white", "indigo", "white", "indigo", "wheat", "indigo", "white", "white", "indigo")
+CLOTH = ("indigo", "white", "indigo", "indigo", "taillight", "white", "indigo", "white", "indigo", "wheat", "indigo", "white", "white", "indigo")
 
 
 def cloth(m, x, y, top, low, color, i, w):

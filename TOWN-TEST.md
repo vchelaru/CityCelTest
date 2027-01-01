@@ -24,7 +24,7 @@ One section is one file in `towns/Watase/`, for one agent. The streets in all of
 | 5 | east | Shops on the way to the freeway, apartments behind | A large store with a car park on Showa_dori | Groceries | Vegetables from the village | built |
 | 6 | village | Farmhouses on bent lanes, shops on Uo_kaido | A farm with its yard on Mura_michi | Vegetables | Tools | streets |
 | 7 | sixties | Wide even streets, all of one age | The school on Yamate | People to work | Groceries | streets |
-| 8 | craftsmen | Workshops with small yards | The dyer at the old arm of the river | Dyed cloth, tools | Rice | streets |
+| 8 | craftsmen | Workshops with small yards | The dyer at the old arm of the river | Dyed cloth, tools | Rice | built |
 | 9 | riverside | The first houses from Sakura, and the old river arm as a green strip | The green strip at Naka_bashi | | Parcels | streets |
 | 10 | south | Homes that end at the fields | The last house on Kashiwa | | Groceries | streets |
 | 11 | west | Small factories and homes between fields | A factory on Showa_dori | Goods for the freeway | Parts | streets |
@@ -67,6 +67,11 @@ Not as in the plan: one track has one station, so the second center in the east 
   - Cost the most: the row of storehouses. All `kura` looked like one house copied, a mixed `area` left only single ones, since `varied` never puts two alike side by side. Groups of two and three are ordered now.
   - Draws: at most 631 on the drives in and through. Two long views elsewhere were over 700 before and have 20 to 24 more now: Nishi_Zaimoku at 95 back 782, Showa_dori at 1690 back 765. Fewer kinds on Ekimae and Showa_dori changed nothing there.
   - The tools didn't tell: the twins were at 6 % while that row looked bad. `review --quick` leaves out the boring streets without saying so.
+
+- craftsmen, 31 December, about 30 minutes, half of it on five new models: the gate at the edge of the city, the timber yard `zaimokuya` straight ahead in the bend of Hon_kaido, the dyer `somemonoya` across the end of Nishi_Nunoya, a brewery and a smith at the ends of Nishi_Motomachi and Nishi_Nando. `okeya`, `kajiya` and `tateguya` are one open workshop in three variants, for any `homes=craft`. Places: `craftsmen_timber`, `craftsmen_dyer`, `craftsmen_brewer`, `craftsmen_smith`.
+  - Whatever closes a street is seen from all of it, so each street inside ends at what its people make.
+  - Two rows of cloth at two heights looked like colored squares. Long strips of one color, all from one height, read as cloth.
+  - The area's deepest kind decides how much room a corner has: `okeya` near Higashi_Kitano left the inn there 40 cm short. `check Watase/craftsmen` only said "1 outside of it"; `check Watase` names it.
 
 # Shinto, the big city
 
