@@ -40,6 +40,9 @@ public sealed class WorldArea
     int _low = int.MaxValue;
     /// <summary>Boats and stones are about as high as a lamp. Their boxes are no more than near their shape, and the light would end in the middle of their sides.</summary>
     internal bool LightPasses(int solid) => solid >= _low;
+    /// <summary>What ends the light of a headlamp in place of this solid, see Catalog.StopsLight, or null: the solid itself.</summary>
+    internal Plot[]? StopsLight(int solid) => solid < _light.Length ? _light[solid] : null;
+    readonly Plot[]?[] _light = [];
     internal readonly (Rect Area, float Level)[] Water;              // except where a road or a sidewalk leads across. The level counts from Rise
     internal Wall[] Walls { get; private set; }                                  // rails, barriers and the ends of the world
     internal readonly IRough? Rough;
@@ -99,7 +102,8 @@ public sealed class WorldArea
         Rough = layout.Relief == null ? rough : new HubGround(layout.Relief, new GroundMap(layout, region.Land), layout.Rise, region.Plan.Land == null ? null : new LandWays(region));
         // what stands under a deck ends below it
         float Top(Rect r) => layout.Decks.Select(d => d.Over((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2)).Where(z => z != null).Select(z => (float)(z!.Value - Deck.Thick)).DefaultIfEmpty(float.MaxValue).Min();
-        var (solids, parked, parkedAs) = Standing(region, layout, Rise);
+        var (solids, parked, parkedAs, light) = Standing(region, layout, Rise);
+        _light = light.ToArray();
         var legs = layout.Piers.SelectMany(p => p.Legs.Select(l => (Area: l, p.Top))).ToArray();
         foreach (var leg in legs) { solids.Add(leg.Area); parkedAs.Add(-1); }
         (Solids, Parked, ParkedAs) = (solids.Select(s => s.Around).ToArray(), parked.ToArray(), parkedAs.ToArray());
@@ -182,11 +186,12 @@ public sealed class WorldArea
     }
     const int Few = 3000;
 
-    static (List<Plot> Solids, List<Standing> Parked, List<int> As) Standing(Region region, Layout layout, float rise)
+    static (List<Plot> Solids, List<Standing> Parked, List<int> As, List<Plot[]?> Light) Standing(Region region, Layout layout, float rise)
     {
         List<Plot> solids = new();
         List<Standing> parked = new();
         List<int> parkedAs = new();
+        List<Plot[]?> light = new();
         foreach (var p in layout.Pieces)
         {
             // they give way
@@ -197,9 +202,10 @@ public sealed class WorldArea
             {
                 solids.Add(r);
                 parkedAs.Add(car ? parked.Count - 1 : -1);
+                light.Add(Catalog.StopsLight(p.Name)?.Select(p.ToPlot).ToArray());
             }
         }
-        return (solids, parked, parkedAs);
+        return (solids, parked, parkedAs, light);
     }
 
     static Dictionary<(int, int), (Plot Walls, float Eaves)[]> Buildings(Layout layout) => layout.Pieces.Where(p => Catalog.IsBuilding(p.Name)).SelectMany(p => Catalog.Hiding(p.Name).Select(r => (Walls: p.ToPlot(r), Eaves: (float)Catalog.Eaves(p.Name)))).SelectMany(r => Blocks(r.Walls.Around).Select(b => (b, r))).GroupBy(p => p.b, p => p.r).ToDictionary(g => g.Key, g => g.ToArray());
@@ -207,7 +213,8 @@ public sealed class WorldArea
     /// <summary>The roads over a land that is made of squares, and what land.txt lets stand by itself on it.</summary>
     WorldArea(Region region) : this(new LandWays(region))
     {
-        var (solids, parked, parkedAs) = Standing(region, region.Land, 0);
+        var (solids, parked, parkedAs, light) = Standing(region, region.Land, 0);
+        _light = light.ToArray();
         (Solids, Parked, ParkedAs, _buildings) = (solids.Select(s => s.Around).ToArray(), parked.ToArray(), parkedAs.ToArray(), Buildings(region.Land));
         foreach (var g in Enumerable.Range(0, Parked.Length).GroupBy(i => (Index(Parked[i].X), Index(Parked[i].Y)))) _parked[g.Key] = g.ToArray();
         _turned = solids.ToArray();
