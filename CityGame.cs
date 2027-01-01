@@ -409,7 +409,7 @@ public sealed partial class CityGame : Game, ITogether
     {
         if (!Night.On) return around.Batches;
         _nightLights ??= _renderer.Night = new NightLights(GraphicsDevice, _fx);
-        foreach (var r in around.Regions) _nightLights.Add(r.Built);
+        foreach (var r in around.Regions) _nightLights.Add(r.Built, _scene.Palette);
         var lamps = new List<Copy>();
         foreach (var hub in around.Regions.SelectMany(r => r.Built.Region.Plan.Hubs.Zip(r.Built.Region.Hubs)))
             foreach (var road in hub.First.Roads.Where(r => r.Class == "avenue"))
