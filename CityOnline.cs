@@ -157,7 +157,25 @@ public sealed partial class CityGame
         Begin(new Joining(new UdpWire(new(to.Buffer.Span[4] == 127 ? IPAddress.Loopback : IPAddress.Any, 0)), to, code, Made(), Typed(PauseMenu.Name), Joining.This));
     }
 
-    void ITogether.Leave() => Over();
+    void ITogether.Leave()
+    {
+        // by the player's own choice, which no party says: the recording would show a game that is gone for no reason
+        if (_party is Host host) Session?.Note($"online over why=left as=host players={host.There.Count()}");
+        else if (_party is Joining { Joined: true }) Ended("left");
+        Over();
+    }
+
+    /// <summary>For the recording: a game that this computer had joined is over. And what the wire said, so that a channel that ended by itself can be told from a host that is silent.</summary>
+    void Ended(string why)
+    {
+        string wire = _channel == null ? "" : $" channel={(_channel.Ended is { } ended ? ended.Replace(' ', '_') : _channel.Open ? "open" : "not_open")}";
+        Session?.Note(FormattableString.Invariant($"online over why={why}{wire} heard={(_party as Joining)?.Quiet ?? 0:F1}"));
+        (_wasOver, _wasWhy) = (_partyTime, why);
+    }
+    IChannel? _channel;                                                  // of a game that was joined through one, to ask it how it is
+    bool _channelEnded;
+    double _wasOver = double.NaN;                                        // when the last game that was joined ended, and why
+    string _wasWhy = "";
 
     internal void Begin(Party party)
     {
@@ -190,6 +208,7 @@ public sealed partial class CityGame
         if (_party is Joining && _shared != null) WholeAgain();
         _shared?.End();
         (_shared, _party, _otherCars, _looksUp, _arrives) = (null, null, null, null, false);
+        (_channel, _channelEnded) = (null, false);
         _car.Things?.SetGuests();
         _why.Clear();
         _why.AddRange(why);
@@ -291,6 +310,11 @@ public sealed partial class CityGame
         if (_party is not { } party) return;
         if (party is Host hosts) StepHome(hosts);
         bool joined = party is Joining { Joined: true };
+        if (joined && _channel is { Ended: { } gone } && !_channelEnded)
+        {
+            _channelEnded = true;                                        // the party only notices after Party.Silence
+            Session?.Note(FormattableString.Invariant($"rtc channel ended why={gone.Replace(' ', '_')} heard={((Joining)party).Quiet:F1}"));
+        }
         party.Step(_partyTime);
         if (party.Over is Why.Code or Why.NoAnswer && !joined && _finds != null)                 // that game at home is another one: on to the next
         {
@@ -305,7 +329,8 @@ public sealed partial class CityGame
         {
             _finds = null;
             bool wants = party.Over == Why.Code && _asks is { Code: false };
-            Session?.Note($"{(joined ? "online over" : "join failed")} why={(wants ? "wants a code" : party.Over)}{(party is Joining { HostHas: { } has } && Made() is var here ? $" differs={here.Differs(has)} here={here} there={has}" : "")}{(party is Joining { HostRuns: var (build, net) } ? $" hostbuild={build.Commit:x8}@{build.Time} hostversion={net}" : "")}");
+            if (joined && party is Joining) Ended(party.Over.ToString());
+            else Session?.Note($"{(joined ? "online over" : "join failed")} why={(wants ? "wants a code" : party.Over)}{(party is Joining { HostHas: { } has } && Made() is var here ? $" differs={here.Differs(has)} here={here} there={has}" : "")}{(party is Joining { HostRuns: var (build, net) } ? $" hostbuild={build.Commit:x8}@{build.Time} hostversion={net}" : "")}");
             var says = Says(party.Over, (party as Joining)?.HostRuns?.Built, (party as Joining)?.HostRuns?.Version ?? 0);
             if (!_pause.Open) Notify(says[^1]);                          // that window says it too
             Over(wants ? [] : !joined && party.Over == Why.NoAnswer && _asks is { By: "list" } ? ["That game doesn't answer any more."] : says);
@@ -320,7 +345,7 @@ public sealed partial class CityGame
             ShareTraffic();
             AllWhole();
             _pause.Show(false);
-            Session?.Note($"joined wire={(_asks is { By: "rtc" or "signal" } ? "rtc" : "udp")} by={_asks?.By}");
+            Session?.Note(FormattableString.Invariant($"joined wire={(_asks is { By: "rtc" or "signal" } ? "rtc" : "udp")} by={_asks?.By}{(double.IsNaN(_wasOver) ? "" : $" follows={_wasWhy} before={_partyTime - _wasOver:F1}")}"));
             if (_finds is { Searches: true }) ((ITogether)this).Search(false);
             _finds = null;
             int basic = _cars.FindIndex(c => c.File == Basic);
@@ -464,7 +489,7 @@ public sealed partial class CityGame
     void ShareTraffic()
     {
         if (_party is Joining) WholeAgain();
-        _shared = new(_party!, _car, _otherCars!, _dents) { Renewed = Whole, Bent = (c, hit) => _hitCars?.Bend(c.Body, hit, true) };
+        _shared = new(_party!, _car, _otherCars!, _dents) { Renewed = Whole, Bent = (c, hit) => _hitCars?.Bend(c.Body, hit, true), Log = t => Session?.Note(t) };
     }
 
     /// <summary>Other cars come in place of those that were here.</summary>

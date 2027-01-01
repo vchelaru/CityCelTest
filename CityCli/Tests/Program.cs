@@ -3024,7 +3024,7 @@ static string JoinCode(string with, string? folder)
         log.Dispose();
     }
     string recorded = File.ReadAllText(log.Path);
-    lines.Add($"recorded: {string.Join(", ", new[] { "find begins home=yes", "find at home games=1", "find at home not this one why=Code", "join failed by=signal step=offer_not_given why=NoGame", "joined wire=udp by=home", "find at home games=0", "signal offer made try=1", "signal answer heard try=1", "signal channel open try=1", "pair=host/", "joined wire=rtc by=signal", "signal room open", "signal room not heard why=Unreachable" }.Where(w => !recorded.Contains(w)).DefaultIfEmpty("all"))}");
+    lines.Add($"recorded: {string.Join(", ", new[] { "find begins home=yes", "find at home games=1", "find at home not this one why=Code", "join failed by=signal step=offer_not_given why=NoGame", "joined wire=udp by=home", "find at home games=0", "signal offer made try=1", "signal answer heard try=1", "signal channel open try=1", "pair=host/", "joined wire=rtc by=signal follows=left before=", "online over why=left heard=", "online over why=left channel=open heard=", "signal room open", "signal room not heard why=Unreachable" }.Where(w => !recorded.Contains(w)).DefaultIfEmpty("all"))}");
     lines.Add($"codes in it: {new[] { "ACDEFGHJ", "ACDEFGHK", "ACDE-FGHJ" }.Count(recorded.Contains)}");
     if (folder != null) File.Copy(log.Path, Path.Combine(folder, "recording.txt"), true);
     Directory.Delete(recordings, true);

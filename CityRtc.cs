@@ -77,6 +77,7 @@ public sealed partial class CityGame
                 Session?.Note($"rtc channel open after={_partyTime - since:F2}");
                 _offers = null;
                 Begin(new Joining(wire, Wires.Address(0), code, Made(), Typed(PauseMenu.Name), Joining.This));
+                _channel = wire;
             }
             else if ((why ??= wire.Ended ?? (_partyTime - since > RtcGives ? $"{RtcSteps[step]} after {RtcGives:0} s" : null)) != null)
             {
