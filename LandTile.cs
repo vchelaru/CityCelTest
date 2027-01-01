@@ -176,25 +176,34 @@ public sealed class LandTile : IRough
 
     public GroundPoint? At(double x, double y)
     {
-        if (!Land.Contains(x, y) || _look.Ground.InTown(x, y)) return null;
-        var z = Corners;
-        double u = (x - X0) / Step, v = (y - Y0) / Step;
-        int i = Math.Min((int)u, N - 1), j = Math.Min((int)v, N - 1);
-        if (Fine.TryGetValue(j * N + i, out var h)) return On(h, Parts + 1, (u - i) * Parts, (v - j) * Parts, (float)(Step / Parts));
-        return On(z, N + 1, u, v, (float)Step);
-    }
-
-    static GroundPoint On(Corner[] z, int row, double u, double v, float step)
-    {
-        int i = Math.Min((int)u, row - 2), j = Math.Min((int)v, row - 2);
-        Corner a = z[j * row + i], b = z[j * row + i + 1], c = z[(j + 1) * row + i + 1], d = z[(j + 1) * row + i];
-        float s = (float)(u - i), t = (float)(v - j);
-        // cut from a to c, as it is drawn
-        var (dx, dy) = s > t ? (b - a, c - b) : (c - d, d - a);
-        var at = a + dx * s + dy * t;
+        if (!Around(x, y, out var at, out var dx, out var dy, out float step)) return null;
         float height = at.Z;
         if (at.Bank < 0 && at.Water - Shallow > height) return new(at.Water - Shallow, Surface.Grass, default);
         return new(height, Surface.Grass, height == at.High ? new(dx.High / step, dy.High / step) : height == at.Low ? new(dx.Low / step, dy.Low / step) : new(dx.Land / step, dy.Land / step));
+    }
+
+    /// <summary>As LandMesh draws it.</summary>
+    public (float Height, Vector2 Slope)? WaterAt(double x, double y) =>
+        Around(x, y, out var at, out var dx, out var dy, out float step) && at.Bank < 0 && at.Water > -100 ? (at.Water, new(dx.Water / step, dy.Water / step)) : null;
+
+    /// <summary>What a place has, and by how much that changes along a side of its square, which is so many m long.</summary>
+    bool Around(double x, double y, out Corner at, out Corner dx, out Corner dy, out float step)
+    {
+        (at, dx, dy, step) = (default, default, default, 0);
+        if (!Land.Contains(x, y) || _look.Ground.InTown(x, y)) return false;
+        var z = Corners;
+        double u = (x - X0) / Step, v = (y - Y0) / Step;
+        int i = Math.Min((int)u, N - 1), j = Math.Min((int)v, N - 1);
+        int row = N + 1;
+        step = (float)Step;
+        if (Fine.TryGetValue(j * N + i, out var h)) (z, row, u, v, step) = (h, Parts + 1, (u - i) * Parts, (v - j) * Parts, (float)(Step / Parts));
+        (i, j) = (Math.Min((int)u, row - 2), Math.Min((int)v, row - 2));
+        Corner a = z[j * row + i], b = z[j * row + i + 1], c = z[(j + 1) * row + i + 1], d = z[(j + 1) * row + i];
+        float s = (float)(u - i), t = (float)(v - j);
+        // cut from a to c, as it is drawn
+        (dx, dy) = s > t ? (b - a, c - b) : (c - d, d - a);
+        at = a + dx * s + dy * t;
+        return true;
     }
 }
 
