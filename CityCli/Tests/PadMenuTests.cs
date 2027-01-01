@@ -16,7 +16,7 @@ public class PadMenuTests
         void Has(string step, params string[] parts) => Assert.All(parts, p => Assert.True(said[step].Contains(p), $"{step} without '{p}': {said[step]}"));
 
         Has("keys", "outside, M, J, G, F, Q E, R");
-        Has("street", "outside, Back, D-pad up, X, D-pad down, LB RB, Y, Start;", "gas 8.0");
+        Has("street", "outside, Back, D-pad up, X, D-pad down, LB RB, Y, Right stick + left stick, Start;", "gas 8.0");
         Has("filled", "gas 27.0", "money 999999999");
 
         Has("gas_keys", "Enter Buy", "gas 8.0");
@@ -60,8 +60,8 @@ public class PadMenuTests
         Has("pause_closed", "outside");
         Has("quests_keys", "list, ", "J: close");
 
-        Has("nintendo", "outside, -, D-pad up, X, D-pad down, L R, Y, +;");               // the names that are printed on it
-        Has("xbox_again", "outside, Back, D-pad up, X, D-pad down, LB RB, Y, Start;");
+        Has("nintendo", "outside, -, D-pad up, X, D-pad down, L R, Y, Right stick + left stick, +;");               // the names that are printed on it
+        Has("xbox_again", "outside, Back, D-pad up, X, D-pad down, LB RB, Y, Right stick + left stick, Start;");
         Assert.Equal("gamepad name=\"Nintendo Switch Pro Controller\" id=00000003-057e-0000-0920-000000000000 type=made up kind=Nintendo / gamepad button reported=B / gamepad button reported=A"
             + " / gamepad name=\"Xbox One Controller\" id=00000003-045e-0000-ea02-000000000000 type=made up kind=Xbox", said["recorded"]);
     }
