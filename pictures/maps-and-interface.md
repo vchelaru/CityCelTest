@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-maps-and-interface/look-back.jpg"><img src="2027-01-01-maps-and-interface/look-back.jpg" width="480" alt="In reverse the camera looks back in place of the mirror: before the turn, in the middle, looking back"></a><br>
+In reverse the camera looks back in place of the mirror: before the turn, in the middle, looking back
+
 <a href="2027-01-01-maps-and-interface/meeting-by-code.jpg"><img src="2027-01-01-maps-and-interface/meeting-by-code.jpg" width="480" alt="Playing over the internet by the host&#x27;s code: what the host reads under its code, and the joiner&#x27;s page for the code while it connects and when no game has it"></a><br>
 Playing over the internet by the host's code: what the host reads under its code, and the joiner's page for the code while it connects and when no game has it
 
