@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Night](night.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Story](story.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Night](night.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Story](story.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Towns](towns.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Playground](playground.md)
+
+<a href="playground.md"><img src="2026-12-31-playground/mark101-down.jpg" width="360" alt="Mark 101, the way down from the high road, before and after: the road ends level"></a>
 
 ## [Wrecks and damage](wrecks-and-damage.md)
 
@@ -43,10 +47,6 @@ Click a topic to see all its pictures, newest first.
 ## [Towns](towns.md)
 
 <a href="towns.md"><img src="2026-12-31-towns/loose-bench.jpg" width="360" alt="A bench before an old house, before and after a car hit it"></a>
-
-## [Playground](playground.md)
-
-<a href="playground.md"><img src="2026-12-31-playground/derby-driving.jpg" width="360" alt="Derby arena mock, driving on the floor between pillars and things to push"></a>
 
 ## [Performance](performance.md)
 
