@@ -19,7 +19,7 @@ namespace CityCelTest;
 /// </summary>
 public sealed partial class CityGame
 {
-    sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm, bool two, bool derby, bool contest)
+    sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm, bool two, bool derby, bool contest, string? watch = null)
     {
         public const int Port = 47801;                                   // and not Party.Port, where somebody may want to host on the same computer. Tests/dropout.py has it too
         readonly double Each = two ? 1 : 30;                             // s from one line to the next
@@ -69,6 +69,7 @@ public sealed partial class CityGame
             if (Now > minutes * 60 + 3) { if (contest && !_done.Contains("over")) Console.WriteLine("event result: the round did not end"); _out.WriteLine("end"); _out.Dispose(); game.Done = true; game.Exit(); return default; }
             if (Math.Floor(Now / Each) is var n && n > _written) { _written = n; Write(); }
             if (storm) { Storm(); return new(0, 0, Stop: true); }
+            if (derby && watch != null) return copy == 1 ? Watch() : Through();
             if (derby) return Now < 25 ? Derby() : new(0, 0, Stop: true);
             if (contest) return Contest();
             if (two) Paints(); else Happens();
@@ -351,6 +352,27 @@ public sealed partial class CityGame
             return new(car.Speed < 12 ? .8f : 0, Math.Clamp(off * 2, -1, 1));
         }
 
+        static readonly Flat Pile = new(6, -10);                         // a pyramid of crates in the bowl, from its middle: side by side from north to south
+
+        /// <summary>--watch LABEL: the one who joined stands east of that pile and looks at it, with a picture before the host comes, and two after it drove through, each with the label in it.</summary>
+        DriverInput Watch()
+        {
+            if (_done.Add("in the bowl")) game.Restart(Playground.InCity + Playground.Derby + Pile + new Flat(16, -5), MathF.PI, "jump");
+            else if (_picture == null)
+                foreach (double at in (ReadOnlySpan<double>)[1, 12, 18]) if (Once($"watch {at}", at)) _picture = F($"watch{at:00}");
+            return new(0, 0, Stop: true);
+        }
+
+        /// <summary>And the host drives through it from the north, after 3 s.</summary>
+        DriverInput Through()
+        {
+            var pile = Playground.InCity + Playground.Derby + Pile;
+            if (Now < 3) return new(0, 0, Stop: true);
+            if (_done.Add("before the pile")) { game.Restart(pile + new Flat(0, 24), -MathF.PI / 2, "jump"); return default; }
+            var car = game._car.Latest;
+            return car.InWorld.Y < pile.Y - 20 ? new(0, 0, Stop: true) : new(car.Speed < 12 ? .8f : 0, Math.Clamp(MathF.IEEERemainder(-MathF.PI / 2 - car.Heading, MathF.Tau) * 2, -1, 1));
+        }
+
         /// <summary>The host waits in the circle of the derby.</summary>
         DriverInput InCircle()
         {
@@ -455,7 +477,8 @@ public sealed partial class CityGame
             _picture = null;
             var w = game.TheWeather();
             string what = name.StartsWith("car") ? $"the car of {Names[name[3] - '0']}" : $"{name} s";
-            game.Label(F($"Seen by {Names[copy]} on {Computer}, {what}: wind {game._car.Wind.Length():F0} m/s, {(w.Hail ? "hail" : "rain")} {w.Rain:P0}, {Dashboard.Clock(w.Hour)}"), 1.5f);
+            if (name.StartsWith("watch")) game.Label(F($"{watch}: seen by {Names[copy]}, at {name[5..]} s. {Names[0]} drives through the crates at 8 s"), 1);
+            else game.Label(F($"Seen by {Names[copy]} on {Computer}, {what}: wind {game._car.Wind.Length():F0} m/s, {(w.Hail ? "hail" : "rain")} {w.Rain:P0}, {Dashboard.Clock(w.Hour)}"), 1.5f);
             Capture.Save(game.GraphicsDevice, At($"{name}_{copy}.png"));
             _out.WriteLine(F($"picture {name} {Now:F3}"));
         }
@@ -463,5 +486,5 @@ public sealed partial class CityGame
 
     readonly TogetherRun? _robot;
 
-    TogetherRun? RobotFrom(string[] args) => Array.IndexOf(args, "--together") is >= 0 and var i ? new(this, args[i + 1], int.Parse(args[i + 2]), double.Parse(args[i + 3], CultureInfo.InvariantCulture), args[i + 4], args[i + 5], args.Contains("--storm"), args.Contains("--two"), args.Contains("--derby"), args.Contains("--event")) : null;
+    TogetherRun? RobotFrom(string[] args) => Array.IndexOf(args, "--together") is >= 0 and var i ? new(this, args[i + 1], int.Parse(args[i + 2]), double.Parse(args[i + 3], CultureInfo.InvariantCulture), args[i + 4], args[i + 5], args.Contains("--storm"), args.Contains("--two"), args.Contains("--derby"), args.Contains("--event"), Array.IndexOf(args, "--watch") is >= 0 and var w ? args[w + 1] : null) : null;
 }

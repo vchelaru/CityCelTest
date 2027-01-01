@@ -489,7 +489,7 @@ public sealed class Playground
 
     /// <summary>
     /// Decks on three levels, with ways up, jumps from one to the next and open edges. In the west a ramp that switches back, in the middle
-    /// two roofs with a steep shortcut, and over them a long road that a spiral also leads to. It ends in a jump down to the ground.
+    /// two roofs with a steep shortcut, and over them a long road that a spiral also leads to. Its east end is open, with a ramp from the ground behind a gap.
     /// </summary>
     IEnumerable<object?> Levels()
     {
@@ -517,18 +517,22 @@ public sealed class Playground
         Spiral(new(75, 156), 11, 7);
         yield return null;
 
-        // jumps, each with a dashed line where to speed up
+        // jumps, each with a dashed line where to speed up. The east end of the high road has none: a kick there stops the car that comes up
         Kick(new(-6.5f, 143), MathF.PI / 2, 7, One, 7, 12);
         Kick(new(-8, 134), 0, 8, Three, 7, 12);
-        Kick(new(110, 134), 0, 9, Three, 8, 16);
         Dashes(new(-6.5f, 120), new(-6.5f, 142), One);
         Dashes(new(6, 116), new(6, 149), Two);
         Dashes(new(-42, 134), new(-9, 134), Three);
-        Dashes(new(14, 134), new(109, 134), Three);
+        Dashes(new(14, 134), new(117, 134), Three);
         Dashes(new(30, 97), new(30, 101), 0);
-        var landing = Profile(4, (22, -18), (4, 0)).Select(q => (q.Along, Z: q.Z)).ToList();
-        float low = landing.Min(q => q.Z);
-        Ribbon(landing.Select(q => (new Vector3(132 + q.Along, 141, q.Z - low), new Vector3(132 + q.Along, 127, q.Z - low))).ToList(), "orange");
+        // Behind the open end of the high road a ramp from the ground, for both ways: up it and over the gap onto the road, or off the road and down it.
+        // Its top is lower than the road by what a car falls on the way down, and as much as a small car gains on the way up
+        const float gap = 4.5f, below = .8f, steep = 25, bends = 4;
+        float length = (Three - below) / MathF.Tan(steep * MathF.PI / 180) + bends / 2, foot = 118 + gap + length;
+        var ramp = Profile(bends, (length, steep));
+        ramp.Reverse();
+        Ribbon(ramp.Select(q => (new Vector3(foot - q.Along, 141, q.Z), new Vector3(foot - q.Along, 127, q.Z))).ToList(), "orange");
+        Dashes(new(foot + 1, 134), new(183, 134), 0);
 
         foreach (float x in new[] { -46f, -32, -17, -2 }) foreach (float y in new[] { 119.5f, 139.5f, 148.5f }) Pillar(x, y, One);
         foreach (var (x, y) in new[] { (-69f, 129f), (-69, 149), (-57, 149), (-57, 139.5f), (-46.5f, 149), (-46.5f, 128.7f), (-33, 139.5f), (-33, 128.7f) }) Pillar(x, y, Two);

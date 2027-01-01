@@ -4,6 +4,15 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-playground/mark101-down.jpg"><img src="2026-12-31-playground/mark101-down.jpg" width="480" alt="Mark 101, the way down from the high road, before and after: the road ends level"></a><br>
+Mark 101, the way down from the high road, before and after: the road ends level
+
+<a href="2026-12-31-playground/mark101-up.jpg"><img src="2026-12-31-playground/mark101-up.jpg" width="480" alt="Mark 101, the way up from the driver, before and after: a dashed line to speed up on, and no kick across the end of the road"></a><br>
+Mark 101, the way up from the driver, before and after: a dashed line to speed up on, and no kick across the end of the road
+
+<a href="2026-12-31-playground/mark101-side.jpg"><img src="2026-12-31-playground/mark101-side.jpg" width="480" alt="Mark 101, from the side, before and after: the kick at the end of the high road is gone, and the ramp behind it is taller, steeper at its top and closer, so that a car gets up onto the road from it"></a><br>
+Mark 101, from the side, before and after: the kick at the end of the high road is gone, and the ramp behind it is taller, steeper at its top and closer, so that a car gets up onto the road from it
+
 <a href="2026-12-31-playground/derby-driving.jpg"><img src="2026-12-31-playground/derby-driving.jpg" width="480" alt="Derby arena mock, driving on the floor between pillars and things to push"></a><br>
 Derby arena mock, driving on the floor between pillars and things to push
 

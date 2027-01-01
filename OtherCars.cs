@@ -26,6 +26,7 @@ sealed class OtherCars(Party party, Car car)
     const double Steady = .3;                            // s over which the other car's speed is measured, and not believed
     const float Bounces = 1.3f, Margin = 3;              // times the speed at which the two met, and m/s on top: more than that no hit gives
     const float Hardest = 40;                            // m/s that this car takes from hits that it didn't see: at once, or in 4 s
+    const double PushesAgain = 10;                       // s without pushing any thing here, and the next one is told to Pushes again
 
     sealed class One(CarValues values)
     {
@@ -41,6 +42,7 @@ sealed class OtherCars(Party party, Car car)
         public readonly Queue<(double When, float Speed)> Meets = [];                   // how fast the two came closer to each other, in the last moments
         public double Shoved = double.NegativeInfinity;
         public Rate Shoves = new(Hardest / 4, Hardest);
+        public double Pushed = double.NegativeInfinity;  // a thing here, the last time
         public (double When, Flat Theirs) Touch = (double.NegativeInfinity, default);   // the last time that the own car met it, and the way of the push into it, in its own directions
         public readonly Queue<(double When, float Speed)> Nears = [];                   // how fast the two went against each other, in the last moments
     }
@@ -49,6 +51,9 @@ sealed class OtherCars(Party party, Car car)
     Movables? _things;
     int _resets;                                         // of those, when the others were put there
     double _time;
+
+    /// <summary>Called when the car of another player begins to push the loose things of this computer: the player's number, and the number of the first thing.</summary>
+    public Action<int, int>? Pushes;
 
     /// <summary>What somebody drives from now on.</summary>
     public void Be(int number, CarValues values)
@@ -145,6 +150,11 @@ sealed class OtherCars(Party party, Car car)
             things.Drive(body, mine.Origin, new(at + o.Off.By, net.Height), turn, net.Velocity);
         }
         things.Pass(body, o.Passes);
+        if (things.Woke(body) is >= 0 and var thing)
+        {
+            if (_time - o.Pushed > PushesAgain) Pushes?.Invoke(number, thing);
+            o.Pushed = _time;
+        }
         o.Awake = awake;
         o.Before = put ? Seen(o) : o.Now;
         o.Now = Seen(o);
