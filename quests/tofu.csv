@@ -32,6 +32,6 @@ at_tofu_shop_2,,wait,,0.5
 ,,look,,
 ,,say,Mrs. Tomo,"There you are, {player}! That went well."
 ,,say,Mrs. Tomo,The job is yours. Come by whenever you want a load.
-,,say,Mrs. Tomo,"Every delivery pays. The farther it goes, the more."
+,,say,Mrs. Tomo,"The farther a load goes, the more it pays."
 ,,say,Mrs. Tomo,The shop is open from six in the morning to seven in the evening.
 ,,end,,
