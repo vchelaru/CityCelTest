@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-quests/farm-stop.jpg"><img src="2027-01-01-quests/farm-stop.jpg" width="480" alt="Arriving at the farm in Your first car: a note without a speaker says where the player is, and the next one sends them home"></a><br>
+Arriving at the farm in Your first car: a note without a speaker says where the player is, and the next one sends them home
+
 <a href="2027-01-01-quests/tofu-box-hours.jpg"><img src="2027-01-01-quests/tofu-box-hours.jpg" width="480" alt="The quest of the first job: its last line, back at the shop"></a><br>
 The quest of the first job: its last line, back at the shop
 

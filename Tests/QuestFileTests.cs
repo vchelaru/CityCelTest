@@ -313,6 +313,17 @@ public class QuestFileTests
                 ("twice", "a,home,start,,T\n,,ask,,name\n,,ask,,name\n,,say,Mom,Done.\n,,end,,")));
     }
 
+    /// <summary>What the user found by playing: at the farm nothing was said, and the goal just changed to the way back.</summary>
+    [Fact]
+    public void Talk_names_a_place_reached_by_driving_where_nothing_is_said()
+    {
+        Assert.Equal(["quests/farm.csv, row 4: the drive ends and the next begins in row 6 with nothing said: a line on arriving says that this is the place and what comes next (say without who is a note)"],
+            Shape(("farm", "a,home,start,,T\n,,say,Mom,Drive to the doctor and back.\nb,doctor,drive,,Go\n,,wait,,1\nc,home,drive,,Back\n,,say,Mom,Now you can go anywhere.\n,,end,,")));
+        // a note without a speaker is enough, and a line said during the next drive isn't said on arriving
+        Assert.Empty(Shape(("note", "a,home,start,,T\n,,say,Mom,Drive to the doctor and back.\nb,doctor,drive,,Go\nc,home,say,,The doctor's. Now back.\n,,drive,,Back\n,,say,Mom,Now you can go anywhere.\n,,end,,")));
+        Assert.Single(Shape(("way", "a,home,start,,T\n,,say,Mom,Drive to the doctor and back.\nb,doctor,drive,,Go\nc,home,on the way,Mom,after 5: Nice.\n,,drive,,Back\n,,say,Mom,Now you can go anywhere.\n,,end,,")));
+    }
+
     /// <summary>While a quest is moved, its place is gone for a while: the answer is as long as the number of places, not of rows.</summary>
     [Fact]
     public void A_place_that_no_map_has_is_one_line_with_all_its_rows()
