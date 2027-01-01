@@ -48,6 +48,8 @@ Each of these was a mistake the user found by playing (1 January 2027). Check th
 7. **A place the player is sent to can be found.** Its name on the map is a name ("Oki's Repair Shop"), never what you do there, and the player's home is marked.
 8. **Nothing about time, distance or what will happen is guessed** (principle 8 of `game-design-principles`). Every such line, goal or hint is written after the quest was run and the hour, the lights, the minutes and the meters were read off it: `citycli talk <quest>` and `citycli drive`. Hours in the table prove nothing.
 9. **Every stop gives the player something, and two stops in a row are one** (principle 7). A quest ends where the car stays, and what it opens (a bed, a shop) is reached from there. Before handing over, list the stops in order with what each one gives; a stop with nothing of its own goes.
+10. **Every point the player reaches says something.** On arriving, a line or an instruction tells them they are in the right place and what comes next ("Return home now", or better a line that fits the moment). A goal that silently changes to the next one isn't enough.
+11. **The player agrees to a quest and sees what it gave.** An offered quest asks first, with what it pays and needs. Pay is a number on the screen before and when it is paid. The quest ends with a wrap-up of what the player got, which shows for a few seconds and hides by itself while the player already drives. Only a story that leads into its next part goes on without asking.
 
 ## Writing the lines
 

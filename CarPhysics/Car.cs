@@ -45,6 +45,9 @@ public interface IWorld
     /// <summary>The same as PushOut for a car that stands at this height, so that a railing on a bridge stops nobody below.</summary>
     Vector2 PushOut(Vector2 center, float radius, float height) => PushOut(center, radius);
 
+    /// <summary>The same for what may fly: a rail or a fence, which has no height for a car, is under it.</summary>
+    Vector2 PushOutFlying(Vector2 center, float radius, float height) => PushOut(center, radius, height);
+
     /// <summary>The shortest way out of anything solid that a point is in, ground or obstacle, as a direction and meters. Zero meters: it is in nothing.</summary>
     (Vector3 Out, float Deep) Inside(Vector3 point)
     {
@@ -95,6 +98,7 @@ public interface IWorld
         public (float Height, Vector2 Slope)? WaterAt(Vector2 point) => world.WaterAt(origin + point);
         public Vector2 PushOut(Vector3 point) => world.PushOut(new Vector3(origin, 0) + point);
         public Vector2 PushOut(Vector2 center, float radius, float height) => world.PushOut(origin + center, radius, height);
+        public Vector2 PushOutFlying(Vector2 center, float radius, float height) => world.PushOutFlying(origin + center, radius, height);
         public IWorld From(Vector2 more) => world.From(origin + more);
     }
 }
@@ -390,7 +394,8 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         {
             _due -= Step;
             _before = _now;
-            Move(input, (float)Step);
+            if (Carried is { } by) Carry(by((float)Step));
+            else Move(input, (float)Step);
             Stepped?.Invoke(this);
         }
         _due = Math.Max(_due, 0);

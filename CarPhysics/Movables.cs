@@ -546,14 +546,14 @@ public sealed partial class Movables
         return (from, to, high - low);
     }
 
-    /// <summary>Is any of them inside the car, or will it be within these seconds, when it moves on as it does?</summary>
-    public bool Holds(in Hitter car, Vector2 origin, float soon = 0)
+    /// <summary>Is any of them inside the car, or will it be within these seconds, when it moves on as it does? least: kg, lighter ones don't count.</summary>
+    public bool Holds(in Hitter car, Vector2 origin, float soon = 0, float least = 0)
     {
         var axes = Turned.Of(car.Turn);
         Span<Solid.Touch> touches = stackalloc Solid.Touch[4];
         for (int i = 0; i < _all; i++)
         {
-            if (i == Count) continue;
+            if (i == Count || _bodies[i].Kind is { } kind && kind.Mass < least) continue;
             ref readonly var b = ref _bodies[i];
             var to = car.At - b.At - new Vector3(b.Origin - origin, 0);
             float far = b.Kind.Solid.Radius + car.Solid.Radius;

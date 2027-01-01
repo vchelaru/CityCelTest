@@ -70,5 +70,5 @@ public sealed partial class CityGame
     }
 
     /// <summary>Where the player can do something now, for the map: the places to drive into and the talks that wait, and the player's home. Each with the name of the place, never with what to do there.</summary>
-    IEnumerable<Sight> Openings() => _story.Signs.Select(s => new Sight(s.Sign ?? s.Opens ?? MapSigns.Talk, s.Place.X, s.Place.Y, s.Called ?? ""));
+    IEnumerable<Sight> Openings() => _story.Signs.Select(s => new Sight((s.Sign ?? s.Opens ?? (s.Plays != null ? MapSigns.Job : MapSigns.Talk)) + (_story.IsOpen(s) ? "" : MapSigns.Closed), s.Place.X, s.Place.Y, (s.Called ?? "") + (_story.IsOpen(s) ? "" : $" (closed, open {s.Hours})")));
 }

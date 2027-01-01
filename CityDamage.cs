@@ -354,7 +354,10 @@ public sealed partial class CityGame
         const float from = 50;                                           // condition
         (_effects.Sag, _effects.Pipes) = (Damaged?.Sag ?? default, Damaged?.Pipes);
         _effects.Water.Rain = _rain.Falls;
+        bool off = _effects.Off;
+        _effects.Off |= Flies;
         _effects.Step(car);
+        _effects.Off = off;
         if (Condition < from && !IsWreck(Me)) _effects.Fume(car, 1 - Condition / from);          // a wreck burns or smokes instead, as those of the traffic
         _hitCars?.Burn(_effects);
         BurnPlayers();

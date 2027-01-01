@@ -24,8 +24,8 @@ export async function signaling(origin) {
 export const gaps = ms => `(() => { const own = requestAnimationFrame.bind(globalThis); globalThis.requestAnimationFrame = f => own(() => setTimeout(() => f(performance.now()), ${ms})); return 1; })()`;
 
 const codes = { Escape: 27, Enter: 13, ArrowDown: 40 };
-/** Esc, Join a game, a name, Join with a code, the code, Join: each with its key. send, ask: of the page. */
-export async function joinByCode(send, ask, name, code) {
+/** What a player does with the keys. send, ask: of the page. */
+export function keys(send, ask) {
     const frames = n => ask(`new Promise(r => { let n = ${n}; const next = () => n-- ? requestAnimationFrame(next) : r(1); next(); })`);
     const marked = () => ask("document.documentElement.dataset.marked ?? ''");
     const press = async key => {
@@ -45,6 +45,19 @@ export async function joinByCode(send, ask, name, code) {
         throw new Error(`There is no row "${row}", it stands at "${await marked()}".`);
     };
     const type = async text => { for (const letter of text) await press(letter); await frames(2); };            // as fast as somebody types: a frame for each would take 2 s without a graphics card
+    return { press, to, type, marked };
+}
+
+/** A start by a player opens on the title screen: on to Free Mode, which is only driving. */
+export async function pastTitle(send, ask) {
+    const { to, marked } = keys(send, ask);
+    for (const end = Date.now() + 60000; !(await marked()).startsWith("Title"); await wait(100)) if (Date.now() > end) throw new Error(`The title screen did not come, it stands at "${await marked()}".`);
+    await to("Title Free Mode");
+}
+
+/** Esc, Join a game, a name, Join with a code, the code, Join: each with its key. */
+export async function joinByCode(send, ask, name, code) {
+    const { press, to, type } = keys(send, ask);
     await press("Escape");
     await to("Main Join a game");
     await type(name);

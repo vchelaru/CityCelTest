@@ -79,5 +79,9 @@ spot parents
 spot tofu_shop
   place tofu_shop
   radius 6
+  action Take a load of tofu
   name Tomo's Tofu
-  starts tomo
+  hours 6:00 to 19:00
+  closed tomo_cleaning until 21:00
+  plays tofu_job
+  if tofu done

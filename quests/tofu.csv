@@ -1,12 +1,8 @@
 ﻿point,place,action,who,details
 begin,aunts_parking,start,,Your first job
-,,fade,,out
-,,hour,,"8:00, goes on"
-,,weather,,clear
-,,traffic,,normal
-,,car,,
+,,open,,after aunt and hour 6:00 to 12:00
+,,wait,,0.5
 ,,look,,
-,,fade,,in 2
 ,,say,Aunt Mari,"Good morning, {player}!"
 ,,say,Aunt Mari,My friend Mrs. Tomo makes the best tofu in town.
 ,,say,Aunt Mari,She needs somebody with a car to deliver it. I told her about you!
@@ -21,11 +17,14 @@ at_tofu_shop,,wait,,0.5
 ,,say,Mrs. Tomo,"Here's your first load. It goes to Maru Noodles, just down the road."
 ,,say,Mrs. Tomo,They pay you at the door.
 to_east_noodles,east_noodles,look,,car
+,,carries,,medium
 ,,drive,,Deliver to Maru Noodles
 at_east_noodles,,wait,,0.5
 ,,look,,
 ,,say,Maru Noodles,The tofu from Mrs. Tomo! Thank you.
 ,,say,Maru Noodles,Here's your pay.
+,,carries,,nothing
+,,pay,,2000 and 400 per 100 m
 to_tofu_shop_2,tofu_shop,look,,car
 ,,drive,,Drive back to Tomo's Tofu
 at_tofu_shop_2,,wait,,0.5

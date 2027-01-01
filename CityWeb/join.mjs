@@ -8,7 +8,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { open, wait } from "./open.mjs";
-import { asks, joinByCode, root, says, signaling } from "./joins.mjs";
+import { asks, joinByCode, pastTitle, root, says, signaling } from "./joins.mjs";
 
 const [site, picture, folder = fs.mkdtempSync(path.join(os.tmpdir(), "cityjoin-"))] = process.argv.slice(2);
 const kinds = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".txt": "text/plain" };
@@ -35,6 +35,7 @@ await open(origin + "/", asks(signal.url).slice(1), "", async ({ send, ask, hear
     heard.line = said => lines.push(said.join(" "));
     await loaded();
     const [loadedAt, before] = [Date.now(), await ask("memoryNow()")];
+    await pastTitle(send, ask);
     await joinByCode(send, ask, "ZOE", Code);
     console.log(await says(lines, /online: joined wire=rtc/, 60));
     console.log(lines.find(l => /channel open/.test(l)));

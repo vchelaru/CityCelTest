@@ -19,6 +19,7 @@ public sealed class Dashboard
 {
     const float Size = 188, Margin = 14, From = 225, Sweep = 270;           // degrees, counterclockwise from the right
     static readonly string[] GasNames = ["E", "", "F"];
+    static readonly string[] PowerNames = ["0", "", "1"];
     static readonly string[] GearNames = Enumerable.Range(0, 20).Select(i => i == 0 ? "R" : i.ToString()).ToArray();
 
     static readonly string[] Times = Enumerable.Range(0, 1440).Select(i => $"{i / 60}:{i % 60:00}").ToArray();          // of every minute
@@ -49,6 +50,22 @@ public sealed class Dashboard
     Rectangle _hintsAt, _facesAt;
     readonly SpriteBatch _sprites;
     readonly List<GraphicalUiElement> _low = new();                             // the dials and the map
+    KeyHints _planeKeys = null!;
+    const float HeightTop = 500;                                                // m
+    /// <summary>m above the ground, for the dial of the plane.</summary>
+    public float Height;
+    bool _plane;
+    /// <summary>The player is in the plane: the keys are those for flying.</summary>
+    public bool Plane
+    {
+        set
+        {
+            if (_plane == value) return;
+            (_plane, _stale) = (value, true);
+            _planeKeys.All.Visible = value;
+            _keys.All.Visible = !value && !_questKeys.All.Visible && !_eventKeys.All.Visible;
+        }
+    }
     KeyHints _keys = null!, _questKeys = null!, _eventKeys = null!;
     ContainerRuntime _dryKey = null!;
     bool _buttons;
@@ -92,10 +109,11 @@ public sealed class Dashboard
     }
 
     /// <summary>Makes the dials for this car, so the needles always have room.</summary>
-    public void Build(CarValues car) { foreach (var _ in Steps(car)) { } }
+    /// <param name="plane">The dials of the plane: how high it is in place of the turns of the engine, and no gas.</param>
+    public void Build(CarValues car, bool plane = false) { foreach (var _ in Steps(car, plane)) { } }
 
     /// <summary>The same in short steps, for the loading screen.</summary>
-    public IEnumerable<object?> Steps(CarValues car)
+    public IEnumerable<object?> Steps(CarValues car, bool plane = false)
     {
         for (int i = _root.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_root.Children[i]).Parent = null;
         for (int i = _kept.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_kept.Children[i]).Parent = null;
@@ -103,12 +121,12 @@ public sealed class Dashboard
         _faces.Clear();
         _keptTexts.Clear();
         _stale = true;
-        _speedTop = MathF.Ceiling(car.TopSpeed * 1.08f / 20) * 20;
-        _rpmTop = MathF.Ceiling(car.Redline / 1000 + .4f) * 1000;
-        _rpm = Dial(Margin + Size - 1, .6f, _rpmTop / 1000, 2, 2, "rpm", (car.Redline / 1000, _rpmTop / 1000));
+        _speedTop = plane ? 280 : MathF.Ceiling(car.TopSpeed * 1.08f / 20) * 20;
+        _rpmTop = plane ? HeightTop : MathF.Ceiling(car.Redline / 1000 + .4f) * 1000;
+        _rpm = plane ? Dial(Margin + Size - 1, .6f, HeightTop, 100, 2, "m high", null) : Dial(Margin + Size - 1, .6f, _rpmTop / 1000, 2, 2, "rpm", (car.Redline / 1000, _rpmTop / 1000));
         yield return null;
         // on top of the other small one, so that all of them take no more of the width than before
-        _gas = Dial(Margin + Size + 5, .5f, 1, .5f, 2, "gas", (.02f, Low), Margin + Size * .6f - 3, GasNames);
+        _gas = Dial(Margin + Size + 5, .5f, 1, .5f, 2, plane ? "power" : "gas", plane ? null : (.02f, Low), Margin + Size * .6f - 3, plane ? PowerNames : GasNames);
         yield return null;
         _speed = Dial(Margin, 1, _speedTop, _speedTop > 280 ? 60 : _speedTop > 160 ? 40 : _speedTop > 80 ? 20 : 10, 2, "km/h", null);
         yield return null;
@@ -132,6 +150,7 @@ public sealed class Dashboard
         badge.Y = -Margin;
         _root.AddChild(badge);
         _low.Add(badge);
+        badge.Visible = !plane;
         _gear = Text("1", 37, Ink);
         badge.AddChild(_gear);
         _gear.Anchor(Anchor.Center);
@@ -151,11 +170,15 @@ public sealed class Dashboard
         _columns.Remove(_keys);
         _columns.Remove(_questKeys);
         _columns.Remove(_eventKeys);
+        _columns.Remove(_planeKeys);
         _kept.AddChild((_keys = Keys(KeyHints.Driving, KeyHints.DrivingButtons)).All);
+        _fillsOnly = false;
         _kept.AddChild((_questKeys = Keys(KeyHints.Quest, KeyHints.QuestButtons)).All);
         _questKeys.All.Visible = false;
         _kept.AddChild((_eventKeys = Keys(KeyHints.InEvent, KeyHints.InEventButtons)).All);
         _eventKeys.All.Visible = false;
+        _kept.AddChild((_planeKeys = Keys(KeyHints.Plane, KeyHints.PlaneButtons)).All);
+        _planeKeys.All.Visible = _plane = false;
         (_dry, _dryKey, _) = Panels.Prompt("F", Margin + 60, _palette, "Out of gas: fill up");
         _root.AddChild(_dry);                                               // above the hint of a circle
         NameDry();      // above the hint of a circle
@@ -170,6 +193,39 @@ public sealed class Dashboard
         _clock = Text(Times[_shownTime], 28, Microsoft.Xna.Framework.Color.White);
         plate.AddChild(_clock);
         _clock.Anchor(Anchor.Center);
+
+        // the player's money below the clock, as wide as its number, and for a while what came in
+        var purse = _purse = new RectangleRuntime { WidthUnits = Gum.DataTypes.DimensionUnitType.RelativeToChildren, Width = 24, Height = 38, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
+        purse.Anchor(Anchor.TopRight);
+        (purse.X, purse.Y) = (-Margin, Margin + 56);
+        _root.AddChild(purse);
+        purse.AddChild(_money = Text("", 20, Microsoft.Xna.Framework.Color.White));
+        _money.Anchor(Anchor.Center);
+        _root.AddChild(_gain = Text("", 24, new(120, 214, 150)));
+        _gain.Anchor(Anchor.TopRight);
+        (_gain.X, _gain.Y, _gain.OutlineThickness, _gain.Visible) = (-Margin - 6, Margin + 98, 2, false);
+        _shownMoney = -1;
+    }
+
+    RectangleRuntime _purse = null!;
+    TextRuntime _money = null!, _gain = null!;
+    long _shownMoney = -1, _gained;
+    double _gainUntil;
+    /// <summary>What the player has.</summary>
+    public long Money
+    {
+        set { if (value != _shownMoney) _money.Text = ShopPanel.Yen(_shownMoney = value); }
+    }
+    /// <summary>So much came in: it shows for some seconds.</summary>
+    public void Gain(long yen) => (_gained, _gainUntil) = (yen, -1);
+    /// <summary>For tests: the money on the screen, and what came in while that shows.</summary>
+    internal string MoneyShown => _money.Text + (_gain.Visible ? " " + _gain.Text : "");
+
+    void ShowGain(double now)
+    {
+        if (_gained == 0) return;
+        if (_gainUntil < 0) (_gainUntil, _gain.Text, _gain.Visible) = (now + 6, "+" + ShopPanel.Yen(_gained), true);
+        else if (now > _gainUntil) (_gained, _gain.Visible) = (0, false);
     }
 
     /// <summary>A column of keys at its place above the map.</summary>
@@ -188,7 +244,7 @@ public sealed class Dashboard
     {
         set
         {
-            _keys.Buttons = _questKeys.Buttons = _eventKeys.Buttons = value;
+            _keys.Buttons = _planeKeys.Buttons = _questKeys.Buttons = _eventKeys.Buttons = value;
             if (value == _buttons) return;
             (_buttons, _stale) = (value, true);
             NameDry();
@@ -201,11 +257,11 @@ public sealed class Dashboard
         {
             if (value == _pad) return;
             (_pad, _stale) = (value, true);
-            _keys.Kind = _questKeys.Kind = _eventKeys.Kind = value;
+            _keys.Kind = _planeKeys.Kind = _questKeys.Kind = _eventKeys.Kind = value;
         }
     }
     PadKind _pad;
-    KeyHints Shows => _questKeys.All.Visible ? _questKeys : _eventKeys.All.Visible ? _eventKeys : _keys;
+    KeyHints Shows => _plane ? _planeKeys : _questKeys.All.Visible ? _questKeys : _eventKeys.All.Visible ? _eventKeys : _keys;
     /// <summary>The own car is in an event: the hints leave out what is off until it is over.</summary>
     public bool Event
     {
@@ -221,8 +277,21 @@ public sealed class Dashboard
         set
         {
             if (_plate.Visible == value.Stages) _plate.Visible = !value.Stages;
+            bool money = !value.Stages || _gain.Visible;
+            if (_purse.Visible != money) _purse.Visible = money;
             if (_questKeys.All.Visible == value.Plays) return;
             (_questKeys.All.Visible, _keys.All.Visible, _stale) = (value.Plays, !value.Plays, true);
+        }
+    }
+    bool _fillsOnly;
+    /// <summary>F only fills the tank, as in Story Mode: a repair is paid there.</summary>
+    public bool FillsOnly
+    {
+        set
+        {
+            if (value == _fillsOnly) return;
+            foreach (var column in _columns) column.Say(value ? KeyHints.Repairs : KeyHints.Fills, value ? KeyHints.Fills : KeyHints.Repairs);
+            (_fillsOnly, _stale) = (value, true);
         }
     }
     RectangleRuntime _plate = null!;                                            // of the clock
@@ -501,14 +570,15 @@ public sealed class Dashboard
         }
         if (car.Heading != _shownNorth) North(car.Heading);
         _speed.Rotation = Angle(MathF.Abs(car.Speed) * 3.6f, _speedTop);
-        _rpm.Rotation = Angle(car.Rpm, _rpmTop);
+        _rpm.Rotation = Angle(_plane ? Height : car.Rpm, _rpmTop);
         _gas.Rotation = Angle(gas, 1);
-        bool lit = gas <= 0 || gas < Low && time.TotalGameTime.TotalSeconds % 1 < .6;
+        bool lit = !_plane && (gas <= 0 || gas < Low && time.TotalGameTime.TotalSeconds % 1 < .6);
         if (_lamp.Visible != lit) (_lamp.Visible, _lampText.Color) = (lit, lit ? Microsoft.Xna.Framework.Color.White : Color("yellow"));
         for (int i = 0; i < 2; i++) if (_turns[i].Visible != (signal == 1 - 2 * i)) _turns[i].Visible = signal == 1 - 2 * i;
-        bool dry = gas <= 0 && keys;
+        bool dry = !_plane && gas <= 0 && keys;
         if (_dry.Visible != dry) _dry.Visible = dry;
         if (car.Gear != _shownGear) _gear.Text = GearNames[Math.Max(_shownGear = car.Gear, 0)];
+        ShowGain(time.TotalGameTime.TotalSeconds);
         int now = Minute(hour, step);
         if (now != _shownTime) _clock.Text = Times[_shownTime = now];
         Hud.Draw(Layer, new(window.Width, window.Height));

@@ -12,13 +12,16 @@ sealed class KeyHints
 {
     const string Menu = "Menu, play together";
     const string Hide = "Hide these hints";
+    /// <summary>What F does, and in Story Mode, where a repair costs money.</summary>
+    public const string Repairs = "Repair, fill up", Fills = "Fill up";
 
     public static readonly (string Key, string Text)[] Driving =
     [
         ("M", "Map"),
         ("J", "Quests"),
         ("G", "Car"),
-        ("F", "Repair, fill up"),
+        ("L", "Plane"),
+        ("F", Repairs),
         ("Q E", "Turn signals"),
         ("R", "Restart"),
         ("T", "Time"),
@@ -35,6 +38,37 @@ sealed class KeyHints
     public static readonly (string Key, string Text)[] Quest = { ("W", "Gas"), ("S", "Brake"), ("A D", "Steer") };
     public static readonly (string Key, string Text)[] QuestButtons = { ("RT", "Gas"), ("LT", "Brake"), ("Left stick", "Steer") };
 
+    /// <summary>In the plane, see CityPlane.cs.</summary>
+    public static readonly (string Key, string Text)[] Plane =
+    [
+        ("W", "Gas"),
+        ("S", "Less gas, brake"),
+        ("A D", "Turn"),
+        ("Arrow down", "Pull: climb"),
+        ("Arrow up", "Push: sink"),
+        ("L", "Back to the car"),
+        ("M", "Map"),
+        ("R", "Restart"),
+        ("T", "Time"),
+        ("C", "Camera"),
+        ("V", "Haze"),
+        ("K", "Clouds, rain, hail"),
+        (HintsShown.Key, Hide),
+        ("Esc", Menu),
+    ];
+    public static readonly (string Key, string Text)[] PlaneButtons =
+    [
+        ("RT", "Gas"),
+        ("LT", "Less gas, brake"),
+        ("Left stick", "Turn, pull to climb"),
+        ("Right stick", "Look"),
+        ("B", "Back to the car"),
+        ("Back", "Map"),
+        ("Y", "Camera"),
+        (HintsShown.Button, Hide),
+        ("Start", Menu),
+    ];
+
     /// <summary>With the free camera: how it flies, and which of the other keys work then too.</summary>
     public static readonly (string Key, string Text)[] Flying =
     {
@@ -47,7 +81,7 @@ sealed class KeyHints
         ("C", "Back to the car"),
         ("M", "Map"),
         ("G", "Car"),
-        ("F", "Repair, fill up"),
+        ("F", Repairs),
         ("R", "Restart"),
         ("T", "Time"),
         ("V", "Haze"),
@@ -62,7 +96,8 @@ sealed class KeyHints
         ("Back", "Map"),
         ("D-pad up", "Quests"),
         ("X", "Car"),
-        ("D-pad down", "Repair, fill up"),
+        ("B", "Plane"),
+        ("D-pad down", Repairs),
         ("LB RB", "Turn signals"),
         ("Y", "Camera"),
         ("Right stick + left stick", "Look up, down"),
@@ -80,7 +115,7 @@ sealed class KeyHints
         ("Y", "Back to the car"),
         ("Back", "Map"),
         ("X", "Car"),
-        ("D-pad down", "Repair, fill up"),
+        ("D-pad down", Repairs),
         (HintsShown.Button, Hide),
         ("Start", Menu),
     };
@@ -100,8 +135,8 @@ sealed class KeyHints
     public static readonly (string Key, string Text)[] SleepingButtons = [("D-pad", "Hour"), ("A", "Sleep"), ("B", "Leave")];
 
     /// <summary>For those in an event: without what is off until it is over, see Online.Held.</summary>
-    public static readonly (string Key, string Text)[] InEvent = [.. Driving.Where(k => k.Key is not ("G" or "F" or "R"))];
-    public static readonly (string Key, string Text)[] InEventButtons = [.. DrivingButtons.Where(k => k.Key is not ("X" or "D-pad down"))];
+    public static readonly (string Key, string Text)[] InEvent = [.. Driving.Where(k => k.Key is not ("G" or "L" or "F" or "R"))];
+    public static readonly (string Key, string Text)[] InEventButtons = [.. DrivingButtons.Where(k => k.Key is not ("X" or "B" or "D-pad down"))];
 
     const int Outline = 3;
     readonly ContainerRuntime _keys, _buttons;
@@ -136,6 +171,13 @@ sealed class KeyHints
             foreach (var (cap, letter, button) in _caps) Name(cap, letter, PadNames.Of(button, value));
         }
     }
+    /// <summary>A row that says something else from now on.</summary>
+    public void Say(string was, string now)
+    {
+        foreach (var column in new[] { _keys, _buttons })
+            foreach (var words in column.Children.Select(r => (TextRuntime)((GraphicalUiElement)r).Children[1]).Where(w => w.Text == was)) words.Text = ((TextRuntime)words.Children[0]).Text = now;
+    }
+
     /// <summary>For tests: the caps in view.</summary>
     internal string Seen => string.Join(", ", (_buttons.Visible ? _buttons : _keys).Children.Select(r => ((GraphicalUiElement)((GraphicalUiElement)r).Children[0]).Children.OfType<TextRuntime>().First().Text));
 

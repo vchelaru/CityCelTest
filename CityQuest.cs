@@ -22,10 +22,64 @@ public sealed partial class CityGame
     (Vector3 Eye, Vector3 Target)? _lookFrom;
     float _looked, _lookFor;
 
-    /// <summary>What the window of Esc offers: every quest, and to leave the one that plays.</summary>
-    ((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But) StoriesNow() => _story == null ? ([], null, null) :
-        (_story.Book.InOrder.Where(q => !_story.Hides(q)).Select(q => (q.Quest.Title, (Action)(() => PlayQuest(q)))).ToArray(),
-        _story.Playing is { } now ? ($"Leave the story: {now.Quest.Title}", _story.Leave) : null, Together ? "Only when you play alone" : null);
+    /// <summary>What the window of Esc offers while a quest plays: to leave it.</summary>
+    (string Title, Action Do)? LeaveStory() => _story?.Playing is { } now ? ($"Leave the story: {now.Quest.Title}", _story.Leave) : null;
+
+    /// <summary>A plain start by a player opens on the title screen. Every argument asks for something else: a run, a test, a game with others, a game without a window.</summary>
+    internal static bool OpensOnTitle(string[] args) => args.Length == 0;
+
+    /// <summary>Free Mode: no quest begins and nobody talks. The shops and the bed are there.</summary>
+    bool _justDriving;
+    internal bool JustDriving => _justDriving;
+    /// <summary>Story Mode was chosen on the title screen: it has its own money, mods and looks, and a repair is paid. A game that began without the title screen has those of Free Mode.</summary>
+    bool _storyMode;
+    internal bool InStoryMode => _storyMode;
+
+    /// <summary>Story Mode of the title screen: the story goes on with the first quest that wasn't played to its end. When those that begin from here are all over, the player is at home, where the others wait;
+    /// without a home the story begins again.</summary>
+    internal void StoryMode()
+    {
+        JustDrive(false);
+        ForMode(true);
+        var quests = _story.Book.InOrder.Where(q => !_story.Hides(q)).ToArray();
+        if (quests.FirstOrDefault(q => _story.State(q.Quest.Name) != QuestState.Done) is { } next) PlayQuest(next);
+        else if (_story.Waiting.FirstOrDefault(s => s.Parks != null) is { Parks: { } home }) BeginJump(Jump(home));
+        else if (quests.Length > 0) PlayQuest(quests[0]);
+    }
+
+    /// <summary>Free Mode of the title screen: the same city without quests and talks.</summary>
+    internal void FreeMode()
+    {
+        JustDrive(true);
+        ForMode(false);
+    }
+
+    /// <summary>The money of this mode and what it has bought: nothing of the one is there in the other.</summary>
+    void ForMode(bool story)
+    {
+        if (story == _storyMode) return;
+        _storyMode = story;
+        TakePurse();
+        Recolor();
+        TellPaint();
+        TellLoad();
+    }
+
+    void JustDrive(bool only)
+    {
+        Session?.Note($"mode {(only ? "free" : "story")}");
+        if (only == _justDriving) return;
+        _justDriving = only;
+        NewStory();
+    }
+
+    /// <summary>The row Title screen of the window of Esc: the car is back where the game starts, as after Restart, and the title screen asks again.</summary>
+    internal void ToTitle()
+    {
+        if (EventOff(Online.Held.Restart)) return;
+        BeginAgain();
+        _pause.ShowTitle();
+    }
 
     /// <summary>from: a point of it to begin at, for trying it. Nothing: from its first row.</summary>
     internal void PlayQuest(PlayedQuest quest, string? from = null)
@@ -61,6 +115,7 @@ public sealed partial class CityGame
         float step = Math.Min(seconds, 1 / 15f);                              // after a long frame it goes on from where it was
         if (_dark != _darkTo) _dark = _darkTo > _dark ? Math.Min(_dark + _darkIn * step, _darkTo) : Math.Max(_dark - _darkIn * step, _darkTo);
         if (_looked < _lookFor) _looked = Math.Min(_looked + step, _lookFor);
+        FollowDrive();
         _story.Step(step);
         if (_questShop && _story.Doing is not SceneActions.Repair) LeaveShop();  // H began its point again
         if (_story.Changes != _keptAt && (_keptAt = _story.Changes) > 0 && _story.Book.Played.Count > 0 && string.Join(' ', _story.Finished) is var done && done != _kept) KeptSettings.Write(_settings, "finished", _kept = done);
@@ -148,6 +203,21 @@ public sealed partial class CityGame
     /// <summary>For a drive that nobody sees: the line on the map follows the car as it does in every picture of the game, and the hour with it.</summary>
     internal void FollowWay() => _route?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, true);
 
+    Spot? _driveWas;                                                            // the drive that _driveWay is of
+    float? _driveWay;
+    Flat _droveFrom, _droveTo;
+
+    /// <summary>Notes how long the way of a drive is when it begins: by then the line on the map may still be on its way.</summary>
+    void FollowDrive()
+    {
+        var to = _story.DrivesTo;
+        if (to != _driveWas && (_driveWas = to) != null) (_driveWay, _droveFrom, _droveTo) = (null, _car.State.InWorld, to!.Place);
+        if (to != null && _driveWay == null && _route is { Leads: true } line && line.Goal == to.Place) _driveWay = line.Left;
+    }
+
+    /// <summary>Meters of the way of this drive of a quest, or of the last one, from where it began. What a job pays by.</summary>
+    internal float WayOfDrive() => _driveWay ?? Flat.Distance(_droveFrom, _droveTo);
+
     void ArriveLater()
     {
         if (_later is not { } later) return;
@@ -197,7 +267,7 @@ public sealed partial class CityGame
     // ------------------------------------------------------------ the camera
     /// <summary>A quest shows something from there, and not from behind the car.</summary>
     bool Watches => _look != null || _looked < _lookFor;
-    internal bool HidesCar => _look != null && _lookOver;
+    internal bool HidesCar => _look != null && _lookOver || Flies;
     /// <summary>For tests: the car is drawn where it stands.</summary>
     internal bool ShowsCar => _scene.Cars[_driven].Body.Places[0].Place.Z > -1000;
     /// <summary>The camera stands where it should, and all that it sees is there.</summary>

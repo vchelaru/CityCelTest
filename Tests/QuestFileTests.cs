@@ -134,7 +134,7 @@ public class QuestFileTests
     }
 
     [Theory]
-    [InlineData("repair", 3, "damage over 40 or money under 5", "'damage over 40 or money under 5' is no condition: write 'after <quest>', 'damage over <percent>', 'damage under <percent>', with 'and' between several")]
+    [InlineData("repair", 3, "damage over 40 or money under 5", "'damage over 40 or money under 5' is no condition: write 'after <quest>', 'before <quest>', 'damage over <percent>', 'damage from <percent>', 'damage under <percent>', 'hour 6:00 to 12:00', with 'and' between several")]
     [InlineData("repair", 3, "money under 5", "'money under 5' is no condition")]
     [InlineData("repair", 3, "after nobody", "there is no quest 'nobody' that it could come after: write aunt, repair")]
     [InlineData("repair", 3, "damage over 100", "this quest can never open: damage is from 0 to 100 percent, and never over 100")]
@@ -251,7 +251,7 @@ public class QuestFileTests
         => Assert.Equal("Yes, it's time", Read("point;place;action;who;details\na;home;start;;Yes, it's time\n;;end;;").Quests.Single().Title);
 
     [Theory]
-    [InlineData("a,home,start,,T\n,,dance,,\n,,end,,", 3, "'dance' is no action: write start, say, wait, drive, on the way, end")]
+    [InlineData("a,home,start,,T\n,,dance,,\n,,end,,", 3, "'dance' is no action: write start, say, wait, say one of, customer, drive, pay, carries, on the way, end")]
     [InlineData("a,nowhere,start,,T\n,,end,,", 2, "there is no place 'nowhere' on any map")]
     [InlineData("a,\"62,0\",start,,T\n,,end,,", 2, "there is no place '62,0' on any map")]
     [InlineData("a,,start,,T\n,,drive,,Go\n,,end,,", 3, "this needs a place")]
@@ -311,6 +311,17 @@ public class QuestFileTests
         Assert.Equal(["quests/b.csv, row 3: asks the name again, after quests/a.csv, row 3: one thing is asked once", "quests/twice.csv, row 4: asks the name again, after quests/twice.csv, row 3: one thing is asked once"],
             Shape(("a", "a,home,start,,T\n,,ask,,name\n,,end,,b"), ("b", "a,home,start,,T\n,,ask,,name\n,,say,Mom,Done.\n,,end,,"), ("other", "a,home,start,,T\n,,ask,,name\n,,say,Mom,Done.\n,,end,,"),
                 ("twice", "a,home,start,,T\n,,ask,,name\n,,ask,,name\n,,say,Mom,Done.\n,,end,,")));
+    }
+
+    /// <summary>What the user found by playing: at the farm nothing was said, and the goal just changed to the way back.</summary>
+    [Fact]
+    public void Talk_names_a_place_reached_by_driving_where_nothing_is_said()
+    {
+        Assert.Equal(["quests/farm.csv, row 4: the drive ends and the next begins in row 6 with nothing said: a line on arriving says that this is the place and what comes next (say without who is a note)"],
+            Shape(("farm", "a,home,start,,T\n,,say,Mom,Drive to the doctor and back.\nb,doctor,drive,,Go\n,,wait,,1\nc,home,drive,,Back\n,,say,Mom,Now you can go anywhere.\n,,end,,")));
+        // a note without a speaker is enough, and a line said during the next drive isn't said on arriving
+        Assert.Empty(Shape(("note", "a,home,start,,T\n,,say,Mom,Drive to the doctor and back.\nb,doctor,drive,,Go\nc,home,say,,The doctor's. Now back.\n,,drive,,Back\n,,say,Mom,Now you can go anywhere.\n,,end,,")));
+        Assert.Single(Shape(("way", "a,home,start,,T\n,,say,Mom,Drive to the doctor and back.\nb,doctor,drive,,Go\nc,home,on the way,Mom,after 5: Nice.\n,,drive,,Back\n,,say,Mom,Now you can go anywhere.\n,,end,,")));
     }
 
     /// <summary>While a quest is moved, its place is gone for a while: the answer is as long as the number of places, not of rows.</summary>

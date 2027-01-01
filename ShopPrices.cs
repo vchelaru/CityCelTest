@@ -2,16 +2,25 @@ using System.Globalization;
 
 namespace CityCelTest;
 
-/// <summary>The player's money, in all shops. It lasts until the game is closed.</summary>
-public sealed class Purse(long money)
+/// <summary>The player's money, in all shops and for all jobs, never below 0. file: where it is kept until the next time, see KeptSettings, and mode: what its lines there begin with. money: what a player has who never had any, paint.txt.</summary>
+public sealed class Purse(long money, string? file = null, string mode = "")
 {
-    public long Money { get; private set; } = money;
+    public long Money { get; private set; } = long.TryParse(KeptSettings.Read(file, mode + "money"), NumberStyles.None, CultureInfo.InvariantCulture, out long kept) ? kept : money;
+
+    public void Earn(long yen) => Set(Money + yen);
+
+    void Set(long yen)
+    {
+        if (yen == Money) return;
+        Money = Math.Max(yen, 0);
+        KeptSettings.Write(file, mode + "money", Money.ToString(CultureInfo.InvariantCulture));
+    }
 
     /// <summary>False: there is too little, and nothing is paid.</summary>
     public bool Pay(long costs)
     {
         if (costs > Money) return false;
-        Money -= costs;
+        Set(Money - costs);
         return true;
     }
 }

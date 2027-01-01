@@ -1,0 +1,235 @@
+using System.Numerics;
+using CityCelTest;
+using Stories;
+using Xunit;
+
+/// <summary>A made-up job, a flower shop: what every job is made of, and none of the real ones.</summary>
+public class JobTests
+{
+    static readonly Dictionary<string, QuestPlace> Places = new[] { ("shop", 0f), ("mill", 1000), ("inn", 2000), ("home", 3000) }.ToDictionary(p => p.Item1, p => new QuestPlace(p.Item1, new(p.Item2, 0), new(p.Item2, 9), new(p.Item2, -9)));
+    const string Job = """
+        # the flower shop
+        begin,shop,start,,Flowers
+        ,,open,,"after first, every time"
+        ,,refuse,Ida,damage from 40 and can pay the repair: Repair it first.
+        ,,refuse,Ida,damage from 40 and can't pay the repair: Ask at home.
+        ,mill,customer,,the Old Mill
+        ,inn,customer,,Inn
+        ,shop,say one of,Ida,To {customer}!
+        ,,say one of,Ida,{customer} is waiting.
+        ,,carries,,medium
+        # the way
+        go,{customer},drive,,Deliver to {customer}
+        there,,say one of,{customer},Lovely.
+        ,,say one of,{customer},Thank you.
+        ,,pay,,2000 and 400 per 100 m
+        ,,end,,
+        """;
+    const string Shops = """
+        spot flowers
+          place shop
+          action Take flowers
+          name Ida's Flowers
+          hours 6:00 to 19:00
+          closed cleaning until 21:00
+          plays job
+        talk cleaning
+        Ida: Come back tomorrow.
+        spot workshop
+          place home
+          action Repair your car
+          name Home's Repair Shop
+          opens repair_shop
+        """;
+
+    float _damage;
+    double _hour = 9;
+    bool _pays;
+    float _way = 404;
+    readonly Purse _purse = new(0);
+
+    StoryBook Book(string job = Job, string shops = Shops)
+    {
+        var book = StoryBook.Parse([("talks/test.txt", shops)], p => Places.GetValueOrDefault(p)?.Stop, ["first", "job"]);
+        var measures = new Dictionary<string, QuestMeasure> { ["damage"] = new("percent", 0, 100, _ => _damage) };
+        var facts = new Dictionary<string, Func<Story, bool>> { ["can pay the repair"] = _ => _pays };
+        var kinds = QuestActions.Kinds.Append(new("open", r => new QuestActions.Open(r, measures, facts))).Append(new("refuse", r => new QuestActions.Refuse(r, measures, facts))).ToDictionary(k => k.Key, k => k.Value);
+        PlayedQuest.Read(book, [("quests/first.csv", "point,place,action,who,details\na,home,start,,First\n,,end,,"), ("quests/job.csv", "point,place,action,who,details\n" + job)], kinds, Places);
+        return book;
+    }
+
+    Story New(StoryBook? book = null, bool first = true)
+    {
+        var story = new Story(book ?? Book()) { Hour = () => _hour, Pays = _purse.Earn, Way = () => _way };
+        if (first) story.Remember(["first"]);
+        return story;
+    }
+
+    static void At(Story story, string place) { story.Drive(new(-5000, 0), 9); story.Drive(Places[place].Stop, 0); story.Step(.1f); }
+
+    /// <summary>One delivery. Who it went to, and the two lines.</summary>
+    static (string Goal, string Load, string Thanks) Deliver(Story story)
+    {
+        At(story, "shop");
+        Assert.NotNull(story.Enter());
+        story.Step(.1f);
+        string load = story.Text;
+        story.Next();
+        story.Step(.1f);
+        Assert.Equal(LoadSize.Medium, story.Carries);
+        string goal = story.Active(story.Current!)!.Text;
+        story.Drive(story.DrivesTo!.Place, 0);
+        story.Step(.1f);
+        string thanks = $"{story.Speaker}: {story.Text}";
+        story.Next();
+        story.Step(.1f);
+        Assert.Equal((null, (LoadSize?)null), (story.Playing, story.Carries));
+        return (goal, load, thanks);
+    }
+
+    [Fact]
+    public void Each_delivery_goes_to_another_customer_with_other_words_and_pays_in_full()
+    {
+        var story = New();
+        var all = Enumerable.Range(0, 8).Select(_ => Deliver(story)).ToArray();
+        Assert.Equal(8 * 3620, _purse.Money);                               // 2000 and 404 m at 400 for each 100
+        for (int i = 1; i < all.Length; i++) Assert.True(all[i].Goal != all[i - 1].Goal && all[i].Thanks.Split(':')[1] != all[i - 1].Thanks.Split(':')[1]);
+        Assert.Equal(["Deliver to Inn", "Deliver to the Old Mill"], all.Select(a => a.Goal).Distinct().Order());
+        Assert.All(all, a => Assert.Contains(a.Load, new[] { "To Inn!", "Inn is waiting.", "To the Old Mill!", "The Old Mill is waiting." }));
+        Assert.Contains(all, a => a.Thanks.StartsWith("Old Mill: "));
+        Assert.DoesNotContain("job", story.Finished);
+        Assert.True(story.Hides(story.Book.Played[1]));
+    }
+
+    [Fact]
+    public void The_shop_is_there_after_its_first_quest_and_never_begins_by_itself()
+    {
+        var story = New(first: false);
+        At(story, "shop");
+        Assert.Equal((0, null), (story.Waiting.Count(s => s.Plays != null), story.Inside));
+        story.Remember(["first"]);
+        At(story, "shop");
+        Assert.Equal((1, "flowers", null), (story.Waiting.Count(s => s.Plays != null), story.Inside?.Name, story.Playing));
+    }
+
+    [Theory]
+    [InlineData(6, true, null)]
+    [InlineData(18.99, true, null)]
+    [InlineData(19, false, "Come back tomorrow.")]
+    [InlineData(21, false, "")]
+    [InlineData(5.9, false, "")]
+    public void A_spot_with_hours_is_closed_outside_of_them_and_for_a_while_somebody_says_so(double hour, bool open, string? says)
+    {
+        _hour = hour;
+        var story = New();
+        At(story, "shop");
+        Assert.Equal((open, 1), (story.IsOpen(story.Inside!), story.Shown.Count));        // the circle stays, in gray
+        Assert.Equal(open, story.Enter() != null);
+        Assert.Equal(open, story.Playing != null);
+        if (says != null) Assert.Equal(says, story.Text);
+    }
+
+    [Fact]
+    public void A_load_that_was_taken_is_paid_after_closing_time_too()
+    {
+        var story = New();
+        At(story, "shop");
+        story.Enter();
+        story.Step(.1f);
+        story.Next();
+        story.Step(.1f);
+        _hour = 22;
+        story.Drive(story.DrivesTo!.Place, 0);
+        story.Step(.1f);
+        story.Next();
+        story.Step(.1f);
+        Assert.Equal(3620, _purse.Money);
+    }
+
+    [Theory]
+    [InlineData(39, false, null)]
+    [InlineData(40, false, "Ask at home.")]
+    [InlineData(90, true, "Repair it first.")]
+    public void From_a_damage_on_the_shop_gives_no_load_and_says_where_to_go(float damage, bool pays, string? says)
+    {
+        (_damage, _pays) = (damage, pays);
+        var story = New();
+        At(story, "shop");
+        story.Enter();
+        story.Step(.1f);
+        if (says == null) { Assert.Contains(story.Text, new[] { "To Inn!", "Inn is waiting.", "To the Old Mill!", "The Old Mill is waiting." }); return; }
+        Assert.Equal(says, story.Text);
+        story.Next();
+        story.Step(.1f);
+        Assert.Equal((null, null, 0L), (story.Playing, story.Talk, _purse.Money));
+        _damage = 0;                                                        // repaired: the next time it is there again
+        Deliver(story);
+    }
+
+    [Fact]
+    public void On_the_way_the_car_can_be_repaired_and_a_delivery_that_is_left_pays_nothing()
+    {
+        var story = New();
+        At(story, "shop");
+        story.Enter();
+        story.Step(.1f);
+        story.Next();
+        story.Step(.1f);
+        At(story, "home");
+        Assert.Equal(("workshop", "workshop"), (story.Inside?.Name, story.Enter()?.Name));
+        Assert.NotNull(story.Playing);
+        At(story, "shop");
+        Assert.Null(story.Inside);                                          // no second load
+        story.Leave();
+        Assert.Equal((0L, (LoadSize?)null), (_purse.Money, story.Carries));
+    }
+
+    [Fact]
+    public void With_new_files_a_delivery_goes_on_to_the_same_customer()
+    {
+        var story = New();
+        At(story, "shop");
+        story.Enter();
+        story.Step(.1f);
+        story.Next();
+        story.Step(.1f);
+        string goal = story.Active(story.Current!)!.Text;
+        for (int i = 0; i < 5; i++)
+        {
+            story.Book = Book();
+            Assert.Equal(goal, story.Active(story.Current!)!.Text);
+        }
+    }
+
+    [Theory]
+    [InlineData("2000 and 400 per 100 m", "much", "'much' is no pay")]
+    [InlineData("the Old Mill", "the Extraordinarily Long Name", "the name of the customer has 29 letters")]
+    [InlineData(",,say one of,Ida,To {customer}!\n", ",nowhere,say one of,Ida,To {customer}!\n", "there is no place 'nowhere'")]
+    [InlineData("after first, every time", "hour 6 to 12", "'hour 6 to 12' is no condition")]
+    [InlineData("damage from 40 and can pay the repair: Repair it first.", "Repair it first.", "doesn't say when it refuses")]
+    public void A_mistake_is_named_with_its_row(string what, string wrong, string message)
+    {
+        string job = Job.ReplaceLineEndings("\n").Replace(",shop,say one of", ",,say one of");
+        Assert.Contains(what, job);
+        Assert.Contains(message, Assert.Throws<FormatException>(() => Book(job.Replace(what, wrong))).Message);
+    }
+
+    [Fact]
+    public void Money_and_what_it_bought_are_there_the_next_time()
+    {
+        string file = Path.Combine(Directory.CreateTempSubdirectory("money").FullName, "settings.txt");
+        PaintLook red = new("Deep red", "red", "red", 300);
+        var purse = new Purse(1000, file);
+        purse.Earn(500);
+        Assert.True(new Mods(purse, file).Buy("cars/kei.txt", Mods.RamBar, 200) && new PaintJobs(purse, file, [red]).Paint("cars/kei.txt", red));
+        Assert.False(purse.Pay(1001));
+        var again = new Purse(99, file);
+        var paint = new PaintJobs(again, file, [red]);
+        Assert.Equal((1000L, true, true, red), (again.Money, new Mods(again, file).Owns("cars/kei.txt", Mods.RamBar), paint.Owns("cars/kei.txt", red), paint.On("cars/kei.txt")));
+        // Story Mode has its own, and nothing that Free Mode bought
+        Assert.Equal((0L, false, false), (new Purse(0, file, "story_").Money, new Mods(again, file, "story_").Owns("cars/kei.txt", Mods.RamBar), new PaintJobs(again, file, [red], "story_").Owns("cars/kei.txt", red)));
+        new Purse(0, file, "story_").Earn(70);
+        Assert.Equal((70L, 1000L), (new Purse(0, file, "story_").Money, new Purse(99, file).Money));
+        Assert.Equal(99, new Purse(99, Path.Combine(Path.GetDirectoryName(file)!, "old.txt")).Money);        // kept before there was money
+    }
+}

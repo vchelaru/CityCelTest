@@ -1,0 +1,108 @@
+using CityCelTest;
+using CityCli;
+using Microsoft.Xna.Framework.Input;
+using Flat = System.Numerics.Vector2;
+
+/// <summary>
+/// A flight in the game that the tests share, with the keys and then the gamepad: into the plane, gas until it flies, a turn, down again, and back into the car. A line for every step.
+/// Between the frames that read a key, time passes without pictures, with the stick as that frame had it.
+/// </summary>
+static class FlyRun
+{
+    static string F(FormattableString s) => FormattableString.Invariant(s);
+
+    /// <summary>folder: for pictures, or none. at: where it begins, as x,y. Nothing: where the car stands at the start.</summary>
+    public static string Play(string? folder, string? at)
+    {
+        City.Open();
+        var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
+        game.Runs = new CityRuns(Array.Empty<string>());
+        game.At(13);
+        if (at?.Split(',').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray() is { Length: >= 2 } place) game.Put(new(place[0], place[1]), place.ElementAtOrDefault(2));
+        var lines = new List<string>();
+        var down = (List<Keys>)typeof(Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        void Frame() => game.RunOneFrame();
+        // the keys are down for so many seconds of the game
+        void Hold(double seconds, params Keys[] keys) => Until(seconds, () => false, keys);
+        bool Until(double seconds, Func<bool> done, params Keys[] keys)
+        {
+            down.AddRange(keys);
+            Frame();
+            for (int i = 0; i < seconds * 60 && !done(); i++) { game.Drive(default, 1 / 60f, seen: false); if (i % 300 == 299) Frame(); }
+            Frame();
+            down.Clear();
+            Frame();
+            return done();
+        }
+        void Press(Keys key) { down.Add(key); Frame(); down.Clear(); Frame(); }
+        void Pad(Buttons button, Flat stick = default, float gas = 0, double seconds = 0)
+        {
+            game.HandPad = new GamePadState(new(new(stick.X, stick.Y), default), new(0, gas), new GamePadButtons(button), default);
+            Frame();
+            for (int i = 0; i < seconds * 60; i++) game.Drive(default, 1 / 60f, seen: false);
+            game.HandPad = default;
+            Frame();
+        }
+        string Now() => game.Plane is not { } p ? F($"car at {game.Car.InWorld.X:F0}, {game.Car.InWorld.Y:F0}")
+            : F($"{p.Latest.InWorld.X:F0}, {p.Latest.InWorld.Y:F0}, {game.PlaneHeight:F1} m high, {new Flat(p.Latest.Velocity.X, p.Latest.Velocity.Y).Length():F1} m/s, heading {p.Latest.Heading * 57.3f:F0}, bank {p.Latest.BankLeft * 57.3f:F0}, climbs {p.Latest.Velocity.Z:F1}");
+        int shot = 0;
+        void See(string name)
+        {
+            if (folder == null) return;
+            for (int i = 0; i < 20; i++) Frame();
+            var see = new Seen(game, () => Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"{++shot:00}-{name}.png")));
+            game.Components.Add(see);
+            Frame();
+            game.Components.Remove(see);
+        }
+        try
+        {
+            for (int i = 0; i < 20; i++) Frame();
+            lines.Add($"car: {Now()}, hints {game.Hints}");
+            var left = game.Car.InWorld;
+            Press(Keys.L);
+            lines.Add(F($"L: flies {game.Flies}, {game.Noticed ?? "no notice"}, {Now()}, car was {Flat.Distance(left, game.Car.InWorld):F0} m away"));
+            if (!game.Flies) return string.Join('\n', lines);
+            Hold(1);
+            lines.Add($"hints: {game.Hints}");
+            See("ground");
+            bool up = Until(40, () => game.PlaneHeight > 15 || game.PlaneFades.Coming, Keys.W);
+            lines.Add($"W: up {up && !game.PlaneFades.Coming}, {Now()}, fades {game.PlaneFades}");
+            See("up");
+            Hold(3, Keys.W, Keys.Down);
+            lines.Add($"W Down: {Now()}");
+            See("climbs");
+            Hold(3, Keys.A);
+            lines.Add($"A: {Now()}");
+            down.Add(Keys.A); See("banks"); down.Clear();
+            Hold(3);
+            float height = game.PlaneHeight + 0;
+            lines.Add($"nothing: {Now()}");
+            Hold(4, Keys.S);
+            Until(90, () => game.PlaneHeight < .1f || game.PlaneFades.Coming, Keys.S, Keys.Up);
+            lines.Add($"S Up: {Now()}, fades {game.PlaneFades}");
+            See("down");
+            Until(30, () => game.Plane?.Latest.Velocity.Length() < .1f || game.PlaneFades.Coming, Keys.S);
+            lines.Add($"S: {Now()}, fades {game.PlaneFades}");
+            Press(Keys.L);
+            lines.Add($"L: flies {game.Flies}, {Now()}, {(game.CarNow.Blocked() ? "in something" : "free")}");
+            See("car");
+
+            // the same with the gamepad, and out of it in the air
+            left = game.Car.InWorld;
+            Pad(Buttons.B);
+            lines.Add(F($"B: flies {game.Flies}, {game.Noticed ?? "no notice"}, {Now()}"));
+            for (int i = 0; i < 40 && game.Flies && game.PlaneHeight < 15 && !game.PlaneFades.Coming; i++) Pad(0, gas: 1, seconds: 1);
+            lines.Add($"RT: {Now()}, hints {game.Hints}");
+            Pad(0, new(0, -1), 1, 5);
+            lines.Add($"stick back: {Now()}");
+            Pad(0, new(1, 0), .5f, 4);
+            lines.Add($"stick right: {Now()}");
+            Pad(Buttons.B);
+            for (int i = 0; i < 90; i++) Frame();
+            lines.Add(F($"B: flies {game.Flies}, {Now()}, {Flat.Distance(left, game.Car.InWorld):F1} m from where the car was, {(game.CarNow.Blocked() ? "in something" : "free")}"));
+            return string.Join('\n', lines);
+        }
+        finally { down.Clear(); game.HandPad = default; }
+    }
+}

@@ -20,7 +20,7 @@ public sealed partial class Story
     readonly HashSet<string> _flags = new();
     readonly Queue<Talk> _waiting = new();
     readonly Dictionary<(int, int), List<Spot>> _spots = new();
-    readonly List<Spot> _used = new();                    // since the car came there: what starts by itself does so once for each visit
+    readonly List<Spot> _used = new();                    // since the car came there: what starts by itself does so once for each visit, and what the player has done there isn't offered again
     Action<int>? _picked;
     int _line;
 
@@ -169,7 +169,7 @@ public sealed partial class Story
         get
         {
             LoadSize? most = null;
-            if (Playing != null) return null;             // the car belongs to somebody else
+            if (Playing != null) return Loaded;           // only what its own rows put there
             foreach (var quest in Book.Quests) if (Active(quest)?.Carries is { } size && !(size <= most)) most = size;
             return most;
         }
@@ -205,7 +205,7 @@ public sealed partial class Story
     static (int, int) At(Vector2 p) => ((int)MathF.Floor(p.X / Cell), (int)MathF.Floor(p.Y / Cell));
 
     /// <summary>The spots anywhere that wait for Enter as things are now: a place to go into, or a talk. The map has a sign for each.</summary>
-    public IEnumerable<Spot> Waiting => Book.Spots.Where(s => s.Asks && Holds(s.If));
+    public IEnumerable<Spot> Waiting => Book.Spots.Where(s => s.Asks && There(s));
 
     /// <summary>What the map has a sign for as things are now: the spots that wait, and those that only mark a place, such as the player's home.</summary>
     public IEnumerable<Spot> Signs => Waiting.Concat(Book.Marks.Where(s => Holds(s.If)));
@@ -232,16 +232,17 @@ public sealed partial class Story
         for (int i = _used.Count - 1; i >= 0; i--) if (Vector2.Distance(_used[i].Place, car) > _used[i].Radius + 2 * Around) _used.RemoveAt(i);
         Wait(car, speed);
         if (_spots.Count == 0 && _driveTo == null) return;
+        bool roams = Playing?.Opens is { EveryTime: true };                      // a job: on its way the player can still buy gas or have the car repaired
         Spot? begins = null;
         float least = float.MaxValue;
         var (x, y) = At(car);
         const int seen = 2;                               // squares: a circle can be seen from two streets away
-        if (Playing != null) { if (_driveTo != null) Look(_driveTo); }          // nothing else can begin meanwhile
-        else for (int i = x - seen; i <= x + seen; i++)
+        if (_driveTo != null) Look(_driveTo);
+        if (Playing == null || roams && _driveTo != null) for (int i = x - seen; i <= x + seen; i++)
             for (int j = y - seen; j <= y + seen; j++)
             {
                 if (!_spots.TryGetValue((i, j), out var list)) continue;
-                foreach (var spot in list) Look(spot);
+                foreach (var spot in list) if (Playing == null || spot.Opens != null) Look(spot);      // nothing else can begin meanwhile
             }
         if (begins == null) return;
         Inside = null;
@@ -252,8 +253,10 @@ public sealed partial class Story
 
         void Look(Spot spot)
         {
-            if (_used.Contains(spot) || !Holds(spot.If)) return;
+            bool used = _used.Contains(spot);
+            if (used && !spot.Asks || !There(spot)) return;
             if (!spot.Driving) Shown.Add(spot);
+            if (used) return;
             if (Talk != null && !(Talk.Radio && spot == _driveTo)) return;         // a line that is said on the way doesn't keep the drive from ending
             float far = Vector2.Distance(spot.Place, car) - spot.Radius;
             if (spot.Driving)
@@ -268,12 +271,31 @@ public sealed partial class Story
         }
     }
 
-    /// <summary>The driver wants what begins where the car stands. The spot, whose talk runs now or whose place is to be opened, or null when there is nothing.</summary>
+    /// <summary>The player has done there what it is for, such as sleeping: it isn't offered again until the car has left its circle.</summary>
+    public void Use(Spot spot)
+    {
+        if (!_used.Contains(spot)) _used.Add(spot);
+        if (Inside == spot) Inside = null;
+    }
+
+    /// <summary>The driver wants what begins where the car stands. The spot, whose talk runs now or whose place is to be opened, or null when there is nothing, or when it is closed.</summary>
     public Spot? Enter()
     {
         if (Talk != null || !SlowEnough || Inside is not { Asks: true } spot) return null;
+        if (!IsOpen(spot))
+        {
+            if (!Closes(spot)) return null;
+            Use(spot);
+            Begin(spot.ClosedTalk!);
+            return null;
+        }
         Inside = null;
-        if (spot.Talk != null) Begin(spot.Talk);
+        if (Offers(spot) is { } quest)
+        {
+            if (Begins != null) Begins(quest); else Play(quest);
+        }
+        else if (spot.Talk != null) Begin(spot.Talk);
+        if (spot.Opens == null) Use(spot);                // what it opens may be left without having done anything there: then it is offered again
         return spot;
     }
 }

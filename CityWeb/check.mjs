@@ -5,7 +5,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { asks, gaps, joinByCode, madeUpHost, netVersion, says, signaling } from "./joins.mjs";
+import { asks, gaps, joinByCode, madeUpHost, netVersion, pastTitle, says, signaling } from "./joins.mjs";
 import "./net.test.mjs";
 
 const [site, picture] = process.argv.slice(2);
@@ -87,6 +87,7 @@ try {
     console.log(`downloaded ${(await ask("performance.getEntriesByType('resource').reduce((s, r) => s + r.encodedBodySize, 0)") / 1e6).toFixed(1)} MB`);
 
     const frames = n => ask(`new Promise(r => { let n = ${n}; const next = () => n-- ? requestAnimationFrame(next) : r(1); next(); })`);
+    await pastTitle(send, ask);
     await frames(5);
     const still = await shoot();
     await send("Input.dispatchKeyEvent", { type: "keyDown", key: "w", code: "KeyW", windowsVirtualKeyCode: 87 });
