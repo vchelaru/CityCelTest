@@ -39,6 +39,8 @@ public interface ITogether
     /// <summary>The last game that it tried to join wants the code.</summary>
     bool WantsCode { get; }
     void JoinWithCode();
+    /// <summary>Joins the game that has the code which was typed: one at home if there is one, else over the internet.</summary>
+    void Find();
     /// <summary>Lines say no more what went wrong before.</summary>
     void Forget();
     void Leave();
@@ -67,6 +69,7 @@ public sealed class PauseMenu
     Action? _named;                                                             // what a quest that asks for the name does with it
     ContainerRuntime? _all;
     Page _page, _before;                                                        // _before: the one that the page for the code came from
+    bool _finds;                                                                // that page was chosen, and no game has asked for its code
     string? _missing;                                                           // what has to be typed first
     int _chosen;
     LetterField? _letters;                                                      // while a gamepad types into the box _typing
@@ -135,7 +138,7 @@ public sealed class PauseMenu
     void Go(Page page)
     {
         (_page, _letters, _missing, _from) = (page, null, null, 0);
-        _together?.Search(Open && page == Page.Join);
+        _together?.Search(Open && (page == Page.Join || page == Page.Code && _finds));
         Make();
         Choose(0);
     }
@@ -236,7 +239,7 @@ public sealed class PauseMenu
         else if (on) Words(_together!.Lines, Color.White);
         else
         {
-            if (_page == Page.Code) Words(["This game is not on your home network, so it asks for a code. The host sees it in the window of Esc, under Playing over the internet."], Color.White);
+            if (_page == Page.Code) Words([_finds ? "The host sees the code of its game in the window of Esc, under Playing over the internet. It finds the game wherever it is." : "This game is not on your home network, so it asks for a code. The host sees it in the window of Esc, under Playing over the internet."], Color.White);
             if (_page == Page.Named)
             {
                 var asks = Text(26, Color.White, "What is your name?");
@@ -278,10 +281,11 @@ public sealed class PauseMenu
                 Words([Status], Color.White);
                 foreach (var game in _together!.Games.Take(Shown)) Row(NearbyGames.Title(game), () => With(Name, () => _together.Join(game)), null, game.Id, NearbyGames.Reason(game));
                 if (_together.Games.Count() is > Shown and var many) Words([$"and {many - Shown} more"], Color.White);
+                Row("Join with a code", () => With(Name, () => { _together.Forget(); (_finds, _before) = (true, Page.Join); Go(Page.Code); }));
                 Row("Type an address", () => With(Name, () => { _together.Forget(); Go(Page.Address); }));
             }
             if (_page == Page.Address) Row("Join", () => { _together!.Join(); if (!_together.On) Choose(0); });
-            if (_page == Page.Code) Row("Join", () => With(Code, _together!.JoinWithCode));
+            if (_page == Page.Code) Row("Join", () => With(Code, _finds ? _together!.Find : _together!.JoinWithCode));
             if (_page != Page.Named) Row("Back", Back);
         }
         all.Height = y + 72;
@@ -482,7 +486,7 @@ public sealed class PauseMenu
     {
         if (Open && _together?.WantsCode == true && _page is Page.Join or Page.Address)
         {
-            _before = _page;
+            (_before, _finds) = (_page, false);
             Go(Page.Code);
         }
         if (_made != Says) Make();

@@ -4,6 +4,7 @@ No windows open on a Mac or on Windows. Build before: dotnet build -c Release. E
 On several computers, all with the same commit: --copies 0 --host ADDRESS on the host, whose address in the network that is, and --copies 1,2 --host ADDRESS on another one, in any order.
 They play at UDP port 47801, so that 47800 stays free for whoever plays; ADDRESS needs no port.
 --rtc: the guests play through WebRTC channels (Rtc/RtcWire.cs) instead of UDP, with the offers and answers as files in FOLDER. Windows only, and on one computer.
+--signal: the guests find the host by its code through Tests/signaling.py, which this starts on 127.0.0.1, and play through WebRTC channels, as over the internet. Windows only, and on one computer.
 Each writes into its own FOLDER. Afterwards, with both on one computer: FOLDER --compare --with OTHERFOLDER"""
 import argparse, hashlib, math, os, re, subprocess, sys, time
 
@@ -14,6 +15,7 @@ args.add_argument("--storm", action="store_true")
 args.add_argument("--copies", type=lambda s: [int(c) for c in s.split(",")], default=[0, 1, 2])
 args.add_argument("--host", default="127.0.0.1")
 args.add_argument("--rtc", action="store_true")
+args.add_argument("--signal", action="store_true")
 args.add_argument("--compare", action="store_true")
 args.add_argument("--with", dest="other", type=os.path.abspath)
 args = args.parse_args()
@@ -30,7 +32,9 @@ def play():
     os.makedirs(folder, exist_ok=True)
     for f in os.listdir(folder): os.remove(os.path.join(folder, f))
     dll = os.path.join(root, "bin", "Release", "net10.0", "CityCelTest.dll")
-    more = ["--storm"] * args.storm + ["--local"] * (args.host == "127.0.0.1") + ["--hidden"] * (sys.platform in ("darwin", "win32")) + ["--rtc", folder] * args.rtc
+    standin = subprocess.Popen([sys.executable, os.path.join(root, "Tests", "signaling.py")], stdout=subprocess.PIPE, text=True) if args.signal else None
+    more = ["--signal", f"http://127.0.0.1:{int(standin.stdout.readline())}/citycel.php"] if standin else []
+    more += ["--storm"] * args.storm + ["--local"] * (args.host == "127.0.0.1") + ["--hidden"] * (sys.platform in ("darwin", "win32")) + ["--rtc", folder] * args.rtc
     copies = [subprocess.Popen(["dotnet", dll, "--size", "900x560", "--together", folder, str(i), minutes, code(), args.host] + more, cwd=root,
                                stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in args.copies]
     print("started", [c.pid for c in copies], flush=True)
@@ -40,6 +44,7 @@ def play():
     finally:
         for c in copies:
             if c.poll() is None: c.kill()
+        if standin: standin.kill()
     print("ended with", [c.wait() for c in copies])
 
 def read(i):

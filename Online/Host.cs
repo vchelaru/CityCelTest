@@ -211,7 +211,8 @@ public sealed class Host : Party
         string name = r.Text(Joining.NameBytes);
         if (!r.Ok) return;
         bool home = Home.Has(from);
-        if (!home && code != Plain(Code)) { Refuse(Why.Code, nonce, from); return; }
+        // at home nobody needs the code. Whoever sends one anyway looks for the game that has it, and this may be another
+        if ((!home || code != "") && code != Plain(Code)) { Refuse(Why.Code, nonce, from); return; }
         if ((Array.Find(_guests, Asked) ?? _asking.Find(Asked)) is not { } guest)
         {
             if (files != _same.Files) { Refuse(Why.Files, nonce, from, new(files)); return; }
