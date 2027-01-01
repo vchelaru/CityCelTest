@@ -14,6 +14,7 @@ sealed record Sight(string Kind, Vector3 At, float High, float Reach, Plot? Wall
 sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float Top)> walls, Func<Vector2, float> ground, Func<Vector2, string?> water)
 {
     public const float Forgotten = 60, Least = 20;          // s after which it is new again; s from which on a stretch is told
+    public const float Quiet = 15;                          // s in a town. With 8 a lane of 60 m is boring, though its end is in sight
     public const float Lens = .7f, Eye = 2.5f;              // half the picture's width at 1 m, as in the game; m over the road
     const float Water = 100;                                // m to water that counts
     /// <summary>Something counts from where it is a tenth as high as it is far away: a house from about 70 m, a castle of 50 m from 500 m.</summary>
@@ -51,6 +52,33 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
             last = i;
         }
         return found.OrderByDescending(s => s.Seconds).ToList();
+    }
+
+    /// <summary>
+    /// The streets of a town, driven from end to end both ways as fast as their traffic: for each the seconds in stretches of Quiet or more, on the way that has more of them, and the longest of these.
+    /// A crossing is nothing new here: a town has one everywhere. The worst street first.
+    /// </summary>
+    public List<(Road Road, float Seconds, float Longest, string From, string To)> Streets(Plan hub)
+    {
+        const float each = .5f;                             // s
+        var calm = new Dull(sights.Where(s => !s.Kind.StartsWith("the crossing of ")).ToList(), walls, ground, water);
+        return hub.Roads.Where(r => r.Class != "railway").SelectMany(r => new[] { (Road: r, Side: 1), (Road: r, Side: -1) }).AsParallel().AsOrdered().Select(q =>
+        {
+            var (r, side) = q;
+            double step = r.Kmh / 3.6 * each;
+            var at = Enumerable.Range(0, (int)((r.B - r.A) / step) + 1).Select(i => side > 0 ? r.A + i * step : r.B - i * step).ToList();
+            var way = at.Select((u, i) =>
+            {
+                var ((x, y), (wx, wy)) = (r.At(u, 0), r.Way(u));
+                // on the left, as cars drive
+                double off = side * r.Half / 2;
+                var p = new Vector2((float)(x + hub.X - wy * off), (float)(y + hub.Y + wx * off));
+                return new Place(i * each, p, ground(p), MathF.Atan2((float)(wy * side), (float)(wx * side)));
+            }).ToList();
+            var dull = calm.Find(way).Where(s => s.Seconds >= Quiet).ToList();
+            string Name(int i) => Text($"{at[i]:0}");
+            return (r, dull.Sum(s => s.Seconds), dull.Count > 0 ? dull[0].Seconds : 0, dull.Count > 0 ? Name(dull[0].From) : "", dull.Count > 0 ? Name(dull[0].To) : "");
+        }).AsEnumerable().GroupBy(s => s.r).Select(g => g.MaxBy(s => s.Item2)).Where(s => s.Item2 > 0).OrderByDescending(s => s.Item2).ToList();
     }
 
     public IEnumerable<string> InView(Place p)

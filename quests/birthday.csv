@@ -1,0 +1,12 @@
+﻿point,place,action,who,details
+morning,parents_house,start,,Your first car
+,,fade,,out
+,,hour,,"9:00, goes on"
+,,weather,,clear
+,,car,,
+,,look,,
+,,fade,,in 2
+,,say,Mom (happy),"Happy birthday, {player}! 16 years old."
+,,say,Dad (relieved),Here's your new car.
+,,look,,"car, in 3"
+,,end,,

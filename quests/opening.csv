@@ -12,14 +12,17 @@ home,neighbors_house,start,,The night you are born
 ,,say,Mom (brave),Yes. It's time.
 next_door,neighbors_house,look,,
 ,,say,Dad (pleading),I'm sorry to wake you. The baby is coming. Will you drive us to the doctor?
-,,say,Neighbor (kind),Of course. Get in!
+,,say,Neighbor (sleepy),Of course. Get in!
 ,,fade,,out 1
 drive,neighbors_house,car,,oldhatch
 ,,traffic,,normal
 ,,fade,,in 1
+,,fail,Dad (worried),hit over 5: Be sure to drive safely!
+,,fail,Mom (brave),off the way over 100: Let's get there quickly!
 ,doctors_office,drive,,Drive to the doctor's office
 arrive,,wait,,0.5
 ,,look,,
-,,say,Neighbor (relieved),Here we are.
+,,say,Neighbor (determined),Here we are.
 ,,fade,,out 2
-,,end,,
+,,ask,,name
+,,end,,birthday

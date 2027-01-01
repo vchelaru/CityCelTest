@@ -84,6 +84,34 @@ public sealed partial class CityGame
             for (int side = -1; side < 2; side += 2) _scene.Blinkers[Blink.Of(kind, side)].Move(c.Number, side == lit && !_hitCars!.Dark(c.Body, side) ? Copy.Turned(body.At, body.Turn, 0) : Blink.Dark, _origin);
         }
         _lights!.Follow();
+        NoteBelow();
+    }
+
+    readonly HashSet<int> _below = new();              // the things that are below the ground, cars of the traffic too
+    int _belowNext;
+
+    /// <summary>
+    /// Writes into the recording when a car of the traffic or something that was pushed is below the ground here, once each time. A few of them in
+    /// each frame, so that every one has its turn about twice a second.
+    /// </summary>
+    void NoteBelow()
+    {
+        if (Session is not { } session || _car.Things is not { } things || _traffic is not { } traffic) return;
+        int cars = traffic.All.Count, all = cars + things.PushedCount;
+        for (int k = 0; k < Math.Min(all, Math.Max(all / 30, 1)); k++)
+        {
+            int n = _belowNext++ % all;
+            var c = n < cars ? traffic.All[n] : null;
+            int body = c?.Body ?? things.Pushed(n - cars);
+            if (c is { Doing: Doing.Away }) { _below.Remove(body); continue; }
+            var (at, _) = things.Place(body, _origin);
+            double x = (double)_origin.X + at.X, y = (double)_origin.Y + at.Y;
+            float began = c != null ? float.MinValue : things.Begins(body).Height;
+            string? text = at.Z <= Movables.Nowhere + 1 ? null : SessionLog.BelowText(c != null ? "car" : "thing", c?.Number ?? body, x, y, at.Z, traffic.Ground(x, y), began,
+                c != null ? $" does={c.Doing} by={c.By} told={(traffic.Told ? 1 : 0)}" : $" kind={things.Kind(body).Name}");
+            if (text == null) _below.Remove(body);
+            else if (_below.Add(body)) session.Note(text);
+        }
     }
 
     /// <summary>How far the wind bends a delivery truck over to the side: more in every gust.</summary>
