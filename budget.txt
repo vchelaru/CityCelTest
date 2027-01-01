@@ -6,7 +6,7 @@
 # place,        time,  draws, M triangles, bytes the main thread allocates, times a pixel is colored, calls into OpenGL for each draw
 Sakura,         14:00,    298,      3.00,    3000,    1.58,   18.0
 Tenjin,         14:00,    440,      5.40,    3000,    1.46,   18.0
-Tenjin,         17:42,    463,      5.43,    5000,    1.46,   18.0
+Tenjin,         17:42,    463,      5.58,    5000,    1.46,   18.0
 freeway,        14:00,    208,      2.56,    3000,    1.19,   18.0
 Yatsuda north,  14:00,    306,      7.08,    3000,    1.37,   18.0
 Yatsuda north,  17:42,    351,      9.73,    5000,    1.37,   18.0
