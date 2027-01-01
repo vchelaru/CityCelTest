@@ -264,10 +264,28 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
         Assert.True(bytes - usual < 5000, $"{bytes - usual} bytes");           // the outline of the car, once
     }
 
+    // put on a pile, a car is shoved off its place by meters within a second
+    [Fact]
+    public void A_car_stays_where_the_derby_puts_it_before_a_round_and_after_it()
+    {
+        var bowl = new Online.Derby(Playground.Derby, Playground.DerbyWide, Playground.DerbyLong);
+        var t = Of(Things.InPlayground().Where(p => Vector2.Distance(p.Position, Playground.Derby) < 70).ToArray());
+        var places = Enumerable.Range(2, Playground.DerbyCars - 1).SelectMany(of => Enumerable.Range(0, of).SelectMany(slot => new[] { bowl.Begins(slot, of), bowl.After(slot, of) })).Distinct().ToArray();
+        var wrong = new List<string>();
+        foreach (var place in places)
+        {
+            var car = new Car(Kei, new Level(), Rules) { Things = t };
+            car.Place(place.At, place.Heading);
+            for (int i = 0; i < 60; i++) car.Advance(default, Frame);
+            if (Vector2.Distance(car.Latest.InWorld, place.At) > .2f || t.Awake > 0) wrong.Add($"at {place.At - Playground.Derby}: {Vector2.Distance(car.Latest.InWorld, place.At):0.00} m off, {t.Awake} things moved");
+        }
+        Assert.True(wrong.Count == 0, string.Join('\n', wrong));
+    }
+
     // the derby is for hitting each other: what lies in it may be driven through at any speed
     [Theory]
     [InlineData(12, 18, 90)]            // into a wall of crates
-    [InlineData(-12, 28, 0)]            // into a pyramid of crates
+    [InlineData(-29, -24, 0)]           // into a pyramid of crates
     [InlineData(22, 0, 180)]            // into barrels
     public void Nothing_that_lies_in_the_derby_harms_the_car(float x, float y, float degrees)
     {

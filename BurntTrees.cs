@@ -120,6 +120,7 @@ sealed class BurntTrees
             ref var c = ref b.Places[i];
             if (c.Lean == Copy.Burnt(p.Levels)) continue;
             c.Lean = Copy.Burnt(p.Levels);
+            b.Changed++;
             b.Fixed?.SetData(i * Copy.Size, [c.By(new(b.From.X - b.FixedFrom.X, b.From.Y - b.FixedFrom.Y, 0))], 0, 1, Copy.Size);
         }
     }

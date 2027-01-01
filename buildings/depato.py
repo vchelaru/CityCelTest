@@ -24,7 +24,7 @@ def build(name, width, depth):
     s.slab(front, 0, 14.5, 7, 16, .3, "glassdark")
     for i in range(6):
         s.slab(front, 0, 7.4 + i * 2.8, 7.2, .5, .4, "stone")
-    s.sign(front, "天神百貨店", 0, 24.6, 15, 2.0, "vermilion", "white", .2, .36)
+    s.slab(front, 0, 24.6, 15, 2.0, .2, "vermilion", .36)      # the board for its name, which the game writes: see depato.txt
     for i, (word, ground, ink) in enumerate((("大売出し", "red", "white"), ("夏物市", "white", "red"), ("北海道展", "blue", "white"))):      # long banners down the wall
         s.sign(front, word, (-11.5, 7.2, 11.6)[i], 15.0, 2.0, 11.5, ground, ink, .06, .3, True)
     m.box((0, depth / 2, high + .5), (width + .2, depth + .2, 1.0), "stone")
