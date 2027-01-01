@@ -44,6 +44,8 @@ Each of these was a mistake the user found by playing (1 January 2027). Check th
 5. **One thing is asked once.** After a screen where the player typed or chose something, no second screen asks them to confirm it.
 6. **What a person says about the world is true in the game.** "The middle of the night" is not 23:30. Check hours, weather, distances and sides of the street against what the player sees.
 7. **A place the player is sent to can be found.** Its name on the map is a name ("Oki's Repair Shop"), never what you do there, and the player's home is marked.
+8. **A line about the drive ahead is checked on that drive.** "The street lights come on along the way" or "it's ten minutes" is only written after the quest's own drive was run and the hour, the lights and the time at its start and end were read off it. Hours in the table prove nothing.
+9. **The player is never sent back where they just were.** A quest ends where the car stays, and what it opens (a bed, a shop) is reached from there. Nobody welcomes the player at the door, sends them to park, and then has the bed back at the door.
 
 ## Writing the lines
 
