@@ -28,7 +28,7 @@ One section is one file in `towns/Watase/`, for one agent. The streets in all of
 | 9 | riverside | The first houses from Sakura, and the old river arm as a green strip | The green strip at Naka_bashi | | Parcels | built |
 | 10 | south | Homes that end at the fields | The last house on Kashiwa | | Groceries | streets |
 | 11 | west | Small factories and homes between fields | A factory on Showa_dori | Goods for the freeway | Parts | streets |
-| 12 | between | Fields with a few houses between shrine and village | A farm stand on Nishi_Inari | Crops | | streets |
+| 12 | between | Fields with a few houses between shrine and village | A farm stand on Nishi_Inari | Crops | | built |
 
 What each should be. Nothing is above 3 floors outside center and east, except where it says so. The one building of each that people recognize may need a new type.
 
@@ -85,6 +85,10 @@ Not as in the plan: one track has one station, so the second center in the east 
   - Whatever closes a street is seen from all of it, so each street inside ends at what its people make.
   - Two rows of cloth at two heights looked like colored squares. Long strips of one color, all from one height, read as cloth.
   - The area's deepest kind decides how much room a corner has: `okeya` near Higashi_Kitano left the inn there 40 cm short. `check Watase/craftsmen` only said "1 outside of it"; `check Watase` names it.
+- between, 31 December, 30 minutes: the farm stand on Nishi_Inari with a car park opposite, cherry trees on Kitano before it, farms alone in their fields, rice stores on Tenma, a packing shed across the end of Sanno, a workshop on Yaoya, a few houses toward the shrine. Places: `between_stand`, `between_packing`, `between_workshop`.
+  - About 30 houses, farms included, on 500 x 350 m. The plan said five to ten, but even so one drive had 22 s with nothing new, until the packing shed closed it.
+  - Draws, before and after: Yaoya at 190 back 769 and 762, the drive along Tenma 687 and 720. Both look at the towers.
+  - Cost the most: drives and pictures. The tools didn't tell that a patch without an `area` got modern houses, or that every `warehouse` has the sign of a harbor.
 
 - sixties, 31 December, 35 minutes: the school with its yard on Yamate at 182 left, across the end of Edo, with a car park beside it; flats in rows along Yamate; the food store of the quarter (`supermarket`) on Hachiman at the corner of Kita_machi, with the one corner of shops around that crossing; cherry trees and a small park on Sakura; a mast at the end of Kita_machi that the whole street drives toward; a small shrine at the fields of Wakaba; rented car parks on Edo, Kiku and Hagi. Homes are `homes=suburb`, with larger plots in Wakaba and narrow homes along Kita_machi. Places: `sixties_school`, `sixties_store`.
   - Numbers: no mistakes, no hit on 9 drives, 3 % twins (95 % have the same model near, which is the idea here). Draws as `check` estimates them for the section: 488 before, 580 now, at Nishi_Wakaba 413; the drives had at most 562 draws and 5.5 M triangles.
