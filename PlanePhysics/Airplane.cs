@@ -43,7 +43,8 @@ public sealed partial class Airplane(PlaneValues values, IWorld world)
     /// <summary>Goes on from a state: one that was kept, or one in the air.</summary>
     public void Place(PlaneState state)
     {
-        var whole = Car.Near(state.Origin);             // the rest of the origin goes into the position
+        // the rest of the origin goes into the position. One that is whole stays, also where Near would have none yet: a recording goes on from it to the last bit
+        var whole = state.Origin.X % 1024 == 0 && state.Origin.Y % 1024 == 0 ? state.Origin : Car.Near(state.Origin);
         state = state with { Position = state.Position + (state.Origin - whole), Origin = whole };
         _due = 0;
         Keep(state);

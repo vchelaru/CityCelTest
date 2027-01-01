@@ -2,15 +2,19 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Quests](quests.md) · [Maps and interface](maps-and-interface.md) · [Wrecks and damage](wrecks-and-damage.md) · [Night](night.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Multiplayer](multiplayer.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Planes](planes.md) · [Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Wrecks and damage](wrecks-and-damage.md) · [Night](night.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Multiplayer](multiplayer.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Planes](planes.md)
+
+<a href="planes.md"><img src="2027-01-01-planes/plane-ground.jpg" width="360" alt="On the grass, where L put it"></a>
+
+## [Maps and interface](maps-and-interface.md)
+
+<a href="maps-and-interface.md"><img src="2027-01-01-maps-and-interface/esc-story-free.jpg" width="360" alt="The window of Esc: Story Mode has the row Stories with the list of quests, Free Mode doesn&#x27;t"></a>
 
 ## [Quests](quests.md)
 
 <a href="quests.md"><img src="2027-01-01-quests/farm-stop.jpg" width="360" alt="Arriving at the farm in Your first car: a note without a speaker says where the player is, and the next one sends them home"></a>
-
-## [Maps and interface](maps-and-interface.md)
-
-<a href="maps-and-interface.md"><img src="2027-01-01-maps-and-interface/esc-title-before-after.jpg" width="360" alt="The window of Esc before and after: Stories is gone, Title screen leads back to the title screen"></a>
 
 ## [Wrecks and damage](wrecks-and-damage.md)
 

@@ -22,8 +22,10 @@ public sealed partial class CityGame
     (Vector3 Eye, Vector3 Target)? _lookFrom;
     float _looked, _lookFor;
 
-    /// <summary>What the window of Esc offers while a quest plays: to leave it.</summary>
-    (string Title, Action Do)? LeaveStory() => _story?.Playing is { } now ? ($"Leave the story: {now.Quest.Title}", _story.Leave) : null;
+    /// <summary>What the window of Esc offers: every quest, but none in Free Mode, and to leave the one that plays.</summary>
+    ((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But) StoriesNow() => _story == null || _justDriving ? ([], null, null) :
+        (_story.Book.InOrder.Where(q => !_story.Hides(q)).Select(q => (q.Quest.Title, (Action)(() => PlayQuest(q)))).ToArray(),
+        _story.Playing is { } now ? ($"Leave the story: {now.Quest.Title}", _story.Leave) : null, Together ? "Only when you play alone" : null);
 
     /// <summary>A plain start by a player opens on the title screen. Every argument asks for something else: a run, a test, a game with others, a game without a window.</summary>
     internal static bool OpensOnTitle(string[] args) => args.Length == 0;

@@ -1,6 +1,7 @@
 """Three real copies of the game play together by themselves, on this computer only over 127.0.0.1: python3 Tests/together.py FOLDER MINUTES [--storm]
 --players N: so many copies, up to 6. --port P: the UDP port that they play at, 47801 without it: give each run that may go beside another one on this computer its own.
 No windows open on a Mac or on Windows. Build before: dotnet build -c Release. Every 30 s each copy writes what it needs and sees, see CityTogether.cs. Afterwards the three are compared; "--compare" does only that.
+--plane: the second one flies a plane for a minute, see Planes in CityTogether.cs, and FOLDER gets pictures of how the others see it. MINUTES: 1.
 --storm: they stand beside each other in storms, and FOLDER gets a picture of each copy at the same moments.
 On several computers, all with the same commit: --copies 0 --host ADDRESS on the host, whose address in the network that is, and --copies 1,2 --host ADDRESS on another one, in any order.
 They play at UDP port 47801, so that 47800 stays free for whoever plays; ADDRESS needs no port.
@@ -14,6 +15,7 @@ args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.Raw
 args.add_argument("folder", type=os.path.abspath)
 args.add_argument("minutes", nargs="?")
 args.add_argument("--storm", action="store_true")
+args.add_argument("--plane", action="store_true")
 args.add_argument("--players", type=int, default=3)
 args.add_argument("--port", type=int)
 args.add_argument("--lan", type=lambda s: [int(c) for c in s.split(",")], default=[])
@@ -42,7 +44,7 @@ def play():
     standin = subprocess.Popen([sys.executable, os.path.join(root, "Tests", "signaling.py")], stdout=subprocess.PIPE, text=True) if args.signal else None
     signal = ["--signal", f"http://127.0.0.1:{int(standin.stdout.readline())}/citycel.php"] if standin else []
     more = ["--players", str(N)] + (["--port", str(args.port)] if args.port else [])
-    more += ["--storm"] * args.storm + ["--local"] * (args.host == "127.0.0.1") + ["--hidden"] * (sys.platform in ("darwin", "win32")) + ["--rtc", folder] * args.rtc
+    more += ["--storm"] * args.storm + ["--plane"] * args.plane + ["--local"] * (args.host == "127.0.0.1") + ["--hidden"] * (sys.platform in ("darwin", "win32")) + ["--rtc", folder] * args.rtc
     copies = [subprocess.Popen(["dotnet", dll, "--size", "900x560", "--together", folder, str(i), minutes, code(), args.host] + more + (signal if i not in args.lan else []), cwd=root,
                                stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in args.copies]
     print("started", [c.pid for c in copies], flush=True)

@@ -48,7 +48,7 @@ public sealed partial class CityGame
         {
             Vector4? p = !bars.Shows(n) ? null
                 : n == Me ? Over(_car.State, _car.Values.RoofHeight, viewProjection, OverOwn)
-                : _party?[n] != null && _others.TryGetValue(n, out var o) && o.Pose is { } s ? Over(s, _cars[o.Type].Values.RoofHeight, viewProjection) : null;
+                : _party?[n] != null && _others.TryGetValue(n, out var o) && o.Pose is { } s ? Over(s, RoofOf(o), viewProjection) : null;
             bars.Place(n, p is { } at ? new((at.X / at.W + 1) / 2, (1 - at.Y / at.W) / 2) : null, n == Me);
         }
         bars.Draw(picture);

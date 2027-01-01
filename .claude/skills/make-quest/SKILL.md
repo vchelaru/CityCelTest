@@ -88,7 +88,7 @@ Tests and the merge only show that it runs. Before the user is told about it, wh
 
 1. **Who speaks, to whom, and where are we?** The place they talk about is the one in the middle and the one that is lit.
 2. **What changed since the last screen, and does a line or the camera say so?** A change of place or time needs one.
-3. **What do I do now, and why?** Ask it on the first screen and after the last one too: started alone from Esc, Stories, does the quest explain itself, and does the player know what to do when it ends? The goal says it with a place. The player plays themself (the user), so the goal names no role.
+3. **What do I do now, and why?** Ask it on the first screen and after the last one too: started alone from Esc, Stories in Story Mode, does the quest explain itself, and does the player know what to do when it ends? The goal says it with a place. The player plays themself (the user), so the goal names no role.
 4. **Read each word aloud, also titles, buttons and hints.** Would a person say it? Is it there for the player, or is it a label of ours?
 5. **Does the picture agree with the line?** Nobody is woken in a house with all its lights on, a parked car is off, and a surprise isn't in view before its line.
 6. **What is on the screen that this moment doesn't need?** Keys, clock, build line, frame rate.

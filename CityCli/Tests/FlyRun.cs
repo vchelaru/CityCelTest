@@ -14,11 +14,12 @@ static class FlyRun
     /// <summary>folder: for pictures, or none. at: where it begins, as x,y. Nothing: where the car stands at the start.</summary>
     public static string Play(string? folder, string? at)
     {
+        if (folder == "") folder = null;
         City.Open();
         var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
         game.Runs = new CityRuns(Array.Empty<string>());
         game.At(13);
-        if (at?.Split(',').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray() is { Length: >= 2 } place) game.Put(new(place[0], place[1]), place.ElementAtOrDefault(2));
+        if (at?.Split(';')[0].Split(',').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray() is { Length: >= 2 } place) game.Put(new(place[0], place[1]), place.ElementAtOrDefault(2));
         var lines = new List<string>();
         var down = (List<Keys>)typeof(Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
         void Frame() => game.RunOneFrame();
@@ -34,7 +35,7 @@ static class FlyRun
             Frame();
             return done();
         }
-        void Press(Keys key) { down.Add(key); Frame(); down.Clear(); Frame(); }
+        void Press(Keys key) { down.Add(key); Frame(); down.Clear(); Frame(); while (game.Searches) Frame(); }
         void Pad(Buttons button, Flat stick = default, float gas = 0, double seconds = 0)
         {
             game.HandPad = new GamePadState(new(new(stick.X, stick.Y), default), new(0, gas), new GamePadButtons(button), default);
@@ -42,6 +43,7 @@ static class FlyRun
             for (int i = 0; i < seconds * 60; i++) game.Drive(default, 1 / 60f, seen: false);
             game.HandPad = default;
             Frame();
+            while (game.Searches) Frame();
         }
         string Now() => game.Plane is not { } p ? F($"car at {game.Car.InWorld.X:F0}, {game.Car.InWorld.Y:F0}")
             : F($"{p.Latest.InWorld.X:F0}, {p.Latest.InWorld.Y:F0}, {game.PlaneHeight:F1} m high, {new Flat(p.Latest.Velocity.X, p.Latest.Velocity.Y).Length():F1} m/s, heading {p.Latest.Heading * 57.3f:F0}, bank {p.Latest.BankLeft * 57.3f:F0}, climbs {p.Latest.Velocity.Z:F1}");
@@ -62,6 +64,48 @@ static class FlyRun
             var left = game.Car.InWorld;
             Press(Keys.L);
             lines.Add(F($"L: flies {game.Flies}, {game.Noticed ?? "no notice"}, {Now()}, car was {Flat.Distance(left, game.Car.InWorld):F0} m away"));
+            if (at?.EndsWith("time") == true)
+            {
+                // the same place from the car and from 300 m: ms of a frame with the card's work, draws, for PLANE.md
+                string Time(string what)
+                {
+                    var pixel = new Microsoft.Xna.Framework.Color[1280 * 720];
+                    var took = new List<double>();
+                    long draws = 0;
+                    var see = new Seen(game, () => { draws = game.GraphicsDevice.Metrics.DrawCount; game.GraphicsDevice.GetBackBufferData(pixel); });
+                    game.Components.Add(see);
+                    for (int i = 0; i < 260; i++) { var t = System.Diagnostics.Stopwatch.StartNew(); Frame(); if (i >= 60) took.Add(t.Elapsed.TotalMilliseconds); }
+                    game.Components.Remove(see);
+                    took.Sort();
+                    return F($"time {what}: median {took[took.Count / 2]:F1} ms, p95 {took[took.Count * 95 / 100]:F1} ms, {draws} draws, {Now()}");
+                }
+                game.IsFixedTimeStep = false;
+                Press(Keys.L);
+                Hold(1);
+                for (int i = 0; i < 100; i++) Frame();
+                lines.Add(Time("car"));
+                Press(Keys.L);
+                var s = game.Plane!.Latest;
+                game.Plane.Place(new(new(left.X - s.Origin.X - 300, left.Y - s.Origin.Y), s.Height + 300, PlanePhysics.PlaneState.Facing(0), new(45, 0, 0), default, Origin: s.Origin));
+                down.Add(Keys.W);
+                for (int i = 0; i < 60; i++) { Frame(); }
+                lines.Add(Time("plane"));
+                See("time");
+                return string.Join('\n', lines);
+            }
+            if (at?.Contains(';') == true)
+            {
+                foreach (string one in at.Split(';').Skip(1))
+                {
+                    var v = one.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                    game.Put(new(v[0], v[1]), v[2]); lines.Add($"at {game.Car.InWorld}");
+                    for (int i = 0; i < 5; i++) Frame();
+                    game.ChangePlane();
+                    for (int i = 0; i < 400 && !game.Flies && game.Searches; i++) Frame();
+                    lines.Add(F($"{one}: {game.Flies} {game.PlaneFound} {game.Noticed}"));
+                }
+                return string.Join('\n', lines);
+            }
             if (!game.Flies) return string.Join('\n', lines);
             Hold(1);
             lines.Add($"hints: {game.Hints}");

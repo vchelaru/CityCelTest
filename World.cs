@@ -189,7 +189,7 @@ public sealed partial class World : IWorld
         foreach (var area in near)
         foreach (int i in area.Near(x, y).Solids)
         {
-            if (area.Misses(i, height - area.Rise) || area.ParkedAs[i] is >= 0 and var car && (_open || _gone != null && _gone.Contains(area.Parked[car].Key))) continue;
+            if (area.Misses(i, height - area.Rise) || flies && area.FlownOver(i, height - area.Rise) || area.ParkedAs[i] is >= 0 and var car && (_open || _gone != null && _gone.Contains(area.Parked[car].Key))) continue;
             var b = Near(area.Solids[i]);
             if (at.X < b.Min.X - radius || at.X > b.Max.X + radius || at.Y < b.Min.Y - radius || at.Y > b.Max.Y + radius) continue;
             if (area.IsTurned(i, out var turned))

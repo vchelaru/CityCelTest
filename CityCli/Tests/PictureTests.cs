@@ -248,7 +248,7 @@ public class PictureTests
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         var (text, code) = f.Draw("sharpness");
         Assert.True(code == 0, text);
-        Assert.Equal(["Escape, W, W: Main Sharpness: 2x, 2560 x 1440, 2 samples", "W, S: choose     A, D: change     Esc: resume",
+        Assert.Equal(["Escape, W, W, W: Main Sharpness: 2x, 2560 x 1440, 2 samples", "W, S: choose     A, D: change     Esc: resume",
             "D: Main Sharpness: 1.5x, 1920 x 1080, 4 samples", "Enter: Main Sharpness: 1x, 1280 x 720, 4 samples", "Left: Main Sharpness: 1.5x, 1920 x 1080, 4 samples",
             "DPadRight: Main Sharpness: 1x, 1280 x 720, 4 samples", "D-pad: choose, change     A: next     B: resume", "A: Main Sharpness: 0.75x, 960 x 540, 4 samples",
             "click: Main Sharpness: 0.5x, 640 x 360, 4 samples", "B: closed, 640 x 360, 4 samples", "beside 2x: the same picture", "the next pictures: 2560 x 1440"], text.Split('\n'));

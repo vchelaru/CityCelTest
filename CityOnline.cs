@@ -339,6 +339,7 @@ public sealed partial class CityGame
         }
         if (!joined && party is Joining { Joined: true })
         {
+            LeavePlane();
             _arrives = _lightning.Told = _skyIsNew = true;
             _hostHas = Made();                                           // or it would have refused
             _hazePanel.Open = _cloudPanel.Open = false;
@@ -375,7 +376,8 @@ public sealed partial class CityGame
         while (!Comes(at)) yield return null;
         var there = new Car(_car.Values, _world, _car.Handling) { Things = _car.Things };
         there.Place(at, host.Heading, host.Height);
-        if (CarSwap.Spot(there, _car.Values, Me * CarApart) is { } spot) { yield return spot; yield break; }
+        // under a plane in the air there may be anything: to the closest road
+        if (!host.Flies && CarSwap.Spot(there, _car.Values, Me * CarApart) is { } spot) { yield return spot; yield break; }
         foreach (var place in Jump(at)) yield return place;
     }
 
@@ -427,6 +429,7 @@ public sealed partial class CityGame
     void TellPose(DriverInput input)
     {
         if (_party == null) return;
+        if (Flies) { _party.Drives(PlaneTold()); return; }
         var (s, m) = (_car.State, _car.Motion);
         _party.Drives(new((double)s.Origin.X + s.Position.X, (double)s.Origin.Y + s.Position.Y, s.Height, s.Heading, s.Pitch, s.Roll, s.Stands, new(m.Velocity, m.Rising), m.Turning,
             s.WheelAngle, s.WheelSpin, s.Wheels - new System.Numerics.Vector4(s.Height), s.Held, Braking(input, s.Speed), _put) { Signal = _signal.Side });
@@ -549,7 +552,7 @@ public sealed partial class CityGame
         _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: fromWindow);
         foreach (var (number, o) in _others)
         {
-            if (_party[number] is not { } player || o.Pose is not { } s || Over(s, _cars[o.Type].Values.RoofHeight, viewProjection) is not { } p) continue;
+            if (_party[number] is not { } player || o.Pose is not { } s || Over(s, RoofOf(o), viewProjection) is not { } p) continue;
             float unit = WindowSize.Y / 720f * MathHelper.Lerp(1.7f, 1.2f, Math.Clamp(p.W / close - 1, 0, 1));
             var half = _font.MeasureString(player.Name) * unit / 2;
             var at = new Vector2((p.X / p.W + 1) * WindowSize.X / 2 - half.X, (1 - p.Y / p.W) * WindowSize.Y / 2 - 2 * half.Y);

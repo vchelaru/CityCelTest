@@ -38,16 +38,20 @@ public sealed partial class CityGame
     }
     Flight? _flight;
     float _planeDark;                                                   // 0 to 1, as _dark
-    PlaneLook? _planeLook;
-    Scene? _planeIn;                                                    // the scene that it is in
+    readonly Dictionary<int, PlaneLook> _planeLooks = [];               // that are in the scene, by player. Own: the one of this computer
+    const int Own = -1;
+    Scene? _planeIn;                                                    // the scene that they are in
     CelModel[]? _planeModels;
     Palette? _planePalette;
 
     /// <summary>The player is in the plane.</summary>
     internal bool Flies => _flight != null;
+    internal bool Searches => _planeSearch != null;
     internal Airplane? Plane => _flight?.Plane;
     /// <summary>For tests: how dark it is for a crash, and whether one is coming.</summary>
     internal (float Dark, bool Coming, string? What) PlaneFades => (_planeDark, _flight?.Darkens > 0, _flight?.Ahead.What);
+    /// <summary>For tests: ms and frames that the search for its place took, m free ahead of it, and m from the car.</summary>
+    internal (double Took, int Frames, float Free, float Away) PlaneFound;
     PlaneState PlaneNow => _flight!.Plane.At(_car.Share);
     /// <summary>m above the ground, of the wheels.</summary>
     internal float PlaneHeight => _flight is { } f ? Math.Max(PlaneNow.Height - f.Plane.Stands - f.Plane.Below.Height, 0) : 0;
@@ -59,22 +63,49 @@ public sealed partial class CityGame
         if (_flight != null) { if (_planeDark == 0) ToCar(); return; }
         if (EventOff(Online.Held.Car)) return;
         if (_story.Playing != null) { Notify("First finish this quest, or leave it with Esc", "plane quest"); return; }
-        if (Together) { Notify("The plane is only for playing alone so far", "plane together"); return; }
-        var s = _car.Latest;
-        if (PlaneSpot.Find(_near, _car.Things, _origin, s.Position, s.Heading, s.Height, PlaneValues.Cessna172) is not { } spot)
+        if (_planeSearch != null) return;
+        _planeSearch = PlaceForPlane().GetEnumerator();                 // see StepPlane
+    }
+
+    IEnumerator<object?>? _planeSearch;
+    const double SearchesEach = 6;                                      // ms in a frame
+
+    /// <summary>After L: looks for a place in the next frames, some ms in each, and then the player is in the plane.</summary>
+    IEnumerable<object?> PlaceForPlane()
+    {
+        var (s, origin, near, scene) = (_car.Latest, _origin, _near, _scene);
+        var began = _car.Latest.InWorld;
+        double took = 0;
+        int frames = 0;
+        (Flat Position, float Heading, float Height)? spot = null;
+        using (var search = PlaneSpot.Search(near, _car.Things, origin, s.Position, s.Heading, s.Height, PlaneValues.Cessna172, OtherPlaces()).GetEnumerator())
+            for (bool more = true; more;)
+            {
+                long from = System.Diagnostics.Stopwatch.GetTimestamp();
+                while ((more = search.MoveNext()) && System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds < SearchesEach) spot = search.Current;
+                if (more) spot = search.Current;
+                took += System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds;
+                frames++;
+                yield return null;
+                // another place, a quest or an event since: the player can press again
+                if (_scene != scene || _jump != null || Flat.Distance(began, _car.Latest.InWorld) > 100 || _story.Playing != null || InEvent) yield break;
+            }
+        if (spot is not { } found)
         {
             Notify("No room for the plane here", "plane no room");
-            return;
+            yield break;
         }
-        var left = (s.InWorld, s.Heading, s.Height);
+        var left = _car.Latest;
         ShowCars(false);
-        _flight = new(new(PlaneValues.Cessna172, _car.World)) { CarLeft = left };
-        StandPlane(spot);
+        _flight = new(new(PlaneValues.Cessna172, _car.World)) { CarLeft = (left.InWorld, left.Heading, left.Height) };
+        StandPlane((found.Position + (origin - _origin), found.Heading, found.Height));
         _car.Carried = Carry;
-        ShowPlane();
+        PlaneLookOf(Own);
         _dashboard.Build(_car.Values, true);
-        if (Flat.Distance(s.InWorld, _flight.Home.Position) is > 100 and var away) Notify($"The plane stands on the next field, {away:0} m from your car");
-        Session?.Note(FormattableString.Invariant($"plane on at={s.InWorld.X:F1},{s.InWorld.Y:F1} stands={_flight.Home.Position.X:F1},{_flight.Home.Position.Y:F1} heading={spot.Heading:F2} free={PlaneSpot.Free(_near, _flight.Plane.Latest.Position, spot.Heading, spot.Height):F0}"));
+        float away = Flat.Distance(left.InWorld, _flight.Home.Position);
+        if (away > 100) Notify($"The plane stands {away:0} m from your car");
+        PlaneFound = (took, frames, PlaneSpot.Free(_near, _flight.Home.Position - _origin, found.Heading, found.Height), away);
+        Session?.Note(FormattableString.Invariant($"plane on took={took:F0} frames={frames} at={left.InWorld.X:F1},{left.InWorld.Y:F1} stands={_flight.Home.Position.X:F1},{_flight.Home.Position.Y:F1} heading={found.Heading:F2} free={PlaneFound.Free:F0}"));
     }
 
     /// <summary>Puts it on its wheels at a place that counts from _origin.</summary>
@@ -130,7 +161,7 @@ public sealed partial class CityGame
     {
         if (_flight == null) return;
         (_flight, _planeDark, _car.Carried) = (null, 0, null);
-        _planeLook?.PutAway();
+        PlaneGone(Own);
         _dashboard.Build(_car.Values);
     }
 
@@ -194,6 +225,7 @@ public sealed partial class CityGame
     /// <summary>In every frame: the black after a crash, and the picture that comes back.</summary>
     void StepPlane(float seconds)
     {
+        if (_planeSearch?.MoveNext() == false) _planeSearch = null;
         if (_flight is not { } f)  { _planeDark = 0; return; }
         float step = Math.Min(seconds, 1 / 15f);
         if (!f.Gone)
@@ -206,7 +238,7 @@ public sealed partial class CityGame
         var (at, heading, height) = f.Home;
         Need(at);
         var near = _car.World.From(_origin);
-        var spot = PlaneSpot.Find(near, _car.Things, _origin, at - _origin, heading, height, f.Plane.Values);
+        var spot = PlaneSpot.Find(near, _car.Things, _origin, at - _origin, heading, height, f.Plane.Values, OtherPlaces());
         StandPlane(spot ?? (at - _origin, heading, height));
         Session?.Note(FormattableString.Invariant($"plane again at={f.Home.Position.X:F1},{f.Home.Position.Y:F1}"));
     }
@@ -220,23 +252,59 @@ public sealed partial class CityGame
         return _planeModels = Array.ConvertAll(CityFiles.Plane, m => new CelModel(work => work(GraphicsDevice), CityFiles.Model(m), _scene.Palette));
     }
 
-    /// <summary>It is in the scene from now on. Without this, nobody who only drives pays for it.</summary>
-    void ShowPlane()
+    /// <summary>The plane of a player, in the scene from now on. Where nobody flies, nobody pays for it.</summary>
+    PlaneLook PlaneLookOf(int player)
     {
-        if (_planeIn == _scene && _planeLook != null) return;
-        (_planeLook, _planeIn) = (new(PlaneModels()), _scene);
-        _scene.Planes = _planeLook.Batches;
+        if (_planeIn != _scene) { _planeLooks.Clear(); _planeIn = _scene; }
+        if (_planeLooks.TryGetValue(player, out var look)) return look;
+        _planeLooks[player] = look = new(PlaneModels());
+        _scene.Planes = [.. _planeLooks.Values.SelectMany(l => l.Batches)];
         Show(_around);
+        return look;
+    }
+
+    void PlaneGone(int player)
+    {
+        if (_planeIn == _scene && _planeLooks.TryGetValue(player, out var look) && look.Seen) look.PutAway();
     }
 
     void FollowPlane()
     {
         if (_flight is not { } f) return;
-        ShowPlane();
-        if (f.Gone) { _planeLook!.PutAway(); return; }
+        var look = PlaneLookOf(Own);
+        if (f.Gone) { look.PutAway(); return; }
         var s = PlaneNow;
-        _planeLook!.Put(new(new(s.Position, s.Height), s.Attitude, s.Elevator, s.Aileron, s.Rudder, s.Flaps, float.Lerp(f.PropBefore, f.Prop, _car.Share)), 0, _origin);
+        look.Put(new(new(s.Position, s.Height), s.Attitude, s.Elevator, s.Aileron, s.Rudder, s.Flaps, float.Lerp(f.PropBefore, f.Prop, _car.Share)), PlanePaint(Me), _origin);
     }
+
+    // ------------------------------------------------------------ playing together
+    /// <summary>The number of the paint for what is red on the plane: that which tells the players from each other. The host's stays red.</summary>
+    float PlanePaint(int player) => _party == null || player == 0 ? 0 : NumberOf(Paints[player]);
+
+    /// <summary>What the others are told. A crash isn't for them either: the plane is gone for them before it is black here.</summary>
+    Online.Pose PlaneTold()
+    {
+        var f = _flight!;
+        var s = PlaneNow;
+        return new((double)s.Origin.X + s.Position.X, (double)s.Origin.Y + s.Position.Y, s.Height - f.Plane.Stands, s.Heading, -s.NoseUp, -s.BankLeft, new(s.Elevator, s.Aileron), s.Velocity,
+            Flat3.Transform(s.Turning, s.Attitude).Z, s.Rudder, s.Throttle, default, s.Flaps, false, _put) { Flies = true, Away = f.Gone || f.Darkens > 0 && _planeDark > .5f };
+    }
+
+    static readonly float PlaneStands = Airplane.StandsOn(PlaneValues.Cessna172);
+
+    /// <summary>The plane of another player, where o.Now has it.</summary>
+    void ShowPlaneOf(int number, Other o)
+    {
+        var p = o.Now;
+        o.Prop = (o.Prop + (Idles + Turns * Math.Clamp(p.Spin, 0, 1)) * (float)Math.Clamp(_partyTime - o.PropAt, 0, .1)) % MathF.Tau;
+        o.PropAt = _partyTime;
+        var turn = System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitZ, p.Heading) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitY, p.Pitch) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitX, p.Roll);
+        PlaneLookOf(number).Put(new(new((float)(p.X - _origin.X), (float)(p.Y - _origin.Y), p.Height + PlaneStands), turn, Math.Clamp(p.Stands.X, -1, 1), Math.Clamp(p.Stands.Y, -1, 1), Math.Clamp(p.WheelAngle, -1, 1), p.Held, o.Prop),
+            PlanePaint(number), _origin);
+    }
+
+    /// <summary>Where the others are, counted from _origin: the plane stands beside none of them.</summary>
+    Flat[] OtherPlaces() => _party == null ? [] : [.. _others.Values.Where(o => o.Pose != null).Select(o => new Flat((float)(o.Now.X - _origin.X), (float)(o.Now.Y - _origin.Y)))];
 
     /// <summary>How steep the plane climbs, for the camera: as the slope of a hill for a car.</summary>
     float PlaneClimbs => PlaneNow.Velocity is var v && v.Length() > 3 ? Math.Clamp(v.Z / Math.Max(new Flat(v.X, v.Y).Length(), 5), -.5f, .5f) : 0;
