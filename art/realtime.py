@@ -448,10 +448,17 @@ def piece(name):
     elif kind == "office":
         w, rest = a[0].split("x")
         hubs.office(name, size(w), int(rest[:-1]), rest[-1])
-        return {"wall_gray": 1}
+        return {"wall_gray": 1, "blue": 2}
+    elif kind == "firm":                         # the number of the firm's name
+        hubs.firm(name, int(a[0]))
+        return {"white": 1}
     elif kind == "warehouse":
         hubs.warehouse(name, size(a[0]))
         return {"wall_brick": 1, "roof_gray": 2}
+    elif kind == "mast":                         # on the roof of an office of 12 floors and more
+        m = Mesh()
+        m.cyl((0, 0, 0), (0, 0, 5.1), .12, "vermilion", seg=8)
+        m.build(name, "towers")
     elif kind == "containers":
         hubs.containers(name, int(a[0]))
     elif kind in ("radiotower", "crane", "boat", "ship", "pagoda", "school", "lamp"):
@@ -534,6 +541,10 @@ def piece(name):
     elif kind == "board":                        # width and height in tenths of a meter, and what it says
         bigcity.board(name, size(a[0]), size(a[1]), a[2])
         return {"red": 1, "white": 2}
+    elif kind == "lettering":                    # the name of a building: its room in tenths of a meter, what it says, and the color
+        s = Site(name, O)
+        s.text(japan.walls(1, 1)[0], a[2], 0, 0, size(a[0]), size(a[1]), a[3], 0)
+        s.done()
     elif kind == "cumulus":
         bigcity.cumulus(name)
     elif kind == "booth":

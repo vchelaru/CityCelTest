@@ -4,6 +4,27 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-watase/watase-riverside.jpg"><img src="2026-12-31-watase/watase-riverside.jpg" width="480" alt="Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00"></a><br>
+Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00
+
+<a href="2026-12-31-watase/watase-sixties.jpg"><img src="2026-12-31-watase/watase-sixties.jpg" width="480" alt="Watase, the quarter of the sixties: the school across the end of Edo, the food store at Kita_machi by day and at 20:00, cherry trees on Sakura, the mast at the end of Kita_machi, the small shrine at the fields of Wakaba"></a><br>
+Watase, the quarter of the sixties: the school across the end of Edo, the food store at Kita_machi by day and at 20:00, cherry trees on Sakura, the mast at the end of Kita_machi, the small shrine at the fields of Wakaba
+
+<a href="2026-12-31-watase/watase-between.jpg"><img src="2026-12-31-watase/watase-between.jpg" width="480" alt="Watase between: the farm stand on Nishi_Inari and its car park, cherry trees on Kitano, hay racks and the workshop on Yaoya, the packing shed at the end of Sanno, from above, and three at 20:00"></a><br>
+Watase between: the farm stand on Nishi_Inari and its car park, cherry trees on Kitano, hay racks and the workshop on Yaoya, the packing shed at the end of Sanno, from above, and three at 20:00
+
+<a href="2026-12-31-watase/watase-craftsmen.jpg"><img src="2026-12-31-watase/watase-craftsmen.jpg" width="480" alt="Watase craftsmen: the dyer&#x27;s cloth at the end of Nishi_Nunoya, the gate on the way in from Sakura, the timber yard, a cooper with the brewery behind, and the smith, at 14:00 and 20:00"></a><br>
+Watase craftsmen: the dyer's cloth at the end of Nishi_Nunoya, the gate on the way in from Sakura, the timber yard, a cooper with the brewery behind, and the smith, at 14:00 and 20:00
+
+<a href="2026-12-31-watase/watase-east-supermarket.jpg"><img src="2026-12-31-watase/watase-east-supermarket.jpg" width="480" alt="Watase east: the supermarket on Showa_dori in place of the department store, by day and at night, from the road and from above"></a><br>
+Watase east: the supermarket on Showa_dori in place of the department store, by day and at night, from the road and from above
+
+<a href="2026-12-31-watase/largest-inn.jpg"><img src="2026-12-31-watase/largest-inn.jpg" width="480" alt="The largest inn of Watase, where Uo_kaido ends: before and after, by day and at night"></a><br>
+The largest inn of Watase, where Uo_kaido ends: before and after, by day and at night
+
+<a href="2026-12-31-watase/watase-village.jpg"><img src="2026-12-31-watase/watase-village.jpg" width="480" alt="Watase village: older shops on Uo_kaido, the old street Hiyoshi by day and at night, the shrine and its car park under cherries on Kobiki, the farm on Mura_michi, lanes of farmhouses"></a><br>
+Watase village: older shops on Uo_kaido, the old street Hiyoshi by day and at night, the shrine and its car park under cherries on Kobiki, the farm on Mura_michi, lanes of farmhouses
+
 <a href="2026-12-31-watase/watase-merchants.jpg"><img src="2026-12-31-watase/watase-merchants.jpg" width="480" alt="Watase merchants: the kimono store at the end of Renge and from Ogawa, the storehouses on Minato and their owner&#x27;s house, the brewery at the end of Nishiki, the bank on the corner of Ekimae, and three at 20:00"></a><br>
 Watase merchants: the kimono store at the end of Renge and from Ogawa, the storehouses on Minato and their owner's house, the brewery at the end of Nishiki, the bank on the corner of Ekimae, and three at 20:00
 

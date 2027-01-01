@@ -101,7 +101,7 @@ sealed class SceneRegion
 
     /// <summary>The models that the copies in an area need.</summary>
     public IEnumerable<string> Pieces(int area) => (area < _areas.Length ? _areas[area].Pieces : []).Select(p => Tall.Model(p.Name)).Distinct()
-        .SelectMany(n => _lights && IsLight(n) ? LightsOf(n[n.LastIndexOf('_')..]) : [n]);
+        .SelectMany(n => _lights && IsLight(n) ? LightsOf(n[n.LastIndexOf('_')..]) : [n]).Concat(area < _areas.Length ? _areas[area].Pieces.SelectMany(p => Tall.On(p.Name)).Distinct() : []);
     static string[] LightsOf(string size) => ["light_red" + size, "light_blue" + size];
 
     /// <summary>The copies of the shared models in an area, by model. In short steps, with null for those that have no result.</summary>
@@ -111,6 +111,12 @@ sealed class SceneRegion
         var layout = _areas[area];
         float rise = Rise(area);
         foreach (var g in layout.Pieces.Where(p => !_lights || !IsLight(p.Name)).GroupBy(p => Tall.Model(p.Name)))
+        {
+            foreach (var _ in _models.Load(g.Key)) yield return null;
+            yield return (g.Key, Of(g.Key, g, rise));
+        }
+        // the boards and masts of offices, whose bodies are copies of one model
+        foreach (var g in Tall.On(layout.Pieces, p => _city.HeightAt(p.X, p.Y)).GroupBy(p => p.Name))
         {
             foreach (var _ in _models.Load(g.Key)) yield return null;
             yield return (g.Key, Of(g.Key, g, rise));
@@ -129,7 +135,7 @@ sealed class SceneRegion
     }
 
     /// <summary>In how many shadow maps a thing is. A texel of the last one is .4 m wide, and of the third .1 m: there a flower, a hedge, a pole and a sign on a wall throw no shadow that is seen.</summary>
-    static int Shaded(string kind, float high) => kind is "flowers" or "tuft" ? 2 : kind is "blade" or "trade" or "pole" or "lamp" or "lantern" or "vending" || high < 1.6 && kind != "car" ? 3 : CelRenderer.CascadeCount;
+    static int Shaded(string kind, float high) => kind is "flowers" or "tuft" ? 2 : kind is "blade" or "lettering" or "trade" or "pole" or "lamp" or "lantern" or "vending" || high < 1.6 && kind != "car" ? 3 : CelRenderer.CascadeCount;
 
     float Step(Piece p) => _stepped.Contains(p) ? .008f : 0;
 
@@ -137,11 +143,11 @@ sealed class SceneRegion
     {
         string kind = Catalog.Kind(piece);
         var (model, far, farthest, distant) = _models[piece];
-        return new(model, copies.Select(p => ToCopy(p, Step(p), rise)).ToArray(), kind is not ("hill" or "tower"), part: true, trees: CityFiles.IsTree(piece))
+        return new(model, copies.Select(p => ToCopy(p, Step(p), rise)).ToArray(), kind is not ("hill" or "tower" or "firm"), part: true, trees: CityFiles.IsTree(piece))
         {
             From = _built.Middle, Far = far, Farthest = farthest, Distant = distant, Tinted = kind is "hill" ? Tinted.Mountain : Tinted.City, GlintStrength = kind is "car" or "taxi" or "truck" ? 1 : .6f, FarShadows = CityFiles.IsTree(piece) ? 2 : CelRenderer.CascadeCount - 1,
             ShadowMaps = Shaded(kind, model.Box.Max.Z),
-            Until = _built.Tiles != null && FarTowns.Has(piece) ? FarTowns.From : float.MaxValue,
+            Until = _built.Tiles != null && (FarTowns.Has(piece) || Tall.IsOn(piece)) ? FarTowns.From : float.MaxValue,
         };
     }
 
@@ -277,6 +283,6 @@ sealed class SceneRegion
         float Paint(int i) => p.Paint.Length > i && p.Paint[i] != "" ? _palette.Number(p.Paint[i]) + 1 : 0;
         var (dx, dy) = Piece.Rotate(0, -step, p.Turn);
         var from = _built.Middle;
-        return new Copy(new Vector4((float)(p.X - from.X + dx), (float)(p.Y - from.Y + dy), ((float?)p.Base ?? _city.HeightAt(p.X, p.Y)) + rise + (float)p.Z + step, MathHelper.ToRadians(p.Turn)), CityFiles.IsTree(p.Name) ? Copy.Leaning(0, 0) : Countryside.Waves(p.Name) is (> 0, _) and var (bends, hangs) ? Copy.Waving(bends, hangs) : new Vector4(Paint(0), Paint(1), Tall.Lower(p.Name) is < 0 and var lower ? lower : Paint(2), 0));
+        return new Copy(new Vector4((float)(p.X - from.X + dx), (float)(p.Y - from.Y + dy), ((float?)p.Base ?? _city.HeightAt(p.X, p.Y)) + rise + (float)p.Z + step, MathHelper.ToRadians(p.Turn)), CityFiles.IsTree(p.Name) ? Copy.Leaning(0, 0) : Countryside.Waves(p.Name) is (> 0, _) and var (bends, hangs) ? Copy.Waving(bends, hangs) : new Vector4(Paint(0), Tall.Board(p.Name) is { } board ? _palette.Number(board) + 1 : Paint(1), Tall.Lower(p.Name) is < 0 and var lower ? lower : Paint(2), 0));
     }
 }

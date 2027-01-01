@@ -13,7 +13,7 @@ public sealed class Derby(Vector2 middle, float wide, float length) : Event
     /// <summary>The share of the harm that a car takes at its front: from the front of another car, which is light for both, and from something solid. 0: none. 1: as anywhere else.</summary>
     public const float FrontShare = .25f, FrontSolid = 1;
     const float OnOval = .55f;                                          // of the floor's size: where they begin
-    const float Apart = 7;                                              // m between two who stand beside each other afterwards
+    const float Apart = 8;                                              // m between two who stand beside each other afterwards
     /// <summary>m that the bank reaches out from the floor, and m from the floor beyond which a car has left the bowl: past the rim with all of it, and down on the outside.</summary>
     public const float Bank = 14.2f, Beyond = 19;
 
@@ -31,13 +31,18 @@ public sealed class Derby(Vector2 middle, float wide, float length) : Event
     /// <summary>Beside each other in the middle, toward the way out in the east.</summary>
     public override Place After(int slot, int of) => new(middle + new Vector2(0, (slot - (of - 1) / 2f) * Apart), 0);
 
-    /// <summary>Across the way in, in the east, from one end of the bank to the other, and as high as its rim.</summary>
+    /// <summary>
+    /// Across the way in, in the east, as high as the rim: from the outer end of the bank on one side to that on the other, where the bank is as high as the wall. Nobody gets around it on the
+    /// ground: at the edge of the floor the bank beside it is low enough to drive over its end.
+    /// </summary>
     public override (Vector2 A, Vector2 B, float High)? Gate
     {
         get
         {
             var (sin, cos) = MathF.SinCos(GateHalf);
-            return (middle + new Vector2(wide * cos, -length * sin), middle + new Vector2(wide * cos, length * sin), RimHigh);
+            // out of the oval there, as the bank leads
+            var away = Vector2.Normalize(new(cos / wide, sin / length)) * Bank;
+            return (middle + new Vector2(wide * cos + away.X, -length * sin - away.Y), middle + new Vector2(wide * cos + away.X, length * sin + away.Y), RimHigh);
         }
     }
     /// <summary>Half the angle of the oval that the bank leaves open, and m that its rim is over the floor.</summary>

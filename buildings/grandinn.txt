@@ -1,0 +1,27 @@
+# The largest inn of a post town, set back behind a paved court where cars stop. Its model is in grandinn.py. Meters.
+land    25 27        # its own piece of land: along the road, and away from it. No other building comes here
+width   24           # of the building, along the road
+depth   14           # away from the road
+front   12           # between the sidewalk and the front wall: far enough back for its gable to be seen from the street that ends here
+paving  pave_stone
+put     lantern     -9.5 2
+put     lantern      9.5 2
+put     planter     -9.5 11
+put     planter      9.5 11
+
+# The names of the colors are in materials.txt.
+wall    wall_cream
+roof    roof_brown
+
+# Its name: x and y of the middle of the letters, z, the room for them, what it says when the plan has no name=, and the color
+name    0 -2.5 5.25  4.6 1.15  旅館 yellow
+
+# What stops a car
+solid   -12 0  12 14  tall
+solid   -4.9 -2.4  -2.7 -2            # the posts of the porch
+solid   2.7 -2.4  4.9 -2
+solid   -6.8 -2.5  -5.8 -1.5          # the lamps beside the way in
+solid   5.8 -2.5  6.8 -1.5
+
+# It has a simpler model for the distance.
+far

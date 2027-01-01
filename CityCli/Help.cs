@@ -40,6 +40,7 @@ static class Help
             It is rough: a wide type comes up less in short streets. The usual numbers, to compare with:
               AREAMIXES
             homes=suburb at its end gives each home its own distance from the street, edge and place for a car; also city and old.
+            trees=1 at its end makes a closed wood of what is free there, as around a shrine; .5 half as close, 0 none. It wins over trees= of the center line.
             built=.7 at its end leaves gaps between the houses. "center" lets a whole town thin out: see the top of city.txt.
             In an area with new numbers other lots are drawn, so check where its "at" lots are now.
             With a section, as Sakura/center for towns/Sakura/center.txt: its mistakes, lots and streets only, and how many mistakes are elsewhere.
@@ -117,7 +118,7 @@ static class Help
             "citycli map Minato"),
         new("shot",
             "Take screenshots of places named as in the plan, and print their paths",
-            "citycli shot \"<spot>\" [\"<spot>\" ...] [--hour 17:45] [--dir <folder>] [--sharpness 0.5] [--msaa 2] [--plan <file>] [--land <file>]",
+            "citycli shot \"<spot>\" [\"<spot>\" ...] [--hour 17:45] [--dir <folder>] [--sharpness 0.5] [--msaa 2] [--draws] [--plan <file>] [--land <file>]",
             """
             A spot is one of:
               <hub>.<road> at <position> <direction>       Along the road: from behind the car, driving that way. Across the road: from
@@ -137,10 +138,12 @@ static class Help
             points are written in city.txt, and the position is the meters from the first point. Each picture has its spot and the hour written on it.
             Models that are missing or older than their file in buildings/ are exported first, with Blender. That takes a few seconds more.
             One call with several spots is much faster than several calls.
+            --draws             Also what the draws of each picture are made of, kind by kind, with the lines of the plan that ask for it: for a place
+                                that "drive" or "check" finds over the limit. It counts the traffic, which the picture leaves out.
             --hour <h:mm>       Default: the start time in daylight.txt.
             --dir <folder>      Default: out/shots. The spot is the file name, and an older file with that name is replaced.
             --sharpness <n>     Pixels of the scene for each one of the window, as in the pause menu: 0.5, 1 or 2. Default: as in the game.
-            --msaa <samples>    Of MSAA for the scene: 0, 2 or 4. Default: 4, as in the game. For comparing looks.
+            --msaa <samples>    Of MSAA for the scene: 0, 2 or 4. Default: as in the game, 2 at a sharpness of 2 and 4 below. For comparing looks.
             --plan <file>       Another file in place of city.txt, see "check".
             --land <file>       Another file in place of land.txt, see "check".
             """,

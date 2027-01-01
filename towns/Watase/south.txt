@@ -102,4 +102,6 @@ area houses 335,-335 -> 500,-225 homes=suburb house=6 townhouse=2 apartment=0
 area houses 205,-620 -> 335,-400 homes=suburb house=6 townhouse=1.5 apartment=0
 # homes of the city, closer together, toward the avenue
 area houses -66,-430 -> 130,-150 homes=city house=5 townhouse=3 apartment=0 sangai=.6 tsumairi=.4
-area houses 60,-620 -> 500,-200 homes=suburb house=5 townhouse=2.5 apartment=0 sangai=.4
+# and along Kawara, both sides
+area houses -66,-560 -> 130,-430 homes=city house=5 townhouse=3 apartment=0 sangai=.6 tsumairi=.4
+area houses 60,-645 -> 500,-200 homes=suburb house=5 townhouse=2.5 apartment=0 sangai=.4

@@ -19,15 +19,15 @@ landmark bikepark on Ekiminami at 38 left
 landmark carpark on Fumikiri at 27 left
 landmark carpark on Senro_ura at 60 left
 lot on Ekiminami at 64 right = ramen
-lot on Senro_ura at 36 left = workshop
-lot on Senro_ura at 36 right = workshop
-lot on Senro_ura at 84 right = workshop
-lot on Senro_ura at 96 right = workshop
-lot on Senro_ura at 112 left = workshop
-lot on Fumikiri at 50 right = workshop
-lot on Fumikiri at 100 left = workshop
-lot on South_arc at 205 left = workshop
-lot on South_arc at 330 left = workshop
+lot on Senro_ura at 36 left = workshop name=桜町製作所
+lot on Senro_ura at 36 right = workshop name=桜町製作所
+lot on Senro_ura at 84 right = workshop name=桜町製作所
+lot on Senro_ura at 96 right = workshop name=桜町製作所
+lot on Senro_ura at 112 left = workshop name=桜町製作所
+lot on Fumikiri at 50 right = workshop name=桜町製作所
+lot on Fumikiri at 100 left = workshop name=桜町製作所
+lot on South_arc at 205 left = workshop name=桜町製作所
+lot on South_arc at 330 left = workshop name=桜町製作所
 
 area houses -100,-85 -> 108,-15 built=.75
 area harbor -220,-200 -> 370,-40 house=3 townhouse=2

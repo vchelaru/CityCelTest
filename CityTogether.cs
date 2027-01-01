@@ -22,7 +22,7 @@ public sealed partial class CityGame
     sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm, bool two, bool derby, bool contest, string? watch = null)
     {
         public const int Port = 47801;                                   // and not Party.Port, where somebody may want to host on the same computer. Tests/dropout.py has it too
-        readonly double Each = two ? 1 : 30;                             // s from one line to the next
+        readonly double Each = two || contest ? 1 : 30;                            // s from one line to the next
         static readonly string[] Names = ["Host", "Ann", "Bob"];
         static readonly double[] Pictures = [15, 35, 55, 75, 95];
         const double Asks = 105;                                         // when the host asks for lightning
@@ -66,7 +66,7 @@ public sealed partial class CityGame
             if (derby && !_goes && _start == null) return copy == 0 ? Derby() : new(0, 0, Stop: true);
             if (contest && !_goes && _start == null) return copy == 0 ? InCircle() : new(0, 0, Stop: true);
             if (!_goes) return new(0, copy == 0 && _start != null && Now > -Turns ? 1 : 0, Stop: true);
-            if (Now > minutes * 60 + 3) { if (contest && !_done.Contains("over")) Console.WriteLine("event result: the round did not end"); _out.WriteLine("end"); _out.Dispose(); game.Done = true; game.Exit(); return default; }
+            if (Now > minutes * 60 + 3) { if (contest && _overs < Rounds) Console.WriteLine(F($"event result: only {_overs} of {Rounds} rounds ended")); _out.WriteLine("end"); _out.Dispose(); game.Done = true; game.Exit(); return default; }
             if (Math.Floor(Now / Each) is var n && n > _written) { _written = n; Write(); }
             if (storm) { Storm(); return new(0, 0, Stop: true); }
             if (derby && watch != null) return copy == 1 ? Watch() : Through();
@@ -381,45 +381,85 @@ public sealed partial class CityGame
         }
 
         /// <summary>
-        /// The event of the derby: the host presses Enter in the circle, and again to the question. Then the host drives around the oval and the guest always at the host's car. After 45 s the guest
-        /// drives at the way out, where the wall stands, until its car is a wreck.
+        /// The event of the derby: the host presses Enter in the circle, and again to the question. Then the host drives around the oval and the others always at the host's car. After a while
+        /// each of the others drives at the way out, where the wall stands, until its car is a wreck. With --two that is one round of two players. Without it three play two rounds in a row,
+        /// the second of which the one in the middle starts, who stands in the circle afterwards. --straight: the last one only holds the gas from its place, as somebody who doesn't steer, to see when and why that one is out.
         /// </summary>
         DriverInput Contest()
         {
             Key = null;
             var r = game._round;
-            if (r is { Stage: Online.Stage.Over } && _done.Add("over"))
+            if (r is { Stage: Online.Stage.Over } && _done.Add($"over {r.Serial}"))
             {
-                string result = F($"event result: winner {r.Winner}, health {r.Health[0]:F2} {r.Health[1]:F2}, out {string.Join("", r.Out.Select(o => o ? 1 : 0))}");
+                _overs++;
+                string result = F($"event result: round {_overs} winner {r.Winner}, health {r.Health[0]:F2} {r.Health[1]:F2} {r.Health[2]:F2}, out {string.Join("", r.Out.Select(o => o ? 1 : 0))}, why {string.Join(' ', r.Why)}");
                 _out.WriteLine(result);
                 Console.WriteLine(result);
             }
-            if (r == null && copy == 0 && !_done.Contains("over"))
+            if (r != null) _idle = null;
+            else if (copy == (_overs == 0 ? 0 : 1) && _overs < Rounds)
             {
-                if (Now > 2 && _done.Add("asks") || Now > 3 && game._eventAsked && _done.Add("confirms")) Key = Keys.Enter;
+                _idle ??= Now;
+                // the first time the host stands in the circle already. Later the second of three does, who was put into its middle when the round before was gone, and asks the host
+                double since = _overs == 0 ? Now : Now - _idle.Value - 3;
+                if (since > 2 && _done.Add($"asks {_overs}") || since > 3 && game._eventAsked && _done.Add($"confirms {_overs}")) Key = Keys.Enter;
                 if (Key != null) _out.WriteLine(F($"does {Now:F1} presses Enter, shown {game.EventShown}"));
             }
+            if (r is not { Stage: Online.Stage.On }) _ran = null;
             if (r is not { Stage: Online.Stage.On } || game._jump != null) return new(0, 0, Stop: true);
             _ran ??= Now;
+            if (Straight && copy == 2) return new(1, 0);
+            if (Rams) return Ram(r);
             // to the wall: from the middle straight at the way out, as somebody who wants to leave
-            if (copy == 1 && Now - _ran > 45 && _done.Add("to the wall")) game.Restart(Playground.InCity + Playground.Derby + new Flat(8, 0), 0, "jump");
+            double leaves = two ? 45 : 12 + 8 * copy;
+            // with three each in its own lane, and again from the middle after every hit, so that a round is short
+            var lane = new Flat(0, two ? 0 : copy == 1 ? -5 : 5);
+            bool goes = copy > 0 && Now - _ran > leaves;
+            if (goes && (_done.Add($"to the wall {r.Serial}") || !two && _stuck > .7)) { game.Restart(_was = Playground.InCity + Playground.Derby + new Flat(8, 0) + lane, 0, "jump"); _stuck = -1.5; }
             var car = game._car.Latest;
             var by = car.InWorld - Playground.InCity - Playground.Derby;
             var to = copy == 0 ? Playground.InCity + Playground.OnDerby(MathF.Atan2(by.Y / Playground.DerbyLong, by.X / Playground.DerbyWide) + .3f, .55f)
-                : Now - _ran > 45 ? Playground.InCity + Playground.Derby + new Flat(140, 0)
+                : goes ? Playground.InCity + Playground.Derby + new Flat(140, 0) + lane
                 : game._party?[0]?.Car is { Any: true } host ? new Flat((float)host.Newest.X, (float)host.Newest.Y) + new Flat(host.Newest.Velocity.X, host.Newest.Velocity.Y) * (Flat.Distance(new((float)host.Newest.X, (float)host.Newest.Y), car.InWorld) / 16) : car.InWorld;
             // not up the bank and over its rim while it chases
             var aim = (to - Playground.InCity - Playground.Derby) / new Flat(Playground.DerbyWide, Playground.DerbyLong);
-            if (copy == 1 && Now - _ran <= 45 && aim.Length() > .8f) to = Playground.InCity + Playground.Derby + aim / aim.Length() * .8f * new Flat(Playground.DerbyWide, Playground.DerbyLong);
+            if (copy > 0 && !goes && aim.Length() > .8f) to = Playground.InCity + Playground.Derby + aim / aim.Length() * .8f * new Flat(Playground.DerbyWide, Playground.DerbyLong);
             float off = MathF.IEEERemainder(MathF.Atan2(to.Y - car.InWorld.Y, to.X - car.InWorld.X) - car.Heading, MathF.Tau);
             double step = game.TargetElapsedTime.TotalSeconds;
             if (Flat.Distance(car.InWorld, _was) > 2) (_was, _stuck) = (car.InWorld, 0);
             else _stuck += step;
             if (_stuck > 2) (_back, _stuck) = (1.5, 0);
             if (_back > 0) { _back -= step; return new(-.7f, .5f); }
-            return new(car.Speed < (copy == 0 ? 9 : 16) ? .9f : 0, Math.Clamp(off * 2, -1, 1));
+            return new(car.Speed < (copy == 0 ? 9 : goes && !two ? 40 : 16) ? .9f : 0, Math.Clamp(off * 2, -1, 1));
         }
-        double? _ran;                                                    // when the round let them drive
+        /// <summary>
+        /// --ram, with --two: the host stands at its place, and the other one drives from its own place straight into the host's side, at 15 m/s, again and again from there, until the host
+        /// is out. Each crash is alone, so that what it costs can be read on both computers: by the rules (15 - 2) * 0.018 of the health each.
+        /// </summary>
+        DriverInput Ram(Round r)
+        {
+            if (copy == 0) return new(0, 0, Stop: true);
+            var car = game._car.Latest;
+            double step = game.TargetElapsedTime.TotalSeconds;
+            if (Flat.Distance(car.InWorld, _was) > 1) (_was, _stuck) = (car.InWorld, Math.Min(_stuck, 0));
+            else _stuck += step;
+            if (_stuck > 1.2)
+            {
+                var from = r.Begins(copy);
+                game.Restart(_was = from.At, from.Heading, "jump");
+                _stuck = -1.5;
+                _out.WriteLine(F($"does {Now:F1} rams again, health {r.Health[0]:F3} {r.Health[1]:F3}"));
+            }
+            if (game._party?[0]?.Car is not { Any: true } host) return new(0, 0, Stop: true);
+            var to = new Flat((float)host.Newest.X, (float)host.Newest.Y);
+            float off = MathF.IEEERemainder(MathF.Atan2(to.Y - car.InWorld.Y, to.X - car.InWorld.X) - car.Heading, MathF.Tau);
+            return new(car.Speed < 15 ? .9f : 0, Math.Clamp(off * 2, -1, 1));
+        }
+        static readonly bool Rams = Environment.GetCommandLineArgs().Contains("--ram");
+        double? _ran, _idle;                                             // when the round let them drive, and since when none runs
+        int _overs;                                                      // rounds that ended
+        int Rounds => two || Straight ? 1 : 2;
+        static readonly bool Straight = Environment.GetCommandLineArgs().Contains("--straight");
 
         /// <summary>Each loose thing in the bowl: its number, its kind, where it lies and where it began.</summary>
         void Lie(StringBuilder all)
@@ -471,7 +511,7 @@ public sealed partial class CityGame
                         all.AppendLine(F($"car {c.Number} {c.Doing} came {came & 3} by {c.By} at {c.X:F2} {c.Y:F2} {c.Height:F2} speed {c.Speed:F1} dents {game._dents.Of(c.Number, came).Count}"));
             }
             if (derby && _written % 5 == 0) Lie(all);
-            if (contest) all.AppendLine(game._round is { } r ? F($"event round {r.Serial} {r.Stage} clock {r.Clock:F0} in {string.Join("", r.In.Select(i => i ? 1 : 0))} out {string.Join("", r.Out.Select(i => i ? 1 : 0))} health {r.Health[0]:F3} {r.Health[1]:F3} {r.Health[2]:F3} winner {r.Winner} holds {(game.EventHolds ? 1 : 0)} bars {game.HealthShown}") : "event none");
+            if (contest) all.AppendLine(game._round is { } r ? F($"event round {r.Serial} {r.Stage} clock {r.Clock:F0} in {string.Join("", r.In.Select(i => i ? 1 : 0))} out {string.Join("", r.Out.Select(i => i ? 1 : 0))} health {r.Health[0]:F3} {r.Health[1]:F3} {r.Health[2]:F3} winner {r.Winner} far {r.Of.Far(game._car.Latest.InWorld):F2} holds {(game.EventHolds ? 1 : 0)} bars {game.HealthShown}") : "event none");
             _out.Write(all);
         }
 
