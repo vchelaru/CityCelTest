@@ -4,12 +4,14 @@ bathhouse 104d0d58c41e0f6c
 bikepark 1cf80348b3d85a0e
 bukeyashiki ae616b8ab6fe2b51
 carpark 5f1cefa01b83e992
+clinic dffc24685a13638f
 depato 30e49f7c1b06349c
 diner fed24eacaf3322a6
 far_adhouse 3b1b1109d2cac0bb
 far_bikepark 1cf80348b3d85a0e
 far_bukeyashiki ae616b8ab6fe2b51
 far_carpark 5f1cefa01b83e992
+far_clinic dffc24685a13638f
 far_depato 30e49f7c1b06349c
 far_diner fed24eacaf3322a6
 far_gasstand 36d9544de42c3680

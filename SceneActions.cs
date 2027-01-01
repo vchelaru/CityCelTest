@@ -147,14 +147,14 @@ public static class SceneActions
         public override bool Step(Story story, float seconds) => !Game(story).Darkens;
     }
 
-    /// <summary>The camera, apart from the car. details: a place, or car for the view of the driver. With seconds, as in "car 3", it goes there from where it is.</summary>
+    /// <summary>The camera, apart from the car. details: a place, or car for the view of the driver. With seconds, as in "car, in 3", or "in 3" for the place of the row, it goes there from where it is.</summary>
     sealed class Look : QuestAction
     {
         readonly QuestPlace? _at;
         readonly float _seconds;
         public Look(QuestRow row)
         {
-            (var word, _seconds) = Timed(row.Details.Replace(", in ", " "), 0);
+            (var word, _seconds) = Timed((row.Details.StartsWith("in ") ? row.Place?.Name + ", " + row.Details : row.Details).Replace(", in ", " "), 0);
             _at = word == "car" ? null : word == "" ? row.Place : row.Find(word);
         }
         public override void Begin(Story story) => Game(story).LookAt(_at, _seconds);
