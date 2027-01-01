@@ -77,7 +77,7 @@ Only when the user asks for one. `marks.txt` holds the places they marked with Z
 
 The pictures are what the driver sees, and each is also a file of its own. What moves between two pictures doesn't show in them: use `--every 1` for a short stretch.
 
-It also names the places with the most draws and the most triangles. `OVER THE BUDGET` means that a frame there has more than the game can draw at 120 frames per second: README.md under Speed says how to get below it.
+It also names the places with the most draws and the most triangles. `OVER THE BUDGET` means that a frame there has more than the game can draw at 120 frames per second: README.md under Speed says how to get below it. `shot "<that place>" --draws` lists what its draws are made of and which lines of the plan ask for them, also in other towns in view.
 
 ## When the user reproduced a bug while driving
 

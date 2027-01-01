@@ -117,7 +117,7 @@ static class Help
             "citycli map Minato"),
         new("shot",
             "Take screenshots of places named as in the plan, and print their paths",
-            "citycli shot \"<spot>\" [\"<spot>\" ...] [--hour 17:45] [--dir <folder>] [--sharpness 0.5] [--msaa 2] [--plan <file>] [--land <file>]",
+            "citycli shot \"<spot>\" [\"<spot>\" ...] [--hour 17:45] [--dir <folder>] [--sharpness 0.5] [--msaa 2] [--draws] [--plan <file>] [--land <file>]",
             """
             A spot is one of:
               <hub>.<road> at <position> <direction>       Along the road: from behind the car, driving that way. Across the road: from
@@ -137,6 +137,8 @@ static class Help
             points are written in city.txt, and the position is the meters from the first point. Each picture has its spot and the hour written on it.
             Models that are missing or older than their file in buildings/ are exported first, with Blender. That takes a few seconds more.
             One call with several spots is much faster than several calls.
+            --draws             Also what the draws of each picture are made of, kind by kind, with the lines of the plan that ask for it: for a place
+                                that "drive" or "check" finds over the limit. It counts the traffic, which the picture leaves out.
             --hour <h:mm>       Default: the start time in daylight.txt.
             --dir <folder>      Default: out/shots. The spot is the file name, and an older file with that name is replaced.
             --sharpness <n>     Pixels of the scene for each one of the window, as in the pause menu: 0.5, 1 or 2. Default: as in the game.

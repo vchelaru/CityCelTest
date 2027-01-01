@@ -326,6 +326,24 @@ public class PictureTests
         Assert.NotEqual(File.ReadAllBytes(files[0]), File.ReadAllBytes(text));
     }
 
+    /// <summary>A builder reads off it which line of the plan to change.</summary>
+    [Fact]
+    public void Shot_lists_what_the_draws_of_a_picture_are_made_of()
+    {
+        using var f = new Folder(here: false);
+        var (text, code) = f.Draw("shot", "Alpha.Side at 10 north", "--draws");
+        Assert.True(code == 0, text);
+        var lines = text.Split('\n');
+        int all = int.Parse(lines.Single(l => l.StartsWith("Alpha.Side at 10 north: ")).Split(' ')[4]);
+        var rows = lines.SkipWhile(l => !l.StartsWith("  kind ")).Skip(1).ToArray();
+        int Draws(string row) => int.Parse(row[22..].Split(' ', StringSplitOptions.RemoveEmptyEntries)[0]);
+        Assert.Equal(all, rows.Sum(Draws));
+        var kinds = rows[..^1].Where(r => !r.Contains(" other kinds")).Select(Draws).ToArray();
+        Assert.Equal(kinds.OrderDescending(), kinds);
+        int lot = Array.FindIndex(File.ReadAllLines(Path.Combine(f.Root, "city.txt")), l => l.Contains("lot on Side")) + 1;
+        Assert.EndsWith($"city.txt:{lot} (1)", rows.Single(r => r.StartsWith("  konbini ")));
+    }
+
     [Fact]
     public void Shot_takes_the_map_and_the_place_that_a_click_on_it_leads_to()
     {
