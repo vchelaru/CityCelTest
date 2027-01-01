@@ -53,7 +53,7 @@ static class ReviewCommand
                 var boring = DriveCommand.Sights(region, new World(built.Value)).Streets(hub, roads);
                 parts.Add($"---- boring streets\n{(boring.Count == 0 ? FormattableString.Invariant($"none: something new comes into view every {Dull.Quiet:0} s") : FormattableString.Invariant($"{boring.Sum(b => b.Seconds):0} of {roads.Sum(r => (r.B - r.A) / r.Kmh * 3.6):0} s of driving, once along every street{(section == null ? "" : " of the section")}, in stretches of {Dull.Quiet:0} s or more without anything new in view"))}");
                 // a section is read whole after each edit; of a town the beginning, as of its other lists
-                if (boring.Count > 0) parts.Add(Short($"why, each street the way that has more of it{(all ? "" : ", and with --all every thing by name")}:\n" + string.Join("\n", boring.SelectMany(b => all ? b.All : b.Why)), Lines, all || section != null, part + "_boring.txt", folder));
+                if (boring.Count > 0) parts.Add(Short($"why, each street both ways, the worse first{(all ? "" : ", and with --all every thing by name")}:\n" + string.Join("\n", boring.SelectMany(b => all ? b.All : b.Why)), Lines, all || section != null, part + "_boring.txt", folder));
                 wrong.AddRange(boring.Select(b => new Flaw(Bad.Dull, City.Text(new(b.Road.Line, FormattableString.Invariant($"{b.Road.Name} is boring for {b.Seconds:0} s, the longest {b.Longest:0} s from {b.From} to {b.To}"))), b.Seconds)));
             }
             if (!quick) parts.Add($"---- pictures\n{string.Join("\n", Pictures(built.Value, hub, roads, part, folder))}");

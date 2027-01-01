@@ -89,9 +89,9 @@ static class Help
               compared with ...     With --before: what "compare <plan>" says, up to 15 lines.
               driven in             One drive by each road that leads there, from 500 m before the town to its middle. Each has a number, so
                                     "drive <place> --after <number>" goes on from its end.
-              boring streets        How much of a drive along every street has nothing new in view. A crossing or a house like one seen in the last minute isn't new.
-                                    Then, for each such street and the way along it that has more of it: how fast it is driven, and a line for each stretch with
-                                    what was new before and after it, all that is new at one moment counting as one, and how much came into view without being new.
+              boring streets        How much of a drive along every street has nothing new in view. A house like one seen in the last minute isn't new. A crossing of the street where the driver can turn is, and a landmark by its place.
+                                    Then, for each such street, both ways and the worse first: how fast it is driven, and a line for each stretch with
+                                    what was new before and after it, all that is new at one moment counting as one, and how much came into view without being new. A model has its lot beside it, as a "lot" line names it.
                                     What is ordered within 40 m and never counted has a line with the reason: too low, beside the car, or hidden by which house.
                                     For a section all of it, for a town 15 lines and the rest in <hub>_boring.txt. With --all every thing by name and second.
               pictures              One from each end of every street into it by day, and one of each main road and road out at 21:00, up to 16 on a sheet, each with its spot.

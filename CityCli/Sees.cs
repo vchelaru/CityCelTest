@@ -17,7 +17,7 @@ static class Sees
     /// <summary>Of the landmarks of the town or, when none has that name, of the land. Throws a CliError that names the others.</summary>
     public static Sight Find(Dull dull, Plan hub, string what)
     {
-        Sight[] Named(string start) => dull.Landmarks.Where(s => s.Kind == start + what || s.Kind.StartsWith($"{start}{what} at ", StringComparison.Ordinal)).ToArray();
+        Sight[] Named(string start) => dull.Landmarks.Where(s => s.Kind == start + what || s.Kind.StartsWith($"{start}{what} at ", StringComparison.Ordinal) || s.Kind.StartsWith($"{start}{what} on ", StringComparison.Ordinal)).ToArray();
         var found = Named(hub.Name + " ") is { Length: > 0 } own ? own : Named("");
         if (found.Length == 1) return found[0];
         var near = (found.Length > 0 ? found : dull.Landmarks).OrderBy(s => Vector2.Distance(new(s.At.X, s.At.Y), new((float)hub.X, (float)hub.Y))).Select(s => $"\"{s.Kind}\"").Distinct().Take(8);
