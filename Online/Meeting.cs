@@ -311,7 +311,7 @@ public sealed class JoinMeeting(ISignal signal, string code, int net, Func<strin
             if (why == SignalWhy.Full && _full < Meeting.FullTries)
             {
                 (_full, _again) = (_full + 1, now + Meeting.FullAgain);
-                Say($"offer waits try={_try} why=Full again={_full}");
+                Say($"join waits try={_try} why=Full again={_full}");
                 return;
             }
             if (why != SignalWhy.None) { Fail(now, Meeting.Of(why), "the signaling said so"); return; }
