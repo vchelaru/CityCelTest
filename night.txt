@@ -1,4 +1,8 @@
 # The night, added to the times in daylight.txt. The same lines as there. Edit, save, and press H.
+#
+# The look the user wants (2026-12-31): the middle of the night is dark on purpose. The horizon may be a little lighter
+# than the sky above it, but it must never glow as if the sun rose. In their words: "I kinda want to emphasize dark skies
+# when in the middle of the night. it's beautiful, peaceful, romantic, and gives deep night some variety."
 
 start     21:00     # not used
 minutes   48        # not used

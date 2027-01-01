@@ -38,7 +38,7 @@ public sealed class BuildingType
     public bool IsLandmark => LandWidth > 0;
     public readonly List<Thing> Things = new();
     public readonly List<Ground> Grounds = new();
-    static readonly string[] Pavings = { "pave_sidewalk", "pave_stone", "pave_concrete", "pave_sand" };
+    static readonly string[] Pavings = { "pave_sidewalk", "pave_stone", "pave_concrete", "pave_sand", "pave_asphalt" };
 
     public LotType Lot => new(Name, new[] { Walls.Length > 0 ? "wall" : "", Roofs.Length > 0 ? "roof" : "" }.Where(o => o != "").ToArray());
 

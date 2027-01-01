@@ -18,12 +18,14 @@ far_gasstand 36d9544de42c3680
 far_gridhotel dce6ee8c40617775
 far_hiraya b75257c7021d2278
 far_kurashop 313295211dd3be20
+far_mainstation fd4bef32e1546cc8
 far_mushiko 6b5e53024720d2d4
 far_oldbank a7bb7cacb140604b
 far_pencil d0e07f1cd8249faa
 far_sakagura 36608cbc02662b3d
 far_sangai dbffbb8dae47118f
 far_slittower feb955fc87c40cfc
+far_supermarket f0341b0d3022086b
 far_terraces 8172e1231d081de4
 far_tsumairi fb89035063ba3876
 far_workshop 2c2bba3bc2b7ed64
@@ -32,6 +34,7 @@ gridhotel dce6ee8c40617775
 hiraya b75257c7021d2278
 hotspring 76cf583cc0ddaa90
 kurashop 313295211dd3be20
+mainstation fd4bef32e1546cc8
 mushiko 6b5e53024720d2d4
 oldbank a7bb7cacb140604b
 pencil d0e07f1cd8249faa
@@ -40,6 +43,7 @@ ryokan 89e64123473be4c3
 sakagura 36608cbc02662b3d
 sangai dbffbb8dae47118f
 slittower feb955fc87c40cfc
+supermarket f0341b0d3022086b
 terraces 8172e1231d081de4
 tsumairi fb89035063ba3876
 workshop 2c2bba3bc2b7ed64
