@@ -12,7 +12,12 @@ public class FlushLandTests(ITestOutputHelper say)
         hub Home H at 0,0
         road Main main -60,0 -> 60,0
         hub Yard Y at -1400,0
+        heights x -60 110
+        heights y -60 0 0
+        heights y 20 0 0
+        heights y 60 3 3
         road Gate main -60,0 -> 60,0
+        road Side street 90,-60 -> 90,-30
         freeway Path P Home.Main west -> Yard.Gate east
         """;
     const string Ground = """
@@ -55,6 +60,36 @@ public class FlushLandTests(ITestOutputHelper say)
                 double up = Math.Abs(At(off + step) - At(off)) / step;
                 Assert.True(up < most, $"at {s:0}, {off:0.0} m from the middle, the ground climbs {up * 100:0} in 100");
             }
+    }
+
+    /// <summary>The ground of a town is a curb higher than its roads. Beside a road that comes in, the strip climbs to it, in the town and outside, and no edge is left along the town's border (mark 100).</summary>
+    [Fact]
+    public void Beside_a_road_the_ground_of_a_town_goes_on_outside()
+    {
+        var (region, world) = Made.Value;
+        var road = region.Freeways.Single();
+        float At(double x, double y) => world.GroundAt(new Vector2((float)x, (float)y)).Height;
+        int inside = 0, border = 0;
+        foreach (var b in region.Hubs.Select(h => h.Bounds))
+        {
+            for (double s = .5; s < road.Line.Length; s++)
+                for (double off = -12; off < 12; off += .1)
+                {
+                    var ((x0, y0), (x1, y1)) = (road.Line.At(s, off), road.Line.At(s, off + .3));
+                    if (!b.Contains(x0, y0) || !b.Contains(x1, y1)) continue;
+                    inside++;
+                    Assert.True(Math.Abs(At(x0, y0) - At(x1, y1)) < .06, $"in the town at {s:0}, {off:0.0} m from the middle: {At(x0, y0):0.00} and {At(x1, y1):0.00}");
+                }
+            foreach (double x in new[] { b.X0, b.X1 })
+                for (double y = b.Y0 + .5; y < b.Y1; y += .5)
+                {
+                    if (road.Line.Distance(x, y, 15) >= 15) continue;
+                    border++;
+                    Assert.True(Math.Abs(At(x - .3, y) - At(x + .3, y)) < .06, $"at the border {x:0},{y:0.0}: {At(x - .3, y):0.00} and {At(x + .3, y):0.00}");
+                }
+        }
+        Assert.NotNull(region.Hubs[1].Relief);
+        Assert.True(inside > 300 && border > 50, $"{inside} places in the towns, {border} at their borders");
     }
 
     [Theory]
