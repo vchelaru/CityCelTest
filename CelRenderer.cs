@@ -652,7 +652,13 @@ public sealed class CelRenderer : IDisposable
         if (WoodsDraws.Apart) { foreach (var b in batches) if (b.Full > 0 && b.Shown > 0) Fix(b); }
         else if (small == null) _woods.Fit(batches, _origin);
         if (_instances.VertexCount < _culling.Places.Length) MakeRoom(0);              // batches that share their outlines came, see LineKin
-        _instances.SetData(_culling.Places, 0, _culling.Count, SetDataOptions.Discard);
+        int filled = Crash.OnPurpose ? _culling.Places.Length + 1 : _culling.Count;
+        try { _instances.SetData(_culling.Places, 0, filled, SetDataOptions.Discard); }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException)
+        {
+            // MonoGame only says that a size is wrong. Which ones they were names the cause, see issue 79
+            throw new InvalidOperationException(Crash.Filling("the places of everything drawn (CelRenderer._instances)", _instances.VertexCount, _culling.Places.Length, filled, batches.Length), e);
+        }
 
         if (Tally != null && small == null) foreach (var b in batches) Tally.Saw(b.Model.Name, b.Full > 0 ? b.Shown : b.Found.End - b.Found.Start);
         if (_night) Counted("lights at night", Night!.Prepare(_hour, eye, new(-view.M13, -view.M23, -view.M33), origin, Haze));
