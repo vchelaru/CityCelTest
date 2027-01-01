@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Story](story.md)
 
-<a href="story.md"><img src="2026-12-31-story/camera-move.jpg" width="360" alt="The opening: Dad goes to ask the neighbor, and the camera goes with him to the house next door"></a>
+<a href="story.md"><img src="2026-12-31-story/birthday.jpg" width="360" alt="The 16th birthday, which begins when the opening ends"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
