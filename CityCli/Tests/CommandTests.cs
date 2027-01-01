@@ -1087,7 +1087,7 @@ public class CommandTests
         var (text, code) = f.Draw("drive", "--quick", "Alpha", "Alpha.Tip at 88 north -> Alpha.Main at 60");
         Assert.True(code == 1, text);
         const string counted = @"no hits\nmost draws: about [1-9]\d* at .*\nmost triangles: about \d+\.\d M at .*";
-        Assert.Matches(@"^in by Link, drive 1: arrived, after \d:\d\d\n" + counted + @"\nAlpha\.Tip at 88 north -> Alpha\.Main at 60, drive 2: NOT arrived: no road leads there .*\n" + counted + "$", text);
+        Assert.Matches(@"^in by Link, drive 1: arrived, after \d:\d\d\nthe way: Link \d+ m(, \w+ \d+ m)+\n" + counted + @"\nAlpha\.Tip at 88 north -> Alpha\.Main at 60, drive 2: NOT arrived: no road leads there .*\n" + counted + "$", text);
         Assert.Empty(Directory.GetFiles(Path.Combine(f.Root, "out"), "*.png", SearchOption.AllDirectories));
     }
 

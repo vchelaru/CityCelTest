@@ -60,6 +60,9 @@ public sealed class Router(RoadMap map)
         return null;
     }
 
+    /// <summary>Seconds along a link on an empty road, for the line to a quest, see WaysTo: at the speed of its road, and what a turn takes on top of that. As Find counts them, which keeps its own sum so that the traffic drives as recorded.</summary>
+    internal static float Takes(Link l) => l.Length / l.Fastest + (l.Kind == LinkKind.Turn ? l.Around ? 25 : l.Side == 0 ? 2 : l.Side > 0 ? 4 : 7 : 0);
+
     readonly Dictionary<(int From, int To), ((int, bool) First, bool Leads)> _toward = new(256);
     readonly Dictionary<int, double> _far = new(64);
     readonly PriorityQueue<int, double> _hubs = new(64);
