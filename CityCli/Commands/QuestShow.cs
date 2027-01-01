@@ -15,10 +15,10 @@ static class QuestShow
     const int Columns = 4;
     static readonly float[] OnTheWay = [.02f, .35f, .7f];                       // shares of a drive, and of a move of the camera
 
-    /// <summary>from: the point that it begins at, or null for its first row.</summary>
-    public static string Run(string name, string folder, Microsoft.Xna.Framework.Point size, string? from = null)
+    /// <summary>from: the point that it begins at, or null for its first row. only: it ends where that point does.</summary>
+    public static string Run(CityGen.Region region, string name, string folder, Microsoft.Xna.Framework.Point size, string? from = null, bool only = false)
     {
-        Blender.Export(City.ToExport(City.Build()));
+        Blender.Export(City.ToExport(region));
         Directory.CreateDirectory(folder);
         var game = CityGame.Take(new CityRuns([new CityRuns.Shot("", "", 0, 0, 0, Map: true)], "out", null, size: size) { Traffic = true });
         game.ShowMap(false);
@@ -26,10 +26,11 @@ static class QuestShow
         var (story, taken, cells, pan, panned, failed) = (game.Story, new List<string>(), new List<Microsoft.Xna.Framework.Color[]>(), 0, 1f, 0);
         var playing = story.Book.Played.Find(q => q.Quest.Name == name)!;
         string? fails = null;                                                   // the failure that shows now
-        if (from != null && !Story.Points(playing).Contains(from)) throw new CliError($"{name} has no point '{from}'. It has: {string.Join(", ", Story.Points(playing))}");
         game.PlayQuest(playing, from);
         for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Playing is { } now; game.RunOneFrame())
         {
+            if (story.Passes) continue;
+            if (only && (now != playing || now.Rows[story.Row].Point != from)) break;
             if (now != playing)
             {
                 (playing, failed) = (now, 0);
@@ -37,7 +38,6 @@ static class QuestShow
                 taken.Add($"the quest {now.Quest.Name} begins");
             }
             if (since.Elapsed.TotalMinutes > 3) throw new CliError($"{now.Quest.Name} stopped at {Where()}");
-            if (story.Passes) continue;
             if (game.Pause.Open)
             {
                 Picture("asks the name");
@@ -75,8 +75,10 @@ static class QuestShow
                 game.StoryView.Press();
             }
         }
-        while (game.Darkens || game.Cover > 0) game.RunOneFrame();
-        Picture("after it");
+        bool ended = story.Playing == null;
+        story.Leave();                                                          // after one point alone: the tests share a game, and what a quest hides would stay hidden
+        for (int i = 0; i < 3 || game.Darkens || game.Cover > 0; i++) game.RunOneFrame();
+        if (ended) Picture("after it");
         string sheet = Path.Combine(folder, $"{name}_sheet.png");
         var all = new Sheet(sheet, Columns, cells.Count);
         for (int i = 0; i < cells.Count; i++) all.Add(game.GraphicsDevice, i, cells[i]);

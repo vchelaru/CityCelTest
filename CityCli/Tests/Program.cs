@@ -3693,7 +3693,6 @@ static string QuestFrom()
     See("from arrive");
     game.Pause.Show(true);
     for (int i = 0; i < 3; i++) game.RunOneFrame();
-    if (Environment.GetEnvironmentVariable("QUEST_FROM_PICTURE") is { Length: > 0 } picture) CityCelTest.Capture.Save(game.GraphicsDevice, picture);
     lines.Add($"Esc: {(game.Pause.Said.Contains(PauseMenu.TryingKeys) ? "names the keys" : "doesn't name the keys")}");
     game.Pause.Show(false);
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.PageUp);
