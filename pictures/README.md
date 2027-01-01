@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Quests](quests.md)
 
-<a href="quests.md"><img src="2027-01-01-quests/aunt-bed.jpg" width="360" alt="aunt, after the quest: Enter opens the bed at the parking spot"></a>
+<a href="quests.md"><img src="2027-01-01-quests/tofu-box-hours.jpg" width="360" alt="The quest of the first job: its last line, back at the shop"></a>
 
 ## [Night](night.md)
 

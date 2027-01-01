@@ -5621,17 +5621,21 @@ sealed class NoWire : Online.IWire
     public void Dispose() { }
 }
 
-/// <summary>A line between two players in this program.</summary>
+/// <summary>A line between two players in this program. Locked: a player's sign of life (Online/Alive.cs) is sent from a thread of its own.</summary>
 sealed class LineInMemory(Dictionary<System.Net.SocketAddress, Queue<(byte[] Bytes, System.Net.SocketAddress From)>> net, System.Net.SocketAddress own) : Online.IWire
 {
     public void Send(ReadOnlySpan<byte> packet, System.Net.SocketAddress to)
     {
-        if (!net.TryGetValue(to, out var there)) net[to] = there = [];
-        there.Enqueue((packet.ToArray(), own));
+        lock (net)
+        {
+            if (!net.TryGetValue(to, out var there)) net[to] = there = [];
+            there.Enqueue((packet.ToArray(), own));
+        }
     }
     public int Receive(Span<byte> packet, System.Net.SocketAddress from)
     {
-        if (!net.TryGetValue(own, out var here) || !here.TryDequeue(out var p)) return -1;
+        (byte[] Bytes, System.Net.SocketAddress From) p;
+        lock (net) if (!net.TryGetValue(own, out var here) || !here.TryDequeue(out p)) return -1;
         p.Bytes.CopyTo(packet);
         p.From.Buffer.Span[..from.Size].CopyTo(from.Buffer.Span);
         return p.Bytes.Length;

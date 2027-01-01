@@ -1,0 +1,37 @@
+﻿point,place,action,who,details
+begin,aunts_parking,start,,Your first job
+,,fade,,out
+,,hour,,"8:00, goes on"
+,,weather,,clear
+,,traffic,,normal
+,,car,,
+,,look,,
+,,fade,,in 2
+,,say,Aunt Mari,"Good morning, {player}!"
+,,say,Aunt Mari,My friend Mrs. Tomo makes the best tofu in town.
+,,say,Aunt Mari,She needs somebody with a car to deliver it. I told her about you!
+,,say,Aunt Mari,She pays for every delivery.
+,,say,Aunt Mari,"Her shop is on the old road, east of the station. Go and say hello!"
+to_tofu_shop,tofu_shop,look,,car
+,,drive,,Drive to Tomo's Tofu
+at_tofu_shop,,wait,,0.5
+,,look,,
+,,say,Mrs. Tomo,You must be {player}! Mari said you'd come by.
+,,say,Mrs. Tomo,I make tofu for the inns and restaurants in town. It has to get there fresh.
+,,say,Mrs. Tomo,"Here's your first load. It goes to Maru Noodles, just down the road."
+,,say,Mrs. Tomo,They pay you at the door.
+to_east_noodles,east_noodles,look,,car
+,,drive,,Deliver to Maru Noodles
+at_east_noodles,,wait,,0.5
+,,look,,
+,,say,Maru Noodles,The tofu from Mrs. Tomo! Thank you.
+,,say,Maru Noodles,Here's your pay.
+to_tofu_shop_2,tofu_shop,look,,car
+,,drive,,Drive back to Tomo's Tofu
+at_tofu_shop_2,,wait,,0.5
+,,look,,
+,,say,Mrs. Tomo,"There you are, {player}! That went well."
+,,say,Mrs. Tomo,The job is yours. Come by whenever you want a load.
+,,say,Mrs. Tomo,"The farther a load goes, the more it pays."
+,,say,Mrs. Tomo,The shop is open from six in the morning to seven in the evening.
+,,end,,
