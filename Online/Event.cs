@@ -74,9 +74,8 @@ public abstract class Event
     /// <summary>When a round is over, who has won: a player, Round.Tie, or null while it goes on. As it is, the last one who isn't out, or after Lasts the one with the most health.</summary>
     public virtual int? Ends(Round r)
     {
-        int left = 0, last = Round.Tie;
-        for (int i = 0; i < Party.Players; i++) if (r.Plays(i)) { left++; last = i; }
-        if (left == 1) return last;
+        int left = 0;
+        for (int i = 0; i < Party.Players; i++) if (r.Plays(i)) left++;
         if (left > 1 && r.Clock > 0) return null;
         int best = Round.Tie;
         for (int i = 0; i < Party.Players; i++)
