@@ -108,4 +108,6 @@ Fix what fails before handing over. What only the user can judge, such as the to
 
 ## Every quest improves the process
 
-A quest isn't done until what got in the way is a line here, a check in the tool, or an issue. When the user finds something that the questions above should have caught, sharpen the question.
+A quest isn't done until what got in the way is a line here, a check in the tool, or an issue.
+
+**Reuse first, and leave every new piece reusable.** Before a quest needs something new, look for a row or spot line that already does it. What is new is built for any quest: a row or spot line with an example in `quests/README.md`, never code that names this quest. A quest of a new kind (a job that repeats, a shop with opening hours) leaves the steps for the next one of its kind here. When the user finds something that the questions above should have caught, sharpen the question.
