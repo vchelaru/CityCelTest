@@ -84,6 +84,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - **Many quests are closed until the player buys what opens them** (user), and some purchases, like a car or a house, are very expensive.
 - **There is far more to buy than money to buy it with** (user): dozens or hundreds of cars. The player can never have everything, so each purchase is a choice.
 - **"Do you remember when..."** (user): the player can always say this to a person and gets the list of the quests done with that person, each with what it paid and what it could have paid, and can play any of them again. A replay pays in full every time, so a player who loves a quest can keep earning from it.
+- **A quest's requirements always hold, also in a replay** (user), such as a car at full health. The player sees them when the quest is highlighted.
 - **A perfect run gets a gold star** (user). It is only for collecting and opens nothing, so that no quest feels impossible.
 - **The player is never stuck** (user). Whatever the car's state and money, something that moves them on can be started. A set of open quests that all need a car above 50 % is a dead end for a player at 20 %, and must not happen.
 - **Some quests that need no repaired car are always open** (user), above all at the beginning. The first quests of the story have no requirement on the car.
