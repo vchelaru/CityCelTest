@@ -681,7 +681,7 @@ public sealed partial class CityBuilder
         _taken.Add(land);
         _open.Add((r, m.At, m.Side));
         var dice = Roll($"landmark {m.Type}");
-        void Name(double front) { if (Catalog.NameSpot(m.Type) is { } sign) Put(s, r, m.Side, m.At, off + back, sign.Piece(m.Name), sign.X, front + sign.Y, sign.Z, 0); }
+        void Name(double front) { if (Catalog.NameSpot(m.Type) is { } sign) Put(s, r, m.Side, m.At, off + back, sign.Piece(m.Name != "" ? m.Name : _plan.Names.GetValueOrDefault(m.Type, "")), sign.X, front + sign.Y, sign.Z, 0); }
         if (own != null)
         {
             if (own.Paving != "") s.Marks.Add(Mark.On(own.Paving, land));
@@ -1265,7 +1265,7 @@ public sealed partial class CityBuilder
             Free();
             Step(front);
             if (Walled(type) && Lit(r, side, lot.At)) P("lantern", own.Door - .75, front + 1);       // inside its gate
-            if (own.Sign is { } sign) P(sign.Piece(Option("name") ?? ""), sign.X, front + sign.Y, sign.Z);
+            if (own.Sign is { } sign) P(sign.Piece(Option("name") ?? _plan.Names.GetValueOrDefault(type, "")), sign.X, front + sign.Y, sign.Z);
             foreach (var (bx, by, bz, bw, bh) in own.Boards)
             {
                 var (word, ground, ink) = dice.Alternate($"board {bx}", k, Boards);

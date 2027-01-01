@@ -89,6 +89,8 @@ public sealed class Batch
     internal float Left = 1;
     /// <summary>Its copies on the graphics card, counted from FixedFrom: they are too many to be picked and sent in every picture. Shown: how many of them, from the first one, are in this one.</summary>
     internal VertexBuffer? Fixed;
+    /// <summary>Counts up when one of its copies changes, so that WoodsDraws takes them anew.</summary>
+    internal int Changed;
     internal System.Numerics.Vector2 FixedFrom;
     internal int Shown;
     /// <summary>So many of these with Model, the others with Far.</summary>
@@ -509,6 +511,7 @@ public sealed class CelRenderer : IDisposable
         Clouds?.Dispose();
         Bolts?.Dispose();
         Towns.Dispose();
+        _woods.Dispose();
         foreach (var r in new GraphicsResource?[] { _shadow, _big, _bigSmall, _sprites, _white, _instances, _screen }) r?.Dispose();
     }
 
@@ -630,7 +633,8 @@ public sealed class CelRenderer : IDisposable
         _fronts.SetValue(Sway.Fronts);
         _gusts.SetValue(Sway.Gusts);
         _culling.Find(batches, new(viewProjection, eye, projection.M22 * _size.Y / 2, (float)_size.X / _size.Y, _origin, _lightView, _sunNow, _cascades, _maps, _night, _old, Sway.Most), Hills, small);
-        foreach (var b in batches) if (b.Full > 0 && b.Shown > 0) Fix(b);
+        if (WoodsDraws.Apart) { foreach (var b in batches) if (b.Full > 0 && b.Shown > 0) Fix(b); }
+        else if (small == null) _woods.Fit(batches, _origin);
         _instances.SetData(_culling.Places, 0, _culling.Count, SetDataOptions.Discard);
 
         if (_night) DrawCalls += Night!.Prepare(_hour, eye, new(-view.M13, -view.M23, -view.M33), origin, Haze);
@@ -757,6 +761,15 @@ public sealed class CelRenderer : IDisposable
                     (ground, lies) = (b.Model.Ground, b.Model.Land);
                     bool white = hails && lies;
                     Apply(glass ? _glass : _night && t == 0 ? (ground || white) && CityCelTest.Night.Pools && CityCelTest.Night.Beam ? white ? _nightHailGround : _nightGround : Night!.Solid : white ? _hailGround : ground ? _ground : _solid);
+                }
+                if (b.Full > 0 && !WoodsDraws.Apart)
+                {
+                    // all squares together, when the first one with this model comes
+                    if (_woods.With(b) is not { } kind) continue;
+                    var places = _woods.Buffer(_device, PlaceDeclaration);
+                    Instanced(b.Model.Solid, b.Model.SolidIndex, b.Model.Triangles, kind.Start, kind.Round, 0, places);
+                    Instanced(b.Far!.Solid, b.Far.SolidIndex, b.Far.Triangles, kind.Start + kind.Round, kind.Plain, 0, places);
+                    continue;
                 }
                 if (b.Full > 0)
                 {
@@ -1059,6 +1072,7 @@ public sealed class CelRenderer : IDisposable
     }
 
     readonly OwnDraws _own;
+    readonly WoodsDraws _woods = new();
     /// <summary>The draws and triangles of this frame that MonoGame's Metrics don't have, see OwnDraws.</summary>
     internal (int Draws, int Triangles) Own => (_own.Draws, _own.Triangles);
 

@@ -8,6 +8,9 @@ paving  pave_sidewalk
 # The names of the colors are in materials.txt.
 wall    wall_cream wall_pink wall_gray
 
+# Its name: x and y of the middle of the letters, z, the room for them, what it says when the plan has no name for it, and the color
+name    0 -.572 24.6  13.8 1.84  百貨店 white
+
 # A billboard: x to the right and y back from the middle of the front wall, z up, width and height. The city picks what it says.
 board   8.6 1.6 26.8  8 5.2
 

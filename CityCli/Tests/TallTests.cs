@@ -50,6 +50,21 @@ public class TallTests
         }
     }
 
+    /// <summary>The name of a building lies flat on its board, so its shadow would only cost draws, and it goes where the building becomes a box.</summary>
+    [Fact]
+    public async Task The_name_of_a_building_throws_no_shadow_and_goes_with_it()
+    {
+        CityFiles.FindRoot();
+        var built = await new CitySource(CityFiles.CityTexts(), new Playground(Playground.InCity), new Countryside(Countryside.InCity)).Ask(0);
+        var palette = new Palette(CityFiles.Materials);
+        using var models = new PieceModels(null, palette);
+        var scene = new SceneRegion(built, palette, models, null);
+        int tenjin = built.Region.Plan.Hubs.FindIndex(h => h.Name == "Tenjin");
+        var names = scene.Copies(tenjin).OfType<(string Piece, Batch Batch)>().Where(c => Catalog.Kind(c.Piece) == "lettering").ToArray();
+        Assert.Equal(5, names.Length);                                      // one for each type, however many banks there are
+        Assert.All(names, n => Assert.True(!n.Batch.CastsShadow && n.Batch.Until == FarTowns.From && n.Piece.Contains("天神"), n.Piece));
+    }
+
     /// <summary>An office keeps the name and the colors of its board and its red mast, though all heights are copies of one model: the name and the mast stand on it as models of their own.</summary>
     [Fact]
     public void An_office_has_its_name_and_its_mast_as_models_of_their_own()
