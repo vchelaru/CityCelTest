@@ -140,7 +140,7 @@ public sealed partial class CityGame
         if (_later is not var (from, to, far, share, drives)) return;
         if (_story.Doing is { Drives: true } && Goal is { } goal)
         {
-            float left = _route is { Leads: true } line && line.Goal == goal ? line.Left : Flat.Distance(_car.State.InWorld, goal);
+            float left = WayLeft(goal);
             far = Math.Max(far, left);
             share = ShareDriven(left, far, share);
             _later = (from, to, far, share, true);
@@ -148,6 +148,13 @@ public sealed partial class CityGame
         }
         else if (drives) ArriveLater();
     }
+
+    /// <summary>How far it is to the goal of the drive, in m: along the line on the map when it leads there, or else straight. Null: no quest has the player drive now.</summary>
+    internal float? LeftOfDrive => _story.Doing is { Drives: true } && Goal is { } goal ? WayLeft(goal) : null;
+    float WayLeft(Flat goal) => _route is { Leads: true } line && line.Goal == goal ? line.Left : Flat.Distance(_car.State.InWorld, goal);
+
+    /// <summary>For a drive that nobody sees: the line on the map follows the car as it does in every picture of the game, and the hour with it.</summary>
+    internal void FollowWay() => _route?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, true);
 
     void ArriveLater()
     {

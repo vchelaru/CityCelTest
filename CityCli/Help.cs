@@ -195,8 +195,8 @@ static class Help
             the screen and in out/places.txt, and the list has the newest three.
             With a name: one picture of each page, and one after the end, with the car near the spot that starts it.
             With the name of a quest of quests/: plays it from its first row to its last, and then the quests that begin at its end. A picture of each line, one of each
-            move of the camera with four moments of it from its start to its end, and three of each drive, which it drives itself at 40 km/h with the real traffic,
-            and how long the drive took. Before each drive it makes every
+            move of the camera with four moments of it from its start to its end, and three of each drive: its start, its middle and its end, each with the hour that it has there in its line, so that
+            the light at arrival can be judged. It drives itself at 40 km/h with the real traffic, and says how long the drive took. Before each drive it makes every
             failure of the rows "fail" above it happen once, without a hit or a detour: a picture of what is said, and one of the drive that begins again.
             Each line of the answer has the point and the row of the spreadsheet. <name>_sheet.png in the folder has all pictures in one, each with its number,
             quest, point and row, FAILS and AGAIN for a failure and the drive after it, and DARK where the scene itself is black.
