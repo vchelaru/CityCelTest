@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2027-01-01
+
+<a href="2027-01-01-roads/mark110-before-after.jpg"><img src="2027-01-01-roads/mark110-before-after.jpg" width="480" alt="Marks 110 and 111: the gutters of two old streets ran on past the corner of the block and through each other (before), and now end at the asphalt of the street they meet (after)"></a><br>
+Marks 110 and 111: the gutters of two old streets ran on past the corner of the block and through each other (before), and now end at the asphalt of the street they meet (after)
+
 ## 2026-12-31
 
 <a href="2026-12-31-roads/ramp-taper-3-above.jpg"><img src="2026-12-31-roads/ramp-taper-3-above.jpg" width="480" alt="Ramp, test town, before and after from above: the end of the merging lane is no longer a step of the wall"></a><br>

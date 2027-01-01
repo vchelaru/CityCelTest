@@ -2,11 +2,23 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Opening](opening.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Quests](quests.md) · [Night](night.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Opening](opening.md) · [Night](night.md) · [Quests](quests.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
 
 ## [Opening](opening.md)
 
 <a href="opening.md"><img src="2027-01-01-opening/aunt-arrival-dusk.jpg" width="360" alt="The road to Aunt Mari&#x27;s: leaving at 17:00, arriving in the dusk at 18:30"></a>
+
+## [Night](night.md)
+
+<a href="night.md"><img src="2027-01-01-night/far-lights-sheet.jpg" width="360" alt="Watase from the Wangan freeway at 21:00: before, a start in Yunohana left most far lights out; after, both starts give the same picture"></a>
+
+## [Quests](quests.md)
+
+<a href="quests.md"><img src="2027-01-01-quests/item3-wreck.jpg" width="360" alt="The sheet of a quest that waits for a wrecked car: before, its hood and bumper lay before it; now it is wrecked elsewhere and then placed"></a>
+
+## [Roads](roads.md)
+
+<a href="roads.md"><img src="2027-01-01-roads/mark110-before-after.jpg" width="360" alt="Marks 110 and 111: the gutters of two old streets ran on past the corner of the block and through each other (before), and now end at the asphalt of the street they meet (after)"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
@@ -15,14 +27,6 @@ Click a topic to see all its pictures, newest first.
 ## [Towns](towns.md)
 
 <a href="towns.md"><img src="2027-01-01-towns/repair-shop-watase-stop.jpg" width="360" alt="Repair shop in Watase: the stop before the metal workshop across from the scrap yard (place repair_shop_watase)"></a>
-
-## [Quests](quests.md)
-
-<a href="quests.md"><img src="2027-01-01-quests/quest-waits.jpg" width="360" alt="A quest that lay in wait begins by itself: the damaged car stopped at its place (test town)"></a>
-
-## [Night](night.md)
-
-<a href="night.md"><img src="2027-01-01-night/m109-train-windows-before-after.jpg" width="360" alt="Mark 109: the lit windows of a train changed with every half meter it drove (above, two frames in a row), and now stay (below)"></a>
 
 ## [Places](places.md)
 
@@ -79,10 +83,6 @@ Click a topic to see all its pictures, newest first.
 ## [Arc driver](arc-driver.md)
 
 <a href="arc-driver.md"><img src="2026-12-31-arc-driver/glint-wet-tracks-zoom.jpg" width="360" alt="Intel Arc: reflections on glass took the color of wet tracks (before), white again (after), 14:00, x4"></a>
-
-## [Roads](roads.md)
-
-<a href="roads.md"><img src="2026-12-31-roads/ramp-taper-3-above.jpg" width="360" alt="Ramp, test town, before and after from above: the end of the merging lane is no longer a step of the wall"></a>
 
 ## [Cars](cars.md)
 

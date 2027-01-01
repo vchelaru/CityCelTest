@@ -5,7 +5,7 @@ A new one: `citycli new-quest <name> <place> <place> ...` writes a file that pla
 Start it in the game: Esc, Stories. A quest with a row `open` is there only after it was played to its end. While it plays, Page Down begins it again at its next point and Page Up at the one before, with the hour, the weather and the car that it would have there.
 `citycli talk` finds mistakes and names the row, and lists every place, face with its moods, car and weather that a cell can name.
 `citycli talk --places <town>` lists every place of a town with its street and building, and puts a picture of each on one sheet.
-`citycli talk <name>` plays it by itself and puts a picture of every line, drive and failure on one sheet. A move of the camera is one picture with four moments of it, from its start to its end. `--from <point>` begins at that point, and `--only <point>` also stops where it ends. Its hidden game stays open for 10 minutes, so the run after a change takes seconds.
+`citycli talk <name>` plays it by itself and puts a picture of every line, drive and failure on one sheet. A move of the camera is one picture with four moments of it, from its start to its end. `--from <point>` begins at that point, and `--only <point>` also stops where it ends. `--pad` shows it as a player with a gamepad sees it. Its hidden game stays open for 10 minutes, so the run after a change takes seconds.
 
 | Column | What goes in |
 |---|---|
@@ -19,7 +19,7 @@ Start it in the game: Esc, Stories. A quest with a row `open` is there only afte
 |---|---|---|
 | start | the quest's title | always the first row |
 | open | `after aunt and damage over 40`: the quests that are finished before it, and the car's damage `over` or `under` a percent, with `and` between them | the row below `start`. The quest lies in wait: it is in no list, and begins by itself, once, when the car stops at the row's place while all of it holds. No `car` row: the player's car stays as it is |
-| say | the line | `{player}` is the player's name |
+| say | the line | `{player}` is the player's name. A player who has none yet is asked for it before the first line that says it; the sheet says Alex |
 | drive | what the quest box says | until the car stops at the place |
 | wait | `1.5` | seconds |
 | fade | `out 1`, `in 2` | |
@@ -29,7 +29,7 @@ Start it in the game: Esc, Stories. A quest with a row `open` is there only afte
 | lights | `off`: the windows around the place are dark. `on`: the house at the place has light in its ground floor | two lit houses at most |
 | traffic | `none`, `normal` | |
 | car | a file of `cars/`. Nothing: the player's own car | it stands at the place |
-| ask | `name` | |
+| ask | `name` | one screen: typed with the keys and Enter, or chosen from letters with a gamepad. It goes on only with a name |
 | repair | `free` | the repair shop's screen opens for the car where it stands, and one repair costs nothing. The next row comes when the player leaves it. A place for it in Watase: `repair_shop_watase` |
 | fail | `hit over 5: Careful! Please drive safely.` (percent of damage) or `off the way over 100: ...` (meters) | stands above the `drive`, in the same point. That point starts over. It holds to the end of its point only |
 | end | nothing, or the quest that starts next | always the last row |

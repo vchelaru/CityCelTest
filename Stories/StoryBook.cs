@@ -58,6 +58,8 @@ public enum LoadSize { Small, Medium, Large }
 public sealed record Spot(string Name, Vector2 Place, float Radius, bool Driving, Talk? Talk)
 {
     internal Term[] If = [];
+    /// <summary>The quests that are done before it is there: "if aunt done".</summary>
+    public IEnumerable<string> After => If.Where(t => t is { Not: false, Quest: not null, State: QuestState.Done, Step: null }).Select(t => t.Quest!.Name);
     internal Quest? Advances;                            // when it has no talk
     internal bool OfStep;
     /// <summary>The place that Enter opens there, one of StoryBook.Opened, or null.</summary>

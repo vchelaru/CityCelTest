@@ -77,7 +77,7 @@ sealed class NightLights : IDisposable
     public readonly List<Vector4> Fires = new();
     int _beams, _tails;                      // vertices: first the beams, then the lamps of cars
     readonly Vector4[] _glows = new Vector4[4];
-    readonly List<(Layout Hub, Flat Middle, float Size, VertexBuffer Windows, int Count, float Reach)> _towns = new();
+    readonly List<(Layout Hub, Flat Middle, float Size, VertexBuffer Windows, int Count, float Reach, float[] Numbers, float Out)> _towns = new();
     readonly HashSet<Layout> _known = new();
 
     public NightLights(GraphicsDevice device, Effect fx)
@@ -252,20 +252,21 @@ sealed class NightLights : IDisposable
     }
 
     /// <summary>The windows of a town as points, for where it is too far away for its models.</summary>
-    public void Add(BuiltRegion built)
+    public void Add(BuiltRegion built, Palette palette)
     {
         foreach (var (plan, hub) in built.Region.Plan.Hubs.Zip(built.Region.Hubs))
         {
             if (!_known.Add(hub) || !hub.Pieces.Any(p => Catalog.IsBuilding(p.Name))) continue;
             var middle = new Flat((float)(hub.Bounds.X0 + hub.Bounds.X1) / 2, (float)(hub.Bounds.Y0 + hub.Bounds.Y1) / 2);
             var points = new List<LightVertex>();
-            FarWindows.Find(plan, hub, middle, points);
+            FarWindows.Find(plan, hub, middle, points, palette);
             if (points.Count == 0) continue;                                 // a place with a shed and no road, such as Yatsuda seen from far away: a buffer can't be empty
+            float[] numbers = FarWindows.Sort(points);
             var buffer = new VertexBuffer(_device, LightVertex.Declaration, points.Count, BufferUsage.WriteOnly);
             buffer.SetData(points.ToArray());
             Room(points.Count / 4);
             float size = (float)Math.Max(hub.Bounds.X1 - hub.Bounds.X0, hub.Bounds.Y1 - hub.Bounds.Y0);
-            _towns.Add((hub, middle, points.Count / 4, buffer, points.Count, size / 2));
+            _towns.Add((hub, middle, points.Count / 4, buffer, points.Count, size / 2, numbers, points.Max(p => new Vector2(p.At.X, p.At.Y).Length())));
         }
     }
 
@@ -459,6 +460,9 @@ sealed class NightLights : IDisposable
         return 1;
     }
 
+    /// <summary>The points of faraway towns in the last picture, for --costs --list.</summary>
+    public int FarQuads { get; private set; }
+
     /// <summary>After everything else.</summary>
     public int DrawPoints(Vector3 eye, Flat origin)
     {
@@ -473,6 +477,7 @@ sealed class NightLights : IDisposable
             _shift.SetValue(Vector3.Zero);
             draws += Draw(_dots, _moving, _tails, _beams);
         }
+        FarQuads = 0;
         if (!Night.Far) return draws;
         var here = new Flat(eye.X, eye.Y) + origin;
         foreach (var t in _towns)
@@ -480,7 +485,10 @@ sealed class NightLights : IDisposable
             float d = Flat.Distance(t.Middle, here);
             if (d + t.Reach < 350 || d > 7900) continue;
             _shift.SetValue(new Vector3(t.Middle.X - origin.X, t.Middle.Y - origin.Y, 0));
-            draws += Draw(_dots, t.Windows, t.Count);
+            // only those that DotVS shows from here: from 5 km a twelfth of a town's points, and the rest were triangles without a pixel
+            int seen = FarWindows.Seen(t.Numbers, d - t.Out);
+            FarQuads += seen;
+            draws += Draw(_dots, t.Windows, seen * 4);
         }
         return draws;
     }
@@ -510,7 +518,37 @@ static class FarWindows
         return _shapes[name] = (x0, y0, r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
     }
 
-    public static void Find(CityGen.Plan plan, Layout hub, Flat middle, List<LightVertex> points)
+    /// <summary>The share of the windows that is still seen from so far, as DotVS in Cel.fx works it out: FarWindowsTests holds the two together.</summary>
+    public static float Keep(float far) => Math.Clamp(.55f * MathF.Pow(1800 / Math.Max(far, 1), 2.1f), 0, 1) + .004f;
+
+    /// <summary>
+    /// Puts the points in the order in which distance takes them away: first those with a halo, which are always seen, then the windows and lamps by their number.
+    /// Returns the number of each point, -1 with a halo. So a town far away draws the beginning of its points and no more.
+    /// </summary>
+    public static float[] Sort(List<LightVertex> points)
+    {
+        static float Number(LightVertex v) => v.Info.W >= 1.5f ? -1 : v.Info.W;
+        var order = Enumerable.Range(0, points.Count / 4).OrderBy(i => Number(points[i * 4])).ToArray();
+        var sorted = order.SelectMany(i => points.GetRange(i * 4, 4)).ToArray();
+        points.Clear();
+        points.AddRange(sorted);
+        return Enumerable.Range(0, order.Length).Select(i => Number(sorted[i * 4])).ToArray();
+    }
+
+    /// <summary>How many of the sorted points can be seen when the nearest of them is so far from the eye.</summary>
+    public static int Seen(float[] numbers, float nearest)
+    {
+        float keep = Keep(nearest);
+        int low = 0, high = numbers.Length;
+        while (low < high)
+        {
+            int mid = (low + high) / 2;
+            if (numbers[mid] < keep) low = mid + 1; else high = mid;
+        }
+        return low;
+    }
+
+    public static void Find(CityGen.Plan plan, Layout hub, Flat middle, List<LightVertex> points, Palette palette)
     {
         var luck = new Random(11);
         void Point(Vector3 at, Color color, float size, float info)
@@ -537,7 +575,7 @@ static class FarWindows
             if (p.Name.StartsWith("pole_")) Point(At(0, -1.35f, 6.45f), new(255, 200, 120), .5f, (float)luck.NextDouble() * .98f);
             if (!Catalog.IsBuilding(p.Name)) continue;
             var (x0, y0, x1, y1, top) = Shape(p.Name);
-            foreach (var room in NightPaint.Rooms.GetValueOrDefault(p.Name, []))
+            foreach (var room in NightPaint.RoomsOf(p.Name, palette))
             {
                 if (luck.NextDouble() > .45) continue;
                 double hue = luck.NextDouble();

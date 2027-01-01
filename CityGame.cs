@@ -89,7 +89,7 @@ public sealed partial class CityGame : Game, ITogether
     bool _marking;                           // Z was let go: mark what the next frame shows
     ZMark? _marked;                          // the last one, on screen for a moment
     Vector3 _markedAt;
-    double _markedFor;
+    readonly MarkNote _note = new();
     MarkFilm? _film;                         // the frames after the last mark, while they are taken
     float _lookYaw;
     readonly CameraRise _rise = new();
@@ -149,7 +149,7 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>What the gamepad of a hidden game says of itself.</summary>
     internal (string? Name, string? Id) HandPadIs { get; set; }
     /// <summary>The player used the gamepad last, and not the keys: hints name its buttons.</summary>
-    internal bool ButtonsLast { get; private set; }
+    internal bool ButtonsLast { get; set; }
     const float Moved = .3f;                 // of a stick or a trigger, more than one that nobody touches
 
     /// <summary>Takes these pictures of the city in the current folder, without a window. Every call in a process uses the same game.</summary>
@@ -409,7 +409,7 @@ public sealed partial class CityGame : Game, ITogether
     {
         if (!Night.On) return around.Batches;
         _nightLights ??= _renderer.Night = new NightLights(GraphicsDevice, _fx);
-        foreach (var r in around.Regions) _nightLights.Add(r.Built);
+        foreach (var r in around.Regions) _nightLights.Add(r.Built, _scene.Palette);
         var lamps = new List<Copy>();
         foreach (var hub in around.Regions.SelectMany(r => r.Built.Region.Plan.Hubs.Zip(r.Built.Region.Hubs)))
             foreach (var road in hub.First.Roads.Where(r => r.Class == "avenue"))
@@ -599,6 +599,13 @@ public sealed partial class CityGame : Game, ITogether
     void NewStory()
     {
         _storyView.Story = _story = new Story(StoryBook.Empty) { Game = this, Keep = KeepWorld, Hurry = HurryQuest, Carry = CarryTo, Player = () => Typed(PauseMenu.Name) is var name && Online.Party.IsName(name) ? Online.Party.Clean(name, 0) : "", Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height),
+            Names = () =>
+            {
+                if (_pause.Open) return false;
+                if (_story.Player() != "") return true;
+                AskName(() => { });                                             // a quest that was begun without the one that asks: from the list of stories, or where no name is kept
+                return false;
+            },
             Begins = q => { Session?.Note($"quest waited={q.Quest.Name} damage={DamagePercent}"); PlayQuest(q); } };
         _story.Remember((_kept = KeptSettings.Read(_settings, "finished") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
         _storyView.Entered = Enter;
@@ -1230,7 +1237,7 @@ public sealed partial class CityGame : Game, ITogether
         bool numbers = Stage.Now == null && _runs.Label == null && _loading == null;
         if (numbers) DrawHud(time, fromWindow);
         if (_marking) Mark(_free ? _fly.Eye : eye, view, projection, MathHelper.ToDegrees(2 * MathF.Atan(halfWidth)));
-        if (_markedFor > 0 && (_film == null || _marking)) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds, fromWindow);
+        if (_note.Words) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds, fromWindow);
         if (_aiming)
         {
             _sprites.Begin(transformMatrix: fromWindow);
@@ -1315,24 +1322,24 @@ public sealed partial class CityGame : Game, ITogether
         _marked = new ZMark(0, "open", inWorld, new Vector3(-view.M13, -view.M23, -view.M33), wide, size, new(_mouse.X, _mouse.Y), _day.Hour,
             new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Back(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)) + AboutTraffic(hit) + ZMark.Drawn(hit == null ? null : _renderer.Draws(_scene.Batches, new(hit.Copy.Place.X, hit.Copy.Place.Y, hit.Copy.Place.Z))), Weather, _renderer.ShadesAround).Add();
         Directory.CreateDirectory(Path.GetDirectoryName(ZMark.Picture(_marked.Number))!);
-        (_markedAt, _markedFor) = (eye + way * (hit?.Distance ?? 1000), 4);
+        _markedAt = eye + way * (hit?.Distance ?? 1000);
+        _note.Start();
         _film = new(_marked.Number, _marked.Mouse, hit?.Name);
     }
 
-    /// <summary>A ring around the marked spot, and its number, that fade.</summary>
+    /// <summary>The number of the mark, at once and where the frames after it don't take it, and after them a ring around the marked spot.</summary>
     void DrawMark(Matrix viewProjection, double seconds, Matrix fromWindow)
     {
-        float left = (float)Math.Min(_markedFor, 1);
-        _markedFor -= seconds;
-        var p = Vector4.Transform(new Vector4(_markedAt, 1), viewProjection);
-        if (p.W <= 0) return;
-        var middle = new Vector2((p.X / p.W + 1) * WindowSize.X / 2, (1 - p.Y / p.W) * WindowSize.Y / 2);
+        float ring = _note.Ring(_film != null);
+        _note.Step(seconds);
         _sprites.Begin(transformMatrix: fromWindow);
-        Ring(middle, left);
+        var p = Vector4.Transform(new Vector4(_markedAt, 1), viewProjection);
+        if (ring > 0 && p.W > 0) Ring(new Vector2((p.X / p.W + 1) * WindowSize.X / 2, (1 - p.Y / p.W) * WindowSize.Y / 2), ring);
         string text = $"Marked {_marked!.Number}";
-        var room = _font.MeasureString(text) * 1.3f;
-        _sprites.Draw(_dot, new Rectangle((int)middle.X + 24, (int)(middle.Y - room.Y / 2) - 2, (int)room.X + 12, (int)room.Y + 4), Color.Black * left);
-        _sprites.DrawString(_font, text, middle + new Vector2(30, -room.Y / 2), Color.Yellow * left, 0, Vector2.Zero, 1.3f, SpriteEffects.None, 0);
+        var size = _font.MeasureString(text) * 1.3f;
+        var room = MarkNote.Place(WindowSize, _marked.Mouse, new((int)size.X + 12, (int)size.Y + 4));
+        _sprites.Draw(_dot, room, Color.Black);
+        _sprites.DrawString(_font, text, new Vector2(room.X + 6, room.Y + 2), Color.Yellow, 0, Vector2.Zero, 1.3f, SpriteEffects.None, 0);
         _sprites.End();
     }
 

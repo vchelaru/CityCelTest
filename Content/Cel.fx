@@ -1340,7 +1340,7 @@ DotOut DotVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : T
     float shown = Windows.z;
     if (halo < .5)
     {
-        // each window has its own number: the lower, the farther away it is still seen
+        // each window has its own number: the lower, the farther away it is still seen. FarWindows.Keep in Night.cs has the same numbers, and draws only those
         float keep = saturate(.55 * pow(1800 / dist, 2.1)) + .004;
         shown = saturate((dist - 350) / 500) * saturate((keep - info.w) * 12) * step(frac(info.w * 91.7), Windows.w * lerp(1.3, 2, saturate(dist / 2500 - .4)));
     }

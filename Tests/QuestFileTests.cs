@@ -174,6 +174,24 @@ public class QuestFileTests
         Assert.Equal(said, story.Text);
     }
 
+    /// <summary>A quest can begin without the one that asks the name: from the list of stories, or where no name is kept.</summary>
+    [Fact]
+    public void A_line_with_the_name_of_the_player_waits_until_the_game_has_asked_for_it()
+    {
+        var (name, asked) = ("", 0);
+        var story = new Story(Read(Head + "a,home,start,,T\n,,say,Mom,Hello!\n,,say,Mr. Oki,\"Oh, you're {player}!\"\n,,end,,")) { Player = () => name, Names = () => { asked++; return name != ""; } };
+        story.Play(story.Book.Played[0]);
+        story.Step(0);
+        Assert.Equal(("Hello!", 0), (story.Text, asked));                       // a line without the name asks nothing
+        story.Next();
+        story.Step(0);
+        story.Step(0);
+        Assert.True(story.Talk == null && asked >= 2 && story.Playing != null, "the line waits, and asks every frame");
+        name = "Alex";
+        story.Step(0);
+        Assert.Equal("Oh, you're Alex!", story.Text);
+    }
+
     /// <summary>H, in the middle of a quest.</summary>
     [Fact]
     public void Loaded_again_it_goes_on_at_its_point_and_without_that_point_it_is_left()
@@ -212,6 +230,14 @@ public class QuestFileTests
         var said = Assert.Throws<FormatException>(() => Read(Head + rows)).Message;
         Assert.Contains($"quests/test.csv, row {row}: ", said);
         Assert.Contains(message, said);
+    }
+
+    /// <summary>While a quest is moved, its place is gone for a while: the answer is as long as the number of places, not of rows.</summary>
+    [Fact]
+    public void A_place_that_no_map_has_is_one_line_with_all_its_rows()
+    {
+        var said = Assert.Throws<FormatException>(() => Read(Head + "a,harbor,start,,T\n,,drive,,Go\n,,say,Dad,Hi\nb,home,drive,,Back\nc,harbor,drive,,Again\n,,end,,")).Message;
+        Assert.Equal("quests/test.csv, row 2, 6: there is no place 'harbor' on any map\n  a place is a name that a line 'place <name> on <road> at <position> <side>' in the plan of a town gives. \"citycli talk --places <town> --text\" lists those of a town", said);
     }
 
     /// <summary>The camera of a place, for a look at the house there over a car before it. Heights in the picture: 0 is its middle, 1 as far below it as the box of a talk begins.</summary>

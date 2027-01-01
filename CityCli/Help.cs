@@ -187,7 +187,7 @@ static class Help
             "citycli stage out/people/cast.txt"),
         new("talk",
             "Check the files of talks/ and quests/, or show every line of one talk, radio call or quest as the game does",
-            "citycli talk [<name>] [--from <point> | --only <point>] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>] [--alone]\n       citycli talk --places <town>[/<section>] [--text] [--size 1280x720] [--dir <folder>] [--alone]",
+            "citycli talk [<name>] [--from <point> | --only <point>] [--pad] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>] [--alone]\n       citycli talk --places <town>[/<section>] [--text] [--size 1280x720] [--dir <folder>] [--alone]",
             """
             Without a name: every mistake with its file and line, or a list of all talks, radio calls and quests. A talk that can't end is a mistake.
             For the quests of quests/ the list has their points with their rows, and what the cells can name: every place, who has a face in which moods, by the name on the box (faces.txt),
@@ -201,7 +201,9 @@ static class Help
             Each line of the answer has the point and the row of the spreadsheet. <name>_sheet.png in the folder has all pictures in one, each with its number,
             quest, point and row, FAILS and AGAIN for a failure and the drive after it, and DARK where the scene itself is black.
             A quest with a row "open" lies in wait: the list has its place and what it waits for, and a condition that nobody knows, or that can never hold, is a
-            mistake. Played by its name, the car stands at that place first, with the damage that it waits for.
+            mistake. Played by its name, a whole car stops at that place first, and a line says that nothing begins. Then the car stands there with the damage that it
+            waits for, which it got where a new game begins, so that what it lost doesn't lie in the pictures. A spot of talks/ with "if <quest> done" has a line
+            that says whether it is there before the quest, and one after it.
             At a row "repair" it presses Enter as the player does: a picture of the shop before, and one after with the car repaired.
             --pick and --hour are not for these. quests/README.md says how to write one.
             A run with a name leaves its hidden game open, and the next run in the same folder is in that game and doesn't wait for one to start. It reads talks/ and
@@ -215,12 +217,14 @@ static class Help
                                 all such places. <town>_places.png has a picture of each, and <town>_<section>_places.png those of one section, which is small
                                 enough to read at once; the answer names the files with their sizes. A picture is what "look" shows of the place in a quest,
                                 with the car where the game puts it, and has its number, section, name, street and building on it. All 53 of Watase take 100 s.
-                                Default of --dir: out/places.
+                                A quest or a spot that names a place that no map has doesn't stop it: the first lines are one "MISSING:" for each
+                                such place, with its file and rows. Default of --dir: out/places.
             --text              With --places: the list only, without a game and without pictures, in seconds.
             --from <point>      Of a quest: begin at the first row of this point and not at the start, to see its end without its drive. The hour, the weather,
                                 the traffic, the lights, the car and where it stands are as the rows above leave them; nothing of those rows is shown.
                                 In the game, Page Up and Page Down do the same while a quest plays: the point before, and the next.
             --only <point>      The same, and it stops where that point ends: the shortest way to see one changed part.
+            --pad               Of a quest: as a player with a gamepad sees it, with the buttons in the hints and the letters to choose where the name is asked.
             --alone             In a game of its own that ends with the run, as every other command.
             --pick <numbers>    Which choice to take at each question, from 1. Default: always the first.
             --hour <h:mm>       Default: the start time in daylight.txt.

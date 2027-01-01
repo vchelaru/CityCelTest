@@ -21,6 +21,16 @@ static class NightPaint
     /// <summary>For each model where its windows are, one point for each room behind them. For the points of faraway towns.</summary>
     public static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Vector3[]> Rooms = new();
 
+    /// <summary>
+    /// The rooms of a model, whether the game has loaded it or not: what shines in a town far away must not depend on where the player has been.
+    /// Reads the file of a model that nobody has drawn yet.
+    /// </summary>
+    public static Vector3[] RoomsOf(string name, Palette palette)
+    {
+        if (!Rooms.ContainsKey(name)) Tag(name, new MeshFile(CityFiles.Model(name), palette));
+        return Rooms.GetValueOrDefault(name, []);
+    }
+
     public static void Tag(string name, MeshFile file)
     {
         if (!Night.On) return;
