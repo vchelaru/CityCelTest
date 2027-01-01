@@ -61,7 +61,7 @@ static class DriveCommand
 
         // ---- the drive
         int from = run.Steps.Count;
-        var (end, hits, waits) = Drive(run, new RoadMap(region), goal, speed, hand, most);
+        var (end, hits, waits, way) = Drive(run, new RoadMap(region), goal, speed, hand, most);
         run.Dispose();
 
         // ---- where nothing new came
@@ -95,6 +95,7 @@ static class DriveCommand
 
         var text = new StringBuilder($"{sheet}\n{run.Path}\n");
         text.Append(Report(run.Steps, from, end, region));
+        text.Append(way);
         text.Append(Events(run.Steps, waits, hits, region));
         text.Append(Drawing(counts, region));
         text.Append(dull);
@@ -133,23 +134,29 @@ static class DriveCommand
     }
 
     /// <summary>Drives on to the goal, or without one with these inputs. End: how that went.</summary>
-    static (string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits) Drive(DriveRun run, RoadMap map, Vector2? goal, float? speed, (float Seconds, float Steer, float Throttle, float? Speed)[] hand, float? most)
+    static (string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits, string Way) Drive(DriveRun run, RoadMap map, Vector2? goal, float? speed, (float Seconds, float Steer, float Throttle, float? Speed)[] hand, float? most)
     {
         int from = run.Steps.Count;
         var hits = new List<(int Step, Blow Blow)>();
         run.Car.Struck = b => hits.Add((run.Steps.Count + 1, b));
         var driver = new Driver(map, run.Traffic, goal, speed, run.Car);
         var waits = new List<(int From, int To, string Why)>();
-        string end = "";
+        string end = "", way = "";
         if (goal == null)
         {
             foreach (var m in hand)
                 for (int i = Steps(m.Seconds); i > 0; i--) run.Go(new(m.Speed is { } hold ? driver.Pedals(run.Car, hold) : m.Throttle, m.Steer));
             end = "the inputs ended";
         }
-        for (int stands = 0; end == "";)
+        for (int stands = 0, ways = 0; end == "";)
         {
             run.Go(driver.Next(run.Car));
+            // the roads that the way leads over, and again when it lays another one
+            if (driver.Ways != ways && driver.Roads.Count > 0)
+            {
+                ways = driver.Ways;
+                way += $"{(way == "" ? "the way" : "then")}: {string.Join(", ", driver.Roads.Select(r => $"{r.Road} {r.Meters} m"))}\n";
+            }
             int now = run.Steps.Count;
             stands = run.Car.Latest.Speed < .3f ? stands + 1 : 0;
             if (stands > 120 && driver.Why != "")
@@ -160,7 +167,7 @@ static class DriveCommand
             else if (stands > Steps(Stuck)) end = Text($"NOT arrived: it stood for {Stuck} s and gave up, {driver.Left:0} m before the goal");
             else if (most is { } limit && now - from >= Steps(limit)) end = Text($"on its way, {driver.Left:0} m to go");
         }
-        return (end, hits, waits);
+        return (end, hits, waits, way);
     }
 
     const float Apart = 50;                                 // m between two places where the draws are counted
@@ -191,7 +198,7 @@ static class DriveCommand
         bool right = true;
         foreach (var d in Together(built, routes, args.Get("car")))
         {
-            text.Append($"{d.Name}, drive {d.Number}: {d.End}, after {Clock(d.Steps.Count)}\n").Append(Events(d.Steps, d.End == "arrived" ? [] : d.Waits, d.Hits, region)).Append(Drawing(d.Counts, region, "about "));
+            text.Append($"{d.Name}, drive {d.Number}: {d.End}, after {Clock(d.Steps.Count)}\n").Append(d.Way).Append(Events(d.Steps, d.End == "arrived" ? [] : d.Waits, d.Hits, region)).Append(Drawing(d.Counts, region, "about "));
             right &= d.Right;
         }
         return (text.ToString().TrimEnd('\n'), right ? 0 : 1);
@@ -218,7 +225,7 @@ static class DriveCommand
     }
 
     /// <summary>One of several drives. Counts: what it takes to draw its way.</summary>
-    sealed record Driven(string Name, int Number, List<SessionStep> Steps, string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits, List<(SessionStep At, int Draws, int Triangles)> Counts)
+    sealed record Driven(string Name, int Number, List<SessionStep> Steps, string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits, string Way, List<(SessionStep At, int Draws, int Triangles)> Counts)
     {
         public bool Right => End == "arrived" && Hits.Count == 0;
     }
@@ -230,19 +237,19 @@ static class DriveCommand
         var drives = Path.Combine(CityFiles.Root, "out", "drives");
         int number = Numbers(drives).DefaultIfEmpty().Max();
         string car = "cars/" + (with ?? Handling.Parse(Read("handling.txt")).Car) + ".txt";
-        var driven = new (DriveRun Run, string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits)[routes.Count];
+        var driven = new (DriveRun Run, string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits, string Way)[routes.Count];
         Parallel.For(0, routes.Count, i =>
         {
             var world = new World(built);
             using var run = new DriveRun(Path.Combine(drives, Text($"{number + 1 + i}")), _ => world);
             Begin(run, region, texts, routes[i].From, car);
             Blow(run);
-            var (end, hits, waits) = Drive(run, new RoadMap(region), routes[i].To, null, [], null);
-            driven[i] = (run, end, hits, waits);
+            var (end, hits, waits, way) = Drive(run, new RoadMap(region), routes[i].To, null, [], null);
+            driven[i] = (run, end, hits, waits, way);
         });
 
         var counts = Counted(driven.Select(d => d.Run.Steps), built, apart);
-        return driven.Select((d, i) => new Driven(routes[i].Name, number + 1 + i, d.Run.Steps, d.End, d.Hits, d.Waits, counts[i]));
+        return driven.Select((d, i) => new Driven(routes[i].Name, number + 1 + i, d.Run.Steps, d.End, d.Hits, d.Waits, d.Way, counts[i]));
     }
 
     /// <summary>What it takes to draw the ways of these drives, with the car put to a place every apart meters and the traffic that the game has there then.</summary>

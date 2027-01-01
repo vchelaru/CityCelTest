@@ -26,6 +26,22 @@ public class MiniMapTests
         Near(MiniMapView.North(heading), view.ToDial(middle + new Vector2(0, view.Radius)));
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(90, 0)]
+    [InlineData(200, 110)]
+    [InlineData(-35, 145)]
+    public void The_arrow_of_another_car_points_on_the_dial_where_that_car_drives_to(float own, float other)
+    {
+        float heading = other * MathF.PI / 180;
+        var view = new MiniMapView(new(12, -7), own * MathF.PI / 180, 120);
+        var there = new Vector2(40, 25);
+        var drives = Vector2.Normalize(view.ToDial(there + new Vector2(MathF.Cos(heading), MathF.Sin(heading))) - view.ToDial(there));
+        // an arrow that points right, turned against the clock on a dial whose y grows downward
+        var (sin, cos) = MathF.SinCos(MiniMapView.Turn(view.Heading, heading) * MathF.PI / 180);
+        Near(drives, new(cos, -sin));
+    }
+
     [Fact]
     public void A_way_up_changes_the_level_once_near_its_middle_and_a_bouncing_car_does_not_change_it_back()
     {

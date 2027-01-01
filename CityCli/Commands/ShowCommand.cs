@@ -16,20 +16,33 @@ static class ShowCommand
         var type = args.Positional[0];
         var lots = Plan.LotTypes.Select(t => t.Name).ToArray();
         if (!lots.Contains(type) && !Plan.LandmarkTypes.Contains(type)) throw args.Wrong($"there is no type '{type}'. For lots: {string.Join(", ", lots)}. Landmarks: {string.Join(", ", Plan.LandmarkTypes)}");
-        var (region, looks) = Alone(type);
+        IReadOnlyList<Layout> towns = [];
+        string note = "";
+        var texts = CityFiles.CityTexts();
+        try { towns = Recolored(RegionPlan.Parse(texts[0].Text, CityFiles.Sections(texts))); }
+        catch (PlanException) { note = "the plan has mistakes, see check: colors that only its towns give are missing\n"; }
+        var (region, looks) = Alone(type, towns);
         var missing = City.ToExport(region);
         Blender.Export(missing);
         var path = Path.GetFullPath(args.Get("out") ?? Path.Combine(CityFiles.Root, "out", $"show_{type}.png"));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var shots = region.Hubs[0].Sections.Where(s => s.Pieces.Count > 0 && (s.Order != null || s.Landmark != null)).SelectMany((s, i) => Views(s, type, looks[i])).ToArray();
         CityGame.Take(new CityRuns(shots, Path.GetDirectoryName(path)!, null) { City = region, Sheet = new(path, 2, shots.Length) });
-        return ((missing.Length > 0 ? $"exported first: {string.Join(", ", missing)}\n" : "") + path, 0);
+        return (note + (missing.Length > 0 ? $"exported first: {string.Join(", ", missing)}\n" : "") + path, 0);
     }
 
-    /// <summary>A road with nothing but this type, once for every color that its walls or its roof can have, and those colors.</summary>
-    public static (Region Region, string[] Looks) Alone(string type)
+    /// <summary>The towns with a walls= or roofs= of their own or of an area. Only there a type can get a color that isn't one of its own, and which one shows only once the town is built.</summary>
+    public static IReadOnlyList<Layout> Recolored(RegionPlan plan) =>
+        plan.Hubs.Where(h => h.Walls != null || h.Roofs != null || h.Areas.Exists(a => a.Walls != null || a.Roofs != null)).AsParallel().AsOrdered().Select(CityBuilder.Build).ToList();
+
+    /// <summary>A road with nothing but this type, once for every color that its walls or its roof can have by itself or got in one of these towns, and those colors.</summary>
+    public static (Region Region, string[] Looks) Alone(string type, IReadOnlyList<Layout> towns)
     {
         var (walls, roofs) = CityBuilder.Colors(type);
+        var built = towns.SelectMany(t => t.Sections).SelectMany(s => s.Pieces).Where(p => Catalog.IsBuilding(p.Name) && Catalog.Kind(p.Name) == type).ToList();
+        // what has no color of its own there isn't painted, or has another meaning: the balconies of an apartment
+        string[] With(string[] own, int slot) => own.Length == 0 ? own : own.Concat(built.Select(p => p.Paint.ElementAtOrDefault(slot) ?? "").Where(c => c != "")).Distinct().ToArray();
+        (walls, roofs) = (With(walls, 0), With(roofs, 1));
         bool lot = Plan.LotTypes.Any(t => t.Name == type);
         int count = Math.Max(1, Math.Max(walls.Length, roofs.Length));
         string[] Look(int i) => new[] { walls.Length > 0 ? "wall=" + walls[i % walls.Length] : "", roofs.Length > 0 ? "roof=" + roofs[i % roofs.Length] : "" };

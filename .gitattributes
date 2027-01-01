@@ -1,1 +1,3 @@
 * text=auto eol=lf
+# One line for each file of Content/Land, see Kept.cs. Where two branches changed a line, both stay, and citycli check leaves the one of the merged code
+Content/Land/hashes.txt merge=union

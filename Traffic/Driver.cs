@@ -44,6 +44,11 @@ public sealed class Driver
     public bool Lost { get; private set; }
     /// <summary>What it waits for, or "".</summary>
     public string Why { get; private set; } = "";
+    /// <summary>The roads that the way it laid last leads over, each with its meters, in the order that it drives them. A crossing counts for the road before it.</summary>
+    public IReadOnlyList<(string Road, int Meters)> Roads => _roads;
+    /// <summary>How many ways it has laid: one more each time that it goes another way than before.</summary>
+    public int Ways { get; private set; }
+    readonly List<(string Road, int Meters)> _roads = new();
     /// <summary>Meters to go.</summary>
     public float Left => Math.Max(_way.Count - 1 - _s, 0);
 
@@ -204,13 +209,27 @@ public sealed class Driver
         var nets = _map.There(_map.RegionAt(s.InWorld.X, s.InWorld.Y))!;
 
         _fast = new float[n];
+        var on = new string?[n];
+        foreach (var l in nets.SelectMany(net => net.Links))
+            for (float at = 0; l.Kind == LinkKind.Lane && at <= l.Length; at++)
+                // not of a road that only crosses it
+                if (Close(Lanes.Place(l, at), out int i) < 1 && i < n - 1 && Vector2.Dot(Vector2.Normalize(_way[i + 1] - _way[i]), l.Way(at)) > .9f) (_fast[i], on[i]) = (l.Fastest, l.Road);
+        _roads.Clear();
+        Ways++;
+        for (int i = 0; i < n - 1; i++)
+            if (_roads.Count > 0 && (on[i] == null || on[i] == _roads[^1].Road)) _roads[^1] = (_roads[^1].Road, _roads[^1].Meters + 1);
+            else if (on[i] != null) _roads.Add((on[i]!, 1));
+        // a road overhead that only crosses above the way is not one of its roads
+        for (int i = _roads.Count - 2; i > 0; i--)
+            if (_roads[i].Meters < 20 && _roads[i - 1].Road == _roads[i + 1].Road)
+            {
+                _roads[i - 1] = (_roads[i - 1].Road, _roads[i - 1].Meters + _roads[i].Meters + _roads[i + 1].Meters);
+                _roads.RemoveRange(i, 2);
+                i--;
+            }
         if (_speed is { } held) Array.Fill(_fast, held);
         else
         {
-            foreach (var l in nets.SelectMany(net => net.Links))
-                for (float at = 0; l.Kind == LinkKind.Lane && at <= l.Length; at++)
-                    // not of a road that only crosses it
-                    if (Close(Lanes.Place(l, at), out int i) < 1 && i < n - 1 && Vector2.Dot(Vector2.Normalize(_way[i + 1] - _way[i]), l.Way(at)) > .9f) _fast[i] = l.Fastest;
             // through a crossing as on the road before it, and up to the first lane as on that one
             float now = Array.Find(_fast, f => f > 0);
             for (int i = 0; i < n; i++) now = _fast[i] = _fast[i] > 0 ? _fast[i] : now;

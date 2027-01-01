@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Maps and interface](maps-and-interface.md)
 
-<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/distance-above-map.jpg" width="360" alt="With a destination set, a line above the round map says how far it still is along the magenta way: metres in tens below a kilometre, kilometres with one decimal above. The key hints move up by a line while it shows."></a>
+<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/arrows-map.jpg" width="360" alt="The map on M with another player: an arrow in their color with their name, turned the way their car points"></a>
 
 ## [Story](story.md)
 

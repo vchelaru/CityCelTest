@@ -54,6 +54,38 @@ public class RouteTests(ITestOutputHelper output)
         Assert.True(MathF.Abs(Length(line) - meters) < 15, $"{Length(line)} m: {Text(line)}");
     }
 
+    /// <summary>
+    /// Made-up lanes: from a main road straight on along 600 m of street at 30 km/h, or up a ramp to the left, over 640 m of a road overhead in a wide arc at 50 km/h and down again. The
+    /// way over the deck is longer and has two turns, and it takes half the time. way: 1 from west to east, -1 the same lanes turned around.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void It_takes_the_faster_road_overhead_though_the_street_below_is_shorter(int way)
+    {
+        const float kmh = 1 / 3.6f;
+        var net = new Network("made up", 0, -1);
+        Link Add(LinkKind kind, string road, float fastest, int side, Link? from, params (float X, float Y, float Z)[] points)
+        {
+            var l = new Link(kind, road, fastest * kmh, 0, 0, points.Select(p => new Vector3(p.X * way, p.Y * way, p.Z)).ToArray()) { Side = side, From = from };
+            from?.Next.Add(l);
+            net.Links.Add(l);
+            return l;
+        }
+        var start = Add(LinkKind.Lane, "Nishi", 40, 0, null, (-60, 0, 0), (0, 0, 0));
+        var below = Add(LinkKind.Lane, "Shita", 30, 0, Add(LinkKind.Turn, "Nishi", 30, 0, start, (0, 0, 0), (10, 0, 0)), (10, 0, 0), (610, 0, 0));
+        var deck = Add(LinkKind.Lane, "Kosoku", 50, 0, Add(LinkKind.Turn, "Nishi", 40, 1, start, (0, 0, 0), (5, 2, 0), (10, 8, 0)), Enumerable.Range(0, 61).Select(i => (10f + i * 10, 8 + 100 * MathF.Sin(MathF.PI * i / 60), 6f)).ToArray());          // a wide arc: a corner would slow it down
+        var end = Add(LinkKind.Lane, "Higashi", 40, 0, Add(LinkKind.Turn, "Shita", 30, 0, below, (610, 0, 0), (620, 0, 0)), (620, 0, 0), (680, 0, 0));
+        Add(LinkKind.Turn, "Kosoku", 40, -1, deck, (610, 8, 0), (615, 2, 0), (620, 0, 0)).Next.Add(end);
+        Assert.True(deck.Length > below.Length + 30);
+
+        var lanes = Lanes.Steps([net], l => l).Last()!;
+        var line = new List<Vector2>();
+        Assert.True(WaysTo.Steps(lanes, new Vector2(670, 0) * way).Last()!.From(new Vector2(-50, 0) * way, 0, way > 0 ? East : West, line));
+        Assert.Contains(line, p => MathF.Abs(p.Y) > 15);
+        Assert.InRange(Length(line), 740, 780);
+    }
+
     /// <summary>In a street a driver can turn around, across a barrier not.</summary>
     [Fact]
     public void It_leads_back_in_a_street_but_not_across_a_barrier()

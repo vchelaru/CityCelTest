@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-maps-and-interface/arrows-map.jpg"><img src="2026-12-31-maps-and-interface/arrows-map.jpg" width="480" alt="The map on M with another player: an arrow in their color with their name, turned the way their car points"></a><br>
+The map on M with another player: an arrow in their color with their name, turned the way their car points
+
+<a href="2026-12-31-maps-and-interface/arrows-minimap.jpg"><img src="2026-12-31-maps-and-interface/arrows-minimap.jpg" width="480" alt="The round map shows another player as an arrow in their color that points where their car does; here Ann stands across the road"></a><br>
+The round map shows another player as an arrow in their color that points where their car does; here Ann stands across the road
+
 <a href="2026-12-31-maps-and-interface/distance-above-map.jpg"><img src="2026-12-31-maps-and-interface/distance-above-map.jpg" width="480" alt="With a destination set, a line above the round map says how far it still is along the magenta way: metres in tens below a kilometre, kilometres with one decimal above. The key hints move up by a line while it shows."></a><br>
 With a destination set, a line above the round map says how far it still is along the magenta way: metres in tens below a kilometre, kilometres with one decimal above. The key hints move up by a line while it shows.
 
