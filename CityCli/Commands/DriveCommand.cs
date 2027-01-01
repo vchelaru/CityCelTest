@@ -19,8 +19,9 @@ static class DriveCommand
 
     public static (string, int) Run(string[] argv)
     {
-        if (argv.Contains("--quick")) return Quick(new Arguments("drive", argv, 1, 50, "quick?", "car", "plan", "land"));
-        var args = new Arguments("drive", argv, 0, 1, "from", "after", "hand", "speed", "for", "every", "hour", "car", "plan", "land");
+        if (argv.Contains("--quick")) return Quick(new Arguments("drive", argv, 1, 50, "quick?", "car", "plan", "land", "draws?", "kinds"));
+        var args = new Arguments("drive", argv, 0, 1, "from", "after", "hand", "speed", "for", "every", "hour", "car", "plan", "land", "draws?", "kinds");
+        DrawList.Rows(args);
         float? Number(string option) => args.Get(option) is not { } text ? null
             : float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && v > 0 ? v : throw args.Wrong($"--{option} needs a number above 0, not '{text}'");
         float? speed = Number("speed") / 3.6f;
@@ -82,13 +83,18 @@ static class DriveCommand
         })).ToArray();
         // between them, what it takes to draw the way
         var counts = new List<(SessionStep At, int Draws, int Triangles)>();
+        using var worst = args.Get("draws") == null ? null : new DrawList.Worst();
         var measured = run.Steps.Skip(from).Where((s, i) => s.Number % CityRuns.Every == 0 || i == all - 1).ToArray();
         var counted = measured.Select(s => new CityRuns.Shot("", "", 0, 0, 0, Stays: true, Talk: game =>
         {
             again.Go(game, s.Number - again.Step);
             game.Settle();
             return true;
-        }, Drawn: r => counts.Add((s, r.DrawCalls, r.Triangles))));
+        }, Drawn: r =>
+        {
+            counts.Add((s, r.DrawCalls, r.Triangles));
+            worst?.Drawn(r, s.InWorld, s.Heading, () => $"at {Clock(s.Number)}, {Spot.Name(region, s.InWorld, s.Heading)}");
+        }));
         var places = shots.Zip(shown).Concat(counted.Zip(measured)).OrderBy(p => p.Second.Number).Select(p => p.First).ToArray();
         var sheet = Path.Combine(folder, "sheet.png");
         CityGame.Take(new CityRuns(places, folder, hour) { Built = built, Traffic = true, Cell = i => Array.IndexOf(shots, places[i]), Sheet = new(sheet, Math.Min(Columns, shots.Length), shots.Length), Singles = true });
@@ -98,6 +104,7 @@ static class DriveCommand
         text.Append(way);
         text.Append(Events(run.Steps, waits, hits, region));
         text.Append(Drawing(counts, region));
+        text.Append(worst?.Text(region, "in the drive, with its traffic"));
         text.Append(dull);
         if (!same) text.Append("the pictures are NOT of this drive: in the game the car went another way\n");
         text.Append("pictures, each also as a file of its own:\n");
@@ -180,6 +187,7 @@ static class DriveCommand
     /// </summary>
     static (string, int) Quick(Arguments args)
     {
+        DrawList.Rows(args);
         City.Open(args.Get("plan"), args.Get("land"));
         var region = City.Build();
         Blender.Export(City.ToExport(region));
@@ -196,11 +204,13 @@ static class DriveCommand
 
         var text = new StringBuilder();
         bool right = true;
-        foreach (var d in Together(built, routes, args.Get("car")))
+        using var worst = args.Get("draws") == null ? null : new DrawList.Worst();
+        foreach (var d in Together(built, routes, args.Get("car"), worst: worst))
         {
             text.Append($"{d.Name}, drive {d.Number}: {d.End}, after {Clock(d.Steps.Count)}\n").Append(d.Way).Append(Events(d.Steps, d.End == "arrived" ? [] : d.Waits, d.Hits, region)).Append(Drawing(d.Counts, region, "about "));
             right &= d.Right;
         }
+        text.Append(worst?.Text(region, "of all these drives, with the car put there and the traffic of that place"));
         return (text.ToString().TrimEnd('\n'), right ? 0 : 1);
     }
 
@@ -230,7 +240,7 @@ static class DriveCommand
         public bool Right => End == "arrived" && Hits.Count == 0;
     }
 
-    static IEnumerable<Driven> Together(BuiltRegion built, List<(string Name, CityRuns.Shot From, Vector2 To)> routes, string? with, float apart = Apart)
+    static IEnumerable<Driven> Together(BuiltRegion built, List<(string Name, CityRuns.Shot From, Vector2 To)> routes, string? with, float apart = Apart, DrawList.Worst? worst = null)
     {
         var region = built.Region;
         var texts = CityFiles.CityTexts();
@@ -248,12 +258,12 @@ static class DriveCommand
             driven[i] = (run, end, hits, waits, way);
         });
 
-        var counts = Counted(driven.Select(d => d.Run.Steps), built, apart);
+        var counts = Counted(driven.Select(d => d.Run.Steps), built, apart, worst);
         return driven.Select((d, i) => new Driven(routes[i].Name, number + 1 + i, d.Run.Steps, d.End, d.Hits, d.Waits, d.Way, counts[i]));
     }
 
     /// <summary>What it takes to draw the ways of these drives, with the car put to a place every apart meters and the traffic that the game has there then.</summary>
-    static List<(SessionStep At, int Draws, int Triangles)>[] Counted(IEnumerable<List<SessionStep>> drives, BuiltRegion built, float apart)
+    static List<(SessionStep At, int Draws, int Triangles)>[] Counted(IEnumerable<List<SessionStep>> drives, BuiltRegion built, float apart, DrawList.Worst? worst)
     {
         var all = drives.Select(_ => new List<(SessionStep At, int Draws, int Triangles)>()).ToArray();
         var places = drives.Zip(all).SelectMany(d =>
@@ -264,7 +274,11 @@ static class DriveCommand
                 if (Vector2.Distance(s.InWorld, last) < apart) return false;
                 last = s.InWorld;
                 return true;
-            }).Select(s => new CityRuns.Shot("", "", s.InWorld.X, s.InWorld.Y, s.Heading * 180 / MathF.PI, Height: s.Height, Drawn: r => d.Second.Add((s, r.DrawCalls + Driving, r.Triangles))));
+            }).Select(s => new CityRuns.Shot("", "", s.InWorld.X, s.InWorld.Y, s.Heading * 180 / MathF.PI, Height: s.Height, Drawn: r =>
+            {
+                d.Second.Add((s, r.DrawCalls + Driving, r.Triangles));
+                worst?.Drawn(r, s.InWorld, s.Heading, () => Spot.Name(built.Region, s.InWorld, s.Heading));
+            }));
         }).ToArray();
         CityGame.Take(new CityRuns(places, Path.Combine(CityFiles.Root, "out", "drives"), null) { Built = built, Traffic = true });
         return all;

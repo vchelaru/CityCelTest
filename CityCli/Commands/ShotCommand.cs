@@ -7,7 +7,8 @@ static class ShotCommand
 {
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("shot", argv, 1, 1000, "hour", "dir", "plan", "land", "sharpness", "msaa", "draws?");
+        var args = new Arguments("shot", argv, 1, 1000, "hour", "dir", "plan", "land", "sharpness", "msaa", "draws?", "kinds");
+        DrawList.Rows(args);
         // one spot written without quotes
         var spots = args.Positional.Count > 1 && args.Positional.All(p => !p.Contains(' ')) ? new List<string> { string.Join(' ', args.Positional) } : args.Positional;
         string? hour = args.Get("hour");

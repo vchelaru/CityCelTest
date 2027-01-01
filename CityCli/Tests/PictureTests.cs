@@ -338,13 +338,46 @@ public class PictureTests
         Assert.True(code == 0, text);
         var lines = text.Split('\n');
         int all = int.Parse(lines.Single(l => l.StartsWith("Alpha.Side at 10 north: ")).Split(' ')[4]);
-        var rows = lines.SkipWhile(l => !l.StartsWith("  kind ")).Skip(1).ToArray();
+        var rows = lines.SkipWhile(l => !l.StartsWith("  kind ")).Skip(1).Where(l => l != "  of no kind:").ToArray();
+        Assert.StartsWith("  all rows ", rows[^1]);
+        rows = rows[..^1];
         int Draws(string row) => int.Parse(row[22..].Split(' ', StringSplitOptions.RemoveEmptyEntries)[0]);
+        // every draw of the frame is in a row that says what it is
         Assert.Equal(all, rows.Sum(Draws));
-        var kinds = rows[..^1].Where(r => !r.Contains(" other kinds")).Select(Draws).ToArray();
+        Assert.Equal(all, Draws(lines[^1]));
+        Assert.DoesNotContain(rows, r => r.Contains("NOT IN THIS LIST") || r.Contains("no model"));
+        Assert.Contains(rows, r => r.StartsWith("  sky    "));
+        var kinds = rows.TakeWhile(r => !r.Contains(" other kinds") && !r.StartsWith("  to the window") && !r.StartsWith("  sky ")).Select(Draws).ToArray();
         Assert.Equal(kinds.OrderDescending(), kinds);
+        // one konbini stands there: its copies in view come before the plan's lines
+        Assert.Matches(@"^  konbini +\d+ = +\d+ \+ +\d+ \+ +\d+ +\d\.\d\d +\d+ +[1-9]\d* +\S*city\.txt:", rows.Single(r => r.StartsWith("  konbini ")));
         int lot = Array.FindIndex(File.ReadAllLines(Path.Combine(f.Root, "city.txt")), l => l.Contains("lot on Side")) + 1;
         Assert.EndsWith($"city.txt:{lot} (1)", rows.Single(r => r.StartsWith("  konbini ")));
+    }
+
+    /// <summary>Signs share their draws from afar, and vending machines their outlines: the first model of such a group seemed to cost them all, and taking it out of a plan saved nothing.</summary>
+    [Fact]
+    public void A_draw_that_holds_several_kinds_is_listed_for_all_of_them_and_the_rows_add_up()
+    {
+        var tally = new CityCelTest.DrawTally();
+        tally.Saw("sign_12", 30);
+        tally.Saw("vending_1", 4);
+        tally.Add("solid", "sign_12", 100, 30);
+        tally.Add("solid", "vending_1", 50, 4);
+        tally.Share(["vending", "sign", "sign"]);
+        tally.Add("lines", "sign_12", 10, 34);
+        tally.Add("shadow 0", "sign_12", 10, 34);
+        tally.Share(["sign"]);                          // kin of one kind: still the kind's own draw
+        tally.Add("solid", "far_sign_12", 2, 9);
+        tally.Other("sky", 1, 0, false);
+        tally.Other("smoke", 2, 0, true);
+        var kinds = tally.Kinds();
+        Assert.Equal(["sign", "sign, vending", "vending"], kinds.Select(k => k.Kind));
+        Assert.Equal([("sign", 30), ("vending", 4)], kinds[1].Shared!);
+        Assert.Equal((0, 1, 1, 680L), (kinds[1].Solid, kinds[1].Lines, kinds[1].Shadows, kinds[1].Triangles));
+        Assert.Equal((2, 30, null), (kinds[0].Draws, kinds[0].InView, kinds[0].Shared));
+        Assert.Equal([("smoke", 2, 2), ("sky", 1, 0)], tally.Others().Select(o => (o.Kind, o.Draws, o.Shadows)));
+        Assert.Equal(8, kinds.Sum(k => k.Draws) + tally.Others().Sum(o => o.Draws));
     }
 
     [Fact]
