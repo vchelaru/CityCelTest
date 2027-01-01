@@ -13,6 +13,8 @@ static class NightPaint
     public const byte Sign = 216;
     /// <summary>Rock, whose faces only look turned: light from a car lies on it as on a flat wall.</summary>
     public const byte Flat = 150;
+    /// <summary>The materials of what is lit from inside at night: a model without any of them has no window that a quest could light.</summary>
+    public static readonly string[] Panes = ["glassdark", "glass", "towerglass"];
     static readonly string[] Signs = ["red", "teal", "yellow", "orange", "pink", "blue", "green", "indigo", "vermilion", "sunny"];
     static readonly HashSet<string> Shops = ["shop", "zakkyo", "ramen", "konbini", "office", "pencil", "depato", "bathhouse", "station", "mainstation", "ryokan", "sangai", "tsumairi", "hiraya", "kurashop", "trade", "gasstand", "diner", "supermarket", "okeya", "kajiya", "tateguya", "somemonoya", "zaimokuya", "grandinn", "factory"];
     /// <summary>With lamps in what is high up on them, on every side: a canopy, a sign on a pole, an arch.</summary>
@@ -43,7 +45,7 @@ static class NightPaint
         var spots = new Dictionary<Vector3, int>(v.Length);
         for (int i = 0; i < v.Length; i++) parent[i] = spots.TryAdd(v[i].Position, i) ? i : spots[v[i].Position];
         int Find(int a) { while (parent[a] != a) a = parent[a] = parent[parent[a]]; return a; }
-        bool[] panes = file.Are("glassdark", "glass", "towerglass"), signs = file.Are(Signs), onBoard = file.Are([.. Signs, "white", "chrome", "paint"]);
+        bool[] panes = file.Are(Panes), signs = file.Are(Signs), onBoard = file.Are([.. Signs, "white", "chrome", "paint"]);
         bool Pane(int i) => panes[of[i]];
         for (int i = 0; i < ix.Length; i += 3)
             if (Pane(ix[i])) (parent[Find(ix[i])], parent[Find(ix[i + 1])]) = (Find(ix[i + 1]), Find(ix[i + 2]));

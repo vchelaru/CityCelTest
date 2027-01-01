@@ -154,9 +154,11 @@ public static class SceneActions
     }
 
     /// <summary>details: off, and the windows of the place and around it are dark, or on, and the ground floor of the house at the place is lit.</summary>
-    sealed class Lights(QuestRow row) : QuestAction
+    internal sealed class Lights(QuestRow row) : QuestAction
     {
         readonly QuestPlace _at = row.Place;
+        /// <summary>The house that it lights, or null for a row that makes the windows dark.</summary>
+        internal QuestPlace? Lit => _on ? _at : null;
         readonly bool _on = row.Details is "on" or "off" ? row.Details == "on" : throw new FormatException($"'{row.Details}' is no light: write on or off");
         public override void Begin(Story story) => Game(story).SetLights(_at, _on);
     }

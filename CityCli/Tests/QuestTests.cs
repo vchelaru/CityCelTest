@@ -172,6 +172,18 @@ public class QuestTests
         }
     }
 
+    /// <summary>A row that lights a house where none stands, or one without a window, did nothing and said nothing: the dark house showed only in the picture of the arrival.</summary>
+    [Fact]
+    public void Talk_names_a_row_lights_on_that_lights_nothing_and_the_house_of_a_merchant_has_a_window_to_light()
+    {
+        using var f = new Folder(Plan + "\nlot on Back at 40 north = yard\nplace park on Back at 40 north\nlot on Main centered at 30 south = mushiko\nplace aunt on Main at 30 south");
+        f.Write("buildings/mushiko.txt", File.ReadAllText(Path.Combine(Folder.Real, "buildings", "mushiko.txt")));
+        f.Write("quests/lit.csv", "point,place,action,who,details\na,park,start,,Lit\n,,lights,,on\n,aunt,lights,,on\n,,lights,,off\n,,say,Dad,Hello.\n,,end,,\n");
+        var told = f.Run("talk");
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal("quests/lit.csv, row 3: lights on at park lights nothing: no house stands there", string.Join(" | ", told.Text.Split('\n').Where(l => l.Contains("lights on")).Select(l => l[(l.IndexOf("quests/"))..])));
+    }
+
     /// <summary>Whether the lamps are on at the end of a drive shows only in a picture of its end, at the hour that it has there.</summary>
     [Fact]
     public void The_sheet_has_the_start_the_middle_and_the_end_of_a_drive_each_at_its_hour()

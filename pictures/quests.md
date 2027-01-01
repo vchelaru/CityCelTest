@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-quests/lights-on.jpg"><img src="2027-01-01-quests/lights-on.jpg" width="480" alt="lights on at Aunt Mari&#x27;s house at 18:30: her house, a mushiko, had no window to light; now its lattice has panes behind it"></a><br>
+lights on at Aunt Mari's house at 18:30: her house, a mushiko, had no window to light; now its lattice has panes behind it
+
 <a href="2027-01-01-quests/drive-hours.jpg"><img src="2027-01-01-quests/drive-hours.jpg" width="480" alt="The sheet of a drive: its start, its middle and its end, each at the hour that it has there (17:00, 17:40, 18:20 on the way to Aunt Mari)"></a><br>
 The sheet of a drive: its start, its middle and its end, each at the hour that it has there (17:00, 17:40, 18:20 on the way to Aunt Mari)
 

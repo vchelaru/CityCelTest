@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Quests](quests.md)
 
-<a href="quests.md"><img src="2027-01-01-quests/drive-hours.jpg" width="360" alt="The sheet of a drive: its start, its middle and its end, each at the hour that it has there (17:00, 17:40, 18:20 on the way to Aunt Mari)"></a>
+<a href="quests.md"><img src="2027-01-01-quests/lights-on.jpg" width="360" alt="lights on at Aunt Mari&#x27;s house at 18:30: her house, a mushiko, had no window to light; now its lattice has panes behind it"></a>
 
 ## [Opening](opening.md)
 

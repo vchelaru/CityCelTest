@@ -174,8 +174,9 @@ public sealed partial class CityGame
     {
         const float far = 80;
         _story.Undo("lights", () => { _litHouses.Clear(); _darkAt = null; if (_nightLights != null) _nightLights.Quest = (default, 0, []); });
-        _litHouses.Remove(at.Front);
-        if (on) _litHouses.Add(at.Front);
+        Flat house = PlaceFacts.House(Region, at)?.At ?? at.Front;             // where the model of the house stands: a wide one is farther from the place than the picture looks for it
+        _litHouses.Remove(house);
+        if (on) _litHouses.Add(house);
         if (_litHouses.Count > 2) _litHouses.RemoveAt(0);
         if (!on || _darkAt == null) _darkAt = at.Front;
         if (_nightLights != null) _nightLights.Quest = (_darkAt.Value, far, _litHouses);
