@@ -360,7 +360,7 @@ def far_window(self, wall, u, z, w, h, frame="chrome", *rest):
 
 def far_slab(self, wall, u, z, w, h, t, mat, out=0.0):
     """A thin board on a wall for the distance: only the face that looks out, where the near one has it. Its sides are under a pixel from 250 m, and they were five sixths of it."""
-    if t > .1:
+    if t > .1 or mat in ("glass", "glassdark", "towerglass"):      # a pane stays whole: two that touch are one room at night, near and far
         return near_slab(self, wall, u, z, w, h, t, mat, out)
     self.flat(wall, [(u - w / 2, z - h / 2), (u + w / 2, z - h / 2), (u + w / 2, z + h / 2), (u - w / 2, z + h / 2)], mat, out + t)
 
