@@ -20,7 +20,7 @@ namespace CityCelTest;
 /// </summary>
 public sealed partial class CityGame : Game, ITogether
 {
-    internal static readonly (Flat Position, float Heading) Start = (new(4230.7f, 2433.6f), 2.68f);      // Watase, before parents_house on Shiro in the village, facing down the lane: StartPlaceTests
+    internal static readonly (Flat Position, float Heading) Start = (new(4233.4f, 2432.3f), 2.68f);      // Watase, before parents_house on Shiro in the village, facing down the lane: StartPlaceTests
     (Flat Position, float Heading) _start = Start;                    // or in another plan the lane that is closest to the middle of its first town
 
     /// <summary>In a browser nothing is recorded, marked or written.</summary>

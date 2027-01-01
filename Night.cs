@@ -260,6 +260,7 @@ sealed class NightLights : IDisposable
             var middle = new Flat((float)(hub.Bounds.X0 + hub.Bounds.X1) / 2, (float)(hub.Bounds.Y0 + hub.Bounds.Y1) / 2);
             var points = new List<LightVertex>();
             FarWindows.Find(plan, hub, middle, points);
+            if (points.Count == 0) continue;                                 // a place with a shed and no road, such as Yatsuda seen from far away: a buffer can't be empty
             var buffer = new VertexBuffer(_device, LightVertex.Declaration, points.Count, BufferUsage.WriteOnly);
             buffer.SetData(points.ToArray());
             Room(points.Count / 4);
