@@ -408,6 +408,21 @@ static class Help
             city.txt or towns/: "citycli talk --places <town> --text" lists them.
             """,
             "citycli new-quest first_delivery village_farm east_store"),
+        new("rtc",
+            "Try the channel that games over the internet go through, between two copies of this command",
+            "citycli rtc offer|answer [--stun] [--seconds <n>]",
+            """
+            Start "citycli rtc offer" at one computer. It prints one long line, the offer. Start "citycli rtc answer" at the other, paste that line there,
+            and paste the line that it prints, the answer, back into the first. Then both send 1200 bytes 30 times a second for a minute, as a game does,
+            and say how many came, how many got lost and the longest time without one. Nothing of the game is sent, and no game has to run.
+            --stun              Also asks a server in the internet (Cloudflare, else Google) for this computer's address there, which two computers in
+                                different networks need. Without it only two in the same network, or two copies on one computer, find each other.
+            --seconds <n>       So long instead of 60.
+            The lines hold the addresses of the computer, so they are for the other player only.
+            Only on Windows: it needs datachannel.dll (libdatachannel), which lies beside citycli.
+            Exit code 0: packets came, all of them whole. 1: no channel, or nothing came.
+            """,
+            "citycli rtc offer --stun"),
     ];
 
     public static CommandHelp Find(string name) => Commands.First(c => c.Name == name);

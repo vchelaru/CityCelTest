@@ -19,6 +19,7 @@
     <ProjectReference Include="../Effects/Effects.csproj" />
     <ProjectReference Include="../Traffic/Traffic.csproj" />
     <ProjectReference Include="../Online/Online.csproj" />
+    <ProjectReference Include="../Rtc/Rtc.csproj" />
     <None Include="../traffic.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../people.txt" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../Stories/Stories.csproj" />

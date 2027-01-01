@@ -19,11 +19,12 @@ while os.path.dirname(d) != d:
     d = os.path.dirname(d)
     if os.path.exists(os.path.join(d, "city.txt")): fail(f"{folder} lies below {d}, whose files the game would find")
 
-# what the project says players get, and what the start loads besides: the program, .NET, SDL, the shader and the fonts
+# what the project says players get, and what the start loads besides: the program, .NET, SDL, the shader, the fonts and libdatachannel
 project = open(os.path.join(root, "CityCelTest.csproj"), encoding="utf-8").read()
 played = [p for line in re.findall(r'<_Played Include="([^"]+)"', project) for p in line.split(";")]
 if not played: fail("CityCelTest.csproj has no _Played any more")
-names = ["CityCelTest.exe", "CityCelTest.dll", "coreclr.dll", "SDL2.dll", "MonoGame.Framework.dll", "Content/Cel.mgfx", "Content/Hud.xnb", "Content/NotoSansJP-Bold.otf", "Content/Models/car.mesh"]
+names = ["CityCelTest.exe", "CityCelTest.dll", "coreclr.dll", "SDL2.dll", "MonoGame.Framework.dll", "Content/Cel.mgfx", "Content/Hud.xnb", "Content/NotoSansJP-Bold.otf", "Content/Models/car.mesh",
+         "datachannel.dll", "licenses/libdatachannel.txt"]               # for games over the internet, see Rtc/win-x64/from.txt. Its licence is to be passed on with it
 for pattern in played:
     found = [os.path.relpath(f, root) for f in glob.glob(os.path.join(root, pattern), recursive=True) if os.path.isfile(f)]
     if not found: fail(f"nothing in the repository is {pattern}")
