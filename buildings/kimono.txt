@@ -1,0 +1,20 @@
+# An old cloth store with one long curtain over its whole front. Its model is in kimono.py. Meters.
+width   27.4
+depth   8.6
+beside  0.4
+front   2.1          # its curtain and its lanterns hang before the front wall, over its own ground
+paving  pave_stone
+
+# The names of the colors are in materials.txt.
+wall    white black wall_cream
+roof    roof_gray black
+
+# Its name: x and y of the middle of the letters, z, the room for them, what it says when the plan has no name=, and the color
+name    0 -1.26 4.48  5.4 1.2  呉服 yellow
+
+# What stops a car
+solid   -13.7 0  13.7 8.6  tall
+solid   -13.7 -1.6  13.7 0            # the curtain and its posts
+
+# It has a simpler model for the distance.
+far

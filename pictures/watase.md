@@ -7,8 +7,23 @@
 <a href="2026-12-31-watase/watase-south.jpg"><img src="2026-12-31-watase/watase-south.jpg" width="480" alt="Watase south, where the city ends: the last house on Kashiwa with the city behind it, the plot for sale at the end of the road, the greenhouse, cherry trees on Yanagi, Komeya toward the bath, the landowner on Kaji, new homes on Nishi_Zaimoku, and two at 20:00"></a><br>
 Watase south, where the city ends: the last house on Kashiwa with the city behind it, the plot for sale at the end of the road, the greenhouse, cherry trees on Yanagi, Komeya toward the bath, the landowner on Kaji, new homes on Nishi_Zaimoku, and two at 20:00
 
-<a href="2026-12-31-watase/watase-riverside.jpg"><img src="2026-12-31-watase/watase-riverside.jpg" width="480" alt="Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00"></a><br>
-Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00
+<a href="2026-12-31-watase/watase-kimono.jpg"><img src="2026-12-31-watase/watase-kimono.jpg" width="480" alt="Watase merchants: the cloth store across the end of Renge in place of three plaster shops, before and after, and at night"></a><br>
+Watase merchants: the cloth store across the end of Renge in place of three plaster shops, before and after, and at night
+
+<a href="2026-12-31-watase/watase-factory.jpg"><img src="2026-12-31-watase/watase-factory.jpg" width="480" alt="Watase west: the factory on Showa_dori in place of a workshop, a brewery and a warehouse, before and after, and at night"></a><br>
+Watase west: the factory on Showa_dori in place of a workshop, a brewery and a warehouse, before and after, and at night
+
+<a href="2026-12-31-watase/watase-riverside.jpg"><img src="2026-12-31-watase/watase-riverside.jpg" width="480" alt="Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00. Below: the Tatsugawa from the bridge of Furumichi, and the teahouse before it"></a><br>
+Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00. Below: the Tatsugawa from the bridge of Furumichi, and the teahouse before it
+
+<a href="2026-12-31-watase/watase-bancho-60-back.jpg"><img src="2026-12-31-watase/watase-bancho-60-back.jpg" width="480" alt="The smith of the village across the end of Bancho, with its fire and chimney"></a><br>
+The smith of the village across the end of Bancho, with its fire and chimney
+
+<a href="2026-12-31-watase/watase-mura-michi-192-right-above.jpg"><img src="2026-12-31-watase/watase-mura-michi-192-right-above.jpg" width="480" alt="The village farm from above: house, storehouse, shed behind, yard open to Mura_michi"></a><br>
+The village farm from above: house, storehouse, shed behind, yard open to Mura_michi
+
+<a href="2026-12-31-watase/watase-mura-michi-165-ahead.jpg"><img src="2026-12-31-watase/watase-mura-michi-165-ahead.jpg" width="480" alt="The farm of the village on Mura_michi, ordered as a lot: storehouse and house around a sand yard, on the right"></a><br>
+The farm of the village on Mura_michi, ordered as a lot: storehouse and house around a sand yard, on the right
 
 <a href="2026-12-31-watase/watase-sixties.jpg"><img src="2026-12-31-watase/watase-sixties.jpg" width="480" alt="Watase, the quarter of the sixties: the school across the end of Edo, the food store at Kita_machi by day and at 20:00, cherry trees on Sakura, the mast at the end of Kita_machi, the small shrine at the fields of Wakaba"></a><br>
 Watase, the quarter of the sixties: the school across the end of Edo, the food store at Kita_machi by day and at 20:00, cherry trees on Sakura, the mast at the end of Kita_machi, the small shrine at the fields of Wakaba

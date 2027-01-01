@@ -22,11 +22,11 @@ static class MapRelief
         return new((int)(window.X * part), (int)(window.Y * part));
     }
 
-    /// <summary>One pixel for each of the picture. Past the north and the south end of the land its hills go on, as in a mirror, and get lower.</summary>
-    public static Color[] Paint(HillShade land, MapView view, Point size) => Making(land, view, size).Last()!;
+    /// <summary>One pixel for each of the picture. Past the north and the south end of the land its hills go on, as in a mirror, and get lower. seen: without the water that lies under a town.</summary>
+    public static Color[] Paint(HillShade land, MapView view, Point size, MapWater? seen = null) => Making(land, view, size, seen).Last()!;
 
     /// <summary>The same in short steps, see Beside.</summary>
-    public static IEnumerable<Color[]?> Making(HillShade land, MapView view, Point size)
+    public static IEnumerable<Color[]?> Making(HillShade land, MapView view, Point size, MapWater? seen = null)
     {
         var (width, height) = (size.X, size.Y);
         float each = (float)(1 / view.Scale / land.Step);                              // squares of the land for each pixel
@@ -41,7 +41,7 @@ static class MapRelief
             float v = top - (j + .5f) * each, end = Math.Clamp(v, 0, last), past = Math.Abs(v - end) * (float)land.Step;
             float t = 1 - Math.Min(past / 4000, 1), high = t * t * (3 - 2 * t);
             var heights = new Row(land.Heights, land.Nx, Math.Clamp(2 * end - v, 0, last), smooth);
-            var water = new Row(land.Water, land.Nx, end, smooth);
+            var water = new Row(seen?.Shore ?? land.Water, land.Nx, end, smooth);
             float bay = MathF.Sin(past / 900) * 9 + MathF.Sin(past / 370) * 3;           // the coast there isn't straight
             for (int i = 0; i < w; i++)
             {
@@ -121,12 +121,13 @@ static class MapRelief
     }
 
     /// <summary>stroke: draws a line of a width in pixels.</summary>
-    public static void Rivers(Action<Vector2, Vector2, float, Color> stroke, Land land, MapView view, float unit)
+    public static void Rivers(Action<Vector2, Vector2, float, Color> stroke, Land land, MapView view, float unit, MapWater seen)
     {
         foreach (var course in Courses(land))
             for (int i = 0; i + 1 < course.Length; i++)
             {
                 var ((from, half), to) = (course[i], course[i + 1].At);
+                if (seen.Covers((from + to) * .5)) continue;
                 Vector2 a = view.ToPicture(from.X, from.Y), b = view.ToPicture(to.X, to.Y);
                 float wide = Math.Max((float)(half * 2 * view.Scale), Math.Clamp((float)half / 6, .8f, 2.4f) * unit);
                 var more = a == b ? default : Vector2.Normalize(b - a) * Math.Max(.4f * unit, wide * .25f);
