@@ -46,6 +46,27 @@ What each should be. Nothing is above 3 floors outside center and east, except w
 
 Not as in the plan: one track has one station, so the second center in the east has none. The ground of a town is level, so the old arm of the river holds no water, and the hill stands just outside. One ramp leads in from Sakura; the other ways between the freeway and the city use crossings.
 
+## Where the time went
+
+Minutes are from the log below, unless it says otherwise.
+
+| Section | Minutes | What took longest |
+|---|---|---|
+| center | not logged; at most 57 by commit times (inferred) | not logged |
+| inns | 25 | Drives and looking at their sheets |
+| merchants | 35 | Going back over lots: the row of storehouses |
+| shrine | 32 | Going back over a lot: room for the bath, five tries. Then `review`, 2 to 3 minutes each time |
+| east | 25 | `check`: four runs to find what a truck touched. Then positions read off the map |
+| village | 30, and 10 later for farm and smith | Reading, about 15 minutes. Then the farm, three maps |
+| sixties | 35 | `review`, three runs of 3 minutes |
+| craftsmen | 25 | Five new models, half of the time |
+| riverside | 40 | Going back over a landmark: the bed of the river arm on both sides of the road |
+| south | 55 | not logged |
+| west | 38 | `review`, 5.5 minutes |
+| between | 30 | Drives and pictures |
+
+**The largest cost over all sections was `review`:** two sections name it first and one second, because it took the whole town to learn which streets of one section are boring. Now `citycli review Watase/west --quick` names them in 11 s and with pictures in 20 s, where `review Watase` takes 57 to 66 s on the same computer. The minutes in the table come from computers that built other things too.
+
 ## Log
 
 - The sketch tool drew the map after four rounds with remarks. Each round was 1 to 2 hours of changing the tool, and seconds of drawing.

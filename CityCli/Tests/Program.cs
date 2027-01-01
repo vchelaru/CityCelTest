@@ -1811,6 +1811,8 @@ static string Orderers()
     City.Open();
     var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
     game.Runs = new CityRuns(Array.Empty<string>()) { Super = 1 };                  // or Gum would make new letters for the size of the window here, in the middle of it
+    // and it makes those for this size a quarter of a second after the change, by the clock: between the two pictures of one screen the letters of the dials got other edges, 787 pixels
+    for (var waited = System.Diagnostics.Stopwatch.StartNew(); waited.Elapsed.TotalSeconds < .5; ) game.RunOneFrame();
     var lines = new List<string>();
     void See(string name)
     {

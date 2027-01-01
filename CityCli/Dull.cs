@@ -56,13 +56,13 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
 
     /// <summary>
     /// The streets of a town, driven from end to end both ways as fast as their traffic: for each the seconds in stretches of Quiet or more, on the way that has more of them, and the longest of these.
-    /// A crossing is nothing new here: a town has one everywhere. The worst street first.
+    /// A crossing is nothing new here: a town has one everywhere. The worst street first. roads: only these.
     /// </summary>
-    public List<(Road Road, float Seconds, float Longest, string From, string To)> Streets(Plan hub)
+    public List<(Road Road, float Seconds, float Longest, string From, string To)> Streets(Plan hub, IReadOnlyList<Road>? roads = null)
     {
         const float each = .5f;                             // s
         var calm = new Dull(sights.Where(s => !s.Kind.StartsWith("the crossing of ")).ToList(), walls, ground, water);
-        return hub.Roads.Where(r => r.Class != "railway").SelectMany(r => new[] { (Road: r, Side: 1), (Road: r, Side: -1) }).AsParallel().AsOrdered().Select(q =>
+        return (roads ?? hub.Roads).Where(r => r.Class != "railway").SelectMany(r => new[] { (Road: r, Side: 1), (Road: r, Side: -1) }).AsParallel().AsOrdered().Select(q =>
         {
             var (r, side) = q;
             double step = r.Kmh / 3.6 * each;

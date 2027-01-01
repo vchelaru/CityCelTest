@@ -134,10 +134,12 @@ def booth(name):
 
 # ---------------------------------------------------------------- parts of buildings: s is a japan.Site
 def panes(s, wall, span, z0, z1, columns, rows, w, h, mat="towerglass", rim=None):
-    """Single windows in a grid between two heights. From afar they are one band on every floor."""
+    """Single windows in a grid between two heights. From afar each is only the face that looks out, in the same order: its place and its number say whether its room is lit."""
     if FAR:
-        for j in range(rows):
-            s.slab(wall, 0, z0 + (j + .5) * (z1 - z0) / rows, span - span / columns + w, h * .8, .06, mat)
+        for i in range(columns):
+            for j in range(rows):
+                u, z = (i - (columns - 1) / 2) * span / columns, z0 + (j + .5) * (z1 - z0) / rows
+                s.flat(wall, [(u - w / 2, z - h / 2), (u + w / 2, z - h / 2), (u + w / 2, z + h / 2), (u - w / 2, z + h / 2)], mat, .06)
         return
     for i in range(columns):
         for j in range(rows):

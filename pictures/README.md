@@ -2,11 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Watase](watase.md) · [New buildings](new-buildings.md) · [Night](night.md) · [Towns](towns.md) · [Story](story.md) · [Derby](derby.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Night](night.md) · [Towns](towns.md) · [Story](story.md) · [Derby](derby.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
 
 ## [Watase](watase.md)
 
-<a href="watase.md"><img src="2026-12-31-watase/watase-south.jpg" width="360" alt="Watase south, where the city ends: the last house on Kashiwa with the city behind it, the plot for sale at the end of the road, the greenhouse, cherry trees on Yanagi, Komeya toward the bath, the landowner on Kaji, new homes on Nishi_Zaimoku, and two at 20:00"></a>
+<a href="watase.md"><img src="2026-12-31-watase/watase-center.jpg" width="360" alt="Watase center: the avenue that ends at the station, the square with its car park, the towers on Showa_dori, the evening quarter under its arch, and two at 20:00"></a>
+
+## [Far models](far-models.md)
+
+<a href="far-models.md"><img src="2026-12-31-far-models/far-homes-offices.jpg" width="360" alt="Offices as copies of one model, with their names and masts on top: before and after in Shinto"></a>
 
 ## [New buildings](new-buildings.md)
 
