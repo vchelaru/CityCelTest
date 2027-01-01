@@ -88,6 +88,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - **A perfect run gets a gold star** (user). It is only for collecting and opens nothing, so that no quest feels impossible.
 - **The player is never stuck** (user). Whatever the car's state and money, something that moves them on can be started. A set of open quests that all need a car above 50 % is a dead end for a player at 20 %, and must not happen.
 - **Some quests that need no repaired car are always open** (user), above all at the beginning. The first quests of the story have no requirement on the car.
+- **That holds for the world, not for each place** (user). All quests of one place may need an undamaged car, such as picking up the guests of a fancy hotel. Then the player has to leave and go somewhere else.
 - Open: whether the pay is shown dropping during the drive.
 - **A quest's pay goes to the car's repairs first, and the player gets what is left, never less than 0** (user). It counts all damage on the car at the finish, old and new, and repairs as much as it took. With a quest of $300 and a repair of $500 the player gets $0 and a car that is $300 better. So a wrecked car never earns full pay. Each car has its own cost of repair, by its value: a beater is cheap to fix.
 - **Each quest has its own rules about damage** (user): some can't be started with a wrecked car, some allow no damage, some fix the car for free (filming a movie, the derby).
