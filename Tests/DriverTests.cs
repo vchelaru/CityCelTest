@@ -103,6 +103,32 @@ public sealed class DriverTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>The way then has its last point already, and a second one there had no direction.</summary>
+    /// <summary>It drove down the middle of the whole street, toward whoever came the other way.</summary>
+    [Fact]
+    public void From_one_crossing_of_a_street_to_another_it_keeps_to_its_lane()
+    {
+        var region = CityGen.RegionBuilder.Build(CityGen.RegionPlan.Parse(Block.Replace("narrow", "street")));
+        var (map, ground) = (new RoadMap(region), new World(region));
+        // m left of the middle, halfway to the corner
+        float Left(float from)
+        {
+            var car = new Car(TinyTown.Read("kei"), ground, TinyTown.Rules);
+            car.Place(new(from, 0), East);
+            var driver = new Driver(map, null, new(79, 0), null, car);
+            float left = 0;
+            for (int i = 0; i < 120 * 60 && !driver.Arrived && !driver.Lost; i++)
+            {
+                car.Advance(driver.Next(car), Car.Step);
+                if (car.Latest.InWorld.X < 45) left = car.Latest.InWorld.Y;
+            }
+            Assert.True(driver.Arrived, $"from {from}: at {car.Latest.InWorld}, {driver.Why}");
+            return left;
+        }
+        float lane = Left(15);
+        Assert.True(lane > .5f, $"{lane}");
+        Assert.Equal(lane, Left(0), .2f);
+    }
+
     [Fact]
     public void It_drives_a_way_of_whole_meters()
     {
