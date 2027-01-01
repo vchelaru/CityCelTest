@@ -29,6 +29,7 @@ public sealed partial class CityGame
     {
         _worldMap.Look(_source, _around, WindowSize, _car.State.InWorld);
         if (_worldMap.Hand.Step(keys, mouse, lastMouse, pad, lastPad, _car.Handling.DeadZone, _worldMap.Targets, _car.State.InWorld, seconds) is not { } at) return;
+        if (_worldMap.Hand.Fast && EventOff(Online.Held.Jump)) return;
         if (_worldMap.Hand is { Fast: true, Pad: false } && _click is { } first)
         {
             (Destination, _toRoad, _click) = (first.Destination, first.ToRoad, null);

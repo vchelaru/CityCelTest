@@ -84,6 +84,10 @@ sealed class KeyHints
     public static readonly (string Key, string Text)[] EventAsked = { ("Enter", "Start it now for all players"), ("Esc", "Not now") };
     public static readonly (string Key, string Text)[] EventAskedButtons = { ("A", "Start it now for all players"), ("B", "Not now") };
 
+    /// <summary>For those in an event: without what is off until it is over, see Online.Held.</summary>
+    public static readonly (string Key, string Text)[] InEvent = [.. Driving.Where(k => k.Key is not ("G" or "F" or "R"))];
+    public static readonly (string Key, string Text)[] InEventButtons = [.. DrivingButtons.Where(k => k.Key is not ("X" or "D-pad down"))];
+
     const int Outline = 3;
     readonly ContainerRuntime _keys, _buttons;
     readonly List<(ContainerRuntime Cap, TextRuntime Letter, string Button)> _caps = new();     // of the buttons, with their names on an Xbox pad

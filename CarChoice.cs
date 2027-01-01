@@ -59,8 +59,9 @@ public sealed partial class CityGame
     bool ChooseCar(KeyboardState keys, KeyboardState last)
     {
         bool was = _carMenu.Open;
-        if (InEvent && !was) return false;                                   // the car that somebody came in stays
-        if (keys.IsKeyDown(Keys.G) && last.IsKeyUp(Keys.G) || _push.X || was && _push.B) ShowCars(!was);
+        bool asks = keys.IsKeyDown(Keys.G) && last.IsKeyUp(Keys.G) || _push.X;
+        if (!was && asks && EventOff(Online.Held.Car)) return false;          // the car that somebody came in stays
+        if (asks || was && _push.B) ShowCars(!was);
         else if (was && _carMenu.Keys(keys, last, _push.Right, _push.Down, _push.A))
         {
             _carMenu.Close();

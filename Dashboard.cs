@@ -49,7 +49,7 @@ public sealed class Dashboard
     Rectangle _hintsAt, _facesAt;
     readonly SpriteBatch _sprites;
     readonly List<GraphicalUiElement> _low = new();                             // the dials and the map
-    KeyHints _keys = null!, _questKeys = null!;
+    KeyHints _keys = null!, _questKeys = null!, _eventKeys = null!;
     ContainerRuntime _dryKey = null!;
     bool _buttons;
     CircleRuntime _goal = null!;
@@ -150,9 +150,12 @@ public sealed class Dashboard
         yield return null;
         _columns.Remove(_keys);
         _columns.Remove(_questKeys);
+        _columns.Remove(_eventKeys);
         _kept.AddChild((_keys = Keys(KeyHints.Driving, KeyHints.DrivingButtons)).All);
         _kept.AddChild((_questKeys = Keys(KeyHints.Quest, KeyHints.QuestButtons)).All);
         _questKeys.All.Visible = false;
+        _kept.AddChild((_eventKeys = Keys(KeyHints.InEvent, KeyHints.InEventButtons)).All);
+        _eventKeys.All.Visible = false;
         (_dry, _dryKey, _) = Panels.Prompt("F", Margin + 60, _palette, "Out of gas: fill up");
         _root.AddChild(_dry);                                               // above the hint of a circle
         NameDry();      // above the hint of a circle
@@ -185,7 +188,7 @@ public sealed class Dashboard
     {
         set
         {
-            _keys.Buttons = _questKeys.Buttons = value;
+            _keys.Buttons = _questKeys.Buttons = _eventKeys.Buttons = value;
             if (value == _buttons) return;
             (_buttons, _stale) = (value, true);
             NameDry();
@@ -198,11 +201,20 @@ public sealed class Dashboard
         {
             if (value == _pad) return;
             (_pad, _stale) = (value, true);
-            _keys.Kind = _questKeys.Kind = value;
+            _keys.Kind = _questKeys.Kind = _eventKeys.Kind = value;
         }
     }
     PadKind _pad;
-    KeyHints Shows => _questKeys.All.Visible ? _questKeys : _keys;
+    KeyHints Shows => _questKeys.All.Visible ? _questKeys : _eventKeys.All.Visible ? _eventKeys : _keys;
+    /// <summary>The own car is in an event: the hints leave out what is off until it is over.</summary>
+    public bool Event
+    {
+        set
+        {
+            if (_eventKeys.All.Visible == value) return;
+            (_eventKeys.All.Visible, _keys.All.Visible, _stale) = (value, !value, true);
+        }
+    }
     /// <summary>A quest plays: the hints are only those for driving, and while it shows something the clock is away.</summary>
     public (bool Plays, bool Stages) Quest
     {
