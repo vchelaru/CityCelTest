@@ -188,7 +188,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 
 ## Story (an idea so far)
 
-- **In the final story the player starts in a small town and drives down to the city** (user). The parents and the neighbor live out there, a little remote. The drive to the doctor on the night of the storm stays short all the same.
+- **In the final story the player starts in a small town and drives down to the city** (user). The parents and the neighbor live out there, a little remote. The drive to the doctor on the night of the storm stays short all the same. Until there is such a town, the parents live next to Watase or at its edge (user).
 - **The drive to the aunt's house is longer, into the city, and very sentimental** (user): at sunset, as the street lights come on. The quest sets the hour.
 - **After the 16th birthday the player leaves home and lives with their aunt** (user). She introduces them to the people of the town.
 - **The quest after the birthday is the drive to the aunt's house** (user). There she welcomes the player to stay and tells them where to park, so the house has a parking spot for the player.
