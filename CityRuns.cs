@@ -571,6 +571,7 @@ public sealed class CityRuns
         _sharpBench = args.Contains("--sharpness-bench");
         if (Array.IndexOf(args, "--rounds") is >= 0 and var r) _rounds = int.Parse(args[r + 1]);
         if (Array.IndexOf(args, "--way") is >= 0 and var wy) CityCelTest.Turns.Way = int.Parse(args[wy + 1]);          // the other way all the time, for pictures of it
+        _plain = args.Contains("--no-msaa");
         if (args.Contains("--own-draws")) OwnDraws.On = true;
         if (args.Contains("--monogame-draws")) OwnDraws.On = false;
         if (Array.IndexOf(args, "--weather") is >= 0 and var we) _weather = MarkWeather.Parse(args[we + 1]);       // as a mark has it in marks.txt, for any run
@@ -834,10 +835,12 @@ public sealed class CityRuns
     }
 
     readonly MarkWeather? _weather;
+    readonly bool _plain;
     bool _restored;
 
     public bool Next(CityGame game)
     {
+        if (_plain && _turns == null) game.Renderer.Samples = 0;          // --no-msaa: any run without it, for pictures. With --turns: against four samples
         if (_weather != null && !_restored)
         {
             game.Restore(_weather);
