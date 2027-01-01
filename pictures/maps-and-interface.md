@@ -4,6 +4,12 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-maps-and-interface/esc-title-before-after.jpg"><img src="2027-01-01-maps-and-interface/esc-title-before-after.jpg" width="480" alt="The window of Esc before and after: Stories is gone, Title screen leads back to the title screen"></a><br>
+The window of Esc before and after: Stories is gone, Title screen leads back to the title screen
+
+<a href="2027-01-01-maps-and-interface/title-screen.jpg"><img src="2027-01-01-maps-and-interface/title-screen.jpg" width="480" alt="The title screen that the game opens on: Story Mode, Free Mode, Exit"></a><br>
+The title screen that the game opens on: Story Mode, Free Mode, Exit
+
 <a href="2027-01-01-maps-and-interface/look-back.jpg"><img src="2027-01-01-maps-and-interface/look-back.jpg" width="480" alt="In reverse the camera looks back in place of the mirror: before the turn, in the middle, looking back"></a><br>
 In reverse the camera looks back in place of the mirror: before the turn, in the middle, looking back
 

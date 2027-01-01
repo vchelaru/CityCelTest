@@ -107,7 +107,10 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>One picture from above: of a hub, or with null of everything.</summary>
     public sealed record MapOrder(string? Hub, string Path, bool Lanes = false, bool Heights = false, BuiltRegion? Built = null, IReadOnlyList<SketchMap.Cell>? Sketches = null);
 
-    public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) => (_night, _robot, HostPort) = (Night.On && args.Contains("--night"), RobotFrom(args), args.Contains("--together") ? TogetherRun.PortOf(args) : HostPort);
+    public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) => (_night, _robot, HostPort, TitleFirst) = (Night.On && args.Contains("--night"), RobotFrom(args), args.Contains("--together") ? TogetherRun.PortOf(args) : HostPort, OpensOnTitle(args));
+
+    /// <summary>When the city is loaded, the title screen asks what to play.</summary>
+    internal bool TitleFirst { get; set; }
 
     /// <summary>--night: it begins at 21:00 on the freeway to Tenjin, and the clock stands still. T goes on to the next time.</summary>
     readonly bool _night;
@@ -171,7 +174,7 @@ public sealed partial class CityGame : Game, ITogether
         else
         {
             if (!runs.Size.SequenceEqual(game._runs.Size)) throw new InvalidOperationException("all pictures of one process have the same size");
-            (game._runs, game._mapOnly, game._map, game._root, game._free, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false);
+            (game._runs, game._mapOnly, game._map, game._root, game._free, game._justDriving, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false, false);
             game._recordedWind = null;
             game.ButtonsLast = false;
             game.HandPadIs = default;
@@ -370,7 +373,7 @@ public sealed partial class CityGame : Game, ITogether
         _modMenu ??= new PaintMenu();
         _billMenu ??= new BillMenu();
         _sleepMenu ??= new SleepMenu();
-        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, StoriesNow, _hints, EventRows);
+        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, LeaveStory, _hints, EventRows, (StoryMode, FreeMode, ToTitle));
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
@@ -647,7 +650,7 @@ public sealed partial class CityGame : Game, ITogether
         {
             var book = StoryBook.Parse(texts, p => _source.Regions.Select(r => StoryPlaces.Find(r.Plan, p)).FirstOrDefault(at => at != null), StoryPlaces.Played());
             SceneActions.Read(book, _source.Regions.SelectMany(r => r.Plan.Hubs));
-            _story.Book = book;
+            _story.Book = _justDriving ? book.Places() : book;
         }
         catch (Exception e) when (e is FormatException or IOException) { Problem(e.Message); }
         _storyView.Prepare(texts.Concat(StoryPlaces.Quests()).SelectMany(t => t.Text));
