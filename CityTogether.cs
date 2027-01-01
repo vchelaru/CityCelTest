@@ -295,7 +295,7 @@ public sealed partial class CityGame
                 for (int i = 0; ends && i < things.Count + things.PushedCount; i++) ends = things.Place(i < things.Count ? i : things.Pushed(i - things.Count), origin).At is var at && !Before(new(at.X, at.Y));
                 ends &= !l.Stand.Exists(t => Before(new((float)(t.X - origin.X), (float)(t.Y - origin.Y))));
                 if (!ends) { l.NoEnd++; continue; }
-                if (l.Lanes.Exists(p => Before(p)) && (Now - l.Began < NoLanes || l.AcrossLane != null)) { l.Lane++; l.AcrossLane ??= (by, turn, far, Before, l.Tries); continue; }
+                if (Now - l.Began < NoLanes && l.Lanes.Exists(p => Before(p))) { l.Lane++; l.AcrossLane ??= (by, turn, far, Before, l.Tries); continue; }
                 if (Take(by, turn, far, Before, l.Tries)) return;
                 l.Comes++;
             }
