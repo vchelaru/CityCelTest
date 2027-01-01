@@ -71,19 +71,17 @@ sealed class ChecksKept(string folder, Region region, Func<string> land, string[
 
     static readonly FieldInfo Points = typeof(Link).GetField("_p", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
-    /// <summary>The lanes of a network, and those of others that they lead on to.</summary>
+    /// <summary>The lanes of a network, and how those of others begin that they lead on to.</summary>
     static void Lanes(Bits all, RoadMap map, Network net)
     {
-        void Lane(Link l)
+        foreach (var l in net.Links)
         {
             all.Write(l.Road).Write(l.Kind).Write(l.X).Write(l.Y).Write(l.Length).Write(l.Fastest).Write(l.Leaves).Write(l.Around).Write(l.Side).Write(l.Narrow).Write(l.Wide).Write(l.Number).Write(l.Network.Name);
             all.Write(MemoryMarshal.AsBytes(((System.Numerics.Vector3[])Points.GetValue(l)!).AsSpan()));
-        }
-        foreach (var l in net.Links)
-        {
-            Lane(l);
             foreach (var o in l.Next) all.Write(o.Number);
-            if (l.Leaves is { } gate && map.Joined(gate.Freeway)) Lane(map.Over(l));
+            // where the next one begins, which has to meet it
+            if (l.Leaves is not { } gate || !map.Joined(gate.Freeway) || map.Over(l) is not { } to) continue;
+            all.Write((to.Road, to.X, to.Y, to.At(0), to.Way(0), to.Around, to.Network.Name, to.Network.Hub >= 0 && map.Plan(to.Network.Hub).Roads.Exists(r => r.Course != null)));
         }
     }
 }
