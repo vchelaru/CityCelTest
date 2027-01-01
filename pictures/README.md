@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Night](night.md) · [Towns](towns.md) · [Story](story.md) · [Derby](derby.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Night](night.md) · [Towns](towns.md) · [Story](story.md) · [Derby](derby.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Ram bars](ram-bars.md)
+
+<a href="ram-bars.md"><img src="2026-12-31-ram-bars/ram-bars-mock.jpg" width="360" alt="Mock: ram bars on every car to drive, style A (round pipes), and style B (yellow plate) on the small car"></a>
 
 ## [Watase](watase.md)
 
