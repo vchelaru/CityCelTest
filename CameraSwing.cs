@@ -9,7 +9,7 @@ public sealed class CameraSwing
     public float Angle { get; private set; }
     float _speed;
 
-    const float Pushed = .35f;               // a stick turns the view all the way at once, so a resting or springing one must not count
+    internal const float Pushed = .35f;              // a stick turns the view all the way at once, so a resting or springing one must not count
 
     /// <summary>Where to look, for Turn: where the keys point, or else the right stick (right and up: 1), which counts once it is pushed a third of the way.</summary>
     public static (float Right, float Ahead) Toward(float keysRight, float keysAhead, float stickRight, float stickUp) =>

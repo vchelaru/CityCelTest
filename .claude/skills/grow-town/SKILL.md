@@ -59,6 +59,7 @@ A phase isn't done until what got in the way is written down where the next agen
 
 ## Traps
 
+- **The largest city has a district of real skyscrapers in its middle** (user, on Watase). Thinning out toward the edge isn't enough: the middle has to rise far above the rest.
 - **A street or road bends only for a reason the driver can see** (user, mark 107 on Furumichi_nishi): a hill, water, a rock, an old building or the edge of somebody's land. Where nothing is in the way, people build straight. A bend put in only to look grown or to hide what comes next reads as fake.
 - **Height follows what the land is worth** (user, mark 104 in Shinto: a tower beside a grass field). People build high only where no land is left, so a town never starts with tall buildings. From open land it goes: single low houses with gaps, then closed rows, then 3 or 4 floors, and towers only in the middle of that. A building over 3 floors has built land on every side.
 - **The road a building faces caps its height** (agreed with the user): lanes up to 3 floors, ordinary streets about 5, main roads about 10, and towers only on avenues inside the one or two districts of towers. Towers stand with other towers. Height drops within one row behind the avenue, so a tower's back or side may touch a lane of low houses: tall walls along the wide road and a maze of low houses behind them is the look of a Japanese city. `review <hub>[/<section>] --quick` lists under "tall buildings" every building over 3 floors with open land on a side, and every one higher than its road allows.

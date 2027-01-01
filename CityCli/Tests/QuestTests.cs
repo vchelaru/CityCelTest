@@ -201,7 +201,7 @@ public class QuestTests
         var told = f.Draw("place-key");
         Assert.True(told.Code == 0, told.Text);
         Assert.Equal("""
-            keys: M, J, G, F, Q E, R, T, C, V, K, P, Esc
+            keys: M, J, G, F, Q E, R, T, C, Arrow + Home End, V, K, P, Esc
             screen: place new_place on Side at 20 west   for city.txt, and kept in out/places.txt
             list: # in city.txt: | place new_place on Side at 20 west
             talk: a new place: stop the car before it in the game and press P. Its line for city.txt or towns/ is on the screen and in out/places.txt | place new_place on Side at 20 west   (city.txt)

@@ -27,6 +27,8 @@ The sheet makes each failure happen by itself. Whether a hit or a detour really 
 
 ## Writing the lines
 
+Read the file of each person who speaks in `characters/` first, and add to it what the quest settles about them.
+
 Write all lines of a quest in one go, as plain text, before any of them goes into a table. Then work on them:
 
 1. **Say each line aloud as the person, to the person it is meant for.** Nobody tells their wife what she already knows, or explains the game.
@@ -36,6 +38,7 @@ Write all lines of a quest in one go, as plain text, before any of them goes int
 5. **Use the words people use:** short forms, no "if he can", no "Here is your new car".
 6. **Titles, goals and the lines of a failure are writing too.** A failure says what went wrong and what to do. "You" means one person in the whole box.
 7. **Names are ours to choose:** short ones that an English speaker reads easily (Sato, Ken, Mari, Hana). Personalities, jokes and a past still wait for the user.
+8. **Nobody calls the player a boy or a girl.** No "he", "she", "son", "daughter", "niece", "nephew", "young man": they say `{player}`. "Oh, you're {player}! Mari told me about you."
 
 | Clumsy | Better | Why |
 |---|---|---|

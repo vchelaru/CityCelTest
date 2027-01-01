@@ -75,6 +75,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 
 ## Quests and money
 
+- **The city of the story is Watase** (user, after driving it). New quests are written for its places. Where the parents live is under Story.
 - **A quest is a list of any number of points, each at a place with a name,** such as "the neighbor's house" or "the doctor's office" (user). A point does any mix of things: dialog, starting or ending the quest, a change of weather, fading in and out, moving the camera, and more kinds later. Nothing is built for just a start and an end. Maps can change, and as long as the names exist, no quest breaks: the names stand in the map itself, and never coordinates in a quest.
 - **Making quests gets easier with each one, like making maps** (user), with tools and apps that help. It grows step by step: a tool is built when a real quest needs it.
 - **Quests are content and not code** (user): plain tables like CSV, easy to view and edit, one row for each thing that happens at a point.
@@ -175,6 +176,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - When things start to feel routine, a reveal shows what the work meant. Example: after many deliveries that helped an owner's business grow, he finally says how much it meant to him. He may invite the player to dinner, which they can miss, and give them a gift that has an impact on the game. The player can also buy that thing themselves.
 - No people on the sidewalks. The user decided against them (31 December 2026), so towns are planned to look right without any, and nobody asks again unless the user brings it up.
 - We choose the names ourselves: short ones that an English speaker reads easily, nothing complicated (user). The neighbor is Mr. Sato.
+- **Each person has a file in `characters/`** (user), where their personality and way of speaking are built up. Read it before writing a line for them.
 
 ## How the story is told
 
@@ -186,6 +188,15 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 
 ## Story (an idea so far)
 
+- **In the final story the player starts in a small town and drives down to the city** (user). The parents and the neighbor live out there, a little remote. The drive to the doctor on the night of the storm stays short all the same. Until there is such a town, the parents live next to Watase or at its edge (user).
+- **The drive to the aunt's house is longer, into the city, and very sentimental** (user): at sunset, as the street lights come on. The quest sets the hour.
+- **The drive to the aunt is the second quest the player drives themself, and two to four times as long as the drive on the night of the storm** (user). An accident on it matters little: nothing makes it fail.
+- **If the player arrives there with a wrecked car, the next quest is the aunt teaching them that a car can be repaired** (user). At the repair shop the person knows who they are, from the aunt, and repairs it for free this one time. Open: what the next quest is for a player who arrives without damage.
+- **Nobody calls the player a boy or a girl** (user). We don't know which they are, and they may be neither. No "he", "she", "son", "daughter", "niece" or "nephew": people use the player's name.
+- **After the 16th birthday the player leaves home and lives with their aunt** (user). She introduces them to the people of the town.
+- **The quest after the birthday is the drive to the aunt's house** (user). There she welcomes the player to stay and tells them where to park, so the house has a parking spot for the player.
+- **At the aunt's house the player can go to sleep and chooses the hour to wake up** (user).
+- **Layouts will change, so quests only name places** (user). Threads of quests can be designed before the towns are final.
 - Sentimental and nostalgic, the way the user might look back on their own childhood.
 - The player's parents buy their son or daughter a car and send them to the big city to make something of themselves. To the player it's just exciting: the game opens on a beautiful morning, slowly driving toward the city in wonder. The user's newer opening scene is in `scenarios.md`.
 - A relative in the city may help, which starts the introductions.

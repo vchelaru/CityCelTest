@@ -2,6 +2,14 @@
 
 [All topics](README.md)
 
+## 2027-01-01
+
+<a href="2027-01-01-maps-and-interface/look-up.jpg"><img src="2027-01-01-maps-and-interface/look-up.jpg" width="480" alt="Looking up: right stick held and left stick up (or an arrow key and Home) tilts the driving camera up to 45 degrees; the eye stays where it is"></a><br>
+Looking up: right stick held and left stick up (or an arrow key and Home) tilts the driving camera up to 45 degrees; the eye stays where it is
+
+<a href="2027-01-01-maps-and-interface/look-level.jpg"><img src="2027-01-01-maps-and-interface/look-level.jpg" width="480" alt="Looking up, before: the driving camera as it is while the right stick points ahead"></a><br>
+Looking up, before: the driving camera as it is while the right stick points ahead
+
 ## 2026-12-31
 
 <a href="2026-12-31-maps-and-interface/arrows-map.jpg"><img src="2026-12-31-maps-and-interface/arrows-map.jpg" width="480" alt="The map on M with another player: an arrow in their color with their name, turned the way their car points"></a><br>
