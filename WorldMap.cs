@@ -21,6 +21,16 @@ sealed class WorldMap
     public double Wide;
     bool _shows;                                     // it has a view
 
+    /// <summary>What the player is asked to choose on it, as for a race: it stands at the top, and the keys below say how to choose and how to go back. Null: it is the map as ever.</summary>
+    public string? Asks;
+    /// <summary>Places that were chosen so, each with a flag and its name.</summary>
+    public readonly List<(System.Numerics.Vector2 Place, string Name)> Flags = [];
+    internal const string AskKeys = "Click: choose     Drag or W A S D: move     Wheel or + and -: zoom     Esc: back";
+    static readonly string AskPadKeys = "Left stick: move     Right stick: zoom     A: choose     B: back";
+    /// <summary>For tests: the line of keys at the bottom.</summary>
+    internal string Keys => Asks != null ? Hand.Pad ? AskPadKeys : AskKeys : Hand.Pad ? PadKeys[(int)Kind] : MapKeys;
+    const string MapKeys = "Click: set or remove your destination     Double click: go there at once     Drag or W A S D: move     Wheel or + and -: zoom     M: close the map";
+
     public readonly MapHand Hand = new();
     public MapView Now => Hand.View;
     /// <summary>What a click or the ring can choose, as it was drawn last.</summary>
@@ -137,6 +147,22 @@ sealed class WorldMap
             sprites.DrawString(font, text, middle, Color.White, name.Angle, half, name.Size, SpriteEffects.None, 0);
         }
         if (destination is { } to) Flag(now.ToPicture(to.X, to.Y));
+        foreach (var (where, called) in Flags)
+        {
+            var foot = now.ToPicture(where.X, where.Y);
+            Flag(foot);
+            var from = new Vector2(MathF.Round(foot.X + 26 * unit), MathF.Round(foot.Y - (FlagHigh + 2) * unit));
+            sprites.Draw(dot, new Rectangle((int)from.X, (int)from.Y, (int)(font.MeasureString(called).X * unit + 10 * unit), (int)(19 * unit)), Ink);
+            sprites.DrawString(font, called, from + new Vector2(5, 1) * unit, Color.White, 0, Vector2.Zero, unit, SpriteEffects.None, 0);
+        }
+        if (Asks is { } asks)
+        {
+            float big = 1.8f * unit;
+            var all = font.MeasureString(asks) * big;
+            var top = new Vector2(MathF.Round((window.X - all.X) / 2), MathF.Round(104 * unit));
+            sprites.Draw(dot, new Rectangle((int)(top.X - 14 * unit), (int)(top.Y - 6 * unit), (int)(all.X + 28 * unit), (int)(all.Y + 12 * unit)), Ink);
+            sprites.DrawString(font, asks, top, Color.White, 0, Vector2.Zero, big, SpriteEffects.None, 0);
+        }
         _arrow ??= Arrow(device);
         foreach (var o in others ?? [])
         {
@@ -152,8 +178,7 @@ sealed class WorldMap
         // below the land
         int below = (int)MapLabels.Free(window.X, window.Y).Y1;
         sprites.Draw(dot, new Rectangle(0, below, window.X, window.Y - below), Color.Black);
-        string keys = Hand.Pad ? PadKeys[(int)Kind]
-            : "Click: set or remove your destination     Double click: go there at once     Drag or W A S D: move     Wheel or + and -: zoom     M: close the map";
+        string keys = Keys;
         var wide = font.MeasureString(keys);
         float size = Math.Min(1.1f * unit, (window.X - 16) / wide.X);
         sprites.DrawString(font, keys, new Vector2((window.X - wide.X * size) / 2, (below + window.Y - wide.Y * size) / 2), Color.White, 0, Vector2.Zero, size, SpriteEffects.None, 0);

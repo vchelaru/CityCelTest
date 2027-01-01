@@ -236,6 +236,23 @@ public sealed partial class Cars
     }
     bool _none;
 
+    /// <summary>
+    /// As None, for a while: when it ends, nothing is put back near the players. The cars come as they do while somebody drives, far away and out of sight.
+    /// </summary>
+    public bool Quiet
+    {
+        get => _quiet;
+        set
+        {
+            if (_quiet == value) return;
+            _quiet = value;
+            if (value) { None = true; return; }
+            _none = false;
+            _most = Most();
+        }
+    }
+    bool _quiet;
+
     int Most()
     {
         if (_none) return 0;
@@ -278,6 +295,7 @@ public sealed partial class Cars
         {
             case Doing.Away:
                 // one place is tried each time, far enough away not to be seen
+                if (_none) break;                                       // also around the others
                 if (_others.Count > 0) AppearForOne(c);
                 else if (_searches == 0 && _near.Count > 0 && _here < _most) Appear(c, _set.ComeAt, Math.Min(_set.GoAt, _set.ComeAt + 250), false);
                 break;
