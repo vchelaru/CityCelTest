@@ -59,7 +59,7 @@ static class ReviewCommand
             if (!quick) parts.Add($"---- pictures\n{string.Join("\n", Pictures(built.Value, hub, roads, part, folder))}");
         }
         if (name != null && CityFiles.OtherPlan == null)
-            foreach (var old in Stale(folder, name, part, Directory.GetFiles(Path.Combine(CityFiles.Root, RegionPlan.Towns, name), "*.txt").Append(Path.Combine(CityFiles.Root, "city.txt")).Max(File.GetLastWriteTimeUtc)))
+            foreach (var old in Stale(folder, name, part, (Directory.Exists(Path.Combine(CityFiles.Root, RegionPlan.Towns, name)) ? Directory.GetFiles(Path.Combine(CityFiles.Root, RegionPlan.Towns, name), "*.txt") : []).Append(Path.Combine(CityFiles.Root, "city.txt")).Max(File.GetLastWriteTimeUtc)))
                 parts.Add($"removed {old}: it was the list of a review from before the plan was last changed");
         int repeats = all ? 0 : wrong.RemoveAll(w => w.Kind == Bad.Repeats);
         if (repeats > 0) parts.Add($"{repeats} {(repeats == 1 ? "line" : "lines")} about houses that repeat, with --all");
