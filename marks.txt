@@ -402,7 +402,7 @@
   view: eye=989.3488,2136.5139,27.9027 way=0.961989,0.225428,-0.154141 wide=69.98 window=1280,720 mouse=412,313 hour=14.7879 car=995.191,2137.883,13.189 shades=1024,2048
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=1700.598,680.239 flash=none last=never commit=84eb309155de2adf2817289987cef58027de9c79
 
-96 open
+96 fixed: the skyline was set on an ellipse around the town without asking for streets and houses, and the corners of a large town reach past it. It asks now, towers stop a car, and check names what stands on a carriageway
   under: tower_fins_28 at 573.54,1945.55,14.00 turn 0, hit 567.557,1952.901,14.889, 11.9 m away, Shinto.Nishi_dori at -197 west, surfaces: towerglass of tower_fins_28 +0 mm lift 0 mm, light: faces the sun -0.53, lies -0.53, before the sun: pencil after 13.17 m
   view: eye=569.6824,1964.5430,16.3000 way=0.069957,-0.989753,-0.124479 wide=69.98 window=1512,949 mouse=1031,472 hour=14.4474 car=570.148,1957.959,-805.957 shades=512,2048
   weather: cloudy=0.25 foot=200 wind=-0.001,0 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=-0,0 drifted=-620.888,3026.953 flash=none last=never commit=04ad1ea3477dc95842e5036377ddd92b7780f38f
