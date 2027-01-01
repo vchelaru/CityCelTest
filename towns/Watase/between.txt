@@ -42,10 +42,10 @@ place between_stand on Nishi_Inari at 40 left
 lot on Tenma centered at 70 right = kura
 lot on Tenma centered at 62 right = kura
 # where their crops are packed for the market, across the end of Sanno
-lot on Gion centered at 126 left = workshop wall=wall_cream
+lot on Gion centered at 126 left = workshop wall=wall_cream name=渡瀬青果
 place between_packing on Gion at 126 left
 # the workshop that mends their tools, on the way into the village
-lot on Yaoya centered at 247 left = workshop wall=wall_mint
+lot on Yaoya centered at 247 left = workshop wall=wall_mint name=渡瀬農機
 place between_workshop on Yaoya at 247 left
 # a field given to cherry trees
 trees Kitano cherry from=120 to=215
