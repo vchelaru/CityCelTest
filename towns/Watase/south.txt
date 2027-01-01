@@ -1,5 +1,5 @@
-# Homes that end at the fields.
-# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+# Where the city ends today. Homes stand close at the avenue and at Showa_dori and get fewer to the south and east, then come plots that are
+# for sale, greenhouses and fields. Every street that ends in the open ends at something: a rented car park, a farm, a greenhouse, the last house.
 road Kashiwa street 370,-209 -> 384,-269 -> 385,-290 -> 377,-341 -> 377,-354 -> 383,-411 -> 385,-425 -> 398,-481 -> 399,-501 -> 398,-545
 road Yanagi       street 93,-538 -> 122,-461 -> 146,-388 -> 152,-375 -> 200,-301 -> 208,-284 -> 226,-212
 road Teppo        quiet  166,-352 -> 137,-333 -> 113,-328 -> 38,-342 -> -68,-363
@@ -12,4 +12,96 @@ road Kasuga       street 323,-473 -> 340,-443 -> 358,-413
 road Nishi_Zaimoku street 381,-317 -> 433,-324 -> 448,-328 -> 487,-345
 road Nishi_Ogawa  street 325,-331 -> 301,-336 -> 271,-334 -> 196,-308
 
-area houses -75,-600 -> 500,-150 homes=suburb
+
+# ---- what the homes share
+# the shop on the wide road
+lot on Kawara centered at 100 left = konbini
+lot on Teppo centered at 133 left = bathhouse
+place south_bath on Teppo at 133 left
+lot on Teppo centered at 62 left = clinic
+place south_doctor on Teppo at 62 left
+lot on Teppo centered at 185 right = ramen
+lot on Koyama centered at 115 right = workshop
+lot on Koyama centered at 60 left = machiya
+lot on Kawara centered at 255 left = workshop
+lot on Teppo centered at 95 left = kurashop
+lot on Komeya centered at 65 right = ramen
+lot on Kaji centered at 124 left = hiraya
+lot on Hinode centered at 212 left = hiraya
+lot on Komeya centered at 29 right = hiraya
+lot on Hinode centered at 147 left = ramen
+lot on Hinode centered at 101 right = tsumairi
+lot on Kaji centered at 222 right = hiraya
+lot on Teppo centered at 32 right = hiraya
+lot on Koyama centered at 33 left = hiraya
+lot on Kawara centered at 205 left = ramen
+lot on Komeya centered at 50 left = workshop
+lot on Komeya centered at 115 right = hiraya
+lot on Yanagi centered at 150 left = konbini
+lot on Yanagi centered at 300 right = tsumairi
+# lots rented by the month. Izumi ends at the first one
+landmark carpark on Izumi at 59 right
+landmark carpark on Nishi_Ogawa at 60 right
+landmark carpark on Hinode at 185 right
+
+# flats of three floors, the highest here
+lot on Teppo centered at 160 left = apartment floors=3
+lot on Komeya centered at 88 left = apartment floors=3
+lot on Yanagi centered at 265 left = apartment floors=3
+lot on Nishi_Ogawa centered at 40 left = apartment floors=3
+
+# ---- the family who owned all this land still lives on Kaji, behind a wall, with their storehouse
+lot on Kaji centered at 165 right = bukeyashiki
+lot on Kaji centered at 153 right = kura
+place south_landowner on Kaji at 165 right
+# and a farmer at the end of Kasuga
+lot on Kasuga centered at 50 left = machiya
+lot on Kasuga centered at 59 left = kura
+
+# ---- where building stops
+landmark emptyplot on Hinode at 65 left
+landmark emptyplot on Kashiwa at 145 left
+landmark greenhouse on Kashiwa at 195 left
+landmark greenhouse on Nishi_Zaimoku at 97 right
+landmark greenhouse on Kaji at 45 left
+landmark greenhouse on Yanagi at 65 right
+place south_greenhouse on Kashiwa at 195 left
+
+# a new row of homes along the fields. From the end of this street they also keep the whole city out of the view, which was over 700 draws
+lot on Nishi_Zaimoku centered at 26 left = house
+lot on Nishi_Zaimoku centered at 40 left = apartment floors=3
+lot on Nishi_Zaimoku centered at 52 left = townhouse
+lot on Nishi_Zaimoku centered at 75 left = house
+lot on Nishi_Zaimoku centered at 90 left = townhouse
+lot on Nishi_Zaimoku centered at 100 left = house
+lot on Nishi_Zaimoku centered at 36 right = townhouse
+lot on Nishi_Zaimoku centered at 50 right = house
+
+# ---- the last house, with the whole city behind it
+lot on Kashiwa centered at 322 right = house wall=white roof=roof_brown
+place south_last_house on Kashiwa at 322 right
+
+# the street was to go on, and nobody has built the rest: a railing across its end, and a plot for sale beside it, where a car can turn
+railing 393,-545.5 -> 403,-545.5
+landmark emptyplot on Kashiwa at 328 left
+# the other streets that end: at the fields beside the greenhouse, at the farm, at the rented lot
+railing 486,-350 -> 490,-340.8
+railing 354.5,-409 -> 363.1,-414.2
+railing 68.8,-255.6 -> 78.6,-253.8
+
+# cherry trees between the street and the fields
+trees Yanagi cherry from=25 to=115
+
+# it gets denser again where Kashiwa leaves Showa_dori, so that the homes end on the way and not at once
+center 380,-290 dense=20 reach=100
+
+# nothing beside the last house
+area houses 340,-620 -> 470,-500 homes=suburb built=0
+area houses 335,-500 -> 500,-335 homes=suburb built=.4 house=6 townhouse=1 apartment=0
+area houses 335,-335 -> 500,-225 homes=suburb house=6 townhouse=2 apartment=0
+area houses 205,-620 -> 335,-400 homes=suburb house=6 townhouse=1.5 apartment=0
+# homes of the city, closer together, toward the avenue
+area houses -66,-430 -> 130,-150 homes=city house=5 townhouse=3 apartment=0 sangai=.6 tsumairi=.4
+# and along Kawara, both sides
+area houses -66,-560 -> 130,-430 homes=city house=5 townhouse=3 apartment=0 sangai=.6 tsumairi=.4
+area houses 60,-620 -> 500,-200 homes=suburb house=5 townhouse=2.5 apartment=0 sangai=.4

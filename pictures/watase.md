@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-watase/watase-south.jpg"><img src="2026-12-31-watase/watase-south.jpg" width="480" alt="Watase south, where the city ends: the last house on Kashiwa with the city behind it, the plot for sale at the end of the road, the greenhouse, cherry trees on Yanagi, Komeya toward the bath, the landowner on Kaji, new homes on Nishi_Zaimoku, and two at 20:00"></a><br>
+Watase south, where the city ends: the last house on Kashiwa with the city behind it, the plot for sale at the end of the road, the greenhouse, cherry trees on Yanagi, Komeya toward the bath, the landowner on Kaji, new homes on Nishi_Zaimoku, and two at 20:00
+
 <a href="2026-12-31-watase/watase-kimono.jpg"><img src="2026-12-31-watase/watase-kimono.jpg" width="480" alt="Watase merchants: the cloth store across the end of Renge in place of three plaster shops, before and after, and at night"></a><br>
 Watase merchants: the cloth store across the end of Renge in place of three plaster shops, before and after, and at night
 

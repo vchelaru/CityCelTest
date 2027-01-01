@@ -1,0 +1,15 @@
+# A plot that nobody has built on yet: bare ground with weeds, a rope around it and a sign that it is for sale. Its model is in emptyplot.py. Meters.
+land    17 15        # its own piece of land: along the road, and away from it. No other building comes here
+width   16           # of what the rope goes around, along the road
+depth   13.5         # away from the road
+front   .6
+ground  pave_sand  -7.4 1.6  7.4 13
+
+# What stops a car: the rope and the sign. The front is open on the right, 9 m wide: there is room to turn.
+solid   -8 -.1  -1.1 .1
+solid   -8.1 0  -7.9 13.5
+solid   7.9 0  8.1 13.5
+solid   -3.1 1  -2.9 3.6
+
+# It has a simpler model for the distance.
+far
