@@ -19,10 +19,11 @@ static class ReviewCommand
         bool quick = args.Get("quick") != null, all = args.Get("all") != null;
 
         var folder = Path.GetFullPath(args.Get("out") ?? Path.Combine(CityFiles.Root, "out", "review"));
-        var (region, mistakes) = CheckCommand.Mistakes();
+        var (region, mistakes, models) = CheckCommand.Mistakes();
         var (wrong, parts, code) = (mistakes.Select(m => new Flaw(Bad.Mistake, City.Text(m))).ToList(), new List<string>(), mistakes.Count > 0 ? 1 : 0);
         if (region != null)
         {
+            Task.WaitAny(models!);               // what follows writes models and puts more places into the region. What went wrong with them is said where they are used
             int at = region.Plan.Hubs.FindIndex(h => h.Name == name);
             // before the places of the game are among the towns
             if (file != null) parts.Add($"---- compared with {file.Replace('\\', '/')}\n{Short(CompareCommand.Text(City.Build(file), region), Lines, all, name + "_changes.txt", folder)}");
@@ -31,7 +32,7 @@ static class ReviewCommand
             var built = new Lazy<BuiltRegion>(() => CityGame.Play(region));
             if (mistakes.Count == 0)
             {
-                (var text, code, var more) = CheckCommand.Whole(region, built, name, null, []);
+                (var text, code, var more) = CheckCommand.Whole(region, built, name, null, [], missing.Length > 0 ? null : models);
                 // lots, tight places, free lots and repeats are lists to work with, not results
                 parts.Insert(0, $"---- check\n{(all ? text : string.Join("\n", text.Split('\n').Where(l => l.StartsWith("shape: ") || l.StartsWith("draws")).Append(text.Split('\n')[^1])))}");
                 wrong.AddRange(more);

@@ -120,6 +120,30 @@ public class QuestFileTests
         }
     }
 
+    /// <summary>P in the game, for who writes a quest: the line that it writes for a car that stands at a place is the line of that place.</summary>
+    [Theory]
+    [InlineData("road Side street 60,0 -> 60,80", "place home on Side at 20 west")]
+    [InlineData("road Side street 60,0 -> 60,80", "place home on Side at 33 east")]
+    [InlineData("road Main main 0,0 -> 120,0", "place home on Main at 70 north")]
+    [InlineData("road Bend street 0,0 -> 60,30 -> 120,0", "place home on Bend at 50 left")]
+    [InlineData("road Bend street 0,0 -> 60,30 -> 120,0", "place home on Bend at 90 right")]
+    public void The_line_that_P_writes_where_the_car_stands_is_the_line_of_the_place_there(string road, string place)
+    {
+        var plan = RegionPlan.Parse($"hub A a at 100,50\nroad Far street 300,0 -> 300,80\n{road}\n{place}");
+        var home = StoryPlaces.Named(plan.Hubs[0]).Single();
+        Assert.Equal((place.Replace("home", PlaceLine.Name), "city.txt"), PlaceLine.Of(plan, home.Stop, 1.2f));
+    }
+
+    [Fact]
+    public void In_the_middle_of_a_road_P_writes_the_side_to_the_left_of_the_car_and_away_from_the_streets_nothing()
+    {
+        var plan = RegionPlan.Parse("hub A a at 100,50\nroad Side street 60,0 -> 60,80");
+        Assert.Equal("place new_place on Side at 20 west", PlaceLine.Of(plan, new(160, 70), MathF.PI / 2)?.Line);
+        Assert.Equal("place new_place on Side at 20 east", PlaceLine.Of(plan, new(160, 70), -MathF.PI / 2)?.Line);
+        Assert.Null(PlaceLine.Of(plan, new(190, 70), 0));
+        Assert.Null(PlaceLine.Of(plan, new(160, 170), 0));
+    }
+
     [Fact]
     public void A_place_is_named_once_and_lies_in_the_lane_before_it()
     {
