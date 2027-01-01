@@ -59,9 +59,11 @@ public class RouteTests(ITestOutputHelper output)
     /// way over the deck is longer and has two turns, and it takes half the time. way: 1 from west to east, -1 the same lanes turned around.
     /// </summary>
     [Theory]
-    [InlineData(1)]
-    [InlineData(-1)]
-    public void It_takes_the_faster_road_overhead_though_the_street_below_is_shorter(int way)
+    [InlineData(1, false)]
+    [InlineData(-1, false)]
+    [InlineData(1, true)]
+    [InlineData(-1, true)]
+    public void It_takes_the_faster_road_overhead_though_the_street_below_is_shorter_unless_the_shortest_is_asked_for_as_for_a_race(int way, bool shortest)
     {
         const float kmh = 1 / 3.6f;
         var net = new Network("made up", 0, -1);
@@ -81,7 +83,13 @@ public class RouteTests(ITestOutputHelper output)
 
         var lanes = Lanes.Steps([net], l => l).Last()!;
         var line = new List<Vector2>();
-        Assert.True(WaysTo.Steps(lanes, new Vector2(670, 0) * way).Last()!.From(new Vector2(-50, 0) * way, 0, way > 0 ? East : West, line));
+        Assert.True(WaysTo.Steps(lanes, new Vector2(670, 0) * way, shortest).Last()!.From(new Vector2(-50, 0) * way, 0, way > 0 ? East : West, line));
+        if (shortest)
+        {
+            Assert.DoesNotContain(line, p => MathF.Abs(p.Y) > 15);
+            Assert.InRange(Length(line), 715, 725);
+            return;
+        }
         Assert.Contains(line, p => MathF.Abs(p.Y) > 15);
         Assert.InRange(Length(line), 740, 780);
     }

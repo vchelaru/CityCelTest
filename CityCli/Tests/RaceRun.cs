@@ -83,7 +83,7 @@ static class RaceRun
         void See(string name, string caption)
         {
             if (folder == null) return;
-            game.Caption = caption;
+            _ = caption;                                                 // the sheet of the steps writes it under each picture
             for (int i = 0; i < 3; i++) Frame();
             var see = new Seen(game, () => Capture.Save(game.GraphicsDevice, Path.Combine(folder, name + ".png")));
             game.Components.Add(see);

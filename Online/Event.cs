@@ -330,9 +330,9 @@ public sealed class Round
             w.Small(Health[i], 10000);
             w.Byte(By[i] < Party.Players ? By[i] : Knock.Solid);
         }
-        // when the stage ends, and since when it runs, in ms of the shared clock; 0 and 0: without one
-        w.Int(now is { } at ? Ms(at + Clock) : 0);
-        w.Int(now is { } since ? Ms(since - Ran) : 0);
+        // when the stage ends, and since when it runs, in ms of the shared clock. Without one: 0, and for how many ms it runs
+        w.Int(now is { } at ? Math.Max(Ms(at + Clock), 1) : 0);
+        w.Int(now is { } since ? Ms(since - Ran) : Ms(Ran));
         for (int i = 0; i < Party.Players; i++)
         {
             w.Int((uint)MathF.Round(Time[i] * 1000));
@@ -378,9 +378,9 @@ public sealed class Round
         if (!r.Ok || !of.Fits(round.Setup) || round.Stage is < Stage.Ready or > Stage.Over || round.Clock < 0 || round.Count < of.Least) return null;
         // a winner who takes part, a tie, or none when it was stopped or nobody finished
         if (over ? round.Winner is not (Tie or Unwon) && !(round.Winner < Party.Players && round.In[round.Winner]) : round.Winner != Nobody) return null;
-        bool shared = now != null && (until | since) != 0;
+        bool shared = now != null && until != 0;
         if (shared) round.Clock = Math.Clamp((int)(until - Ms(now!.Value)) / 1000f, 0, Longest);
-        round.Ran = round.Stage == Stage.Ready ? 0 : shared ? Math.Clamp((int)(Ms(now!.Value) - since) / 1000f, 0, Longest) : round.Stage == Stage.On ? Math.Max(of.Lasts - round.Clock, 0) : 0;
+        round.Ran = round.Stage == Stage.Ready ? 0 : shared ? Math.Clamp((int)(Ms(now!.Value) - since) / 1000f, 0, Longest) : until == 0 ? Math.Min(since / 1000f, Longest) : 0;
         return round;
     }
 }

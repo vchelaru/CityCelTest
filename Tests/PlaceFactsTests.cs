@@ -32,4 +32,37 @@ public class PlaceFactsTests
         var all = PlaceFacts.Of(region, new World(region), TinyTown.Read("kei"), "Machi");
         Assert.Equal([("farm", "farm"), ("scrap", "yard")], all.Select(p => (p.Place.Name, p.Building)));      // the house and the storehouse of a farm stand beside its middle, and a yard has containers only
     }
+
+    /// <summary>To find a house for a quest somebody wrote 12 trial lines, 10 of them before nothing. Each line of the list is a place with that building, as it is.</summary>
+    [Fact]
+    public void Every_building_along_a_street_is_a_line_that_works_as_a_place()
+    {
+        var text = TinyTown.Text.Replace("landmark station on Omote at 32 south", "landmark station on Omote at 32 south\nlandmark school on Kita at 65 north name=小町小学校");
+        var region = RegionBuilder.Build(RegionPlan.Parse(text));
+        var (world, car) = (new World(region), TinyTown.Read("kei"));
+        var all = new[] { "Omote", "Nishi", "Naka", "Migi", "Yoko", "Kita" }.SelectMany(street => PlaceFacts.Along(region, world, car, "Machi", null, street, null).Found).ToList();
+        Assert.True(all.Count > 20, $"{all.Count}");
+        Assert.All(all.GroupBy(b => b.Street), g => Assert.Equal(g.Select(b => b.At).Order(), g.Select(b => b.At)));
+        Assert.Contains(all, b => b.Parked != "");
+        Assert.Contains(all, b => b.Floors > 1);
+        Assert.Contains(all, b => b.Blocked == null);
+        Assert.Equal("小町小学校", Assert.Single(all, b => b is { Street: "Kita", Building: "school" }).Sign);
+
+        var with = RegionBuilder.Build(RegionPlan.Parse(text.Replace("landmark station on Omote at 32 south", "landmark station on Omote at 32 south\n" + string.Join('\n', all.Select(b => b.Line + "  # " + b.Building)))));
+        var places = PlaceFacts.Of(with, new World(with), car, "Machi");
+        Assert.Equal(all.Select(b => (b.Street, (double)b.At, b.Side, (string?)b.Building, b.Sign, b.Blocked)), places.Select(p => (p.Street, p.At, p.Side, p.Building, p.Sign, p.Blocked)));
+    }
+
+    [Fact]
+    public void One_type_in_a_whole_town_is_listed_once_each_and_all_types_are_counted()
+    {
+        var (found, kinds) = PlaceFacts.Along(TinyTown.Region, TinyTown.Ground, TinyTown.Read("kei"), "Machi", null, null, "Station");
+        Assert.Equal(("Omote", "south", "station"), (Assert.Single(found).Street, found[0].Side, found[0].Building));
+        Assert.Equal(1, kinds.Single(k => k.Type == "station").Count);
+        var (common, many) = kinds[0];
+        var those = PlaceFacts.Along(TinyTown.Region, TinyTown.Ground, TinyTown.Read("kei"), "Machi", null, null, common).Found;
+        Assert.Equal(many, those.Count);
+        Assert.Equal(many, those.Select(b => b.Line).Distinct().Count());
+        Assert.Empty(PlaceFacts.Along(TinyTown.Region, TinyTown.Ground, TinyTown.Read("kei"), "Machi", "north", null, null).Found);
+    }
 }

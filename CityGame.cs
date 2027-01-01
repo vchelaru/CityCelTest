@@ -404,7 +404,7 @@ public sealed partial class CityGame : Game, ITogether
 
     internal void At(double hour) => _day.Set(hour);
     NightLights? _nightLights;
-    internal string NightCount => _nightLights == null ? "" : $"{_nightLights.Count}, light picture {_nightLights.Memory / 1048576} MB";
+    internal string NightCount => _nightLights == null ? "" : FormattableString.Invariant($"{_nightLights.Count}, light picture {_nightLights.Memory / 1048576} MB, far points {_nightLights.FarBytes / 1048576.0:0.0} MB made in {_nightLights.FarSeconds:0.00} s");
     Batch? _avenueLamps;
 
     /// <summary>What shines around the car. The avenues have no lamps in the plan yet: here they get some, only while night is on.</summary>
@@ -1189,11 +1189,11 @@ public sealed partial class CityGame : Game, ITogether
         var picture = _renderer.Picture;
         var fromWindow = Matrix.CreateScale((float)picture.X / WindowSize.X, (float)picture.Y / WindowSize.Y, 1);
         Hud.Into = picture;
-        _route?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active);
+        Line?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active);
         if (_worldMap.Open)
         {
             var car = _car.State;
-            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _raceSetup?.Way ?? _route, OnMaps(), Openings(), EventLeads ?? Destination, _runs.Active, _renderer.Blank, fromWindow);
+            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _raceSetup?.Way ?? Line, OnMaps(), Openings(), EventLeads ?? Destination, _runs.Active, _renderer.Blank, fromWindow);
             if (_runs.Label == null) { DrawHud(time, fromWindow); DrawProblem(fromWindow); }
             DrawNotice(fromWindow);
             DrawJump(fromWindow);
@@ -1269,7 +1269,7 @@ public sealed partial class CityGame : Game, ITogether
             _dashboard.ShowHints = _hints.On;
             bool keys = !stage && !Waits && !paused && _drove < Learned;
             TellHints(keys);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, _route, stage, keys, OnMaps(), GasShare, _signal.Lit ? _signal.Side : 0);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), GasShare, _signal.Lit ? _signal.Side : 0);
             _mirror.DrawGlass();
         }
         else if (_flyKeys.All.Visible) Hud.Draw(FlyLayer, picture);

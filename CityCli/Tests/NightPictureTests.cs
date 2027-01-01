@@ -104,10 +104,13 @@ public class NightPictureTests
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
         var (text, code) = f.Draw("brake-lamps", Environment.GetEnvironmentVariable("LAMP_PICTURES") ?? "out");
         Assert.True(code == 0, text);
-        foreach (string line in text.Split('\n'))
+        var lines = text.Split('\n');
+        int Red(string line) => int.Parse(line.Split(' ')[^1]);
+        foreach (string time in new[] { "day", "night" })
         {
-            int red = int.Parse(line.Split(' ')[^1]);
-            Assert.True(line.Contains("braking") ? red > 300 && line.Contains("lit True") : red < 20 && line.Contains("lit False"), text);
+            var (rolling, braking) = (lines.Single(l => l.StartsWith(time + " rolling")), lines.Single(l => l.StartsWith(time + " braking")));
+            Assert.True(rolling.Contains("lit False") && braking.Contains("lit True"), text);
+            Assert.True(Red(braking) > 300 && Red(rolling) < Red(braking) * .05f, text);      // 0 against 892 on a Mac
         }
     }
 }
