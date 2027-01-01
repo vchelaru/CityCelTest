@@ -74,6 +74,27 @@ public class MapTests
     }
 
     [Fact]
+    public void A_town_with_many_more_landmarks_still_has_all_its_signs_around_it()
+    {
+        var region = RegionTests.Copy();
+        var town = region.Plan.Hubs.First(h => h.Landmarks.Count > 0);
+        var one = town.Landmarks[0];
+        for (int i = 1; i <= 40; i++) town.Landmarks.Add(one with { At = one.At + i });
+        foreach (var (width, height) in Windows)
+        {
+            var labels = new MapLabels(new[] { region }, MapLabels.View(region, width, height), width, height, Measure);
+            string where = $"in {width} x {height}";
+            Assert.Equal(MapSights.In(region).ToHashSet(), labels.Signs.Select(s => s.Sight).ToHashSet());
+            var all = labels.Names.Select(n => n.At).Concat(labels.Signs.Select(s => s.At)).ToArray();
+            for (int i = 0; i < all.Length; i++)
+                for (int k = 0; k < i; k++) Assert.False(all[i].Overlaps(all[k]), $"{all[i]} and {all[k]} {where}");
+            // in one block, no longer than it has to be
+            var own = labels.Signs.Where(s => s.Sight.Town == region.Plan.Hubs.IndexOf(town)).Select(s => s.At).ToArray();
+            Assert.True(own.Max(b => b.X1) - own.Min(b => b.X0) < own[0].Size.X * 15, where);
+        }
+    }
+
+    [Fact]
     public void A_sign_of_a_town_stands_closer_to_it_or_its_name_than_to_any_other_town()
     {
         foreach (var (width, height) in Windows)

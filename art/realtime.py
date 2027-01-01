@@ -448,10 +448,17 @@ def piece(name):
     elif kind == "office":
         w, rest = a[0].split("x")
         hubs.office(name, size(w), int(rest[:-1]), rest[-1])
-        return {"wall_gray": 1}
+        return {"wall_gray": 1, "blue": 2}
+    elif kind == "firm":                         # the number of the firm's name
+        hubs.firm(name, int(a[0]))
+        return {"white": 1}
     elif kind == "warehouse":
         hubs.warehouse(name, size(a[0]))
         return {"wall_brick": 1, "roof_gray": 2}
+    elif kind == "mast":                         # on the roof of an office of 12 floors and more
+        m = Mesh()
+        m.cyl((0, 0, 0), (0, 0, 5.1), .12, "vermilion", seg=8)
+        m.build(name, "towers")
     elif kind == "containers":
         hubs.containers(name, int(a[0]))
     elif kind in ("radiotower", "crane", "boat", "ship", "pagoda", "school", "lamp"):

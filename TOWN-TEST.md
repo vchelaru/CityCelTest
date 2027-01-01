@@ -25,10 +25,10 @@ One section is one file in `towns/Watase/`, for one agent. The streets in all of
 | 6 | village | Farmhouses on bent lanes, shops on Uo_kaido | A farm with its yard on Mura_michi | Vegetables | Tools | built |
 | 7 | sixties | Wide even streets, all of one age | The school on Yamate | People to work | Groceries | built |
 | 8 | craftsmen | Workshops with small yards | The dyer at the old arm of the river | Dyed cloth, tools | Rice | built |
-| 9 | riverside | The first houses from Sakura, and the old river arm as a green strip | The green strip at Naka_bashi | | Parcels | streets |
+| 9 | riverside | The first houses from Sakura, and the old river arm as a green strip | The green strip at Naka_bashi | | Parcels | built |
 | 10 | south | Homes that end at the fields | The last house on Kashiwa | | Groceries | streets |
 | 11 | west | Small factories and homes between fields | A factory on Showa_dori | Goods for the freeway | Parts | streets |
-| 12 | between | Fields with a few houses between shrine and village | A farm stand on Nishi_Inari | Crops | | streets |
+| 12 | between | Fields with a few houses between shrine and village | A farm stand on Nishi_Inari | Crops | | built |
 
 What each should be. Nothing is above 3 floors outside center and east, except where it says so. The one building of each that people recognize may need a new type.
 
@@ -71,6 +71,11 @@ Not as in the plan: one track has one station, so the second center in the east 
   - Draws: at most 631 on the drives in and through. Two long views elsewhere were over 700 before and have 20 to 24 more now: Nishi_Zaimoku at 95 back 782, Showa_dori at 1690 back 765. Fewer kinds on Ekimae and Showa_dori changed nothing there.
   - The tools didn't tell: the twins were at 6 % while that row looked bad. `review --quick` leaves out the boring streets without saying so.
 
+- riverside, 31 December, 40 minutes: the filling station before the first houses, then Dote, and from its corner the towers over the strip for the whole of Naka_bashi, with nothing built on its eastern side. The river shrine, an inn under cherries on Dote, a bath on Nishi_Nagai. Places: `riverside_strip`, `riverside_ferryman`, `riverside_gasstand`, `riverside_store`, `riverside_shrine`, `riverside_inn`, `riverside_bath`, `riverside_last_house`. In from Sakura: something new at least every 9 s, at most 656 draws, 683 at night.
+  - The strip is the landmark `reedbank`: reeds that cars drive through, a path, a bench, a place to stop. Two that look at each other from two streets about 150 m apart meet with their ends. Its left side has the place to stop.
+  - Cost the most: lining up the bed on both sides of the road. A landmark 64 m deep on the inside of a bend runs into its own street.
+  - The tools didn't tell: an open side needs `area park ... built=0`. With `area houses ... built=0` a farm came into the gap, in the middle of the view. `trees=0` on it keeps single trees out of the view.
+  - For south: the fronts of Kawara are left to it. The boxes here stop before them in steps.
 - village, 31 December, 30 minutes: older shops on Uo_kaido from Sugi to the Bypass, the old street Hiyoshi with a brewery at Yoshino, Kobiki under cherries to the shrine and its grove at the end, the one car park at Kobiki 42, farmhouses out of line with yards, sheds and small trucks on the lanes, fields where Takeya, Ogawa and Nishi_Yoko end, and the farm on Mura_michi at 192 right. Places: `village_farm`, `village_shrine`, `village_smith`. 242 buildings, were 301; twins 0 %, were 27 %; the same model within 60 m 91 %, was 100 %; about 459 draws at most by `check`, 428 and 4.3 M triangles in the drives.
   - The farm is ordered now: `lot on Mura_michi centered at 192 right = farm` (issue 68), with house, storehouse, shed and yard. At 188 `check` said that Sugi lies within its 20 m and named 189.5. `village_farm` moved to 192.
   - Cost the most: reading (about 15 minutes), then the farm, three maps to learn that no line makes one.
@@ -80,6 +85,10 @@ Not as in the plan: one track has one station, so the second center in the east 
   - Whatever closes a street is seen from all of it, so each street inside ends at what its people make.
   - Two rows of cloth at two heights looked like colored squares. Long strips of one color, all from one height, read as cloth.
   - The area's deepest kind decides how much room a corner has: `okeya` near Higashi_Kitano left the inn there 40 cm short. `check Watase/craftsmen` only said "1 outside of it"; `check Watase` names it.
+- between, 31 December, 30 minutes: the farm stand on Nishi_Inari with a car park opposite, cherry trees on Kitano before it, farms alone in their fields, rice stores on Tenma, a packing shed across the end of Sanno, a workshop on Yaoya, a few houses toward the shrine. Places: `between_stand`, `between_packing`, `between_workshop`.
+  - About 30 houses, farms included, on 500 x 350 m. The plan said five to ten, but even so one drive had 22 s with nothing new, until the packing shed closed it.
+  - Draws, before and after: Yaoya at 190 back 769 and 762, the drive along Tenma 687 and 720. Both look at the towers.
+  - Cost the most: drives and pictures. The tools didn't tell that a patch without an `area` got modern houses, or that every `warehouse` has the sign of a harbor.
 
 - sixties, 31 December, 35 minutes: the school with its yard on Yamate at 182 left, across the end of Edo, with a car park beside it; flats in rows along Yamate; the food store of the quarter (`supermarket`) on Hachiman at the corner of Kita_machi, with the one corner of shops around that crossing; cherry trees and a small park on Sakura; a mast at the end of Kita_machi that the whole street drives toward; a small shrine at the fields of Wakaba; rented car parks on Edo, Kiku and Hagi. Homes are `homes=suburb`, with larger plots in Wakaba and narrow homes along Kita_machi. Places: `sixties_school`, `sixties_store`.
   - Numbers: no mistakes, no hit on 9 drives, 3 % twins (95 % have the same model near, which is the idea here). Draws as `check` estimates them for the section: 488 before, 580 now, at Nishi_Wakaba 413; the drives had at most 562 draws and 5.5 M triangles.
