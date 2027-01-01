@@ -56,6 +56,10 @@ static class ReviewCommand
                 if (boring.Count > 0) parts.Add(Short($"why, each street both ways, the worse first{(all ? "" : ", and with --all every thing by name")}:\n" + string.Join("\n", boring.SelectMany(b => all ? b.All : b.Why)), Lines, all || section != null, part + "_boring.txt", folder));
                 wrong.AddRange(boring.Select(b => new Flaw(Bad.Dull, City.Text(new(b.Road.Line, FormattableString.Invariant($"{b.Road.Name} is boring for {b.Seconds:0} s, the longest {b.Longest:0} s from {b.From} to {b.To}"))), b.Seconds)));
             }
+            // facts for whoever plans the town: they fail nothing
+            var waters = region.Plan.Land?.Land;
+            var tall = Heights.Text(Heights.Find(region, at, section == null ? null : roads, (x, y) => waters == null ? null : waters.StreamAt(x, y) >= 0 ? "river" : waters.Ground(x, y, false).Water > -1e8 ? "water" : null, all), all);
+            parts.Add($"---- tall buildings\n{string.Join("\n", new[] { tall.Count, Short(tall.Beside, Few, all, part + "_tall.txt", folder), Short(tall.High, Few, all, part + "_high.txt", folder) }.Where(t => t != ""))}");
             if (!quick) parts.Add($"---- pictures\n{string.Join("\n", Pictures(built.Value, hub, roads, part, folder))}");
         }
         if (name != null && CityFiles.OtherPlan == null)
@@ -69,6 +73,7 @@ static class ReviewCommand
     }
 
     const int Lines = 15;                                   // of one list
+    const int Few = 8;                                      // of each of two lists that stand together
 
     /// <summary>The streets of a town, or of a section: its own, and those of city.txt on which it has ordered something.</summary>
     static List<Road> Streets(Region region, int hub, string? section)
@@ -82,7 +87,7 @@ static class ReviewCommand
     /// <summary>Removes the long lists of other reviews of a town, of all of it or of a section, that are older than its plan: they name what may be mended. Those that it removed.</summary>
     internal static List<string> Stale(string folder, string hub, string part, DateTime plan)
     {
-        var old = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.txt").Where(f => Path.GetFileName(f) is var n && (n.StartsWith(hub + "_") && !n.StartsWith(part + "_") || part != hub && n is var whole && (whole == hub + "_wrong.txt" || whole == hub + "_boring.txt" || whole == hub + "_changes.txt")) && File.GetLastWriteTimeUtc(f) < plan).ToList() : [];
+        var old = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.txt").Where(f => Path.GetFileName(f) is var n && (n.StartsWith(hub + "_") && !n.StartsWith(part + "_") || part != hub && n is var whole && (whole == hub + "_wrong.txt" || whole == hub + "_boring.txt" || whole == hub + "_changes.txt" || whole == hub + "_tall.txt" || whole == hub + "_high.txt")) && File.GetLastWriteTimeUtc(f) < plan).ToList() : [];
         old.ForEach(File.Delete);
         return old;
     }

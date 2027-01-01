@@ -26,6 +26,7 @@ public sealed class BuildingType
 {
     public required string Name { get; init; }
     public double Width, Depth, Beside = .4, Front = .1, Eaves = Catalog.LowEaves;
+    public int Floors;                                                           // how many it has, for what says where a tall building may stand. 0: nothing says
     public double Door;                                                          // where its door is, to the right of the middle
     public string Paving = "";
     public string[] Walls = Array.Empty<string>(), Roofs = Array.Empty<string>();
@@ -73,6 +74,7 @@ public sealed class BuildingType
                     type.Door = Numbers(1, w.Length) is [var door] && !double.IsNaN(door) ? door : throw Bad("write it as: door <x>, to the right of the middle as seen from the street");
                     break;
                 case "eaves": type.Eaves = Number(1, 0); break;
+                case "floors": type.Floors = Number(1, 1) is var n && n == Math.Floor(n) ? (int)n : throw Bad("floors is a whole number"); break;
                 case "paving":
                     type.Paving = w.Length == 2 && Pavings.Contains(w[1]) ? w[1] : throw Bad($"paving is one of: {string.Join(", ", Pavings)}");
                     break;
@@ -131,7 +133,7 @@ public sealed class BuildingType
                     if (w.Length != 3 || !Plan.AreaTypes.Contains(w[1])) throw Bad($"write it as: area <{string.Join('|', Plan.AreaTypes)}> <how often>");
                     type.Areas[w[1]] = Number(2, 0);
                     break;
-                default: throw Bad($"'{w[0]}' is not one of: width, depth, beside, front, door, eaves, paving, wall, roof, solid, steam, board, name, signs, far, area, put, and for a landmark: land, ground");
+                default: throw Bad($"'{w[0]}' is not one of: width, depth, beside, front, door, eaves, floors, paving, wall, roof, solid, steam, board, name, signs, far, area, put, and for a landmark: land, ground");
             }
         }
         if (type.Width == 0 || type.Depth == 0) throw new FormatException($"buildings/{name}.txt: width and depth are missing");
