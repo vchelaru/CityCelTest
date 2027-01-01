@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-quests/on-the-way.jpg"><img src="2027-01-01-quests/on-the-way.jpg" width="480" alt="A row on the way: the line shows in the small box at the top while the player drives on; the road, the dials, the map and the distance stay free"></a><br>
+A row on the way: the line shows in the small box at the top while the player drives on; the road, the dials, the map and the distance stay free
+
 <a href="2027-01-01-quests/lights-on.jpg"><img src="2027-01-01-quests/lights-on.jpg" width="480" alt="lights on at Aunt Mari&#x27;s house at 18:30: her house, a mushiko, had no window to light; now its lattice has panes behind it"></a><br>
 lights on at Aunt Mari's house at 18:30: her house, a mushiko, had no window to light; now its lattice has panes behind it
 

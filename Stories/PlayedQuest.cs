@@ -40,6 +40,13 @@ public abstract class QuestWatch : QuestAction
     public abstract QuestAction[] Then { get; }
 }
 
+/// <summary>What happens beside a drive without ending it, such as a line that somebody says on the way. It holds from its row to the end of its point, as long as the player drives.</summary>
+public abstract class QuestBeside : QuestAction
+{
+    /// <summary>Every frame of driving.</summary>
+    public abstract void Driving(Story story, float seconds);
+}
+
 /// <summary>A file of quests/: its rows, one after the other.</summary>
 public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)[] Rows)
 {
@@ -50,7 +57,7 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
     public QuestActions.Open? Opens => Rows.Length > 1 ? Rows[1].Action as QuestActions.Open : null;
 
     /// <summary>Who speaks in it, in which mood, and in which row of the spreadsheet.</summary>
-    public IEnumerable<(int Row, string Speaker, string Mood)> Said => Rows.SelectMany((r, i) => (r.Action is QuestWatch watch ? watch.Then : [r.Action]).OfType<QuestActions.Say>().Select(s => (Lines[i], s.Face.Speaker, s.Face.Mood)));
+    public IEnumerable<(int Row, string Speaker, string Mood)> Said => Rows.SelectMany((r, i) => r.Action is QuestActions.OnTheWay way ? [(Lines[i], way.Face.Speaker, way.Face.Mood)] : (r.Action is QuestWatch watch ? watch.Then : [r.Action]).OfType<QuestActions.Say>().Select(s => (Lines[i], s.Face.Speaker, s.Face.Mood)));
 
     /// <summary>The row of the spreadsheet that each of Rows is, from 1.</summary>
     public int[] Lines { get; init; } = [];
@@ -107,6 +114,9 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
             }
             foreach (var gone in nowhere.GroupBy(n => n.Name))
                 mistakes.Add($"{file}, row {string.Join(", ", gone.Select(n => n.Row))}: {NoPlace} '{gone.Key}' on any map");
+            for (int i = 0; i < rows.Count; i++)
+                if (rows[i].Action is QuestBeside && !rows.Skip(i + 1).TakeWhile(r => r.Point == rows[i].Point).Any(r => r.Action is QuestActions.Drive))
+                    Wrong(lines[i], "no drive comes below it in its point: it stands above the drive that it is said on, as fail does");
             if (rows.Count == 0) { Wrong(2, "nothing happens in this quest"); continue; }
             if (rows[0].Action is not QuestActions.Start start) { Wrong(first, "a quest begins with the action start"); continue; }
             if (rows[^1].Action is QuestActions.End { Next.Length: > 0 } end) ends.Add((file, last, end.Next));
