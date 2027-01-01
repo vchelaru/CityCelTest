@@ -24,10 +24,10 @@ public class SharedTrafficTests(ITestOutputHelper output)
         readonly OtherCars _others;
         double _time;
 
-        public Computer(Party party, int cars, Vector2 at, float heading)
+        public Computer(Party party, int cars, Vector2 at, float heading, bool parts = false)
         {
             var set = TinyTown.Settings(cars, 1);
-            var things = new Movables(Cars.Bodies(set), Things.Kinds);
+            var things = new Movables(parts ? Things.Parts.Concat(Cars.Bodies(set)) : Cars.Bodies(set), Things.Kinds);
             Cars = new(new RoadMap(TinyTown.Region), set, things) { World = TinyTown.Ground };
             Party = party;
             Car = new(TinyTown.Read("kei"), TinyTown.Ground, TinyTown.Rules) { Things = things, Stepped = _ => { Shared!.Move(Cars); _others!.Move(); } };
@@ -78,14 +78,17 @@ public class SharedTrafficTests(ITestOutputHelper output)
         }
     }
 
-    internal static (OnlineTests.Net, Computer[]) Begin(int cars, double lag, double lost, params (Vector2 At, float Heading)[] at)
+    internal static (OnlineTests.Net, Computer[]) Begin(int cars, double lag, double lost, params (Vector2 At, float Heading)[] at) => Begin(cars, lag, lost, false, at);
+
+    /// <summary>parts: there is room for parts that fall off the cars.</summary>
+    internal static (OnlineTests.Net, Computer[]) Begin(int cars, double lag, double lost, bool parts, params (Vector2 At, float Heading)[] at)
     {
         var net = new OnlineTests.Net(lag, lag / 5, lost);
         var host = new Host(net.Wire(1), OnlineTests.Files, "");
         List<Party> all = [host];
         for (int i = 1; i < at.Length; i++) all.Add(OnlineTests.Join(net, host, 1 + i));
         for (; net.Now < 1; net.Now += .02) foreach (var p in all) p.Step(net.Now);
-        return (net, [.. all.Select((p, i) => new Computer(p, cars, at[i].At, at[i].Heading))]);
+        return (net, [.. all.Select((p, i) => new Computer(p, cars, at[i].At, at[i].Heading, parts))]);
     }
 
     internal static void Run(OnlineTests.Net net, Computer[] all, double seconds, Action? each = null)
@@ -567,5 +570,55 @@ public class SharedTrafficTests(ITestOutputHelper output)
             Assert.True(Math.Abs(m.X - n.X) + Math.Abs(m.Y - n.Y) < .003 && MathF.Abs(m.Height - n.Height) < .01f && MathF.Abs(m.Heading - n.Heading) < .001f && MathF.Abs(m.Pitch - n.Pitch) < .005f && MathF.Abs(m.Roll - n.Roll) < .001f);
             Assert.True(Vector3.Distance(m.Velocity, n.Velocity) < .02f && MathF.Abs(m.Steer - n.Steer) < .01f);
         }
+    }
+
+    /// <summary>The world as a computer in the game has it: made around its own car only. Elsewhere there is no town, and the ground is far below the road.</summary>
+    sealed class Around(Func<Vector2> car, IWorld all, Vector2 origin = default) : IWorld
+    {
+        const float Reach = 900, Below = -340;
+        bool Has(Vector2 p) => Vector2.Distance(origin + p, car()) < Reach;
+        public Vector2 PushOut(Vector2 c, float r) => Has(c) ? all.PushOut(c, r) : default;
+        public Vector2 PushOut(Vector2 c, float r, float height) => Has(c) ? all.PushOut(c, r, height) : default;
+        public (float, Surface) GroundAt(Vector2 p) => Has(p) ? all.GroundAt(p) : (Below, Surface.Grass);
+        public GroundPoint GroundAt(Vector2 p, float below) => Has(p) ? all.GroundAt(p, below) : new(Below, Surface.Grass);
+        public IWorld From(Vector2 to) => new Around(car, all.From(to), origin + to);
+    }
+
+    /// <summary>
+    /// A computer far away, where the world has no ground under the car that a guest pushes, hears of its dent and lets the part fall there too. The part
+    /// touched the car and woke it, and with no ground under it there the car fell, for everybody.
+    /// </summary>
+    [Theory, InlineData(0), InlineData(2)]
+    public void A_part_that_falls_off_far_from_a_computer_drops_no_car_through_the_road(int far)
+    {
+        var (net, all) = Begin(1, .03, .02, true, (new(100, 60), 0), (new(110, 60), 0), (new(105, 55), 0));
+        var (a, b) = Ram(net, all, 1, 0);
+        var away = all[far];
+        away.Place(new(2000, 60), 0);
+        var world = new Around(() => away.Car.Latest.InWorld, TinyTown.Ground);
+        (away.Car.World, away.Cars.World) = (world, world);
+        Run(net, all, 1);
+        all[1].Car.Shove(new(14, 0), default);
+        float lowest = 0, there = 0;
+        bool thrown = false;
+        double t0 = net.Now;
+        Run(net, all, 20, () =>
+        {
+            var c = away.Cars.All[0];
+            if (!thrown && net.Now - t0 > 1 && c.Doing != Doing.Away)
+            {
+                var things = away.Car.Things!;
+                int part = Enumerable.Range(0, things.Count).First(i => things.Begins(i).Kind == Things.Part);
+                var origin = Car.Near(new((float)c.X, (float)c.Y));
+                things.Throw(new(part, new(1.7f, .2f, .4f), 4, origin, new((float)c.X - origin.X, (float)c.Y - origin.Y, c.Height + .3f), Quaternion.Identity, new(1, 0, 1), default));
+                thrown = true;
+            }
+            if (b.Doing != Doing.Away) lowest = Math.Min(lowest, b.Height);
+            if (a.Doing != Doing.Away) there = Math.Min(there, a.Height);
+        });
+        output.WriteLine($"lowest for the guest {lowest:F2} m, at the host {there:F2} m, now {a.Doing}/{b.Doing} by {a.By}/{b.By}");
+        Assert.True(thrown);
+        Assert.InRange(lowest, -.5, 0);
+        Assert.InRange(there, -.5, 0);
     }
 }

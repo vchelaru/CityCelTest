@@ -53,6 +53,9 @@ public sealed class SessionLog : IDisposable
         # wheels: height of their contacts. on: r road, s sidewalk, g grass.
         # stands: pitch and roll of the ground below the car. held: how far the wheels are drawn as part of the body, 0 to 1.
         # "things": what can be pushed around, each with its x, y, height, heading and color, and "back": all of it back to there. "part": one of them fell off a car.
+        # "below": a car of the traffic ("car", by its number) or something that was pushed ("thing", by its number among all things) is shown more than a meter below the ground here, once
+        # each time it gets there. at: x, y in the world, height. ground: the height of the ground here at that place, or "none" where this computer's world has no ground, far from its car.
+        # does: what the car does. by: the player who moves it, 0 the host. told: another computer calculates the traffic. A replay leaves it out.
         # "wreck": a car of the traffic, by its number, never drives again (is=1), or does. It follows from the hits, which a replay doesn't bend cars with.
         # "streets": no car of the traffic is there from there on (empty=1), or they come back, as a quest wants it.
         # "wind": how it blows at the ground from there on, m/s along x and y.
@@ -153,6 +156,21 @@ public sealed class SessionLog : IDisposable
 
     public void Blows(Vector2 wind) => Note(WindText(wind));
     public static string WindText(Vector2 wind) => string.Create(CultureInfo.InvariantCulture, $"wind blows={wind.X},{wind.Y}");
+
+    /// <summary>m that something may be below the ground before that is written down: more than a hard landing presses a car into it.</summary>
+    public const float Sunk = 1;
+
+    /// <summary>
+    /// The line for something that is shown below the ground, or null when it is not. x, y: in the world. ground: the world counted from Car.Near of that place, null
+    /// where this computer has none. Then it is written down when it is lower than it began, since nothing says how much too low.
+    /// </summary>
+    public static string? BelowText(string what, int number, double x, double y, float height, CarPhysics.IWorld? ground, float began, string more = "")
+    {
+        var near = CarPhysics.Car.Near(new((float)x, (float)y));
+        float? under = ground?.GroundAt(new((float)(x - near.X), (float)(y - near.Y)), height + Sunk + .5f).Height;
+        if (height > (under ?? began) - Sunk) return null;
+        return string.Create(CultureInfo.InvariantCulture, $"below {what}={number} at={x:F1},{y:F1},{height:F2} ground={(under is { } g ? g.ToString("F2", CultureInfo.InvariantCulture) : "none")}{more}");
+    }
 
     /// <summary>What is in the tank of the car now, in as many digits as it takes to go on exactly from there.</summary>
     public static string GasText(double liters) => string.Create(CultureInfo.InvariantCulture, $"gas liters={liters}");
