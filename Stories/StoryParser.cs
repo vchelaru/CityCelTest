@@ -4,7 +4,7 @@ using System.Numerics;
 namespace Stories;
 
 /// <summary>Reads the files of talks/ word by word. First it collects names, then it reads what uses them, so the order in the files doesn't matter.</summary>
-sealed class StoryParser(Func<string, Vector2?> place)
+sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? played = null)
 {
     // so that nothing runs out of its box; longer lines of a talk go on by themselves on the next page
     internal const int LongestTitle = 32, LongestStep = 60, LongestChoice = 80, LongestSpeaker = 24, LongestAction = 40, MostChoices = 4;
@@ -23,6 +23,7 @@ sealed class StoryParser(Func<string, Vector2?> place)
     readonly List<string> _mistakes = new();
     readonly Dictionary<string, Quest> _quests = new();
     readonly HashSet<string> _set = new();                                      // by any talk
+    readonly HashSet<string> _played = [.. played ?? []];                                        // the quests of quests/, which "if <quest> done" can name
 
     void Wrong(Row row, string what) => _mistakes.Add($"{row.File}, line {row.Number}: {what}");
 
@@ -334,7 +335,7 @@ sealed class StoryParser(Func<string, Vector2?> place)
             {
                 QuestState? s = state switch { "new" => QuestState.None, "offered" => QuestState.Offered, "active" => QuestState.Active, "done" => QuestState.Done, "failed" => QuestState.Failed, _ => null };
                 if (s == null) Wrong(row, $"'{state}' is no state of a quest: use new, offered, active, done or failed");
-                else if (Known(row, name) is { } quest) terms.Add(new(not, quest, s.Value, null, null));
+                else if ((_played.Contains(name) && !_quests.ContainsKey(name) ? new Quest(name, "") : Known(row, name)) is { } quest) terms.Add(new(not, quest, s.Value, null, null));
             }
             else Wrong(row, $"'{part}' is no condition: write <quest> <state>, <quest> at <step>, or a name that a talk sets, with 'and' between them and 'not' before one");
         }

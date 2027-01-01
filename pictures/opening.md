@@ -4,6 +4,15 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-opening/aunt-sleep.jpg"><img src="2027-01-01-opening/aunt-sleep.jpg" width="480" alt="Sleep at Aunt Mari&#x27;s: choose when to wake up"></a><br>
+Sleep at Aunt Mari's: choose when to wake up
+
+<a href="2027-01-01-opening/repair-shop.jpg"><img src="2027-01-01-opening/repair-shop.jpg" width="480" alt="Mr. Oki: the first repair is free"></a><br>
+Mr. Oki: the first repair is free
+
+<a href="2027-01-01-opening/repair-aunt.jpg"><img src="2027-01-01-opening/repair-aunt.jpg" width="480" alt="Aunt Mari sees the wrecked car"></a><br>
+Aunt Mari sees the wrecked car
+
 <a href="2027-01-01-opening/who-name.jpg"><img src="2027-01-01-opening/who-name.jpg" width="480" alt="The neighbor&#x27;s box says Mr. Sato, and somebody without a picture speaks with a ?"></a><br>
 The neighbor's box says Mr. Sato, and somebody without a picture speaks with a ?
 

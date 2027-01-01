@@ -239,7 +239,16 @@ static string MouseSharpness(string? folder)
         down.Remove(Microsoft.Xna.Framework.Input.Keys.Z);
         typeof(CityGame).GetField("_letGoZ", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.SetValue(game, true);
         game.RunOneFrame();
-        Ring("marked", See("marked"));
+        // the number is there right away, under the notices at the top, where the frames that are kept around the mouse don't take it. The ring waits for them
+        void Number(string what, Microsoft.Xna.Framework.Color[] p) =>
+            lines.Add($"{what}: {((from y in Enumerable.Range(95, 50) from x in Enumerable.Range(540, 200) let c = p[y * 1280 + x] where c.R > 170 && c.G > 170 && c.B < 110 select 1).Count() > 60 ? "its number is at the top" : "no number at the top")}");
+        var marked = See("marked");
+        Ring("marked", marked);
+        Number("marked", marked);
+        for (int i = 0; i < MarkFilm.Frames; i++) game.RunOneFrame();
+        var after = See("after-frames");
+        Ring("after its frames", after);
+        Number("after its frames", after);
         lines.Add($"mouse of the mark: {ZMark.Read().Single().Mouse.X},{ZMark.Read().Single().Mouse.Y}");
         if (folder != null)
         {
@@ -1167,7 +1176,7 @@ static string Circle()
     var region = City.Build();
     foreach (var section in region.All.SelectMany(l => l.Sections)) section.Pieces.Clear();
     region.All.SelectMany(l => l.Sections).First().Pieces.Add(new("konbini", 164, 78, 0, 0));
-    var book = Stories.StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region.Plan, p));
+    var book = Stories.StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region.Plan, p), StoryPlaces.Played());
     var pictures = new List<Microsoft.Xna.Framework.Color[]>();
     CityRuns.Shot With(Stories.StoryBook talks) => new("", "", 155, 50, 0, Eye: new(160, 42, 1.2f), Target: new(160, 60, 1.2f), Talk: g => { g.Story.Book = talks; g.Story.Drive(g.Car.InWorld, 0); return true; });
     CityGame.Take(new CityRuns([With(Stories.StoryBook.Empty), With(Stories.StoryBook.Empty), With(book)], "out", 14, pictures.Add) { City = region, Picture = Path.Combine("out", "circle.png") });

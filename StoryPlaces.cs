@@ -14,6 +14,9 @@ public static class StoryPlaces
     public static (string Name, string Text)[] Quests() => Path.Combine(CityFiles.Root, "quests") is var folder && Directory.Exists(folder)
         ? Directory.GetFiles(folder, "*.csv").Order(StringComparer.Ordinal).Select(f => ("quests/" + Path.GetFileName(f), File.ReadAllText(f))).ToArray() : [];
 
+    /// <summary>The names of the quests of quests/, which a spot of talks/ can wait for: "if aunt done".</summary>
+    public static IEnumerable<string> Played() => Quests().Select(q => Path.GetFileNameWithoutExtension(q.Name));
+
     /// <summary>The places that a town names, see "place" in city.txt.</summary>
     public static IEnumerable<Stories.QuestPlace> Named(Plan town)
     {

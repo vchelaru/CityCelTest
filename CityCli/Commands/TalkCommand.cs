@@ -26,7 +26,7 @@ static class TalkCommand
         StoryBook book;
         try
         {
-            book = StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region.Plan, p));
+            book = StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region.Plan, p), StoryPlaces.Played());
             SceneActions.Read(book, region.Plan.Hubs);
         }
         catch (FormatException e) { return (e.Message, 1); }

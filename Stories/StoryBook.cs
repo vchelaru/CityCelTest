@@ -32,7 +32,7 @@ public sealed class StoryBook
     public const string Bed = "bed";
 
     /// <summary>place: where a place is that the files name, or null when there is none. Throws one FormatException that lists every mistake with its file and line.</summary>
-    public static StoryBook Parse(IEnumerable<(string Name, string Text)> files, Func<string, Vector2?> place) => new StoryParser(place).Read(files);
+    public static StoryBook Parse(IEnumerable<(string Name, string Text)> files, Func<string, Vector2?> place, IEnumerable<string>? played = null) => new StoryParser(place, played).Read(files);
 }
 
 /// <summary>Radio: it comes while driving and never takes the keys.</summary>

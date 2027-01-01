@@ -65,6 +65,11 @@ public class ShopTests
         var sheet = f.Draw("talk", "mend", "--dir", Path.Combine(f.Root, "out", "mend"));
         Assert.True(sheet.Code == 0, sheet.Text);
         Assert.Matches(@"shop, row 5: the repair shop: .*\n.*shop, row 6: Mechanic: Drive safely\.", sheet.Text);
+
+        // with a damaged car it presses Enter as the player does, and shows the shop again with the car repaired
+        f.Write("quests/wreck.csv", "point,place,action,who,details\nshop,garage,start,,Wreck\n,,open,,damage over 20\n,,repair,,free\n,,say,Mechanic,As good as new.\n,,end,,\n");
+        sheet = f.Draw("talk", "wreck", "--dir", Path.Combine(f.Root, "out", "wreck"));
+        Assert.True(sheet.Code == 0 && System.Text.RegularExpressions.Regex.IsMatch(sheet.Text, @"shop, row 4: the repair shop: .*Repair everything Free.*\n.*shop, row 4: the repair shop, after Enter: .*Damage 0 %; Nothing to repair.*\n.*shop, row 5: Mechanic: As good as new\."), sheet.Text);
     }
 
     [Fact]
