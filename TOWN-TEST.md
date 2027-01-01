@@ -9,6 +9,8 @@
 
 # Watase, the largest city
 
+**The user's verdict after driving it (1 January 2027):** "The street organization is great. It feels organic, there is variety in the buildings. It seems to have lower density on the outside, more density on the inside. I like a lot of it." What they don't like: the marks listed below, the signs on the map, and "there isn't a huge downtown high skyscraper area that would usually be in the middle of a city. This is our biggest city yet, so if any city should have it, it's this one."
+
 ## What the user said when driving it (1 January 2027). Recorded only, not worked on
 
 The marks are in `marks.txt` of the play folder; `citycli mark <number>` draws the view.
