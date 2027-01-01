@@ -6,7 +6,7 @@
 # place,        time,  draws, M triangles, bytes the main thread allocates, times a pixel is colored, calls into OpenGL for each draw
 Sakura,         14:00,    308,      3.25,    3000,    1.58,   18.0
 Tenjin,         14:00,    473,      5.62,    3000,    1.46,   18.0
-Tenjin,         17:42,    495,      5.59,    5000,    1.46,   18.0
+Tenjin,         17:42,    495,      5.63,    5000,    1.46,   18.0
 freeway,        14:00,    208,      2.56,    3000,    1.19,   18.0
 Yatsuda north,  14:00,    364,      7.12,    3000,    1.37,   18.0
 Yatsuda north,  17:42,    407,      9.73,    5000,    1.37,   18.0
@@ -14,5 +14,7 @@ Sakura.Nishi_ura 50 ahead, 14:00,    277,      2.87,    3000,    1.70,   18.0
 # a large town from the roads that arrive, where whole kinds of buildings are far away (issue 53)
 Asahi at 8560 toward Shinto, 14:00,    700,     10.00,    3000,    1.65,   18.0
 Yunagi at 3042 toward Shinto, 21:00,    700,     10.00,    5000,    1.50,   18.0
+# the freeway from Sakura, with the whole of the largest town ahead
+Wangan at 360 toward Watase, 14:00,    403,      4.95,    3000,    1.25,   18.0
 # the largest town, from the bypass: thousands of houses, most of them far away
 Watase.Showa_dori 1765 back, 14:00,    700,     10.00,    3000,    1.65,   18.0

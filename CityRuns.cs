@@ -497,9 +497,8 @@ public sealed class CityRuns
                 var hub = region.Plan.Hubs.Find(h => h.Name == "Tenjin")!;
                 return (new((float)hub.X - 5.3f, (float)hub.Y - 190), MathF.PI / 2);
             case "freeway":
-                var tour = new Tour(region, true, 1);
-                tour.Begin(tour.Legs[0].From + 90);
-                return (tour.Path[tour.At], tour.Heading(tour.At));
+                // on Asahi, between towns: a place where a whole city is in view measures that city, and has a line of its own in budget.txt
+                return Standing("Asahi at 1100 toward Shinto", region);
             case "Yatsuda north": return (Countryside.Start.Position + Countryside.InCity, MathF.PI / 2);
             // a street of a town, as in Sakura.Nishi_ura 50 ahead
             case var _ when place.Split('.', ' ') is [var town, var street, var at, "ahead" or "back"]:
