@@ -30,9 +30,11 @@ sealed partial class Growth
             Sprout();
             Thin();
             var shape = TownShape.Of(RegionPlan.Parse($"hub A A at 0,0\n{Lines()}\n").Hubs[0]);
-            if (Environment.GetEnvironmentVariable("SKETCH") != null) Console.Error.WriteLine(shape.Line);
-            if (shape.Grid <= shape.MostGrid && shape.Straight <= TownShape.Limits.Straight && shape.Longest!.Long <= TownShape.Limits.Longest && shape.Forks is >= TownShape.Limits.Forks and < .755) return true;
+            if (shape.Grid <= shape.MostGrid && shape.Straight <= TownShape.Limits.Straight && shape.Longest!.Long <= TownShape.Limits.Longest && shape.Forks is >= TownShape.Limits.Forks
+                // in a large city some streets have to go on across others, or no way through it is short
+                && (shape.Length < 10_000 || shape.Forks < .755)) return true;
         }
+        _wrong = $"its first roads have lines, and the streets between them don't come out as in Japanese towns ({TownShape.Of(RegionPlan.Parse($"hub A A at 0,0\n{Lines()}\n").Hubs[0]).Line}). Give it more quarters or longer first roads";
         return false;
     }
 
@@ -83,8 +85,7 @@ sealed partial class Growth
         return inside;
     }
 
-    /// <summary>Why the last first road that found no line has none.</summary>
-    public static string Wrong = "";
+    string _wrong = "";
 
     /// <summary>One of the first roads, or a lane at the rim, of which only parts stay. At a place where an older one runs, it meets that one: it ends there, or crosses it straight on.</summary>
     bool Lay(Brief.FirstRoad way)
@@ -141,8 +142,7 @@ sealed partial class Growth
         }
         if (best == null)
         {
-            Wrong = $"{way.Name} finds no line: {string.Join(", ", wrong.OrderByDescending(w => w.Value).Take(3).Select(w => $"{w.Key} ({w.Value} of 900 tries)"))}";
-            if (Environment.GetEnvironmentVariable("SKETCH") != null) Console.Error.WriteLine("no way " + Wrong);
+            _wrong = $"{way.Name} finds no line: {string.Join(", ", wrong.OrderByDescending(w => w.Value).Take(3).Select(w => $"{w.Key} ({w.Value} of 900 tries)"))}";
             return false;
         }
         if (way.Rim) _around.Add(best);
