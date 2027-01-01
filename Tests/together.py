@@ -61,34 +61,47 @@ def read(i):
     name = os.path.join(folder, f"copy{i}.txt")
     for line in open(name if os.path.exists(name) or not args.other else os.path.join(args.other, f"copy{i}.txt")):
         w = line.split()
-        if w[0] == "at": now = all[int(w[1])] = dict(players={}, cars={}, about=dict(zip(w[2::2], w[3::2])), working=int(w[5]))
+        if w[0] == "at": now = all[int(w[1])] = dict(players={}, cars={}, went={}, about=dict(zip(w[2::2], w[3::2])), working=int(w[5]))
         elif w[0] == "player":
-            m = re.match(r"player (\d) (.*) (\S+ \S+) hits (\d+) at (\S+) (\S+) speed (\S+) (\w+)", line)
-            now["players"][int(m[1])] = (m[2], m[3], int(m[4]), float(m[5]), float(m[6]), float(m[7]), m[8])
+            m = re.match(r"player (\d) (.*) (\S+ \S+) hits (\d+) at (\S+) (\S+) speed (\S+) (\w+)(?: hit (\S+))?", line)
+            now["players"][int(m[1])] = (m[2], m[3], int(m[4]), float(m[5]), float(m[6]), float(m[7]), m[8], float(m[9] or 99))
         elif w[0] == "weather": now["weather"] = line.split()
-        elif w[0] == "car": now["cars"][int(w[1])] = dict(doing=w[2], came=w[4], by=w[6], x=float(w[8]), y=float(w[9]), speed=float(w[12]), dents=int(w[14]))
+        elif w[0] == "car": now["cars"][int(w[1])] = dict(doing=w[2], came=w[4], by=w[6], x=float(w[8]), y=float(w[9]), speed=float(w[12]), dents=int(w[14]), since=float(w[16]) if len(w) > 16 else 99)
+        elif w[0] == "went": now["went"][int(w[1])] = (float(w[2]), w[3])
         elif w[0] == "traffic": now["clock"] = float(w[3])
     return all
 
+# s in which news of the traffic are still on their way, so that a car which has just come or gone at the host may rightly be missing or left over at a guest: up to Party.Every (0.033)
+# until the next packet, the delay (0.01 to 0.04 here), a frame at each end (0.017, on a busy computer 0.08), and the copies don't write at the same moment (their clocks differ by up
+# to 0.06). Together under 0.3, and 0.5 leaves room for one slow frame. A car that a guest lacks for longer, or keeps for longer, still counts.
+ON_ITS_WAY = .5
+
 def dents():
-    """Each car hit the end of a wall that covers only one side of its front, 1 for left. The place has to be on that side, and the same for all."""
-    all, wrong = {}, 0
+    """Each car hit the end of a wall that covers only one side of its front, 1 for left. The place has to be on that side, and the same for all.
+    A copy that found no such wall drove into none: that is the test's, and is counted apart."""
+    all, none, wrong, untested = {}, set(), 0, 0
     for i in range(N):
         name = os.path.join(folder, f"copy{i}.txt")
         for line in open(name if os.path.exists(name) or not args.other else os.path.join(args.other, f"copy{i}.txt")):
             m = re.match(r"dents (\S+) player (\d) (own|seen) left (\S+) right (\S+) hits (.*)", line)
             if m: all.setdefault((int(m[1]), int(m[2])), []).append((i, m[3], float(m[4]), float(m[5]), m[6]))
+            m = re.match(r"wall (\S+): none", line)
+            if m: none.add((int(m[1]), i))
     for (side, player), seen in sorted(all.items(), reverse=True):
+        if any(how == "own" and (side, i) in none for i, how, *_ in seen) and not any(s[4].strip() for s in seen):
+            untested += 1
+            print(f"wall on the {'left' if side > 0 else 'right'}, player {player}: NOT TESTED, its copy found no wall to drive into")
+            continue
         same = len(seen) == N and len({s[4] for s in seen}) == 1 and max(s[2] for s in seen) - min(s[2] for s in seen) < .1 and max(s[3] for s in seen) - min(s[3] for s in seen) < .1
         places = [re.match(r"at \S+ (\S+)", s[4]) for s in seen]
         right = not any(m is None or float(m[1]) * side <= 0 for m in places)
         wrong += not (same and right)
         print(f"wall on the {'left' if side > 0 else 'right'}, player {player}: {'the same for all' if same else 'NOT the same'}, {'on that side' if right else 'NOT on that side'}" + "".join(f"\n            copy {i} {how}: bent left {l} right {r}, {hits}" for i, how, l, r, hits in seen))
-    return wrong
+    return wrong, untested
 
 def compare():
     copies = [read(i) for i in range(N)]
-    wrong = dents()
+    wrong, untested = dents()
     for at in sorted(copies[0]):
         host = copies[0][at]
         for i, copy in enumerate(copies):
@@ -100,10 +113,13 @@ def compare():
             if not guest: continue
             says = []
             if len(guest["players"]) != len(host["players"]): says.append(f"{len(guest['players'])} players and at the host {len(host['players'])}")
+            way = []
             for n, p in guest["players"].items():
                 h = host["players"].get(n)
                 if not h: continue
-                if p[:3] != h[:3]: says.append(f"player {n}: {p[:3]}, at the host {h[:3]}")
+                own = next((c[at]["players"][n] for c in copies if at in c and c[at]["players"].get(n, h)[6] == "own"), h)
+                if p[:2] == h[:2] and p[2] != h[2] and own[7] < ON_ITS_WAY: way.append(f"player {n} was hit {own[7]:.2f} s ago: {p[2]} hits, at the host {h[2]}")          # a hit shows when the car is seen to do it, Smooth.Late after its news
+                elif p[:3] != h[:3]: says.append(f"player {n}: {p[:3]}, at the host {h[:3]}")
                 off = math.dist(p[3:5], h[3:5])
                 if off > 2.5 + .4 * max(abs(p[5]), abs(h[5])): says.append(f"player {n} is {off:.1f} m from where the host has it")
             for name, a, b in zip(guest["weather"], guest["weather"][1:], host["weather"][1:]):
@@ -117,16 +133,24 @@ def compare():
                 for n, h in host["cars"].items():
                     if math.dist(me[3:5], (h["x"], h["y"])) > 900: continue
                     g = guest["cars"].get(n)
-                    if not g: says.append(f"car {n} is missing, {math.dist(me[3:5], (h['x'], h['y'])):.0f} m away"); continue
+                    if h["since"] < ON_ITS_WAY and (not g or g["came"] != h["came"]): way.append(f"car {n} came at the host {h['since']:.2f} s ago"); continue
+                    if not g:
+                        gone = guest["went"].get(n)
+                        says.append(f"car {n} is missing, {math.dist(me[3:5], (h['x'], h['y'])):.0f} m away, at the host for {h['since']:.1f} s" + (f", went here {gone[0]:.2f} s ago: {gone[1]}" if gone else ""))
+                        continue
                     off = math.dist((g["x"], g["y"]), (h["x"], h["y"]))
                     if g["came"] != h["came"]: says.append(f"car {n} came {g['came']}, at the host {h['came']}")
                     elif off > 2.5 + .4 * abs(h["speed"]) and g["doing"] != "Hit": says.append(f"car {n} is {off:.1f} m from where the host has it, {h['doing']} {h['speed']:.0f} m/s, {math.dist(me[3:5], (h['x'], h['y'])):.0f} m away")
                     elif g["dents"] != h["dents"]: says.append(f"car {n} has {g['dents']} dents, at the host {h['dents']}")
                     else: same += 1
-                for n in guest["cars"]:
-                    if n not in host["cars"]: says.append(f"car {n} isn't there at the host")
-            print(f"        guest {i}: {same} cars the same, clock {guest['clock'] - host['clock']:+.2f} s" + "".join(f"\n            {s}" for s in says))
+                for n, g in guest["cars"].items():
+                    if n in host["cars"]: continue
+                    gone = host["went"].get(n)
+                    if gone and gone[0] < ON_ITS_WAY: way.append(f"car {n} went at the host {gone[0]:.2f} s ago")
+                    else: says.append(f"car {n} isn't there at the host" + (f", where it went {gone[0]:.2f} s ago" if gone else "") + f", here for {g['since']:.1f} s")
+            print(f"        guest {i}: {same} cars the same, clock {guest['clock'] - host['clock']:+.2f} s" + "".join(f"\n            {s}" for s in says) + "".join(f"\n            on its way: {s}" for s in way))
             wrong += len(says)
+    if untested: print("not tested:", untested)
     print("differences:", wrong)
 
 if not args.compare: play()
