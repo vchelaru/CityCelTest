@@ -14,18 +14,21 @@ sealed class PlaneLook
     const float ElevatorUp = .45f, ElevatorDown = .36f, AileronTurns = .33f, RudderTurns = .32f, FlapTurns = .52f;       // radians
 
     public readonly Batch[] Batches;
+    public bool Seen { get; private set; }
 
     /// <summary>models: made from CityFiles.Plane, in their order. They belong to whoever made them.</summary>
     public PlaneLook(CelModel[] models) => Batches = Array.ConvertAll(models, m => new Batch(m, Enumerable.Repeat(SceneRegion.Below(new(Microsoft.Xna.Framework.Vector4.Zero)), m.Name is "plane_aileron" or "plane_flap" ? 2 : 1).ToArray(), true, moves: true) { GlintStrength = 1 });
 
     public void PutAway()
     {
+        Seen = false;
         foreach (var b in Batches) for (int i = 0; i < b.Places.Length; i++) b.Move(i, SceneRegion.Below(new(Microsoft.Xna.Framework.Vector4.Zero)), b.From);
     }
 
     /// <summary>Draws it there, counted from origin. paint: the number of a paint for what is red on it, or 0.</summary>
     public void Put(in PlanePose p, float paint, Vector2 origin)
     {
+        Seen = true;
         var (at, turn) = (p.At, p.Turn);
         One(0, 0, default, Quaternion.Identity);
         One(1, 0, Prop, Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Prop));

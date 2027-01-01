@@ -7,7 +7,8 @@ namespace PlanePhysics;
 public sealed partial class Airplane
 {
     /// <summary>m from the ground to the center of mass when it stands.</summary>
-    public float Stands { get; } = values.Wheels.Max(w => -w.Z) - values.Mass * Gravity / values.Spring.Sum();
+    public float Stands { get; } = StandsOn(values);
+    public static float StandsOn(PlaneValues values) => values.Wheels.Max(w => -w.Z) - values.Mass * Gravity / values.Spring.Sum();
 
     /// <summary>The ground right below.</summary>
     public GroundPoint Below => _near.GroundAt(_now.Position, _now.Height + .5f);

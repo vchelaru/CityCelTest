@@ -31,7 +31,8 @@ sealed class OtherCars(Party party, Car car)
     sealed class One(CarValues values)
     {
         public CarValues Values = values;
-        public bool There, Awake, Passes;
+        public float Mass => Flies ? PlanePhysics.PlaneValues.Cessna172.Mass : Values.Mass;
+        public bool There, Awake, Passes, Flies, Hides;      // Hides: it plays, and nobody sees it at the moment
         public Pose Net, Before, Now;                    // as told; and what is shown, in the last two steps
         public (Flat By, float Turn) Off;                // from what is told to what is shown
         public float Free, Calm;                         // s since it was hit, and since it last touched the own car
@@ -73,7 +74,7 @@ sealed class OtherCars(Party party, Car car)
         if (car.Things is not { } things) return;
         if (_things != things || things.Guests == 0 || _resets != things.Resets)
         {
-            things.SetGuests([.. _all.Select(o => Movables.Guest(o.Values))]);
+            things.SetGuests([.. _all.Select(o => o.Flies ? Movables.GuestPlane(o.Mass) : Movables.Guest(o.Values))]);
             (_things, _resets) = (things, things.Resets);
             foreach (var o in _all) o.There = o.Awake = false;
         }
@@ -84,6 +85,7 @@ sealed class OtherCars(Party party, Car car)
     {
         if (party[number]?.Car is not { Any: true } told)
         {
+            o.Hides = false;
             if (!o.There) return;
             things.Settle(body);
             things.Drive(body, default, new(0, 0, Movables.Nowhere), Turn.Identity, default);
@@ -94,6 +96,15 @@ sealed class OtherCars(Party party, Car car)
         told.Meets(Flat.Distance(On(told.Newest, mine.Origin), mine.Position), car.Motion.Velocity.Length());
         var was = o.Net;
         var net = o.Net = told.Show(_time);
+        if (o.Hides = net.Away || told.Newest.Away)
+        {
+            if (!o.There) return;
+            things.Settle(body);
+            things.Drive(body, default, new(0, 0, Movables.Nowhere), Turn.Identity, default);
+            (o.There, o.Awake) = (false, false);
+            return;
+        }
+        if (o.Flies != net.Flies) (o.Flies, _things) = (net.Flies, null);           // from the next step on it has the body of that
         var at = On(net, mine.Origin);
         var goes = new Flat(net.Velocity.X, net.Velocity.Y);
         bool put = !o.There || net.Put != was.Put || Math.Abs(net.X - was.X) + Math.Abs(net.Y - was.Y) > 5;
@@ -162,7 +173,7 @@ sealed class OtherCars(Party party, Car car)
         // ---- what the other computer has to know
         if (met)
         {
-            o.Took.Add((_time, gave * (-o.Values.Mass / car.Values.Mass)));
+            o.Took.Add((_time, gave * (-o.Mass / car.Values.Mass)));
             o.Gave += gave;
             o.At += where * gave.Length();
             o.Hard += gave.Length();
@@ -217,8 +228,11 @@ sealed class OtherCars(Party party, Car car)
     public void Players(List<Traffic.Player> all)
     {
         all.Clear();
-        foreach (var o in _all) if (o.There) all.Add(new(o.Now.X, o.Now.Y, o.Now.Height, o.Now.Heading, o.Values.Length, o.Values.Width, new(o.Now.Velocity.X, o.Now.Velocity.Y)));
+        foreach (var o in _all) if (o.There) all.Add(new(o.Now.X, o.Now.Y, o.Now.Height, o.Now.Heading, o.Flies ? 8 : o.Values.Length, o.Flies ? 2.4f : o.Values.Width, new(o.Now.Velocity.X, o.Now.Velocity.Y)));
     }
+
+    /// <summary>Somebody plays, whom nobody sees at the moment.</summary>
+    public bool Hides(int number) => _all[number].Hides;
 
     /// <summary>To draw. Null: nobody is there.</summary>
     public Pose? Seen(int number) => !_all[number].There ? null : Pose.Between(_all[number].Before, _all[number].Now, Step, car.Share);

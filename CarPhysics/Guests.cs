@@ -15,6 +15,13 @@ public sealed partial class Movables
         Wheels = [.. from x in new[] { 1, -1 } from y in new[] { 1, -1 } select new Vector3(x * v.Wheelbase / 2 + v.AxlesAhead, y * v.Track / 2, 0)],
     };
 
+    /// <summary>What a plane that somebody else flies is to a car: its body, on wheels. The wing is over the roofs.</summary>
+    public static MovableKind GuestPlane(float mass) => new("player", mass, Solid.Profile([new(-5.4f, .8f), new(1.9f, .25f), new(1.9f, 1.6f), new(-5.4f, 1.5f)], 1.3f, new(-.4f, 0, .7f)))
+    {
+        Guided = true, Grip = .4f, Bounce = .15f, Drag = .02f, GripAlong = .25f, GripAcross = .75f, Spring = 1.5f, WheelRadius = .2f,
+        Wheels = [new(1.2f, 0, 0), new(-.5f, 1.2f, 0), new(-.5f, -1.2f, 0), new(-5, 0, 0)],
+    };
+
     /// <summary>These from now on, out of the world until Drive puts them somewhere.</summary>
     public void SetGuests(params MovableKind[] kinds)
     {

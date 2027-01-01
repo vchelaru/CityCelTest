@@ -20,7 +20,7 @@ namespace CityCelTest;
 /// </summary>
 public sealed partial class CityGame
 {
-    sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm, bool two, bool derby, bool contest, string? watch = null, int players = 3)
+    sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm, bool two, bool derby, bool contest, string? watch = null, int players = 3, bool plane = false)
     {
         /// <summary>The port that --port names, for a run beside another one on the same computer.</summary>
         public static int PortOf(string[] args) => Array.IndexOf(args, "--port") is >= 0 and var i && i + 1 < args.Length ? int.Parse(args[i + 1]) : Port;
@@ -81,6 +81,7 @@ public sealed partial class CityGame
             if (!_goes) return new(0, copy == 0 && _start != null && Now > -Turns ? 1 : 0, Stop: true);
             if (Now > minutes * 60 + 3) { if (contest && _overs < Rounds) Console.WriteLine(F($"event result: only {_overs} of {Rounds} rounds ended")); _out.WriteLine("end"); _out.Dispose(); game.Done = true; game.Exit(); return default; }
             if (Math.Floor(Now / Each) is var n && n > _written) { _written = n; Write(); }
+            if (plane) return Planes();
             if (storm) { Storm(); return new(0, 0, Stop: true); }
             if (derby && watch != null) return copy == 1 ? Watch() : Through();
             if (derby) return Now < 25 ? Derby() : new(0, 0, Stop: true);
@@ -375,6 +376,34 @@ public sealed partial class CityGame
             if (copy == 0 && Once($"asks {Math.Floor(Now / 4)}", Now)) game.Strikes(game._lightning.Ask(0));
             if (game._lightning.Now.LastOrDefault() is { } bolt && _bolts.Count < 4 && _bolts.Add(bolt.Seed)) _picture = $"bolt{bolt.Seed}";
         }
+
+        // ------------------------------------------------------------ a flight
+        /// <summary>The second player flies: into the plane, a circle, gone as before a crash, back on the ground, and a car again. The others stand and write how they see it.</summary>
+        DriverInput Planes()
+        {
+            if (copy == 1)
+            {
+                if (Once("plane on", 3)) { game.ChangePlane(); _out.WriteLine(F($"plane on {game.Flies} {Now:F2}")); }
+                if (game._flight is { } f) f.Stick = new(Now is > 20 and < 30 ? 1 : 0, Now > 24 ? .5f : 0, 1, 0);
+                if (Once("plane crash", 40) && game.Flies) { game.Crash(.7f, "asked"); _out.WriteLine(F($"plane crash {Now:F2}")); }
+                if (Once("plane off", 50)) { game.ChangePlane(); _out.WriteLine(F($"plane off {game.Flies} {Now:F2}")); }
+            }
+            if (_picture == null) foreach (double at in new[] { 8.0, 18, 23, 28, 41, 48, 55 }) if (Once($"picture {at}", at)) _picture = F($"{at:000}");
+            if (Math.Floor(Now * 4) is var n && n > _flown)
+            {
+                _flown = n;
+                foreach (var p in game._party!.There)
+                    if (p.Number == game.Me) { if (game.Flies) _out.WriteLine(F($"flight own {p.Number} {Now:F2} {game.PlaneTold()}")); }
+                    else if (p.Name == Names[1]) _out.WriteLine(F($"flight seen {p.Number} {Now:F2} {(game._others.GetValueOrDefault(p.Number) is { Pose: not null } o ? o.Now.ToString() : "nobody")}"));
+            }
+            if (copy != 1 && game._party!.There.FirstOrDefault(p => p.Name == Names[1]) is { } pilot && game._others.GetValueOrDefault(pilot.Number) is { Pose: not null } seen)
+            {
+                Flat at = new((float)seen.Now.X, (float)seen.Now.Y), ahead = new(MathF.Cos(seen.Now.Heading), MathF.Sin(seen.Now.Heading)), eye = at - ahead * 12 + new Flat(-ahead.Y, ahead.X) * 9;
+                game.Look(new(eye.X, eye.Y, seen.Now.Height + 4), new(at.X, at.Y, seen.Now.Height + 1));
+            }
+            return new(0, 0, Stop: true);
+        }
+        double _flown;
 
         // ------------------------------------------------------------ driving
         Tour TheTour()
@@ -724,5 +753,5 @@ public sealed partial class CityGame
 
     readonly TogetherRun? _robot;
 
-    TogetherRun? RobotFrom(string[] args) => Array.IndexOf(args, "--together") is >= 0 and var i ? new(this, args[i + 1], int.Parse(args[i + 2]), double.Parse(args[i + 3], CultureInfo.InvariantCulture), args[i + 4], args[i + 5], args.Contains("--storm"), args.Contains("--two"), args.Contains("--derby"), args.Contains("--event"), Array.IndexOf(args, "--watch") is >= 0 and var w ? args[w + 1] : null, Array.IndexOf(args, "--players") is >= 0 and var n ? int.Parse(args[n + 1]) : 3) : null;
+    TogetherRun? RobotFrom(string[] args) => Array.IndexOf(args, "--together") is >= 0 and var i ? new(this, args[i + 1], int.Parse(args[i + 2]), double.Parse(args[i + 3], CultureInfo.InvariantCulture), args[i + 4], args[i + 5], args.Contains("--storm"), args.Contains("--two"), args.Contains("--derby"), args.Contains("--event"), Array.IndexOf(args, "--watch") is >= 0 and var w ? args[w + 1] : null, Array.IndexOf(args, "--players") is >= 0 and var n ? int.Parse(args[n + 1]) : 3, args.Contains("--plane")) : null;
 }
