@@ -34,9 +34,12 @@ sealed class HitCars
         public int Side;                                             // where it smokes if it has no hood: 1 for its left
         public Task<Look>? Work;
         public Look? Look;
+        public Copy Drawn;                                              // as of the last frame, and its wheels
+        public readonly Copy[] Wheels = new Copy[4];
+        public readonly WheelWatch Watch = new();
     }
 
-    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, int HeadOut, bool[] Bare, bool[] Off, bool Burns, float Down, float[] Leans, LostParts.Part[] Lost, Shatter[] Shatters, Flat3 Push, (float Back, float Front) Hood, (Flat3 At, Flat3 Out, Flat3 Cab, Flat3 Foot, Flat3 Under)[] Corners);
+    sealed record Look(CelModel Model, List<Action<GraphicsDevice>> Upload, Flat Sag, bool DarkLeft, bool DarkRight, int HeadOut, bool[] Bare, bool[] Off, bool Burns, float Down, Flat3[] Arches, float[] Leans, LostParts.Part[] Lost, Shatter[] Shatters, Flat3 Push, (float Back, float Front) Hood, (Flat3 At, Flat3 Out, Flat3 Cab, Flat3 Foot, Flat3 Under)[] Corners);
 
     /// <summary>Told about every part that falls off.</summary>
     public Action<Movables.Thrown>? Dropped;
@@ -52,6 +55,8 @@ sealed class HitCars
     public Func<(float GivesUp, float Holds)> Wrecks = () => default;
     /// <summary>Told about a car of the traffic that is a wreck now, or no longer.</summary>
     public Action<int, bool>? Wrecked;
+    /// <summary>Told where the wheels are, for the recording.</summary>
+    public Action<string>? Notes;
     readonly LostParts _parts;
     readonly ToGraphics _graphics;
     readonly Movables _things;
@@ -255,7 +260,7 @@ sealed class HitCars
             yield return null;
         }
         bool Dark(int side) => car.Body.Lamps.Any(l => car.Lamps.GetValueOrDefault(l.Piece) >= 1 && car.Body.Rest[car.Body.Corners[l.Triangles[0] * 3]].Y * side > 0);
-        yield return new(model!, upload, car.Sag + car.Lies.Sag, Dark(1), Dark(-1), bent.HeadlampsOut(car), Array.ConvertAll(car.Wheels, w => w >= 1), [car.WheelOff(0), car.WheelOff(1), car.WheelOff(2), car.WheelOff(3)], car.Wreck, car.Lies.Down, [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], LostParts.Of(bent, car, before, paint), car.Shatters(broken), hits.Aggregate(Flat3.Zero, (sum, h) => sum + (h.Way * h.Speed) with { Z = 0 }), car.Hood, HasHood(car.Body.Form) ? [] : [car.FrontCorner(-1), car.FrontCorner(1)]);
+        yield return new(model!, upload, car.Sag + car.Lies.Sag, Dark(1), Dark(-1), bent.HeadlampsOut(car), Array.ConvertAll(car.Wheels, w => w >= 1), [car.WheelOff(0), car.WheelOff(1), car.WheelOff(2), car.WheelOff(3)], car.Wreck, car.Lies.Down, [car.Arch(0), car.Arch(1), car.Arch(2), car.Arch(3)], [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], LostParts.Of(bent, car, before, paint), car.Shatters(broken), hits.Aggregate(Flat3.Zero, (sum, h) => sum + (h.Way * h.Speed) with { Z = 0 }), car.Hood, HasHood(car.Body.Form) ? [] : [car.FrontCorner(-1), car.FrontCorner(1)]);
     }
 
     /// <summary>Takes the shapes that are ready and begins those that aren't. wait: for pictures, which are the same every time.</summary>
@@ -282,6 +287,7 @@ sealed class HitCars
                 car.Work = Beside.Do(Work(bent, car.Damage, hits, paint, car.Unloads, was));
                 (car.Unloads, car.Anew) = (false, false);
             }
+            if (Notes != null && car.Look is { } seen && car.Drawn.Place != default && car.Watch.Seen("thing", car.Body, Hubs.Of(car.Damage.Body.Form), car.Drawn, car.Wheels, seen.Arches, seen.Off) is { } text) Notes(text);
             if (car.Work is { } work && (wait || work.IsCompleted)) Take(car, Beside.Wait(work));
         }
     }
@@ -313,7 +319,9 @@ sealed class HitCars
             _pushed.Empty.Move(place, copy, origin);
             return SceneRegion.Below(copy);
         }
-        _batches[car.Place].Move(0, Copy.Turned(at - Flat3.Transform(Flat3.UnitZ * look.Down, turn), turn, copy.Paint.X), origin);
+        var up = Flat3.Transform(Flat3.UnitZ, turn);
+        car.Drawn = Copy.Turned(at - up * (look.Down * CarDamage.Lowers(up.Z)), turn, copy.Paint.X);
+        _batches[car.Place].Move(0, car.Drawn, origin);
         return SceneRegion.Below(copy);
     }
 
@@ -321,7 +329,8 @@ sealed class HitCars
     public Copy Wheel(int body, int wheel, Flat3 at, Quaternion turn, Quaternion turned, Flat origin)
     {
         if (!_cars.TryGetValue(body, out var car) || car.Look is not { } look) return Copy.Turned(at, turn * turned, 0);
-        var copy = Copy.Turned(at, turn * Quaternion.CreateFromAxisAngle(Flat3.UnitX, look.Leans[wheel] * (wheel % 2 == 0 ? 1 : -1)) * turned, 0);
+        at += Flat3.Transform(Flat3.UnitY * look.Arches[wheel].Y, turn);      // along with its arch
+        var copy = car.Wheels[wheel] = Copy.Turned(at, turn * Quaternion.CreateFromAxisAngle(Flat3.UnitX, look.Leans[wheel] * (wheel % 2 == 0 ? 1 : -1)) * turned, 0);
         if (!look.Bare[wheel]) return copy;
         (_things.Kind(body).WheelRadius > CarKind.WheelRadius ? _bareTruck : _bare).Move(car.Place * 4 + wheel, look.Off[wheel] ? SceneRegion.Below(copy) : copy, origin);
         return SceneRegion.Below(copy);

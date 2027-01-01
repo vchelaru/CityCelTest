@@ -475,7 +475,7 @@ public sealed partial class CityGame : Game, ITogether
         _effects.Shards.Clear();
         PutOut();
         _lost = things == null ? null : new(work => work(GraphicsDevice), things, scene) { Left = Dropped };
-        _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped, Smashed = SmashOther, Shattered = ShatterOther, Bends = KeepDent, Sheds = () => _effects.Settings.PartsAmount, Wrecks = Wrecks, Wrecked = Wrecked };
+        _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped, Notes = t => Session?.Note(t), Smashed = SmashOther, Shattered = ShatterOther, Bends = KeepDent, Sheds = () => _effects.Settings.PartsAmount, Wrecks = Wrecks, Wrecked = Wrecked };
         PrepareDamage();
         if (_party != null) MakeOthers(false);
         _trains?.Dispose();
@@ -1103,6 +1103,7 @@ public sealed partial class CityGame : Game, ITogether
         Dress();
         SlowFrames.Did(FramePart.Dress);
         var body = Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(own.Body), NumberOf(own.Roof));
+        WatchWheels(_wheelWatch, "own", Me, _car.Values, body, Damaged, _scene.Cars[_driven]);
         _blinkClock += seconds;
         if (_scene.Signal is { } lamp) ShowSignal(lamp, _driven, Damaged, _signal.Lit ? _signal.Side : 0, body);
         if (_scene.Brake is { } brake)
@@ -1148,11 +1149,11 @@ public sealed partial class CityGame : Game, ITogether
         var sag = damaged?.Sag ?? default;
         var pose = s with { Pitch = s.Pitch + sag.Y, Roll = s.Roll + sag.X };
         var body = pose.Drawn(values);
-        var copy = new Copy(new Vector4(s.Position.X, s.Position.Y, body.Height - (damaged?.Down ?? 0), s.Heading), new Vector4(paint, roof ?? paint, 0, body.Pitch), body.Roll);
+        var copy = new Copy(new Vector4(s.Position.X, s.Position.Y, body.Height - (damaged?.Down ?? 0) * Damage.CarDamage.Lowers(MathF.Cos(body.Pitch) * MathF.Cos(body.Roll)), s.Heading), new Vector4(paint, roof ?? paint, 0, body.Pitch), body.Roll);
         to.Body.Move(0, copy, _origin);
         for (int i = 0; i < 4; i++)
         {
-            var w = pose.Wheel(i, values);
+            var w = pose.Wheel(i, values, damaged?.Arches[i].Y ?? 0);
             bool bare = damaged?.Bare[i] == true;
             float leans = (damaged?.Leans[i] ?? 0) * (i % 2 == 0 ? 1 : -1);
             var (on, off) = bare ? (to.Bare, to.Wheels) : (to.Wheels, to.Bare);

@@ -1,0 +1,9 @@
+# Mrs. Tomo
+
+- **Who:** makes tofu and runs the shop Tomo's Tofu on the old road (Uo_kaido) east of the station in Watase: the place `tofu_shop`, the low wooden shop with 豆腐 on its front. A friend of Aunt Mari. She gives the player their first job: delivering her tofu to the inns and restaurants of the town.
+- **Personality:** not decided. Brisk and friendly so far.
+- **How they speak:** not decided. Short sentences, about the work. She calls the aunt "Mari".
+- **With the player:** knows who they are when they come, from the aunt, and says their name. Hands them the first load at once, and after it the job is theirs whenever the shop is open. She never says a word about dents until the car is too dented to send out (damage over 40 %); then she sends them to Mr. Oki, or to Mari when they can't pay.
+- **Said so far:** `tofu`: "You must be {player}! Mari said you'd come by.", "I make tofu for the inns and restaurants in town. It has to get there fresh.", "Here's your first load. It goes to Maru Noodles, just down the road.", "They pay you at the door.", and after the first delivery: "There you are, {player}! That went well.", "The job is yours. Come by whenever you want a load.", "The farther a load goes, the more it pays.", "The shop is open from six in the morning to seven in the evening." The short lines of the job are in `talks/tofu.txt`.
+- **The shop:** open 6:00 to 19:00. Until 21:00 she is inside cleaning and says to come back tomorrow. Her customers, each with its name and the meters from the shop, are the list in `talks/tofu.txt`. Who receives a load there has no name of their own: the box has the name of the inn or restaurant.
+- **Open:** her face (`faces.txt` has `Mrs. Tomo = tofu_maker`, and her box shows a ? until `Content/Portraits/tofu_maker.png` is drawn). The names Tomo and Tomo's Tofu are ours and can change. Whether anybody works with her. The reveal of what the deliveries meant to her (designer notes, Characters).
