@@ -1,20 +1,28 @@
-"""Two real copies of the game, hidden, on this computer only, play one demolition derby: python3 Tests/event.py FOLDER [list]
-Build before: dotnet build -c Release. The host waits in the circle of the bowl, the guest joins, the host presses Enter and Enter again, both are placed and drive into each other, and
-after 45 s the guest drives at the way out, where the wall stops it. It wins no more: it is a wreck by the wall, or out over the bank beside it. Says what each copy saw of the round, second by second, and whether they saw the same. About two minutes."""
-import math, os, random, re, subprocess, sys, time
+"""Real copies of the game, hidden, on this computer only, play the demolition derby: python3 Tests/event.py FOLDER [list] [three] [straight]
+Build before: dotnet build -c Release. The host waits in the circle of the bowl, the others join, the host presses Enter and Enter again, all are placed and drive into each other, and
+after a while each guest drives at the way out, where the wall stops it. It wins no more: it is a wreck by the wall, or out over the bank beside it. Says what each copy saw of the round, second by second, and whether they saw the same.
+Two copies play one round, about two minutes. three: three copies play two rounds in a row, about four minutes. In each round all must begin whole and inside, nobody may be out in the first
+8 s, and all three must agree on health, on who is out and why, and on the winner. straight, with three: one round in which the last copy only holds the gas from its place, as somebody
+who doesn't steer; it says when and why that one is out, and checks nothing about it."""
+import glob, os, random, re, subprocess, sys, time
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 folder = os.path.abspath(sys.argv[1])
+three = "three" in sys.argv[2:]
+straight = "straight" in sys.argv[2:]
+address = "list" if "list" in sys.argv[2:] else "127.0.0.1"
+n = 3 if three else 2
 os.makedirs(folder, exist_ok=True)
 for f in os.listdir(folder):
     if f.startswith(("copy", "out")): os.remove(os.path.join(folder, f))
 code = "".join(random.choices("ACDEFGHJKLMNPQRTUVWXY34679", k=8))
 dll = os.path.join(root, "bin", "Release", "net10.0", "CityCelTest.dll")
-copies = [subprocess.Popen(["dotnet", dll, "--size", "640x400", "--together", folder, str(i), "1.8", code, sys.argv[2] if len(sys.argv) > 2 else "127.0.0.1", "--two", "--event", "--local", "--hidden"], cwd=root,
-                           stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in (0, 1)]
+began = time.time()
+copies = [subprocess.Popen(["dotnet", dll, "--size", "640x400", "--together", folder, str(i), "1.2" if straight else "4.2" if three else "1.8", code, address, *([] if three else ["--two"]), *(["--straight"] if straight else []), "--event", "--local", "--hidden"], cwd=root,
+                           stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in range(n)]
 print("started", [c.pid for c in copies], flush=True)
 try:
-    end = time.time() + 240
+    end = time.time() + (480 if three else 240)
     while None in (now := [c.poll() for c in copies]) and not any(now) and time.time() < end: time.sleep(.2)
 finally:
     for c in copies:
@@ -22,37 +30,63 @@ finally:
 print("ended with", [c.wait() for c in copies])
 
 def read(i):
-    all, now, did = {}, None, []
+    all, now, did, results = {}, None, [], []
     for line in open(os.path.join(folder, f"copy{i}.txt")):
         w = line.split()
         if w[0] == "at": now = all[int(w[1])] = dict(players={}, event="none")
         elif w[0] == "does": did.append(line.strip())
+        elif w[0] == "event" and w[1].startswith("result"): results.append(line.strip()[14:])
         elif now is None: continue
         elif w[0] == "player":
             m = re.match(r"player (\d) .* hits (\d+) at (\S+) (\S+) speed (\S+)", line)
             now["players"][int(m[1])] = (float(m[3]), float(m[4]), float(m[5]), int(m[2]))
-        elif w[0] == "event" and not w[1].startswith("result"): now["event"] = line.strip()[6:]
-    return all, did
+        elif w[0] == "event": now["event"] = line.strip()[6:]
+    return all, did, results
 
-(host, did), (guest, _) = read(0), read(1)
+seen = [read(i) for i in range(n)]
+host, did = seen[0][0], seen[0][1] + seen[1][1]
 print(*did, sep="\n")
 short = lambda e: re.sub(r" holds.*", "", e)
-stages, wrong, east = [], [], 0
-for at in sorted(set(host) & set(guest)):
-    h, g = host[at], guest[at]
-    where = "  ".join(f"p{n} {p[0]:.0f},{p[1]:.0f} {p[2]:.0f} m/s" for n, p in sorted(h["players"].items()))
-    print(f"{at:3} s host:  {h['event']}\n      guest: {g['event']}\n      {where}")
-    if (m := re.search(r"round \d+ (\w+)", h["event"])) and (not stages or stages[-1] != m[1]): stages.append(m[1])
-    if "round" in h["event"] and 1 in h["players"] and abs(h["players"][1][1] + 1910) < 6: east = max(east, h["players"][1][0])     # in the gap of the bank
-    hh, gh = (re.search(r"health (\S+) (\S+)", e) for e in (h["event"], g["event"]))
-    if hh and gh and any(abs(float(hh[k]) - float(gh[k])) > .2 for k in (1, 2)): wrong.append(f"{at} s: health differs")
-last = [e for e in (host[t]["event"] for t in sorted(host)) if "Over" in e]
-print("stages seen:", " ".join(stages))
-print("result at the host:", short(last[-1]) if last else "the round did not end")
-wall = 2310 + 40.8
-print(f"in the way out the guest came as far east as {east:.1f}; the wall is at {wall:.1f}")
-if east > wall: wrong.append("the guest got through the wall")
-if east < wall - 6: wrong.append("the guest never came to the wall")
-ok = stages[:3] == ["Ready", "On", "Over"] and last and "winner 0" in last[-1] and not wrong
-print("OK" if ok else "NOT OK: " + "; ".join(wrong or ["stages or winner"]))
-sys.exit(0 if ok else 1)
+number = lambda e, what: (m := re.search(what + r" (\S+)", e)) and m[1]
+health = lambda e: (m := re.search(r"health (\S+) (\S+) (\S+)", e)) and [float(m[k]) for k in (1, 2, 3)]
+stages, wrong, east, on, differed = [], [], 0, {}, set()                                     # on: of each round, the second at which it began to run
+for at in sorted(set.intersection(*(set(s[0]) for s in seen))):
+    events = [s[0][at]["event"] for s in seen]
+    h = host[at]
+    where = "  ".join(f"p{p} {v[0]:.0f},{v[1]:.0f} {v[2]:.0f} m/s" for p, v in sorted(h["players"].items()))
+    print(f"{at:3} s " + "\n      ".join(f"{'host: ' if i == 0 else f'copy {i}:'} {e}" for i, e in enumerate(events)) + f"\n      {where}")
+    if (m := re.search(r"round (\d+) (\w+)", events[0])):
+        if not stages or stages[-1] != (m[1], m[2]): stages.append((m[1], m[2]))
+        if m[2] == "On" and m[1] not in on:
+            on[m[1]] = at
+            for i, e in enumerate(events):
+                if "On" not in e: continue                                  # it hears of it a moment later
+                if health(e)[:n] != [1] * n or number(e, "out") != "000": wrong.append(f"round {m[1]}: copy {i} doesn't see all whole at the start: {short(e)}")
+                if float(number(e, "far")) >= 1: wrong.append(f"round {m[1]}: copy {i} begins outside the bowl, far {number(e, 'far')}")
+        if three and not straight and m[2] == "On" and at - on[m[1]] <= 8 and number(events[0], "out") != "000": wrong.append(f"round {m[1]}: out {number(events[0], 'out')} only {at - on[m[1]]} s after the start")
+    if "round" in events[0] and 1 in h["players"] and abs(h["players"][1][1] + 1910) < 6: east = max(east, h["players"][1][0])     # in the gap of the bank
+    for i, e in enumerate(events[1:], 1):
+        hh, gh = health(events[0]), health(e)
+        # a hit may lie between the moments at which two copies write: only what stays different counts
+        differs = bool(hh and gh and number(events[0], "round") == number(e, "round") and any(abs(a - b) > .02 for a, b in zip(hh, gh)))
+        if differs and i in differed: wrong.append(f"{at} s: copy {i} sees another health than the host for 2 s")
+        differed = differed | {i} if differs else differed - {i}
+results = [s[2] for s in seen]
+for i, r in enumerate(results): print(f"results at {'the host' if i == 0 else f'copy {i}'}:", *r, sep="\n  ")
+if any(r != results[0] for r in results): wrong.append("the copies don't agree on the results")
+rounds = 2 if three and not straight else 1
+if len(results[0]) != rounds and not straight: wrong.append(f"{len(results[0])} of {rounds} rounds ended")
+if not straight and any("winner 0" not in r for r in results[0]): wrong.append("the host didn't win a round in which only it stayed")
+print("stages seen:", " ".join(f"{r}:{s}" for r, s in stages))
+if [s for _, s in stages] != ["Ready", "On", "Over"] * rounds and not straight: wrong.append("stages")
+wall = 2310 + 54.9
+print(f"in the way out copy 1 came as far east as {east:.1f}; the wall is at {wall:.1f}")
+if east > wall: wrong.append("copy 1 got through the wall")
+if east < wall - 6 and not straight: wrong.append("copy 1 never came to the wall")
+# what the recordings of these copies say about everybody who was out
+for path in sorted(glob.glob(os.path.join(root, "out", "sessions", "*.txt"))):
+    if os.path.getmtime(path) < began: continue
+    lines = [l.strip() for l in open(path, errors="replace") if "event drop" in l or "online: event go" in l]
+    if lines: print(os.path.basename(path), *lines, sep="\n  ")
+print("OK" if not wrong else "NOT OK: " + "; ".join(wrong))
+sys.exit(0 if not wrong else 1)

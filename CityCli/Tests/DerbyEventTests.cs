@@ -10,8 +10,10 @@ public class DerbyEventTests
     public void A_derby_from_the_circle_to_the_place_afterwards_with_a_second_player()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        f.Write("talks/shops.txt", "spot shop0\nplace Alpha.Main at 40\nradius 5\nopens paint_shop\nspot shop1\nplace Alpha.Main at 80\nradius 5\nopens repair_shop");
         var (text, code) = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["derby-event", pictures] : ["derby-event"]);
         Assert.True(code == 0, text);
+        File.WriteAllText(Path.Combine(Path.GetTempPath(), "derby-event.txt"), text);                  // every line of the run, for when something below fails
         var said = text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
         float Number(string line, string after) => float.Parse(said[line].Split(after)[1].Split(',', ' ')[1], System.Globalization.CultureInfo.InvariantCulture);
         // alone the circle shows its key, and Enter only says why not
@@ -49,6 +51,24 @@ public class DerbyEventTests
         Assert.Equal("round none", said["the guest asks from afar"]);
         Assert.Equal("round Ready", said["the guest asks in the circle"]);
         Assert.Equal("0.0 m and 0 degrees off, health 1.0 1.0, whole", said["placed again"]);
+        // the shops and the map's jump do nothing and say why, for somebody in the round and for somebody who is out
+        const string not = "says Not during the demolition derby";
+        foreach (string who in new[] { "in it", "out" })
+        {
+            Assert.Equal($"closed, {not}", said[$"{who}, repair shop"]);
+            Assert.Equal($"closed, {not}", said[$"{who}, paint shop"]);
+        }
+        Assert.Equal($"no jump, moved 0.0 m, {not}, stage On, out False", said["in it, map jump"]);
+        Assert.Equal($"no jump, moved 0.0 m, {not}", said["out, map jump"]);
+        // the wall reaches the bank on both sides: nobody drives around its ends on the ground
+        foreach (string way in new[] { "over the bank's low end", "into the corner" })
+        {
+            Assert.InRange(float.Parse(said[way].Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture), 1.5f, 12);
+            Assert.EndsWith("plays", said[way]);
+            Assert.InRange(Number(way, "far"), 0, .95f);
+        }
+        Assert.Equal("stage Over, winner the guest, why Left", said["left the bowl"]);
+        Assert.Equal("round none, 0.0 m and 0 degrees off, whole", said["after the second"]);
         Assert.Equal("stage Over, winner 0, why Gone", said["the guest left"]);
     }
 }

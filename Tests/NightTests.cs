@@ -68,14 +68,22 @@ public class NightTests
     {
         string Read(string file) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, file));
         var day = Day.Parse(Read("daylight.txt")).With(Day.Parse(Read("night.txt")));
-        day.Set(21);
+        day.Set(20.25);
         var (sky, land, far) = (day.Look.Sky.ToArray(), day.Look.Light, day.Look.Mountain);
-        foreach (double hour in new[] { 0, 2.75, 3.5 })                                // a time far away must not pull the whole night toward the dawn
+        day.Set(3.75);                                                                 // a time far away must not pull the whole night toward the dawn
+        Assert.Equal(sky, day.Look.Sky);
+        Assert.Equal(land, day.Look.Light);
+        Assert.Equal(far, day.Look.Mountain);
+        day.Set(23.5);
+        var (deep, deepFar) = (day.Look.Sky.ToArray(), day.Look.Mountain);
+        float Bright(Vector3 c) => c.X + c.Y + c.Z;
+        for (int i = 0; i < sky.Length; i++) Assert.True(Bright(deep[i]) < Bright(sky[i]), $"sky {i}");   // deep night is darker than the evening
+        foreach (double hour in new[] { 0, 2, 3 })                                     // and holds from 23:30 to 3:00
         {
             day.Set(hour);
-            Assert.Equal(sky, day.Look.Sky);
+            Assert.Equal(deep, day.Look.Sky);
             Assert.Equal(land, day.Look.Light);
-            Assert.Equal(far, day.Look.Mountain);
+            Assert.Equal(deepFar, day.Look.Mountain);
         }
     }
 

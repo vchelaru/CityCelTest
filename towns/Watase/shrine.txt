@@ -32,10 +32,10 @@ trees Yamate camphor from=425 to=462          # a gap between the rows, so that 
 trees Yamate camphor from=500 to=558
 trees Tokiwa cherry
 trees Azuma cherry
-area park -170,508 -> -135,650 built=0
-area park -135,525 -> -100,650 built=0
-area park -100,544 -> -55,650 built=0
-area park -55,557 -> -20,650 built=0
+area park -170,508 -> -135,650 built=0 trees=1
+area park -135,525 -> -100,650 built=0 trees=1
+area park -100,544 -> -55,650 built=0 trees=1
+area park -55,557 -> -20,650 built=0 trees=1
 
 # the way to the shrine
 area oldtown -92,496 -> -48,545   kurashop=3 hiraya=3 tsumairi=2 mushiko=2 sangai=1.2 machiya=.8 kura=0 ryokan=.5 townhouse=0
