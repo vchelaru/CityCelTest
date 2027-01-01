@@ -488,6 +488,8 @@ public sealed partial class Cars
         float to = c.Route[c.At].Length - c.S;
         if (to > c.Speed * c.Speed / (2 * Brake) + 6 || !Beside(c)) return true;
         var shift = c.Route[c.At + 1];
+        // the lane of a ramp has one way on: it waits there for a gap
+        if (shift.Network.Freeway < 0) return false;
         // it asks once, and again when it is there
         if (_searches > 0 || to > c.Speed * .3f + 1 && (_step / ThinksEvery + c.Number) % 16 != 0) return false;
         return Turn(c, c.GoalHub, c.Goal, shift) || Turn(c, _router.End(shift.Network.Freeway, Forward(c.Route[c.At])), null, shift) || NewWay(c, shift) || Turn(c, Anywhere, null, shift);

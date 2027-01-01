@@ -30,6 +30,7 @@ public sealed partial class CityGame
         ShowCars(false);
         _storyView.List(false);
         _free = _worldMap.Open = _hazePanel.Open = _cloudPanel.Open = false;
+        (Destination, _toRoad) = (null, null);                                // the line on the map leads where the quest does
         _story.Play(quest);
     }
 
@@ -40,8 +41,24 @@ public sealed partial class CityGame
         if (_dark != _darkTo) _dark = _darkTo > _dark ? Math.Min(_dark + _darkIn * step, _darkTo) : Math.Max(_dark - _darkIn * step, _darkTo);
         if (_looked < _lookFor) _looked = Math.Min(_looked + step, _lookFor);
         _story.Step(step);
+        if (_darkTo > 0 && _story.Doing is { Drives: true }) Darken(0, ComesBack);          // nobody drives in the dark
         if (!_story.Stages) (_look, _lookFrom) = (null, null);
     }
+
+    /// <summary>For when the player has to drive a part again: the weather, the clock and the streets as they are now.</summary>
+    Action KeepWorld()
+    {
+        var (weather, hour) = (Weather, _day.Hour);
+        return () =>
+        {
+            ThingsBack();
+            Restore(weather);
+            _day.Set(hour);
+        };
+    }
+
+    /// <summary>The line on the map to where the quest leads, once it is there.</summary>
+    internal Flat[]? WayOfQuest() => _route is { Leads: true } line && line.Goal == Goal ? [.. line.Points] : null;
 
     // ------------------------------------------------------------ the dark
     internal float Dark => _dark;
@@ -73,10 +90,11 @@ public sealed partial class CityGame
         BeginRain();
     }
 
-    internal void HoldHour(double hour)
+    internal void HoldHour(double hour, bool stays)
     {
         double before = _day.Hour;
-        _story.Undo("hour", () => { _day.Stands = false; _day.Set(before); });
+        _story.Undo("hour", () => _day.Set(before), stays);
+        _story.Undo("clock", () => _day.Stands = false);
         _day.Stands = true;
         _day.Set(hour);
     }
@@ -113,7 +131,13 @@ public sealed partial class CityGame
         (_look, _looked, _lookFor) = (place, 0, seconds);
     }
 
-    (Vector3 Eye, Vector3 Target) View()
+    internal void AskName(Action done) => _pause.AskName(() =>
+    {
+        KeptSettings.Write(_settings, "name", Typed(PauseMenu.Name));
+        done();
+    });
+
+    internal (Vector3 Eye, Vector3 Target) View()
     {
         var (eye, target, _) = Follow();
         if (_look is { } at)

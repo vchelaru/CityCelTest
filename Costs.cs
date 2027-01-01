@@ -28,6 +28,7 @@ public sealed class Costs
     public int Most = 12;
     readonly DrawTally _tally = new();
     long _before, _bytes, _draws, _triangles;
+    readonly long[] _left = new long[OwnDraws.LeftTo.Length];
 
     static Place[] Read(string[] lines) => lines.Select(l => l.Split('#')[0]).Where(l => l.Trim().Length > 0).Select(l =>
     {
@@ -53,6 +54,7 @@ public sealed class Costs
         if (_n == Warm) _bytes = _draws = _triangles = 0;
         if (_n == Warm)
         {
+            OwnDraws.LeftTo.CopyTo(_left, 0);
             GlCalls.Begin();
             GlCalls.Mark();
         }
@@ -79,8 +81,10 @@ public sealed class Costs
         double calls = GlCalls.On ? GlCalls.Since() / (double)Counted / Math.Max(draws, 1) : 0;
         Console.WriteLine(FormattableString.Invariant($"{p.Name + ",",-15} {p.Time}, {draws,6:0}, {triangles / 1e6,9:0.00}, {bytes,7:0}, {colored,7:0.00}, {calls,6:0.0}"));
         if (List) foreach (string line in _tally.Lines(Most)) Console.WriteLine(line);
-        if (Gl) foreach (string line in GlCalls.Lines(Counted, draws)) Console.WriteLine(line);
-        if (Gl && OwnDraws.On) Console.WriteLine($"  OwnDraws: {renderer.Own.Draws} draws in the last frame, asked OpenGL {OwnDraws.Learned} times so far");
+        // a place over its budget of calls says by itself what was called and why OwnDraws left draws to MonoGame: it happens on one computer and not on the next
+        bool many = p.Calls > 0 && OwnDraws.On && calls > p.Calls;
+        if (Gl || many) foreach (string line in GlCalls.Lines(Counted, draws, many ? 24 : 14)) Console.WriteLine(line);
+        if (Gl || many) Console.WriteLine($"  {OwnDraws.Told(_left, Counted)}; {renderer.Own.Draws} own draws in the last frame, asked OpenGL {OwnDraws.Learned} times so far");
         Tell("draws", draws, p.Draws, "0");
         Tell("million triangles", triangles / 1e6, p.Triangles / 1e6, "0.00");
         Tell("bytes", bytes, p.Bytes, "0");

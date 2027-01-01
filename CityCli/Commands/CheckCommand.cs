@@ -20,7 +20,16 @@ static class CheckCommand
         var early = Early(only, section);
         var (region, mistakes) = Mistakes();
         var told = early.GetAwaiter().GetResult();
+        if (mistakes.Count == 0 && args.Get("plan") == null && Quests(region!) is { } lost) return (lost, 1);
         return mistakes.Count > 0 ? (Text(mistakes, only, section), 1) : Whole(region!, new(() => CityGame.Play(region!)), only, section, told) is var (text, code, _) ? (text, code) : default;
+    }
+
+    /// <summary>What is wrong in quests/, such as a place that no plan names any more, or null.</summary>
+    static string? Quests(Region region)
+    {
+        try { SceneActions.Read(new(), region.Plan.Hubs); }
+        catch (FormatException e) { return e.Message; }
+        return null;
     }
 
     /// <summary>Tells what is known of a town by itself, if somebody waits for it, and gives its lines.</summary>

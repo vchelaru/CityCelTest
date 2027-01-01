@@ -20,10 +20,15 @@ static class QuestShow
         game.Runs = new CityRuns(Array.Empty<string>());
         var (story, taken) = (game.Story, new List<string>());
         game.PlayQuest(story.Book.Played.Find(q => q.Quest.Name == name)!);
-        for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Playing != null; game.RunOneFrame())
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Playing?.Quest.Name == name; game.RunOneFrame())
         {
             if (since.Elapsed.TotalMinutes > 3) throw new CliError($"{name} stopped at point {story.Playing.Rows.First(r => r.Action == story.Doing).Point}");
-            if (story.Doing!.Drives) Drive();
+            if (game.Pause.Open)
+            {
+                Picture("asks the name");
+                game.Pause.Answer("Alex");
+            }
+            else if (story.Doing!.Drives) Drive();
             else if (game.StoryView.Talks)
             {
                 game.StoryView.Finish();
@@ -58,7 +63,7 @@ static class QuestShow
                 if (next < OnTheWay.Length && all > 0 && 1 - driver.Left / all >= OnTheWay[next]) { next++; Picture(FormattableString.Invariant($"driving, {driven:0} s on the way")); }
                 if (driver.Lost || driven > 400) throw new CliError($"{quest.Title}: the way to {goal} ends at {game.Car.InWorld}: {(driver.Lost ? "no road leads there" : driver.Why)}");
                 story.Drive(game.Car.InWorld, game.Car.Speed);
-                story.Step(0);
+                story.Step((float)Car.Step);
                 hardest = Math.Max(hardest, game.DamagePercent);
             }
             taken.Add(FormattableString.Invariant($"arrived after {driven:0} s at 40 km/h, damage {hardest:0} %"));
