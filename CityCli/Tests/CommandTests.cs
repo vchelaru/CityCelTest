@@ -210,6 +210,40 @@ public class CommandTests
         }
     }
 
+    /// <summary>It was at the height that it has over level ground, so under the street of every town on a hill, where nothing flickers.</summary>
+    [Fact]
+    public void Flicker_looks_from_behind_a_car_that_stands_on_the_hill()
+    {
+        using var f = new Folder();
+        f.Write("land.txt", OnHills);
+        City.Open();
+        var region = City.Build();
+        var world = new World(region);
+        foreach (var (spot, street) in new[] { ("Beta.Gate at 60 east", 32), ("Link at 330 toward Beta", region.Freeways[0].Z(330)) })
+        {
+            var shot = Commands.FlickerCommand.Shots(Spot.Read(spot, region), world).First();
+            Assert.Equal(street + City.Car().Values.CameraHeight, shot.Eye!.Value.Z, .3);
+            Assert.InRange(shot.Target.Z, street + .5, shot.Eye.Value.Z);
+        }
+    }
+
+    /// <summary>A view from above counted only from the road, and so was inside of the hill over a tunnel.</summary>
+    [Fact]
+    public void From_above_a_tunnel_the_camera_is_over_the_hill()
+    {
+        using var f = new Folder();
+        f.Write("land.txt", OnHills.Replace("\ntown Alpha", "\nrange Hill x 500,-400,160,250 500,500,160,250\ntown Alpha").Replace("5 100,50 -> 900,50", "5 100,50 350,50 tunnel 650,50 -> 900,50"));
+        City.Open();
+        var region = City.Build();
+        var (road, land) = (region.Freeways[0], new LandGround(region));
+        double at = Math.Round(road.Line.Length / 2);
+        var shot = Spot.Read(FormattableString.Invariant($"Link at {at} toward Beta from above"), region);
+        var eye = shot.Eye!.Value;
+        double hill = land.At(eye.X, eye.Y).Z;
+        Assert.True(road.Over!.Kind(at) == "tunnel" && hill > road.Z(at) + 40, $"the hill is {hill:0} m high and the road {road.Z(at):0}");
+        Assert.True(eye.Z > hill + 30, $"the camera is at {eye.Z:0} m, the hill at {hill:0}");
+    }
+
     [Theory]
     [InlineData("Gamma.Main at 3 north", "Hubs: Alpha, Beta. Freeways: Link")]
     [InlineData("Alpha.Foo at 3 north", "Its roads: Main, Side, Back")]
