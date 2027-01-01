@@ -3409,7 +3409,7 @@ static CityGame QuestGame()
 
 // What a quest can change.
 static string QuestWorld(CityGame game) => FormattableString.Invariant(
-    $"{(int)game.Day.Hour}:00, rain {game.Sky.Now.Rain:0.0}, wind {game.Sky.Now.Wind.Length():0}, car {game.Driven}, damage {game.DamagePercent}, traffic {(game.Cars!.None ? "none" : "normal")}, dark {game.Dark:0.0}, clock {(game.Day.Stands ? "stands" : "goes")}, lights {game.Lights}");
+    $"{(int)game.Day.Hour}:00, rain {game.Sky.Now.Rain:0.0}, wind {game.Sky.Now.Wind.Length():0}, car {game.Driven}, damage {game.DamagePercent}, traffic {(game.Cars!.None ? "none" : "normal")}, dark {game.Dark:0.0}, clock {(game.Day.Stands ? "stands" : "goes")}, lights {game.Lights}, engine {(game.Off ? "off" : "on")}");
 
 // The quest of quests/ from the window of Esc to its end, with the real keys or the gamepad alone.
 static string Quest(bool pad)

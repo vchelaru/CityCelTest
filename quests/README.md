@@ -18,7 +18,7 @@ Start it in the game: Esc, "Story: ...". `citycli talk` finds mistakes and names
 | drive | what the quest box says | until the car stops at the place |
 | wait | `1.5` | seconds |
 | fade | `out 1`, `in 2` | |
-| look | nothing for the row's place, or `car`. `in 3` or `car, in 3`: the camera moves there in 3 seconds | |
+| look | nothing for the row's place, `close` for only the house there without the road before it, or `car`. `in 3` or `car, in 3`: the camera moves there in 3 seconds | |
 | weather | a `weather` of `clouds.txt` | |
 | hour | `23:30`. `9:00, goes on`: the day goes on from there afterwards | |
 | lights | `off`: the windows around the place are dark. `on`: the house at the place has light in its ground floor | two lit houses at most |
