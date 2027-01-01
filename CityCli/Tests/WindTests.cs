@@ -55,6 +55,6 @@ public class SwayPictureTests(ITestOutputHelper output)
         foreach (var name in new[] { "rice", "grass" }) Assert.True(lines[name] is [_, > 100, var storm, > 500] && storm > lines[name][1], text);
         Assert.True(lines["stubble"] is [_, 0, 0, 0], text);
         Assert.True(lines["wires"] is [_, 0, > 1000, > 500], text);                       // they hang still in a light wind
-        Assert.True(lines["far"] is [_, 0, > 5, _], text);
+        Assert.True(lines["far"] is [_, <= 4, > 5, _], text);                         // 3 in a light wind with the 2 samples of MSAA at Sharpness 2x, 0 with 4
     }
 }
