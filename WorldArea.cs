@@ -37,6 +37,27 @@ public sealed class WorldArea
     float[] _feet = [];
     /// <summary>Whether something at this height passes over or under a solid: a tree on a hill does not stop a car in the tunnel below. The height counts from Rise; the lowest number is any height.</summary>
     internal bool Misses(int solid, float height) => Tops[solid] <= height || _feet.Length > 0 && height < _feet[solid] && height > float.MinValue;
+    float[] _highs = [];
+    Func<int, float>? _high;
+    /// <summary>Whether something in the air is over a solid. A car is never over one, so Tops knows only what stands below a deck. Found out when something flies there, and then kept.</summary>
+    internal bool FlownOver(int solid, float height)
+    {
+        if (solid >= _highs.Length) return false;
+        if (float.IsNaN(_highs[solid])) _highs[solid] = _high!(solid);
+        return _highs[solid] < height;
+    }
+
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, float> HighOfAll = new();
+    /// <summary>m: how high the model of a piece is, from the first bytes of its file, see MeshFile. Of one that is made in code, or isn't there as in a test, an estimate.</summary>
+    static float HighOf(string piece) => HighOfAll.GetOrAdd(piece, static piece =>
+    {
+        if (Catalog.InCode(piece)) return Catalog.Kind(piece) == "castle" ? 60 : (float)Catalog.Eaves(piece) + 7;
+        string file = CityFiles.Model(Tall.Model(piece));
+        if (!File.Exists(file)) return 30;
+        using var r = new BinaryReader(File.OpenRead(file));
+        r.ReadBytes(3 * sizeof(int) + 5 * sizeof(float));                // how many corners, indices and edges, and the box up to its last number
+        return r.ReadSingle() - -Tall.Lower(piece) % 1000 / 10;
+    });
     int _low = int.MaxValue;
     /// <summary>Boats and stones are about as high as a lamp. Their boxes are no more than near their shape, and the light would end in the middle of their sides.</summary>
     internal bool LightPasses(int solid) => solid >= _low;
@@ -186,8 +207,9 @@ public sealed class WorldArea
     }
     const int Few = 3000;
 
-    static (List<Plot> Solids, List<Standing> Parked, List<int> As, List<Plot[]?> Light) Standing(Region region, Layout layout, float rise)
+    (List<Plot> Solids, List<Standing> Parked, List<int> As, List<Plot[]?> Light) Standing(Region region, Layout layout, float rise)
     {
+        List<Piece> pieces = new();
         List<Plot> solids = new();
         List<Standing> parked = new();
         List<int> parkedAs = new();
@@ -201,10 +223,14 @@ public sealed class WorldArea
             foreach (var r in p.Solids())
             {
                 solids.Add(r);
+                pieces.Add(p);
                 parkedAs.Add(car ? parked.Count - 1 : -1);
                 light.Add(Catalog.StopsLight(p.Name)?.Select(p.ToPlot).ToArray());
             }
         }
+        _highs = new float[solids.Count];
+        Array.Fill(_highs, float.NaN);
+        _high = i => pieces[i] is var p ? (float)((p.Base ?? (region.Ground.IsRoad(p.X, p.Y) ? 0 : GroundMap.Curb) + (layout.Relief?.Drawn(p.X, p.Y) ?? 0)) + p.Z) + HighOf(p.Name) : 0;
         return (solids, parked, parkedAs, light);
     }
 

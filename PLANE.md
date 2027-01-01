@@ -68,6 +68,20 @@ The figures of the model are those that `Steady` calculates, and the runs on the
 7. Other players see it. They are like cars: each has their own. Whatever the car already answers, the plane does the same way.
 8. The view from above is drawn as from the car, and the haze hides the rest.
 
+## From above
+
+`PushOutFlying` lets what flies pass over houses, trees, rails and parked cars: their height is that of their model. For a car they have no top. A plane that fades out high over a town means that this failed.
+
+A frame over the same town at about 300 m and from the car, in ms (median, 1280 x 720, fast laptop, with the picture read back, so only the comparison counts):
+
+| | car | plane |
+|---|---|---|
+| The first village | 8.5 | 6.9 |
+| Sakura | 5.6 | 9.0 |
+| Shinto, downtown | 12.1 | 13.5 |
+
+Not measured on the Lenovo. No ceiling is needed for it here.
+
 ## Provisional
 
 - After a fade the plane stands whole where it took off last, or where the player changed to it.

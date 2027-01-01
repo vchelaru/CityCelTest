@@ -245,4 +245,21 @@ public class EasyPilotTests(ITestOutputHelper output)
         Assert.InRange(Vector2.Distance(near.Plane.Latest.InWorld, far.Plane.Latest.InWorld - new Vector2(81920, 40960)), 0, .5f);
         Assert.InRange(near.Plane.Latest.Height - far.Plane.Latest.Height, -.1f, .1f);
     }
+
+    /// <summary>Over a town nothing is in the way of what flies, and low between the houses everything is. For a car they have no top.</summary>
+    [Fact]
+    public void Houses_end_at_their_roofs()
+    {
+        int houses = 0, stop = 0;
+        foreach (var p in TinyTown.Region.All.SelectMany(l => l.Pieces).Where(p => CityGen.Catalog.IsBuilding(p.Name)))
+            foreach (var solid in p.Solids())
+            {
+                var at = new Vector2((float)(solid.Around.X0 + solid.Around.X1) / 2, (float)(solid.Around.Y0 + solid.Around.Y1) / 2);
+                houses++;
+                if (TinyTown.Ground.PushOutFlying(at, .75f, 2) != Vector2.Zero) stop++;
+                Assert.Equal(Vector2.Zero, TinyTown.Ground.PushOutFlying(at, .75f, 150));
+            }
+        output.WriteLine($"{stop} of {houses}");
+        Assert.True(houses > 3 && stop == houses);
+    }
 }

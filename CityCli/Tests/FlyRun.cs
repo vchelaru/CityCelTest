@@ -64,6 +64,35 @@ static class FlyRun
             var left = game.Car.InWorld;
             Press(Keys.L);
             lines.Add(F($"L: flies {game.Flies}, {game.Noticed ?? "no notice"}, {Now()}, car was {Flat.Distance(left, game.Car.InWorld):F0} m away"));
+            if (at?.EndsWith("time") == true)
+            {
+                // the same place from the car and from 300 m: ms of a frame with the card's work, draws, for PLANE.md
+                string Time(string what)
+                {
+                    var pixel = new Microsoft.Xna.Framework.Color[1280 * 720];
+                    var took = new List<double>();
+                    long draws = 0;
+                    var see = new Seen(game, () => { draws = game.GraphicsDevice.Metrics.DrawCount; game.GraphicsDevice.GetBackBufferData(pixel); });
+                    game.Components.Add(see);
+                    for (int i = 0; i < 260; i++) { var t = System.Diagnostics.Stopwatch.StartNew(); Frame(); if (i >= 60) took.Add(t.Elapsed.TotalMilliseconds); }
+                    game.Components.Remove(see);
+                    took.Sort();
+                    return F($"time {what}: median {took[took.Count / 2]:F1} ms, p95 {took[took.Count * 95 / 100]:F1} ms, {draws} draws, {Now()}");
+                }
+                game.IsFixedTimeStep = false;
+                Press(Keys.L);
+                Hold(1);
+                for (int i = 0; i < 100; i++) Frame();
+                lines.Add(Time("car"));
+                Press(Keys.L);
+                var s = game.Plane!.Latest;
+                game.Plane.Place(new(new(left.X - s.Origin.X - 300, left.Y - s.Origin.Y), s.Height + 300, PlanePhysics.PlaneState.Facing(0), new(45, 0, 0), default, Origin: s.Origin));
+                down.Add(Keys.W);
+                for (int i = 0; i < 60; i++) { Frame(); }
+                lines.Add(Time("plane"));
+                See("time");
+                return string.Join('\n', lines);
+            }
             if (at?.Contains(';') == true)
             {
                 foreach (string one in at.Split(';').Skip(1))
