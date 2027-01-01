@@ -536,6 +536,21 @@ public class CommandTests
         Assert.Contains(CityChecks.Run(region, values, handling), m => m.Line == 8 && m.Message.StartsWith("a car on Link toward ") && m.Message.Contains("outer lane, hits something at "));
     }
 
+    /// <summary>A tower at the edge of a street, where a car still gets past and no lane leads through it. It had no size, so a car drove into it and nothing said so (mark 96).</summary>
+    [Fact]
+    public void Check_names_what_stands_on_a_carriageway_beside_the_lanes()
+    {
+        using var f = new Folder();
+        City.Open();
+        PlanCheck.Town("Alpha", Folder.Plan, null, out var alone);
+        var side = alone!.Plan.Hubs[0].Roads.Single(r => r.Name == "Side");
+        var (x, y) = side.At(60, side.Half - .8 + 7.35);
+        alone.Hubs[0].Sections[0].Pieces.Add(new("tower_fins_28", x + alone.Plan.Hubs[0].X, y + alone.Plan.Hubs[0].Y, 0, 0));
+        var says = CityChecks.Town(alone, null, []).Select(m => m.Message).ToList();
+        Assert.Contains(says, m => m.StartsWith("tower on the carriageway of Side at "));
+        Assert.DoesNotContain(says, m => m.Contains("no room for a car"));
+    }
+
     [Fact]
     public void Check_says_where_ordered_lots_ended_up_and_what_is_free()
     {
@@ -1072,7 +1087,7 @@ public class CommandTests
         var (text, code) = f.Draw("drive", "--quick", "Alpha", "Alpha.Tip at 88 north -> Alpha.Main at 60");
         Assert.True(code == 1, text);
         const string counted = @"no hits\nmost draws: about [1-9]\d* at .*\nmost triangles: about \d+\.\d M at .*";
-        Assert.Matches(@"^in by Link, drive 1: arrived, after \d:\d\d\n" + counted + @"\nAlpha\.Tip at 88 north -> Alpha\.Main at 60, drive 2: NOT arrived: no road leads there .*\n" + counted + "$", text);
+        Assert.Matches(@"^in by Link, drive 1: arrived, after \d:\d\d\nthe way: Link \d+ m(, \w+ \d+ m)+\n" + counted + @"\nAlpha\.Tip at 88 north -> Alpha\.Main at 60, drive 2: NOT arrived: no road leads there .*\n" + counted + "$", text);
         Assert.Empty(Directory.GetFiles(Path.Combine(f.Root, "out"), "*.png", SearchOption.AllDirectories));
     }
 
