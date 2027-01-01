@@ -11,13 +11,14 @@ if rtc: sys.argv.remove("--rtc")
 signal = "--signal" in sys.argv
 if signal: sys.argv.remove("--signal")
 standin = subprocess.Popen([sys.executable, os.path.join(root, "Tests", "signaling.py")], stdout=subprocess.PIPE, text=True) if signal else None
+at = ["--signal", f"http://127.0.0.1:{int(standin.stdout.readline())}/citycel.php"] if standin else []
 folder = os.path.abspath(sys.argv[1])
 os.makedirs(folder, exist_ok=True)
 for f in os.listdir(folder):
     if f.startswith(("copy", "out", "offer-", "answer-")): os.remove(os.path.join(folder, f))
 code = "".join(random.choices("ACDEFGHJKLMNPQRTUVWXY34679", k=8))
 dll = os.path.join(root, "bin", "Release", "net10.0", "CityCelTest.dll")
-copies = [subprocess.Popen(["dotnet", dll, "--size", "640x400", "--together", folder, str(i), ".5", code, "127.0.0.1", "--two", "--derby", "--local", "--hidden"] + (["--watch", sys.argv[2]] if len(sys.argv) > 2 else []) + ["--rtc", folder] * rtc + (["--signal", f"http://127.0.0.1:{int(standin.stdout.readline())}/citycel.php"] if standin else []), cwd=root,
+copies = [subprocess.Popen(["dotnet", dll, "--size", "640x400", "--together", folder, str(i), ".5", code, "127.0.0.1", "--two", "--derby", "--local", "--hidden"] + (["--watch", sys.argv[2]] if len(sys.argv) > 2 else []) + ["--rtc", folder] * rtc + at, cwd=root,
                            stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in (0, 1)]
 print("started", [c.pid for c in copies], flush=True)
 try:
