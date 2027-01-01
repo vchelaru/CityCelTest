@@ -407,9 +407,12 @@ public class QuestTests
         // and a spot of talks/ that is there only after the quest: one line says that it isn't before, and one that it is after
         f.Write("talks/bed.txt", "spot bed\n  place home\n  action Sleep\n  name Yuki's\n  opens bed\n  if night done\n");
         var pad = f.Draw("talk", "night", "--from", "arrive", "--pad", "--dir", Path.Combine(f.Root, "out", "pad"));
-        Assert.Contains("spot bed (opens bed): there after it", pad.Text.Split('\n'));
+        // and whether the quest leaves the car in its circle: what a quest opens is reached without driving back
+        Assert.Equal("spot bed (opens bed): there after it, and the car stands in its circle", pad.Text.Split('\n').Single(l => l.StartsWith("spot bed (opens bed): there after it")));
+        Assert.Equal("23 m from where the quest leaves the car: SO CLOSE THAT THE PLAYER IS SENT BACK, end the quest in its circle", CityCli.Commands.QuestShow.Reached(22.8f, 9));
+        Assert.Equal("800 m from where the quest leaves the car", CityCli.Commands.QuestShow.Reached(800, 5));
         Assert.Equal(["spot bed (opens bed) waits for night: not there before it", "arrive, row 25: Neighbor: Here we are.", "arrive, row 27: asks the name with letters to choose, the scene is dark", "the quest waking begins", "morning, row 9: Mom (happy): Good morning, Alex!"],
-            pad.Text.Split('\n').Where(l => l != "spot bed (opens bed): there after it").Select(l => l[(l.IndexOf(".png  ") is >= 0 and var at ? at + 6 : 0)..]).Take(5));
+            pad.Text.Split('\n').Where(l => !l.StartsWith("spot bed (opens bed): there after it")).Select(l => l[(l.IndexOf(".png  ") is >= 0 and var at ? at + 6 : 0)..]).Take(5));
     }
 
     /// <summary>The strings of the drive and of the arrival are those of the test that plays up to them.</summary>
