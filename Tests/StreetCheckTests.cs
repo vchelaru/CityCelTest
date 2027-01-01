@@ -50,6 +50,33 @@ public class StreetCheckTests
         Assert.DoesNotContain(better, m => m.Contains(" degrees") || m.Contains("a delivery truck"));
     }
 
+    /// <summary>Side ends at the old road Uo, between two main roads that lead out of the town.</summary>
+    static List<string> Across(string lot)
+    {
+        var known = PlanCheck.Town("Alpha", $"""
+            hub Alpha A at 0,0
+            road West main -100,-200 -> -100,120
+            road East main 100,-200 -> 100,120
+            road Uo old -100,0 -> 100,0
+            road Low street -100,-119 -> 100,-119
+            road Side street 0,-119 -> 0,0
+            {lot}
+            {Away}
+            freeway F1 f Alpha.West north -> Away.One west
+            freeway F2 f Alpha.East north -> Away.Two west
+            freeway F3 f Alpha.West south -> Away.Three west
+            """, null, out var alone);
+        return CityChecks.Town(alone!, null, known).Select(m => m.ToString()).ToList();
+    }
+
+    [Fact]
+    public void What_a_truck_touches_is_named_with_its_lot_and_the_point()
+    {
+        // crates of fruit stand on the road there
+        string truck = Assert.Single(Across("lot on Uo centered at 4 north = zakkyo shop=fruit"), m => m.Contains("a delivery truck"));
+        Assert.StartsWith("city.txt:6: a delivery truck that turns from Side into Uo touches something at 3,3 in Alpha, the shop of Uo at 4 north: ", truck);
+    }
+
     [Fact]
     public void Traffic_lights_40_m_apart_are_named_and_those_80_m_apart_are_not()
     {
