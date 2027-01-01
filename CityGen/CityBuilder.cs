@@ -538,6 +538,8 @@ public sealed partial class CityBuilder
     }
 
     const double PoleTop = 9.7, PoleArm = 1.2;                   // m: how high japan.pole is with its curb, and how far its wires reach to a side, with some room
+    /// <summary>The deck or the ramp over some land, as a mistake names it.</summary>
+    string Over(Plot land) => _layout.Decks.Find(d => d.Over(land.Around, .6)) is { } d ? $"{(d.OneWay ? "the ramp" : "the deck")} {d.Name}" : "a deck";
     bool UnderDeck(Plot r, double margin) => _layout.Decks.Exists(d => d.Over(r.Around, margin));
     bool UnderDeck(double x, double y, double margin) => UnderDeck(new Rect(x, y, x, y), margin);
 
@@ -669,6 +671,7 @@ public sealed partial class CityBuilder
         if (m.At < r.A || m.At > r.B) _mistakes.Add(new(m.Line, $"{r.Name} runs from {r.A:0.#} to {r.B:0.#}, so the {m.Type} can't stand at {m.At:0.#}"));
         else if (_plan.Roads.Find(o => (o != r || r.Course != null) && _corridors[o].Any(p => p.Overlaps(land, .1))) is { } road) _mistakes.Add(new(m.Line, $"{where}, and {road.Name} runs through it: move one of them"));
         else if (_taken.Exists(t => t.Overlaps(land, .1))) _mistakes.Add(new(m.Line, $"{where}, and {(_railways.Exists(w => w.Line.Plots(w.Line.A, w.Line.B, -Railway.Land, Railway.Land).Any(p => p.Overlaps(land, .1))) ? "the railway runs through it" : "another landmark is there")}: move one of them"));
+        else if (_layout.Ramps.Find(o => o.Deck.Over(land.Around, .6)) is { } ramp) _mistakes.Add(new(m.Line, $"{where}, and the ramp {ramp.Deck.Name} runs over it: move one of them"));
         _taken.Add(land);
         _open.Add((r, m.At, m.Side));
         var dice = Roll($"landmark {m.Type}");
@@ -1079,7 +1082,7 @@ public sealed partial class CityBuilder
             }
             if (UnderDeck(land, .6))
             {
-                if (lot.Order is { } under) _mistakes.Add(new(under.Line, $"the {under.Type} stands where a deck runs: move it along {r.Name}"));
+                if (lot.Order is { } under) _mistakes.Add(new(under.Line, $"the {under.Type} stands where {Over(land)} runs: move it along {r.Name}, or move that one"));
                 continue;
             }
             _taken.Add(land);
