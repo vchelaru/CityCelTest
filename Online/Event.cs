@@ -223,7 +223,10 @@ public sealed class Round
     {
         Clock = Math.Max(Clock - seconds, 0);
         if (Stage == Stage.On) Ran += seconds;
+        // by the shared clock everybody is let go at the same moment, and not when the host's word of it has come
+        else if (Stage == Stage.Ready && Clock <= 0 && _shared) (Stage, Clock) = (Stage.On, Of.Lasts);
     }
+    bool _shared;                                                       // read with the clock that all share
 
     /// <summary>
     /// A player has done what the kind asks for, such as reaching the end of a race: the time counts, once. From the first one on the others have only the kind's Grace left,
@@ -379,7 +382,14 @@ public sealed class Round
         // a winner who takes part, a tie, or none when it was stopped or nobody finished
         if (over ? round.Winner is not (Tie or Unwon) && !(round.Winner < Party.Players && round.In[round.Winner]) : round.Winner != Nobody) return null;
         bool shared = now != null && until != 0;
+        round._shared = shared;
         if (shared) round.Clock = Math.Clamp((int)(until - Ms(now!.Value)) / 1000f, 0, Longest);
+        // an old word of the countdown that comes after its end: it runs already
+        if (shared && round.Stage == Stage.Ready && (int)(Ms(now!.Value) - until) is >= 0 and var late)
+        {
+            (round.Stage, round.Clock, round.Ran) = (Stage.On, Math.Max(of.Lasts - late / 1000f, 0), late / 1000f);
+            return round;
+        }
         round.Ran = round.Stage == Stage.Ready ? 0 : shared ? Math.Clamp((int)(Ms(now!.Value) - since) / 1000f, 0, Longest) : until == 0 ? Math.Min(since / 1000f, Longest) : 0;
         return round;
     }
