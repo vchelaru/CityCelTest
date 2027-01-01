@@ -54,6 +54,8 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
     public int Capacity => _all.Length + _still.Length + (Others?.Capacity ?? 0) + (Fires?.Capacity ?? 0);
     /// <summary>How many there have been so far.</summary>
     public int Made => _made;
+    /// <summary>How many balls of this wreck's fire stay where it burns now, see Stay: two while it burns, none while it only smokes.</summary>
+    public int Stays(int wreck) { int n = 0; foreach (var s in _still.AsSpan(0, _stills)) if (s.Wreck == wreck) n++; return n; }
 
     /// <summary>What blows on the puffs from now on, in m/s: Car.WindHere. One keeps the wind that it was made in, since it lives for a second or so.</summary>
     public Vector2 Wind { get => _wind; set { _wind = value; if (Others != null) Others.Wind = value; if (Fires != null) Fires.Wind = value; } }
