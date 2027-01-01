@@ -358,7 +358,9 @@ public sealed class Dashboard
 
     /// <summary>For tests: the column with the keys is on screen.</summary>
     internal bool ShowsKeys => _showsKeys;
-    internal string Hints => Shows.Seen;
+    internal string Hints => ShowHints ? Shows.Seen : "";
+    /// <summary>The columns of keys are wanted at all: not for a picture. What asks the player to do something at this moment stays.</summary>
+    public bool ShowHints { get; set; } = true;
 
     /// <summary>For tests: where the needle of the gas points, 0 to 1, and what else shows.</summary>
     internal string GasShown => FormattableString.Invariant($"{(From - _gas.Rotation) / Sweep:F2}{(_lamp.Visible ? " lamp" : "")}{(_dry.Visible ? " message" : "")}");
@@ -463,7 +465,7 @@ public sealed class Dashboard
         float bright = shade.X * .299f + shade.Y * .587f + shade.Z * .114f;
         shade = System.Numerics.Vector3.Lerp(new(bright), shade, .4f) * (.7f + .3f * bright);
         if (_low[0].Visible == talking) foreach (var part in _low) part.Visible = !talking;
-        _showsKeys = keys;
+        _showsKeys = keys && ShowHints;
         if (_goal.Visible != goal.HasValue) _goal.Visible = goal.HasValue;
         if (goal is { } g)
         {
@@ -490,7 +492,7 @@ public sealed class Dashboard
             at *= Math.Min(1, .93f / Math.Max(at.Length(), .01f)) * MapRadius;
             (_others[i].X, _others[i].Y, _others[i].Color, _others[i].Rotation) = (Size / 2 + at.X, Size / 2 + at.Y, others[i].Color, map.Turn(car, others[i].Heading));
         }
-        ShowKept(keys, !talking);
+        ShowKept(keys && ShowHints, !talking);
         if (!talking)
         {
             var middle = new Vector2(MapMiddle * unit, window.Height - MapMiddle * unit);
