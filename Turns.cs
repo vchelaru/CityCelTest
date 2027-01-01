@@ -6,10 +6,10 @@ namespace CityCelTest;
 /// <summary>
 /// --turns: two ways of doing the same thing, one after the other in blocks of a few frames at the same place, so that whatever else the computer does hits both alike.
 /// Way says which one is on; whoever has two ways reads it. Prints for each place the middle of the differences, for the first and the second half of the rounds: when the two agree, the number holds.
-/// --own-draws: OwnDraws against MonoGame's draws. --no-msaa: the scene without MSAA against four samples.
+/// --own-draws: OwnDraws against MonoGame's draws. --no-msaa: the scene without MSAA against four samples, --msaa 2: with two against four.
 /// --places a,b (of budget.txt or CityRuns.Standing), --rounds n, --wait for the graphics card after each frame.
 /// </summary>
-public sealed class Turns(string[] places, int rounds, bool wait, bool own, bool plain)
+public sealed class Turns(string[] places, int rounds, bool wait, bool own, int? samples)
 {
     /// <summary>0: the way of the game. 1: the other one, for a measurement.</summary>
     internal static int Way;
@@ -35,7 +35,7 @@ public sealed class Turns(string[] places, int rounds, bool wait, bool own, bool
         }
         Way = _n / Block % 2;
         if (own) OwnDraws.On = Way == 0;               // --own-draws: against MonoGame's draws
-        if (plain) game.Renderer.Samples = Way == 0 ? 0 : 4;          // --no-msaa: against four samples
+        if (samples is { } other) game.Renderer.Samples = Way == 0 ? other : 4;          // --no-msaa, --msaa 2: against four samples
         game.Drive(default, 1 / 60f);
         return true;
     }

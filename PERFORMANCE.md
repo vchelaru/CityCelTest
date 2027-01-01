@@ -128,6 +128,7 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | At night: how far the headlights reach, written into a texture from the main thread in every frame | it waited 2 ms for the card | dropped: it is drawn into the texture instead (`Night.cs`) |
 | Shadow maps of 1024 instead of 2048 | nothing, measured 2026-12-30 | dropped. Their cost is vertices and draws, not texels |
 | No MSAA | nothing in three places, 0.5 ms at Yatsuda north | dropped: edges get worse for no gain |
+| 2 samples of MSAA or none at 0.5x, each against 4 (`--turns --sharpness 0.5 --wait --msaa 2` and `--no-msaa`, Sakura and Tenjin, 1280 x 720) | nothing that can be measured on this desktop: main thread and frame within 0.1 and 0.4 ms of four samples, with the two halves of the rounds on different sides *(rough: the game was played on the same PC)*. The browser's 2 ms without MSAA are not in this | not decided: pictures of 4, 2 and none at 0.5x and 2x are in `pictures/performance.md`, and the look is the user's call |
 | The farthest shadow map switched off | 0.1 to 0.4 ms | dropped: far shadows are gone |
 | Picture at 1x instead of 2x | 0.6 to 0.7 ms, 1.5 ms full screen | not done: thin far lines get rougher in stills, and motion was not checked |
 | No shadow filter, or no hill shade, for each pixel | 0.1 to 0.2 ms each | not worth it |
@@ -353,5 +354,6 @@ Not started, and all savings are estimates.
 - Runs use a hidden window that does not wait for the display. Measure both ways: with a wait for the card after each frame, to see what the parts cost, and without, to see the frame as played.
 - `-- --bench`, `--cross` and `--drive` are in "Checks" in `README.md`.
 - The switches and timers behind the tables above are on the branch `speed-measure`, which is never merged. There: `SPEED_VARIANTS="base|noshadow|nolines" SPEED_OUT=times.csv dotnet run -c Release -- --speed`, with `--size 1512x982` for another window and `SPEED_PLACES=Tenjin` for one place. `Prof.cs` lists the switches.
+- The derby (`CityEvent.cs`) costs nothing while no round runs but one distance to its circle a frame. In a round: the host says the round in 15 bytes when it changed, 5 times a second at most, and once a second otherwise; bars and wrecks are set only when the round's value changes, since setting a bar in every frame made Gum lay it out anew; the wall is one model of 9 boxes in one batch, and one more wall in `World.Solid`. Not measured in frame times.
 
 Not covered yet: the browser version and weaker computers, a visible window that waits for the display, frames while driving and the slowest of them, night, the mirror, and a high-DPI window.
