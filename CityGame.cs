@@ -1165,6 +1165,7 @@ public sealed partial class CityGame : Game, ITogether
             _sprites.End();
         }
         DrawNames(view * projection, fromWindow);
+        DrawHealth(view * projection, picture);
         if (!Waits) DrawNotice(fromWindow);
         SlowFrames.Did(FramePart.Hud);
         _renderer.ToWindow();
