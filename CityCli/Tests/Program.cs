@@ -3083,7 +3083,10 @@ static string Pad(string[] folder)
         Push("signal_off", rb);
         Push("signal_again", lb);
         Push("signal_corrected", x: 1, frames: 2);                          // the stick to the right for a moment
-        Push("signal_steered", x: 1, frames: 150);
+        // held until it goes off: the rule counts time, and each computer draws another number of frames in it
+        game.HandPad = new(new(1, 0), default, 0, 0, default(Microsoft.Xna.Framework.Input.Buttons));
+        for (var held = System.Diagnostics.Stopwatch.StartNew(); game.Signal != 0 && held.Elapsed.TotalSeconds < 10; ) Frames(1);
+        Push("signal_steered");
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.E);
         See("signal_key");
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.E);
