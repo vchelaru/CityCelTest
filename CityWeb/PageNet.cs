@@ -20,9 +20,9 @@ static partial class PageNet
     [JSImport("globalThis.cityNet.repeats")] internal static partial void Repeats(int id, [JSMarshalAs<JSType.MemoryView>] Span<byte> packet);
     [JSImport("globalThis.cityNet.receive")] internal static partial int Receive(int id, [JSMarshalAs<JSType.MemoryView>] Span<byte> into);
     [JSImport("globalThis.cityNet.close")] internal static partial void Close(int id);
-    [JSImport("globalThis.cityNet.post")] static partial int Post(string url, string body, int patience);
-    [JSImport("globalThis.cityNet.posted")] static partial bool Posted(int id);
-    [JSImport("globalThis.cityNet.answer")] static partial string Answer(int id);
+    [JSImport("globalThis.cityNet.post")] internal static partial int Post(string url, string body, int patience);
+    [JSImport("globalThis.cityNet.posted")] internal static partial bool Posted(int id);
+    [JSImport("globalThis.cityNet.answer")] internal static partial string Answer(int id);
 
     static readonly List<(int Id, TaskCompletionSource<byte[]?> Done)> _asks = [];
 
