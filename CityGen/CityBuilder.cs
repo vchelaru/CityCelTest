@@ -649,7 +649,7 @@ public sealed partial class CityBuilder
             var (x, y) = on.Road.At(middle, on.Side * on.Road.Front);
             double z = _relief!.At(x, y) + GroundMap.Curb;
             for (int i = 0; i < s.Pieces.Count; i++)
-                if (Catalog.IsBuilding(s.Pieces[i].Name) || Catalog.Kind(s.Pieces[i].Name) is "shop" or "blade" or "board" or "trade" or "roof") s.Pieces[i] = s.Pieces[i] with { Base = z };
+                if (Catalog.IsBuilding(s.Pieces[i].Name) || Catalog.Kind(s.Pieces[i].Name) is "shop" or "blade" or "board" or "lettering" or "trade" or "roof") s.Pieces[i] = s.Pieces[i] with { Base = z };
         }
     }
 
@@ -676,6 +676,7 @@ public sealed partial class CityBuilder
         _taken.Add(land);
         _open.Add((r, m.At, m.Side));
         var dice = Roll($"landmark {m.Type}");
+        void Name(double front) { if (Catalog.NameSpot(m.Type) is { } sign) Put(s, r, m.Side, m.At, off + back, sign.Piece(m.Name), sign.X, front + sign.Y, sign.Z, 0); }
         if (own != null)
         {
             if (own.Paving != "") s.Marks.Add(Mark.On(own.Paving, land));
@@ -683,6 +684,7 @@ public sealed partial class CityBuilder
             int right = Along(r, m.Side);
             foreach (var g in own.Grounds) s.Marks.Add(Mark.On(g.Kind, Land(m.At + right * g.Area.X0, m.At + right * g.Area.X1, off + g.Area.Y0, off + g.Area.Y1)));
             P(m.Type, 0, own.Front, 0, own.Walls.Length > 0 ? dice.Of("wall", own.Walls) : "", own.Roofs.Length > 0 ? dice.Of("roof", own.Roofs) : "");
+            Name(own.Front);
             foreach (var t in own.Things) P(t.Piece, t.X, t.Y, t.Turn, t.Color == "" ? Array.Empty<string>() : new[] { t.Color });
         }
         else if (m.Type == "station")
@@ -761,6 +763,7 @@ public sealed partial class CityBuilder
         {
             s.Marks.Add(Mark.On("pave_sand", Land(m.At - half, m.At + half, off, off + 17)));
             P("school", 0, 18.5);
+            Name(18.5);
             foreach (int k in new[] { -1, 1 })
             {
                 for (int i = 0; i < 2; i++) P("railfence", k * (8.5 + i * 9), .6);
@@ -1232,6 +1235,7 @@ public sealed partial class CityBuilder
             Free();
             Step(front);
             if (Walled(type) && Lit(r, side, lot.At)) P("lantern", own.Door - .75, front + 1);       // inside its gate
+            if (own.Sign is { } sign) P(sign.Piece(Option("name") ?? ""), sign.X, front + sign.Y, sign.Z);
             foreach (var (bx, by, bz, bw, bh) in own.Boards)
             {
                 var (word, ground, ink) = dice.Alternate($"board {bx}", k, Boards);

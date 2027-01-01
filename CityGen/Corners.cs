@@ -62,7 +62,10 @@ public sealed partial class CityBuilder
                     foreach (int i in new[] { 0, 1 }) P(i == 0 ? "vending_red" : "vending_blue", half + .1, y + i * 1.2, 0, c * 90);
                     break;
                 }
-            if (most >= 3.5) P($"tree_{dice.Of("tree", 1, 2)}_7", half + most - 1.3, middle, 0, dice.Below("turn", 4) * 90, dice.Chance("cherry", .5) ? "blossom" : "leaf");
+            // a tree would hide the door of a landmark across the street
+            var (tx, ty) = r.At(lot.At + end * (half + most - 1.3), side * (r.Front + back + middle));
+            bool hides = _plan.Landmarks.Exists(m => m.Road.At(m.At, m.Side * m.Road.Front) is var (dx, dy) && Math.Abs(dx - tx) + Math.Abs(dy - ty) < 24 && (m.Road != r || m.Side != side));
+            if (most >= 3.5 && !hides) P($"tree_{dice.Of("tree", 1, 2)}_7", half + most - 1.3, middle, 0, dice.Below("turn", 4) * 90, dice.Chance("cherry", .5) ? "blossom" : "leaf");
             if (green) for (int i = 0; i < 4; i++) P(dice.Of($"plant {i}", "shrub", "flowers_pink_white", "flowers_white_yellow"), half + .8 + (most - 1.6) * dice.Unit($"x {i}"), middle + (i % 2 == 0 ? -1.2 : 1.2), 0, dice.Below($"turn {i}", 360));
             // the last house of the other street stands at the same triangle, and doesn't fill it again
             var filled = Land(half, half + most, Math.Max(middle - 1.5, 0), middle + 1.5);
