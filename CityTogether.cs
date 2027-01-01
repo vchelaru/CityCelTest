@@ -66,7 +66,7 @@ public sealed partial class CityGame
             if (derby && !_goes && _start == null) return copy == 0 ? Derby() : new(0, 0, Stop: true);
             if (contest && !_goes && _start == null) return copy == 0 ? InCircle() : new(0, 0, Stop: true);
             if (!_goes) return new(0, copy == 0 && _start != null && Now > -Turns ? 1 : 0, Stop: true);
-            if (Now > minutes * 60 + 3) { _out.WriteLine("end"); _out.Dispose(); game.Done = true; game.Exit(); return default; }
+            if (Now > minutes * 60 + 3) { if (contest && !_done.Contains("over")) Console.WriteLine("event result: the round did not end"); _out.WriteLine("end"); _out.Dispose(); game.Done = true; game.Exit(); return default; }
             if (Math.Floor(Now / Each) is var n && n > _written) { _written = n; Write(); }
             if (storm) { Storm(); return new(0, 0, Stop: true); }
             if (derby) return Now < 25 ? Derby() : new(0, 0, Stop: true);
@@ -81,14 +81,27 @@ public sealed partial class CityGame
             me.Typed[PauseMenu.Name] = Names[copy];
             if (copy == 0)
             {
-                if (game._party == null && _done.Add("hosts")) me.Host();
+                if (game._party == null && _done.Add("hosts"))
+                {
+                    me.Host();
+                    Console.WriteLine(game._party != null ? "hosting" : $"not hosting: {string.Join(' ', me.Lines)}");
+                }
                 if (_begins == null && game._traffic is { } traffic && game._party?.There.Count(p => p.Car.Any) == (two ? 1 : 2)) _begins = Math.Ceiling((traffic.Seconds + Turns + 1) / Starts) * Starts;
             }
             else if (!game.Together && (derby && _joins == 0 ? _joins = 12 : _joins -= seconds) <= 0)
             {
                 _joins = 3;
-                (me.Typed[PauseMenu.Address], me.Typed[PauseMenu.Code]) = (address, code);
-                me.Join();
+                if (address == "list")
+                {
+                    // as a player does: the first game at home that can be joined, so that no address is written anywhere
+                    me.Search(true);
+                    if (me.Games.FirstOrDefault(g => g.Not == Why.None) is { } found) { me.Join(found); me.Search(false); }
+                }
+                else
+                {
+                    (me.Typed[PauseMenu.Address], me.Typed[PauseMenu.Code]) = (address, code);
+                    me.Join();
+                }
                 _out.WriteLine(F($"joins {Now:F1} {string.Join(' ', game._why)}"));
             }
             else if (_begins == null && game._traffic is { } traffic && game._party?[0]?.Car is { Any: true } host && host.Newest.WheelAngle > .2f) _begins = Math.Ceiling(traffic.Seconds / Starts) * Starts;
@@ -353,7 +366,12 @@ public sealed partial class CityGame
         {
             Key = null;
             var r = game._round;
-            if (r is { Stage: Online.Stage.Over }) _done.Add("over");
+            if (r is { Stage: Online.Stage.Over } && _done.Add("over"))
+            {
+                string result = F($"event result: winner {r.Winner}, health {r.Health[0]:F2} {r.Health[1]:F2}, out {string.Join("", r.Out.Select(o => o ? 1 : 0))}");
+                _out.WriteLine(result);
+                Console.WriteLine(result);
+            }
             if (r == null && copy == 0 && !_done.Contains("over"))
             {
                 if (Now > 2 && _done.Add("asks") || Now > 3 && game._eventAsked && _done.Add("confirms")) Key = Keys.Enter;

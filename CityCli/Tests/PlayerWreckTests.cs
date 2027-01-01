@@ -112,7 +112,11 @@ public class PlayerWreckTests
 [Collection("pictures")]
 public class PlayerWreckInGameTests
 {
-    static string[] Lines(string car)
+    static readonly Dictionary<string, string[]> Played = [];               // each car once, for all tests
+
+    static string[] Lines(string car) => Played.TryGetValue(car, out var lines) ? lines : Played[car] = Play(car);
+
+    static string[] Play(string car)
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         var (text, code) = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["player-wreck", car, pictures] : ["player-wreck", car]);
