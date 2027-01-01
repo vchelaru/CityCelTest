@@ -4,6 +4,15 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-watase/watase-riverside.jpg"><img src="2026-12-31-watase/watase-riverside.jpg" width="480" alt="Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00"></a><br>
+Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00
+
+<a href="2026-12-31-watase/watase-sixties.jpg"><img src="2026-12-31-watase/watase-sixties.jpg" width="480" alt="Watase, the quarter of the sixties: the school across the end of Edo, the food store at Kita_machi by day and at 20:00, cherry trees on Sakura, the mast at the end of Kita_machi, the small shrine at the fields of Wakaba"></a><br>
+Watase, the quarter of the sixties: the school across the end of Edo, the food store at Kita_machi by day and at 20:00, cherry trees on Sakura, the mast at the end of Kita_machi, the small shrine at the fields of Wakaba
+
+<a href="2026-12-31-watase/watase-between.jpg"><img src="2026-12-31-watase/watase-between.jpg" width="480" alt="Watase between: the farm stand on Nishi_Inari and its car park, cherry trees on Kitano, hay racks and the workshop on Yaoya, the packing shed at the end of Sanno, from above, and three at 20:00"></a><br>
+Watase between: the farm stand on Nishi_Inari and its car park, cherry trees on Kitano, hay racks and the workshop on Yaoya, the packing shed at the end of Sanno, from above, and three at 20:00
+
 <a href="2026-12-31-watase/watase-craftsmen.jpg"><img src="2026-12-31-watase/watase-craftsmen.jpg" width="480" alt="Watase craftsmen: the dyer&#x27;s cloth at the end of Nishi_Nunoya, the gate on the way in from Sakura, the timber yard, a cooper with the brewery behind, and the smith, at 14:00 and 20:00"></a><br>
 Watase craftsmen: the dyer's cloth at the end of Nishi_Nunoya, the gate on the way in from Sakura, the timber yard, a cooper with the brewery behind, and the smith, at 14:00 and 20:00
 
