@@ -46,7 +46,7 @@ def build(name, width, depth):
     front, _, _ = walls(width, depth)
     m.box((0, -2.2, 5.2), (13, 4.4, .5), "white")
     s.door(front, 0, 4.0, 3.0)
-    s.sign(front, "天神タワー", 0, 6.6, 11, 1.5, "indigo", "white", .2, .75)
+    s.slab(front, 0, 6.6, 11, 1.5, .2, "indigo", .75)      # the board for its name, which the game writes: see ribtower.txt
     for x in (-4, 4):
         m.cyl((x, back * .42, high + 7), (x, back * .42, high + (22 if x < 0 else 15)), .35, "vermilion", seg=8, r1=.12)
         for z in (3, 7):

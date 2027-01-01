@@ -33,6 +33,9 @@
 # highest <x,y> floors=<n> reach=<m>
 #   For a town with a center: its shops have about n floors here, 9 at most, and fewer in all directions, down to 2 at reach. So a town can be told
 #   from afar. Lots that you order, such as an office, stand out above them. Example: highest 62,25 floors=9 reach=300
+# names <type>=<text> [<type>=<text> ...]
+#   What the signs of these types say in this town, also on those that an area places by itself. name= at the end of a lot or landmark line goes before it.
+#   Each other text is a draw of its own, so a bank has one name in the whole town. Example: names oldbank=天神銀行 depato=天神百貨店
 # area <shopping|houses|oldtown|downtown|harbor|park|plaza> <x,y> -> <x,y>     (two opposite corners; land in no area gets houses)
 #   built=<0 to 1> at its end: that much of what would stand there, with or without a center. built=.7 leaves gaps for gardens.
 #   trees=<0 to 1> at its end: how closely trees stand wherever nothing else is. 1 is a closed wood, without fields, and 0 none. It wins over trees= of the center, which
@@ -134,6 +137,7 @@ lot on Kaigan at 60 west = konbini
 
 # ================================================================ the big city: two long avenues, one of them below a road on columns that leads to the radio tower. Its sections are in towns/Shinto
 hub Shinto 新都心 at 900,2150 seed=3 varied
+names depato=新都心百貨店 gridhotel=ホテル新都心 slittower=新都心生命ビル oldbank=新都心銀行
 
 center 100,0 dense=450 reach=780 trees=.15
 highest 60,-20 floors=9 reach=2200
@@ -235,6 +239,7 @@ lot on Kajika   at 28 west  = house
 
 # ================================================================ the big city on a hill: an avenue up to a tower, a valley, a canal, an elevated road
 hub Tenjin 天神 at -4000,3560 seed=7
+names depato=天神百貨店 gridhotel=天神プラザ slittower=天神生命ビル oldbank=天神銀行 ribtower=天神タワー
 
 heights x      -300 -240 -120  -60    0   75 142.2 142.5  150 157.5 157.8  240  300
 heights y -300    0    0    0    0    0    0     0     0    0     0     0    0    0
@@ -326,6 +331,7 @@ landmark shrine on Sando at 5 north
 
 # ================================================================ the castle town: short streets that never lead straight through, below the castle on its hill. Its sections are in towns/Jokamachi
 hub Jokamachi 城下町 at 1815,-2250 seed=21 skyline=hills varied walls=wall_cream,white,wood,stone,black,wood_dark roofs=roof_gray,roof_blue,roof_brown,black
+names oldbank=城下銀行
 
 center -50,85 dense=150 reach=330 trees=.8
 
@@ -341,6 +347,7 @@ road Iriguchi street 146,-20 -> 188,-20
 
 # ================================================================ the largest city, grown over 300 years: an old road, a railway, and quarters of every age. Its sections are in towns/Watase, and TOWN-TEST.md says which are built
 hub Watase 渡瀬 at 3450,2100 seed=5 varied
+names depato=渡瀬百貨店 gridhotel=ホテル渡瀬 slittower=渡瀬生命ビル oldbank=渡瀬銀行
 
 # it thins out from the station, the crossing of the old roads, the village, the planned quarter and the shrine
 center -60,-60 dense=260 reach=760 trees=.15

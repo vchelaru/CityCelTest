@@ -107,6 +107,19 @@ public class CommandTests
         Assert.Contains("a shrine has no sign for a name", Of("landmark shrine on Main at 100 north name=松"));
     }
 
+    [Fact]
+    public void A_town_names_all_buildings_of_a_type_and_the_line_of_one_goes_before_it()
+    {
+        CityFiles.FindRoot();
+        CityGen.Catalog.Use(CityGen.BuildingType.Load(CityFiles.Buildings));
+        string Of(string names, string option = "") => string.Join(" ", CityGen.CityBuilder.Build(CityGen.Plan.Parse($"hub Alpha A at 0,0\n{names}\nroad Main main 0,0 -> 200,0\narea downtown 0,0 -> 200,90 office=0 zakkyo=0 pencil=0 terraces=0 oldbank=1\nlot on Main at 100 south = oldbank{option}"))
+            .Pieces.Where(p => p.Name.StartsWith("lettering_")).Select(p => p.Name.Split('_')[3]).Distinct().Order(StringComparer.Ordinal));
+        Assert.Equal("銀行", Of(""));
+        Assert.Equal("松銀行", Of("names oldbank=松銀行"));
+        Assert.Equal("松銀行 竹銀行", Of("names oldbank=松銀行", " name=竹銀行"));
+        Assert.Contains("a konbini has no sign for a name", string.Join("\n", CityGen.PlanCheck.Run("hub Alpha A at 0,0\nnames konbini=松\nroad Main main 0,0 -> 200,0", null, out _).Select(m => m.Message)));
+    }
+
     /// <summary>Otherwise the first picture that somebody takes builds them again, in the folder that the user plays from.</summary>
     [Fact]
     public void The_models_of_our_own_buildings_are_made_from_the_files_that_are_there()
