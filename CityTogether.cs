@@ -46,6 +46,11 @@ public sealed partial class CityGame
         Stories.LoadSize? _carries;                                      // the size of its package, whatever talks/ says
         double _stands;                                                  // until then
         bool _rams;                                                      // straight on until it is hit
+        static readonly (int Side, double Minute)[] Walls = [(1, .8), (-1, 1.06)];
+        int _side;
+        int? _wall;                                                      // the side of the wall that it will be put before, as soon as no jump runs
+        double _wallAt, _placed;                                         // when that was due, and when it was put there
+        Func<bool>? _clear;                                              // until the way to the wall is free: whether it is
         /// <summary>A key that it holds down in the next frame, as if somebody pressed it.</summary>
         public Keys? Key { get; private set; }
 
@@ -140,9 +145,9 @@ public sealed partial class CityGame
             At("H with a package", 0, 3.3, game.LoadFiles);
             Resize();
             // the end of a wall, first with the left half of the front and then with the right
-            foreach (var (side, at) in new[] { (1, .8), (-1, 1.06) })
+            foreach (var (side, at) in Walls)
             {
-                At($"wall {side}", copy, at, () => Wall(side));
+                At($"wall {side}", copy, at, () => (_wall, _wallAt) = (side, Now));
                 At($"dents {side}", copy, at + .2, () => Dents(side));
             }
             // beside each other, with a picture of each car by all of them
@@ -203,10 +208,24 @@ public sealed partial class CityGame
         void Wall(int side)
         {
             var town = game.Story.Book.Spots.First(s => s.Opens == Stories.StoryBook.Opened[copy]).Place;
+            _rams = false;
             game.Restart(town, 0, "jump");
+            var origin = game._origin;                                   // the next Restart may move it
             town = game._car.State.InWorld;                              // beside it when another player stands there
             game.Repair();
             var luck = new Random(2);
+            // a car of the traffic that turns in comes where nothing was to be seen: first the walls with no lane before them
+            List<Flat> lanes = [];
+            var map = game._traffic!.Map;
+            foreach (var l in (map.There(map.RegionAt(town.X, town.Y)) ?? []).SelectMany(n => n.Links))
+            {
+                var off = new Flat((float)(l.X - origin.X), (float)(l.Y - origin.Y));
+                if (Flat.Distance(off, game._car.State.Position) < l.Length + 200)
+                    for (float s = 0; s < l.Length; s++) if (l.At(s) is var at && off + new Flat(at.X, at.Y) is var here && Flat.Distance(here, game._car.State.Position) < 80) lanes.Add(here);
+            }
+            // parked cars of the scenery and the like, which are no things until something hits them
+            List<Standing> stand = [];
+            game._world.Standing(town, 80, stand);
             for (var since = Stopwatch.StartNew(); since.Elapsed.TotalSeconds < 3;)
             {
                 float turn = luck.Next(24) * MathF.PI / 12;
@@ -214,7 +233,8 @@ public sealed partial class CityGame
                 var from = game._car.State.Position + by;
                 float height = game._near.StreetAt(from), far = 0;
                 bool Solid(float along, float aside, float round = .05f) => game._near.PushOut(from + ahead * along + left * (aside * side), round, height) != Flat.Zero;
-                while (far < 11 && !Solid(far, 0, .3f) && !Solid(far, 1.2f, .3f) && !Solid(far, -1.2f, .3f)) far += .25f;
+                bool Free(float along) { for (float aside = -1.2f; aside < 1.3f; aside += .4f) if (Solid(along, aside, .3f)) return false; return true; }        // no gap for a pole
+                while (far < 11 && Free(far)) far += .25f;
                 if (far is < 7 or >= 11 || MathF.Abs(game._near.StreetAt(from + ahead * (far - 1)) - height) > .3f) continue;
                 far += .5f;                                              // into the wall, whose front is less than that away
                 bool ends = true;
@@ -223,14 +243,29 @@ public sealed partial class CityGame
                 // nor anything that stands or drives there
                 bool Before(Flat at) => Flat.Dot(at - from, ahead) is > -3 and < 13 && MathF.Abs(Flat.Dot(at - from, left)) < 3;
                 var things = game._car.Things!;
-                for (int i = 0; ends && i < things.Count; i++) ends = things.Place(i, game._origin).At is var at && !Before(new(at.X, at.Y));
-                if (!ends || game._traffic!.All.Any(c => c.Doing != Doing.Away && Before(new((float)(c.X - game._origin.X), (float)(c.Y - game._origin.Y))))) continue;
+                for (int i = 0; ends && i < things.Count + things.PushedCount; i++) ends = things.Place(i < things.Count ? i : things.Pushed(i - things.Count), game._origin).At is var at && !Before(new(at.X, at.Y));
+                ends &= !stand.Exists(t => Before(new((float)(t.X - origin.X), (float)(t.Y - origin.Y))));
+                if (!ends || Comes(Before, origin) || since.Elapsed.TotalSeconds < 2 && lanes.Exists(l => Before(l))) continue;
                 game.Restart(town + by, turn, "jump");
-                (_rams, _stands) = (true, Now + 14);
-                _out.WriteLine(F($"wall {side} at {town.X + by.X:F1} {town.Y + by.Y:F1} heading {turn:F2} after {far:F1} m"));
+                (_rams, _stands, _placed) = (true, _wallAt + 14, Now);
+                _clear = () => !Comes(Before, origin);
+                _out.WriteLine(F($"wall {side} at {town.X + by.X:F1} {town.Y + by.Y:F1} heading {turn:F2} after {far:F1} m{(lanes.Exists(l => Before(l)) ? ", across a lane" : "")}"));
                 return;
             }
             _out.WriteLine(F($"wall {side}: none"));
+        }
+
+        /// <summary>Whether a car of the traffic or another player is there now, or will be in the seconds that the way to the wall takes if it goes straight on.</summary>
+        bool Comes(Func<Flat, bool> there, Flat origin)
+        {
+            bool Will(double x, double y, Flat speed)
+            {
+                var at = new Flat((float)(x - origin.X), (float)(y - origin.Y));
+                for (float s = 0; s <= 4; s += .2f) if (there(at + speed * s)) return true;
+                return false;
+            }
+            return game._traffic!.All.Any(c => c.Doing != Doing.Away && Will(c.X, c.Y, new Flat(MathF.Cos(c.Heading), MathF.Sin(c.Heading)) * c.Speed))
+                || game._party!.There.Any(p => p.Number != game.Me && p.Car is { Any: true } car && Will(car.Newest.X, car.Newest.Y, new(car.Newest.Velocity.X, car.Newest.Velocity.Y)));
         }
 
         /// <summary>The hits that each car has here, in its own directions: x ahead, y to the left. And how far the left and the right half of its front are bent.</summary>
@@ -307,7 +342,14 @@ public sealed partial class CityGame
         DriverInput Drive(double seconds)
         {
             if (game._jump != null) { (_stuck, _sinceHere) = (0, 0); return default; }
-            if (_rams && (game._hits.Count > 0 || game._damage.ContainsKey(game.DrivenFile) || Now > _stands - 6)) _rams = false;
+            if (_wall is { } side) { (_wall, _side) = (null, side); Wall(side); }
+            if (_rams && _clear != null)
+            {
+                if (_clear() || Now > _wallAt + 7) _clear = null;
+                else if (Now > _placed + 2) { _clear = null; Wall(_side); }              // somebody stands there: before another wall
+                if (_clear != null) return new(0, 0, Stop: true);
+            }
+            if (_rams && (game._hits.Count > 0 || game._damage.ContainsKey(game.DrivenFile) || Now > _stands - 3)) _rams = false;
             if (_rams) return new(1, 0);
             if (Now < _stands) return new(0, 0, Stop: true);
             var car = game._car.Latest;
@@ -319,6 +361,7 @@ public sealed partial class CityGame
             else _stuck += seconds;
             if (_stuck > 9 || Flat.Distance(tour.Path[tour.At], car.InWorld) > 60)
             {
+                if (Walls.Any(w => w.Minute * 60 - Now % 600 is > 0 and < 8)) return new(0, 0, Stop: true);      // the jump would end after it stands before the wall, and take it away
                 Nearest();
                 game.BeginJump(game.Jump(tour.Path[(tour.At + 15) % tour.Path.Count]));
                 (_stuck, _back) = (0, 0);
@@ -439,20 +482,23 @@ public sealed partial class CityGame
         DriverInput Ram(Round r)
         {
             var car = game._car.Latest;
+            if (game._party?[1 - copy]?.Car is not { Any: true } met) return new(0, 0, Stop: true);
+            var to = new Flat((float)met.Newest.X, (float)met.Newest.Y);
+            // for both the guest comes from far away, or is at the host. While it is far the host goes back once, or the next crash meets its front or the pillar behind it. It may stand beside
+            // its place then, where something loose lies on that, so a crash has pushed it when it isn't where it stood last
+            var (place, hosts) = (r.Begins(0), copy == 0 ? car.InWorld : to);
+            bool far = Flat.Distance(copy == 0 ? to : car.InWorld, place.At) > 50;
             if (copy == 0)
             {
-                // a crash pushes it away and turns it: back to its place while the other one is far, or the next crash meets its front or the pillar behind it
-                var mine = r.Begins(0);
-                if (Flat.Distance(car.InWorld, mine.At) > .5f && game._party?[1]?.Car is { Any: true } guest && Flat.Distance(new((float)guest.Newest.X, (float)guest.Newest.Y), mine.At) > 50)
-                    game.Restart(mine.At, mine.Heading, "jump");
+                if (far && _met) game.Restart(place.At, place.Heading, "jump");
+                _met = !far;
                 return new(0, 0, Stop: true);
             }
+            if (far) _stood = hosts;
             double step = game.TargetElapsedTime.TotalSeconds;
             if (Flat.Distance(car.InWorld, _was) > 1) (_was, _stuck) = (car.InWorld, Math.Min(_stuck, 0));
             else _stuck += step;
-            if (game._party?[0]?.Car is not { Any: true } host) return new(0, 0, Stop: true);
-            var to = new Flat((float)host.Newest.X, (float)host.Newest.Y);
-            _pushed = Flat.Distance(to, r.Begins(0).At) > .5f ? _pushed + step : 0;                // it has hit the host: back before it pushes that around, or chases it between the pillars
+            _pushed = Flat.Distance(hosts, _stood) > .5f ? _pushed + step : 0;       // back before it pushes the host around, or chases it between the pillars
             if (_stuck > 1.2 || _pushed > 1)
             {
                 var from = r.Begins(copy);
@@ -463,7 +509,9 @@ public sealed partial class CityGame
             float off = MathF.IEEERemainder(MathF.Atan2(to.Y - car.InWorld.Y, to.X - car.InWorld.X) - car.Heading, MathF.Tau);
             return new(car.Speed < 15 ? .9f : 0, Math.Clamp(off * 2, -1, 1));
         }
-        double _pushed;                                                  // s that the host has not stood at its place
+        double _pushed;                                                  // s since a crash moved the host
+        Flat _stood;                                                     // where the host stood before it
+        bool _met;                                                       // the guest has been near since the host was put back
         static readonly bool Rams = Environment.GetCommandLineArgs().Contains("--ram");
         double? _ran, _idle;                                             // when the round let them drive, and since when none runs
         int _overs;                                                      // rounds that ended
