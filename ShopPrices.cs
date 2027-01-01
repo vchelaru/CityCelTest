@@ -2,10 +2,10 @@ using System.Globalization;
 
 namespace CityCelTest;
 
-/// <summary>The player's money, in all shops and for all jobs, never below 0. file: where it is kept until the next time, see KeptSettings. money: what a player has who never had any, paint.txt.</summary>
-public sealed class Purse(long money, string? file = null)
+/// <summary>The player's money, in all shops and for all jobs, never below 0. file: where it is kept until the next time, see KeptSettings, and mode: what its lines there begin with. money: what a player has who never had any, paint.txt.</summary>
+public sealed class Purse(long money, string? file = null, string mode = "")
 {
-    public long Money { get; private set; } = long.TryParse(KeptSettings.Read(file, "money"), NumberStyles.None, CultureInfo.InvariantCulture, out long kept) ? kept : money;
+    public long Money { get; private set; } = long.TryParse(KeptSettings.Read(file, mode + "money"), NumberStyles.None, CultureInfo.InvariantCulture, out long kept) ? kept : money;
 
     public void Earn(long yen) => Set(Money + yen);
 
@@ -13,7 +13,7 @@ public sealed class Purse(long money, string? file = null)
     {
         if (yen == Money) return;
         Money = Math.Max(yen, 0);
-        KeptSettings.Write(file, "money", Money.ToString(CultureInfo.InvariantCulture));
+        KeptSettings.Write(file, mode + "money", Money.ToString(CultureInfo.InvariantCulture));
     }
 
     /// <summary>False: there is too little, and nothing is paid.</summary>

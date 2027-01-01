@@ -226,6 +226,10 @@ public class JobTests
         var again = new Purse(99, file);
         var paint = new PaintJobs(again, file, [red]);
         Assert.Equal((1000L, true, true, red), (again.Money, new Mods(again, file).Owns("cars/kei.txt", Mods.RamBar), paint.Owns("cars/kei.txt", red), paint.On("cars/kei.txt")));
+        // Story Mode has its own, and nothing that Free Mode bought
+        Assert.Equal((0L, false, false), (new Purse(0, file, "story_").Money, new Mods(again, file, "story_").Owns("cars/kei.txt", Mods.RamBar), new PaintJobs(again, file, [red], "story_").Owns("cars/kei.txt", red)));
+        new Purse(0, file, "story_").Earn(70);
+        Assert.Equal((70L, 1000L), (new Purse(0, file, "story_").Money, new Purse(99, file).Money));
         Assert.Equal(99, new Purse(99, Path.Combine(Path.GetDirectoryName(file)!, "old.txt")).Money);        // kept before there was money
     }
 }

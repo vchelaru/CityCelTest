@@ -1,11 +1,13 @@
 # The paint shop. Edit, save, and press H in the running app to load it again. No rebuild.
 #
-# money <yen>                                        what a player begins with. H doesn't change what they have now
+# money <yen>                                        what a player begins with in Free Mode. H doesn't change what they have now
+# story_money <yen>                                  the same in Story Mode, where the player earns it
 # limit <percent>                                    a car with so much damage or more has to be repaired before it is painted. 101: every car is painted
 # look <name>: <body> <roof> <yen>                   up to 5, each with two colors out of the first 72 of materials.txt, and what it costs, once for each car
 # car <file in cars/>: <name of its first look>      a car that can be painted. Its body has two paint areas (kit.coat in art/kit.py)
 
 money 999999999
+story_money 0
 limit 20
 
 look Milk tea: wall_cream wood 80000

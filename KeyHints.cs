@@ -12,6 +12,8 @@ sealed class KeyHints
 {
     static readonly string Menu = OperatingSystem.IsBrowser() ? "Menu" : "Menu, play together";
     const string Hide = "Hide these hints";
+    /// <summary>What F does, and in Story Mode, where a repair costs money.</summary>
+    public const string Repairs = "Repair, fill up", Fills = "Fill up";
 
     public static readonly (string Key, string Text)[] Driving =
     [
@@ -19,7 +21,7 @@ sealed class KeyHints
         ("J", "Quests"),
         ("G", "Car"),
         ("L", "Plane"),
-        ("F", "Repair, fill up"),
+        ("F", Repairs),
         ("Q E", "Turn signals"),
         ("R", "Restart"),
         ("T", "Time"),
@@ -79,7 +81,7 @@ sealed class KeyHints
         ("C", "Back to the car"),
         ("M", "Map"),
         ("G", "Car"),
-        ("F", "Repair, fill up"),
+        ("F", Repairs),
         ("R", "Restart"),
         ("T", "Time"),
         ("V", "Haze"),
@@ -95,7 +97,7 @@ sealed class KeyHints
         ("D-pad up", "Quests"),
         ("X", "Car"),
         ("B", "Plane"),
-        ("D-pad down", "Repair, fill up"),
+        ("D-pad down", Repairs),
         ("LB RB", "Turn signals"),
         ("Y", "Camera"),
         ("Right stick + left stick", "Look up, down"),
@@ -113,7 +115,7 @@ sealed class KeyHints
         ("Y", "Back to the car"),
         ("Back", "Map"),
         ("X", "Car"),
-        ("D-pad down", "Repair, fill up"),
+        ("D-pad down", Repairs),
         (HintsShown.Button, Hide),
         ("Start", Menu),
     };
@@ -169,6 +171,13 @@ sealed class KeyHints
             foreach (var (cap, letter, button) in _caps) Name(cap, letter, PadNames.Of(button, value));
         }
     }
+    /// <summary>A row that says something else from now on.</summary>
+    public void Say(string was, string now)
+    {
+        foreach (var column in new[] { _keys, _buttons })
+            foreach (var words in column.Children.Select(r => (TextRuntime)((GraphicalUiElement)r).Children[1]).Where(w => w.Text == was)) words.Text = ((TextRuntime)words.Children[0]).Text = now;
+    }
+
     /// <summary>For tests: the caps in view.</summary>
     internal string Seen => string.Join(", ", (_buttons.Visible ? _buttons : _keys).Children.Select(r => ((GraphicalUiElement)((GraphicalUiElement)r).Children[0]).Children.OfType<TextRuntime>().First().Text));
 
