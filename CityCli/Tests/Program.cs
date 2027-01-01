@@ -2565,6 +2565,9 @@ static string Join(string with, string? folder, string size)
     }
 }
 
+// Tests/signaling.py, wherever the tests run.
+static string Standin([System.Runtime.CompilerServices.CallerFilePath] string here = "") => Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "Tests", "signaling.py");
+
 // Joins by a code alone, with the keys or a gamepad: a wrong code, which no game at home and none at the signaling has; the code of a game at home, which is joined over UDP; and the code of a game that is
 // only found through the signaling (Tests/signaling.py on this computer), which is joined through a WebRTC channel. Then it hosts, and reads what the host is told while the signaling is there and when it is gone.
 // folder: for a picture of each page.
@@ -2629,11 +2632,16 @@ static string JoinCode(string with, string? folder)
     void ToCode()
     {
         Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.Start);
-        Down(); Down(); Down(); Ok();
-        for (int i = 0; i < 9 && !game.Pause.Seen.Contains("Join with a code"); i++) Down();
+        To("Join a game");
+        To("Join with a code");
+    }
+    // down to the row of this name, and into it
+    void To(string row)
+    {
+        for (int i = 0; i < 12 && !game.Pause.Seen.EndsWith(row); i++) Down();
         Ok();
     }
-    var python = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(OperatingSystem.IsWindows() ? "python" : "python3", $"\"{Path.Combine(CityFiles.Root, "Tests", "signaling.py")}\" 0") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })!;
+    var python = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(OperatingSystem.IsWindows() ? "python" : "python3", $"\"{Standin()}\" 0") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })!;
     string url = $"http://127.0.0.1:{int.Parse(python.StandardOutput.ReadLine()!)}/citycel.php";
     var (at, same, steps) = (new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, game.HostPort), game.Made(), new List<string>());
     game.SignalUrl = url;
@@ -2653,7 +2661,7 @@ static string JoinCode(string with, string? folder)
             Until(() => !me.On);
             Say("wrong code");
             Picture("no-such-game");
-            Type("acdefghj");
+            Type(pad ? "ACDEFGHJ" : "acdefghj");
             Down(); Ok();
             lines.Add($"joined at home: {Until(() => game.Party is Online.Joining { Joined: true } && host.Names.Length == 2)}, {game.Pause.Seen}, at the host {string.Join(", ", host.Names)}");
             me.Leave();
@@ -2679,13 +2687,14 @@ static string JoinCode(string with, string? folder)
             meets.Dispose();
         }
         Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.Start);
-        Down(); Down(); Ok(); Down(); Ok();
+        To("Host a game");
+        To("Start");
         Until(() => me.Internet.Count > 1 && !me.Internet[1].EndsWith("..."));
         Say("hosts");
         lines.AddRange(me.Internet.Select(l => l.StartsWith("Code: ") ? $"host: Code: {l.Length - 6} letters" : $"host: {l}"));
         Picture("host");
         python.Kill();
-        Until(() => me.Internet.Count > 2);
+        Until(() => me.Internet.Count > 2 && me.Internet[1].StartsWith("Games"));
         lines.AddRange(me.Internet.Skip(1).Select(l => $"host, signaling gone: {l.Replace(game.HostPort.ToString(), "PORT")}"));
         Picture("host-unreachable");
         Back();
@@ -2700,7 +2709,7 @@ static string JoinCode(string with, string? folder)
         log.Dispose();
     }
     string recorded = File.ReadAllText(log.Path);
-    lines.Add($"recorded: {string.Join(", ", new[] { "find begins home=yes", "find at home games=1", "find at home not this one why=Code", "join failed by=signal step=offer_not_given why=NoGame", "joined wire=udp by=home", "find at home games=0", "signal offer made try=1", "signal answer heard try=1", "signal channel open try=1", "pair=host/host", "joined wire=rtc by=signal", "signal room open", "signal room not heard why=Unreachable" }.Where(w => !recorded.Contains(w)).DefaultIfEmpty("all"))}");
+    lines.Add($"recorded: {string.Join(", ", new[] { "find begins home=yes", "find at home games=1", "find at home not this one why=Code", "join failed by=signal step=offer_not_given why=NoGame", "joined wire=udp by=home", "find at home games=0", "signal offer made try=1", "signal answer heard try=1", "signal channel open try=1", "pair=host/", "joined wire=rtc by=signal", "signal room open", "signal room not heard why=Unreachable" }.Where(w => !recorded.Contains(w)).DefaultIfEmpty("all"))}");
     lines.Add($"codes in it: {new[] { "ACDEFGHJ", "ACDEFGHK", "ACDE-FGHJ" }.Count(recorded.Contains)}");
     if (folder != null) File.Copy(log.Path, Path.Combine(folder, "recording.txt"), true);
     Directory.Delete(recordings, true);

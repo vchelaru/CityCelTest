@@ -28,11 +28,11 @@ public sealed partial class CityGame
     internal IReadOnlyList<string> InternetLines(Host host)
     {
         string code = $"Code: {host.Code}";
-        string other = $"The other way: friends type the internet address of this home, and your router passes on UDP port {HostPort} to this computer.";
-        if (_hostMeets is not { } meets) return Local ? [] : SignalAt == null ? [code, other] : [code, MeetWhy.Library.Text(), other];
+        string other = $"Friends at home can still join. Others type this home's internet address, if your router passes on UDP port {HostPort}.";
+        if (_hostMeets is not { } meets) return Local ? [] : SignalAt == null ? [code, other["Friends at home can still join. ".Length..]] : [code, MeetWhy.Library.Text(), other];
         if (!meets.Tried) return [code, "Opening the game for friends over the internet..."];
         if (meets.Reached) return [code, "Friends anywhere join with this code: Esc, Join a game, Join with a code."];
-        return [code, meets.Why.Text(), "Friends at home can still join.", other];
+        return [code, meets.Why.Text(), other];
     }
 
     /// <summary>After the host's wire is made: opens the room at the signaling, when there is one and channels can be made here.</summary>
