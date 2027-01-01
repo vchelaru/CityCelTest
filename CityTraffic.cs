@@ -88,7 +88,7 @@ public sealed partial class CityGame
     }
 
     readonly HashSet<int> _below = new();              // the things that are below the ground, cars of the traffic too
-    int _looked;
+    int _belowNext;
 
     /// <summary>
     /// Writes into the recording when a car of the traffic or something that was pushed is below the ground here, once each time. A few of them in
@@ -97,11 +97,12 @@ public sealed partial class CityGame
     void NoteBelow()
     {
         if (Session is not { } session || _car.Things is not { } things || _traffic is not { } traffic) return;
-        int cars = traffic.All.Count, all = cars + things.PushedCount, first = things.Count - cars;
+        int cars = traffic.All.Count, all = cars + things.PushedCount;
         for (int k = 0; k < Math.Min(all, Math.Max(all / 30, 1)); k++)
         {
-            int n = _looked++ % all, body = n < cars ? first + n : things.Pushed(n - cars);
+            int n = _belowNext++ % all;
             var c = n < cars ? traffic.All[n] : null;
+            int body = c?.Body ?? things.Pushed(n - cars);
             if (c is { Doing: Doing.Away }) { _below.Remove(body); continue; }
             var (at, _) = things.Place(body, _origin);
             double x = (double)_origin.X + at.X, y = (double)_origin.Y + at.Y;
