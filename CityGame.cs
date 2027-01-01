@@ -882,6 +882,7 @@ public sealed partial class CityGame : Game, ITogether
         _surroundings.Need(new(at, 0), Eye(at), false);
         if (Session != null) Session.Input = input;
         SlowFrames.Did(FramePart.Around);
+        if (seconds > 0) _braking = Braking(input, _car.State.Speed);      // a picture run draws with a step of no time
         _car.Advance(input, seconds);
         SlowFrames.Did(FramePart.Physics);
         _mirror.Step(_car.State, seconds);
@@ -1074,6 +1075,12 @@ public sealed partial class CityGame : Game, ITogether
         var body = Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(own.Body), NumberOf(own.Roof));
         _blinkClock += seconds;
         if (_scene.Signal is { } lamp) ShowSignal(lamp, _driven, Damaged, _signal.Lit ? _signal.Side : 0, body);
+        if (_scene.Brake is { } brake)
+        {
+            var lit = BrakesLit ? Damaged != null ? Damaged.Brakes : Brakes(_driven) : null;
+            if (lit != null) brake.Become(lit);
+            brake.Move(0, lit != null ? body : SceneRegion.Below(body), _origin);
+        }
         if (HidesCar) _scene.PutAway(_driven);
         FollowOthers();
         if (_car.Things is { } things)
@@ -1222,7 +1229,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
         KeepOffCars();
         if (Night.At(_day.Hour) && _nightLights != null) Shine(_nightLights);
-        if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _off || IsWreck(Me) ? 0 : _day.Headlights, _day.Reach, OthersDriving());
+        if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _off || IsWreck(Me) ? 0 : _day.Headlights, _day.Reach, OthersDriving(), Damaged?.HeadOut ?? 0, _hitCars == null ? null : _hitCars.HeadOut);
         _renderer.Haze = Haze.Shown;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
         _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung, Sky.Gusts);

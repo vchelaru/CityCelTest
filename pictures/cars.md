@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2027-01-01
+
+<a href="2027-01-01-cars/sheet-brakes.jpg"><img src="2027-01-01-cars/sheet-brakes.jpg" width="480" alt="The driven car&#x27;s brake lamps, by day and at night, braking and rolling"></a><br>
+The driven car's brake lamps, by day and at night, braking and rolling
+
 ## 2026-12-31
 
 <a href="2026-12-31-cars/signal-close.jpg"><img src="2026-12-31-cars/signal-close.jpg" width="480" alt="Turn signals of the driven car: the left one lit, by day and at night (Q and E, or LB and RB)"></a><br>

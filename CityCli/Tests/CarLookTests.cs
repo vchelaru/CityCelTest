@@ -90,6 +90,81 @@ public class CarLookTests
         }
     }
 
+    /// <summary>They shone on the road however bent the nose was. Each side by itself, and the tail lamps don't count.</summary>
+    [Fact]
+    public void A_headlamp_with_broken_glass_is_out_and_a_repair_brings_it_back()
+    {
+        foreach (var (name, bent) in All)
+        {
+            var b = bent.Body;
+            var car = new CarDamage(b);
+            Assert.True(bent.HeadlampsOut(car) == 0, name);
+            void Break(Func<Flat3, bool> where)
+            {
+                foreach (var lamp in b.Lamps.Where(l => l.Triangles.All(t => where(b.Rest[b.Corners[t * 3]])))) car.Lamps[lamp.Piece] = 1;
+            }
+            Break(p => p.X < 0);
+            Assert.True(bent.HeadlampsOut(car) == 0, name + ": the tail lamps");
+            Break(p => p.X > 0 && p.Y > 0);
+            Assert.True(bent.HeadlampsOut(car) == 1, name + ": left");
+            Break(p => p.X > 0 && p.Y < 0);
+            Assert.True(bent.HeadlampsOut(car) == 3, name + ": both");
+            car.Repair(1);
+            Assert.True(bent.HeadlampsOut(car) == 0, name + ": repaired");
+            Break(p => p.X > 0 && p.Y < 0);
+            Assert.True(bent.HeadlampsOut(car) == 2, name + ": right");
+            car.Repair(1);
+            car.MakeWreck(1, 1);
+            Assert.True(bent.HeadlampsOut(car) == 3, name + ": a wreck");
+        }
+    }
+
+    /// <summary>A real hit on one corner of the nose takes the lamp of that corner, and leaves the other one.</summary>
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(-1, 2)]
+    public void A_hit_on_a_corner_of_the_nose_puts_out_the_headlamp_there(int side, int lampsOut)
+    {
+        foreach (string file in CityFiles.Cars())
+        {
+            var values = CarValues.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, file)));
+            var bent = All.First(c => c.Name == values.Body).Car;
+            var car = new CarDamage(bent.Body);
+            for (int i = 0; i < 6 && bent.HeadlampsOut(car) == 0; i++) car.Take(new(new(values.Length / 2, side * (values.Width / 2 - .3f), .6f), new(-1, 0, 0), 12, .3f));
+            Assert.True(bent.HeadlampsOut(car) == lampsOut, $"{file}: {bent.HeadlampsOut(car)}");
+        }
+    }
+
+    /// <summary>The driven car had no brake lamps on its own screen. Every car to drive has tail lamps that light up, and one that is broken stays dark.</summary>
+    [Fact]
+    public void Every_car_to_drive_has_brake_lamps_at_its_tail()
+    {
+        foreach (string file in CityFiles.Cars())
+        {
+            var values = CarValues.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, file)));
+            var bent = All.First(c => c.Name == values.Body).Car;
+            var car = new CarDamage(bent.Body);
+            var lit = bent.Brakes(null, car)!.Corners.Select(c => c.Position).ToArray();
+            Assert.All(lit, p => Assert.True(p.X < -values.Length * .3f, $"{file}: {p}"));
+            Assert.Contains(lit, p => p.Y > .15f);
+            Assert.Contains(lit, p => p.Y < -.15f);
+            foreach (var lamp in bent.Body.Lamps) car.Lamps[lamp.Piece] = 1;
+            Assert.Null(bent.Brakes(null, car));
+        }
+    }
+
+    [Theory]
+    [InlineData(-1, 10, false, true)]           // the brake pedal while it rolls ahead
+    [InlineData(1, 10, false, false)]
+    [InlineData(0, 10, false, false)]
+    [InlineData(-1, 0, false, false)]           // it stands, and is about to drive backward
+    [InlineData(-1, -5, false, false)]          // backward: no lamp for that
+    [InlineData(1, -5, false, true)]            // the way ahead is asked for while it rolls backward
+    [InlineData(0, 10, true, true)]             // the hand brake
+    [InlineData(0, 0, true, false)]
+    public void The_brake_lamps_are_on_while_the_pedal_works_against_the_way_the_car_rolls(float throttle, float speed, bool stop, bool lit) =>
+        Assert.Equal(lit, CityGame.Braking(new(throttle, 0, Stop: stop), speed));
+
     /// <summary>The numbers in Blink.cs are written by hand.</summary>
     [Fact]
     public void The_lit_part_of_a_blinker_lies_on_its_lamp()
