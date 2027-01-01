@@ -109,7 +109,7 @@ public sealed partial class CityGame
         _rainBuffers.Cover(_near, _world, eye, _origin, _runs.Active);
     }
 
-    /// <summary>For PERFORMANCE.md: the milliseconds that finding all drops of a downpour in a wind of 38 m/s takes, for these sizes of blocks. 0: without shelter.</summary>
+    /// <summary>For PERFORMANCE-TRIED.md: the milliseconds that finding all drops of a downpour in a wind of 38 m/s takes, for these sizes of blocks. 0: without shelter.</summary>
     internal IEnumerable<string> RainCosts(float[] sizes)
     {
         var plan = _cloudPlan!.Rain;
@@ -146,7 +146,7 @@ public sealed partial class CityGame
             }
     }
 
-    /// <summary>For PERFORMANCE.md, too: the splashes on the car, standing and at 100 km/h.</summary>
+    /// <summary>For PERFORMANCE-TRIED.md, too: the splashes on the car, standing and at 100 km/h.</summary>
     internal IEnumerable<string> HitCosts()
     {
         var plan = _cloudPlan!.Rain;
@@ -178,7 +178,7 @@ public sealed partial class CityGame
         }
     }
 
-    /// <summary>For PERFORMANCE.md, too: all of the hardest hail around the car and on it, in light wind and at 38 m/s.</summary>
+    /// <summary>For PERFORMANCE-TRIED.md, too: all of the hardest hail around the car and on it, in light wind and at 38 m/s.</summary>
     internal IEnumerable<string> HailCosts()
     {
         var (plan, rain) = (_cloudPlan!.Hail, _cloudPlan.Rain);

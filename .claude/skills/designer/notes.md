@@ -36,7 +36,7 @@ This is the current thinking, and any of it can change. Numbers are starting poi
 
 - Ambitious, because AI can build so much: a really large world, a lot of dialog and a lot of relationship threads.
 - Finish one neighborhood completely first: five or six people, real threads, small purchases, the van job and evenings. The user's kids play it. Then it's the standard for the next neighborhoods, built one at a time, each with its own idea.
-- Each part of a town has its own purpose, and quests grow out of that. Sakura is the test, with deliveries only for now, see `TOWN-TEST.md`.
+- Each part of a town has its own purpose, and quests grow out of that. Sakura is the test, with deliveries only for now, see `towns/Sakura/NOTES.md`.
 - New test towns keep coming, each in an empty spot of the map with new roads to its neighbors, so that the map fills up and connects more and more. Later, old test towns are removed completely and new ones take their places. Before each new town, talk with the user about what the last one taught.
 - The first neighborhood is an old one at the edge of the big city.
 - The full game has to run well on an ordinary family laptop.
@@ -212,7 +212,7 @@ The user played it and was not impressed: long curved roads are boring, the long
 
 ## Shinto, the big downtown
 
-The user played it: an improvement, with some good things. Bad: far too much of a grid, which Japan isn't; long, boring, straight roads; the road overhead mirrors the road below it, which makes it pointless; its ramp is an intersection, which is weird. The numbers are in `TOWN-TEST.md`, the rules in `WORLD.md` 28 to 31. The next step is the tools, not mending this town.
+The user played it: an improvement, with some good things. Bad: far too much of a grid, which Japan isn't; long, boring, straight roads; the road overhead mirrors the road below it, which makes it pointless; its ramp is an intersection, which is weird. The numbers are in `towns/Shinto/NOTES.md`, the rules in `WORLD.md` 28 to 31. The next step is the tools, not mending this town.
 
 ## The next town: one big city with everything
 

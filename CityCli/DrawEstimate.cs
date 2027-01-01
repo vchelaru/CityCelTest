@@ -30,7 +30,7 @@ sealed class DrawEstimate(IWorldSource source, Palette palette, CarValues car) :
 
     public void Dispose() => _around.Dispose();
 
-    /// <summary>Traffic, people, clouds and the driven car, which are not in the estimate: the middle of 1144 frames of 12 drives through 8 towns. 90 % of them had 15 to 100 more than it. See PERFORMANCE.md.</summary>
+    /// <summary>Traffic, people, clouds and the driven car, which are not in the estimate: the middle of 1144 frames of 12 drives through 8 towns. 90 % of them had 15 to 100 more than it. See PERFORMANCE-TRIED.md.</summary>
     const int Moving = 65, Off = 50;
     const float Step = 25, Outside = 500;                   // m between two places; m beside the town from where a road to it counts
 
