@@ -97,6 +97,22 @@ public class QuestTests
             """, told.Text);
     }
 
+    /// <summary>A spot that opens a place gets a sign on the map, and the sign says what the player does there.</summary>
+    [Fact]
+    public void Check_and_talk_refuse_a_spot_that_opens_a_place_without_saying_what_the_player_does_there()
+    {
+        using var f = City();
+        f.Write("talks/shop.txt", "spot gas\n  place Alpha.Main at 40\n  opens gas_station\n");
+        foreach (var command in new[] { "check", "talk" })
+        {
+            var told = f.Run(command);
+            Assert.Equal(1, told.Code);
+            Assert.Contains("talks/shop.txt, line 1: spot gas opens gas_station without saying what the player does there: write action <what to do>", told.Text);
+        }
+        f.Write("talks/shop.txt", "spot gas\n  place Alpha.Main at 40\n  action Buy gas\n  opens gas_station\n");
+        Assert.DoesNotContain("spot gas", f.Run("check").Text);
+    }
+
     [Fact]
     public void Check_and_talk_refuse_a_quest_with_a_name_that_is_on_no_map()
     {

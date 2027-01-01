@@ -120,7 +120,7 @@ static class Help
             "citycli review Watase/east --quick"),
         new("map",
             "Draw the city from above, or one hub, to a PNG and print its path",
-            "citycli map [<hub>] [--lanes | --heights] [--out <file.png>] [--plan <file>] [--land <file>]",
+            "citycli map [<hub>] [--lanes | --heights | --signs] [--out <file.png>] [--plan <file>] [--land <file>]",
             """
             Without a hub: the whole land, with its coordinates for hubs, freeway points and seas.
             With a hub: its roads by name, with the position along each road every 20 m, in the hub's own coordinates. These are the
@@ -132,6 +132,9 @@ static class Help
                                 the height of the water. Rivers and lakes with their names and heights, the box that the "town" line makes level, and
                                 how far its slope reaches. End it before a river, or the river rises with it. The names on streets and buildings
                                 are left out.
+            --signs             No map: every sign of the map on M on one sheet, as large as the map shows it in a window of 1280 x 720, with a number
+                                and no name, and beside it a .txt that says what each number is meant to be. Show the sheet alone to an agent that
+                                knows nothing of the game, and ask what each pictogram shows: a sign that it can't name is drawn again. Default: out/signs.png.
             --out <file.png>    Default: out/map.png, out/map_<hub>.png or out/map_<hub>_heights.png. An older file is replaced.
             --plan <file>       Another file in place of city.txt, see "check".
             --land <file>       Another file in place of land.txt, see "check".
@@ -367,7 +370,8 @@ static class Help
               buildings/<name>.txt    its size, the space around it, its colors, where steam comes out, and the areas where it comes up by itself
               buildings/<name>.py     builds the model, in Blender
             --as landmark    A landmark: the .txt also has its own piece of land, with what stands on it and other grounds, and landmark
-                             lines place it instead of lot lines.
+                             lines place it instead of lot lines. No building has a sign on the map on M: a sign is only where the player
+                             can do something, and comes from a spot in talks/ with its "action" line.
             From then on lot lines can use the type. It prints what to do next.
             Building models needs Blender and the scripts in art/. Set CITY_BLENDER to Blender's program file, or CITY_ART to the scripts' folder, if they are somewhere else.
             """,

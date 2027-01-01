@@ -170,6 +170,7 @@ sealed class StoryParser(Func<string, Vector2?> place)
         if (!seen.Contains("place")) Wrong(head, $"{head.First} {(of == null ? name : head.Rest.Split(':')[0])} has no place");
         if (of == null && !seen.Contains("starts") && opens == null) Wrong(head, $"spot {name} starts nothing: write starts <talk or radio>, or opens <{string.Join(" or ", StoryBook.Opened)}>");
         if (opens != null && seen.Contains("starts")) Wrong(head, $"spot {name} starts a talk and opens a place: leave one out");
+        if (opens != null && action == null) Wrong(head, $"spot {name} opens {opens} without saying what the player does there: write action <what to do>, such as: action Buy gas. The map shows it on the sign of the place");
         if (opens != null && driving) Wrong(head, $"{opens} opens only for a car that stands: leave out driving");
         if (driving && talk is { Radio: false }) Wrong(head, $"{talk.Name} is a talk, which takes the keys: only a radio can start while driving");
         if (at is { } p) _book.Spots.Add(new(name, p, radius, driving, talk) { If = terms, Advances = talk == null ? of?.Quest : null, OfStep = of != null, Opens = opens, Deck = deck, _action = action });
