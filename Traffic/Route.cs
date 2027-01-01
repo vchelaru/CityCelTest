@@ -13,6 +13,7 @@ public sealed class Route(RoadMap map, float around = 60)
     const float Off = 13, Again = 3, Seen = 80;                   // m: from here on the car has left the way; between two looks for a new one; ahead and back, where the car is looked for on it
 
     readonly List<Vector2> _way = new(4096);
+    readonly List<float> _after = new(4096);                      // m along the line from each of its points to its last
     int _region = -1;
     Task<Lanes>? _lanes;
     Task<WaysTo>? _ways;
@@ -30,6 +31,8 @@ public sealed class Route(RoadMap map, float around = 60)
     public Vector2 Start => _start;
     /// <summary>Where the quest leads. The last point of the line is the closest place to it on a road.</summary>
     public Vector2 Goal => _goal ?? default;
+    /// <summary>Meters along the line from Start to the goal, the dots at its end included. 0 without a line.</summary>
+    public float Left => Leads ? Vector2.Distance(_start, _way[First]) + _after[First] + Vector2.Distance(_way[^1], Goal) : 0;
 
     /// <summary>Every frame. goal: null when no quest leads anywhere. wait: until the line is there, for pictures.</summary>
     public void Follow(Vector2? goal, Vector2 car, float height, float heading, bool wait = false)
@@ -48,6 +51,9 @@ public sealed class Route(RoadMap map, float around = 60)
         (_looked, _new, First) = (car, false, 1);
         if (!_ways.Result.From(car, height, heading, _way, around) || _way.Count < 2) { _way.Clear(); return; }
         _start = _way[0];
+        _after.Clear();
+        for (int i = 0; i < _way.Count; i++) _after.Add(0);
+        for (int i = _way.Count - 2; i >= 0; i--) _after[i] = _after[i + 1] + Vector2.Distance(_way[i], _way[i + 1]);
         Along(car);
     }
 

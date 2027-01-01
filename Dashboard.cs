@@ -68,6 +68,9 @@ public sealed class Dashboard
     int _shownGear, _shownTime;
     Texture2D? _turn;                                                           // the arrow of a blinker
     readonly SpriteRuntime[] _turns = new SpriteRuntime[2];                     // left, right
+    const float FarLine = 24;                                                   // the height of the line above the map that says how far it is to the destination
+    TextRuntime _far = null!, _farInside = null!;
+    int _shownFar = -1;
 
     public Dashboard(Game game)
     {
@@ -131,6 +134,15 @@ public sealed class Dashboard
         _gear.Anchor(Anchor.Center);
         _shownGear = 1;
         MapFrame();
+        // as the words of the key hints, which move up by a line while it is there
+        _far = Panels.Text(16, Microsoft.Xna.Framework.Color.White);
+        _far.Anchor(Anchor.BottomLeft);
+        (_far.XOrigin, _far.X, _far.Y, _far.OutlineThickness, _far.Visible) = (HorizontalAlignment.Center, MapMiddle, -Margin - Size - 5, 3, false);
+        _root.AddChild(_far);
+        _farInside = Panels.Text(16, Microsoft.Xna.Framework.Color.White);
+        _farInside.X = 3;                                                   // an outline moves the letters to the right by its thickness
+        _far.AddChild(_farInside);
+        _shownFar = -1;
         yield return null;
         _kept.AddChild((_keys = Keys(KeyHints.Driving, KeyHints.DrivingButtons)).All);
         (_dry, _dryKey, _) = Panels.Prompt("F", Margin + 60, _palette, "Out of gas: fill up");
@@ -307,6 +319,9 @@ public sealed class Dashboard
     /// <summary>For tests: where the needle of the gas points, 0 to 1, and what else shows.</summary>
     internal string GasShown => FormattableString.Invariant($"{(From - _gas.Rotation) / Sweep:F2}{(_lamp.Visible ? " lamp" : "")}{(_dry.Visible ? " message" : "")}");
 
+    /// <summary>For tests: what the line above the map says of the way to the destination, or "none" without one.</summary>
+    internal string FarShown => _far.Visible ? _farInside.Text! : "none";
+
     /// <summary>For tests: the arrow of a blinker that is lit at this moment.</summary>
     internal string SignalShown => _turns[0].Visible ? "left" : _turns[1].Visible ? "right" : "none";
 
@@ -414,6 +429,15 @@ public sealed class Dashboard
             at *= Math.Min(1, .93f / Math.Max(at.Length(), .01f)) * MapRadius;
             (_goal.X, _goal.Y) = (Size / 2 + at.X, Size / 2 + at.Y);
         }
+        // how far it still is: along the line, and straight where there is none
+        bool far = goal.HasValue && !talking;
+        if (_far.Visible != far)
+        {
+            // the key hints stand above it: their picture is drawn again once
+            (_far.Visible, _keys.All.Y, _stale) = (far, -(Margin + Size + 10 + (far ? FarLine : 0)), true);
+        }
+        if (goal is { } to && DistanceText.Shown(route is { Leads: true } && route.Goal == to ? System.Numerics.Vector2.Distance(car.InWorld, route.Start) + route.Left : System.Numerics.Vector2.Distance(to, car.InWorld)) is var meters && meters != _shownFar)
+            _far.Text = _farInside.Text = DistanceText.Of(_shownFar = meters);
         for (int i = 0; i < _others.Length; i++)
         {
             bool there = i < (others?.Count ?? 0);
