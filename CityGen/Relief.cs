@@ -181,6 +181,7 @@ public sealed record Pier(double X, double Y, double Ground, double Top, double 
 public sealed record Ramp(Deck Deck, (string Name, double At, int Way) From, (string Name, double At, int Way) To)
 {
     public const double Half = 2, Lane = 60;                     // half its road, and the meters to leave or to merge in: at 60 km/h a car gets across in that without a jerk
+    public const double Taper = 30;                              // of those, the meters over which its lane grows out of the edge of the road, or narrows into it
     public const double Steepest = .125, Tightest = 25;          // the slope and the radius of a bend that a car takes at speed
 }
 
@@ -201,6 +202,15 @@ public sealed class Deck
     public bool OneWay => !_level;
     /// <summary>Where it has no wall on one side, because a ramp and a road run side by side there. Side: 1 is the left. Fill: its road goes on to its edge there.</summary>
     public readonly List<(double S0, double S1, int Side, bool Fill)> Gaps = new();
+    /// <summary>Where the lane of a ramp narrows into the road on its right: from Full, where it has its whole width, to None, where its left wall stands on the edge of that road.</summary>
+    public readonly List<(double Full, double None)> Tapers = new();
+    /// <summary>The left edge of its road, counted from its middle: Half, and less in a taper, down to -Edge.</summary>
+    public double Left(double s)
+    {
+        foreach (var (full, none) in Tapers)
+            if ((s - full) / (none - full) is > 0 and <= 1 and var t) return Half - (Half + Edge) * t;
+        return Half;
+    }
 
     /// <param name="level">It is level where it begins and ends, as on a crossing. Otherwise it goes on there as it runs between its first two points and its last two.</param>
     public Deck(string name, double half, double walk, (double X, double Y, double Z)[] through, (double X, double Y) startWay, (double X, double Y) endWay, bool level = true)
@@ -226,6 +236,7 @@ public sealed class Deck
     {
         var moved = new Deck(Name, Half, Walk, _through.Select((p, i) => (p.X + dx, p.Y + dy, _z[i])).ToArray(), _start, _end, _level);
         moved.Gaps.AddRange(Gaps);
+        moved.Tapers.AddRange(Tapers);
         return moved;
     }
 

@@ -571,7 +571,7 @@ public sealed partial class CityBuilder
             bool Stands(Pier pier, double far) => !OnAsphalt(pier.Area, r => far < 34 ? r.Walk + .2 : .3) && !_walls.Exists(w => w.Overlaps(pier.Area)) && !_taken.Exists(t => t.Overlaps(pier.Area));
             for (double s = 0; s <= d.Line.Length; s += 1)
             {
-                if (Open(s) < Deck.Open || s - last < 22) continue;
+                if (Open(s) < Deck.Open || s - last < 22 || d.Left(s) < d.Half) continue;      // none under the narrowing lane of a ramp: its middle is outside it
                 var pier = One(s);
                 if (!Stands(pier, s - last))
                 {
@@ -1399,7 +1399,17 @@ public sealed partial class CityBuilder
         }
         foreach (int side in new[] { -1, 1 })
             foreach (var (a, b) in r.Flush ? [] : Runs(.6, c => Leaves(c, side)))
-                Lay("line", a, b, side * (r.Half - .34), side * (r.Half - .22));
+            {
+                // dashes where the lane of a ramp lies beside the road: the line ends there
+                double at = a;
+                foreach (var (from, to) in BesideRamps(r, side).Where(l => l.From < b && l.To > a).OrderBy(l => l.From))
+                {
+                    if (from > at) Lay("line", at, from, side * (r.Half - .34), side * (r.Half - .22));
+                    Lay("dash", Math.Max(from, a), Math.Min(to, b), side * (r.Half - .34), side * (r.Half - .22));
+                    at = Math.Min(to, b);
+                }
+                if (b > at) Lay("line", at, b, side * (r.Half - .34), side * (r.Half - .22));
+            }
 
         if (r.Flush) FlushEdges(r, s, (pad, side) => Runs(pad, c => Leaves(c, side)));
 
