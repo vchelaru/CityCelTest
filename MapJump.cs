@@ -19,7 +19,8 @@ public sealed partial class CityGame
     internal float Cover { get; private set; }
     int _held;                               // frames that stay covered: the first ones of a new place take longer
     const float SignAfter = .5f;             // s of a jump without a word
-    const double AloneTurn = 30;             // ms of a jump's work in a covered frame where nothing works beside the game, as Turn while loading
+    long _jumpTurn;                          // when the jump's work of the last frame began, and how many ms it took: for the turn of this one
+    double _jumpWorked;
     JumpWatch? _watch;
     /// <summary>What the covered screen says in this frame. Null: nothing, as in a jump that is over soon.</summary>
     internal string? WaitSign { get; private set; }
@@ -38,6 +39,7 @@ public sealed partial class CityGame
         Jumped++;
         _held = 0;
         _watch = new();
+        _jumpTurn = 0;
         long began = System.Diagnostics.Stopwatch.GetTimestamp();
         _jump = way.GetEnumerator();
         _jump.MoveNext();
@@ -60,11 +62,14 @@ public sealed partial class CityGame
         }
         Cover = Math.Min(Cover + step / Fade, 1);
         long began = System.Diagnostics.Stopwatch.GetTimestamp();
-        // Where one thread does everything, as in a browser, a covered frame gives the work as long as a frame of the start does: with one short step a frame a far town took 1200 frames
+        // Where one thread does everything, as in a browser, a covered frame gives the work as long as a frame of the start does, see WebTurn: with one short step a frame a far town took 1200 frames
+        double turn = WebTurn(_jumpTurn == 0 ? 0 : System.Diagnostics.Stopwatch.GetElapsedTime(_jumpTurn, began).TotalMilliseconds - _jumpWorked);
+        _jumpTurn = began;
         if (_jump.Current == null)
             do _jump.MoveNext();
-            while (_jump.Current == null && Cover == 1 && Beside.Alone && System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds < AloneTurn);
+            while (_jump.Current == null && Cover == 1 && Beside.Alone && System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds < turn);
         else _watch!.Part = "fade";
+        _jumpWorked = System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds;
         _watch!.Frame(began);
         if (Cover == 1 && _watch.Seconds > SignAfter) WaitSign = _watch.To == "" ? "Driving there" : $"Driving to {_watch.To}";
         if (_jump.Current is not { } place || Cover < 1 || _watch.Seconds < JumpAtLeast) return true;
