@@ -39,7 +39,7 @@ public static class LandRoads
         for (int i = 1; i < all.Count; i++)
         {
             var w = all[i].At - all[i - 1].At;
-            int n = (int)Math.Ceiling(w.Length / 10);
+            int n = (int)Math.Ceiling(w.Length / 10 - 1e-4);      // 70 m are 7 steps, whatever the last bits of the ends are
             for (int k = 1; k <= n; k++) line.Add((all[i - 1].At + w * ((double)k / n), all[i].Kind == all[i - 1].Kind ? all[i].Kind : ""));
         }
         var at = Soft(line.Select(l => l.At.X).ToArray(), freeway ? 14 : plan.Kind == "mountain" ? 2.2 : 4.5).Zip(Soft(line.Select(l => l.At.Y).ToArray(), freeway ? 14 : plan.Kind == "mountain" ? 2.2 : 4.5), (x, y) => new Spot(x, y)).ToArray();

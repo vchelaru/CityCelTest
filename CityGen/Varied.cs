@@ -15,6 +15,8 @@ public sealed partial class CityBuilder
     /// <summary>A lot with its house, for those that are built after it.</summary>
     readonly record struct Neighbor(string Model, double X, double Y, Road Road, int Side, double From, double To);
     readonly List<Neighbor> _standing = new();
+    /// <summary>The houses that the plan asks for, as if they stood already.</summary>
+    List<(LotPlan Lot, Neighbor House)>? _ordered;
     /// <summary>A building that may get other colors, and those that it can have.</summary>
     readonly record struct Paintable(Layout.Section Section, Piece House, Colored Walls, Colored Roofs);
     /// <summary>Own: what a type has by itself. All: with the others that the plan allows, for when a twin of each of its own stands nearby.</summary>
@@ -50,11 +52,15 @@ public sealed partial class CityBuilder
     /// <summary>Gives a lot another house of its area, or two or three, where the one beside it is of the same kind, or where more of its model stand around than it has colors.</summary>
     void Vary(Road r, int side, List<Lot> lots, Measure along, Zone area, string row, ref Lot? head, ref Lot? tail)
     {
+        if (lots.Count == 0) return;
         (double U, double X, double Y) Where(Lot l) => along.U(l.Middle) is var u && r.At(u, side * r.Front) is var (x, y) ? (u, x, y) : default;
         var at = lots.Select(Where).ToList();
+        // all that is less than Apart from one of these lots, also once it is cut into narrower ones
+        double wide = Apart + 2 * lots.Max(l => l.Width);
+        var land = new Rect(at.Min(p => p.X) - wide, at.Min(p => p.Y) - wide, at.Max(p => p.X) + wide, at.Max(p => p.Y) + wide);
         // ordered ones stay, also those along streets that are built later
-        var around = _standing.Concat(_plan.Lots.Where(o => !lots.Exists(l => l.Order == o)).Where(o => !_standing.Exists(n => n.Road == o.Road && n.Side == o.Side && o.At >= n.From && o.At < n.To))
-            .Select(o => o.Road.At(o.At, o.Side * o.Road.Front) is var (x, y) ? new Neighbor(Sizes(o.Type)[0].Type, x, y, o.Road, o.Side, o.At, o.At) : default)).ToList();
+        _ordered ??= _plan.Lots.Select(o => (o, o.Road.At(o.At, o.Side * o.Road.Front) is var (x, y) ? new Neighbor(Sizes(o.Type)[0].Type, x, y, o.Road, o.Side, o.At, o.At) : default)).ToList();
+        var around = _standing.Where(n => land.Contains(n.X, n.Y)).Concat(_ordered.Where(p => p.Lot is var o && land.Contains(p.House.X, p.House.Y) && !lots.Exists(l => l.Order == o) && !_standing.Exists(n => n.Road == o.Road && n.Side == o.Side && o.At >= n.From && o.At < n.To)).Select(p => p.House)).ToList();
         IEnumerable<(string Model, double Far)> Others(int i) => around.Select(n => (n.Model, Far(n.X, n.Y, at[i].X, at[i].Y)))
             .Concat(lots.Select((l, j) => (l.Use.Type, j == i ? double.MaxValue : Far(at[j].X, at[j].Y, at[i].X, at[i].Y)))).Where(o => o.Item2 < Apart);
         const double wall = 1.5;                                                  // m between two lots that still stand beside each other
