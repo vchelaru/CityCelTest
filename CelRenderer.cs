@@ -359,12 +359,16 @@ public sealed class CelRenderer : IDisposable
     const int ShadowSize = 2048;
     public const float Near = .3f;
     internal const float DepthStart = 4;              // where depth begins at the latest
-    /// <summary>The picture has so many times the size of the window, on top of 4x MSAA. Twice keeps thin road lines whole far away.</summary>
+    /// <summary>The picture has so many times the size of the window, on top of MSAA. Twice keeps thin road lines whole far away.</summary>
     public float Super { get; set; } = 2;
     /// <summary>How large the one picture is that everything but the menus and the map is drawn into: the scene, the mirror and the dials. ToWindow brings it to the size of the window.</summary>
     public Point Picture => new((int)MathF.Round(_device.PresentationParameters.BackBufferWidth * Super), (int)MathF.Round(_device.PresentationParameters.BackBufferHeight * Super));
-    /// <summary>Of MSAA. Another number only for measurements.</summary>
-    internal int Samples = 4;
+    /// <summary>Of MSAA, for each pixel that is drawn, the mirror's too.</summary>
+    internal int Samples => Sharpness.Samples(Super, OtherSamples);
+    /// <summary>Another number than Sharpness.Samples, for measurements and pictures: --msaa, --no-msaa.</summary>
+    internal int? OtherSamples;
+    /// <summary>For tests: the samples that the scene was drawn with.</summary>
+    internal int DrawnSamples => _big?.MultiSampleCount ?? 0;
     /// <summary>For tests: the size that the scene was drawn at.</summary>
     internal Point Drawn => _big == null ? default : new(_big.Width, _big.Height);
     /// <summary>And the last small picture.</summary>

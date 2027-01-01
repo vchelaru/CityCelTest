@@ -55,7 +55,7 @@ Measured 2026-12-31 at `427e515` on a Core Ultra 9 185H with its Intel Arc, 1280
 | Sharpness, samples of MSAA | Sakura, street | Tenjin, avenue | Blocks |
 |---|---|---|---|
 | 2x, 4 samples | 15.6 / 38 and 16.2 / 45 | 15.0 / 34 and 16.5 / 37 | two each |
-| 2x, 2 samples (branch `msaa-2`) | 11.9 / 31 and 14.5 / 66 | 13.5 / 28 and 14.1 / 28 | two each |
+| 2x, 2 samples (in the game since 2026-12-31) | 11.9 / 31 and 14.5 / 66 | 13.5 / 28 and 14.1 / 28 | two each |
 | 1x, 4 samples | 9.2 / 22 | 10.0 / 18 | one each |
 | 1x, without MSAA | 7.6 / 15 | 9.9 / 16 | one each |
 | 0.5x, 4 samples | 8.1 / 24 | 8.6 / 16 | one each |
@@ -129,6 +129,7 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | Shadow maps of 1024 instead of 2048 | nothing, measured 2026-12-30 | dropped. Their cost is vertices and draws, not texels |
 | No MSAA | nothing in three places, 0.5 ms at Yatsuda north | dropped: edges get worse for no gain |
 | 2 samples of MSAA or none at 0.5x, each against 4 (`--turns --sharpness 0.5 --wait --msaa 2` and `--no-msaa`, Sakura and Tenjin, 1280 x 720) | nothing that can be measured on this desktop: main thread and frame within 0.1 and 0.4 ms of four samples, with the two halves of the rounds on different sides *(rough: the game was played on the same PC)*. The browser's 2 ms without MSAA are not in this | not decided: pictures of 4, 2 and none at 0.5x and 2x are in `pictures/performance.md`, and the look is the user's call |
+| 2 samples of MSAA at Sharpness 2x, 4 at every step below (`Sharpness.Samples`); `--msaa` and `--no-msaa` still decide otherwise | on the laptop with Intel Arc, Sakura at 2x: 11.9 to 14.5 ms a frame against 15.6 to 16.2. Today on this desktop, in turns against 4 (`--turns --sharpness 2 --wait --msaa 2`): frame 0.3 and 0.8 ms less in Sakura, 0.5 and 0.5 in Tenjin, main thread the same *(rough: the game was played on the same PC)* | kept, the user chose it from pictures of 4, 2 and none (`pictures/performance.md`): at 2x no difference shows. The mirror has the same samples as the scene. Tests draw at 2x, so with 2: a tree 250 m away changes 10.0 % of its pixels in one step (8 % before), and 3 pixels of far trees differ in a light wind (0 before); both tests allow for it |
 | The farthest shadow map switched off | 0.1 to 0.4 ms | dropped: far shadows are gone |
 | Picture at 1x instead of 2x | 0.6 to 0.7 ms, 1.5 ms full screen | not done: thin far lines get rougher in stills, and motion was not checked |
 | No shadow filter, or no hill shade, for each pixel | 0.1 to 0.2 ms each | not worth it |
@@ -236,7 +237,7 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | The own draws are the default on a Mac too | tried there on `fecb78ec` with `--own-draws`: the picture test, made strict, says drawn by `OwnDraws` with 0 pixels different at 14:00 and 21:00; 146 of 148 night pictures the same byte for byte, two off by 3 steps in a few pixels; main thread 0.45 to 0.92 ms shorter. With the mirror, not in rain | kept. The test demands own draws on Windows and on a Mac. Linux stays off, untried |
 | `--costs` leaves its own questions to the graphics card out of the calls into OpenGL (`GlCalls.Hold`): while it waited for the count of colored pixels, every question counted as `GetQueryObject`, 3,500 to 34,500 in a frame and another number in every run | the budget was red now and then, up to 90 calls for each draw on a Mac and 40 once on an Intel Arc. Now 8.6 to 12.2 at all nine places | a fix of the measuring. `--costs` stops if the number changes during its wait |
 | The lit windows and street lamps of Watase are seen from Tenjin at dusk: `budget.txt` goes up from 5.59 to 5.63 there | costs 1 draw and 0.04 million triangles at 17:42, nothing at 14:00 | kept, it buys the lights of the largest town on the horizon |
-| The place "freeway" of the budget looked at all of Watase once that city stood at the end of Wangan: 400 draws and 4.9 million triangles. It stands on Asahi at 1100 now, between towns, and the old spot has its own line | a guard: freeway 198 draws and 2.23 million, limits as before | kept |
+| The place "freeway" of the budget looked at all of Watase once that city stood at the end of Wangan: 400 draws and 4.9 million triangles. It stands on Asahi at 1100 now, between towns, and the old spot has its own line. Four built sections of Watase took that one to 468 draws and 5.7 million, so it has the limits of a frame, as the roads to Shinto do | a guard: freeway 198 draws and 2.23 million, limits as before | kept |
 | The places in lanes that a click on the map looks through are kept for each region (`LaneSpots.cs`) | 272 clicks all over the land: 141 to 26 s, much of the rest is ground built for the first time | kept |
 
 ### Starting the game
