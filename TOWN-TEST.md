@@ -17,7 +17,7 @@ One section is one file in `towns/Watase/`, for one agent. The streets in all of
 
 | | Section | What the driver finds | Recognizable place, with room to stop | Sends out | Needs | State |
 |---|---|---|---|---|---|---|
-| 1 | center | The station, towers and the avenue Ekimae | The square before the station | Parcels, letters | Lunches, goods for the stores | begun |
+| 1 | center | The station, towers and the avenue Ekimae | The square before the station | Parcels, letters | Lunches, goods for the stores | built |
 | 2 | inns | Low wooden fronts in closed rows along Hon_kaido | The largest inn, where Hon_kaido meets Uo_kaido | Guests | Sake, fish | streets |
 | 3 | merchants | Storehouses and narrow lanes | A kimono store on Higashi_Ogawa | Rice, cloth | Dyed cloth | streets |
 | 4 | shrine | The shrine below its wooded hill, and its lanes | The shrine on Yamate | Charms | Offerings, flowers | streets |
@@ -54,6 +54,7 @@ Not as in the plan: one track has one station, so the second center in the east 
 - Only tests found that the big bridge of Wangan had sunk to 2 m above the sea, and that a click on the map was slow.
 - `check` didn't find: 15 M triangles, 5 M over the limit. Row houses, homes and storehouses have no far models. The same happened in Shinto.
 - A drive said HIT without what. It names it now.
+- Center: 10 runs of `check`, 4 drives, and a station of its own. The plan left no room behind the sidewalk, since the rails run 11 m from it, so the car park went into the square. Rows of large trees on the avenue hid all its towers, and only the drive showed it: trees on both sides suit low streets.
 
 - east, 31 December, 25 minutes: from the ramp the filling station and the family restaurant on Showa_higashi, the store with its car park on Showa_dori at 1545 left, shops under billboards along the wide road, the shopping streets Yoshino, Tokiwa and Miyuki, flats on the quiet streets with a bath on Higashi_Sakura, a small park and a rented lot on Suzuki. Places: `east_store`, `east_gasstand`, `east_bath`.
   - The store is a `depato`, because there is no supermarket. When the model `supermarket` exists, change `lot on Showa_dori centered at 1545 left = depato` in `towns/Watase/east.txt`.

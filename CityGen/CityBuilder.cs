@@ -26,6 +26,7 @@ public sealed partial class CityBuilder
     }
 
     const double Eps = .01, StationHalf = 15;
+    internal const double StationWidth = 26, StationDepth = 11.4;
     static readonly Land[] Shopping =
     {
         new("zakkyo_48", 5.1, 9, 3), new("zakkyo_56", 5.9, 9, 4), new("zakkyo_66", 6.9, 9, 3), new("ramen", 7.0, 8, 1.2),
@@ -660,7 +661,7 @@ public sealed partial class CityBuilder
         (s.Landmark, s.On) = (m, (r, m.Side));
         var own = Catalog.OwnType(m.Type);
         double half = m.Type switch { _ when own != null => own.LandWidth / 2, "station" => StationHalf, "shrine" => 11, "radiotower" => 20, "crane" => 24, "pagoda" => 14, _ => 27 };
-        double depth = m.Type switch { _ when own != null => own.LandDepth, "station" => 11.4, "shrine" => 25, "radiotower" => 38, "crane" => 24, "pagoda" => 32, _ => 30 };
+        double depth = m.Type switch { _ when own != null => own.LandDepth, "station" => StationDepth, "shrine" => 25, "radiotower" => 38, "crane" => 24, "pagoda" => 32, _ => 30 };
         double off = r.Half + r.Walk, back = Back(r, m.Side, m.At, half);
         void P(string name, double lx, double ly, int turn = 0, params string[] paint) => Put(s, r, m.Side, m.At, off + back, name, lx, ly, 0, turn, paint);
         Plot Land(double u0, double u1, double v0, double v1) => Ground(r, m.Side, m.At, u0, u1, v0, v1, back);
@@ -687,12 +688,20 @@ public sealed partial class CityBuilder
         else if (m.Type == "station")
         {
             s.Marks.Add(Mark.On("pave_stone", land));
-            P("station", 0, 3.4);
-            foreach (int k in new[] { -1, 1 }) P("railfence", k * 10.7, 5.0);
-            P("taxi", -9.6, 1.6);
-            P("vending_red", 7.4, 3.9);
-            P("vending_blue", 8.6, 3.9);
-            P("tree_1_7", 12.2, 2.4, 0, "blossom");
+            if (m.Building != null)
+            {
+                P(m.Building, 0, Catalog.OwnType(m.Building)!.Front);
+                foreach (double x in new[] { -11.5, -6.3 }) P("taxi", x, 1.6);
+            }
+            else
+            {
+                P("station", 0, 3.4);
+                foreach (int k in new[] { -1, 1 }) P("railfence", k * 10.7, 5.0);
+                P("taxi", -9.6, 1.6);
+                P("vending_red", 7.4, 3.9);
+                P("vending_blue", 8.6, 3.9);
+                P("tree_1_7", 12.2, 2.4, 0, "blossom");
+            }
             if (_plan.Railways.Exists(w => w.Through.Contains(null)))
             {
                 // its nose is on the left, seen from the street
