@@ -93,8 +93,8 @@ public sealed record DirtTrack((double X, double Y)[] Points, double Width);
 /// <summary>A span of cables between two utility poles.</summary>
 public sealed record Wire(double X0, double Y0, double X1, double Y1);
 
-/// <summary>A length of one side of a road where buildings can stand, inside one area: positions as the plan counts them.</summary>
-public sealed record Stretch(Road Road, int Side, double A, double B, string Area);
+/// <summary>A length of one side of a road where buildings can stand, inside one area: positions as the plan counts them. Bare: no area line covers it, so it is of houses.</summary>
+public sealed record Stretch(Road Road, int Side, double A, double B, string Area, bool Bare = false);
 
 /// <summary>Layer 2: every piece of the city and where it goes. Derived from the plan, never edited.</summary>
 public sealed class Layout
