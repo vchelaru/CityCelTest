@@ -109,7 +109,10 @@ public class PictureTests
             "A: the line leads there", "A, map closed: 220 m above the round map, below the hints",
             "there, with the quest: destination none, line 160,50, map False, car is elsewhere", "there, with the quest: 70 m above the round map, below the hints",
             "double click: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True",
-            "X: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True"], text.Split('\n'));
+            "X: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True",
+            "jumps that were over at once: 0 signs",
+            "a jump of a second: \"Driving to Alpha\" on every frame from half a second on, 0 without it, gone after it",
+            "recorded: jump to=Alpha, with its parts"], text.Split('\n'));
     }
 
     // only in a game do the heading that another player sends, the round map and its arrow meet. PICTURES: a folder for a picture of that map and one of the map on M

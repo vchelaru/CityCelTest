@@ -283,6 +283,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         Beside.Doing = "Kin";
         CasterKin.Join(batches);                           // before those that are drawn already
         FarKin.Join(batches);
+        LineKin.Join(batches);
         yield return false;
         var areas = _parts.Values.SelectMany(p => p.Areas).Where(a => a.Own != null).ToArray();
         batches.AddRange(areas.SelectMany(a => a.Own!));
