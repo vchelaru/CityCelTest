@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-maps-and-interface/esc-story-free.jpg"><img src="2027-01-01-maps-and-interface/esc-story-free.jpg" width="480" alt="The window of Esc: Story Mode has the row Stories with the list of quests, Free Mode doesn&#x27;t"></a><br>
+The window of Esc: Story Mode has the row Stories with the list of quests, Free Mode doesn't
+
 <a href="2027-01-01-maps-and-interface/esc-title-before-after.jpg"><img src="2027-01-01-maps-and-interface/esc-title-before-after.jpg" width="480" alt="The window of Esc before and after: Stories is gone, Title screen leads back to the title screen"></a><br>
 The window of Esc before and after: Stories is gone, Title screen leads back to the title screen
 

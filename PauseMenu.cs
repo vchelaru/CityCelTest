@@ -222,11 +222,12 @@ public sealed class PauseMenu
     (int, int) _mouseWas;
     long _madeAt;
 
-    void Make()
+    /// <summary>each: the height of a row with its gap. chosen: the row to choose, or the one that is chosen now.</summary>
+    void Make(float each = Each, object? chosen = null)
     {
         _made = Says;
         (_mouseWas, _madeAt) = (Gum.Forms.FormsUtilities.Cursor is { } mouse ? (mouse.X, mouse.Y) : default, System.Diagnostics.Stopwatch.GetTimestamp());
-        object? chosen = _chosen < _rows.Count ? _rows[_chosen].Key : null;
+        chosen ??= _chosen < _rows.Count ? _rows[_chosen].Key : null;
         var (first, caret) = _rows.Count > 0 ? (_rows[0].Key, _rows[0].Box?.CaretIndex) : (null, null);          // somebody may be typing while a game is found
         foreach (var r in _rows) if (r.Box != null) r.Box.IsFocused = false;
         _rows.Clear();
@@ -369,6 +370,11 @@ public sealed class PauseMenu
             if (_page == Page.Code) Row("Join", () => With(Code, _finds ? _together!.Find : _together!.JoinWithCode));
             if (_page != Page.Named) Row("Back", Back);
         }
+        if (_page == Page.Main && each == Each && y + 72 - (GraphicalUiElement.CanvasHeight - 2 * Edge) is > 0 and var over)      // while a story plays: lower rows, or the first and the last thing lie outside the screen
+        {
+            Make(MathF.Max(Each - over / _rows.Count, 40), chosen ?? "");
+            return;
+        }
         all.Height = y + 72;
         all.Anchor(Anchor.Center);
         var foot = _foot = Text(15, _palette["chrome"].Mid);
@@ -397,9 +403,9 @@ public sealed class PauseMenu
         }
         ContainerRuntime Place()
         {
-            var row = new ContainerRuntime { X = Edge, Y = y, Width = -2 * Edge, WidthUnits = DimensionUnitType.RelativeToParent, Height = Each - 6 };
+            var row = new ContainerRuntime { X = Edge, Y = y, Width = -2 * Edge, WidthUnits = DimensionUnitType.RelativeToParent, Height = each - 6 };
             all.AddChild(row);
-            y += Each;
+            y += each;
             return row;
         }
         // key: to know it again when the window is made anew. but: why it can't be done
