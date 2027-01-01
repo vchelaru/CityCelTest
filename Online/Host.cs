@@ -129,6 +129,7 @@ public sealed class Host : Party
         var r = new Reader(bytes);
         r.Byte();                                                       // who: only itself
         uint stamp = r.Int();
+        r.Byte();                                                       // its way to the host: only the host says that
         var pose = Pose.Read(ref r);
         if (!r.Ok || !OnLand(pose)) return;
         if (guest.Pose is { } last && (int)(stamp - last.Stamp) is <= 0 and > -10000) return;             // came twice, or too late, see Smooth.Take: it is no way that the car went
@@ -300,7 +301,7 @@ public sealed class Host : Party
         {
             if (_guests[n] is not { } g) continue;
             if (Now - g.Link.Heard > Silence || g.Link.Full) { g.Link.Bye(); Leaves(n); continue; }
-            g.Link.Send(Now, Poses(i => i == 0 ? Own : _guests[i]?.Pose, n));
+            g.Link.Send(Now, Poses(i => i == 0 ? Own : _guests[i]?.Pose, n, i => _guests[i]?.Link.Delay ?? 0));
         }
     }
 

@@ -14,7 +14,7 @@ static class TalkCommand
 
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("talk", argv, 0, 1, "pick", "hour", "size", "dir", "from", "only", "places", "text?", "alone?", "pad?", "times?", "damage", "at");
+        var args = new Arguments("talk", argv, 0, 1, "pick", "hour", "size", "dir", "from", "only", "places", "text?", "alone?", "pad?", "times?", "damage", "at", "type");
         string? hour = args.Get("hour");
         double? time = hour == null ? null : Day.Clock(hour) ?? throw args.Wrong($"--hour needs a time such as 17:45, not '{hour}'");
         int[] Numbers(string option, char between) => args.Get(option) is not { } list ? [] : list.Split(between).Select(n => int.TryParse(n, out int v) && v > 0 ? v : throw args.Wrong($"--{option} needs numbers, not '{list}'")).ToArray();
@@ -35,9 +35,12 @@ static class TalkCommand
             return (string.Join('\n', unclear.Select(f => $"faces.txt, line {f.Line}: '{f.Name}' is not a name and its face: write Mr. Sato = neighbor, for the files Content/Portraits/neighbor*.png")), 1);
         if (args.Get("places") is { } asked)
         {
-            if (args.Positional.Count > 0 || new[] { "from", "only", "pick", "hour", "pad", "damage", "at" }.Any(o => args.Get(o) != null)) throw args.Wrong("--places makes the sheet of a town's places, and goes with --text, --size and --dir only");
-            var (town, section, wrong) = City.Part(asked);
+            if (args.Positional.Count > 0 || new[] { "from", "only", "pick", "hour", "pad", "damage", "at" }.Any(o => args.Get(o) != null)) throw args.Wrong("--places makes the sheet of a town's places, and goes with --text, --type, --size and --dir only");
+            var on = asked.Split('.', 2);
+            var (town, section, wrong) = City.Part(on[0]);
             if (wrong != null) throw args.Wrong(wrong);
+            if (on.Length == 2 && (section != null || !region.Plan.Hubs.Find(h => h.Name == town)!.Roads.Exists(r => r.Name == on[1]))) throw args.Wrong($"{town} has no road '{on[1]}'. Write <town>.<street>, as \"citycli map {town}\" names it");
+            if (on.Length == 2 || args.Get("type") != null) return (PlaceSheet.Buildings(region, town!, section, on.Length == 2 ? on[1] : null, args.Get("type")), 0);
             return (string.Join('\n', Missing(region).Append(PlaceSheet.Run(region, town!, section, Path.GetFullPath(args.Get("dir") ?? Path.Combine(CityFiles.Root, "out", "places")), size, args.Get("text") != null))), 0);
         }
         if (args.Get("damage") is { } damages)
@@ -50,6 +53,7 @@ static class TalkCommand
             return (DamageSheet.Run(region, where, levels, Path.GetFullPath(args.Get("dir") ?? Path.Combine(CityFiles.Root, "out", "talks")), size), 0);
         }
         if (args.Get("at") != null) throw args.Wrong("--at is for --damage");
+        if (args.Get("type") != null) throw args.Wrong("--type is for --places");
         if (args.Get("text") != null) throw args.Wrong("--text is for --places");
         if (args.Positional.Count == 0) return (List(book, region.Plan.Hubs.SelectMany(StoryPlaces.Named).Select(p => p.Name), Unlit(book, region)), 0);
 

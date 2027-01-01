@@ -24,6 +24,12 @@ public static class Meeting
     /// <summary>Seconds that a channel may take to know all addresses of its computer, and until a try to join is given up.</summary>
     public const double Gathers = 5, Gives = 30;
     public const int Tries = 2;
+    /// <summary>
+    /// The signaling lets three joiners of a game wait for the host's answer at once, and says Full to the next: that one asks again after so many seconds, so often. Five who join
+    /// at the same moment all get in like that, with no more than the ten joins a minute that a game may have there.
+    /// </summary>
+    public const double FullAgain = 4;
+    public const int FullTries = 3;
 
     public static MeetWhy Of(SignalWhy why) => (MeetWhy)why;
 
@@ -241,7 +247,9 @@ public sealed class JoinMeeting(ISignal signal, string code, int net, Func<strin
     static readonly string[] Steps = ["begins", "no_offer", "offer_not_given", "no_answer", "no_channel", "open", "failed"];
 
     Stage _stage;
-    int _try;
+    int _try, _full;                                                    // _full: how often the signaling said that too many are joining
+    string _offer = "";
+    double _again;
     IMeets? _wire;
     double _since, _posted, _asked;
     bool _outside, _unheard;
@@ -259,7 +267,7 @@ public sealed class JoinMeeting(ISignal signal, string code, int net, Func<strin
     public string Doing => (_stage switch
     {
         Stage.Begins or Stage.Gathers => "Finding this computer's address in the internet...",
-        Stage.Joins => "Looking for the game with that code...",
+        Stage.Joins => _full > 0 ? "Others are joining that game right now. Waiting for a turn..." : "Looking for the game with that code...",
         Stage.Waits => "Waiting for the host's answer...",
         Stage.Connects => "Connecting to the host through the routers...",
         _ => "",
@@ -284,7 +292,7 @@ public sealed class JoinMeeting(ISignal signal, string code, int net, Func<strin
             if (wire.Ended is { } ended) Fail(now, MeetWhy.NoWay, ended);
             else if ((wire.Says ?? (now - _since > Meeting.Gathers ? wire.SaysNow : null)) is { } offer)
             {
-                (_outside, _posted, _stage) = (Meeting.Outside(offer), now, Stage.Joins);
+                (_outside, _posted, _stage, _offer) = (Meeting.Outside(offer), now, Stage.Joins, offer);
                 Say($"offer made try={_try} bytes={offer.Length} after={now - _since:F2} addresses={Meeting.Kinds(offer)} whole={(wire.Says != null ? "yes" : "no")}");
                 _joins = Meeting.Off(() => signal.Join(code, net, offer));
             }
@@ -292,8 +300,20 @@ public sealed class JoinMeeting(ISignal signal, string code, int net, Func<strin
         }
         else if (_stage == Stage.Joins)
         {
+            if (_joins == null)
+            {
+                if (now < _again) return;
+                string offer = _offer;
+                (_posted, _joins) = (now, Meeting.Off(() => signal.Join(code, net, offer)));
+            }
             if (!Meeting.Done(ref _joins, (SignalWhy.Unreachable, ""), out var joined)) return;
             var (why, ticket) = joined;
+            if (why == SignalWhy.Full && _full < Meeting.FullTries)
+            {
+                (_full, _again) = (_full + 1, now + Meeting.FullAgain);
+                Say($"offer waits try={_try} why=Full again={_full}");
+                return;
+            }
             if (why != SignalWhy.None) { Fail(now, Meeting.Of(why), "the signaling said so"); return; }
             (_ticket, _stage, _asked, _unheard) = (ticket, Stage.Waits, now, false);
             Say($"offer given try={_try} after={now - _since:F2}");

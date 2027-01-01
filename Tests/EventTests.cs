@@ -19,6 +19,35 @@ public sealed class EventTests
         return r;
     }
 
+    /// <summary>A game holds six now, and a round still goes to the others whole when two or three are in it.</summary>
+    [Theory, InlineData(2), InlineData(3)]
+    public void A_round_of_two_or_three_is_read_as_it_was_written_in_a_game_for_six(int players)
+    {
+        Assert.Equal(6, Party.Players);
+        var r = On(players);
+        Hit(r, 1, new(Ahead, players == 2 ? 0 : 2, Ahead, 80));          // out, by the last of them
+        Assert.True(r.Out[1]);
+        var read = Round.Read(r.Bytes(), [Bowl])!;
+        Assert.Equal((r.Stage, r.Winner, r.Count), (read.Stage, read.Winner, read.Count));
+        Assert.Equal(r.In, read.In);
+        Assert.Equal(r.Out, read.Out);
+        Assert.Equal(r.Why, read.Why);
+        Assert.Equal(r.By, read.By);
+        Assert.Equal(r.Health, read.Health);
+    }
+
+    /// <summary>The message names who knocked somebody out in a whole byte: two bits beside the rest held no fourth player.</summary>
+    [Fact]
+    public void A_round_tells_of_a_knock_out_by_the_sixth_player()
+    {
+        var r = Round.Begin(Bowl, [true, false, false, false, false, true])!;
+        r.Step(Bowl.Counts);
+        Hit(r, 0, new(Ahead, 5, Ahead, 80));
+        Assert.True(r.Out[0]);
+        var read = Round.Read(r.Bytes(), [Bowl])!;
+        Assert.Equal((Cause.Hit, 5, 5), (read.Why[0], read.By[0], read.Winner));
+    }
+
     /// <summary>One computer tells what hit its car, and nobody tells the other half. Each is a crash of its own: the next comes after the time in which knocks are one crash.</summary>
     static void Hit(Round r, int player, Knock k)
     {

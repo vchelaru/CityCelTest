@@ -25,7 +25,7 @@
     <EmbeddedResource Include="../LandFar.cs;../LandLook.cs" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="../*.cs" Exclude="../Program.cs;../CelGame.cs" />
+    <Compile Include="../*.cs" Exclude="../Program.cs;../CelGame.cs;../CrashBox.cs" />
     <ProjectReference Include="../CityGen/CityGen.csproj" />
     <ProjectReference Include="../CarPhysics/CarPhysics.csproj" />
     <ProjectReference Include="../Damage/Damage.csproj" />

@@ -76,13 +76,13 @@ public class SearchTests
         second.In.Enqueue((answer, At("169.254.1.30", 47800)));          // both computers are in two networks
         wire.In.Enqueue((Answer(new Host(hosts, new(1), "Ben") { Home = House }, hosts, question, 1), At("192.168.1.31")));
         var full = Answer(new Host(hosts, OnlineTests.Files, "Cleo") { Home = House }, hosts, question, 1);
-        full[27] = 3;
+        full[27] = Party.Players;
         wire.In.Enqueue((full, At("192.168.1.32")));
         var old = Answer(new Host(hosts, new(1), "Dora") { Home = House }, hosts, question, 1);
         old[17]--;
         wire.In.Enqueue((old, At("192.168.1.33")));
         search.Step(.1);
-        Assert.Equal(["Victor's game, 1 of 3 players: ", "Ben's game, 1 of 3 players: another version", "Cleo's game, 3 of 3 players: full", "Dora's game, 1 of 3 players: another version"],
+        Assert.Equal(["Victor's game, 1 of 6 players: ", "Ben's game, 1 of 6 players: another version", "Cleo's game, 6 of 6 players: full", "Dora's game, 1 of 6 players: another version"],
             search.Games.Select(g => $"{NearbyGames.Title(g)}: {NearbyGames.Reason(g)}"));
         Assert.Equal(At("192.168.1.30", 47800), search.Games.First().At);
         search.Step(20);                                                 // they are silent
@@ -188,7 +188,7 @@ public class SearchTests
         for (int n = Build.Size + 1; n < good.Length; n++) Comes(_ => { }, n);              // cut off. Without the build at its end it is the answer of an older game
         Comes(b => b[1]++);                                              // not to this question
         Comes(b => b[27] = 0);                                           // nobody there
-        Comes(b => b[27] = 4);                                           // more than fit in
+        Comes(b => b[27] = Party.Players + 1);                                           // more than fit in
         Comes(b => b[29] = 200);                                         // a name that is too long
         var luck = new Random(5);
         for (int i = 0; i < 50; i++) { var any = new byte[luck.Next(1, 80)]; luck.NextBytes(any); wire.In.Enqueue((any, At("192.168.1.30"))); }

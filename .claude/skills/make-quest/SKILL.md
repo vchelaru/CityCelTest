@@ -16,6 +16,7 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 | begin a quest | `citycli new-quest <name> <place> <place> ...`: the file plays at once, with the car at the first place and a drive to each further one, and its answer is the file with row numbers. Only the title and the lines are `(to write)`, and `citycli talk` names the rows that still are |
 | know which places, faces with their moods, cars and weathers a cell can name, and the points of each quest | `citycli talk` |
 | pick a place: what is built there, on which street, and whether a car can stop | `citycli talk --places <town> --text` for the list in seconds. Without `--text` also pictures: read `out/places/<town>_<section>_places.png`, one section at a time. It also works while a quest names a place that is gone: each such place is one line `MISSING:` with its rows |
+| find a house for a new place | `citycli talk --places <town>.<street>` for every building along a street, or `--places <town> --type clinic` for one kind in a town: each line is a `place` line to copy, with the floors, the sign's text, a parked car and `BLOCKED` behind its `#` |
 | make a new place | P in the game, with the car before it: the `place` line is on the screen and in `out/places.txt` |
 | see every screen, each failure with the drive after it, and the quests that follow | `citycli talk <quest> --dir out/<quest>`, then read `out/<quest>/<quest>_sheet.png` |
 | judge a move of the camera | its one picture on the sheet: four moments from its start to its end, each with how far it is |
@@ -89,7 +90,7 @@ Fix what fails before handing over. What only the user can judge, such as the to
 ## Traps with places
 
 - **A drive ends when the car stops within 8 m of the place** (`Drive` in `Stories/QuestActions.cs`). Two places that follow each other need more than 17 m between them, or the second drive is over before it begins.
-- **Two positions 6 m apart can be one building.** `talk --places` names only the type, so find a pair of houses on `citycli map <town>` before writing their lines.
+- **Two positions 6 m apart can be one building.** `talk --places <town>.<street>` has one line for each building, so two lines are two houses.
 - **The sheet puts the car in the lane of the place's side.** A player who arrives from the other end stands in the other lane, so judge a short second drive from where the first one really ends.
 
 ## Traps with time

@@ -1042,7 +1042,7 @@ public sealed class CityRuns
             if (SheetNow != null && !Singles) { }
             else if (_seen == null) Capture.Save(device, Path.Combine(_dir, _shots[_shot].Name + ".png"));
             else if (_shot == 0) Capture.Save(device, Picture!);
-            if (!Ordered) Console.WriteLine($"{_shots[_shot].Name}: {renderer.DrawCalls} draws, {renderer.Triangles / 1e6:F1} M triangles, {game.Status}");
+            if (!Ordered) Console.WriteLine($"{_shots[_shot].Name}: {renderer.DrawCalls} draws, {renderer.Triangles / 1e6:F1} M triangles, {game.Status}{(game.NightCount is { Length: > 0 } night ? "; " + night : "")}");
         }
     }
 }

@@ -3,7 +3,7 @@ using System.Numerics;
 using Online;
 using Xunit;
 
-/// <summary>Games of up to three players over a made-up network that loses, delays and mixes up packets. Time is made up too.</summary>
+/// <summary>Games of up to six players over a made-up network that loses, delays and mixes up packets. Time is made up too.</summary>
 public class OnlineTests
 {
     internal static readonly Same Files = new(12345);
@@ -12,6 +12,9 @@ public class OnlineTests
     internal sealed class Net(double lag = 0, double jitter = 0, double lost = 0)
     {
         public double Now, Lag = lag, Lost = lost;
+        /// <summary>s more, one way, for what goes to or comes from this port: a computer far away.</summary>
+        public readonly Dictionary<int, double> Far = [];
+        double More(SocketAddress at) => Far.GetValueOrDefault(((IPEndPoint)new IPEndPoint(0, 0).Create(at)).Port);
         readonly Random _luck = new(7);
         readonly Dictionary<SocketAddress, List<(double At, byte[] Bytes, SocketAddress From)>> _on = [];
         public static SocketAddress Address(int port) => new IPEndPoint(IPAddress.Loopback, port).Serialize();
@@ -23,7 +26,7 @@ public class OnlineTests
             public void Send(ReadOnlySpan<byte> packet, SocketAddress to)
             {
                 Assert.InRange(packet.Length, 1, 1200);
-                if (net._on.TryGetValue(to, out var there) && net._luck.NextDouble() >= net.Lost) there.Add((net.Now + net.Lag + net._luck.NextDouble() * net.Jitter, packet.ToArray(), own));
+                if (net._on.TryGetValue(to, out var there) && net._luck.NextDouble() >= net.Lost) there.Add((net.Now + net.Lag + net.More(to) + net.More(own) + net._luck.NextDouble() * net.Jitter, packet.ToArray(), own));
             }
             public int Receive(Span<byte> packet, SocketAddress from)
             {
@@ -119,7 +122,7 @@ public class OnlineTests
     static Pose Drives(double t) => new(5000 + 40 * Math.Sin(t / 2), -3000 - 40 * Math.Cos(t / 2), 3, (float)(t / 2), 0, 0, default, new(20 * (float)Math.Cos(t / 2), 20 * (float)Math.Sin(t / 2), 0), .5f, .1f, (float)(t * 70), default, 0, false, 0);
 
     [Fact]
-    public void Three_players_see_each_other_and_a_fourth_is_refused()
+    public void Six_players_see_each_other_and_a_seventh_is_refused()
     {
         var net = new Net(.1, .03, .03);
         var host = new Host(net.Wire(1), Files, "");
@@ -142,9 +145,21 @@ public class OnlineTests
         Assert.Equal("1:Carvan 1:Hit1 1:Hit2", Seen(All(host)));
         Assert.Equal("0old:Carkei 1old:Carvan 1old:Hit1 1old:Hit2", Seen(All(b)));
 
+        Assert.Equal(6, Party.Players);
+        Joining[] more = [.. Enumerable.Range(0, Party.Players - 3).Select(i => Join(net, host, 10 + i, name: $"More {i}"))];
+        Party[] six = [host, a, b, .. more];
+        Run(net, 2, () => { for (int i = 0; i < six.Length; i++) six[i].Drives(Drives(net.Now + i)); }, six);
+        Assert.Equal(Enumerable.Range(0, Party.Players), six.Select(p => p.Number).Order());
+        foreach (var p in six)
+        {
+            Assert.Equal(Enumerable.Range(0, Party.Players), p.There.Select(o => o.Number));
+            foreach (var o in p.There.Where(o => o.Number != p.Number)) Assert.True(o.Car.Any);
+        }
+
         var c = Join(net, host, 4);
-        Run(net, 7, null, host, a, b, c);
+        Run(net, 7, null, [.. six, c]);
         Assert.Equal(Why.Full, c.Over);
+        foreach (var m in more) m.Dispose();
         a.Dispose();                                                    // says that it leaves
         Run(net, .5, null, host, b);
         Assert.Equal([0, 2], b.There.Select(o => o.Number));
@@ -155,6 +170,56 @@ public class OnlineTests
         Assert.Equal("0old:Carkei", Seen(All(again)));                  // nothing of who was there before
     }
 
+    /// <summary>
+    /// One guest at home and one far away in the same game: each shows the other's car where it is now only if it knows how long that one's packets take to the host. The host
+    /// measures that and says it with every pose.
+    /// </summary>
+    [Fact]
+    public void A_guest_knows_how_long_another_guests_way_to_the_host_is()
+    {
+        var net = new Net(.005);
+        net.Far[3] = .08;
+        var host = new Host(net.Wire(1), Files, "");
+        Joining near = Join(net, host, 2), far = Join(net, host, 3);
+        Run(net, 8, () => { host.Drives(Drives(net.Now)); near.Drives(Drives(net.Now + 1)); far.Drives(Drives(net.Now + 2)); }, host, near, far);
+        Assert.Equal((1, 2), (near.Number, far.Number));
+        // as each end measures its way, a frame of this test is in it: packets are only read once in a frame
+        Assert.InRange(near[0]!.Car.Delay, .005, .025);
+        Assert.InRange(far[0]!.Car.Delay, .085, .105);
+        double both = near[0]!.Car.Delay + far[0]!.Car.Delay + Party.Every / 2;      // from one guest to the host, on to the other, and the wait at the host between them
+        Assert.InRange(near[2]!.Car.Delay, both - .008, both + .008);   // not twice the own way, which is 0.05 here
+        Assert.InRange(far[1]!.Car.Delay, both - .008, both + .008);    // and 0.21 here
+    }
+
+    static readonly string[] Dichromats = ["none", "protan", "deutan"];
+
+    /// <summary>
+    /// The color of each of the six players, on the car, the name and the arrow on the map: as far from every other as the first three were from each other, also for eyes that can't
+    /// tell red from green (Viénot, Brettel and Mollon 1999, in linear light, and the distance in what a screen is given).
+    /// </summary>
+    [Fact]
+    public void Each_of_six_players_has_a_color_that_also_red_green_blind_eyes_tell_from_the_others()
+    {
+        string[] paints = CityCelTest.PlayerPaints.All;
+        Assert.Equal(Party.Players, paints.Distinct().Count());
+        CityCelTest.CityFiles.FindRoot();
+        var light = File.ReadLines(CityCelTest.CityFiles.Materials).Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Where(w => w.Length > 1 && w[1].StartsWith('#')).GroupBy(w => w[0])
+            .ToDictionary(g => g.Key, g => Enumerable.Range(0, 3).Select(i => Math.Pow(Convert.ToInt32(g.First()[1].Substring(1 + 2 * i, 2), 16) / 255.0, 2.2)).ToArray());
+        double[] Seen(double[] c, string eyes) => (eyes switch
+        {
+            "protan" => [.11238 * c[0] + .88762 * c[1], .11238 * c[0] + .88762 * c[1], .00401 * c[0] - .00401 * c[1] + c[2]],
+            "deutan" => [.29275 * c[0] + .70725 * c[1], .29275 * c[0] + .70725 * c[1], -.02234 * c[0] + .02234 * c[1] + c[2]],
+            _ => c,
+        }).Select(v => Math.Pow(Math.Max(v, 0), 1 / 2.2)).ToArray();
+        for (int a = 0; a < paints.Length; a++)
+            for (int b = a + 1; b < paints.Length; b++)
+                foreach (string eyes in Dichromats)
+                {
+                    double apart = Math.Sqrt(Seen(light[paints[a]], eyes).Zip(Seen(light[paints[b]], eyes), (x, y) => (x - y) * (x - y)).Sum());
+                    Assert.True(apart > .3, $"{paints[a]} and {paints[b]} are {apart:F2} apart for {eyes} eyes");
+                }
+    }
+
     [Fact]
     public void Who_is_silent_is_gone_and_makes_room()
     {
@@ -162,12 +227,14 @@ public class OnlineTests
         var host = new Host(net.Wire(1), Files, "");
         var (a, b) = (Join(net, host, 2), Join(net, host, 3));
         Run(net, 1, null, host, a, b);
-        Run(net, 2, null, host, b);                                     // a crashes
-        Assert.Equal(3, host.There.Count());
+        Party[] rest = [.. Enumerable.Range(0, Party.Players - 3).Select(i => Join(net, host, 20 + i))];            // the game is full
+        Run(net, 1, null, [host, a, b, .. rest]);
+        Run(net, 2, null, [host, b, .. rest]);                          // a crashes
+        Assert.Equal(Party.Players, host.There.Count());
         var back = Join(net, host, 4);
-        Run(net, 2, null, host, b, back);
+        Run(net, 2, null, [host, b, back, .. rest]);
         Assert.False(back.Joined);                                      // a may only have a bad line
-        Run(net, 3, null, host, b, back);
+        Run(net, 3, null, [host, b, back, .. rest]);
         Assert.True(back.Joined);
         Assert.Equal(1, back.Number);
         Run(net, Party.Silence + 1, null, host, back);                  // so does b

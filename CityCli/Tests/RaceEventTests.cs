@@ -34,7 +34,7 @@ public class RaceEventTests
             pad B B: menu Main Resume, map False, race none
             start chosen: End, asks Where does it end?, flags Start, keys Click: choose     Drag or W A S D: move     Wheel or + and -: zoom     Esc: back
             end too close: The end must be at least 200 m from the start, End
-            sure: Sure, menu Asks Start, says From Main, Alpha to Main, Alpha, 270 m. | All players are put on the road at the start. The first at the end wins, by any way.
+            sure: Sure, menu Asks Start, says From Main, Alpha to Main, Alpha, 270 m. | All players are put on the road at the start. The first at the end wins, by any way: the line shows the shortest.
             sure Esc: menu closed, End, flags Start
             sure Esc Esc: Start
             left: menu closed, map False, race none
