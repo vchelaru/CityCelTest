@@ -253,7 +253,7 @@ static class OpenGame
                 log.WriteLine(FormattableString.Invariant($"{DateTime.Now:HH:mm:ss} {began.Elapsed.TotalSeconds:0.0} s  {string.Join(' ', order[2..])}  ->  {answer[1]} {answer[2]}{(ends ? ", and ends" : "")}"));
                 var to = new StreamWriter(pipe, new UTF8Encoding(false), 1024, true) { AutoFlush = true };
                 to.WriteLine(JsonSerializer.Serialize(answer));
-                pipe.WaitForPipeDrain();
+                if (OperatingSystem.IsWindows()) pipe.WaitForPipeDrain();     // elsewhere what is written arrives also after the end is closed
             }
             catch (IOException e) { log.WriteLine($"{DateTime.Now:HH:mm:ss} the one who asked is gone: {e.Message}"); }
             if (ends) return 0;

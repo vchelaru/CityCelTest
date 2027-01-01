@@ -168,6 +168,9 @@ public class QuestTests
             "drive, row 23: the failure of row 22, made to happen: Mom: Let's get there quickly!, the scene is dark",
             "drive, row 23: the drive begins again after the failure of row 22",
         ], lines.Where(l => !l.Contains("the camera moves")).Take(6));
+        // a move of the camera is one picture that shows it from its start to its end, and not three
+        Assert.Equal(["home, row 13: the camera moves", "morning, row 10: the camera moves"], lines.Where(l => l.Contains("the camera moves")).Select(l => l.Split(": ")[0] + ": " + l.Split(": ")[1]));
+        Assert.All(lines.Where(l => l.Contains("the camera moves")), l => Assert.Matches(@": [2-4] moments of it in one picture, from its start to its end$", l));
         Assert.Contains("the quest waking begins", lines);
         Assert.Contains("morning, row 9: Mom (happy): Good morning, Alex!", lines);
         Assert.Equal("the end: after it", lines[^2]);

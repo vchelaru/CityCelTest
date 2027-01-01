@@ -595,10 +595,11 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--rounds") is >= 0 and var r) _rounds = int.Parse(args[r + 1]);
         if (Array.IndexOf(args, "--way") is >= 0 and var wy) CityCelTest.Turns.Way = int.Parse(args[wy + 1]);          // the other way all the time, for pictures of it
         _plain = args.Contains("--no-msaa");
+        if (Array.IndexOf(args, "--msaa") is >= 0 and var ms) Samples = int.Parse(args[ms + 1]);
         if (args.Contains("--own-draws")) OwnDraws.On = true;
         if (args.Contains("--monogame-draws")) OwnDraws.On = false;
         if (Array.IndexOf(args, "--weather") is >= 0 and var we) _weather = MarkWeather.Parse(args[we + 1]);       // as a mark has it in marks.txt, for any run
-        if (args.Contains("--turns")) _turns = new(Array.IndexOf(args, "--places") is >= 0 and var ps ? args[ps + 1].Split(',') : ["Sakura", "Tenjin"], Array.IndexOf(args, "--rounds") >= 0 ? _rounds : 24, args.Contains("--wait"), args.Contains("--own-draws"), args.Contains("--no-msaa"));
+        if (args.Contains("--turns")) _turns = new(Array.IndexOf(args, "--places") is >= 0 and var ps ? args[ps + 1].Split(',') : ["Sakura", "Tenjin"], Array.IndexOf(args, "--rounds") >= 0 ? _rounds : 24, args.Contains("--wait"), args.Contains("--own-draws"), _plain ? 0 : Samples);
         Bench = _turns != null || _sharpBench || _costs != null || _memory != null || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
         _shots = Places.Select(s => s with { In = s.In ?? "Sakura" }).Concat(Slopes.Select(s => s with { In = "Playground" })).Concat(Valley.Select(s => s with { In = "Yatsuda" })).Concat(Changes()).ToArray();
         int i = Array.IndexOf(args, "--shots");
@@ -859,10 +860,13 @@ public sealed class CityRuns
 
     readonly MarkWeather? _weather;
     readonly bool _plain;
+    /// <summary>--msaa: so many samples of MSAA for the scene, for pictures and runs. Null: as many as in the game.</summary>
+    public int? Samples { get; init; }
     bool _restored;
 
     public bool Next(CityGame game)
     {
+        if (Samples is { } samples && _turns == null) game.Renderer.Samples = samples;          // --msaa 2: any run with so many
         if (_plain && _turns == null) game.Renderer.Samples = 0;          // --no-msaa: any run without it, for pictures. With --turns: against four samples
         if (_weather != null && !_restored)
         {
