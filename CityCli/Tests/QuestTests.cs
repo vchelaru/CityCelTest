@@ -79,7 +79,7 @@ public class QuestTests
             second: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 2 lit, engine off; talk Neighbor: Get in, "now"! (more)
             drive, {ride}
             gas: drives
-            keys: {(with == "pad" ? "RT, LT, Left stick" : "W, S, A D")} True, after some seconds False
+            keys: {(with == "pad" ? "RT, LT, Left stick" : "W, S, A D")} True, the distance below the hints, after some seconds False
             hit: damage 5, goes on
             hit: damage 11, fails
             hit: 12:00, {night}damage 11, traffic normal, dark 1.0, clock stands, lights 2 lit, engine on; talk Dad: Be sure to drive safely. (more)

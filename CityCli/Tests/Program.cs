@@ -2568,7 +2568,7 @@ static string MapGoal()
         Click(new(190, 70));
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
         Wait(.5);
-        void Far(string what) => lines.Add($"{what}: {game.Dashboard.FarShown} above the round map");
+        void Far(string what) => lines.Add($"{what}: {game.Dashboard.FarShown} above the round map{(game.Dashboard.FarShown == "none" ? "" : ", " + game.Dashboard.FarRoom)}");
         Far("map closed");
         game.Put(new(170, 50), 0);
         Wait(.5);
@@ -3554,7 +3554,7 @@ static string Quest(bool pad)
     else PressKey(game, Microsoft.Xna.Framework.Input.Keys.W, 1);
     game.HandPad = default;
     lines.Add($"gas: {(System.Numerics.Vector2.Distance(game.Car.InWorld, began) > .5f ? "drives" : "stands")}");
-    string keys = $"{game.Dashboard.Hints} {game.Dashboard.ShowsKeys}";
+    string keys = $"{game.Dashboard.Hints} {game.Dashboard.ShowsKeys}, the distance {game.Dashboard.FarRoom}";
     for (int i = 0; i < 100 && game.Car.Speed > 1; i++) game.StepQuest(1 / 15f);
     game.RunOneFrame();
     lines.Add($"keys: {keys}, after some seconds {game.Dashboard.ShowsKeys}");

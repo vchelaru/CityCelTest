@@ -71,6 +71,7 @@ public sealed class Dashboard
     readonly SpriteRuntime[] _turns = new SpriteRuntime[2];                     // left, right
     const float FarLine = 24;                                                   // the height of the line above the map that says how far it is to the destination
     TextRuntime _far = null!, _farInside = null!;
+    readonly List<KeyHints> _columns = new();                                   // every column of hints that stands above the map: all of them make room for that line
     int _shownFar = -1;
 
     public Dashboard(Game game)
@@ -144,8 +145,11 @@ public sealed class Dashboard
         _farInside = Panels.Text(16, Microsoft.Xna.Framework.Color.White);
         _farInside.X = 3;                                                   // an outline moves the letters to the right by its thickness
         _far.AddChild(_farInside);
+        foreach (var column in _columns) column.All.Y = -HintsBottom;      // those that outlive this, such as the one of the free camera
         _shownFar = -1;
         yield return null;
+        _columns.Remove(_keys);
+        _columns.Remove(_questKeys);
         _kept.AddChild((_keys = Keys(KeyHints.Driving, KeyHints.DrivingButtons)).All);
         _kept.AddChild((_questKeys = Keys(KeyHints.Quest, KeyHints.QuestButtons)).All);
         _questKeys.All.Visible = false;
@@ -166,7 +170,15 @@ public sealed class Dashboard
     }
 
     /// <summary>A column of keys at its place above the map.</summary>
-    internal KeyHints Keys((string Key, string Text)[] keys, (string Key, string Text)[] buttons) => new(Margin + 6, Margin + Size + 10, _palette, keys, buttons);
+    internal KeyHints Keys((string Key, string Text)[] keys, (string Key, string Text)[] buttons)
+    {
+        var column = new KeyHints(Margin + 6, HintsBottom, _palette, keys, buttons);
+        _columns.Add(column);
+        return column;
+    }
+
+    /// <summary>Where the lowest hint of any column ends, from the bottom: above the map, and above the line that says how far it is while that is there.</summary>
+    float HintsBottom => Margin + Size + 10 + (_far.Visible ? FarLine : 0);
 
     /// <summary>The gamepad was used last, so the hints name its buttons.</summary>
     public bool Buttons
@@ -341,6 +353,8 @@ public sealed class Dashboard
 
     /// <summary>For tests: what the line above the map says of the way to the destination, or "none" without one.</summary>
     internal string FarShown => _far.Visible ? _farInside.Text! : "none";
+    /// <summary>For tests: whether the lowest hint of the column in view ends above that line, from their boxes.</summary>
+    internal string FarRoom => !_far.Visible ? "no distance" : Shows.All.AbsoluteBottom <= _far.AbsoluteTop ? "below the hints" : $"over the hints by {Shows.All.AbsoluteBottom - _far.AbsoluteTop:0}";
 
     /// <summary>For tests: how far the arrow of each other player on the map is turned, in degrees against the clock from pointing right.</summary>
     internal string OthersShown => string.Join(' ', _others.Where(o => o.Visible).Select(o => FormattableString.Invariant($"{(o.Rotation % 360 + 360) % 360:0}")));
@@ -450,7 +464,8 @@ public sealed class Dashboard
         if (_far.Visible != far)
         {
             // the key hints stand above it: their picture is drawn again once
-            (_far.Visible, _keys.All.Y, _stale) = (far, -(Margin + Size + 10 + (far ? FarLine : 0)), true);
+            (_far.Visible, _stale) = (far, true);
+            foreach (var column in _columns) column.All.Y = -HintsBottom;
         }
         if (goal is { } to && DistanceText.Shown(route is { Leads: true } && route.Goal == to ? System.Numerics.Vector2.Distance(car.InWorld, route.Start) + route.Left : System.Numerics.Vector2.Distance(to, car.InWorld)) is var meters && meters != _shownFar)
             _far.Text = _farInside.Text = DistanceText.Of(_shownFar = meters);
