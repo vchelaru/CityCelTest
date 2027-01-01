@@ -29,7 +29,7 @@ public class DerbyEventTests
         Assert.Equal("start: Enter, round none, menu closed", said["Esc"]);
         Assert.Equal("asked: A, B, round none", said["A"]);
         Assert.Equal("start: A, round none", said["B"]);
-        Assert.Equal("round Ready, in 110, wall stands", said["A A"]);
+        Assert.Equal("round Ready, in 11, wall stands", said["A A"]);
         // at its place along the oval, whole, and held while it counts down
         Assert.StartsWith("0.0 m and 0 degrees off, the guest 67 m away, whole, stage Ready, with W 0.0 m/s", said["placed"]);
         Assert.Equal("stage On, hints M, J, Q E, T, C, Arrow + Home End, V, K, I, P, Esc", said["go"]);
