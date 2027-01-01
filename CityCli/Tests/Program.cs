@@ -3653,6 +3653,7 @@ static string QuestFrom()
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.PageDown);
     See("Page Down");
     game.Story.Leave();
+    for (int i = 0; i < 3; i++) game.RunOneFrame();                           // the car shows again in the next picture
     Until(() => !game.Darkens && game.Cover == 0, "the end");
     lines.Add(QuestWorld(game) == before ? "left: all as before" : $"left: {QuestWorld(game)}, not {before}");
     return string.Join('\n', lines);
