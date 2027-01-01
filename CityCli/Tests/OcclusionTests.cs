@@ -9,7 +9,7 @@ public class OcclusionTests
     static CelModel Load(string name) => new(null, Path.Combine(Folder.Real, "Content", "Models", "City", name + ".mesh"), Folder.Materials);
     static Matrix View(Vector3 eye, Vector3 at) => Matrix.CreateLookAt(eye, at, Vector3.UnitZ) * Matrix.CreatePerspectiveFieldOfView(1, 16 / 9f, .3f, 5000);
 
-    /// <summary>In reverse the mirror's low picture and the main one are drawn in each frame, and each made its lists anew: 190 KB of garbage a frame.</summary>
+    /// <summary>A low picture and the main one, drawn in each frame as the mirror once was, each made its lists anew: 190 KB of garbage a frame.</summary>
     [Fact]
     public void Two_pictures_of_different_heights_in_turn_need_no_new_memory()
     {

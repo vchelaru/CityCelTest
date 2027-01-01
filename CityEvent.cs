@@ -327,7 +327,7 @@ public sealed partial class CityGame
         if (_round is not { } r || _loading != null || Waits) return;
         var lines = EventLines(r);
         if (lines.Count == 0) return;
-        float unit = WindowSize.Y / 720f * (r.Stage == Online.Stage.Ready ? 1.8f : 1.2f), y = 192 * WindowSize.Y / 720f;                 // below the rear view mirror
+        float unit = WindowSize.Y / 720f * (r.Stage == Online.Stage.Ready ? 1.8f : 1.2f), y = 108 * WindowSize.Y / 720f;                 // below a notice
         _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: fromWindow);
         foreach (string text in lines)
         {
@@ -348,7 +348,7 @@ public sealed partial class CityGame
     internal static string Clocked(float seconds) => FormattableString.Invariant($"{(int)(seconds / 60)}:{(int)(seconds % 60):00}.{(int)(seconds * 10 % 10)}");
 
     /// <summary>
-    /// What a round says below the mirror. While it counts down and runs: its clock, which counts up where somebody can finish, with the own time once that stands. When it is over: the times of all
+    /// What a round says at the top, below a notice. While it counts down and runs: its clock, which counts up where somebody can finish, with the own time once that stands. When it is over: the times of all
     /// who finished, the fastest first, and who didn't; a kind without times says nothing more than who has won, which is at the top.
     /// </summary>
     List<string> EventLines(Round r)

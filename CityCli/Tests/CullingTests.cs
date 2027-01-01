@@ -95,7 +95,7 @@ public class CullingTests
         Culling culling = new();
         culling.MakeRoom(batches.Sum(b => b.Places.Length));
         var origin = new Flat(4096, -8192);
-        var mirror = new SmallPicture(null!, _ => { }, null, 200, []);
+        var menu = new SmallPicture(null!, _ => { }, 200, []);
         // the eye looks along the trucks, 1 m above the ground. One truck drives far ahead, and the nose of the other is so far ahead of the eye
         void Truck(float nose)
         {
@@ -136,12 +136,12 @@ public class CullingTests
         Assert.Equal("yn", Creep(null, 1, -1));
         Assert.Equal("ny", Creep(null, -1, 1));
 
-        // the mirror shows one that is as close as when it touches the car, whatever the large picture does
+        // a small picture shows one that is as close as that, whatever the large picture does
         Truck(length + .3f);
         Assert.Equal((1, 1, 4, 1), See());
-        Assert.Equal((1, 2, 8, 2), See(mirror));
+        Assert.Equal((1, 2, 8, 2), See(menu));
         Assert.Equal((1, 1, 4, 1), See());
-        Assert.Equal("yn", Creep(mirror, 1, -1));
+        Assert.Equal("yn", Creep(menu, 1, -1));
     }
 
     [Fact]
