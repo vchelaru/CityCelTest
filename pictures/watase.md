@@ -4,6 +4,15 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-watase/watase-bancho-60-back.jpg"><img src="2026-12-31-watase/watase-bancho-60-back.jpg" width="480" alt="The smith of the village across the end of Bancho, with its fire and chimney"></a><br>
+The smith of the village across the end of Bancho, with its fire and chimney
+
+<a href="2026-12-31-watase/watase-mura-michi-192-right-above.jpg"><img src="2026-12-31-watase/watase-mura-michi-192-right-above.jpg" width="480" alt="The village farm from above: house, storehouse, shed behind, yard open to Mura_michi"></a><br>
+The village farm from above: house, storehouse, shed behind, yard open to Mura_michi
+
+<a href="2026-12-31-watase/watase-mura-michi-165-ahead.jpg"><img src="2026-12-31-watase/watase-mura-michi-165-ahead.jpg" width="480" alt="The farm of the village on Mura_michi, ordered as a lot: storehouse and house around a sand yard, on the right"></a><br>
+The farm of the village on Mura_michi, ordered as a lot: storehouse and house around a sand yard, on the right
+
 <a href="2026-12-31-watase/watase-craftsmen.jpg"><img src="2026-12-31-watase/watase-craftsmen.jpg" width="480" alt="Watase craftsmen: the dyer&#x27;s cloth at the end of Nishi_Nunoya, the gate on the way in from Sakura, the timber yard, a cooper with the brewery behind, and the smith, at 14:00 and 20:00"></a><br>
 Watase craftsmen: the dyer's cloth at the end of Nishi_Nunoya, the gate on the way in from Sakura, the timber yard, a cooper with the brewery behind, and the smith, at 14:00 and 20:00
 

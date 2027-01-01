@@ -51,6 +51,8 @@ trees Kobiki cherry from=60 to=126
 # the brewery on the old street
 lot on Hiyoshi centered at 148.9 left = sakagura
 # the farm that sends its vegetables to the store in the east
-lot on Mura_michi centered at 188 right = hiraya
-lot on Mura_michi centered at 200 right = kura
-place village_farm on Mura_michi at 188 right
+lot on Mura_michi centered at 192 right = farm
+place village_farm on Mura_michi at 192 right
+# the smith who mends the tools of the farms, across the end of Bancho
+lot on Sugi centered at 72 right = kajiya wall=wood roof=roof_gray
+place village_smith on Sugi at 72 right
