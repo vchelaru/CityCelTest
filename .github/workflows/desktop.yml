@@ -56,7 +56,7 @@ jobs:
       # The files, and the line of the loading screen from the exe itself. The game can't go further here: without a graphics card these machines have OpenGL 1.1 only,
       # and MonoGame stops at "requires either ARB_framebuffer_object or EXT_framebuffer_object". With a picture as second argument the same script starts it, on a computer that has one.
       # datachannel.dll needs Microsoft's Visual C++ runtime, which .NET doesn't bring and not every PC has. The files come from this machine's Visual Studio, whose licence
-      # lets programs bring them (https://aka.ms/vs/17/redistribution), and only if Microsoft signed them. Rtc/win-x64/Microsoft-VC-runtime.txt is their notice.
+      # lets programs bring them (its Distributable Code, https://visualstudio.microsoft.com/license-terms/), and only if Microsoft signed them. Rtc/win-x64/Microsoft-VC-runtime.txt is their notice.
       - name: Microsoft's Visual C++ runtime
         run: |
           $game = "$env:RUNNER_TEMP\CityCelTest"

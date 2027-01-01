@@ -1,6 +1,6 @@
 msvcp140.dll, vcruntime140.dll and vcruntime140_1.dll beside the game are Microsoft's Visual C++ runtime, which datachannel.dll needs. They are unchanged copies from the folder
-VC\Redist\MSVC\<version>\x64\Microsoft.VC143.CRT of Visual Studio 2022, whose files Microsoft lets programs bring with them: https://aka.ms/vs/17/redistribution
+VC\Redist\MSVC\<version>\x64\Microsoft.VC<version>.CRT of the Visual Studio named below, whose files Microsoft lets programs bring with them (its "Distributable Code").
 
 Copyright (c) Microsoft Corporation. All rights reserved. These three files are not under this game's licence. They are licensed by Microsoft under the Microsoft Software License
-Terms of Visual Studio 2022 (https://visualstudio.microsoft.com/license-terms/), for use with this game only. Whoever uses or passes on this game agrees not to change them, not to
+Terms of that Visual Studio (https://visualstudio.microsoft.com/license-terms/), for use with this game only. Whoever uses or passes on this game agrees not to change them, not to
 take them apart (reverse engineer, decompile, disassemble) beyond what the law allows regardless, and to pass them on only with this game and this text.
