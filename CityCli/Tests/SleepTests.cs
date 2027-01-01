@@ -36,5 +36,6 @@ public class SleepTests(Xunit.Abstractions.ITestOutputHelper output)
         Has("pad_chosen", "asleep");
         Has("pad_morning", "outside", "clock 6:0");
         Assert.InRange(Parking("pad_morning"), 0, 3);
+        Has("guest", "outside, says The host has the time and the weather, clock 6:0");
     }
 }

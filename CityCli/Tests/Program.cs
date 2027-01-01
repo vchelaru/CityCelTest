@@ -3601,6 +3601,16 @@ static string SleepAtHome(string[] folder)
     Push("pad_earlier", Microsoft.Xna.Framework.Input.Buttons.DPadLeft);
     Push("pad_chosen", Microsoft.Xna.Framework.Input.Buttons.A);
     Wake("pad_morning");
+
+    // somebody who joined a game: the host has the clock
+    Go();
+    var net = new Dictionary<System.Net.SocketAddress, Queue<(byte[] Bytes, System.Net.SocketAddress From)>>();
+    using var host = new Online.Host(new LineInMemory(net, At(1)), game.Made(), "a");
+    game.Begin(new Online.Joining(new LineInMemory(net, At(2)), At(1), host.Code, game.Made(), "b", 2));
+    Frames(5);
+    PressKey(game, enter);
+    lines.Add($"guest: {(game.SleepMenu.Open || game.Sleeps ? "in bed" : "outside")}, says {game.Noticed}, clock {CityCelTest.Dashboard.Clock(game.Day.Hour)}");
+    ((ITogether)game).Leave();
     return string.Join('\n', lines);
 }
 
