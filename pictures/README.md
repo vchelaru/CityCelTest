@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Watase](watase.md)
 
-<a href="watase.md"><img src="2026-12-31-watase/watase-east.jpg" width="360" alt="Watase east: the store with its car park on Showa_dori, the way in from the freeway, the bath on Higashi_Sakura, cherry trees on Suzuki, the shopping streets Miyuki and Yoshino, and two at 20:00"></a>
+<a href="watase.md"><img src="2026-12-31-watase/watase-village.jpg" width="360" alt="Watase village: older shops on Uo_kaido, the old street Hiyoshi by day and at night, the shrine and its car park under cherries on Kobiki, the farm on Mura_michi, lanes of farmhouses"></a>
 
 ## [Story](story.md)
 
