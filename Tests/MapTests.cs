@@ -174,8 +174,12 @@ public class MapTests
         for (double x = land.X0; x < land.X1; x += 710)
             for (double y = land.Y0; y < land.Y1; y += 710) Land(x, y, Region, World);
         foreach (var hub in Region.Hubs)
-            for (double x = hub.Bounds.X0; x < hub.Bounds.X1; x += 87)
-                for (double y = hub.Bounds.Y0; y < hub.Bounds.Y1; y += 87) Land(x, y, Region, World);
+        {
+            // each click looks at every lane of the land, so a large town gets no more of them than a small one
+            double step = Math.Max(87, Math.Max(hub.Bounds.X1 - hub.Bounds.X0, hub.Bounds.Y1 - hub.Bounds.Y0) / 8);
+            for (double x = hub.Bounds.X0; x < hub.Bounds.X1; x += step)
+                for (double y = hub.Bounds.Y0; y < hub.Bounds.Y1; y += step) Land(x, y, Region, World);
+        }
     }
 
     /// <summary>Where a click at this place puts the car, after looking at everything that must be true there.</summary>

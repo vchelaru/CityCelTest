@@ -17,11 +17,16 @@ public static class LaneSpots
     internal static IEnumerable<((Vector2 Position, float Heading) Spot, bool Start, float Far)[]?> Around(Region region, float length, Vector2 to)
     {
         var all = new List<((Vector2 Position, float Heading) Spot, bool Start, float Far)>();
-        foreach (var s in Streets(region, length).Concat(Freeways(region)))
+        // finding them takes a hundred times longer than looking through them, and they stay where they are
+        var kept = _found.GetOrCreateValue(region);
+        (Vector2 Position, float Heading)[]? found;
+        lock (kept) kept.TryGetValue(length, out found);
+        foreach (var s in found ?? Streets(region, length).Concat(Freeways(region)))
         {
             all.Add((s, false, Vector2.DistanceSquared(s.Position, to)));
-            if (all.Count % 1000 == 0) yield return null;
+            if (all.Count % (found == null ? 1000 : 50000) == 0) yield return null;
         }
+        if (found == null) lock (kept) kept[length] = all.ConvertAll(s => s.Spot).ToArray();
         yield return [.. all, .. Starts(region, to)];
     }
 
@@ -43,14 +48,13 @@ public static class LaneSpots
                 yield return ((new((float)s.X, (float)s.Y), (float)s.Heading), true, Vector2.DistanceSquared(to, Vector2.Clamp(to, new((float)hub.Bounds.X0, (float)hub.Bounds.Y0), new((float)hub.Bounds.X1, (float)hub.Bounds.Y1))));
     }
 
-    // those of a large town take longer to find than all its places
-    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Plan, Crossings> _crossings = new();
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Region, Dictionary<float, (Vector2 Position, float Heading)[]>> _found = new();
 
     static IEnumerable<(Vector2 Position, float Heading)> Streets(Region region, float length)
     {
         foreach (var hub in region.Plan.Hubs)
         {
-            var crossings = _crossings.GetValue(hub, h => new(h));
+            var crossings = new Crossings(hub);
             foreach (var road in hub.Roads)
             {
                 var crossing = hub.Roads.Where(o => road.Course == null && o.Course == null && o.Vertical != road.Vertical && road.C >= o.A - 1 && road.C <= o.B + 1).Select(o => (U: o.C, o.Half))
