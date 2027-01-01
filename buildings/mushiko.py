@@ -16,7 +16,7 @@ def build(name, width, depth):
         s.slab(side, 0, 1.0, depth, 1.6, .06, "wood")
         for a in (-depth / 2 + .1, -depth / 6, depth / 6, depth / 2 - .1):
             s.slab(side, a, high / 2, .16, high, .08, "wood_dark")
-        s.slab(side, 0, high - 1.0, 1.5, .9, .05, "wood_dark")
+        s.slab(side, 0, high - 1.0, 1.5, .9, .05, "glassdark")                 # a paper screen behind the bars: the room shines through at night
         for i in range(0 if far else 5):
             s.slab(side, (i - 2) * .3, high - 1.0, .08, .9, .05, "wall_cream", .05)
     gable(s, width, depth, high, 2.6, "roof_gray", .7)
