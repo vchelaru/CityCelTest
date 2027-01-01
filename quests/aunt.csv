@@ -23,5 +23,6 @@ at_aunts_house,,wait,,0.5
 to_aunts_parking,aunts_parking,look,,car
 ,,drive,,Park in the lot across the street
 at_aunts_parking,,wait,,0.5
-,,say,Aunt Mari,That's your spot from now on. Come on in!
+,,say,Aunt Mari,That's your spot from now on.
+,,say,Aunt Mari,Come on in! Your bed is ready whenever you're tired.
 ,,end,,
