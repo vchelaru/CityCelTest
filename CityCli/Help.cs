@@ -140,7 +140,7 @@ static class Help
             --hour <h:mm>       Default: the start time in daylight.txt.
             --dir <folder>      Default: out/shots. The spot is the file name, and an older file with that name is replaced.
             --sharpness <n>     Pixels of the scene for each one of the window, as in the pause menu: 0.5, 1 or 2. Default: as in the game.
-            --msaa <samples>    Of MSAA for the scene: 0, 2 or 4. Default: 4, as in the game. For comparing looks.
+            --msaa <samples>    Of MSAA for the scene: 0, 2 or 4. Default: as in the game, 2 at a sharpness of 2 and 4 below. For comparing looks.
             --plan <file>       Another file in place of city.txt, see "check".
             --land <file>       Another file in place of land.txt, see "check".
             """,
