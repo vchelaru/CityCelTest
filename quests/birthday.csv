@@ -19,6 +19,6 @@ to_home,parents_house,drive,,Drive back home
 back_home,,wait,,0.5
 ,,look,,
 ,,say,Dad (relieved),"Welcome back, {player}!"
-,,say,Mom (calm),Come in and eat something. You have a long drive to the city later today.
+,,say,Mom (calm),Come in and eat with us. One more meal before you go.
 ,,fade,,out 2
 ,,end,,aunt

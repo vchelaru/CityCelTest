@@ -1,5 +1,5 @@
 ﻿point,place,action,who,details
-begin,aunts_house,start,,A dented car
+begin,aunts_parking,start,,A dented car
 ,,open,,after aunt and damage over 40
 ,,wait,,0.5
 ,,look,,

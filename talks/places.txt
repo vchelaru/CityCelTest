@@ -49,10 +49,11 @@ spot mod_shop_sakura
   name Taro's Mods
   opens mod_shop
 
-# in front of Aunt Mari's house, once she has welcomed the player. After waking the car stands in the player's own spot across the street
+# the player's own parking spot across the street from Aunt Mari's house, once she has welcomed them there: the quest aunt ends with the car in it,
+# so the radius is wider than the 8 m in which a drive ends. After waking the car stands in the spot
 spot home
-  place aunts_house
-  radius 5
+  place aunts_parking
+  radius 9
   action Sleep
   name Home
   sign house
