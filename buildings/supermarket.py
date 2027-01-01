@@ -11,7 +11,7 @@ def chick(s, wall, u, z, r, out):
     def disc(a, b, size, mat, over, n=8, tall=1.0):
         s.flat(wall, [(u + a * r + math.cos(i * 2 * math.pi / n) * size * r, z + b * r + math.sin(i * 2 * math.pi / n) * size * r * tall) for i in range(n)], mat, out + over)
     disc(0, 0, 1.12, "white", .01, 18)
-    disc(0, 0, 1, "yellow", .02, 18)
+    disc(0, 0, 1, "sunny", .02, 18)
     for k in (-1, 1):
         disc(k * .40, .18, .13, "ink", .03, 8, 1.3)
         disc(k * .62, -.16, .15, "pink", .03, 8, .7)
@@ -44,10 +44,10 @@ def build(name, width, depth):
     edge = (Vector((0, -2.5, 0)), Vector((0, -1, 0)))
     s.slab(edge, 0, 4.36, width + .24, .28, .05, "vermilion")
     s.slab(edge, 0, 3.34, width + .24, .28, .05, "yellow")
-    for u, word, ground in ((-13, "やさい", "green"), (-8.6, "さかな", "blue"), (-4.2, "おにく", "red"), (12.4, "パン", "orange")):
+    for u, word, ground in ((-13, "トマト", "green"), (-8.6, "サカナ", "blue"), (-4.2, "ミルク", "pink"), (12.4, "パン", "orange")):
         s.sign(edge, word, u, 3.85, 3.4, .74, ground, "white", .08)
     for x in (-half + .5, -5.4, 1.4, 8.6, half - .5):
-        m.box((x, -2.2, 1.6), (.3, .3, 3.2), "vermilion")
+        m.box((x, -2.2, 1.6), (.3, .3, 3.2), "white")
     s.slab(front, 0, 1.6, width - .8, 3.0, .05, "chrome")
     goods = (("red", "yellow", "green"), ("orange", "white", "blue"), ("green", "orange", "red"), ("pink", "blue", "yellow"))
     for i in range(12):
@@ -71,8 +71,8 @@ def build(name, width, depth):
         s.slab(front, u, 1.5, .85, 2.5, .03, "glass", .07)
     gate = (Vector((5, -3.1, 0)), Vector((0, -1, 0)))
     m.prism([(1.6, 3.15), (8.4, 3.15), (8.4, 4.5), (5, 6.9), (1.6, 4.5)], -3.1, .2, "vermilion")
-    s.flat(gate, [(-2.9, 3.4), (2.9, 3.4), (2.9, 4.4), (0, 6.4), (-2.9, 4.4)], "white", .012)
-    s.text(gate, "いらっしゃい", 0, 3.85, 5.4, .8, "red", .03)
+    s.flat(gate, [(-2.9, 3.4), (2.9, 3.4), (2.9, 4.4), (0, 6.4), (-2.9, 4.4)], "lamplight", .012)
+    s.text(gate, "入口", 0, 3.85, 3, .9, "red", .03)
     chick(s, gate, 0, 5.15, .66, .02)
     s.awning(gate, 0, 3.15, 6.8, 1.1, ("yellow", "white"))
 
@@ -102,7 +102,7 @@ def build(name, width, depth):
         for y, z, mat in ((10.9, 1.2, "crate"), (10.9, 1.8, "orange"), (10.1, 1.2, "blue")):
             m.box((half + .5, y, z), (.7, .6, .55), mat)
     # the other side and the back: what the shop has today, and high windows
-    s.sign(left, "朝市", -2.6, 2.1, 3.6, 2.2, "yellow", "red", .06)
+    s.sign(left, "セール", -2.6, 2.1, 3.6, 2.2, "yellow", "red", .06)
     s.window(left, 3.2, 2.5, 3, 1.1)
     for u in (-9, -3, 3, 9):
         s.window(back, u, 2.7, 1.8, .9)
@@ -127,23 +127,21 @@ def build(name, width, depth):
     for i, paint in enumerate(() if far() else ("vermilion", "teal", "white", "pink", "blue")):
         bike(m, -14.5 + i * .86, -4.1, paint)
 
-    # the parking: asphalt, lines and the way in
+    # the parking: lines and the way in
     def on_ground(x0, y0, x1, y1, z, mat):
-        m.face([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], mat)
-    on_ground(-23, -19.9, 23, -5.2, .014, "road")
-    on_ground(-6, -21, 6, -19.9, .014, "road")
+        m.panel([(x0, y0, 0), (x1, y0, 0), (x1, y1, 0), (x0, y1, 0)], [(0, 0), (1, 0), (1, 1), (0, 1)], mat, z)
     if not far():
         for n, x0, y0, y1 in ((6, -22.5, -19.8, -15.5), (6, 9, -19.8, -15.5), (7, -13.5, -9.7, -5.4), (4, 8.1, -9.7, -5.4)):
             for i in range(n):
-                on_ground(x0 + i * 2.7 - .07, y0, x0 + i * 2.7 + .07, y1, .024, "paint")
+                on_ground(x0 + i * 2.7 - .07, y0, x0 + i * 2.7 + .07, y1, .036, "paint")
         for i in range(5):                                                     # on foot to the door
-            on_ground(3.3 + i * .8, -9.7, 3.7 + i * .8, -5.4, .024, "paint")
-        on_ground(-.07, -20.9, .07, -15.5, .024, "paint")
+            on_ground(3.3 + i * .8, -9.7, 3.7 + i * .8, -5.4, .036, "paint")
+        on_ground(-.07, -20.9, .07, -15.5, .036, "paint")
         for x, way in ((-3, 1), (3, -1)):                                      # in on the left, out on the right
             y = -18.2
-            on_ground(x - .12, y - 1.2, x + .12, y + 1.2, .024, "paint")
-            tip = [(x - .5, y + way * .5, .024), (x + .5, y + way * .5, .024), (x, y + way * 1.6, .024)]
-            m.face(tip if way > 0 else tip[::-1], "paint")
+            on_ground(x - .12, min(y - way * 1.2, y + way * .5), x + .12, max(y - way * 1.2, y + way * .5), .036, "paint")
+            a, b = x - way * .5, x + way * .5
+            m.panel([(a, y + way * .5, 0), (b, y + way * .5, 0), (b, y + way * 1.6, 0), (a, y + way * 1.6, 0)], [(0, 0), (1, 0), (.5, 1)], "paint", .036)
     # a low hedge in a stone bed along the sidewalk, open at the way in
     for x0, x1 in ((-23, -6.2), (6.2, 23)):
         m.box(((x0 + x1) / 2, -20.45, .15), (x1 - x0, .9, .3), "stone")
@@ -153,13 +151,13 @@ def build(name, width, depth):
     x, y = -7.6, -18.9
     m.box((x, y, .3), (1.2, 2.6, .6), "stone")
     for k in (-.8, .8):
-        m.cyl((x, y + k, .5), (x, y + k, 8.4), .17, "white", seg=6 if far() else 10)
-    m.box((x, y, 11.9), (.6, 4.2, 4.2), "vermilion")
-    m.box((x, y, 9.0), (.6, 4.2, 1.5), "white")
-    m.box((x, y, 7.75), (.5, 3.2, .8), "blue")
+        m.cyl((x, y + k, .5), (x, y + k, 10.2), .17, "chrome", seg=6 if far() else 10)
+    m.box((x, y, 14.9), (.6, 4.2, 4.2), "vermilion")
+    m.box((x, y, 12.0), (.6, 4.2, 1.6), "white")
+    m.box((x, y, 10.45), (.5, 2, 1.5), "blue")
     for k in (-1, 1):
         wall = (Vector((x + k * .3, y, 0)), Vector((k, 0, 0)))
-        chick(s, wall, 0, 11.9, 1.72, .005)
-        s.text(wall, "ぴよまる", 0, 9.0, 4.1, 1.4, "red", .015)
-        s.text((Vector((x + k * .25, y, 0)), Vector((k, 0, 0))), "駐車場", 0, 7.75, 2.9, .74, "white", .015)
+        chick(s, wall, 0, 14.9, 1.72, .005)
+        s.text(wall, "ぴよまる", 0, 12.0, 4.1, 1.5, "red", .015)
+        s.text((Vector((x + k * .25, y, 0)), Vector((k, 0, 0))), "P", 0, 10.45, 1.3, 1.3, "white", .015)
     s.done()

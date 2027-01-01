@@ -4,6 +4,9 @@ width   32           # of the building, along the road
 depth   14           # away from the road
 front   21           # between the sidewalk and the front wall: the parking. Cars come in at the middle, 12 m wide
 paving  pave_concrete
+ground  pave_asphalt   -23 1.1  23 15.8
+ground  pave_asphalt   -6 0  6 1.1           # the way in
+ground  pave_asphalt   16 15.8  23 36.5       # to the loading side
 ground  pave_sidewalk  -16 15.8  16 21       # where people walk, before the windows
 
 put     vending_red   0.0 20.1
