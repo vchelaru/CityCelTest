@@ -143,6 +143,7 @@ public sealed class WaysTo
     readonly int[] _next, _onto;                                  // the link after it, and the lane beside it to change to before that, or -1
     readonly List<OnLane> _near = new(64);
     bool _shortest;
+    float _reach;
 
     /// <summary>What a stretch of a link counts for: its seconds, or its meters.</summary>
     float Counts(Link l, float meters) => _shortest ? meters : meters / l.Fastest;
@@ -150,9 +151,10 @@ public sealed class WaysTo
 
     /// <summary>In short steps, see Beside. Each looks at a few hundred links.</summary>
     /// <summary>shortest: the ways with the fewest meters, as for a race, and not those that take the fewest seconds. A U-turn where the road allows one still counts as far as it takes long.</summary>
-    public static IEnumerable<WaysTo?> Steps(Lanes lanes, Vector2 goal, bool shortest = false)
+    /// <summary>reach: m around the goal in which every lane is at the goal, as the circle at the end of a race takes a car on either side of the road. 0: only the road that is closest to it.</summary>
+    public static IEnumerable<WaysTo?> Steps(Lanes lanes, Vector2 goal, bool shortest = false, float reach = 0)
     {
-        var made = new WaysTo(lanes) { _shortest = shortest };
+        var made = new WaysTo(lanes) { _shortest = shortest, _reach = reach };
         foreach (var _ in made.Search(goal)) yield return null;
         yield return made;
     }
@@ -173,6 +175,9 @@ public sealed class WaysTo
     {
         var open = new PriorityQueue<int, float>();
         _lanes.Near(goal, null, _near);
+        if (_reach > 0)
+            for (int n = 0; n < _lanes.All.Length; n++)
+                if (_lanes.All[n].Kind == LinkKind.Lane && !_near.Exists(f => f.Link == n) && _lanes.All[n].Closest(goal.X, goal.Y) is var (s, far) && far < _reach) _near.Add(new(n, s, far));
         foreach (var g in _near) open.Enqueue(g.Link, _start[g.Link] = Counts(_lanes.All[g.Link], _goal[g.Link] = g.S));
         // backward from the goal
         for (int count = 1; open.TryDequeue(out int i, out float far); count++)

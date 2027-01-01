@@ -112,7 +112,13 @@ public sealed partial class CityGame
         _worldMap.Look(_source, _around, WindowSize, _car.State.InWorld);
         if (_worldMap.Hand.Step(keys, mouse, lastMouse, pad, lastPad, _car.Handling.DeadZone, _worldMap.Targets, _car.State.InWorld, seconds) is not { } at) return;
         if (s.Step > RaceStep.End || s.Finds != null || _worldMap.Hand is { Fast: true, Pad: false }) return;       // the second click of a double click chooses nothing more
-        var place = _worldMap.Hand.Under(at, _worldMap.Targets)?.Place ?? _worldMap.Now.ToLand(at);
+        PickRace(_worldMap.Hand.Under(at, _worldMap.Targets)?.Place ?? _worldMap.Now.ToLand(at));
+    }
+
+    /// <summary>The place that was chosen on the map for the step that asks now. Also for the copies that play by themselves, which have no mouse.</summary>
+    void PickRace(Flat place)
+    {
+        var s = _raceSetup!;
         Session?.Note(FormattableString.Invariant($"race pick step={s.Step} at={place.X:F1},{place.Y:F1}"));
         s.Finds = RacePlace(place).GetEnumerator();
     }
@@ -177,7 +183,7 @@ public sealed partial class CityGame
             return;
         }
         if (Flat.Distance(found.Spot.At, s.Start.At) < Race.Shortest) { Refuse($"The end must be at least {Race.Shortest:0} m from the start", "short", RaceStep.End); return; }
-        (s.End, s.To, s.Way, s.Since) = (found.Spot.At, found.Name, new Route(_roadMap!, shortest: true), _partyTime);
+        (s.End, s.To, s.Way, s.Since) = (found.Spot.At, found.Name, new Route(_roadMap!, shortest: true, reach: EventReach), _partyTime);
         RaceTo(RaceStep.Way);
     }
 
@@ -191,9 +197,11 @@ public sealed partial class CityGame
         float least = 10;
         foreach (var lane in s.Lanes)
             if (MathF.Cos(lane.Heading) * ahead.X + MathF.Sin(lane.Heading) * ahead.Y > .8f && Flat.Distance(lane.At, way[0]) is var far && far < least) (least, first) = (far, lane);
-        if (Race.Grid(s.Lanes, first, Party.Players) is not { } grid)
+        // for those who are in the game now; whoever joins before it begins gets a place as far as the road has room
+        int there = _party?.There.Count() ?? 1;
+        if (Race.Grid(s.Lanes, first, Party.Players, there) is not { } grid)
         {
-            Refuse($"The road there has no room for {Party.Players} cars. Choose a start on a longer stretch", "no_room", RaceStep.Start);
+            Refuse($"The road there has no room for {there} {(there == 1 ? "car" : "cars")}. Choose a start on a longer stretch", "no_room", RaceStep.Start);
             return;
         }
         (s.Grid, s.Meters) = (grid, s.Way.Left);
@@ -206,6 +214,7 @@ public sealed partial class CityGame
     {
         if (_raceSetup is not { Step: RaceStep.Sure } s) return;
         EndRaceSetup();
-        if (!BeginRound(TheRace, s.Grid, Race.Setup(s.End))) Notify("The race can't begin now", "race refused why=round");
+        if ((_party?.There.Count() ?? 1) > s.Grid.Length) Notify($"The road at the start has no room for {_party!.There.Count()} cars. Choose another start", "race refused why=no_room_now");
+        else if (!BeginRound(TheRace, s.Grid, Race.Setup(s.End))) Notify("The race can't begin now", "race refused why=round");
     }
 }
