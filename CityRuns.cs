@@ -498,7 +498,8 @@ public sealed class CityRuns
                 return (new((float)hub.X - 5.3f, (float)hub.Y - 190), MathF.PI / 2);
             case "freeway":
                 var tour = new Tour(region, true, 1);
-                tour.Begin(tour.Legs[0].From + 90);
+                // on Yunagi: the other one out of Sakura, Wangan, leads to Watase and has that whole city in view
+                tour.Begin(tour.Legs.FirstOrDefault(l => l.Freeway.Plan.Name == "Yunagi", tour.Legs[0]).From + 90);
                 return (tour.Path[tour.At], tour.Heading(tour.At));
             case "Yatsuda north": return (Countryside.Start.Position + Countryside.InCity, MathF.PI / 2);
             // a street of a town, as in Sakura.Nishi_ura 50 ahead
