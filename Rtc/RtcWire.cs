@@ -8,7 +8,7 @@ namespace Rtc;
 
 /// <summary>A WebRTC data channel to one other computer, through libdatachannel (datachannel.dll). Packets may get lost and come in another order, as on every wire: the channel sends nothing again.
 /// One end offers, the other answers, and somebody carries both texts across. The library calls back on its own threads, which only set fields here. Send may be called from any thread.</summary>
-public sealed unsafe class RtcWire : IChannel
+public sealed unsafe class RtcWire : IMeets
 {
     const string Lib = "datachannel";
     /// <summary>Bytes of a UDP packet that the library fills. Its own 1280 cuts a packet of Link.Packet bytes in two, and then either half that is lost loses both. With this, 1200 bytes travel as one of 1281.</summary>
@@ -40,6 +40,10 @@ public sealed unsafe class RtcWire : IChannel
     [DllImport(Lib)] static extern int rtcReceiveMessage(int id, byte* buffer, int* size);
     [DllImport(Lib)] static extern byte rtcIsOpen(int id);
     [DllImport(Lib)] static extern byte rtcIsClosed(int id);
+    [DllImport(Lib)] static extern int rtcGetSelectedCandidatePair(int pc, byte* local, int localSize, byte* remote, int remoteSize);
+
+    /// <summary>Whether the library is there and loads. It isn't on a Mac yet, and not on a Windows without Microsoft's Visual C++ runtime.</summary>
+    public static bool Works { get; } = NativeLibrary.TryLoad(Lib, typeof(RtcWire).Assembly, null, out _);
 
     readonly int _connection;
     volatile int _channel = -1;
@@ -50,6 +54,17 @@ public sealed unsafe class RtcWire : IChannel
 
     /// <summary>What the other end has to hear: the offer, or the answer to the one given. Null until the library knows all addresses of this computer, which takes 0.05 to 0.2 s.</summary>
     public string? Says => _says;
+    public string? SaysNow => _says ?? (_self.IsAllocated ? Described(_connection) : null);
+    public string? Pair
+    {
+        get
+        {
+            if (!_self.IsAllocated) return null;
+            byte* here = stackalloc byte[512], there = stackalloc byte[512];
+            if (rtcGetSelectedCandidatePair(_connection, here, 512, there, 512) < 0) return null;
+            return $"{Meeting.Kind(Marshal.PtrToStringUTF8((nint)here) ?? "")}/{Meeting.Kind(Marshal.PtrToStringUTF8((nint)there) ?? "")}";
+        }
+    }
     public bool Open => _ended == null && _channel >= 0 && rtcIsOpen(_channel) != 0;
     /// <summary>Why it is over, or null. A peer that closes shows within 0.1 s, one that is gone without a word only after 10 to 30 s.</summary>
     public string? Ended => _ended ?? (_channel >= 0 && rtcIsClosed(_channel) != 0 ? _ended = "the channel is closed" : null);
@@ -109,12 +124,18 @@ public sealed unsafe class RtcWire : IChannel
     static void Gathers(int connection, int state, void* ptr)
     {
         if (state != Gathered) return;
+        if (Described(connection) is { } text) Of(ptr)._says = text;
+        else Of(ptr)._ended ??= "libdatachannel has nothing to say";
+    }
+
+    /// <summary>The offer or answer of this end as far as it is. Null: none yet.</summary>
+    static string? Described(int connection)
+    {
         var text = new byte[16384];
         fixed (byte* t = text)
         {
             int n = rtcGetLocalDescription(connection, t, text.Length);
-            if (n > 0) Of(ptr)._says = Encoding.UTF8.GetString(text, 0, n - 1);
-            else Of(ptr)._ended ??= $"libdatachannel has nothing to say: {n}";
+            return n > 0 ? Encoding.UTF8.GetString(text, 0, n - 1) : null;
         }
     }
 

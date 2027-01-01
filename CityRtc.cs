@@ -26,8 +26,8 @@ public sealed partial class CityGame
     /// <summary>The host's wire with room for channels, when there is a folder for offers.</summary>
     IWire WithChannels(IWire wire)
     {
-        if (RtcFolder == null) return wire;
-        Directory.CreateDirectory(RtcFolder);
+        if (RtcFolder == null && SignalAt == null) return wire;
+        if (RtcFolder != null) Directory.CreateDirectory(RtcFolder);
         (_channels, _rtcLooked) = (0, 0);
         _offersRead.Clear();
         _answers.Clear();

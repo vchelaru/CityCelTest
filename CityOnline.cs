@@ -50,7 +50,7 @@ public sealed partial class CityGame
 
     // ------------------------------------------------------------ what the window of Esc does
     /// <summary>Others play here too, or will soon: nothing stands still for a window.</summary>
-    bool Together => _party != null || _looksUp != null || _offers != null;
+    bool Together => _party != null || _looksUp != null || _offers != null || _meets != null || _finds != null;
     bool ITogether.On => Together;
     string[] ITogether.Typed { get; } = ["", "", ""];
     string Typed(int what) => ((ITogether)this).Typed[what];
@@ -59,6 +59,8 @@ public sealed partial class CityGame
     {
         get
         {
+            if (_meets is { } meets) return [meets.Doing];
+            if (_finds != null) return ["Looking for a game with that code on your home network..."];
             if (_party is not { } party) return _looksUp != null || _offers != null ? ["Looking for the host..."] : _blocked != null ? [_blocked.Says] : _why;
             if (party is Joining { Joined: false }) return ["Asking the host..."];
             List<string> lines = [$"Players: {string.Join(", ", party.There.Select(p => p.Number == Me ? $"{p.Name} (you)" : p.Name))}"];
@@ -67,7 +69,7 @@ public sealed partial class CityGame
         }
     }
 
-    IReadOnlyList<string> ITogether.Internet => _party is Host host && !Local ? [$"Code: {host.Code}", $"Friends need the internet address of this home, and your router has to pass on UDP port {HostPort} to this computer."] : [];
+    IReadOnlyList<string> ITogether.Internet => _party is Host host ? InternetLines(host) : [];
     IEnumerable<FoundGame> ITogether.Games => _search?.Games ?? [];
     bool ITogether.Looking => _search?.Looking == true;
     bool ITogether.WantsCode => _wantsCode;
@@ -95,7 +97,9 @@ public sealed partial class CityGame
     void ITogether.Host()
     {
         if (Opens("start") is not { } wire) return;
-        Begin(new Host(WithChannels(_robot != null ? new HomeWire(wire, () => (_party as Host)?.Home ?? Home.Nobody) : wire), Made(), Typed(PauseMenu.Name), _robot?.Code) { Built = Built.Here, Log = t => Session?.Note(t) });
+        var host = new Host(WithChannels(_robot != null ? new HomeWire(wire, () => (_party as Host)?.Home ?? Home.Nobody) : wire), Made(), Typed(PauseMenu.Name), _robot?.Code) { Built = Built.Here, Log = t => Session?.Note(t) };
+        Begin(host);
+        MeetAsHost(host);
         (_reads, _readsAt, _networks) = (null, 0, "");
     }
 
@@ -117,6 +121,7 @@ public sealed partial class CityGame
     void ITogether.Join()
     {
         if (RtcFolder != null) { JoinRtc(Typed(PauseMenu.Code)); return; }
+        if (_robot != null && SignalUrl != null) { Find(Typed(PauseMenu.Code), false); return; }
         ((ITogether)this).Forget();
         if (HostAddress.Read(Typed(PauseMenu.Address), HostPort) is not var (name, at, port))
         {
@@ -141,8 +146,9 @@ public sealed partial class CityGame
     }
 
     /// <summary>The first time without a code, because only the host knows whether it wants one.</summary>
-    void Ask(SocketAddress to, string by, string code = "")
+    void Ask(SocketAddress to, string by, string code = "", bool finds = false)
     {
+        if (!finds) _finds = null;
         ((ITogether)this).Forget();
         _asks = (to, by, code != "");
         Session?.Note($"join asks at={Home.Text(to)} by={by} code={(code != "" ? "yes" : "no")}");
@@ -176,7 +182,10 @@ public sealed partial class CityGame
         _lightning.Told = false;
         _party?.Dispose();
         _offers?.Wire.Dispose();
-        (_offers, _wires) = (null, null);
+        _hostMeets?.Dispose();
+        _meets?.Dispose();
+        if (_finds is { Searches: true }) ((ITogether)this).Search(false);
+        (_offers, _wires, _hostMeets, _meets, _finds) = (null, null, null, null, null);
         if (_party is Joining && _shared != null) WholeAgain();
         _shared?.End();
         (_shared, _party, _otherCars, _looksUp, _arrives) = (null, null, null, null, false);
@@ -277,12 +286,23 @@ public sealed partial class CityGame
             Ask(new IPEndPoint(to, _portTo).Serialize(), "address");
         }
         if (RtcFolder != null) StepRtc();
+        StepMeeting();
         if (_party is not { } party) return;
         if (party is Host hosts) StepHome(hosts);
         bool joined = party is Joining { Joined: true };
         party.Step(_partyTime);
+        if (party.Over is Why.Code or Why.NoAnswer && !joined && _finds != null)                 // that game at home is another one: on to the next
+        {
+            Session?.Note($"find at home not this one why={party.Over}");
+            var finds = _finds;
+            _finds = null;                                               // or the search would end with it
+            Over();
+            _finds = finds;
+            return;
+        }
         if (party.Over != Why.None)
         {
+            _finds = null;
             bool wants = party.Over == Why.Code && _asks is { Code: false };
             Session?.Note($"{(joined ? "online over" : "join failed")} why={(wants ? "wants a code" : party.Over)}{(party is Joining { HostHas: { } has } && Made() is var here ? $" differs={here.Differs(has)} here={here} there={has}" : "")}{(party is Joining { HostRuns: var (build, net) } ? $" hostbuild={build.Commit:x8}@{build.Time} hostversion={net}" : "")}");
             var says = Says(party.Over, (party as Joining)?.HostRuns?.Built, (party as Joining)?.HostRuns?.Version ?? 0);
@@ -299,7 +319,9 @@ public sealed partial class CityGame
             ShareTraffic();
             AllWhole();
             _pause.Show(false);
-            Session?.Note($"joined wire={(_asks is { By: "rtc" } ? "rtc" : "udp")}");
+            Session?.Note($"joined wire={(_asks is { By: "rtc" or "signal" } ? "rtc" : "udp")} by={_asks?.By}");
+            if (_finds is { Searches: true }) ((ITogether)this).Search(false);
+            _finds = null;
             int basic = _cars.FindIndex(c => c.File == Basic);
             if (basic >= 0 && basic != _driven) Take(basic); else TellCar();
             Repair();
