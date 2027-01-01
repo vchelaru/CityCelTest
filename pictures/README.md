@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Night](night.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Story](story.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Night](night.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Story](story.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Wrecks and damage](wrecks-and-damage.md)
+
+<a href="wrecks-and-damage.md"><img src="2026-12-31-wrecks-and-damage/player-wreck-van.jpg" width="360" alt="A van that is out has no hood, so it only smokes, low at a front corner"></a>
 
 ## [Health bars](health-bars.md)
 
@@ -59,10 +63,6 @@ Click a topic to see all its pictures, newest first.
 ## [Light and shadow](light-and-shadow.md)
 
 <a href="light-and-shadow.md"><img src="2026-12-31-light-and-shadow/mark84-before-after.jpg" width="360" alt="Mark 84: woods beyond the end of the shadow maps no longer go dark in a patch that turns with the camera"></a>
-
-## [Wrecks and damage](wrecks-and-damage.md)
-
-<a href="wrecks-and-damage.md"><img src="2026-12-31-wrecks-and-damage/crash-bits-spray-before-after.jpg" width="360" alt="The bits of a crash: most land where they did, and some fly further. The same crash into a wall, before (left) and after (right)"></a>
 
 ## [Hail ground](hail-ground.md)
 

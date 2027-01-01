@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-wrecks-and-damage/player-wreck-van.jpg"><img src="2026-12-31-wrecks-and-damage/player-wreck-van.jpg" width="480" alt="A van that is out has no hood, so it only smokes, low at a front corner"></a><br>
+A van that is out has no hood, so it only smokes, low at a front corner
+
+<a href="2026-12-31-wrecks-and-damage/player-wreck-day.jpg"><img src="2026-12-31-wrecks-and-damage/player-wreck-day.jpg" width="480" alt="A player&#x27;s car that is out in the derby bowl is a wreck that burns on its hood, in front of the windshield: the own car and another player&#x27;s"></a><br>
+A player's car that is out in the derby bowl is a wreck that burns on its hood, in front of the windshield: the own car and another player's
+
 <a href="2026-12-31-wrecks-and-damage/crash-bits-spray-before-after.jpg"><img src="2026-12-31-wrecks-and-damage/crash-bits-spray-before-after.jpg" width="480" alt="The bits of a crash: most land where they did, and some fly further. The same crash into a wall, before (left) and after (right)"></a><br>
 The bits of a crash: most land where they did, and some fly further. The same crash into a wall, before (left) and after (right)
 
