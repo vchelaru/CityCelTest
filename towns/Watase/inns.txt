@@ -1,0 +1,31 @@
+# The old road and its inns: low wooden fronts in closed rows along Hon_kaido and Uo_kaido.
+# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+road Higashi_Izutsu street -414,2 -> -396,-108
+road Higashi_Yaoya quiet  -642,-389 -> -609,-308 -> -591,-290 -> -559,-277
+road Higashi_Masago street -614,-405 -> -594,-374 -> -570,-344
+road Higashi_Kuwa old    -370,-331 -> -427,-263 -> -437,-253 -> -498,-195 -> -507,-184 -> -553,-124
+road Higashi_Sanno old    -545,-317 -> -491,-320 -> -477,-321 -> -447,-326 -> -422,-319 -> -396,-297
+road Higashi_Teppo old    -500,-192 -> -536,-225 -> -550,-232 -> -575,-239
+road Higashi_Hikari old    -457,-235 -> -511,-267 -> -524,-271 -> -559,-277
+road Higashi_Kashiwa old    -487,-320 -> -489,-257
+road Higashi_Izumi old    -458,-325 -> -427,-263
+road Higashi_Jizo old    -488,-288 -> -441,-291
+road Higashi_Nunoya old    -533,-223 -> -517,-269
+road Higashi_Funaba old    -527,-159 -> -597,-189
+road Higashi_Kogane old    -555,-171 -> -533,-223
+road Nishi_Ishibashi old    -436,-412 -> -462,-397 -> -475,-383 -> -483,-367 -> -486,-353 -> -487,-320
+road Nishi_Kaede  old    -541,-438 -> -465,-394
+road Nishi_Yayoi  old    -484,-364 -> -539,-375
+road Nishi_Miyuki old    -471,-470 -> -510,-420
+road Nishi_Otowa  old    -267,-171 -> -308,-168 -> -321,-169 -> -415,-201 -> -426,-208 -> -457,-235
+road Nishi_Izumi  old    -408,-197 -> -375,-243 -> -368,-255 -> -340,-299
+road Nishi_Funaba old    -360,-177 -> -316,-271
+road Nishi_Ota    old    -346,-206 -> -276,-197
+road Nishi_Kawara old    -371,-249 -> -333,-235
+road Nishi_Tomoe  old    -456,-101 -> -437,-159 -> -430,-171 -> -408,-197
+road Nishi_Ikeda  old    -329,-170 -> -326,-124
+road Nishi_Yagi   old    -297,-168 -> -290,-129
+road Nishi_Komeya old    -446,-138 -> -478,-164 -> -487,-174 -> -500,-192
+road Nishi_Jizo   old    -432,-168 -> -479,-214
+
+area oldtown -610,-560 -> -235,-60 homes=old

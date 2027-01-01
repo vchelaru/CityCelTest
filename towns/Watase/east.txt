@@ -1,0 +1,32 @@
+# Shops on the way to the freeway, apartments behind them, and the ramp at the end.
+# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+road Higashi_Miyuki street 947,-129 -> 920,-118 -> 884,-115 -> 811,-134 -> 796,-136 -> 699,-135 -> 682,-138 -> 597,-163
+road Higashi_Ebisu street 777,-136 -> 785,-200
+road Higashi_Matsuya quiet  785,-200 -> 912,-218
+road Higashi_Kyobashi quiet  874,-213 -> 861,-120
+road Higashi_Sakae street 902,-115 -> 898,-149 -> 896,-184
+road Higashi_Hon  quiet  603,-206 -> 731,-194 -> 744,-194 -> 785,-200
+road Higashi_Aoi quiet 719,-194 -> 712,-290
+road Higashi_Hachiman street 724,27 -> 768,-81 -> 772,-96 -> 777,-136
+road Higashi_Suzuki street 969,-65 -> 868,-46 -> 854,-45 -> 756,-44
+road Higashi_Hagi quiet  846,-45 -> 861,-120
+road Higashi_Sarugaku quiet  582,-108 -> 702,-49 -> 715,-46 -> 756,-44
+road Higashi_Chaya quiet  653,-66 -> 648,1
+road Higashi_Komeya quiet  656,-144 -> 653,-66
+road Higashi_Asahi street 135,-195 -> 177,-80 -> 180,-66 -> 189,-26
+road Higashi_Azuma street 376,21 -> 396,-71 -> 400,-84 -> 434,-210
+road Higashi_Tokiwa street 419,-149 -> 528,-139 -> 557,-127 -> 582,-108
+road Higashi_Takeya quiet  504,8 -> 485,-72 -> 482,-86 -> 474,-150
+road Higashi_Mori quiet  487,-64 -> 575,-62
+road Higashi_Matsuba street 481,-93 -> 511,-101 -> 543,-105
+road Higashi_Hanazono quiet  395,-67 -> 487,-64
+road Higashi_Ichibancho quiet  539,-135 -> 532,-229
+road Higashi_Yoshino street 179,-70 -> 235,-84 -> 248,-89 -> 305,-114 -> 365,-139 -> 379,-143 -> 419,-149
+road Higashi_Kobiki quiet  333,12 -> 322,-122
+road Higashi_Shinmei quiet  327,-67 -> 395,-67
+road Higashi_Kawabata quiet  245,-88 -> 226,-212
+road Higashi_Suwa quiet  287,-106 -> 282,-212
+road Higashi_Sakura street 284,-161 -> 322,-161 -> 359,-164
+
+area shopping 130,-330 -> 590,60
+area houses 580,-300 -> 1000,60 homes=city

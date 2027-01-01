@@ -1,0 +1,22 @@
+# The far end: small factories and homes between fields, on the way to Shinto.
+# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+road Nishi_Iwai   quiet  -778,-111 -> -780,-87 -> -786,-24 -> -791,26
+road Midori       quiet  -633,6 -> -604,-149
+road Maruta       quiet  -617,-79 -> -707,-74 -> -721,-74 -> -781,-80
+road Masago       street -778,-112 -> -741,-107 -> -703,-106
+road Hama         street -626,-29 -> -663,-36 -> -700,-43
+road Higashi_Inari street -690,-164 -> -695,-278 -> -695,-292 -> -691,-373
+road Higashi_Kasuga quiet  -575,-239 -> -628,-253 -> -695,-270
+road Higashi_Sumiyoshi street -597,-189 -> -633,-201 -> -669,-211
+road Higashi_Yamabuki quiet  -879,-259 -> -850,-281 -> -829,-287 -> -749,-282 -> -735,-280 -> -695,-270
+road Higashi_Ota  street -694,-235 -> -732,-232 -> -769,-232
+road Higashi_Shiro quiet  -807,-368 -> -806,-289
+road Higashi_Shimizu street -847,-282 -> -863,-316 -> -873,-352
+road Nishi_Kogane street -746,-364 -> -759,-426 -> -760,-440 -> -763,-530
+road Nishi_Kasuga street -762,-471 -> -725,-469 -> -712,-466 -> -667,-453
+road Nishi_Maruta street -708,-465 -> -696,-498 -> -690,-511 -> -670,-551
+road Nishi_Yoshino street -684,-524 -> -756,-587 -> -807,-626
+road Nishi_Kashiwa street -768,-596 -> -727,-641 -> -675,-701
+road Nishi_Naniwa street -696,-677 -> -747,-699 -> -760,-705 -> -830,-746
+
+area houses -1110,-760 -> -500,60 homes=suburb

@@ -1,0 +1,14 @@
+# The main station and its towers: Ekimae runs from the station to the crossing with Showa_dori, offices on both sides. The first section that is finished.
+road Higashi_Benten street 59,101 -> 85,-19
+road Higashi_Edo  street 14,-8 -> -17,100
+road Higashi_Nando quiet  42,-12 -> 47,-156
+road Higashi_Murasaki quiet  94,-178 -> 109,-145 -> 111,-123 -> 97,-73 -> 94,-59 -> 85,-19
+road Higashi_Sasaya quiet  44,-74 -> -62,-66
+road Higashi_Kana street -326,-124 -> -318,-37 -> -317,-23 -> -314,34
+road Higashi_Kinoshita street -269,51 -> -203,-69
+road Higashi_Higuchi street -144,-26 -> -192,75
+road Higashi_Ume  street -319,-53 -> -220,-38
+road Nishi_Kaji   street 71,47 -> 114,51 -> 127,51 -> 201,41
+
+area downtown -140,-190 -> 180,110 office=5 pencil=5 zakkyo=1.5 terraces=0 slittower=1.5 gridhotel=.5
+area shopping -330,-130 -> -140,90

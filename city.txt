@@ -335,8 +335,54 @@ hub Playground 練習場 at 2450,-1850 pad=-208,-253,188,228
 
 road Iriguchi street 146,-20 -> 188,-20
 
+# ================================================================ the largest city, grown over 300 years: an old road, a railway, and quarters of every age. Its sections are in towns/Watase, and TOWN-TEST.md says which are built
+hub Watase 渡瀬 at 3450,2100 seed=5 varied
+
+# it thins out from the station, the crossing of the old roads, the village, the planned quarter and the shrine
+center -60,-60 dense=260 reach=760 trees=.15
+center -400,-430 dense=200 reach=420
+center 680,120 dense=130 reach=420
+center -350,290 dense=240 reach=450
+center 100,470 dense=90 reach=260
+highest -60,0 floors=9 reach=420
+
+# the streets that the sections share. Hon_kaido was there first; the roads from Sakura and Shinto arrive at Kaido_minami and Kaido_nishi, the freeway at Wangan_hashi and Bypass
+road Hon_kaido old -425,-737 -> -536,-644 -> -546,-628 -> -571,-541 -> -574,-527 -> -576,-448 -> -597,-419 -> -726,-366 -> -742,-364 -> -830,-374          # craftsmen | west
+road Kaido_minami street -200,-885 -> -235,-850 -> -291,-789 -> -305,-780 -> -413,-744 -> -425,-737          # riverside
+road Kaido_nishi street -830,-374 -> -896,-382 -> -910,-383 -> -1100,-365
+road Uo_kaido     old    -574,-499 -> -539,-512 -> -502,-500 -> -411,-375 -> -402,-365 -> -298,-245 -> -291,-233 -> -253,-136 -> -246,-124 -> -172,-43 -> -158,-34 -> -66,-5 -> -53,-4 -> 178,-27 -> 192,-26 -> 384,22 -> 398,23 -> 601,-5 -> 616,-4 -> 776,51 -> 789,57 -> 935,150          # center | inns | merchants | craftsmen | east | village
+road Showa_dori main -899,-382 -> -912,-351 -> -903,-301 -> -797,-186 -> -766,-170 -> -639,-161 -> -625,-157 -> -496,-104 -> -471,-101 -> -312,-126 -> -298,-128 -> -250,-130 -> -194,-132 -> -180,-132 -> -59,-122 -> -38,-125 -> 167,-204 -> 183,-207 -> 494,-218 -> 510,-222 -> 660,-283 -> 680,-289 -> 700,-290          # center | inns | merchants | south | east | west
+road Showa_higashi main 700,-290 -> 905,-290          # east
+road Bypass main 925,-400 -> 922,-375 -> 908,-315 -> 905,-290 -> 906,-249 -> 908,-235 -> 973,-40 -> 973,-12 -> 943,89 -> 940,103 -> 935,150 -> 933,171 -> 936,195 -> 951,229 -> 966,248 -> 1100,350          # east | village
+road Wangan_guchi main 925,-680 -> 925,-400
+road Wangan_hashi main 850,-885 -> 900,-770 -> 925,-680
+road Kita_machi   street -500,-105 -> -504,-47 -> -505,-33 -> -503,126 -> -502,139 -> -472,256 -> -480,300 -> -518,359 -> -526,398 -> -490,620          # sixties
+road Naka_fumikiri street 189,-26 -> 198,23 -> 200,37 -> 212,164 -> 212,178 -> 190,400          # center | east | between
+road Senro_dori   street -1000,-35 -> -779,27 -> -754,28 -> -581,-4 -> -568,-5 -> -506,-5 -> -450,-5 -> -432,-2 -> -279,47 -> -111,92 -> -97,94 -> 156,98 -> 208,96          # center | inns | west
+road Ekimae       avenue -89,95 -> -85,69 -> -83,55 -> -79,34 -> -77,21 -> -74,-6 -> -70,-37 -> -67,-51 -> -60,-73 -> -57,-94 -> -59,-122 -> -64,-185 -> -65,-199 -> -82,-313 -> -72,-353 -> -40,-421          # center | merchants | south
+road Dote         street -299,-783 -> -250,-758 -> -219,-752 -> -74,-763 -> -50,-760 -> 139,-689 -> 151,-683 -> 250,-620          # riverside
+road Naka_bashi   street -409,-372 -> -369,-398 -> -357,-406 -> -282,-464 -> -271,-476 -> -204,-571 -> -194,-596 -> -181,-696 -> -176,-753          # merchants | craftsmen | riverside
+road Kawara main -40,-421 -> -6,-470 -> 40,-510 -> 103,-545 -> 204,-596 -> 250,-620          # riverside | south
+road Yamate       street -522,372 -> -477,384 -> -463,387 -> -351,426 -> -338,430 -> -228,452 -> -210,459 -> -107,530 -> -85,539 -> 92,572 -> 118,571 -> 300,520          # shrine | sixties
+road Miya_michi   old    190,400 -> 173,440 -> 168,452 -> 136,517 -> 111,571          # shrine | between
+road Mura_michi   old    620,-4 -> 624,50 -> 625,64 -> 653,269 -> 656,283 -> 690,399 -> 691,415 -> 660,560          # between | village
+road Yamabuki     street 179,426 -> 83,392 -> 63,379 -> 34,351 -> 13,339 -> -63,312 -> -76,308 -> -163,292 -> -183,285 -> -246,245 -> -263,237 -> -353,216 -> -366,211 -> -425,181 -> -467,177 -> -491,184          # shrine | between | sixties
+road Inari        street -133,298 -> -152,383 -> -158,398 -> -196,466          # shrine | sixties
+road Higashi_Kaji street 572,-4 -> 583,-112 -> 586,-126 -> 603,-190 -> 599,-229 -> 587,-254          # east
+road Higashi_Ogawa street -240,-513 -> -86,-455 -> -70,-446 -> -40,-421          # merchants | riverside
+road Higashi_Kitano street -510,-505 -> -535,-461 -> -542,-430 -> -539,-355 -> -541,-336 -> -565,-263 -> -570,-250 -> -592,-203 -> -597,-189 -> -604,-149          # inns | craftsmen | west
+road Yaoya        old    210,245 -> 287,249 -> 301,248 -> 384,222 -> 398,220 -> 513,213 -> 589,205 -> 603,205 -> 643,212          # between | village
+
+# off the freeway to the left and into Showa_dori beside its traffic
+ramp Iriguchi Wangan_guchi at -490 west -> Showa_higashi at 740 south
+
+landmark station on Senro_dori at 945 left
+# behind the station, along the yard, and over the old road in the east
+railway -1100,40 -> -700,110 -> -330,150 -> station -> 100,165 -> 480,155 -> 560,140 -> 680,90 -> 752,45 -> 840,5 -> 960,-12 -> 1100,-40
+
+
 # ================================================================ the roads between the towns. land.txt has a road of the same name for each, which says where it runs
-freeway Wangan  湾岸線  Sakura.Ekimae ahead      -> Minato.Kaigan south
+freeway Wangan  湾岸線  Sakura.Ekimae ahead      -> Watase.Wangan_hashi back
 freeway Asahi   朝日線  Minato.Kaigan north      -> Shinto.Higashi_dori north
 freeway Kita    北線    Shinto.Nishi_dori south         -> Teramachi.Monzen east
 freeway Yamate  山手線  Teramachi.Monzen west    -> Midori.Sakurazaka south
@@ -346,6 +392,8 @@ freeway Aozora  青空線  Shinto.Nishi_dori north       -> Tenjin.Ohashi south
 freeway Yunagi  夕凪線  Sakura.Ekimae back       -> Shinto.Minami_guchi south
 freeway Renshu  練習場道 Sakura.South_road ahead  -> Playground.Iriguchi east
 freeway Kojima  小島道   Sakura.Old_road ahead    -> Shima.Sando west
-freeway Furumichi 古道   Sakura.Old_road back     -> Shinto.Aomono east
+freeway Furumichi 古道   Sakura.Old_road back     -> Watase.Kaido_minami back
 freeway Shiromi  城見街道 Sakura.Shiro_michi ahead -> Jokamachi.Ote back
 freeway Minami   南街道   Sakura.Minami_michi ahead -> Jokamachi.Minami back
+freeway Wangan_kita 湾岸北線 Watase.Bypass ahead -> Minato.Kaigan south
+freeway Furumichi_nishi 古道西 Watase.Kaido_nishi ahead -> Shinto.Aomono east
