@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Roads](roads.md) · [Opening](opening.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Quests](quests.md) · [Night](night.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Quests](quests.md) · [Roads](roads.md) · [Opening](opening.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Night](night.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Quests](quests.md)
+
+<a href="quests.md"><img src="2027-01-01-quests/item3-wreck.jpg" width="360" alt="The sheet of a quest that waits for a wrecked car: before, its hood and bumper lay before it; now it is wrecked elsewhere and then placed"></a>
 
 ## [Roads](roads.md)
 
@@ -19,10 +23,6 @@ Click a topic to see all its pictures, newest first.
 ## [Towns](towns.md)
 
 <a href="towns.md"><img src="2027-01-01-towns/repair-shop-watase-stop.jpg" width="360" alt="Repair shop in Watase: the stop before the metal workshop across from the scrap yard (place repair_shop_watase)"></a>
-
-## [Quests](quests.md)
-
-<a href="quests.md"><img src="2027-01-01-quests/quest-waits.jpg" width="360" alt="A quest that lay in wait begins by itself: the damaged car stopped at its place (test town)"></a>
 
 ## [Night](night.md)
 

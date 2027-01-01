@@ -98,6 +98,9 @@ sealed class LostParts
         }
     }
 
+    /// <summary>How far from the car the closest of them lies, in m. None: infinitely far.</summary>
+    public float Nearest => Enumerable.Range(0, _batches.Length).Where(n => _models[n] != null).Select(n => _things.FromCar(_first + n)).DefaultIfEmpty(float.PositiveInfinity).Min();
+
     /// <summary>None of them is there any more.</summary>
     public void Clear()
     {

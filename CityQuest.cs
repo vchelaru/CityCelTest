@@ -185,6 +185,9 @@ public sealed partial class CityGame
     }
     bool _showsPlace;
 
+    /// <summary>For the sheet of a quest: how far from the car the closest part lies that a car has lost, in m.</summary>
+    internal float LostNear => _lost?.Nearest ?? float.PositiveInfinity;
+
     /// <summary>For the sheet of a quest: the player as if they had typed this name, or "" for one who never did.</summary>
     internal void Name(string name) => ((ITogether)this).Typed[PauseMenu.Name] = name;
 

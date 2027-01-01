@@ -232,6 +232,14 @@ public class QuestFileTests
         Assert.Contains(message, said);
     }
 
+    /// <summary>While a quest is moved, its place is gone for a while: the answer is as long as the number of places, not of rows.</summary>
+    [Fact]
+    public void A_place_that_no_map_has_is_one_line_with_all_its_rows()
+    {
+        var said = Assert.Throws<FormatException>(() => Read(Head + "a,harbor,start,,T\n,,drive,,Go\n,,say,Dad,Hi\nb,home,drive,,Back\nc,harbor,drive,,Again\n,,end,,")).Message;
+        Assert.Equal("quests/test.csv, row 2, 6: there is no place 'harbor' on any map\n  a place is a name that a line 'place <name> on <road> at <position> <side>' in the plan of a town gives. \"citycli talk --places <town> --text\" lists those of a town", said);
+    }
+
     /// <summary>The camera of a place, for a look at the house there over a car before it. Heights in the picture: 0 is its middle, 1 as far below it as the box of a talk begins.</summary>
     [Theory]
     [InlineData("street", 4.5f, 1.9f, 1.5f, .28f)]
