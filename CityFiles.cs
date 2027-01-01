@@ -46,11 +46,7 @@ public static class CityFiles
     public static HashSet<string> Colors() => File.ReadLines(Materials).Select(l => l.Split(' ')[0]).Where(w => w is not ("" or "#")).Take(Paintable).ToHashSet();
 
     /// <summary>Every model that this city and these cars are drawn with.</summary>
-<<<<<<< HEAD
-    public static string[] Pieces(Region region, params CarValues[] cars) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Concat(region.Hubs.Any(h => h.Railways.Count > 0) ? Railway.Moving : []).Concat(Countryside.Models).Concat(region.Plan.Land is { } land ? LandTrees.Models(land.Land).Concat(LandThings.Models) : []).SelectMany(n => new[] { n, Tall.Model(n) }).SelectMany(n => HomeShapes.From(n) is { } whole ? new[] { n, whole } : Tall.MastOn(n) != null ? [n, Tall.Mast] : [n]).Distinct()
-=======
-    public static string[] Pieces(Region region, params CarValues[] cars) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Concat(region.Hubs.Any(h => h.Railways.Count > 0) ? Railway.Moving : []).Concat(Countryside.Models).Concat(region.Plan.Land is { } land ? LandTrees.Models(land.Land).Concat(LandThings.Models) : []).SelectMany(n => new[] { n, Tall.Model(n) }).SelectMany(n => Catalog.HomeFrom(n) is { } whole ? new[] { n, whole } : [n]).Distinct()
->>>>>>> tests-build
+    public static string[] Pieces(Region region, params CarValues[] cars) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Concat(region.Hubs.Any(h => h.Railways.Count > 0) ? Railway.Moving : []).Concat(Countryside.Models).Concat(region.Plan.Land is { } land ? LandTrees.Models(land.Land).Concat(LandThings.Models) : []).SelectMany(n => new[] { n, Tall.Model(n) }).SelectMany(n => Catalog.HomeFrom(n) is { } whole ? new[] { n, whole } : Tall.MastOn(n) != null ? [n, Tall.Mast] : [n]).Distinct()
         .SelectMany(n => HasFarthest(n) ? new[] { n, "far_" + n, "far_far_" + n } : HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Concat(Things.Kinds.Values.Where(k => k.Name != Things.Part && !k.Fixed).Select(k => k.Name)).Concat(Things.Wrecks).Concat(cars.SelectMany(c => new[] { c.Body, c.Wheel }.Concat(Enum.GetValues<LoadSize>().SelectMany(s => new[] { Body(c, s), Load(c, s) }).OfType<string>()))).Distinct().Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>The files of all cars to choose from, as cars/kei.txt.</summary>
