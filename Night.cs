@@ -76,9 +76,9 @@ sealed class NightLights : IDisposable
 
     readonly GraphicsDevice _device;
     readonly EffectParameter _view, _nearView, _shift, _windows, _ambient, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach;
-    bool _beams;
+    bool _shines;
     /// <summary>For a mark: HeadlightShade.About for the headlights of the driven car as Cars last drew them. place: from the origin of that call.</summary>
-    public string Beam(Flat place) => _beams ? _shade.About(place) : "";
+    public string Headlights(Flat place) => _shines ? _shade.About(place) : "";
     readonly HeadlightShade _shade = new(), _beamShade = new(96, .36f);              // the beams of traffic are nowhere wider than that
     readonly RenderTarget2D _free;
     readonly DynamicVertexBuffer _columns;
@@ -384,8 +384,8 @@ sealed class NightLights : IDisposable
         }
         _reach.SetValue(reach);
         if (lampsOut == 3) strength = 0;
-        _beams = strength > 0 && Night.Beam;
-        if (_beams)
+        _shines = strength > 0 && Night.Beam;
+        if (_shines)
         {
             var (sin, cos) = MathF.SinCos(heading);
             Flat ahead = new(cos, sin), lamp = new Flat(at.X, at.Y) + ahead * nose;

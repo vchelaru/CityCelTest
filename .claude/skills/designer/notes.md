@@ -222,3 +222,4 @@ The user, 2026-12-31: "can we get one big city that has everything, small parts,
 - It is the first town planned with `citycli sketch`. The user about its second map, between Shinto and Minato: "the map looks great!" Its shape is settled.
 - Its sections are then built on all computers at once, so the plan splits it into parts that share no files.
 - The send-off on the 16th birthday is the player moving out for good, in the car the parents just gave them. It is a goodbye, never a visit or a sleepover, and Aunt Mari's house is home from then on.
+- The drive to Aunt Mari stays at its length for now (2.3 km, about 6 minutes, measured). Watase is 1.8 km wide and her house is already the farthest with a parking spot, so a longer drive waits for the small home town.

@@ -204,7 +204,7 @@ static class Help
             A quest with a row "open" lies in wait: the list has its place and what it waits for, and a condition that nobody knows, or that can never hold, is a
             mistake. Played by its name, a whole car stops at that place first, and a line says that nothing begins. Then the car stands there with the damage that it
             waits for, which it got where a new game begins, so that what it lost doesn't lie in the pictures. A spot of talks/ with "if <quest> done" has a line
-            that says whether it is there before the quest, and one after it.
+            that says whether it is there before the quest, and one after it, with whether the quest leaves the car in its circle or how many meters from it.
             A look at a place keeps the car above the box of a talk: when the car stands in the lane below the camera, the camera stands further along the
             road. Where no such point shows it whole, the line of the picture ends with THE BOX CUTS THE CAR.
             A row "on the way" has a picture of its line in the small box, with the drive going on under it.

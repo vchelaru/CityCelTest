@@ -26,6 +26,8 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 | let a quest wait for the player's state (a wrecked car, another quest's end) | a row `open` below `start`, see `quests/README.md`. `citycli talk` lists what it waits for. `citycli talk <quest>` first stops a whole car at its place and says in one line that nothing begins, then puts the car there with that damage |
 | pick the number for `damage over` | `citycli talk --damage 10,25,40,60 --at <place>`: one sheet with the car at each, `out/talks/<place>_damage.png` |
 | let it get later during a drive (leave in daylight, arrive in the dusk) | `hour` with `17:00, 18:30 at arrival`: the hour follows the way driven, so a quick and a slow driver arrive in the same light |
+| write a line about a drive (its length, the light, the street lights) | the lines below each drive of `citycli talk <quest>`: seconds and meters, and the share of the way and the hour at which the street lights come on |
+| know that what a quest opens is reached without driving back | its line `spot <name> (opens bed): there after it, and the car stands in its circle`. `SO CLOSE THAT THE PLAYER IS SENT BACK` is a mistake |
 | have somebody say a line during a drive, without stopping the car | a row `on the way` above the `drive`, see `quests/README.md`. The sheet has a picture of each |
 | see a free repair | the row `repair`: the sheet has the shop before, presses Enter as the player does, and has it again with the car repaired |
 | open a spot of `talks/` only after a quest of `quests/` (a bed, a shop) | `if <quest> done` below the spot. `citycli talk <quest>` says in one line each that the spot isn't there before the quest and is there after it |
@@ -93,6 +95,8 @@ Fix what fails before handing over. What only the user can judge, such as the to
 
 ## Traps with places
 
+- **An empty place cell is that of the row above, also across a point.** A `lights` row that names a house moves every row below it there, the `drive` included: name the place again in the `drive`.
+- **A spot that a quest ends in needs a radius over 8 m** (the aunt's bed has 9): the drive ends anywhere within 8 m of the place.
 - **A drive ends when the car stops within 8 m of the place** (`Drive` in `Stories/QuestActions.cs`). Two places that follow each other need more than 17 m between them, or the second drive is over before it begins.
 - **Two positions 6 m apart can be one building.** `talk --places <town>.<street>` has one line for each building, so two lines are two houses.
 - **The sheet puts the car in the lane of the place's side.** A player who arrives from the other end stands in the other lane, so judge a short second drive from where the first one really ends.
