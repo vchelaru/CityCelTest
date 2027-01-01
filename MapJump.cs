@@ -16,8 +16,12 @@ public sealed partial class CityGame
     internal float Cover { get; private set; }
     int _held;                               // frames that stay covered: the first ones of a new place take longer
 
+    /// <summary>How often the car was sent somewhere else.</summary>
+    internal int Jumped { get; private set; }
+
     void BeginJump(IEnumerable<(Flat Position, float Heading, float? Height)?> way)
     {
+        Jumped++;
         _held = 0;
         _jump = way.GetEnumerator();
         _jump.MoveNext();

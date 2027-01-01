@@ -53,7 +53,7 @@ public class QuestTests
         ,,end,,
         """;
 
-    static Folder City()
+    internal static Folder City()
     {
         var f = new Folder(Plan);
         f.Write("quests/night.csv", Night);

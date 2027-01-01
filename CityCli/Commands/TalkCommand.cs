@@ -8,11 +8,13 @@ namespace CityCli.Commands;
 /// <summary>Checks the files of talks/, and shows a talk as the game does.</summary>
 static class TalkCommand
 {
+    /// <summary>The city of the run before, for a game that stays open: it is the same while OpenGame.Same says so.</summary>
+    static CityGen.Region? _region;
     const int Most = 60;                                    // pictures, for a talk that comes back to its first line
 
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("talk", argv, 0, 1, "pick", "hour", "size", "dir", "from", "only");
+        var args = new Arguments("talk", argv, 0, 1, "pick", "hour", "size", "dir", "from", "only", "alone?");
         string? hour = args.Get("hour");
         double? time = hour == null ? null : Day.Clock(hour) ?? throw args.Wrong($"--hour needs a time such as 17:45, not '{hour}'");
         int[] Numbers(string option, char between) => args.Get(option) is not { } list ? [] : list.Split(between).Select(n => int.TryParse(n, out int v) && v > 0 ? v : throw args.Wrong($"--{option} needs numbers, not '{list}'")).ToArray();
@@ -20,7 +22,7 @@ static class TalkCommand
         var size = Numbers("size", 'x') is { Length: 2 } s ? new Microsoft.Xna.Framework.Point(s[0], s[1]) : new(1280, 720);
 
         City.Open();
-        var region = City.Build();
+        var region = _region = OpenGame.Same && _region != null ? _region : City.Build();
         StoryBook book;
         try
         {
@@ -44,6 +46,7 @@ static class TalkCommand
         var at = book.Spots.Find(p => p.Talk?.Name == name)?.Place;
         var lane = at is { } place ? LaneSpots.Nearest(region, new World(region), City.Car().Values, place) : LaneSpots.Nearest(region, new World(region), City.Car().Values, new(-636.8f, 153.5f));
         Blender.Export(City.ToExport(region));
+        QuestShow._game = null;                                 // Take loads the city again
         int pick = 0;
         var taken = new List<string>();
         CityGame.Take(new CityRuns(Enumerable.Range(1, Most).Select(i => new CityRuns.Shot($"{name}_{i:00}", $"{name} {i}", lane.Position.X, lane.Position.Y, lane.Heading * 180 / MathF.PI, Talk: game => Step(game, i))), folder, time, size: size) { Built = CityGame.Play(region) });

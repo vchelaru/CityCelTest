@@ -241,9 +241,13 @@ public sealed partial class CityGame : Game, ITogether
         base.Dispose(disposing);
     }
 
+    /// <summary>How often the city was loaded, for a test of what goes without.</summary>
+    internal int CitiesLoaded { get; private set; }
+
     /// <summary>The city of the folder, in steps, see LoadingCity.cs.</summary>
     IEnumerable<float?> LoadCity()
     {
+        CitiesLoaded++;
         Compiled.Ahead(typeof(Car), typeof(Traffic.Cars));
         // ---- the car
         var handling = Load("handling.txt", Handling.Parse) ?? throw new FormatException(_problem);
@@ -316,10 +320,7 @@ public sealed partial class CityGame : Game, ITogether
         yield return 20;
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
-        _storyView.Story = _story = new Story(StoryBook.Empty) { Game = this, Keep = KeepWorld, Hurry = HurryQuest, Carry = CarryTo, Player = () => Typed(PauseMenu.Name) is var name && Online.Party.IsName(name) ? Online.Party.Clean(name, 0) : "", Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
-        _storyView.Entered = Enter;
-        _storyView.ButtonsLast = () => ButtonsLast;
-        LoadTalks();
+        NewStory();
         yield return 40;
         if (_night) _day.Set(21);
         Begin("start");
@@ -575,6 +576,37 @@ public sealed partial class CityGame : Game, ITogether
         _cloudLand = _around?.Hills;
         _renderer.Clouds!.Land = _cloudLand == null ? null : new(_cloudLand, _renderer.Clouds.Plan, _renderer.Clouds.Widest);
     }
+
+    /// <summary>No talk has been heard and no quest begun, and talks/ and quests/ are read.</summary>
+    void NewStory()
+    {
+        _storyView.Story = _story = new Story(StoryBook.Empty) { Game = this, Keep = KeepWorld, Hurry = HurryQuest, Carry = CarryTo, Player = () => Typed(PauseMenu.Name) is var name && Online.Party.IsName(name) ? Online.Party.Clean(name, 0) : "", Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
+        _storyView.Entered = Enter;
+        _storyView.ButtonsLast = () => ButtonsLast;
+        LoadTalks();
+    }
+
+    /// <summary>
+    /// For the hidden game that stays open between the runs of citycli talk (OpenGame): talks/ and quests/ as they are now, and the story, the clock, the traffic
+    /// and the player's name as in a game that has just started in the same city. The car is whole, and stands where it is: ToStart puts it where such a game has it.
+    /// True: the files could be read.
+    /// </summary>
+    internal bool AsNew()
+    {
+        _story.Leave();
+        _problem = null;
+        ((ITogether)this).Typed[PauseMenu.Name] = "";
+        if (LoadDay() is { } day) _day = day;
+        NewStory();
+        ThingsBack();
+        Repair();
+        FillTank();
+        NewTraffic();
+        return _problem == null;
+    }
+
+    /// <summary>The car stands where it does when the game starts.</summary>
+    internal void ToStart() => Restart(_start.Position, _start.Heading, "run");
 
     /// <summary>The files of talks/. With a mistake the talks from before stay, and the reason is on screen.</summary>
     void LoadTalks()
