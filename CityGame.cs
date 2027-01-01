@@ -373,7 +373,7 @@ public sealed partial class CityGame : Game, ITogether
         _modMenu ??= new PaintMenu();
         _billMenu ??= new BillMenu();
         _sleepMenu ??= new SleepMenu();
-        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, LeaveStory, _hints, EventRows, (StoryMode, FreeMode, ToTitle));
+        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle));
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
