@@ -112,6 +112,7 @@ public sealed partial class Movables
         public Vector2 Gave, GaveAt;
         public float GaveTurn, GavePush;
         public bool Passes;                             // of a guest, see Pass
+        public int Woke;                                // of a guest: one more than the number of a thing that it woke, see Woke
 
         public readonly Vector3 VelocityAt(Vector3 arm) => Velocity + Vector3.Cross(Spin, arm);
         public readonly Vector3 OutAt(Vector3 arm) => Out + Vector3.Cross(SpinOut, arm);
@@ -479,6 +480,7 @@ public sealed partial class Movables
             if (b.Velocity != default) Wakes(b, dt);
         }
         if (car.Solid != null) Meet(car, dt);
+        if (_guestAt.Count > 0) GuestsWake(car, dt);
         if (_count + _found == 0) return false;
 
         _first.Clear();
@@ -709,6 +711,11 @@ public sealed partial class Movables
                     if (i == a || o.Passes || o.Awake && o.Order < b.Order) continue;
                     int n = Touches(b, o, dt, touches, out var to);
                     if (n == 0 || !o.Awake && b.Kind.Slight && o.Kind.Spring > 0) continue;
+                    if (!o.Awake && o.Kind.Guided && b.Kind.Wheels.Length == 0)
+                    {
+                        Shoved(a, i, n, touches, to);
+                        continue;
+                    }
                     if (!o.Awake && !(o.Kind.Guided && (b.Velocity - o.Velocity).Length() < Leans)) Wake(i, dt);
                     bool load = b.Kind.Spring > 0 != o.Kind.Spring > 0;
                     for (int k = 0; k < n; k++) Add(a, i, Key(a, i), touches[k], touches[k].Point - to, load && MathF.Abs(touches[k].Normal.Z) > .5f ? Smooth : MathF.Sqrt(b.Kind.Grip * o.Kind.Grip));

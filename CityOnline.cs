@@ -157,7 +157,7 @@ public sealed partial class CityGame
         _party?.Dispose();
         _party = party;
         party.KeepAlive();
-        _otherCars = new(party, _car);
+        _otherCars = new(party, _car) { Pushes = (player, thing) => Session?.Note(SessionLog.PushesText(player, _car.Things!, thing)) };
         LandOf(party);
         _hostHas = null;
         InactiveSleepTime = TimeSpan.Zero;                               // MonoGame lets a window without focus wait in every frame, and the others would see that
