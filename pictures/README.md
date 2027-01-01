@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Derby](derby.md) · [Watase](watase.md) · [Ram bars](ram-bars.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Night](night.md) · [Towns](towns.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Towns](towns.md) · [Derby](derby.md) · [Watase](watase.md) · [Ram bars](ram-bars.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Night](night.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Towns](towns.md)
+
+<a href="towns.md"><img src="2026-12-31-towns/gap-watase-field-corner.jpg" width="360" alt="Before and after: the machines alone at the corner of a field in Watase&#x27;s west are gone, and no wall stands there"></a>
 
 ## [Derby](derby.md)
 
@@ -27,10 +31,6 @@ Click a topic to see all its pictures, newest first.
 ## [Night](night.md)
 
 <a href="night.md"><img src="2026-12-31-night/glow-fades-200.jpg" width="360" alt="Yunagi toward Shinto at 2:00, before and after: the glow in the sky over a town falls with its windows to 60 % in deep night"></a>
-
-## [Towns](towns.md)
-
-<a href="towns.md"><img src="2026-12-31-towns/watase-shrine.jpg" width="360" alt="Watase, the shrine town: the way in, the gate at the end of Tomoe and the shrine, at 14:00 and 20:00"></a>
 
 ## [Story](story.md)
 

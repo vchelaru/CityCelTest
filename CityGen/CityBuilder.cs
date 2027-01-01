@@ -352,6 +352,7 @@ public sealed partial class CityBuilder
         }
         FillCorners();
         foreach (var _ in FillGaps()) yield return null;
+        CloseShort();
         EdgeLanes();
         Spread();
         foreach (var o in orders)
@@ -1084,11 +1085,8 @@ public sealed partial class CityBuilder
         var lots = DrawStretch(r, side, a, b, along, area, row);
         if (lots.Count == 0)
         {
-            // too short for any building: close it with a fence and a tree
-            var s = _layout.Add($"gap {row}/{Whole((a + b) / 2)}");
-            var dice = Roll(s.Title);
-            for (double u = a + .8; u < b - .4; u += 1.3)
-                Put(s, r, side, u, r.Half + r.Walk + .5, dice.Chance($"kind {Whole(u * 10)}", .5) ? "vending_red" : "vending_blue");
+            // too short for any building: closed with a fence and a tree, once all lots have their place (CloseShort)
+            _short.Add((_layout.Add($"gap {row}/{Whole((a + b) / 2)}"), r, side, a, b, area));
             return;
         }
         if (r.Course != null && !Thins(r)) Paint(_layout.Add($"front {row}/{Whole(a)}"), r, "pave_sidewalk", a, b, side * r.Front, side * (r.Front + 2));
