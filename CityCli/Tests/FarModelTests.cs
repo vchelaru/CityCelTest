@@ -28,6 +28,11 @@ public class FarModelTests
     [InlineData("office_160x16b")]
     [InlineData("office_120x16c")]
     [InlineData("machiya_64")]
+    [InlineData("sangai")]
+    [InlineData("kurashop")]
+    [InlineData("tsumairi")]
+    [InlineData("hiraya")]
+    [InlineData("apartment_120x4")]
     [InlineData("house_74")]
     [InlineData("townhouse")]
     [InlineData("home_74")]                  // made in code from the house, and so is its far model from the far house
@@ -41,13 +46,30 @@ public class FarModelTests
         Assert.Empty(other.Where(o => !o.Near.Any(n => n.Room == o.Far.Room && n.Kind == o.Far.Kind)).Select(o => $"{o.Far.At}: room {o.Far.Room} kind {o.Far.Kind}, near {string.Join(" ", o.Near.Select(n => $"{n.Room}/{n.Kind}"))}"));
     }
 
+    /// <summary>The same for every building of the buildings folder that has a far model, so that a new one is looked at too.</summary>
+    [Fact]
+    public void A_window_of_each_of_our_own_buildings_has_the_same_room_from_afar()
+    {
+        CityFiles.FindRoot();
+        Catalog.Use(BuildingType.Load(CityFiles.Buildings));
+        var wrong = new List<string>();
+        foreach (var type in Catalog.Own.Where(t => t.Far && File.Exists(CityFiles.Model("far_" + t.Name))).Select(t => t.Name).Order(StringComparer.Ordinal))
+        {
+            var (near, far) = (Panes(type), Panes("far_" + type));
+            int off = far.Count(f => !near.Any(n => Vector3.DistanceSquared(n.At, f.At) < .25f * .25f && n.Room == f.Room && n.Kind == f.Kind));
+            if (off > 0) wrong.Add($"{type}: {off} of {far.Length} corners of panes");
+        }
+        // these two join or halve their windows from afar, so some of their rooms go on or off at 250 m: few copies, and theirs to change
+        Assert.Equal(["grandinn", "terraces"], wrong.Select(w => w.Split(':')[0]));
+    }
+
     /// <summary>Why a kind of building that fills streets has no far model. Every other kind has one, so a town of thousands of houses draws them in full only within 250 m.</summary>
     static readonly Dictionary<string, string> LeftOut = new()
     {
-        ["apartment"] = "its laundry is drawn by chance when the model is made, so a second model would hang it elsewhere",
         ["konbini"] = "one or two in a town",
         ["warehouse"] = "only at a harbor, some dozens",
         ["yard"] = "no model",
+        ["farm"] = "no model of its own: its house and its storehouse have theirs",
         ["bathhouse"] = "one or two in a town",
         ["ryokan"] = "a few in a street of inns",
         ["hotspring"] = "one in a town",

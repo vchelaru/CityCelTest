@@ -341,7 +341,7 @@ public sealed partial class CityBuilder
                 foreach (var (a, b, zone) in Frontages(r, side))
                 {
                     if (zone.Type is "park" or "plaza") continue;
-                    _layout.Stretches.Add(new(r, side, a, b, zone.Type));
+                    _layout.Stretches.Add(new(r, side, a, b, zone.Type, ReferenceEquals(zone, Usual)));
                     PlaceLots(r, side, a, b, zone, orders);
                     yield return null;
                 }
