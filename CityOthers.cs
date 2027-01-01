@@ -185,7 +185,7 @@ public sealed partial class CityGame
             if (o.Look == null && ((o.Load is { } size ? WithLoad(o.Type, size) : null) ?? WholeOf(o.Type)) is var whole && whole != o.Batches.Body.Model) o.Batches.Body.Become(whole);
             var paint = PaintOf(number, o);
             var body = Put(s, _cars[o.Type].Values, o.Look, o.Batches, NumberOf(paint.Body), NumberOf(paint.Roof));
-            var lamps = p.Brakes ? o.Look != null ? o.Look.Brakes : Brakes(o.Type) : null;
+            var lamps = p.Brakes && !IsWreck(number) ? o.Look != null ? o.Look.Brakes : Brakes(o.Type) : null;
             if (lamps != null) o.Brakes.Become(lamps);
             o.Brakes.Move(0, lamps != null ? body : SceneRegion.Below(body), _origin);
             if (p.Signal != o.Blinks.Side) o.Blinks = (p.Signal, _blinkClock);
@@ -240,7 +240,8 @@ public sealed partial class CityGame
         }
         const int most = 50;                                             // hits at once: then it is seen, and the next ones begin
         if (o.Work != null || o.Late is { IsCompleted: false }) return;
-        if (o.New.Count == 0 && (o.Look == null || o.Coat == CoatOf(number, o) && o.Look.Load == o.Load)) return;        // a bent car has its colors and its load in its model, so another one means another model
+        (float, float)? wreck = IsWreck(number) ? Wrecks() : null;
+        if (o.New.Count == 0 && (o.Look == null || o.Coat == CoatOf(number, o) && o.Look.Load == o.Load) && (wreck == null || o.Look is { Wreck: true })) return;        // a bent car has its colors and its load in its model, so another one means another model
         List<Hit> hits = [];
         o.WorksOnOld = o.New.TryPeek(out var first) && first.Old;
         o.Coat = CoatOf(number, o);
@@ -256,7 +257,7 @@ public sealed partial class CityGame
             var bent = Beside.Wait(bends);
             var damage = own[0];
             if (damage?.Body != bent.Body) own[0] = damage = new(bent.Body, damage?.Events, sheds);          // as in Dress
-            foreach (var look in Bend(file, bent, damage!, [.. hits], paint, true))
+            foreach (var look in Bend(file, bent, damage!, [.. hits], paint, true, wreck))
             {
                 if (look != null) look.Load = load;
                 yield return look;
@@ -265,7 +266,7 @@ public sealed partial class CityGame
     }
 
     /// <summary>Those with their lights on, for the night.</summary>
-    (Vector3, float, CarValues)[] OthersDriving() => _party == null ? [] : [.. _others.Values.Where(o => o.Pose != null).Select(o => (new Vector3(o.Pose!.Value.Position.X, o.Pose.Value.Position.Y, o.Pose.Value.Height), o.Pose.Value.Heading, _cars[o.Type].Values))];
+    (Vector3, float, CarValues)[] OthersDriving() => _party == null ? [] : [.. _others.Where(o => o.Value.Pose != null && !IsWreck(o.Key)).Select(o => o.Value).Select(o => (new Vector3(o.Pose!.Value.Position.X, o.Pose.Value.Position.Y, o.Pose.Value.Height), o.Pose.Value.Heading, _cars[o.Type].Values))];
 
     OnMap[] OnMaps() => _party == null ? [] : [.. _others.Where(o => o.Value.Pose != null && _party[o.Key] != null).Select(o => new OnMap(new((float)o.Value.Now.X, (float)o.Value.Now.Y), o.Value.Now.Heading, ColorOf(o.Key), _party[o.Key]!.Name))];
 }

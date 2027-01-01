@@ -306,7 +306,7 @@ public class LandGroundTests
         var tiles = Tiles.Value;
         var mesh = new CityMesh(Real.Value, Folder.Materials);
         var seen = new List<string>();
-        foreach (var (road, from, side) in new[] { ("Furumichi", 507, -1), ("Aozora", 805, 1) })
+        foreach (var (road, from, side) in new[] { ("Kita", 1190, -1), ("Aozora", 805, 1) })
         {
             var f = Real.Value.Freeways.First(f => f.Plan.Name == road);
             var (px, py) = f.Line.At(from);

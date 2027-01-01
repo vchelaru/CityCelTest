@@ -336,22 +336,10 @@ sealed class HitCars
         return car.Look is { Burns: true } && _things.FromCar(car.Body) <= within;
     }
 
-    /// <summary>A car without one that has room for a fire never burns: that would be in its cabin.</summary>
-    static bool HasHood(CarForm f) => f.HoodFront - f.HoodBack > .4f;
+    static bool HasHood(CarForm f) => WreckFire.HasHood(f);
 
-    /// <summary>
-    /// The middle of the fire, ahead on what is left of the hood, and half as wide as it is: smaller where little is left. A cabin never burns: a car without a hood has none,
-    /// and no other one while it moves or stands on its nose. What burns already stays in front of the windshield, see Puffs.Guard.
-    /// </summary>
-    (float Ahead, float Half)? Flames(One car, Quaternion turn)
-    {
-        const float still = .5f, steep = .25f;                           // m/s, and how far down the nose points, 1 being straight
-        var f = car.Damage.Body.Form;
-        if (!HasHood(f) || _things.Motion(car.Body).Velocity.Length() > still || Flat3.Transform(Flat3.UnitX, turn).Z < -steep) return null;
-        var (back, front) = car.Look!.Hood;
-        float half = f.Width * Math.Clamp((front - back) * .6f, .16f, .3f);
-        return (back + half * .8f, half);
-    }
+    /// <summary>See WreckFire.Flames.</summary>
+    (float Ahead, float Half)? Flames(One car, Quaternion turn) => WreckFire.Flames(new(car.Damage.Body.Form, car.Look!.Hood, car.Look.Corners), _things.Motion(car.Body).Velocity, turn);
 
     /// <summary>The light of those fires, see NightLights.Fires. It flickers, each in its own way.</summary>
     public void Shine(List<Vector4> fires, Flat origin, CarEffects effects)
@@ -388,30 +376,9 @@ sealed class HitCars
         foreach (var car in _cars.Values)
         {
             if (!Burns(car)) continue;
-            var f = car.Damage.Body.Form;
             var (at, turn) = _things.Leaning(car.Body, effects.Origin, sag: Sag(car.Body));
-            Flat3 ahead = Flat3.Transform(Flat3.UnitX, turn), left = Flat3.Transform(Flat3.UnitY, turn), up = Flat3.Transform(Flat3.UnitZ, turn);
-            at -= up * car.Look!.Down;
-            float top = at.Z + (up.Z * f.Roof + MathF.Abs(ahead.Z) * f.Length + MathF.Abs(left.Z) * f.Width + MathF.Abs(up.Z) * f.Roof) / 2;
-            var velocity = _things.Motion(car.Body).Velocity;
-            if (HasHood(f))
-            {
-                var flames = Flames(car, _things.Place(car.Body, effects.Origin).Turn);
-                var (x, half) = flames ?? (car.Look.Hood.Back + f.Width * .24f, f.Width * .3f);
-                effects.Puffs.Fires!.Guard(car.Place, at + ahead * car.Look.Hood.Back, ahead, top);
-                effects.Burn(car.Place, at + ahead * x + up * (f.Belt - .04f - half * .3f), ahead * (half * .4f), left * half, f.Width * .3f, velocity, flames != null, ref car.Due);
-                continue;
-            }
-            // at the front corner that the wind blows away from, or the upper one if it lies on its side: from ahead of the windshield the smoke would go through the cabin.
-            // A little wind the other way doesn't change that, because what is in the air goes along
-            float to = MathF.Abs(left.Z) > .5f ? left.Z * 9 : Flat.Dot(effects.Puffs.Wind, new(left.X, left.Y));
-            if (car.Side == 0 || to * car.Side < -2) car.Side = to < 0 ? -1 : 1;
-            // from the bent bodywork itself, low at that corner, and from there up outside of both the windshield and the window
-            var corner = car.Look.Corners[car.Side > 0 ? 1 : 0];
-            Flat3 way = Flat3.Transform(corner.Out, turn), along = Flat3.Transform(new(corner.Out.Y, -corner.Out.X, 0), turn);
-            effects.Puffs.Fires!.Guard(car.Place, On(corner.Cab), way, top, On(corner.Foot), Flat3.Transform(corner.Under, turn));
-            effects.Burn(car.Place, On(corner.At), way * .1f, along * .3f, .4f, velocity, false, ref car.Due);
-            Flat3 On(Flat3 p) => at + Flat3.Transform(p, turn);
+            at -= Flat3.Transform(Flat3.UnitZ, turn) * car.Look!.Down;
+            WreckFire.Burn(effects, car.Place, new(car.Damage.Body.Form, car.Look.Hood, car.Look.Corners), at, turn, _things.Place(car.Body, effects.Origin).Turn, _things.Motion(car.Body).Velocity, ref car.Due, ref car.Side);
         }
     }
 
