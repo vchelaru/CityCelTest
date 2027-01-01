@@ -978,6 +978,7 @@ public sealed partial class CityGame : Game, ITogether
         var body = Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(own.Body), NumberOf(own.Roof));
         _blinkClock += seconds;
         if (_scene.Signal is { } lamp) ShowSignal(lamp, _driven, Damaged, _signal.Lit ? _signal.Side : 0, body);
+        if (HidesCar) _scene.PutAway(_driven);
         FollowOthers();
         if (_car.Things is { } things)
         {

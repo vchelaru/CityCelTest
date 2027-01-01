@@ -36,6 +36,8 @@ public sealed partial class StoryView
     }
 
     const float Edge = 14, TalkHeight = 194, RadioText = 54;
+    /// <summary>How much of the height of the picture the box of a talk covers, from below.</summary>
+    internal static float TalkCovers => (Edge + TalkHeight) / GraphicalUiElement.CanvasHeight;
 
     // ------------------------------------------------------------ the parts
     Box MakeTalk()

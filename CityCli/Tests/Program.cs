@@ -3421,7 +3421,7 @@ static CityGame QuestGame()
 
 // What a quest can change.
 static string QuestWorld(CityGame game) => FormattableString.Invariant(
-    $"{(int)game.Day.Hour}:00, rain {game.Sky.Now.Rain:0.0}, wind {game.Sky.Now.Wind.Length():0}, car {game.Driven}, damage {game.DamagePercent}, traffic {(game.Cars!.None ? "none" : "normal")}, dark {game.Dark:0.0}, clock {(game.Day.Stands ? "stands" : "goes")}, lights {game.Lights}, engine {(game.Off ? "off" : "on")}");
+    $"{(int)game.Day.Hour}:00, rain {game.Sky.Now.Rain:0.0}, wind {game.Sky.Now.Wind.Length():0}, car {game.Driven}{(game.ShowsCar ? "" : " hidden")}, damage {game.DamagePercent}, traffic {(game.Cars!.None ? "none" : "normal")}, dark {game.Dark:0.0}, clock {(game.Day.Stands ? "stands" : "goes")}, lights {game.Lights}, engine {(game.Off ? "off" : "on")}");
 
 // The list of the stories with the real keys or the gamepad, and the wheel of a mouse. With a folder it saves pictures.
 static string StoryList(bool pad, string? folder)

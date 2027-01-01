@@ -46,7 +46,7 @@ public class QuestTests
         ,,hour,,"9:00, goes on"
         ,,weather,,clear
         ,,car,,
-        ,,look,,
+        ,,look,,close
         ,,fade,,in 0.2
         ,,say,Mom (happy),"Good morning, {player}!"
         ,,look,,"car, in 0.5"
@@ -91,7 +91,7 @@ public class QuestTests
             asks: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands, lights 2 lit, engine on;
             no name: Type your name first, in English letters or digits.
             typed: {(with == "pad" ? "AB" : "WR")}, stands
-            morning: 9:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock stands, lights as ever, engine off; talk Mom: Good morning, {(with == "pad" ? "AB" : "WR")}! (more)
+            morning: 9:00, rain 0.0, wind 12, car 0 hidden, damage 0, traffic normal, dark 0.0, clock stands, lights as ever, engine off; talk Mom: Good morning, {(with == "pad" ? "AB" : "WR")}! (more)
             the camera goes to the car without a cut
             after: {day.Replace("14:00", "9:00")}
             """, told.Text);
