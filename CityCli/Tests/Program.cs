@@ -4356,15 +4356,15 @@ static string Pad(string[] folder)
         lines.Add($"hints_menu_D: {off}; closed: {Hinted()}");
         game.TakeGas(gas);
 
-        // a gamepad of Nintendo is plugged in while the game runs, and then one of Microsoft again
+        // a gamepad of Nintendo is plugged in while the game runs, and then one of Microsoft again. Y: B is the plane
         using (var log = game.Session = new SessionLog(recordings))
         {
             game.HandPadIs = ("Nintendo Switch Pro Controller", "00000003-057e-0000-0920-000000000000");
-            Push("nintendo", b);
+            Push("nintendo", Microsoft.Xna.Framework.Input.Buttons.Y);
             Push("nintendo_A", a);
             Push("nintendo_A_again", a);
             game.HandPadIs = ("Xbox One Controller", "00000003-045e-0000-ea02-000000000000");
-            Push("xbox_again", b);
+            Push("xbox_again", Microsoft.Xna.Framework.Input.Buttons.Y);
             log.Dispose();
             lines.Add("recorded: " + string.Join(" / ", File.ReadLines(log.Path).Where(l => l.Contains(" ! gamepad ")).Select(l => l.Split(" ! ")[1].Split(" clock=")[0])));
         }
