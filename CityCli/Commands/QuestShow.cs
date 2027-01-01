@@ -39,11 +39,20 @@ static class QuestShow
         return (game, again);
     }
 
-    /// <summary>from: the point that it begins at, or null for its first row. only: it ends where that point does. pad: as a player with a gamepad sees it, and not one with keys.</summary>
-    public static string Run(CityGen.Region region, string name, string folder, Microsoft.Xna.Framework.Point size, string? from = null, bool only = false, bool pad = false)
+    /// <summary>from: the point that it begins at, or null for its first row. only: it ends where that point does. pad: as a player with a gamepad sees it, and not one with keys. timed: the last line says where the seconds of the run went.</summary>
+    public static string Run(CityGen.Region region, string name, string folder, Microsoft.Xna.Framework.Point size, string? from = null, bool only = false, bool pad = false, bool timed = false)
     {
         Directory.CreateDirectory(folder);
+        var (times, phase, since0) = (new Dictionary<string, double>(), "the game", System.Diagnostics.Stopwatch.StartNew());     // where the seconds of the run went
+        string Phase(string next)
+        {
+            times[phase] = times.GetValueOrDefault(phase) + since0.Elapsed.TotalSeconds;
+            since0.Restart();
+            (string was, phase) = (phase, next);
+            return was;
+        }
         var (game, again) = Game(region, size);
+        Phase("rows");
         var (story, taken, cells, panned, failed) = (game.Story, new List<string>(), new List<Microsoft.Xna.Framework.Color[]>(), 1f, 0);
         var (moved, movedAt) = (new List<Microsoft.Xna.Framework.Color[]>(), "");    // the move of the camera that is on its way: what it showed so far, and its row
         var playing = story.Book.Played.Find(q => q.Quest.Name == name)!;
@@ -140,10 +149,13 @@ static class QuestShow
         game.Name("");
         game.ButtonsLast = false;
         if (playing.Opens != null || story.Book.Played.Find(q => q.Quest.Name == name)!.Opens != null) game.Repair();        // the damage that it waited for: the tests share a game
+        Phase("the sheet");
         string sheet = Path.Combine(folder, $"{name}_sheet.png");
         var all = new Sheet(sheet, Columns, cells.Count);
         for (int i = 0; i < cells.Count; i++) all.Add(game.GraphicsDevice, i, cells[i]);
         taken.Add($"{sheet}  all {cells.Count} pictures, each with its number, point and row");
+        Phase("");
+        if (timed) taken.Add(FormattableString.Invariant($"seconds: {string.Join(", ", times.Where(t => t.Value >= .5).Select(t => $"{t.Key} {t.Value:0}"))}"));
         return string.Join('\n', taken);
 
         // A quest that lies in wait begins where the player's own car stopped, in the state that it waits for. First the car stops there as a new game has it, and nothing may begin.
@@ -181,6 +193,7 @@ static class QuestShow
         // The file is what the player sees. On the sheet it has its number and where it is in the table.
         void Picture(string what)
         {
+            string before = Phase("pictures");
             for (int i = 0; i < 12; i++) game.RunOneFrame();                    // the picture is that of the frame before, and rain shows only after some
             string file = Path.Combine(folder, $"{name}_{cells.Count + 1:00}.png");
             Capture.Save(game.GraphicsDevice, file);
@@ -190,6 +203,7 @@ static class QuestShow
             cells.Add(Capture.Pixels(game.GraphicsDevice));
             game.Caption = null;
             taken.Add($"{file}  {where}: {what}{dark}");
+            Phase(before);
         }
 
         // What the camera shows now on its way, with how far it is written on it.
@@ -232,6 +246,7 @@ static class QuestShow
 
         void Drive()
         {
+            string before = Phase("driving");
             var (quest, goal) = (story.Current!, story.Active(story.Current!)!.Place);
             var driver = new Driver(new RoadMap(game.Region), game.Cars, goal, Speed, game.CarNow);
             for (int i = 0; i < 120; i++) game.RunOneFrame();
@@ -240,7 +255,7 @@ static class QuestShow
             var to = story.DrivesTo;                                          // the next row can be a drive too, to another place
             while (story.Doing is { Drives: true } && story.DrivesTo == to)
             {
-                game.Drive(driver.Next(game.CarNow), (float)Car.Step);
+                game.Drive(driver.Next(game.CarNow), (float)Car.Step, false);   // the frames before each picture put everything where it is
                 driven += (float)Car.Step;
                 all = Math.Max(all, driver.Left);
                 if (next < OnTheWay.Length && all > 0 && (1 - driver.Left / all >= OnTheWay[next] || next == OnTheWay.Length - 1 && driver.Left < End)) { next++; Picture(FormattableString.Invariant($"driving, {driven:0} s on the way, at {(int)game.Day.Hour}:{(int)(game.Day.Hour % 1 * 60):00}")); }
@@ -251,9 +266,16 @@ static class QuestShow
                 game.FollowWay();
                 game.StepQuest((float)Car.Step);
                 hardest = Math.Max(hardest, game.DamagePercent);
+                if (story.Talk is { Radio: true } && story.Doing is { Drives: true })        // a row "on the way": the drive goes on under it
+                {
+                    game.StoryView.Finish();
+                    Picture(FormattableString.Invariant($"on the way: {story.Speaker}{(story.Mood == "" ? "" : $" ({story.Mood})")}: {story.Text}"));
+                    game.StoryView.Press();
+                }
                 if (story.Talk != null && story.Doing is { Drives: true }) throw new CliError(FormattableString.Invariant($"{quest.Title}: on the way to {goal} the drive failed by itself at {game.Car.InWorld} after {driven:0} s, with {hardest:0} % of damage: {story.Speaker}: {story.Text}"));
             }
             taken.Add(FormattableString.Invariant($"arrived after {driven:0} s at 40 km/h, damage {hardest:0} %"));
+            Phase(before);
         }
     }
 }

@@ -207,9 +207,12 @@ public class QuestTests
     public void The_sheet_has_the_start_the_middle_and_the_end_of_a_drive_each_at_its_hour()
     {
         using var f = City();
-        f.Write("quests/dusk.csv", "point,place,action,who,details\na,home,start,,Dusk\n,,hour,,\"17:00, 18:30 at arrival\"\n,,car,,\n,,say,Dad,Go.\nb,doctor,drive,,Drive\n,,say,Dad,Here.\n,,end,,\n");
+        f.Write("quests/dusk.csv", "point,place,action,who,details\na,home,start,,Dusk\n,,hour,,\"17:00, 18:30 at arrival\"\n,,car,,\n,,say,Dad,Go.\nb,doctor,on the way,Mom (happy),after 1: Nearly there.\n,,drive,,Drive\n,,say,Dad,Here.\n,,end,,\n");
         var told = f.Draw("talk", "dusk", "--dir", Path.Combine(f.Root, "out", "dusk"));
         Assert.True(told.Code == 0, told.Text);
+        // a line that is said on the way has its picture, and the drive goes on to its end under it
+        Assert.Contains("b, row 7: on the way: Mom (happy): Nearly there.", told.Text.Split('\n').Select(l => l[(l.IndexOf(".png  ") is >= 0 and var at ? at + 6 : 0)..]));
+        Assert.Contains(told.Text.Split('\n'), l => l.StartsWith("arrived after"));
         var hours = told.Text.Split('\n').Where(l => l.Contains(": driving, ")).Select(l => TimeOnly.Parse(l[(l.LastIndexOf(" at ") + 4)..]).ToTimeSpan().TotalHours).ToArray();
         Assert.True(hours.Length == 3 && hours[0] < 17.1 && hours[1] is > 17.5 and < 18 && hours[2] > 18.2, string.Join(" ", hours));
     }

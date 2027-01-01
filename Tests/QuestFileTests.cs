@@ -174,6 +174,43 @@ public class QuestFileTests
         Assert.Equal(said, story.Text);
     }
 
+    /// <summary>A beat between two places without stopping the car: the line shows while the drive goes on, once, and is gone when the drive ends.</summary>
+    [Fact]
+    public void A_line_is_said_on_the_way_after_some_seconds_or_at_a_place_and_the_drive_goes_on()
+    {
+        var story = new Story(Read(Head + "a,home,start,,T\nb,doctor,on the way,Mom (happy),after 2: Nice evening!\n,,on the way,Dad,passing home: We just left.\n,,drive,,Go\n,,say,Mom,Here.\n,,end,,"));
+        story.Play(story.Book.Played[0]);
+        void Drives(Vector2 car, float seconds) { story.Drive(car, 10); story.Step(seconds); }
+        story.Step(0);
+        Drives(new(100, 0), 1);
+        Assert.True(story.Talk == null && story.Doing is { Drives: true });
+        Drives(new(20, 2), .5f);                                            // near home, whatever the speed
+        Assert.Equal(("Dad", "We just left.", true, true), (story.Speaker, story.Text, story.Talk!.Radio, story.Doing is { Drives: true }));
+        Drives(new(100, 0), 1);                                             // 2 s are over, but one line at a time
+        Assert.Equal("We just left.", story.Text);
+        story.Next();
+        Drives(new(100, 0), .1f);
+        Assert.Equal(("Mom", "happy", "Nice evening!"), (story.Speaker, story.Mood, story.Text));
+        story.Next();
+        Drives(new(20, 2), 5);
+        Assert.Null(story.Talk);                                            // once each
+        story.Play(story.Book.Played[0]);
+        story.Step(0);
+        Drives(new(100, 0), 3);
+        Assert.Equal("Nice evening!", story.Text);
+        story.Drive(new(300, 0), 0);                                        // arrives while it shows: the drive ends, and the line with it
+        story.Step(.1f);
+        Assert.Equal(("Here.", false), (story.Text, story.Talk!.Radio));
+    }
+
+    [Theory]
+    [InlineData("a,home,start,,T\n,,on the way,Mom,Nice evening!\n,,drive,,Go\n,,end,,", 3, "'Nice evening!' doesn't say when: write 'after <seconds>: <what is said>' or 'passing <place>: <what is said>'")]
+    [InlineData("a,home,start,,T\n,,on the way,Mom,before 3: Hi\n,,drive,,Go\n,,end,,", 3, "'before 3' is no moment of a drive")]
+    [InlineData("a,home,start,,T\n,,on the way,Mom,passing harbor: Hi\n,,drive,,Go\n,,end,,", 3, "there is no place 'harbor' on any map")]
+    [InlineData("a,home,start,,T\n,,on the way,Mom,after 3: Hi\nb,,drive,,Go\n,,end,,", 3, "no drive comes below it in its point")]
+    [InlineData("a,home,start,,T\n,,on the way,Mom,after 3: This line is far too long to be read at a glance by somebody who drives a car.\n,,drive,,Go\n,,end,,", 3, "and at most 70 fit")]
+    public void A_line_on_the_way_that_is_written_wrong_is_named_with_its_row(string rows, int row, string message) => A_mistake_is_named_with_its_row(rows, row, message);
+
     /// <summary>A quest can begin without the one that asks the name: from the list of stories, or where no name is kept.</summary>
     [Fact]
     public void A_line_with_the_name_of_the_player_waits_until_the_game_has_asked_for_it()
@@ -214,7 +251,7 @@ public class QuestFileTests
         => Assert.Equal("Yes, it's time", Read("point;place;action;who;details\na;home;start;;Yes, it's time\n;;end;;").Quests.Single().Title);
 
     [Theory]
-    [InlineData("a,home,start,,T\n,,dance,,\n,,end,,", 3, "'dance' is no action: write start, say, wait, drive, end")]
+    [InlineData("a,home,start,,T\n,,dance,,\n,,end,,", 3, "'dance' is no action: write start, say, wait, drive, on the way, end")]
     [InlineData("a,nowhere,start,,T\n,,end,,", 2, "there is no place 'nowhere' on any map")]
     [InlineData("a,\"62,0\",start,,T\n,,end,,", 2, "there is no place '62,0' on any map")]
     [InlineData("a,,start,,T\n,,drive,,Go\n,,end,,", 3, "this needs a place")]

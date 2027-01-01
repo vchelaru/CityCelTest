@@ -26,6 +26,7 @@ public sealed partial class Story
     public Action<System.Numerics.Vector2> Carry { get; init; } = _ => { };
     (QuestAction[] Then, int At, int Back)? _failed;
     readonly List<QuestWatch> _watches = new();
+    readonly List<QuestBeside> _besides = new();
     readonly Dictionary<string, Action> _kept = new();
     /// <summary>What the game remembers when a point begins: calling what it gives puts it back there.</summary>
     public Func<Action>? Keep { get; init; }
@@ -123,6 +124,7 @@ public sealed partial class Story
         (Playing, _driveTo, _reached, Inside) = (null, null, false, null);
         (_failed, _passTo) = (null, null);
         _watches.Clear();
+        _besides.Clear();
         _kept.Clear();
         Shown.Clear();
         for (int i = _undo.Count - 1; i >= 0; i--) if (!ends || !_undo[i].Stays) _undo[i].Back();
@@ -145,6 +147,7 @@ public sealed partial class Story
         if (!Pass()) return;
         while (Doing is { } now)
         {
+            if (now.Drives && seconds > 0) foreach (var beside in _besides) beside.Driving(this, seconds);
             if (now.Drives && _watches.Find(w => w.Failed(this, seconds)) is { } watch) Fail(watch);
             else if (!now.Step(this, seconds)) return;
             else if (_failed is not { } f) Enter(_row + 1);
@@ -168,8 +171,11 @@ public sealed partial class Story
         {
             _kept[point] = Keep?.Invoke() ?? (() => { });
             _watches.Clear();                                                   // a failure holds in its own point only
+            _besides.Clear();
         }
+        if (Talk is { Radio: true, Name: "" }) { End(); Changes++; }            // the drive is over, and so is what was said on the way
         if (action is QuestWatch watch) _watches.Add(watch);
+        if (action is QuestBeside beside) _besides.Add(beside);
         action.Begin(this);
     }
 
@@ -202,7 +208,9 @@ public sealed partial class Story
     void Again(int row)
     {
         _watches.Clear();
+        _besides.Clear();
         foreach (var (point, action) in Playing!.Rows.Take(row)) if (point == Playing.Rows[row].Point && action is QuestWatch watch) { _watches.Add(watch); watch.Begin(this); }
+        foreach (var (point, action) in Playing!.Rows.Take(row)) if (point == Playing.Rows[row].Point && action is QuestBeside beside) { _besides.Add(beside); beside.Begin(this); }
         Enter(row);
     }
 

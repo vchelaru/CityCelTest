@@ -219,9 +219,13 @@ public sealed partial class Story
     /// <summary>Whether the car is on the same level as a spot. The story knows no heights.</summary>
     public Func<Spot, bool> Reaches = _ => true;
 
+    /// <summary>Where the car was when Drive was called last.</summary>
+    public Vector2 Car { get; private set; }
+
     /// <summary>Where the car is. Call it every frame while someone drives: it starts what starts by itself.</summary>
     public void Drive(Vector2 car, float speed)
     {
+        Car = car;
         Inside = null;
         Shown.Clear();
         speed = MathF.Abs(speed);
@@ -250,7 +254,7 @@ public sealed partial class Story
         {
             if (_used.Contains(spot) || !Holds(spot.If)) return;
             if (!spot.Driving) Shown.Add(spot);
-            if (Talk != null) return;
+            if (Talk != null && !(Talk.Radio && spot == _driveTo)) return;         // a line that is said on the way doesn't keep the drive from ending
             float far = Vector2.Distance(spot.Place, car) - spot.Radius;
             if (spot.Driving)
             {
