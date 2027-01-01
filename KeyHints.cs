@@ -13,7 +13,7 @@ sealed class KeyHints
     static readonly string Menu = OperatingSystem.IsBrowser() ? "Menu" : "Menu, play together";
 
     public static readonly (string Key, string Text)[] Driving =
-    {
+    [
         ("M", "Map"),
         ("J", "Quests"),
         ("G", "Car"),
@@ -24,8 +24,9 @@ sealed class KeyHints
         ("C", "Camera"),
         ("V", "Haze"),
         ("K", "Clouds, rain, hail"),
+        .. OperatingSystem.IsBrowser() ? Array.Empty<(string, string)>() : [("P", "Place for a quest")],       // it writes a file
         ("Esc", Menu),
-    };
+    ];
 
     /// <summary>At the beginning of a drive of a quest: only how to drive.</summary>
     public static readonly (string Key, string Text)[] Quest = { ("W", "Gas"), ("S", "Brake"), ("A D", "Steer") };

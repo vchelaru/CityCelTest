@@ -53,7 +53,7 @@ public class QuestTests
         ,,end,,
         """;
 
-    static Folder City()
+    internal static Folder City()
     {
         var f = new Folder(Plan);
         f.Write("quests/night.csv", Night);
@@ -134,6 +134,21 @@ public class QuestTests
             begins: Number 8.
             leave: Main Leave the story: Story number 8
             left: closed, nothing plays
+            """, told.Text);
+    }
+
+    /// <summary>Nobody has to work out the line of a new place: P writes it for where the car stands.</summary>
+    [Fact]
+    public void P_writes_the_line_of_a_place_for_where_the_car_stands_and_talk_names_the_list()
+    {
+        using var f = City();
+        var told = f.Draw("place-key");
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal("""
+            keys: M, J, G, F, Q E, R, T, C, V, K, P, Esc
+            screen: place new_place on Side at 20 west   for city.txt, and kept in out/places.txt
+            list: # in city.txt: | place new_place on Side at 20 west
+            talk: a new place: stop the car before it in the game and press P. Its line for city.txt or towns/ is on the screen and in out/places.txt | place new_place on Side at 20 west   (city.txt)
             """, told.Text);
     }
 
