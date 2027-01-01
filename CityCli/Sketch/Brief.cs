@@ -28,6 +28,8 @@ sealed class Brief
     /// <summary>Pieces of land with corners, which only the first roads enter.</summary>
     public readonly List<(string Sort, List<(double X, double Y)> Edge)> Gaps = new();
     public List<(double X, double Y)>? Rail;
+    /// <summary>Lines for city.txt that the sketch doesn't think about, such as the railway and a ramp.</summary>
+    public readonly List<string> Also = new();
 
     public static Brief Read(string file)
     {
@@ -66,6 +68,7 @@ sealed class Brief
                     if (w.Length is not (3 or 4) || w.Length == 4 && !w[3].StartsWith("turned=")) throw Wrong(quarter);
                     b.Quarters.Add((w[1], Point(w[2], quarter), w.Length == 4 && double.TryParse(w[3][7..], NumberStyles.Float, CultureInfo.InvariantCulture, out double turned) ? turned : null));
                     break;
+                case "also": b.Also.Add(line.Split('#')[0].Trim()["also".Length..].Trim()); break;
                 case "gap":
                     const string gap = "gap <what it is> <x,y> -> <x,y> -> <x,y> [-> ...], its corners";
                     if (w.Length < 7 || w[1].Contains(',')) throw Wrong(gap);
@@ -83,7 +86,7 @@ sealed class Brief
                     if (w.Length != 2) throw Wrong($"{w[0]} <x,y>");
                     b.Places.Add((w[0], Point(w[1], $"{w[0]} <x,y>")));
                     break;
-                default: throw new CliError($"{file}:{n}: '{w[0]}' is not one of: town, arrives, old, river, slope, station, shrine, and for a grown city way, rim, quarter, center, gap, rail");
+                default: throw new CliError($"{file}:{n}: '{w[0]}' is not one of: town, arrives, old, river, slope, station, shrine, and for a grown city way, rim, quarter, center, gap, rail, also");
             }
         }
         if (b.Kind == "") throw new CliError($"{file}: it needs a line town <name> <{string.Join('|', Kinds)}> <x,y> -> <x,y>");

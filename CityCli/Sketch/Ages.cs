@@ -28,6 +28,7 @@ sealed partial class Growth
             Parts();
             Fray();
             Sprout();
+            Thin();
             var shape = TownShape.Of(RegionPlan.Parse($"hub A A at 0,0\n{Lines()}\n").Hubs[0]);
             if (Environment.GetEnvironmentVariable("SKETCH") != null) Console.Error.WriteLine(shape.Line);
             if (shape.Grid <= shape.MostGrid && shape.Straight <= TownShape.Limits.Straight && shape.Longest!.Long <= TownShape.Limits.Longest && shape.Forks is >= TownShape.Limits.Forks and < .755) return true;
@@ -47,7 +48,9 @@ sealed partial class Growth
             bool behind = brief.Rail is { } r && r.Zip(r.Skip(1)).Any(l => Side(l.First, l.Second, p) != Side(l.First, l.Second, c.At) && Side(p, c.At, l.First) != Side(p, c.At, l.Second));
             return Math.Min((1 - Far(c.At, p) / (c.Reach * (.72 + .6 * Math.Exp(-road / 45)))) * (behind ? .6 : 1), c.Top);
         }
-        return Math.Clamp(brief.Centers.Max(Of), 0, 1);
+        // a village was there before, and what was planned was built all over
+        double own = brief.Quarters.Where(q => q.Sort is "planned" or "village").Select(q => .55 - Far(q.At, p) / 420).DefaultIfEmpty(0).Max();
+        return Math.Clamp(Math.Max(brief.Centers.Max(Of), Math.Min(own, .4)), 0, 1);
         static bool Side(Point a, Point b, Point p) => (b.X - a.X) * (p.Y - a.Y) - (b.Y - a.Y) * (p.X - a.X) > 0;
     }
 
@@ -162,7 +165,7 @@ sealed partial class Growth
             }
             var (sort, _, turned) = _brief.Quarters.MinBy(q => Far(q.At, middle));
             var side = p.Rims.GroupBy(r => r.Street).MaxBy(g => g.Count())!.ToList();
-            double axis = turned is { } d ? Rad(d) : Angle(To(side[0].P, side[^1].P)) + Rad(Some(14)), wide = sort is "old" or "village" or "planned" || dense > .6 ? 1 : dense > .3 ? 1.35 : dense > .15 ? 2.2 : 5;
+            double axis = turned is { } d ? Rad(d) : Angle(To(side[0].P, side[^1].P)) + Rad(Some(14)), wide = sort is "old" or "village" or "planned" && dense > .12 || dense > .6 ? 1 : dense > .3 ? 1.35 : dense > .15 ? 2.2 : 5;
             Quarter its = sort switch
             {
                 "planned" => new(sort, axis, 5500, 3, 0, .98, "street", "street"),
@@ -176,8 +179,31 @@ sealed partial class Growth
             string title = FormattableString.Invariant($"{sort} at {middle.X:0},{middle.Y:0}");
             var rest = new Stack<Piece>([p]);
             while (rest.TryPop(out var q))
-                if (q.Area > its.Block * wide * From(1.3, 1.9) && Cut(q, its, q.Area > its.Block * wide * 5 ? its.First : its.Last, title) is { } cut) foreach (var part in cut) rest.Push(part);
+                if (Dense(_brief, (q.Rims.Average(r => r.X), q.Rims.Average(r => r.Y))) < Few) continue;
+                else if (q.Area > its.Block * wide * From(1.3, 1.9) && Cut(q, its, q.Area > its.Block * wide * 5 ? its.First : its.Last, title) is { } cut) foreach (var part in cut) rest.Push(part);
                 else if (Chance(wide > 2 ? .5 : its.Ends)) End(q, title);
+        }
+    }
+
+    const double Few = .07;                                     // how dense it is where hardly anybody lives
+
+    /// <summary>Takes away streets with no houses on them, but for the first roads and three that end at a field.</summary>
+    void Thin()
+    {
+        var first = _brief.Ways.Where(w => !w.Rim).Select(w => w.Name).ToHashSet();
+        int left = 3;
+        for (bool more = true; more;)
+        {
+            more = false;
+            foreach (var s in Streets.Where(s => !first.Contains(s.Name) && s.Line.Average(l => Dense(_brief, (l.X, l.Y))) < Few).ToList())
+            {
+                // another one ends here
+                if (s.Meets.Exists(m => Streets.Contains(m.Other) && (m.Other.Meets.Find(o => o.Other == s) is var o && (o.U < 1 || o.U > m.Other.Length - 1)) && m.Other.Line.Average(l => Dense(_brief, (l.X, l.Y))) >= Few)) continue;
+                if (s.Class == "street" && s.Meets.Count == 1 && left-- > 0) { first.Add(s.Name); continue; }
+                Streets.Remove(s);
+                foreach (var o in Streets) o.Meets.RemoveAll(m => m.Other == s);
+                more = true;
+            }
         }
     }
 

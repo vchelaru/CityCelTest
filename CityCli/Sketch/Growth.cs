@@ -80,7 +80,7 @@ sealed partial class Growth
     }
 
     /// <summary>As lines of city.txt.</summary>
-    public string Lines() => string.Join("\n", Streets.GroupBy(s => s.Quarter).OrderBy(q => q.Key != "").Select(q => $"# {(q.Key == "" ? "the roads that arrive, the street around, and those between the quarters" : q.Key)}\n{string.Join("\n", q.Select(s => s.Text))}"));
+    public string Lines() => string.Join("\n", Streets.GroupBy(s => s.Quarter).OrderBy(q => q.Key != "").Select(q => $"# {(q.Key == "" ? "the roads that arrive, the street around, and those between the quarters" : q.Key)}\n{string.Join("\n", q.Select(s => s.Text))}").Concat(_brief.Also));
 
     /// <summary>From -most to most.</summary>
     double Some(double most) => (_dice.NextDouble() * 2 - 1) * most;

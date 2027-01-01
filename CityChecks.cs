@@ -482,7 +482,7 @@ public static class CityChecks
         {
             var (hub, rise) = (region.Plan.Hubs[h], region.Hubs[h].Rise);
             foreach (var r in hub.Roads) ways.Add((r.Name, r.Line, hub, r.B - r.A, (s, v) => r.At(r.A + s, v) is var (x, y) ? (x + hub.X, y + hub.Y, null) : default, r.Half - (r.Walk < 1 ? goods : edge)));
-            foreach (var d in region.Hubs[h].Decks) ways.Add((d.Name, hub.Decks.Find(p => p.Name == d.Name)?.Line ?? default, hub, d.Line.Length, (s, v) => d.Line.At(s, v) is var (x, y) ? (x, y, rise + d.At(s).Z) : default, d.Half - edge));
+            foreach (var d in region.Hubs[h].Decks) ways.Add((d.Name, hub.Decks.Find(p => p.Name == d.Name)?.Line ?? default, hub, d.Line.Length, (s, v) => d.Line.At(s, Math.Min(v, d.Left(s) - edge)) is var (x, y) ? (x, y, rise + d.At(s).Z) : default, d.Half - edge));
         }
         foreach (var l in Networks(map).Where(n => n.Hub < 0).SelectMany(n => n.Links).Where(l => !l.Around))
             ways.Add((l.Road, LineOf(map, l.Network, l.Road), null, l.Length, (s, v) => l.At((float)s) is var p && l.Way((float)s) is var w ? (l.X + p.X - w.Y * v, l.Y + p.Y + w.X * v, p.Z) : default, 1.5));
