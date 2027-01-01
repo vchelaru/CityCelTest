@@ -11,4 +11,4 @@ Each file has the same parts:
 - **Said so far:** their lines in the quests, so that new ones fit.
 - **Open:** what nobody has decided.
 
-Names are ours to choose: short ones that an English speaker reads easily. The face is a file in `Content/Portraits`. Nothing about a person may suggest that anybody is hurt or dies.
+Names are ours to choose: short ones that an English speaker reads easily. The face is a file in `Content/Portraits`. When it isn't called as the name on the box is, a line of `faces.txt` says which it is, and that line is also where somebody new is written before anybody has drawn them: `Aunt Mari = aunt`. Nothing about a person may suggest that anybody is hurt or dies.

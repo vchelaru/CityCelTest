@@ -55,6 +55,16 @@ public static class Catalog
     /// <summary>m from the middle of a building to its door, to the right as seen from the street.</summary>
     public static double Door(string name) => OwnType(name)?.Door ?? Kind(name) switch { "machiya" => Width(name) * .26, "house" => 2.2, "townhouse" => 1.65, _ => 0 };
 
+    /// <summary>How many floors a building has, or 0 where nothing says: the number after the x of a name such as zakkyo_56x5 or office_120x9a, and for a type of the buildings folder its "floors" line.</summary>
+    public static int Floors(string name)
+    {
+        if (OwnType(name) is { } own) return own.Floors;
+        if (Kind(name) is not ("zakkyo" or "apartment" or "office") || name.LastIndexOf('x') is not (> 0 and var x)) return 0;
+        int end = x + 1;
+        while (end < name.Length && char.IsAsciiDigit(name[end])) end++;
+        return int.TryParse(name.AsSpan(x + 1, end - x - 1), out int floors) ? floors : 0;
+    }
+
     /// <summary>What hides the view: the footprint without the low garden wall.</summary>
     public static Rect Walls(string name) => Kind(name) == "house" ? new(-Width(name) / 2, 0, Width(name) / 2, 7) : Footprint(name);
 

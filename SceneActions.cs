@@ -8,7 +8,10 @@ namespace CityCelTest;
 public static class SceneActions
 {
     static readonly (string Word, Func<QuestRow, QuestAction> Make)[] Kinds =
-        [("weather", r => new Weather(r)), ("hour", r => new Hour(r)), ("traffic", r => new Traffic(r)), ("lights", r => new Lights(r)), ("fade", r => new Fade(r)), ("look", r => new Look(r)), ("car", r => new Car(r)), ("ask", r => new Ask(r)), ("fail", Fail)];
+        [("weather", r => new Weather(r)), ("hour", r => new Hour(r)), ("traffic", r => new Traffic(r)), ("lights", r => new Lights(r)), ("fade", r => new Fade(r)), ("look", r => new Look(r)), ("car", r => new Car(r)), ("ask", r => new Ask(r)), ("repair", r => new Repair(r)), ("fail", Fail), ("open", r => new QuestActions.Open(r, Measures))];
+
+    /// <summary>What a quest can wait for with open: "damage over 40".</summary>
+    static readonly Dictionary<string, QuestMeasure> Measures = new() { ["damage"] = new("percent", 0, 100, s => Game(s).DamagePercent) };
 
     /// <summary>Adds the quests of the folder quests/ to the book. The places are those that the plans of the towns name.</summary>
     public static void Read(StoryBook book, IEnumerable<CityGen.Plan> towns) =>
@@ -109,6 +112,15 @@ public static class SceneActions
             if (!_told && !Game(story).Pause.Open) Game(story).AskName(() => _told = true);       // again, when the window was closed without a name
             return _told;
         }
+    }
+
+    /// <summary>The screen of the repair shop, for the car where it stands. details: free, and one repair there costs nothing. The next row comes when the player leaves the shop.</summary>
+    internal sealed class Repair : QuestAction
+    {
+        public Repair(QuestRow row) { if (row.Details != "free") throw new FormatException($"'{row.Details}' is no repair: write free"); }
+        public override void Begin(Story story) => Game(story).RepairFree();
+        public override void Pass(Story story) { }
+        public override bool Step(Story story, float seconds) => !Game(story).QuestShop;
     }
 
     /// <summary>details: "23:30". The clock stands still there until the quest ends. With "9:00, goes on" it stays that hour at the end, and only a quest that is left gives the old one back.</summary>

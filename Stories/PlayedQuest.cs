@@ -46,8 +46,11 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
     /// <summary>The quest that begins when it ends, or "".</summary>
     public string Next => (Rows[^1].Action as QuestActions.End)?.Next ?? "";
 
-    /// <summary>Who speaks in it, and in which mood.</summary>
-    public IEnumerable<(string Speaker, string Mood)> Faces => Rows.SelectMany(r => r.Action is QuestWatch watch ? watch.Then : [r.Action]).OfType<QuestActions.Say>().Select(s => s.Face).Distinct();
+    /// <summary>It lies in wait, see QuestActions.Open. Null: it is there from the beginning.</summary>
+    public QuestActions.Open? Opens => Rows.Length > 1 ? Rows[1].Action as QuestActions.Open : null;
+
+    /// <summary>Who speaks in it, in which mood, and in which row of the spreadsheet.</summary>
+    public IEnumerable<(int Row, string Speaker, string Mood)> Said => Rows.SelectMany((r, i) => (r.Action is QuestWatch watch ? watch.Then : [r.Action]).OfType<QuestActions.Say>().Select(s => (Lines[i], s.Face.Speaker, s.Face.Mood)));
 
     /// <summary>The row of the spreadsheet that each of Rows is, from 1.</summary>
     public int[] Lines { get; init; } = [];
@@ -91,6 +94,7 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
                     var action = kind(new(at, Cell("who"), Cell("details"), Find));
                     if (action is QuestActions.Start && rows.Count > 0) throw new FormatException("start is there twice, or below something else: it is the first row");
                     if (rows.Count > 0 && rows[^1].Action is QuestActions.End) throw new FormatException("nothing comes after end");
+                    if (action is QuestActions.Open && rows.Count != 1) throw new FormatException("open is the row right below start");
                     if (rows.Count == 0) first = number;
                     rows.Add((point, action));
                     lines.Add(number);
@@ -108,6 +112,15 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
         }
         foreach (var (file, row, next) in ends)
             if (!files.Any(f => Path.GetFileNameWithoutExtension(f.Name) == next)) mistakes.Add($"{file}, row {row}: there is no quest '{next}' that could begin at the end: write {string.Join(", ", files.Select(f => Path.GetFileNameWithoutExtension(f.Name)))}, or nothing");
+        var names = files.Select(f => Path.GetFileNameWithoutExtension(f.Name)).ToList();
+        var waits = book.Played.Where(q => q.Opens != null && names.Contains(q.Quest.Name)).ToList();
+        string Row(PlayedQuest q) => $"{files.First(f => Path.GetFileNameWithoutExtension(f.Name) == q.Quest.Name).Name}, row {q.Lines[1]}";
+        foreach (var q in waits)
+            foreach (var after in q.Opens!.After.Where(a => !names.Contains(a))) mistakes.Add($"{Row(q)}: there is no quest '{after}' that it could come after: write {string.Join(", ", names)}");
+        var can = names.Where(n => !waits.Exists(q => q.Quest.Name == n)).ToHashSet();                // those that never wait can always be played
+        while (waits.Find(q => !can.Contains(q.Quest.Name) && q.Opens!.After.All(can.Contains)) is { } next) can.Add(next.Quest.Name);
+        foreach (var q in waits.Where(q => !can.Contains(q.Quest.Name) && q.Opens!.After.All(names.Contains)))
+            mistakes.Add($"{Row(q)}: this quest can never open: it comes after {string.Join(" and ", q.Opens!.After.Where(a => !can.Contains(a)))}, which can't be finished before it");
         if (mistakes.Count > 0) throw new FormatException(string.Join('\n', mistakes));
     }
 }

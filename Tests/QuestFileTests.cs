@@ -73,6 +73,87 @@ public class QuestFileTests
         Assert.Equal(("Home", 1, null), (story.Active(story.Current!)!.Text, story.Watched, story.Talk));
     }
 
+    static StoryBook Waiting(float[] damage, params (string Name, string Rows)[] files)
+    {
+        var book = new StoryBook();
+        var measures = new Dictionary<string, QuestMeasure> { ["damage"] = new("percent", 0, 100, _ => damage[0]) };
+        PlayedQuest.Read(book, files.Select(f => ($"quests/{f.Name}.csv", Head + f.Rows)), QuestActions.Kinds.Append(new("open", r => new QuestActions.Open(r, measures))).ToDictionary(k => k.Key, k => k.Value), Places);
+        return book;
+    }
+
+    [Fact]
+    public void A_quest_that_lies_in_wait_begins_when_the_car_stops_at_its_place_in_the_state_it_names_and_only_once()
+    {
+        float[] damage = [0];
+        var story = new Story(Waiting(damage, ("aunt", "a,doctor,start,,Aunt\n,,end,,"), ("repair", "a,home,start,,Repair\n,,open,,after aunt and damage over 40\n,,say,Aunt,Oh dear!\n,,end,,")));
+        PlayedQuest aunt = story.Book.Played[0], repair = story.Book.Played[1];
+        void Arrive(Vector2 at, float speed = 1)
+        {
+            story.Drive(new(900, 900), 1);                                  // away, so that it is a new visit
+            story.Drive(at, speed);
+            story.Step(0);
+        }
+        damage[0] = 60;
+        Arrive(new(1, 2));
+        Assert.Null(story.Playing);                                         // the aunt's quest isn't finished
+        story.Play(aunt);
+        story.Step(0);
+        Assert.Equal((QuestState.Done, true, false), (story.State("aunt"), story.Hides(repair), story.Hides(aunt)));
+        damage[0] = 0;
+        Arrive(new(1, 2));
+        Assert.Equal((null, null, 0), (story.Playing, story.Talk, story.Shown.Count));        // a whole car: nothing shows it
+        damage[0] = 41;
+        Arrive(new(300, 0));
+        Arrive(new(1, 2), 15);
+        Assert.Null(story.Playing);                                         // elsewhere, and driving past
+        Arrive(new(1, 2));
+        Assert.Equal((repair, "Oh dear!"), (story.Playing, story.Text));
+        story.Next();
+        story.Step(0);
+        Assert.Equal((null, QuestState.Done, false), (story.Playing, story.State("repair"), story.Hides(repair)));
+        Arrive(new(1, 2));
+        Assert.Null(story.Playing);                                         // once
+        Assert.Equal(["aunt", "repair"], story.Finished);
+        var next = new Story(story.Book);                                   // the next time that the game runs
+        next.Remember(["aunt"]);
+        next.Drive(new(1, 2), 1);
+        Assert.Equal(repair, next.Playing);
+    }
+
+    [Fact]
+    public void A_quest_that_was_left_waits_again_but_not_while_the_car_still_stands_there()
+    {
+        var story = new Story(Waiting([50], ("repair", "a,home,start,,Repair\n,,open,,damage over 40\n,,say,Aunt,Oh dear!\n,,end,,")));
+        story.Drive(new(1, 2), 0);
+        story.Leave();
+        story.Drive(new(1, 2), 0);
+        Assert.Null(story.Playing);
+        story.Drive(new(900, 900), 1);
+        story.Drive(new(1, 2), 0);
+        Assert.NotNull(story.Playing);
+    }
+
+    [Theory]
+    [InlineData("repair", 3, "damage over 40 or money under 5", "'damage over 40 or money under 5' is no condition: write 'after <quest>', 'damage over <percent>', 'damage under <percent>', with 'and' between several")]
+    [InlineData("repair", 3, "money under 5", "'money under 5' is no condition")]
+    [InlineData("repair", 3, "after nobody", "there is no quest 'nobody' that it could come after: write aunt, repair")]
+    [InlineData("repair", 3, "damage over 100", "this quest can never open: damage is from 0 to 100 percent, and never over 100")]
+    [InlineData("repair", 3, "damage over 50 and damage under 50", "this quest can never open: damage is from 0 to 100 percent, and never over 50 and under 50")]
+    [InlineData("repair", 3, "after repair", "this quest can never open: it comes after repair, which can't be finished before it")]
+    public void A_condition_that_nobody_knows_or_that_never_holds_is_named_with_its_row(string file, int row, string open, string message)
+    {
+        var said = Assert.Throws<FormatException>(() => Waiting([0], ("aunt", "a,doctor,start,,Aunt\n,,end,,"), ("repair", $"a,home,start,,Repair\n,,open,,{open}\n,,end,,"))).Message;
+        Assert.Contains($"quests/{file}.csv, row {row}: {message}", said);
+    }
+
+    [Fact]
+    public void A_quest_waits_at_a_place_and_open_stands_below_start()
+    {
+        Assert.Contains("row 3: this needs a place", Assert.Throws<FormatException>(() => Waiting([0], ("repair", "a,,start,,Repair\n,,open,,\n,,end,,"))).Message);
+        Assert.Contains("row 4: open is the row right below start", Assert.Throws<FormatException>(() => Waiting([0], ("repair", "a,home,start,,Repair\n,,wait,,1\n,,open,,\n,,end,,"))).Message);
+        Assert.Equal(("home", "after aunt and damage under 10"), Waiting([0], ("aunt", "a,,start,,A\n,,end,,"), ("repair", "a,home,start,,R\n,,open,,after aunt and damage under 10\n,,end,,")).Played[1].Opens is { } o ? (o.Spot.Name, o.Text) : default);
+    }
+
     [Fact]
     public void The_list_of_stories_follows_the_story_and_not_the_names_of_the_files()
     {

@@ -188,8 +188,12 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 
 ## Story (an idea so far)
 
-- **In the final story the player starts in a small town and drives down to the city** (user). The parents and the neighbor live out there, a little remote. The drive to the doctor on the night of the storm stays short all the same.
+- **In the final story the player starts in a small town and drives down to the city** (user). The parents and the neighbor live out there, a little remote. The drive to the doctor on the night of the storm stays short all the same. Until there is such a town, the parents live next to Watase or at its edge (user).
 - **The drive to the aunt's house is longer, into the city, and very sentimental** (user): at sunset, as the street lights come on. The quest sets the hour.
+- **The drive to the aunt is the second quest the player drives themself, and two to four times as long as the drive on the night of the storm** (user). An accident on it matters little: nothing makes it fail.
+- **If the player arrives there with a wrecked car, the next quest is the aunt teaching them that a car can be repaired** (user). At the repair shop the person knows who they are, from the aunt, and repairs it for free this one time. A player who arrives without damage isn't told about it.
+- **Some quests lie in wait for a condition** (user). They are not offered or mentioned until it holds, and start when the player next comes to their place in that state: the repair quest waits until the player returns to the aunt's house with a wrecked car.
+- **Nobody calls the player a boy or a girl** (user). We don't know which they are, and they may be neither. No "he", "she", "son", "daughter", "niece" or "nephew": people use the player's name.
 - **After the 16th birthday the player leaves home and lives with their aunt** (user). She introduces them to the people of the town.
 - **The quest after the birthday is the drive to the aunt's house** (user). There she welcomes the player to stay and tells them where to park, so the house has a parking spot for the player.
 - **At the aunt's house the player can go to sleep and chooses the hour to wake up** (user).

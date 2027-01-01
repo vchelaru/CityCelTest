@@ -204,6 +204,9 @@ public sealed partial class Story
     // ------------------------------------------------------------ places
     static (int, int) At(Vector2 p) => ((int)MathF.Floor(p.X / Cell), (int)MathF.Floor(p.Y / Cell));
 
+    /// <summary>The spots anywhere that wait for Enter as things are now: a place to go into, or a talk. The map has a sign for each.</summary>
+    public IEnumerable<Spot> Waiting => Book.Spots.Where(s => s.Asks && Holds(s.If));
+
     /// <summary>The spots near the car that something can begin at now, except those for driving through.</summary>
     public readonly List<Spot> Shown = new();
     /// <summary>The one of them that the car is in, or about to be in, unless a talk runs.</summary>
@@ -220,6 +223,7 @@ public sealed partial class Story
         Shown.Clear();
         speed = MathF.Abs(speed);
         for (int i = _used.Count - 1; i >= 0; i--) if (Vector2.Distance(_used[i].Place, car) > _used[i].Radius + 2 * Around) _used.RemoveAt(i);
+        Wait(car, speed);
         if (_spots.Count == 0 && _driveTo == null) return;
         Spot? begins = null;
         float least = float.MaxValue;

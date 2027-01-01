@@ -21,6 +21,7 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 | judge a move of the camera | its one picture on the sheet: four moments from its start to its end, each with how far it is |
 | see only the part that changed | the same with `--only <point>`, or `--from <point>` to play on from there |
 | wait less for the next run | nothing: the hidden game of a run stays open 10 minutes, and its first line says whether the run was in it. `--alone` runs without it |
+| let a quest wait for the player's state (a wrecked car, another quest's end) | a row `open` below `start`, see `quests/README.md`. `citycli talk` lists what it waits for, and `citycli talk <quest>` puts the car at its place with that damage |
 | try a point in the game | Page Down and Page Up while the quest plays. H loads the changed file and stays at the point |
 
 The sheet makes each failure happen by itself. Whether a hit or a detour really sets it off is what `QuestTests` shows, on its own small quest.
@@ -38,6 +39,7 @@ Write all lines of a quest in one go, as plain text, before any of them goes int
 5. **Use the words people use:** short forms, no "if he can", no "Here is your new car".
 6. **Titles, goals and the lines of a failure are writing too.** A failure says what went wrong and what to do. "You" means one person in the whole box.
 7. **Names are ours to choose:** short ones that an English speaker reads easily (Sato, Ken, Mari, Hana). Personalities, jokes and a past still wait for the user.
+8. **Nobody calls the player a boy or a girl.** No "he", "she", "son", "daughter", "niece", "nephew", "young man": they say `{player}`. "Oh, you're {player}! Mari told me about you."
 
 | Clumsy | Better | Why |
 |---|---|---|

@@ -12,6 +12,10 @@ public class ShopPriceTests
         Assert.Equal((0, 8000, 29600, 90000), (Prices.Repair(Cars[0], 0), Prices.Repair(Cars[0], 10), Prices.Repair(Cars[0], 37), Prices.Repair(Cars[1], 10)));
 
     [Fact]
+    public void A_repair_that_somebody_else_pays_costs_nothing_and_a_whole_car_has_none() =>
+        Assert.Equal(((0, true), (29600, false), (0, false)), (Prices.Repair(Cars[0], 37, free: true), Prices.Repair(Cars[0], 37, free: false), Prices.Repair(Cars[0], 0, free: true)));
+
+    [Fact]
     public void Gas_fills_the_tank_or_as_much_as_the_money_buys()
     {
         Assert.Equal((10.5, 1785), Prices.Fill(10.5, 5000));

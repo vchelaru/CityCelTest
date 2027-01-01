@@ -11,8 +11,8 @@ namespace CityCelTest;
 public sealed class BillMenu : ShopPanel
 {
     public enum Order { None, Pay, Leave }
-    /// <summary>Has: how full the bar is, 0 to 1. Adds: how much more of it paying brings, or if it is below 0, takes away. Costs: 0 when there is nothing to do, and then Done says so.</summary>
-    public readonly record struct Bill(string Measure, string Value, float Has, float Adds, string Service, string Rate, string Pay, long Costs, string Done);
+    /// <summary>Has: how full the bar is, 0 to 1. Adds: how much more of it paying brings, or if it is below 0, takes away. Costs: 0 when there is nothing to do, and then Done says so. Free: there is something to do, and it costs nothing.</summary>
+    public readonly record struct Bill(string Measure, string Value, float Has, float Adds, string Service, string Rate, string Pay, long Costs, string Done, bool Free = false);
 
     const float High = 24;
     TextRuntime _measure = null!, _value = null!, _service = null!, _costs = null!, _rate = null!, _left = null!, _rest = null!, _pay = null!;
@@ -43,13 +43,13 @@ public sealed class BillMenu : ShopPanel
         if (bill == _bill && money == _money && _pay.Text == bill.Pay && _measure.Text == bill.Measure) return;
         (_bill, _money) = (bill, money);
         ShowMoney(money);
-        bool due = bill.Costs > 0, enough = bill.Costs <= money;
+        bool due = bill.Costs > 0 || bill.Free, enough = bill.Costs <= money;
         (_measure.Text, _value.Text, _service.Text, _rate.Text, _pay.Text) = (bill.Measure, bill.Value, due ? bill.Service : bill.Done, due ? bill.Rate : "", bill.Pay);
         _service.Color = due ? Color.White : Green;
-        _costs.Text = due ? Yen(bill.Costs) : "";
-        _costs.Color = enough ? Colors["yellow"].Mid : Red;
-        _left.Text = !due ? "" : enough ? "Money left after this" : "You don't have enough money";
-        _rest.Text = due && enough ? Yen(money - bill.Costs) : "";
+        _costs.Text = bill.Free ? "Free" : due ? Yen(bill.Costs) : "";
+        _costs.Color = bill.Free ? Green : enough ? Colors["yellow"].Mid : Red;
+        _left.Text = !due || bill.Free ? "" : enough ? "Money left after this" : "You don't have enough money";
+        _rest.Text = due && enough && !bill.Free ? Yen(money - bill.Costs) : "";
         _pay.Parent!.Visible = due && enough;
         // what there is, and beside it or at its end what changes
         float stays = Math.Min(bill.Has, bill.Has + bill.Adds), all = Math.Max(bill.Has, bill.Has + bill.Adds);
