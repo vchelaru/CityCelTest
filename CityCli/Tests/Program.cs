@@ -3475,12 +3475,12 @@ static string PlayerWreck(string[] order)
         var w = game.WreckSeen(player);
         return !w.Wreck ? "whole" : $"a wreck, lamps {(w.Dark ? "dark" : "lit")}, {(w.Balls == 0 ? "nothing rises" : w.FireAhead is { } ahead ? $"burns {(ahead > 0 ? "ahead of" : "behind")} the windshield" : "only smokes")}";
     }
-    void See(string name, float ahead = 6, float left = -5.5f, float up = 2.6f)
+    void See(string name, float ahead = 10, float left = -7.5f, float up = 3.6f)
     {
         if (folder == null) return;
         var (sin, cos) = MathF.SinCos(game.Car.Heading);
         var at = new Microsoft.Xna.Framework.Vector3(game.Car.Position.X, game.Car.Position.Y, game.Car.Height);
-        game.Fly.LookAt(at + new Microsoft.Xna.Framework.Vector3(cos * ahead - sin * left, sin * ahead + cos * left, up), at + new Microsoft.Xna.Framework.Vector3(cos * 3 - sin * 2, sin * 3 + cos * 2, .8f));
+        game.Fly.LookAt(at + new Microsoft.Xna.Framework.Vector3(cos * ahead - sin * left, sin * ahead + cos * left, up), at + new Microsoft.Xna.Framework.Vector3(cos * 3.5f - sin * 2.5f, sin * 3.5f + cos * 2.5f, 1.4f));
         for (int i = 0; i < 3; i++) Frame();
         var see = new Seen(game, () => CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, name + ".png")));
         game.Components.Add(see);
