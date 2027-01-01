@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2027-01-01
+
+<a href="2027-01-01-multiplayer/six-players.jpg"><img src="2027-01-01-multiplayer/six-players.jpg" width="480" alt="Six players in one game, each car in its own color (red, teal, yellow, blue, white, black), with names and health bars; seen from the blue car"></a><br>
+Six players in one game, each car in its own color (red, teal, yellow, blue, white, black), with names and health bars; seen from the blue car
+
 ## 2026-12-31
 
 <a href="2026-12-31-multiplayer/others-push-after.jpg"><img src="2026-12-31-multiplayer/others-push-after.jpg" width="480" alt="After: another player drove through the crates, and they fall on this screen too"></a><br>

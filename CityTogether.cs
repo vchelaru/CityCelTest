@@ -158,6 +158,14 @@ public sealed partial class CityGame
             At("beside, with packages", 2, 1.65, Beside);
             if (copy > 2) At("beside", copy, 1.63 + copy * .015, Beside);
             At("stands", copy, 1.58, () => _stands = Now + 34);
+            if (players > 3)
+            {
+                // all of them from the seat of each as they drive off, with a bar over every car as in an event
+                At("bars", copy, .05, () => { for (int n = 0; n < Party.Players; n++) game.TryHealth(n, 1 - n * .15f); });
+                At("picture of all", copy, .1, () => _picture = $"all_{k}");
+                At("picture of all, later", copy, .16, () => _picture = $"allb_{k}");
+                At("no bars", copy, .19, () => { for (int n = 0; n < Party.Players; n++) game.TryHealth(n, -1); });
+            }
             double each = .21 / players;                                 // all pictures in the time that three had
             for (int i = 0; i < players; i++)
             {
@@ -584,7 +592,7 @@ public sealed partial class CityGame
             if (_picture is not { } name) return;
             _picture = null;
             var w = game.TheWeather();
-            string what = name.StartsWith("car") ? $"the car of {Names[name[3] - '0']}" : $"{name} s";
+            string what = name.StartsWith("car") ? $"the car of {Names[name[3] - '0']}" : name.StartsWith("all") ? $"{players} players with names, health bars and arrows on the map" : $"{name} s";
             if (name.StartsWith("watch")) game.Label(F($"{watch}: seen by {Names[copy]}, at {name[5..]} s. {Names[0]} drives through the crates at 8 s"), 1);
             else game.Label(F($"Seen by {Names[copy]} on {Computer}, {what}: wind {game._car.Wind.Length():F0} m/s, {(w.Hail ? "hail" : "rain")} {w.Rain:P0}, {Dashboard.Clock(w.Hour)}"), 1.5f);
             Capture.Save(game.GraphicsDevice, At($"{name}_{copy}.png"));
