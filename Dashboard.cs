@@ -163,6 +163,17 @@ public sealed class Dashboard
             NameDry();
         }
     }
+    /// <summary>The gamepad in use, for the names of its buttons.</summary>
+    public PadKind Pad
+    {
+        set
+        {
+            if (value == _pad) return;
+            (_pad, _stale) = (value, true);
+            _keys.Kind = value;
+        }
+    }
+    PadKind _pad;
     internal string DryKey => _dryKey.Children.OfType<TextRuntime>().First().Text!;
     void NameDry() => Panels.Name(_dryKey, _buttons ? "D-pad down" : "F");
 

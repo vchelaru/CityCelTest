@@ -61,6 +61,7 @@ public sealed class PauseMenu
     readonly Action? _exit;
     readonly ITogether? _together;
     readonly Sharpness? _sharpness;
+    readonly Func<IEnumerable<(string Title, Action Do, string? But)>> _quests;
     ContainerRuntime? _all;
     Page _page, _before;                                                        // _before: the one that the page for the code came from
     string? _missing;                                                           // what has to be typed first
@@ -72,9 +73,10 @@ public sealed class PauseMenu
     string _made = "";                                                          // what the window says now
     (float, float) _canvas;
 
-    /// <summary>After the dashboard, which starts Gum. exit: null where a game can't close itself. together: null where nobody else can join. sharpness: null for a window without that row.</summary>
-    public PauseMenu(Palette palette, Action restart, Action? exit, ITogether? together = null, Sharpness? sharpness = null)
+    /// <summary>After the dashboard, which starts Gum. exit: null where a game can't close itself. together: null where nobody else can join. sharpness: null for a window without that row. quests: what can be played from here, and why not now.</summary>
+    public PauseMenu(Palette palette, Action restart, Action? exit, ITogether? together = null, Sharpness? sharpness = null, Func<IEnumerable<(string Title, Action Do, string? But)>>? quests = null)
     {
+        _quests = quests ?? (() => []);
         (_palette, _restart, _exit, _together, _sharpness) = (palette, restart, exit, together, sharpness);
         _root.Dock(Dock.Fill);
         _root.AddToManagers(SystemManagers.Default, _layer);
@@ -131,7 +133,7 @@ public sealed class PauseMenu
     }
 
     string Status => NearbyGames.Says(_together!.Looking, _together.Games.Any(), OperatingSystem.IsMacOS());
-    string Says => $"{_page} {_missing} {_together?.On} {(_page == Page.Join ? $"{Status} {string.Join(' ', _together!.Games)}" : "")} {string.Join('\n', (_together?.Lines ?? []).Concat(_together?.Internet ?? []))}";
+    string Says => $"{_page} {_missing} {_together?.On} {(_page == Page.Join ? $"{Status} {string.Join(' ', _together!.Games)}" : "")} {string.Join(' ', _quests().Select(q => q.Title + q.But))} {string.Join('\n', (_together?.Lines ?? []).Concat(_together?.Internet ?? []))}";
 
     void Make()
     {
@@ -158,6 +160,7 @@ public sealed class PauseMenu
             }
             Row("Resume", () => Open = false);
             Row("Restart", () => { Open = false; _restart(); });
+            foreach (var (title, play, but) in _quests()) Row(title, () => { if (but == null) { Open = false; play(); } }, but: but);
             if (on)
             {
                 Row("Leave the game", _together!.Leave);

@@ -10,6 +10,21 @@ public static class StoryPlaces
     public static (string Name, string Text)[] Texts() => Path.Combine(CityFiles.Root, "talks") is var folder && Directory.Exists(folder)
         ? Directory.GetFiles(folder, "*.txt").Order(StringComparer.Ordinal).Select(f => ("talks/" + Path.GetFileName(f), File.ReadAllText(f))).ToArray() : [];
 
+    /// <summary>The files of quests/.</summary>
+    public static (string Name, string Text)[] Quests() => Path.Combine(CityFiles.Root, "quests") is var folder && Directory.Exists(folder)
+        ? Directory.GetFiles(folder, "*.csv").Order(StringComparer.Ordinal).Select(f => ("quests/" + Path.GetFileName(f), File.ReadAllText(f))).ToArray() : [];
+
+    /// <summary>The places that a town names, see "place" in city.txt.</summary>
+    public static IEnumerable<Stories.QuestPlace> Named(Plan town)
+    {
+        foreach (var p in town.Places)
+        {
+            var r = p.Road;
+            Vector2 At(double u, double off) => r.At(Math.Clamp(u, r.A, r.B), off) is var (x, y) ? new((float)(town.X + x), (float)(town.Y + y)) : default;
+            yield return new(p.Name, At(p.At, p.Side * (r.Half - 1.8)), At(p.At, p.Side * (r.Front + 3)), At(p.At + 7 * p.Side, -p.Side * (r.Half + r.Walk / 2)));
+        }
+    }
+
     /// <summary>"hub x,y", "hub.road at position" (the middle of the road there), or "x,y" of the whole land. Null when there is no such place.</summary>
     public static Vector2? Find(RegionPlan plan, string text)
     {

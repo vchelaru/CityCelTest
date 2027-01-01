@@ -57,6 +57,7 @@ public sealed class SessionLog : IDisposable
         # each time it gets there. at: x, y in the world, height. ground: the height of the ground here at that place, or "none" where this computer's world has no ground, far from its car.
         # does: what the car does. by: the player who moves it, 0 the host. told: another computer calculates the traffic. A replay leaves it out.
         # "wreck": a car of the traffic, by its number, never drives again (is=1), or does. It follows from the hits, which a replay doesn't bend cars with.
+        # "streets": no car of the traffic is there from there on (empty=1), or they come back, as a quest wants it.
         # "wind": how it blows at the ground from there on, m/s along x and y.
         # "signal": the blinker of the driven car from there on. side: 1 left, -1 right, 0 off. by: a tap of its key or button, or steering to the other side. A replay leaves it out.
         # "gas": liters in the tank from there on. Recordings from before there was a tank have none, and their car never runs dry.
@@ -71,6 +72,9 @@ public sealed class SessionLog : IDisposable
         # to compile its shader. jit, methods: ms that .NET compiled on the thread that draws, and how many methods. jitbeside, methodsbeside: on all others. pause: ms of the garbage collector.
         # cpu: ms of all threads of the game together. Much less than ms: it waited, for the card, the driver or other programs. beside: what its other threads made at that time.
         # A replay leaves these four out, too.
+        # "gamepad": one was plugged in or found at the start: its name and id as SDL gives them, and kind: whose names the hints give its buttons, Xbox or Nintendo (PadNames.cs).
+        # "gamepad button reported": on a Nintendo pad, the first time that MonoGame said A, B, X or Y went down. If that is not the letter printed on the button that was pressed,
+        # SDL gives them by their place as on an Xbox pad, and the hints name the wrong ones. A replay leaves both out.
         # "crash": the last line when the game stopped with an error. All of the error is in out/crashes.
         # "host blocked": the port for hosting didn't open, when "Host a game" was chosen or at Start. "port holder": the program that has it, or why that is unknown. A replay leaves both out.
         # "search": what the list of "Join a game" asked, in which networks, and what came back. found: a game, with why it can't be joined. nothing: no game after some seconds. ends: how much was asked and answered.

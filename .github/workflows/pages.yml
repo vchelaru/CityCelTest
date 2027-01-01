@@ -21,6 +21,7 @@ on:
       - "buildings/**"
       - "cars/**"
       - "talks/**"
+      - "quests/**"
       - "towns/**"
       - "dotnet-tools.json"
       - ".github/workflows/pages.yml"
