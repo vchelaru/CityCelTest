@@ -68,6 +68,67 @@ public class TurnSignalTests
         }
     }
 
+    /// <summary>Drives for so many seconds while the car turns by so many degrees to the left, at this many frames a second.</summary>
+    static void Drive(TurnSignal signal, ref float heading, float steer, float degrees, float seconds, int rate = 60)
+    {
+        int frames = (int)MathF.Round(seconds * rate);
+        for (int i = 0; i < frames; i++)
+        {
+            heading += degrees * MathF.PI / 180 / frames;
+            signal.Step(false, false, steer, 1f / rate, heading);
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void After_the_turn_that_it_announced_it_goes_off_once_the_car_drives_straight_again(int side)
+    {
+        foreach (int rate in new[] { 30, 60, 120, 240, 1000 })
+        {
+            var signal = new TurnSignal();
+            float heading = 3;                                  // across the seam of the angles
+            signal.Step(side > 0, side < 0, 0, 1f / rate, heading);
+            Drive(signal, ref heading, 0, 0, 2, rate);          // up to the crossing
+            Drive(signal, ref heading, side, 90 * side, 2, rate);
+            Assert.Equal(side, signal.Side);                    // still in the turn
+            float straight = 0;
+            while (signal.Side != 0 && straight < 5) { Drive(signal, ref heading, 0, 0, 1f / rate, rate); straight += 1f / rate; }
+            Assert.Equal((0, "turn"), (signal.Side, signal.By));
+            Assert.InRange(straight, TurnSignal.Straight - .001f, TurnSignal.Straight + 1f / rate + .001f);
+        }
+    }
+
+    [Fact]
+    public void A_lane_change_keeps_it_on()
+    {
+        var signal = new TurnSignal();
+        float heading = 0;
+        signal.Step(true, false, 0, Frame, heading);
+        Drive(signal, ref heading, .5f, 12, .6f);               // over into the lane
+        Drive(signal, ref heading, 0, 0, 1);
+        Drive(signal, ref heading, -.5f, -12, .6f);             // and along it again: too short to turn it off by steering
+        Drive(signal, ref heading, 0, 0, 5);
+        Assert.Equal(1, signal.Side);
+    }
+
+    [Fact]
+    public void The_steering_in_the_middle_before_the_car_has_turned_keeps_it_on()
+    {
+        var signal = new TurnSignal();
+        float heading = 0;
+        signal.Step(false, true, 0, Frame, heading);
+        Drive(signal, ref heading, -1, -30, 1);                 // the first part of a bend
+        Drive(signal, ref heading, 0, 0, 2);
+        Assert.Equal(-1, signal.Side);
+        Drive(signal, ref heading, -1, -40, 1);
+        Drive(signal, ref heading, 0, 0, TurnSignal.Straight / 2);       // through the middle for a moment, on the way into the next part
+        Drive(signal, ref heading, -1, -20, 1);
+        Assert.Equal(-1, signal.Side);
+        Drive(signal, ref heading, 0, 0, 1);
+        Assert.Equal((0, "turn"), (signal.Side, signal.By));
+    }
+
     [Fact]
     public void It_blinks_about_one_and_a_half_times_a_second_and_begins_lit()
     {

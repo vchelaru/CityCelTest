@@ -18,13 +18,10 @@ public sealed partial class CityGame
     (Vector3 Eye, Vector3 Target)? _lookFrom;
     float _looked, _lookFor;
 
-    /// <summary>What the window of Esc offers: a quest to play, or to leave when it plays.</summary>
-    IEnumerable<(string Title, Action Do, string? But)> Quests()
-    {
-        foreach (var q in _story?.Book.Played ?? [])
-            if (_story!.Playing == q) yield return ($"Leave the story: {q.Quest.Title}", _story.Leave, null);
-            else yield return ($"Story: {q.Quest.Title}", () => PlayQuest(q), Together ? "Only when you play alone" : null);
-    }
+    /// <summary>What the window of Esc offers: every quest, and to leave the one that plays.</summary>
+    ((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But) StoriesNow() => _story == null ? ([], null, null) :
+        (_story.Book.InOrder.Select(q => (q.Quest.Title, (Action)(() => PlayQuest(q)))).ToArray(),
+        _story.Playing is { } now ? ($"Leave the story: {now.Quest.Title}", _story.Leave) : null, Together ? "Only when you play alone" : null);
 
     internal void PlayQuest(PlayedQuest quest)
     {
