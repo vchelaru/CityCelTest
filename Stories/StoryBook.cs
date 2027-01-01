@@ -28,6 +28,15 @@ public sealed class StoryBook
         }
     }
 
+    /// <summary>This book without its quests and talks: the spots that open a place, and the marks of the map.</summary>
+    public StoryBook Places()
+    {
+        var places = new StoryBook();
+        places.Spots.AddRange(Spots.Where(s => s.Opens != null));
+        places.Marks.AddRange(Marks);
+        return places;
+    }
+
     /// <summary>The places that a spot can open. The game shows them, see CityGame.Enter.</summary>
     public static readonly string[] Opened = ["paint_shop", "repair_shop", "gas_station", "mod_shop", Bed];
     /// <summary>The signs that a spot can choose for the map with a "sign" line.</summary>
