@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Watase](watase.md)
 
-<a href="watase.md"><img src="2026-12-31-watase/watase-sixties.jpg" width="360" alt="Watase, the quarter of the sixties: the school across the end of Edo, the food store at Kita_machi by day and at 20:00, cherry trees on Sakura, the mast at the end of Kita_machi, the small shrine at the fields of Wakaba"></a>
+<a href="watase.md"><img src="2026-12-31-watase/watase-riverside.jpg" width="360" alt="Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00"></a>
 
 ## [Night](night.md)
 
