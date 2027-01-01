@@ -37,6 +37,7 @@ Write all lines of a quest in one go, as plain text, before any of them goes int
 4. **Answer the last line.** A question gets its answer, and a request gets a yes together with what happens now ("Get your wife, I'll start the car!"), which leads into the drive.
 5. **Use the words people use:** short forms, no "if he can", no "Here is your new car".
 6. **Titles, goals and the lines of a failure are writing too.** A failure says what went wrong and what to do. "You" means one person in the whole box.
+8. **Nobody calls the player a boy or a girl.** No "he", "she", "son", "daughter", "niece", "nephew", "young man": they say `{player}`. "Oh, you're {player}! Mari told me about you."
 7. **Names are ours to choose:** short ones that an English speaker reads easily (Sato, Ken, Mari, Hana). Personalities, jokes and a past still wait for the user.
 
 | Clumsy | Better | Why |
