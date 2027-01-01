@@ -19,6 +19,7 @@ far_gridhotel dce6ee8c40617775
 far_hiraya b75257c7021d2278
 far_kajiya d9a20defffc33b40
 far_kurashop 313295211dd3be20
+far_mainstation fd4bef32e1546cc8
 far_mushiko 6b5e53024720d2d4
 far_okeya 930b84c4e21a6005
 far_oldbank a7bb7cacb140604b
@@ -39,6 +40,7 @@ hiraya b75257c7021d2278
 hotspring 76cf583cc0ddaa90
 kajiya d9a20defffc33b40
 kurashop 313295211dd3be20
+mainstation fd4bef32e1546cc8
 mushiko 6b5e53024720d2d4
 okeya 930b84c4e21a6005
 oldbank a7bb7cacb140604b
