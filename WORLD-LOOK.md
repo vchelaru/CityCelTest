@@ -76,3 +76,9 @@ From 84 photos on Wikimedia Commons, 12 for each kind of place. Five are from 19
 3. **Three models make up all modern houses.** In Sakura 92 % of buildings have one of the same model within 60 m, in Teramachi 99 %. The narrow model, 264 homes, has a shut garage on every copy; no other home has a place for a car.
 4. **The same signs and the same vending machine** stand in every town.
 5. **There is no very large downtown.** Shinto has 96 buildings on 900 m of streets. Tenjin has the towers, but one avenue of 435 m.
+
+## The night sky
+
+The middle of the night is dark on purpose. The horizon may be a little lighter than the sky above it, but it was "way too bright before" and must never glow as if the sun rose. The user, 2026-12-31: "I kinda want to emphasize dark skies when in the middle of the night. it's beautiful, peaceful, romantic, and gives deep night some variety." The colors are in `night.txt`.
+
+Deep night, from 23:30 to 3:00, has its own darker sky, clouds and far land in `night.txt` (the two "deep night" blocks). The user, 2026-12-31, on these colors: "it's good. i could even go a little darker", so a next step may go darker still.

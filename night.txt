@@ -1,7 +1,22 @@
 # The night, added to the times in daylight.txt. The same lines as there. Edit, save, and press H.
+#
+# The look the user wants (2026-12-31): the middle of the night is dark on purpose. The horizon may be a little lighter
+# than the sky above it, but it must never glow as if the sun rose. In their words: "I kinda want to emphasize dark skies
+# when in the middle of the night. it's beautiful, peaceful, romantic, and gives deep night some variety."
 
 start     21:00     # not used
 minutes   48        # not used
+
+time      3:00 deep night, until here
+sky       #24265C #181C4C #12163E #0E1234 #0A0E2C #080A24 #06081C #040616
+light     #20295E 0.93
+mid       #20295E 0.93
+shadow    #161244 0.95
+clouds    #0E1236 0.97
+mountain  #10143A 0.96
+ink       #080A20
+sun       #FFF6D0
+rings     #A85C98 0.60  #E09890 0.75
 
 time      3:45 still night       # the same as 20:15, so that the night holds until here. Without it the dawn comes in from 20:15 on
 sky       #3C3C88 #2C307C #20266C #181E5C #12184C #0E1440 #0A1036 #080C2C
@@ -54,6 +69,17 @@ mid       #20295E 0.93
 shadow    #161244 0.95
 clouds    #1A2056 0.96
 mountain  #1C2058 0.95
+ink       #080A20
+sun       #FFF6D0
+rings     #A85C98 0.60  #E09890 0.75
+
+time      23:30 deep night       # darker sky, clouds and far land than 20:15; the ground stays as it is
+sky       #24265C #181C4C #12163E #0E1234 #0A0E2C #080A24 #06081C #040616
+light     #20295E 0.93
+mid       #20295E 0.93
+shadow    #161244 0.95
+clouds    #0E1236 0.97
+mountain  #10143A 0.96
 ink       #080A20
 sun       #FFF6D0
 rings     #A85C98 0.60  #E09890 0.75
