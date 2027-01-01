@@ -4086,9 +4086,17 @@ static string SleepAtHome(string[] folder)
     }
     void Wake(string name)
     {
-        for (var since = System.Diagnostics.Stopwatch.StartNew(); (game.Sleeps || game.Dark > 0) && since.Elapsed.TotalSeconds < 60; ) Frames(1);
+        int brightest = 0, frames = 0;                                      // of the middle of the window while all is dark: the jump to the parking spot covers it too, and its ink must not show
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); (game.Sleeps || game.Dark > 0) && since.Elapsed.TotalSeconds < 60; )
+        {
+            Frames(1);
+            if (game.Dark < 1) continue;
+            var middle = CityCelTest.Capture.Pixels(game.GraphicsDevice)[360 * 1280 + 640];
+            (brightest, frames) = (Math.Max(brightest, middle.R + middle.G + middle.B), frames + 1);
+        }
         Frames(90);
         See(name);
+        lines.Add($"{name}_dark: brightest {brightest} in {(frames > 3 ? "some" : "too few")} frames");
     }
     void Go()
     {

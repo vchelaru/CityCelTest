@@ -25,6 +25,7 @@ public class SleepTests(Xunit.Abstractions.ITestOutputHelper output)
         Has("left", "outside", "clock 14:2", "dark 0.0", "from home 0,");
         Has("chosen", "asleep", "clock 14:2");
         Has("morning", "outside", "clock 7:0", "dark 0.0");
+        Has("morning_dark", "brightest 0 in some frames");                   // black all the time, also under the cover of the jump to the parking spot
         Assert.InRange(Parking("left"), 40, 70);
         Assert.InRange(Parking("morning"), 0, 3);                           // in the lane before it
         Assert.NotEqual(Clouds("left"), Clouds("morning"));                 // they went with the wind all night

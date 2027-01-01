@@ -31,6 +31,7 @@
     <Compile Include="../Built.cs" />
     <Compile Include="../PlaceLine.cs" />
     <Compile Include="../Crash.cs" />
+    <Compile Include="../Covers.cs" />
     <Compile Include="../PlayerPaints.cs" />
     <None Include="../effects.txt;../lightning.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../materials.txt" CopyToOutputDirectory="PreserveNewest" />
