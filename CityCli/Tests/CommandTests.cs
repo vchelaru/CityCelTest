@@ -404,6 +404,22 @@ public class CommandTests
         Assert.Equal(new[] { 1, 2 }, ZMark.Read().Select(m => m.Number));
     }
 
+    /// <summary>Marks 103 and 105 came and went only while the car drove, and every way to look at a mark again stood still.</summary>
+    [Fact]
+    public void A_mark_is_looked_at_again_from_a_camera_that_drives_along_the_ground()
+    {
+        var way = Vector3.Normalize(new Vector3(Example.Way.X, Example.Way.Y, 0));
+        var at = CityCli.Commands.MarkCommand.Along(Example, p => p.X * .1f, 2, 1, .5f).ToArray();
+        Assert.Equal(5, at.Length);
+        Assert.True(Vector3.Distance(at[2].Eye, Example.Eye) < 1e-4f && at[2].Car == Example.Car);                  // where it was marked
+        Assert.True(Vector3.Distance(at[0].Eye, Example.Eye - way + new Vector3(0, 0, -way.X * .1f)) < 1e-4f);      // a meter back, and as much lower as the ground is there
+        Assert.All(at, a => Assert.True(Vector3.Distance(a.Eye - at[0].Eye + new Vector3(0, 0, (at[0].Eye.X - a.Eye.X) * .1f), new Vector3(a.Car.X - at[0].Car.X, a.Car.Y - at[0].Car.Y, 0)) < 1e-4f && a.Car.Z == Example.Car.Z));
+        // and a mark says whether what the ray hit was drawn at all
+        Assert.Equal("", ZMark.Drawn(null));
+        Assert.Equal(", drawn: NOT in this frame, the culling left it out", ZMark.Drawn([]));
+        Assert.Equal(", drawn: as gridhotel:3 + lines of gridhotel:3", ZMark.Drawn(["gridhotel:3", "lines of gridhotel:3"]));
+    }
+
     [Fact]
     public void Marks_keep_what_they_saw_and_never_share_a_number()
     {

@@ -385,6 +385,18 @@ public sealed class CelRenderer : IDisposable
     internal const int FarBand = 3;          // the first with the far models. Beyond it only the outlines get fewer
 
     readonly GraphicsDevice _device;
+    internal GraphicsDevice Device => _device;
+    /// <summary>What drew the copy that stands at this place of the world in the last picture, see Culling.Draws.</summary>
+    internal List<string> Draws(Batch[] batches, Vector3 inWorld) => _culling.Draws(batches, new(inWorld.X - _origin.X, inWorld.Y - _origin.Y, inWorld.Z));
+    /// <summary>Where depth began in the last picture, in meters ahead, see DepthFrom.</summary>
+    internal float DepthBegins { get; private set; }
+    /// <summary>Where a point of the world was in the last picture, in pixels of the window, and how far ahead. Null: behind the eye.</summary>
+    internal Vector3? InWindow(Vector3 inWorld)
+    {
+        var at = Vector4.Transform(new Vector4(inWorld.X - _origin.X, inWorld.Y - _origin.Y, inWorld.Z, 1), _culling.View.Matrix);
+        if (at.W <= 0) return null;
+        return new((at.X / at.W + 1) / 2 * _device.PresentationParameters.BackBufferWidth, (1 - at.Y / at.W) / 2 * _device.PresentationParameters.BackBufferHeight, at.W);
+    }
     readonly Effect _fx;
     readonly RenderTarget2D _shadow;
     readonly SpriteBatch _sprites;
@@ -710,6 +722,7 @@ public sealed class CelRenderer : IDisposable
         turn.Translation = Vector3.Zero;
         _viewProjection.SetValue(turn * projection);
         float start = DepthFrom(_culling.Closest);
+        if (small == null) DepthBegins = start;
         _near.SetValue(start);
         _depths.SetValue(Depths(start, projection.M43 / (projection.M33 + 1)));
         _cascadeParam.SetValue(_cascades);

@@ -7,6 +7,9 @@
 <a href="2027-01-01-towns/repair-shop-watase-stop.jpg"><img src="2027-01-01-towns/repair-shop-watase-stop.jpg" width="480" alt="Repair shop in Watase: the stop before the metal workshop across from the scrap yard (place repair_shop_watase)"></a><br>
 Repair shop in Watase: the stop before the metal workshop across from the scrap yard (place repair_shop_watase)
 
+<a href="2027-01-01-towns/mark105-drive-before-after.jpg"><img src="2027-01-01-towns/mark105-drive-before-after.jpg" width="480" alt="Mark 105 in Shinto: a hotel 500 m away came and went while driving, because the lower offices in front of it hid what was behind them as if they had all 16 floors. Before and after, 10 cm between pictures."></a><br>
+Mark 105 in Shinto: a hotel 500 m away came and went while driving, because the lower offices in front of it hid what was behind them as if they had all 16 floors. Before and after, 10 cm between pictures.
+
 ## 2026-12-31
 
 <a href="2026-12-31-towns/gap-watase-field-corner.jpg"><img src="2026-12-31-towns/gap-watase-field-corner.jpg" width="480" alt="Before and after: the machines alone at the corner of a field in Watase&#x27;s west are gone, and no wall stands there"></a><br>

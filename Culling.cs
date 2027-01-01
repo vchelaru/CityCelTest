@@ -186,6 +186,27 @@ sealed class Culling
     }
     static readonly Predicate<Batch> Found = b => b.Found.Start < b.Found.End;
 
+    /// <summary>
+    /// For a mark: which batches have a copy at this place, counted from the origin, in the lists of the last picture, and in which level of detail, as "model:level",
+    /// or "lines of model:level" for a list of outlines. None: it is not drawn, whatever a ray hits there.
+    /// </summary>
+    internal List<string> Draws(Batch[] batches, Vector3 at)
+    {
+        var found = new List<string>();
+        bool Here(int start, int count)
+        {
+            for (int i = start; i < start + count; i++) if (Vector3.DistanceSquared(new(Places[i].Place.X, Places[i].Place.Y, Places[i].Place.Z), at) < .01f) return true;
+            return false;
+        }
+        foreach (var b in batches)
+        {
+            if (b.Full > 0 || b.Joined) continue;
+            for (int k = 0; k < b.ViewCount.Length; k++) if (Here(b.ViewStart[k], b.ViewCount[k])) found.Add($"{b.Model.Name}:{k}");
+            for (int k = 0; b.Outlined is { Length: > 0 } && k < b.LineCount.Length; k++) if (Here(b.LineStart[k], b.LineCount[k])) found.Add($"lines of {b.Model.Name}:{k}");
+        }
+        return found;
+    }
+
     /// <summary>A vehicle that the eye is in, as a truck right behind the car. It isn't drawn in that view, but keeps its shadow. Back: into its own coordinates.</summary>
     readonly record struct Vehicle(Batch Batch, int Copy, Vector3 At, Matrix Back, BoundingBox Box)
     {
