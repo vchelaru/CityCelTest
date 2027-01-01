@@ -161,7 +161,7 @@ public sealed partial class CityGame
     {
         if (Cover == 0) return;
         _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: fromWindow);
-        _sprites.Draw(_dot, new Rectangle(Point.Zero, WindowSize), WorldMap.Ink * (Cover * Cover));
+        _sprites.Draw(_dot, new Rectangle(Point.Zero, WindowSize), new Color(Covers.Jump(WorldMap.Ink.ToVector3().ToNumerics(), Cover, _dark)));
         if (WaitSign is { } sign && Cover == 1)
         {
             WaitSigns++;

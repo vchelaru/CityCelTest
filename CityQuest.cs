@@ -103,7 +103,7 @@ public sealed partial class CityGame
     {
         if (_dark == 0) return;
         _sprites.Begin(transformMatrix: fromWindow);
-        _sprites.Draw(_dot, new Rectangle(Point.Zero, WindowSize), Color.Black * (_dark * _dark * (3 - 2 * _dark)));
+        _sprites.Draw(_dot, new Rectangle(Point.Zero, WindowSize), Color.Black * Covers.Black(_dark));
         _sprites.End();
     }
 
