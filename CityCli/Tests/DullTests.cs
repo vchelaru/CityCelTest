@@ -54,6 +54,21 @@ public class DullTests
         Assert.DoesNotContain("the crossing of Alpha Main and East", seen);          // a corner
     }
 
+    /// <summary>At 40 km/h, 11 m/s. A crossing halfway changes nothing, and a landmark there does.</summary>
+    [Fact]
+    public void A_long_street_is_boring_in_a_town_until_something_stands_beside_it()
+    {
+        const string plan = "hub Alpha A at 0,0\nroad Main main 0,0 -> 400,0\nroad Side street 200,0 -> 200,80\n";
+        var hub = RegionPlan.Parse(plan).Hubs[0];
+        var crossing = new Sight("the crossing of Alpha Main and Side", new(200, 0, 0), .5f, Dull.Crossing);
+        var boring = With([crossing]).Streets(hub);
+        Assert.Equal("Main", Assert.Single(boring).Road.Name);
+        Assert.InRange(boring[0].Seconds, 34, 37);
+        // it is new from 70 m before it on: 12 s are too few, and 24 s follow
+        Assert.InRange(With([crossing, House("shrine", 200)]).Streets(hub).Single().Seconds, 22, 26);
+        Assert.Empty(With([House("a", 120), House("b", 240), House("c", 330), House("d", 60)]).Streets(hub));
+    }
+
     /// <summary>A tower on Main, and two streets that lead toward it from the south. A high konbini stands between it and East.</summary>
     [Fact]
     public void A_landmark_is_seen_from_the_street_without_a_house_in_the_way()

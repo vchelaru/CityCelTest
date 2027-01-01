@@ -11,53 +11,70 @@ static class ReviewCommand
 
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("review", argv, 1, 1, "before", "quick?", "plan", "land", "out");
+        var args = new Arguments("review", argv, 1, 1, "before", "quick?", "all?", "plan", "land", "out");
         City.Open(args.Get("plan"), args.Get("land"));
         var (name, section, no) = City.Part(args.Positional[0]);
         if (no != null || section != null) throw args.Wrong(no ?? "review is about a whole town: write only the hub");
         var file = args.Get("before") is { } before ? CompareCommand.Earlier(args, before) : null;
-        bool quick = args.Get("quick") != null;
+        bool quick = args.Get("quick") != null, all = args.Get("all") != null;
 
-        var early = CheckCommand.Early(name, null);
+        var folder = Path.GetFullPath(args.Get("out") ?? Path.Combine(CityFiles.Root, "out", "review"));
         var (region, mistakes) = CheckCommand.Mistakes();
         var (wrong, parts, code) = (mistakes.Select(m => new Flaw(Bad.Mistake, City.Text(m))).ToList(), new List<string>(), mistakes.Count > 0 ? 1 : 0);
         if (region != null)
         {
             int at = region.Plan.Hubs.FindIndex(h => h.Name == name);
             // before the places of the game are among the towns
-            if (file != null) parts.Add($"---- compared with {file.Replace('\\', '/')}\n{CompareCommand.Text(City.Build(file), region)}");
+            if (file != null) parts.Add($"---- compared with {file.Replace('\\', '/')}\n{Short(CompareCommand.Text(City.Build(file), region), Lines, all, name + "_changes.txt", folder)}");
             var missing = quick ? [] : City.ToExport(region);
             Blender.Export(missing);
             var built = new Lazy<BuiltRegion>(() => CityGame.Play(region));
             if (mistakes.Count == 0)
             {
-                (var text, code, var more) = CheckCommand.Whole(region, built, name, null, early.GetAwaiter().GetResult());
-                parts.Insert(0, $"---- check\n{text}");
+                (var text, code, var more) = CheckCommand.Whole(region, built, name, null, []);
+                // lots, tight places, free lots and repeats are lists to work with, not results
+                parts.Insert(0, $"---- check\n{(all ? text : string.Join("\n", text.Split('\n').Where(l => l.StartsWith("shape: ") || l.StartsWith("draws")).Append(text.Split('\n')[^1])))}");
                 wrong.AddRange(more);
             }
             if (!quick)
             {
                 var hub = region.Plan.Hubs[at];
                 var (text, more) = DriveCommand.Into(built.Value, hub);
-                parts.Add($"---- driven in, as fast as the traffic\n{text}");
+                parts.Add($"---- driven in\n{text}");
                 wrong.AddRange(more);
-                parts.Add($"---- pictures\n{string.Join("\n", Pictures(built.Value, hub, args.Get("out") ?? Path.Combine(CityFiles.Root, "out", "review")))}");
+                var boring = DriveCommand.Sights(region, new World(built.Value)).Streets(hub);
+                parts.Add($"---- boring streets\n{(boring.Count == 0 ? FormattableString.Invariant($"none: something new comes into view every {Dull.Quiet:0} s") : FormattableString.Invariant($"{boring.Sum(b => b.Seconds):0} of {hub.Roads.Sum(r => (r.B - r.A) / r.Kmh * 3.6):0} s of driving, once along every street, in stretches of {Dull.Quiet:0} s or more without anything new in view"))}");
+                wrong.AddRange(boring.Select(b => new Flaw(Bad.Dull, City.Text(new(b.Road.Line, FormattableString.Invariant($"{b.Road.Name} is boring for {b.Seconds:0} s, the longest {b.Longest:0} s from {b.From} to {b.To}"))), b.Seconds)));
+                parts.Add($"---- pictures\n{string.Join("\n", Pictures(built.Value, hub, folder))}");
             }
         }
-        early.Wait();
-        return ($"{(wrong.Count == 0 ? $"nothing wrong was found in {name}" : $"wrong in {name}, the worst first:\n  {string.Join("\n  ", wrong.OrderByDescending(w => w.Kind).ThenByDescending(w => w.By).Select(w => w.Text))}")}\n{string.Join("\n", parts)}".TrimEnd('\n'), code);
+        int repeats = all ? 0 : wrong.RemoveAll(w => w.Kind == Bad.Repeats);
+        if (repeats > 0) parts.Add($"{repeats} {(repeats == 1 ? "line" : "lines")} about houses that repeat, with --all");
+        var worst = wrong.OrderByDescending(w => w.Kind).ThenByDescending(w => w.By).Select(w => $"  {w.Text}").Distinct().ToList();
+        return ($"{(worst.Count == 0 ? $"nothing wrong was found in {name}" : $"wrong in {name}, the worst first:\n{Short(string.Join("\n", worst), Lines, all, name + "_wrong.txt", folder)}")}\n{string.Join("\n", parts)}".TrimEnd('\n'), code);
     }
 
-    /// <summary>From each end of every street into it by day, and from those of the main roads and the roads out at night. The paths of the sheets.</summary>
+    const int Lines = 15;                                   // of one list
+
+    /// <summary>The beginning of a long list, and where all of it is.</summary>
+    static string Short(string text, int most, bool all, string file, string folder)
+    {
+        var lines = text.Split('\n');
+        if (all || lines.Length <= most) return text;
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, file), text);
+        return $"{string.Join("\n", lines[..most])}\n  and {lines.Length - most} more lines, all in {Path.Combine(folder, file)}";
+    }
+
+    /// <summary>From each end of every street into it by day, and from one end of the main roads and the roads out at night. The paths of the sheets.</summary>
     static IEnumerable<string> Pictures(BuiltRegion built, Plan hub, string folder)
     {
-        folder = Path.GetFullPath(folder);
         Directory.CreateDirectory(folder);
         string[] Ends(Road r) => [FormattableString.Invariant($"{hub.Name}.{r.Name} at {Math.Min(r.A + In, (r.A + r.B) / 2):0} {r.Ways.Plus}"), FormattableString.Invariant($"{hub.Name}.{r.Name} at {Math.Max(r.B - In, (r.A + r.B) / 2):0} {r.Ways.Minus}")];
         var sheets = new List<(string Path, Sheet Sheet, string[] Spots, bool Night)>();
         void Add(string name, IEnumerable<Road> roads, bool night)
         {
-            var all = roads.SelectMany(Ends).Chunk(Most).ToArray();
+            var all = roads.SelectMany(r => Ends(r)[..(night ? 1 : 2)]).Chunk(Most).ToArray();
             foreach (var (spots, i) in all.Select((s, i) => (s, i)))
                 if (Path.Combine(folder, $"{hub.Name}_{name}{(all.Length > 1 ? $"_{i + 1}" : "")}.png") is var path) sheets.Add((path, new(path, Math.Min(Columns, spots.Length), spots.Length), spots, night));
         }
