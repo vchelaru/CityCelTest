@@ -2,7 +2,7 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Maps and interface](maps-and-interface.md) · [Opening](opening.md) · [Night](night.md) · [Quests](quests.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Maps and interface](maps-and-interface.md) · [Opening](opening.md) · [Quests](quests.md) · [Night](night.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
 
 ## [Maps and interface](maps-and-interface.md)
 
@@ -12,13 +12,13 @@ Click a topic to see all its pictures, newest first.
 
 <a href="opening.md"><img src="2027-01-01-opening/aunt-arrival-dusk.jpg" width="360" alt="The road to Aunt Mari&#x27;s: leaving at 17:00, arriving in the dusk at 18:30"></a>
 
+## [Quests](quests.md)
+
+<a href="quests.md"><img src="2027-01-01-quests/item5-look.jpg" width="360" alt="A look at a place with the car in the lane below the camera: before only its roof showed under the box, now the camera stands further along the road and the car is whole above the box"></a>
+
 ## [Night](night.md)
 
 <a href="night.md"><img src="2027-01-01-night/far-lights-sheet.jpg" width="360" alt="Watase from the Wangan freeway at 21:00: before, a start in Yunohana left most far lights out; after, both starts give the same picture"></a>
-
-## [Quests](quests.md)
-
-<a href="quests.md"><img src="2027-01-01-quests/item3-wreck.jpg" width="360" alt="The sheet of a quest that waits for a wrecked car: before, its hood and bumper lay before it; now it is wrecked elsewhere and then placed"></a>
 
 ## [Roads](roads.md)
 

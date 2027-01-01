@@ -44,6 +44,44 @@ public static class StoryPlaces
         return (eye, eye - far * MathF.Tan(MathF.Atan(eye / far) - MathF.Atan(low)));
     }
 
+    /// <summary>How a car shows in a picture with the box of a talk: all of its body above the box, none of it in the picture, or cut by the box or an edge.</summary>
+    public enum Shows { Whole, Out, Cut }
+
+    /// <summary>
+    /// eye, target: of the camera, with heights over the road. car, heading, length, width, roof: where the car stands on that road, and its size. lens: the tangent of half the angle of the picture from side to side.
+    /// tall: its height by its width. covers: the share of its height that the box of a talk covers at its lower edge. Counted is the body at half its height: wheels behind the box are how every look has them.
+    /// </summary>
+    public static Shows Sees(Vector3 eye, Vector3 target, Vector2 car, float heading, float length, float width, float roof, float lens, float tall, float covers)
+    {
+        Vector3 ahead = Vector3.Normalize(target - eye), right = Vector3.Normalize(Vector3.Cross(ahead, Vector3.UnitZ)), up = Vector3.Cross(right, ahead);
+        Vector2 along = new(MathF.Cos(heading), MathF.Sin(heading)), side = new(-along.Y, along.X);
+        int above = 0, outside = 0;
+        foreach (int s in new[] { -1, 1 })
+            foreach (int t in new[] { -1, 1 })
+            {
+                Vector3 p = new Vector3(car + along * (s * length / 2) + side * (t * width / 2), roof / 2) - eye;
+                float far = Vector3.Dot(p, ahead), x = Vector3.Dot(p, right) / far, y = Vector3.Dot(p, up) / far;
+                if (far <= .1f || MathF.Abs(x) > lens || y > lens * tall || y < -lens * tall) outside++;
+                else if (y >= -lens * tall * (1 - 2 * covers)) above++;
+            }
+        return above == 4 ? Shows.Whole : outside == 4 ? Shows.Out : Shows.Cut;
+    }
+
+    /// <summary>
+    /// The place with an eye for "look" that doesn't have the box of a talk cut the car: its own, when the car shows whole from there or not at all, as it does for a car in the stop.
+    /// A car that arrived from the other end stands in the lane below that eye. Then the eye is another point of the same side of the road, from which the car shows whole, or else not at all.
+    /// high, to: the heights of the eye and of what it looks at over the road. The rest as Sees.
+    /// </summary>
+    public static Stories.QuestPlace Framed(Stories.QuestPlace at, float high, float to, Vector2 car, float heading, float length, float width, float roof, float lens, float tall, float covers)
+    {
+        Shows From(Vector2 eye) => Sees(new(eye, high), new(at.Front, to), car, heading, length, width, roof, lens, tall, covers);
+        if (From(at.Eye) != Shows.Cut) return at;
+        Vector2 across = Vector2.Normalize(at.Front - at.Stop), road = new(-across.Y, across.X), own = at.Eye - at.Stop;
+        float along = Vector2.Dot(own, road), over = Vector2.Dot(own, across);
+        var others = new[] { -1f, 1.7f, -1.7f, 2.4f, -2.4f }.Select(k => at.Stop + across * over + road * (along * k)).ToArray();
+        return others.Where(e => From(e) == Shows.Whole).Concat(others.Where(e => From(e) == Shows.Out)).Select(e => at with { Eye = e }).FirstOrDefault(at);
+    }
+
     /// <summary>"hub x,y", "hub.road at position" (the middle of the road there), "x,y" of the whole land, or the name of a "place" line of a town, which is where a car stops for it. Null when there is no such place.</summary>
     public static Vector2? Find(RegionPlan plan, string text)
     {

@@ -22,11 +22,10 @@ static class QuestShow
     static readonly float[] OnTheWay = [.02f, .35f, .7f];                       // shares of a drive
     static readonly float[] OfAMove = [0, 1 / 3f, 2 / 3f];                      // shares of a move of the camera; its end comes last
 
-    /// <summary>from: the point that it begins at, or null for its first row. only: it ends where that point does. pad: as a player with a gamepad sees it, and not one with keys.</summary>
-    public static string Run(CityGen.Region region, string name, string folder, Microsoft.Xna.Framework.Point size, string? from = null, bool only = false, bool pad = false)
+    /// <summary>A hidden game of this city as a new game has it. again: it is the one of the run before, in a game that stays open, and no city was loaded.</summary>
+    internal static (CityGame Game, bool Again) Game(CityGen.Region region, Microsoft.Xna.Framework.Point size)
     {
-        Directory.CreateDirectory(folder);
-        bool again = OpenGame.Same && _game != null && _game.AsNew();        // in a game that stays open: the one of the run before, in the same city
+        bool again = OpenGame.Same && _game != null && _game.AsNew();
         var game = _game!;
         if (!again)
         {
@@ -36,6 +35,14 @@ static class QuestShow
             game.Runs = new CityRuns(Array.Empty<string>());
         }
         _game = OpenGame.Serves ? game : null;
+        return (game, again);
+    }
+
+    /// <summary>from: the point that it begins at, or null for its first row. only: it ends where that point does. pad: as a player with a gamepad sees it, and not one with keys.</summary>
+    public static string Run(CityGen.Region region, string name, string folder, Microsoft.Xna.Framework.Point size, string? from = null, bool only = false, bool pad = false)
+    {
+        Directory.CreateDirectory(folder);
+        var (game, again) = Game(region, size);
         var (story, taken, cells, panned, failed) = (game.Story, new List<string>(), new List<Microsoft.Xna.Framework.Color[]>(), 1f, 0);
         var (moved, movedAt) = (new List<Microsoft.Xna.Framework.Color[]>(), "");    // the move of the camera that is on its way: what it showed so far, and its row
         var playing = story.Book.Played.Find(q => q.Quest.Name == name)!;
@@ -119,7 +126,7 @@ static class QuestShow
             else if (game.StoryView.Talks)
             {
                 game.StoryView.Finish();
-                Picture($"{(fails == null ? "" : $"{fails}, made to happen: ")}{story.Speaker}{(story.Mood == "" ? "" : $" ({story.Mood})")}: {story.Text}");
+                Picture($"{(fails == null ? "" : $"{fails}, made to happen: ")}{story.Speaker}{(story.Mood == "" ? "" : $" ({story.Mood})")}: {story.Text}{(game.BoxCutsCar ? ", THE BOX CUTS THE CAR" : "")}");
                 game.StoryView.Press();
             }
         }

@@ -208,8 +208,14 @@ public sealed partial class CityGame
     {
         _lookFrom = seconds > 0 ? View() : null;
         _lookOver = over;
+        if (place != null && !over) place = StoryPlaces.Framed(place, LookHigh, LookTo, _car.State.InWorld, _car.State.Heading, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight, CameraAim.Lens, (float)WindowSize.Y / WindowSize.X, StoryView.TalkCovers);
         (_look, _looked, _lookFor) = (place, 0, seconds);
     }
+    const float LookHigh = 2.2f, LookTo = .6f;                                  // m over the road: the eye of a look at a place, and what it looks at
+
+    /// <summary>For the sheet of a quest: the camera looks at a place, and the box of a talk would cut the car there.</summary>
+    internal bool BoxCutsCar => _look is { } at && !_lookOver && StoryPlaces.Sees(new(at.Eye, LookHigh), new(at.Front, LookTo), _car.State.InWorld, _car.State.Heading, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight,
+        CameraAim.Lens, (float)WindowSize.Y / WindowSize.X, StoryView.TalkCovers) == StoryPlaces.Shows.Cut;
 
     /// <summary>For the sheet of places (citycli talk --places): the camera stands where "look" puts it for this place, without a quest, until it gets null.</summary>
     internal void ShowPlace(QuestPlace? place)
@@ -241,7 +247,7 @@ public sealed partial class CityGame
         {
             Vector3 Over(Flat p, float ground, float high) => new(p.X - _origin.X, p.Y - _origin.Y, ground + high);
             float road = _world.StreetAt(at.Stop);
-            var (up, to) = _lookOver ? StoryPlaces.OverCar(at, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight, CameraAim.Lens * WindowSize.Y / WindowSize.X * (1 - 2 * StoryView.TalkCovers)) : (2.2f, .6f);
+            var (up, to) = _lookOver ? StoryPlaces.OverCar(at, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight, CameraAim.Lens * WindowSize.Y / WindowSize.X * (1 - 2 * StoryView.TalkCovers)) : (LookHigh, LookTo);
             (eye, target) = (Over(at.Eye, road, up), Over(at.Front, road, to));
         }
         if (_lookFrom is not { } from || _looked >= _lookFor) return (eye, target);
