@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-watase/watase-village.jpg"><img src="2026-12-31-watase/watase-village.jpg" width="480" alt="Watase village: older shops on Uo_kaido, the old street Hiyoshi by day and at night, the shrine and its car park under cherries on Kobiki, the farm on Mura_michi, lanes of farmhouses"></a><br>
+Watase village: older shops on Uo_kaido, the old street Hiyoshi by day and at night, the shrine and its car park under cherries on Kobiki, the farm on Mura_michi, lanes of farmhouses
+
 <a href="2026-12-31-watase/watase-merchants.jpg"><img src="2026-12-31-watase/watase-merchants.jpg" width="480" alt="Watase merchants: the kimono store at the end of Renge and from Ogawa, the storehouses on Minato and their owner&#x27;s house, the brewery at the end of Nishiki, the bank on the corner of Ekimae, and three at 20:00"></a><br>
 Watase merchants: the kimono store at the end of Renge and from Ogawa, the storehouses on Minato and their owner's house, the brewery at the end of Nishiki, the bank on the corner of Ekimae, and three at 20:00
 
