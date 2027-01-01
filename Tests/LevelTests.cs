@@ -65,8 +65,8 @@ public partial class EdgeTests
     [InlineData("down to the lower roof", 6, 116, 90, Two, 150, 30, One)]
     [InlineData("to the high road", -67, 134, 0, Two, -1, 46, Three)]
     [InlineData("to the high road, from the deck", -40, 134, 0, Three, -1, 46, Three)]
-    [InlineData("down to the ground, from the spiral", 64, 134, 0, Three, 118, 46, 4)]
-    [InlineData("down to the ground, from the whole road", 14, 134, 0, Three, 118, 46, 4)]
+    [InlineData("down the ramp behind the high road, from the spiral", 64, 134, 0, Three, 118, 46, 1.2f)]       // no kick: the road ends level
+    [InlineData("down the ramp behind the high road, from the whole road", 14, 134, 0, Three, 118, 46, 1.2f)]
     public void Every_jump_can_be_made(string name, float x, float y, float degrees, float height, float edge, float clears, float target)
     {
         var bad = new List<string>();
@@ -96,6 +96,36 @@ public partial class EdgeTests
         }
         Assert.True(bad.Count == 0, string.Join("\n", bad));
         Assert.True(made >= 3, $"only {made} of the speeds are fast enough");
+    }
+
+    /// <summary>Mark 101. From the east edge of the asphalt up the orange ramp, over the gap and on along the high road. speed: km/h that it holds up to the gap.</summary>
+    [Theory]
+    [InlineData("kei", 45)]
+    [InlineData("kei", 200)]             // all that it gets on this run-up: 55 km/h at the foot
+    [InlineData("super", 45)]
+    [InlineData("super", 100)]
+    public void The_ramp_behind_the_high_road_leads_up_onto_it(string kind, float speed)
+    {
+        var car = new Car(CarValues.Parse(Recording.Read("cars", kind + ".txt")), Ground, Rules);
+        car.Place(new(183, 134), MathF.PI);
+        float foot = 0, lip = 0, lowest = Three, tilt = 0;
+        for (int i = 0; i < 120 * 30 && car.Latest.Position.X > 30; i++)
+        {
+            var s = car.Latest;
+            if (s.Position.X > 145) foot = s.Speed * 3.6f;
+            if (s.Position.X > 122.5f) lip = s.Speed * 3.6f;
+            tilt = Math.Max(tilt, Math.Max(MathF.Abs(s.Pitch), MathF.Abs(s.Roll)));
+            if (s.Position.X < 116) lowest = Math.Min(lowest, s.Height);
+            car.Advance(new(Math.Clamp(((s.Position.X > 118 ? speed / 3.6f : 8) - s.Speed) * 2, -1, 1), 0), Car.Step);
+        }
+        var end = car.Latest;
+        output.WriteLine($"{kind}: {foot:0} km/h at the foot, {lip:0} at the top, tilt {tilt:0.00}, lowest on the road {lowest:0.00}, ends at {end.Position} height {end.Height:0.00} with {end.Speed * 3.6f:0} km/h");
+        Assert.True(end.Position.X <= 30, $"it got to {end.Position}, height {end.Height:0.0}");
+        Assert.Equal(Three, end.Height, .1f);
+        Assert.True(lowest > Three - .3f, $"down to {lowest:0.00}");
+        Assert.True(tilt < .6f, $"tilt {tilt:0.00}");
+        Assert.InRange(MathF.Abs(end.Position.Y - 134), 0, 4);
+        Assert.True(end.Speed > 5 && MathF.Abs(end.Pitch) < .05f && MathF.Abs(end.Roll) < .05f);
     }
 
     /// <summary>From every deck, and from the ground below, in any direction and over any edge: nothing holds the car between two levels.</summary>

@@ -22,11 +22,29 @@ public sealed partial class CityGame
 
     /// <summary>
     /// This player's car is a wreck from now on, or whole again. It stays one when it is repaired or becomes another car, and when the player isn't there yet.
-    /// player: as for IsWreck.
+    /// player: as for IsWreck. The event says this in every frame, see CityEvent.
     /// </summary>
     internal void SetWreck(int player, bool wreck)
     {
-        if ((uint)player >= _wrecks.Length || _wrecks[player] == wreck) return;
+        if ((uint)player >= _wrecks.Length || _out[player] == wreck) return;
+        _out[player] = wreck;
+        Wrecked(player);
+    }
+
+    /// <summary>The same without an event, for tests and pictures: it is a wreck while either says so.</summary>
+    internal void TryWreck(int player, bool wreck)
+    {
+        if ((uint)player >= _wrecks.Length || _tried[player] == wreck) return;
+        _tried[player] = wreck;
+        Wrecked(player);
+    }
+
+    readonly bool[] _out = new bool[Party.Players], _tried = new bool[Party.Players];
+
+    void Wrecked(int player)
+    {
+        bool wreck = _out[player] || _tried[player];
+        if (_wrecks[player] == wreck) return;
         _wrecks[player] = wreck;
         _anyWreck = Array.Exists(_wrecks, w => w);
         (_wreckFires[player], _wreckBalls[player]) = (default, 0);

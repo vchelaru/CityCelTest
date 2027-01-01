@@ -83,6 +83,8 @@ public sealed class SessionLog : IDisposable
         # "search": what the list of "Join a game" asked, in which networks, and what came back. found: a game, with why it can't be joined. nothing: no game after some seconds. ends: how much was asked and answered.
         # At the host, "search answered", "search ignored", "join let in", "join refused": who asked, once each. home: whether that address is in the home network, whose "networks" the host has listed before.
         # "join asks", "join failed", "online over": a try to join, how the game was chosen, and why it is over. A replay leaves all of these out, and there are no names in them.
+        # "pushes": the car of another player, by its number, began to push the loose things of this computer, which lie a little differently on each. thing: the first one, by its number among
+        # all things, kind: what it is, at: where it lay, x, y in the world, height. Once more after ten seconds without. A replay leaves it out.
         # "world": what it is made of after the start and after H, as three numbers: text (the files of the city, the cars and the weather), land (the ravines and roads as read or made then), code (what builds the
         # world). Whoever joins needs the same three. "differs" at a search, a join or "online other world" names those that are not, with the numbers here and there.
         # A line with ! is something else that changed the car, before the step with that number: "placed" somewhere (height: of the ground there, if not 0), H, or the text files it
@@ -156,6 +158,12 @@ public sealed class SessionLog : IDisposable
 
     public void Placed(string by, Vector2 position, float heading, float height = 0) => Note(PlacedText(by, position, heading, height));
     public static string PlacedText(string by, Vector2 position, float heading, float height) => string.Create(CultureInfo.InvariantCulture, $"placed by={by} at={position.X},{position.Y} heading={heading}{(height == 0 ? "" : $" height={height}")}");
+
+    public static string PushesText(int player, Movables things, int thing)
+    {
+        var at = things.Place(thing, default).At;
+        return string.Create(CultureInfo.InvariantCulture, $"pushes player={player} thing={thing} kind={things.Kind(thing).Name} at={at.X:0.0},{at.Y:0.0},{at.Z:0.0}");
+    }
 
     public void Blows(Vector2 wind) => Note(WindText(wind));
     public static string WindText(Vector2 wind) => string.Create(CultureInfo.InvariantCulture, $"wind blows={wind.X},{wind.Y}");
