@@ -7,6 +7,10 @@ ground   0.3  12-90      # how much of that wind there is at the ground, where i
 sway     0.02  0.5 2 10000 # how trees and other plants bend in that: leaning by so many m for each m of height and each m/s, 0 not at all. How much they swing, as a share of that. How much more flowers and grass bend. And how far it is seen: so many m from the eye for each m that a tree leans for each m of height. It fades out before, where a tree of 10 m bends by about a pixel. It ends 670 m away in a light wind of 3.6, 3200 at 25, and 5000 at 60, as far as there are trees
 wires    12  0.1         # how power lines swing in that: from how many m/s across them on, and by how much for each m/s more, in radians, less and less near .9. They fade out with the trees
 
+# ---- what a quest in quests/ can ask for by name: clouds, rain and wind, each as in the lines above and below
+weather  clear  0.4  0    12
+weather  storm  1    0.8  26
+
 # ---- rain. Its slider is on the panel on K, too
 rain     0               # rain or hail when the game begins: 0 none, 1 a downpour
 drops    8000  20  5-9  0.35-0.9  0.014  #E6F0FA  0.75 # how many there are in a downpour, and up to how many m from the eye. How fast they fall in m/s and how long they are drawn in m, each in the lightest rain and in a downpour. How wide in m, their color, and how much they cover, 0 to 1

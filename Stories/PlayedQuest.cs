@@ -1,0 +1,86 @@
+using System.Numerics;
+
+namespace Stories;
+
+/// <summary>A place that the map gives a name. Stop: in the lane before it. Front: of what stands there. Eye: across the road, from where all of that is in view.</summary>
+public sealed record QuestPlace(string Name, Vector2 Stop, Vector2 Front, Vector2 Eye);
+
+/// <summary>One row of a quest, for the action that is made from it. Find: a place by its name, or a FormatException.</summary>
+public sealed record QuestRow(QuestPlace? At, string Who, string Details, Func<string, QuestPlace> Find)
+{
+    /// <summary>The place of the point.</summary>
+    public QuestPlace Place => At ?? throw new FormatException("this needs a place: write its name in the column place, here or in a row above");
+    /// <summary>"2", seconds of 0 to 60.</summary>
+    public static float Seconds(string text) => float.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, out float s) && s is >= 0 and <= 60 ? s : throw new FormatException($"'{text}' is no number of seconds from 0 to 60");
+}
+
+/// <summary>
+/// One thing that happens in a quest. A new kind is a class with a constructor that takes a QuestRow and throws a FormatException when a cell is wrong, and a line with its word in the list of kinds
+/// (QuestActions.Kinds here, or SceneActions.Kinds for what the game does). What it changes in the world it gives back through Story.Undo.
+/// </summary>
+public abstract class QuestAction
+{
+    /// <summary>Its row is reached.</summary>
+    public virtual void Begin(Story story) { }
+    /// <summary>Every frame from then on. True: the next row.</summary>
+    public virtual bool Step(Story story, float seconds) => true;
+    /// <summary>The player drives meanwhile. Otherwise the car stands, and the keys only go on with a talk.</summary>
+    public virtual bool Drives => false;
+}
+
+/// <summary>A file of quests/: its rows, one after the other.</summary>
+public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)[] Rows)
+{
+    static readonly string[] Columns = ["point", "place", "action", "who", "details"];
+
+    /// <summary>Adds these files to the book, or throws one FormatException that lists every mistake with its file and row.</summary>
+    public static void Read(StoryBook book, IEnumerable<(string Name, string Text)> files, IReadOnlyDictionary<string, Func<QuestRow, QuestAction>> kinds, IReadOnlyDictionary<string, QuestPlace> places)
+    {
+        var mistakes = new List<string>();
+        foreach (var (file, text) in files)
+        {
+            void Wrong(int row, string what) => mistakes.Add($"{file}, row {row}: {what}");
+            (int Number, string[] Cells)[] table;
+            try { table = Csv.Read(text).ToArray(); }
+            catch (FormatException e) { mistakes.Add($"{file}, {e.Message}"); continue; }
+            var head = table[0].Cells.Select(c => c.ToLowerInvariant()).ToArray();
+            if (Columns.FirstOrDefault(c => !head.Contains(c)) is { } missing) { Wrong(1, $"there is no column {missing}: the first row is {string.Join(",", Columns)}"); continue; }
+
+            QuestPlace Find(string name) => places.TryGetValue(name, out var p) ? p : throw new FormatException(
+                $"there is no place '{name}' on any map: write a name, which a line 'place <name> on <road> at <position> <side>' in the plan of a town gives. There are: {string.Join(", ", places.Keys)}");
+            var name = Path.GetFileNameWithoutExtension(file);
+            var rows = new List<(string Point, QuestAction Action)>();
+            var points = new HashSet<string>();
+            QuestPlace? at = null;
+            var (point, first, last) = ("", 0, 1);
+            foreach (var (number, cells) in table.Skip(1))
+            {
+                if (cells.All(c => c == "")) continue;
+                string Cell(string column) => cells.ElementAtOrDefault(Array.IndexOf(head, column)) ?? "";
+                last = number;
+                if (Cell("point") is { Length: > 0 } next && next != point && !points.Add(point = next)) Wrong(number, $"there is another point {next} above: give this one its own name");
+                if (point == "") { Wrong(number, "the first point needs a name"); point = "?"; }
+                try
+                {
+                    if (Cell("place") is { Length: > 0 } where) at = Find(where);
+                    var word = Cell("action");
+                    if (!kinds.TryGetValue(word, out var kind)) throw new FormatException($"'{word}' is no action: write {string.Join(", ", kinds.Keys)}");
+                    var action = kind(new(at, Cell("who"), Cell("details"), Find));
+                    if (action is QuestActions.Start && rows.Count > 0) throw new FormatException("start is there twice, or below something else: it is the first row");
+                    if (rows.Count > 0 && rows[^1].Action is QuestActions.End) throw new FormatException("nothing comes after end");
+                    if (rows.Count == 0) first = number;
+                    rows.Add((point, action));
+                }
+                catch (FormatException e) { Wrong(number, e.Message); }
+            }
+            if (rows.Count == 0) { Wrong(2, "nothing happens in this quest"); continue; }
+            if (rows[0].Action is not QuestActions.Start start) { Wrong(first, "a quest begins with the action start"); continue; }
+            if (rows[^1].Action is not QuestActions.End) Wrong(last, "a quest ends with the action end");
+            var quest = new Quest(name, start.Title) { Steps = [.. rows.Select(r => r.Action).OfType<QuestActions.Drive>().Select((d, i) => new Step($"{i}", d.Text, d.Spot.Place))] };
+            if (book.Quests.Exists(q => q.Name == name)) Wrong(1, $"there is another quest {name}: give the file another name");
+            book.Quests.Add(quest);
+            book.Played.Add(new(quest, rows.ToArray()));
+        }
+        if (mistakes.Count > 0) throw new FormatException(string.Join('\n', mistakes));
+    }
+}

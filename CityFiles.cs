@@ -30,6 +30,13 @@ public static class CityFiles
     /// <summary>The model of this car while it carries something: the van's doors stand open for a large one.</summary>
     public static string Body(CarValues car, LoadSize? load) => car.Body == "carbody_van" && load == LoadSize.Large ? "carbody_vanopen" : car.Body;
 
+    /// <summary>The picture of somebody who speaks: in this mood, or else as they usually look. Null: there is none of them.</summary>
+    public static string? Portrait(string speaker, string mood, string? root = null)
+    {
+        string who = speaker.ToLowerInvariant();
+        return new[] { $"{who}_{mood.ToLowerInvariant()}", who }.Select(n => Path.Combine(root ?? Root, "Content", "Portraits", n + ".png")).FirstOrDefault(File.Exists);
+    }
+
     public static string Materials => Path.Combine(Root, "materials.txt");
 
     /// <summary>As many materials can be the paint of a copy: the first ones, because Cel.fx has no room for more.</summary>
