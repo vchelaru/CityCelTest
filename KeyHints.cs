@@ -18,6 +18,7 @@ sealed class KeyHints
         ("J", "Quests"),
         ("G", "Car"),
         ("F", "Repair, fill up"),
+        ("Q E", "Turn signals"),
         ("R", "Restart"),
         ("T", "Time"),
         ("C", "Camera"),
@@ -50,9 +51,10 @@ sealed class KeyHints
     public static readonly (string Key, string Text)[] DrivingButtons =
     {
         ("Back", "Map"),
-        ("LB", "Quests"),
+        ("D-pad up", "Quests"),
         ("X", "Car"),
         ("D-pad down", "Repair, fill up"),
+        ("LB RB", "Turn signals"),
         ("Y", "Camera"),
         ("Start", Menu),
     };
@@ -73,6 +75,8 @@ sealed class KeyHints
 
     const int Outline = 3;
     readonly ContainerRuntime _keys, _buttons;
+    readonly List<(ContainerRuntime Cap, TextRuntime Letter, string Button)> _caps = new();     // of the buttons, with their names on an Xbox pad
+    PadKind _kind;
     public ContainerRuntime All { get; } = Bare();
 
     public KeyHints(float left, float bottom, Palette colors, (string Key, string Text)[] keys, (string Key, string Text)[] buttons)
@@ -81,7 +85,7 @@ sealed class KeyHints
         All.Anchor(Anchor.BottomLeft);
         (All.X, All.Y) = (left, -bottom);
         All.AddChild(_keys = Column(colors, keys));
-        All.AddChild(_buttons = Column(colors, buttons));
+        All.AddChild(_buttons = Column(colors, buttons, _caps));
         _buttons.Visible = false;
     }
 
@@ -92,10 +96,27 @@ sealed class KeyHints
             if (value != _buttons.Visible) (_keys.Visible, _buttons.Visible) = (!value, value);
         }
     }
+    /// <summary>The gamepad in use: its buttons are named as they are printed on it.</summary>
+    public PadKind Kind
+    {
+        set
+        {
+            if (value == _kind) return;
+            _kind = value;
+            foreach (var (cap, letter, button) in _caps) Name(cap, letter, PadNames.Of(button, value));
+        }
+    }
     /// <summary>For tests: the caps in view.</summary>
     internal string Seen => string.Join(", ", (_buttons.Visible ? _buttons : _keys).Children.Select(r => ((GraphicalUiElement)((GraphicalUiElement)r).Children[0]).Children.OfType<TextRuntime>().First().Text));
 
-    static ContainerRuntime Column(Palette colors, (string Key, string Text)[] keys)
+    /// <summary>A cap is a square around one letter, and as wide as it takes around more.</summary>
+    static void Name(ContainerRuntime cap, TextRuntime letter, string key)
+    {
+        (cap.Width, cap.WidthUnits) = key.Length > 1 ? (12, DimensionUnitType.RelativeToChildren) : (21, DimensionUnitType.Absolute);
+        letter.Text = key;
+    }
+
+    static ContainerRuntime Column(Palette colors, (string Key, string Text)[] keys, List<(ContainerRuntime, TextRuntime, string)>? caps = null)
     {
         var all = Bare();
         (all.Width, all.WidthUnits, all.Height, all.HeightUnits) = (0, DimensionUnitType.RelativeToChildren, 0, DimensionUnitType.RelativeToChildren);
@@ -106,14 +127,15 @@ sealed class KeyHints
             (row.Width, row.WidthUnits, row.Height, row.ChildrenLayout, row.StackSpacing) = (0, DimensionUnitType.RelativeToChildren, 21, ChildrenLayout.LeftToRightStack, 7);
             all.AddChild(row);
             var cap = Bare();
-            (cap.Width, cap.Height) = (21, 21);
-            if (key.Length > 1) (cap.Width, cap.WidthUnits) = (12, DimensionUnitType.RelativeToChildren);
+            cap.Height = 21;
             row.AddChild(cap);
             Fill(cap, -2.5f, 7, Ink);
             Fill(cap, 0, 5, colors["chrome"].Mid);
-            var letter = Text(15, Ink, key);
+            var letter = Text(15, Ink);
             letter.Anchor(Anchor.Center);
             cap.AddChild(letter);
+            Name(cap, letter, key);
+            caps?.Add((cap, letter, key));
             // the outline of a letter covers part of the letter before it, so the words lie on top once more
             var outlined = Text(16, Color.White, text);
             (outlined.OutlineThickness, outlined.Y) = (Outline, 1);

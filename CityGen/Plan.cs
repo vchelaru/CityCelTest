@@ -36,6 +36,8 @@ public sealed class Road
     public double Green;                                        // a strip of lawn with trees between the sidewalk and the houses, on each side
     public double Front => Half + Walk + Green;                 // from the middle to where the lots begin
     public int Rank => Class switch { "avenue" or "main" => 0, "street" or "old" => 1, _ => 2 };
+    /// <summary>How fast its traffic is.</summary>
+    public double Kmh => Class switch { "avenue" => 50, "main" => 40, "street" => 30, "old" => 25, _ => 20 };
     /// <summary>Where two such roads cross, people have zebra crossings, and lights if one is a main road.</summary>
     public bool Zebras => Rank < 2 && !Flush;
     public (double X, double Y) At(double u, double off) => Course is { } line ? line.At(u + Lead, off) : Vertical ? (C + off, u) : (u, C + off);
@@ -131,12 +133,18 @@ public sealed class Road
 public sealed record Zone(string Type, string Often = "", string Homes = "");
 /// <summary>A road on pillars, through points with a height.</summary>
 public sealed record DeckPlan(string Name, double Half, double Walk, (double X, double Y, double Z)[] Through, Written Line);
+/// <summary>Where a ramp leaves or joins: a road or a deck by its name, the place on it as that one counts, and the word for the side.</summary>
+public sealed record RampEnd(string On, double At, string Side);
+/// <summary>A lane of its own from the side of one road to the side of another, one way. Via: points on its way, each with a height, or none.</summary>
+public sealed record RampPlan(string Name, RampEnd From, (double X, double Y, double Z)[] Via, RampEnd To, Written Line);
 /// <summary>A row of large trees on each side of a road, from one place on it to another.</summary>
 public sealed record TreePlan(Road Road, string Sort, double From, double To);
 /// <summary>A bridge for people over a road.</summary>
 public sealed record FootbridgePlan(Road Road, double At, Written Line);
 /// <summary>An arch over a road with a greeting. Way: 1 when those who drive toward larger positions read it.</summary>
 public sealed record GatePlan(Road Road, double At, int Way, string Text, Written Line);
+/// <summary>A place with a name, for the quests: what stands on this side of the road there, and the road in front of it.</summary>
+public sealed record PlacePlan(string Name, Road Road, double At, int Side, Written Line);
 /// <summary>Built: how much of it is built up, as a part of what the centers of the town give it.</summary>
 public sealed record AreaPlan(Zone Zone, Rect Land, Written Line, double Built = 1)
 {
@@ -187,11 +195,13 @@ public sealed class Plan
     public readonly List<LandmarkPlan> Landmarks = new();
     public readonly List<LotPlan> Lots = new();
     public readonly List<DeckPlan> Decks = new();
+    public readonly List<RampPlan> Ramps = new();
     public readonly List<Canal> Canals = new();
     public readonly List<Fence> Fences = new();
     public readonly List<TreePlan> Trees = new();
     public readonly List<FootbridgePlan> Footbridges = new();
     public readonly List<GatePlan> Gates = new();
+    public readonly List<PlacePlan> Places = new();
     public readonly List<RailwayPlan> Railways = new();
     /// <summary>How its streets were drawn before they changed, or null.</summary>
     public Drawn? Drawn;
@@ -244,7 +254,7 @@ public sealed class Plan
             return (road, at, side == road.Sides.Plus ? 1 : -1);
         }
 
-        if (line.File != "" && w[0] is "hub" or "freeway" or "sea" or "heights" or "deck" or "canal" or "railway" or "highest")
+        if (line.File != "" && w[0] is "hub" or "freeway" or "sea" or "heights" or "deck" or "ramp" or "canal" or "railway" or "highest")
         {
             Bad($"'{w[0]}' is about more than one section: write it in city.txt");
             return;
@@ -385,6 +395,20 @@ public sealed class Plan
                 double width = Number(w[2]);
                 if (ok) Decks.Add(new(w[1], width / 2, walk, through, line));
                 break;
+            case "ramp":
+                const string ramp = "ramp <name> <road or deck> at <place> <side> -> [<x,y,height> -> ...] <road or deck> at <place> <side>";
+                if (!Shape(w.Length >= 10 && w[3] == "at" && w[^3] == "at", ramp)) break;
+                if (Ramps.Exists(r => r.Name == w[1]) || Decks.Exists(d => d.Name == w[1]) || Roads.Exists(r => r.Name == w[1])) Bad($"there is a road, a deck or a ramp named '{w[1]}' in this hub already");
+                var via = w[6..^4].Select(s =>
+                {
+                    var p = s.Split(',');
+                    if (p.Length == 3) return (Number(p[0]), Number(p[1]), Number(p[2]));
+                    Bad($"'{s}' is not a point with a height like 62,0,8");
+                    return (0, 0, 0);
+                }).ToArray();
+                var (leaves, joins) = (new RampEnd(w[2], Number(w[4]), w[5]), new RampEnd(w[^4], Number(w[^2]), w[^1]));
+                if (ok) Ramps.Add(new(w[1], leaves, via, joins, line));
+                break;
             case "canal":
                 if (!Shape(w.Length == 4, "canal <x,y> -> <x,y> <height of the water>")) break;
                 var (c0, c1) = (Point(w[1]), Point(w[2]));
@@ -426,13 +450,20 @@ public sealed class Plan
                 if (gated < entered.A || gated > entered.B) Bad(FormattableString.Invariant($"{entered.Name} runs from {entered.A:0.#} to {entered.B:0.#}, so no gate can stand at {gated:0.#}"));
                 if (ok) Gates.Add(new(entered, gated, w[4] == entered.Ways.Plus ? 1 : -1, w[5], line));
                 break;
+            case "place":
+                if (!Shape(w.Length == 7 && w[2] == "on" && w[4] == "at", "place <name> on <road> at <x or y> <side>")) break;
+                if (!w[1].All(c => char.IsLetterOrDigit(c) || c == '_')) Bad($"'{w[1]}' is no name for a place: use letters, digits and _, such as doctors_office");
+                var stands = Spot(3);
+                if (ok && (stands.At < stands.Road.A || stands.At > stands.Road.B)) Bad(FormattableString.Invariant($"{stands.Road.Name} runs from {stands.Road.A:0.#} to {stands.Road.B:0.#}, so {w[1]} can't be at {stands.At:0.#}"));
+                if (ok) Places.Add(new(w[1], stands.Road, stands.At, stands.Side, line));
+                break;
             case "railway":
                 if (!Shape(w.Length >= 3 && w.Count(p => p == "station") <= 1, "railway <x,y> -> <x,y> [-> <x,y> ...], with the word station in place of one point where it runs past the station")) break;
                 var rails = w.Skip(1).Select(p => p == "station" ? ((double, double)?)null : Point(p)).ToArray();
                 if (ok) Railways.Add(new(rails, line));
                 break;
             default:
-                Bad($"'{w[0]}' is not one of: hub, road, center, highest, area, landmark, lot, heights, deck, canal, railing, trees, footbridge, gate, railway, freeway, sea");
+                Bad($"'{w[0]}' is not one of: hub, road, center, highest, area, landmark, lot, heights, deck, ramp, canal, railing, trees, footbridge, gate, place, railway, freeway, sea");
                 break;
         }
     }

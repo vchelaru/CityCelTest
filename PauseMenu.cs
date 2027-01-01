@@ -51,7 +51,7 @@ public sealed class PauseMenu
     const int Shown = 5;                                                        // games: as many as fit
     public const int Name = 0, Address = 1, Code = 2;                           // in Typed
 
-    enum Page { Main, Host, Join, Address, Code }
+    enum Page { Main, Host, Join, Address, Code, Named }
 
     readonly ContainerRuntime _root = Bare();
     readonly Layer _layer = new();                                              // not one of Gum's own, so that it is drawn alone: the map and the free camera show no dashboard
@@ -61,6 +61,9 @@ public sealed class PauseMenu
     readonly Action? _exit;
     readonly ITogether? _together;
     readonly Sharpness? _sharpness;
+    readonly Func<IEnumerable<(string Title, Action Do, string? But)>> _quests;
+    readonly string[] _typed;
+    Action? _named;                                                             // what a quest that asks for the name does with it
     ContainerRuntime? _all;
     Page _page, _before;                                                        // _before: the one that the page for the code came from
     string? _missing;                                                           // what has to be typed first
@@ -72,9 +75,10 @@ public sealed class PauseMenu
     string _made = "";                                                          // what the window says now
     (float, float) _canvas;
 
-    /// <summary>After the dashboard, which starts Gum. exit: null where a game can't close itself. together: null where nobody else can join. sharpness: null for a window without that row.</summary>
-    public PauseMenu(Palette palette, Action restart, Action? exit, ITogether? together = null, Sharpness? sharpness = null)
+    /// <summary>After the dashboard, which starts Gum. exit: null where a game can't close itself. together: null where nobody else can join. sharpness: null for a window without that row. quests: what can be played from here, and why not now.</summary>
+    public PauseMenu(Palette palette, Action restart, Action? exit, ITogether? together = null, Sharpness? sharpness = null, Func<IEnumerable<(string Title, Action Do, string? But)>>? quests = null)
     {
+        (_quests, _typed) = (quests ?? (() => []), together?.Typed ?? ["", "", ""]);
         (_palette, _restart, _exit, _together, _sharpness) = (palette, restart, exit, together, sharpness);
         _root.Dock(Dock.Fill);
         _root.AddToManagers(SystemManagers.Default, _layer);
@@ -104,6 +108,22 @@ public sealed class PauseMenu
         Go(Page.Main);
     }
 
+    /// <summary>Asks the player's name, which is the one for playing together too.</summary>
+    internal void AskName(Action done)
+    {
+        (Open, _named) = (true, done);
+        if (_buttons) (_page, _typing) = (Page.Named, Name);
+        if (_buttons) Type(Name); else Go(Page.Named);
+    }
+
+    /// <summary>For pictures: as if it was typed.</summary>
+    internal void Answer(string name)
+    {
+        _typed[Name] = name;
+        Go(Page.Named);
+        _rows[^1].Do();
+    }
+
     void Go(Page page)
     {
         (_page, _letters, _missing) = (page, null, null);
@@ -115,8 +135,8 @@ public sealed class PauseMenu
     /// <summary>Cancels what is under way, or goes one page back.</summary>
     void Back()
     {
-        if (_together!.On) { _together.Leave(); return; }
-        _together.Forget();
+        if (_together?.On == true) { _together.Leave(); return; }
+        _together?.Forget();
         Go(_page switch { Page.Address => Page.Join, Page.Code => _before, _ => Page.Main });
     }
 
@@ -124,14 +144,14 @@ public sealed class PauseMenu
     void With(int box, Action action)
     {
         _missing = null;
-        if (box == Name ? Online.Party.IsName(_together!.Typed[Name]) : _together!.Typed[box].Any(char.IsAsciiLetterOrDigit)) { action(); return; }
-        _together.Forget();
+        if (box == Name ? Online.Party.IsName(_typed[Name]) : _typed[box].Any(char.IsAsciiLetterOrDigit)) { action(); return; }
+        _together?.Forget();
         _missing = box == Name ? "Type your name first, in English letters or digits." : "Type the code first.";
         Choose(0);
     }
 
     string Status => NearbyGames.Says(_together!.Looking, _together.Games.Any(), OperatingSystem.IsMacOS());
-    string Says => $"{_page} {_missing} {_together?.On} {(_page == Page.Join ? $"{Status} {string.Join(' ', _together!.Games)}" : "")} {string.Join('\n', (_together?.Lines ?? []).Concat(_together?.Internet ?? []))}";
+    string Says => $"{_page} {_missing} {_together?.On} {(_page == Page.Join ? $"{Status} {string.Join(' ', _together!.Games)}" : "")} {string.Join(' ', _quests().Select(q => q.Title + q.But))} {string.Join('\n', (_together?.Lines ?? []).Concat(_together?.Internet ?? []))}";
 
     void Make()
     {
@@ -145,7 +165,7 @@ public sealed class PauseMenu
         _root.AddChild(all);
         Panel(all, 16, _palette);
         bool on = _together?.On == true;
-        Tab(all, 22, -22, 24, _palette).Text = _page switch { Page.Host => "Host a game", Page.Join or Page.Address or Page.Code => "Join a game", _ => on ? "Playing together" : "Paused" };
+        Tab(all, 22, -22, 24, _palette).Text = _page switch { Page.Host => "Host a game", Page.Join or Page.Address or Page.Code => "Join a game", Page.Named => "Born today", _ => on ? "Playing together" : "Paused" };
         float y = 36;
         all.Width = _page == Page.Main && _together is not { Lines.Count: > 0 } ? 430 : 520;                     // first, because the lines wrap in it
         if (_page == Page.Main)
@@ -158,6 +178,7 @@ public sealed class PauseMenu
             }
             Row("Resume", () => Open = false);
             Row("Restart", () => { Open = false; _restart(); });
+            foreach (var (title, play, but) in _quests()) Row(title, () => { if (but == null) { Open = false; play(); } }, but: but);
             if (on)
             {
                 Row("Leave the game", _together!.Leave);
@@ -183,15 +204,16 @@ public sealed class PauseMenu
         else
         {
             if (_page == Page.Code) Words(["This game is not on your home network, so it asks for a code. The host sees it in the window of Esc, under Playing over the internet."], Color.White);
-            if (_page is Page.Host or Page.Join) Box("Your name", "", Name, Online.Party.LongestName);
+            if (_page is Page.Host or Page.Join or Page.Named) Box("Your name", "", Name, Online.Party.LongestName);
             if (_page == Page.Address) Box("Address of the host", "192.168.1.20", Address, 60);
             if (_page == Page.Code) Box("Code", "on the host's screen", Code, 12);
-            if (_letters == null) Words(_missing != null ? [_missing] : _together!.Lines, _palette["yellow"].Light);
+            if (_letters == null) Words(_missing != null ? [_missing] : _together?.Lines ?? [], _palette["yellow"].Light);
         }
         if (_letters != null) y += _letters.Make(all, Edge, y + 4) + 8;
         else if (_page != Page.Main && on) Row("Cancel", Back);
         else if (_page != Page.Main)
         {
+            if (_page == Page.Named) Row("Done", () => With(Name, () => { Open = false; _named!(); }));
             if (_page == Page.Host) Row("Start", () => With(Name, () => { _together!.Host(); Go(Page.Main); }));
             if (_page == Page.Join)
             {
@@ -202,7 +224,7 @@ public sealed class PauseMenu
             }
             if (_page == Page.Address) Row("Join", () => { _together!.Join(); if (!_together.On) Choose(0); });
             if (_page == Page.Code) Row("Join", () => With(Code, _together!.JoinWithCode));
-            Row("Back", Back);
+            if (_page != Page.Named) Row("Back", Back);
         }
         all.Height = y + 72;
         all.Anchor(Anchor.Center);
@@ -265,12 +287,12 @@ public sealed class PauseMenu
             var text = Text(18, Color.White, name);
             row.AddChild(text);
             text.Anchor(Anchor.Left);
-            var box = new TextBox { Width = 270, Height = 40, MaxLength = most, Placeholder = hint, Text = _together!.Typed[typed] };
+            var box = new TextBox { Width = 270, Height = 40, MaxLength = most, Placeholder = hint, Text = _typed[typed] };
             box.Visual.Anchor(Anchor.Right);
             ((TextBoxVisual)box.Visual).BackgroundColor = Ink;
             box.TextChanged += (_, _) =>
             {
-                _together.Typed[typed] = box.Text ?? "";
+                _typed[typed] = box.Text ?? "";
                 _missing = null;
             };
             box.GotFocus += (_, _) => { if (_chosen != number) Choose(number); };
@@ -355,7 +377,7 @@ public sealed class PauseMenu
     /// <summary>For tests: what A types now.</summary>
     internal char? Letter => _letters?.Letter;
     /// <summary>For tests: what a page of its own says beside its box.</summary>
-    internal string? Message => !Open || _page == Page.Main ? null : _missing ?? _together!.Lines.FirstOrDefault();
+    internal string? Message => !Open || _page == Page.Main ? null : _missing ?? _together?.Lines.FirstOrDefault();
     /// <summary>For tests: what is on the window, and what is marked.</summary>
     internal string Seen => !Open ? "closed" : _letters != null ? $"{_page} types {_typing}" : $"{_page} {(_rows[_chosen].Text?.Text ?? $"box {_chosen}")}";
 

@@ -52,13 +52,19 @@ public class RegionTests(ITestOutputHelper output)
     public void A_freeway_takes_away_from_a_hub_only_what_is_in_its_way()
     {
         // the first hub with freeways: nothing new, and nothing gone but at the two ends of the main road and on the hills around
-        var alone = CityBuilder.Build(Fixed.Plan.Hubs[0]).Pieces.Select(Key).ToHashSet();
+        // built by the region too, which sets out the benches and planters before the houses that are left
+        var plan = RegionPlan.Parse(FixedText);
+        plan.Hubs.RemoveRange(1, plan.Hubs.Count - 1);
+        plan.Freeways.Clear();
+        var hub = RegionBuilder.Build(plan).Hubs[0];
+        var alone = hub.Pieces.Select(Key).ToHashSet();
+        Assert.Contains(hub.Pieces, p => Catalog.IsLoose(p.Name));
         var now = Fixed.Hubs[0].Pieces.Select(Key).ToHashSet();
         Assert.Subset(alone, now);
-        var gone = CityBuilder.Build(Fixed.Plan.Hubs[0]).Pieces.Where(p => !now.Contains(Key(p)) && Catalog.Kind(p.Name) is not ("hill" or "tower" or "mountain")).ToList();
+        var gone = hub.Pieces.Where(p => !now.Contains(Key(p)) && Catalog.Kind(p.Name) is not ("hill" or "tower" or "mountain")).ToList();
         Assert.All(gone, p => Assert.True(Math.Abs(p.Y) < 26 && p.X is < 12 or > 178, $"{p} is gone"));
         // a lot goes as a whole: no signs without their house
-        var houses = CityBuilder.Build(Fixed.Plan.Hubs[0]).Sections.Where(s => s.Title.StartsWith("lot ") && s.Pieces.Exists(p => Catalog.IsBuilding(p.Name))).Select(s => s.Title).ToHashSet();
+        var houses = hub.Sections.Where(s => s.Title.StartsWith("lot ") && s.Pieces.Exists(p => Catalog.IsBuilding(p.Name))).Select(s => s.Title).ToHashSet();
         Assert.All(Fixed.Hubs[0].Sections.Where(s => houses.Contains(s.Title)), s => Assert.Contains(s.Pieces, p => Catalog.IsBuilding(p.Name)));
         Assert.True(Fixed.Hubs[0].Sections.Count(s => houses.Contains(s.Title)) < houses.Count);
     }

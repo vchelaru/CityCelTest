@@ -4,3 +4,6 @@ road Hanare      lane 86.5,81.5 -> 135,92 -> 178,95 -> 232,86 -> 299.1,97.6
 
 area houses 105,40 -> 262,138 built=.75
 area houses 200,-40 -> 520,190 konbini=1 ramen=3 zakkyo=2
+# where the opening scene ends, see quests/opening.csv
+lot on Ekimae centered at 802 left = clinic
+place doctors_office on Ekimae at 802 left

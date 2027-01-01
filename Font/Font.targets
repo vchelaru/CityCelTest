@@ -6,7 +6,7 @@
     <JapaneseFontCut>$(MSBuildThisFileDirectory)obj/cut/NotoSansJP-Bold.otf</JapaneseFontCut>
   </PropertyGroup>
   <ItemGroup>
-    <JapaneseText Include="$(MSBuildThisFileDirectory)../talks/*.txt" />
+    <JapaneseText Include="$(MSBuildThisFileDirectory)../talks/*.txt;$(MSBuildThisFileDirectory)../quests/*.csv" />
   </ItemGroup>
   <Target Name="GetJapaneseFont" BeforeTargets="AssignTargetPaths;BeforeBuild">
     <DownloadFile Condition="!Exists('$(JapaneseFont)')" DestinationFolder="$(MSBuildThisFileDirectory)obj" Retries="3"

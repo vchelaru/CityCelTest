@@ -21,6 +21,28 @@ namespace CityCelTest;
 /// </summary>
 sealed unsafe class OwnDraws(GraphicsDevice device)
 {
+    static readonly ConditionalWeakTable<GraphicsDevice, OwnDraws> _of = new();
+    /// <summary>The one of a device, for all who draw copies with it.</summary>
+    internal static OwnDraws Of(GraphicsDevice device) => _of.GetValue(device, d => new(d));
+
+    readonly VertexBufferBinding[] _two = new VertexBufferBinding[2];
+    /// <summary>
+    /// Draws copies of a model, here or by MonoGame. Whoever calls it has told every pass.Apply() since the last draw of anything else with Applied: after an Apply
+    /// that it doesn't know of, it would draw with the shader and the uniforms of before.
+    /// False: MonoGame drew it.
+    /// </summary>
+    public bool Instanced(VertexBuffer vertices, IndexBuffer indices, VertexBuffer places, int start, int first, int triangles, int count)
+    {
+        if (Draw(vertices, indices, places, start, first, triangles, count)) return true;
+        _two[0] = new VertexBufferBinding(vertices);
+        _two[1] = new VertexBufferBinding(places, start, 1);
+        device.SetVertexBuffers(_two);
+        device.Indices = indices;
+        device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, first, triangles, count);
+        Drew(vertices, indices, places, start);
+        return false;
+    }
+
     /// <summary>
     /// Off: MonoGame draws everything, also with --monogame-draws. On where it was tried: in a browser and on Windows. --own-draws switches it on elsewhere; on a Mac nobody has run
     /// PictureTests.Own_draws_give_the_same_pixels_as_MonoGames_and_are_really_used yet. See PERFORMANCE.md.
@@ -69,14 +91,16 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
     /// <summary>first: index. start: the first copy in places. False: it didn't draw, and MonoGame has to, followed by Drew.</summary>
     public bool Draw(VertexBuffer vertices, IndexBuffer indices, VertexBuffer places, int start, int first, int triangles, int count)
     {
-        if (!On || Off != null) return false;
+        if (!On || Off != null) return Left(0);
         if (device.Metrics.DrawCount != _count) _pass = null;            // somebody else drew: which shader and which uniforms are set isn't known until the next Apply
-        if (_pass == null || !Same()) return false;
-        if (!_layouts.TryGetValue((_pass, vertices.VertexDeclaration), out var layout) || layout.Bad) return false;
+        if (_pass == null) return Left(1);
+        if (!Same()) return Left(2);
+        if (!_layouts.TryGetValue((_pass, vertices.VertexDeclaration), out var layout)) return Left(3);
+        if (layout.Bad) return Left(4);
         ref var made = ref CollectionsMarshal.GetValueRefOrNullRef(_made, (vertices, indices, places, layout.First));
         if (Unsafe.IsNullRef(ref made))
         {
-            if (!_names.TryGetValue(vertices, out uint v) || !_names.TryGetValue(indices, out uint i) || !_names.TryGetValue(places, out uint p)) return false;
+            if (!_names.TryGetValue(vertices, out uint v) || !_names.TryGetValue(indices, out uint i) || !_names.TryGetValue(places, out uint p)) return Left(5);
             uint name;
             _gen(1, &name);
             Called(_callsGen);
@@ -123,6 +147,19 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
             Called(_callsDivisor);
         }
     }
+
+    /// <summary>How often a draw was left to MonoGame, by reason, so that a run with too many calls into OpenGL says why.</summary>
+    static readonly string[] Reasons = ["switched off", "somebody else drew since the last Apply", "the first draw after an Apply or another state", "a shader and a kind of vertex seen for the first time", "attributes that it doesn't understand", "a model seen for the first time"];
+    internal static readonly long[] LeftTo = new long[Reasons.Length];
+    static bool Left(int why)
+    {
+        LeftTo[why]++;
+        return false;
+    }
+
+    /// <summary>before: a copy of LeftTo from an earlier moment. What was left to MonoGame since then, for a frame on average.</summary>
+    internal static string Told(long[] before, int frames) =>
+        $"OwnDraws: {(Off != null ? "off, " + Off : On ? "on" : "off")}; left to MonoGame in a frame: " + string.Join(", ", Reasons.Select((r, i) => (r, n: LeftTo[i] - before[i])).Where(x => x.n > 0).Select(x => FormattableString.Invariant($"{x.n / (double)frames:0.#} {x.r}")).DefaultIfEmpty("nothing"));
 
     void Bind(uint array)
     {
@@ -245,31 +282,36 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
             delegate* unmanaged<byte*, nint> find = null;
             if (!OperatingSystem.IsBrowser())
             {
-                nint sdl = 0;
-                foreach (ProcessModule module in Process.GetCurrentProcess().Modules)
-                    if (module.ModuleName.Contains("SDL2", StringComparison.OrdinalIgnoreCase) && NativeLibrary.TryLoad(module.FileName, out sdl)) break;
-                if (sdl == 0 || !NativeLibrary.TryGetExport(sdl, "SDL_GL_GetProcAddress", out nint address)) return Fail("SDL isn't loaded");
+                nint address = 0;
+                foreach (string file in Sdl())
+                    if (NativeLibrary.TryLoad(file, out nint sdl) && NativeLibrary.TryGetExport(sdl, "SDL_GL_GetProcAddress", out address)) break;
+                if (address == 0) return Fail("SDL wasn't found among the loaded libraries or under " + AppContext.BaseDirectory);
                 find = (delegate* unmanaged<byte*, nint>)address;
             }
             string? missing = null;
-            nint Find(string name)
+            nint Named(string name)
             {
                 var bytes = System.Text.Encoding.ASCII.GetBytes(name + "\0");
-                fixed (byte* b = bytes)
-                {
-                    nint found = find == null ? InPage(b) : find(b);
-                    if (found == 0) missing ??= name;
-                    return found;
-                }
+                fixed (byte* b = bytes) return find == null ? InPage(b) : find(b);
             }
-            _gen = (delegate* unmanaged<int, uint*, void>)Find("glGenVertexArrays");
-            _delete = (delegate* unmanaged<int, uint*, void>)Find("glDeleteVertexArrays");
-            _bind = (delegate* unmanaged<uint, void>)Find("glBindVertexArray");
+            // OpenGL 2, which a Mac gives a program that doesn't ask for more, has these under the names of the extensions they came from
+            var version = (delegate* unmanaged<uint, byte*>)Named("glGetString");
+            byte* said = version == null ? null : version(0x1F02);
+            bool old = said != null && (said[0] == (byte)'1' || said[0] == (byte)'2') && said[1] == (byte)'.';
+            nint Find(string name, string? before = null)
+            {
+                nint found = old && before != null && Named(name + before) is not 0 and var early ? early : Named(name);
+                if (found == 0) missing ??= name;
+                return found;
+            }
+            _gen = (delegate* unmanaged<int, uint*, void>)Find("glGenVertexArrays", "APPLE");
+            _delete = (delegate* unmanaged<int, uint*, void>)Find("glDeleteVertexArrays", "APPLE");
+            _bind = (delegate* unmanaged<uint, void>)Find("glBindVertexArray", "APPLE");
             _enable = (delegate* unmanaged<uint, void>)Find("glEnableVertexAttribArray");
             _bindBuffer = (delegate* unmanaged<uint, uint, void>)Find("glBindBuffer");
-            _divisor = (delegate* unmanaged<uint, uint, void>)Find("glVertexAttribDivisor");
+            _divisor = (delegate* unmanaged<uint, uint, void>)Find("glVertexAttribDivisor", "ARB");
             _pointer = (delegate* unmanaged<uint, int, uint, byte, int, void*, void>)Find("glVertexAttribPointer");
-            _drawInstanced = (delegate* unmanaged<uint, int, uint, void*, int, void>)Find("glDrawElementsInstanced");
+            _drawInstanced = (delegate* unmanaged<uint, int, uint, void*, int, void>)Find("glDrawElementsInstanced", "ARB");
             _getAttribute = (delegate* unmanaged<uint, uint, int*, void>)Find("glGetVertexAttribiv");
             _getPointer = (delegate* unmanaged<uint, uint, void**, void>)Find("glGetVertexAttribPointerv");
             _getInteger = (delegate* unmanaged<uint, int*, void>)Find("glGetIntegerv");
@@ -278,7 +320,7 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
             while (_getError() != 0) { }
             // the one that MonoGame draws with: none on a desktop, its own in a page
             int theirs;
-            _getInteger(0x85B5, &theirs);
+            _getInteger(0x85B5, &theirs);             // the same number under both names
             _theirs = (uint)theirs;
             // and whether such an object can be made and bound here at all
             uint name;
@@ -294,6 +336,24 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
         {
             return Fail(e.Message);
         }
+    }
+
+    /// <summary>
+    /// The files that may be the SDL which MonoGame has loaded: loading the same file again gives the same library. First what the process says it has loaded, which on a Mac
+    /// is only the program itself, then what MonoGame's package has put beside the game for this system.
+    /// </summary>
+    static IEnumerable<string> Sdl()
+    {
+        foreach (ProcessModule module in Process.GetCurrentProcess().Modules)
+            if (module.ModuleName.Contains("SDL2", StringComparison.OrdinalIgnoreCase) && module.FileName != null) yield return module.FileName;
+        string end = OperatingSystem.IsWindows() ? ".dll" : OperatingSystem.IsMacOS() ? ".dylib" : ".so";
+        string system = OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsMacOS() ? "osx" : "linux";
+        string machine = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
+        string[] files = [];
+        try { files = Directory.GetFiles(AppContext.BaseDirectory, "*SDL2*", SearchOption.AllDirectories); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        // of this machine first: runtimes/linux-x64 before runtimes/linux-arm64
+        foreach (string file in files.Where(f => Path.GetFileName(f).Contains(end)).OrderBy(f => f.Contains(system + "-" + machine) ? 0 : f.Contains(Path.DirectorySeparatorChar + system) ? 1 : 2)) yield return file;
     }
 
     static bool Fail(string why)

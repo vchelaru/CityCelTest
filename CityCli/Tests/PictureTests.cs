@@ -111,6 +111,16 @@ public class PictureTests
             "X: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True"], text.Split('\n'));
     }
 
+    // only in a game do the heading that another player sends, the round map and its arrow meet. PICTURES: a folder for a picture of that map and one of the map on M
+    [Fact]
+    public void The_round_map_shows_another_player_as_an_arrow_that_points_where_their_car_does()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["others-on-maps", pictures] : ["others-on-maps"]);
+        Assert.True(code == 0, text);
+        Assert.Equal("turned on the round map: 180", text);                    // the own car points up, at 90
+    }
+
     [Fact]
     public void A_gamepad_opens_the_map_with_Back_and_restarts_from_the_window_of_the_pause()
     {
@@ -138,7 +148,9 @@ public class PictureTests
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0\nlot on Main at 40 north = office\nlot on Main at 80 south = konbini", here: false);
         var (text, code) = f.Draw("own-draws");
         Assert.True(code == 0, text);
-        Assert.Equal(["14:00, 2 pictures: 0 pixels differ, drawn by OwnDraws", "21:00, 2 pictures: 0 pixels differ, drawn by OwnDraws"], text.Split('\n'));
+        // where they are the default they have to draw. Elsewhere they may switch themselves off, and the pictures are MonoGame's twice
+        if (OperatingSystem.IsWindows()) Assert.Equal(["14:00, 2 pictures: 0 pixels differ, drawn by OwnDraws", "21:00, 2 pictures: 0 pixels differ, drawn by OwnDraws"], text.Split('\n'));
+        else Assert.All(text.Split('\n'), line => Assert.Contains(" 2 pictures: 0 pixels differ, ", line));
     }
 
     [Fact]

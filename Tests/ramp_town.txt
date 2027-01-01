@@ -1,0 +1,25 @@
+# A small town for the tests about ramps: a freeway arrives on Iriguchi, a ramp leaves its side up to the road overhead, and another one leaves
+# that road down to the avenue Showa. Written like city.txt, but it never changes with it. Its lines are explained at the top of that file.
+# The two towns have the names of real ones only because the signs over a freeway are models that name a town, and these exist.
+hub Shinto 新都心 at 0,0 seed=3
+
+road Iriguchi main   -500,0   -> 300,0            # the freeway arrives at its west end, and no crossing lies before the ramp
+road Showa    avenue -400,560 -> 300,560
+road Higashi  main   300,-200 -> 300,700
+road Minami   main   -100,-200 -> 300,-200
+road Nishi    street -400,560 -> -400,700
+road Kita     street -400,700 -> 300,700
+deck Kosoku 8.4 0,-194,0 -> 0,-150,3 -> 0,-100,7.6 -> 0,0,7.6 -> 0,430,7.6 -> 0,500,3.5 -> 0,549.5,0
+# each turns a quarter with a radius of about 180 m, which a car takes at 60 km/h
+ramp Nobori Iriguchi at -230 north -> Kosoku at 425 left
+ramp Kudari Kosoku at 455 left -> Showa at -295 south
+area shopping -500,-200 -> 300,700
+
+hub Sakura 桜町 at -4600,0 seed=2
+
+road Omote main   -150,0  -> 260,0
+road Wa    street -100,0  -> -100,140
+road Yoko  street 100,0   -> 100,140
+road Ue    street -100,100 -> 100,100
+
+freeway Kokudo 国道 Sakura.Omote east via -3000,0 -1500,0 -> Shinto.Iriguchi west

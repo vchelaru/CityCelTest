@@ -571,10 +571,11 @@ public sealed class CityRuns
         _sharpBench = args.Contains("--sharpness-bench");
         if (Array.IndexOf(args, "--rounds") is >= 0 and var r) _rounds = int.Parse(args[r + 1]);
         if (Array.IndexOf(args, "--way") is >= 0 and var wy) CityCelTest.Turns.Way = int.Parse(args[wy + 1]);          // the other way all the time, for pictures of it
+        _plain = args.Contains("--no-msaa");
         if (args.Contains("--own-draws")) OwnDraws.On = true;
         if (args.Contains("--monogame-draws")) OwnDraws.On = false;
         if (Array.IndexOf(args, "--weather") is >= 0 and var we) _weather = MarkWeather.Parse(args[we + 1]);       // as a mark has it in marks.txt, for any run
-        if (args.Contains("--turns")) _turns = new(Array.IndexOf(args, "--places") is >= 0 and var ps ? args[ps + 1].Split(',') : ["Sakura", "Tenjin"], Array.IndexOf(args, "--rounds") >= 0 ? _rounds : 24, args.Contains("--wait"), args.Contains("--own-draws"));
+        if (args.Contains("--turns")) _turns = new(Array.IndexOf(args, "--places") is >= 0 and var ps ? args[ps + 1].Split(',') : ["Sakura", "Tenjin"], Array.IndexOf(args, "--rounds") >= 0 ? _rounds : 24, args.Contains("--wait"), args.Contains("--own-draws"), args.Contains("--no-msaa"));
         Bench = _turns != null || _sharpBench || _costs != null || _memory != null || _nightBench || args.Contains("--bench") || _driveFile != null || _cross != null;
         _shots = Places.Select(s => s with { In = s.In ?? "Sakura" }).Concat(Slopes.Select(s => s with { In = "Playground" })).Concat(Valley.Select(s => s with { In = "Yatsuda" })).Concat(Changes()).ToArray();
         int i = Array.IndexOf(args, "--shots");
@@ -796,7 +797,7 @@ public sealed class CityRuns
 
     void Told(CityGame game)
     {
-        var all = _crossed.Skip(120).ToArray();
+        var all = _crossed.Skip(Math.Min(120, _crossed.Count / 2)).ToArray();
         var by = all.OrderBy(f => f.Ms).ToArray();
         Console.WriteLine(FormattableString.Invariant($"{all.Length} frames to x {all[^1].X:F0}: median {by[by.Length / 2].Ms:F2} ms, 99% {by[by.Length * 99 / 100].Ms:F2} ms, worst {by[^1].Ms:F2} ms; over 8.3 ms: {by.Count(f => f.Ms > 8.33)}, over 16.7 ms: {by.Count(f => f.Ms > 16.7)}"));
         foreach (var f in by.TakeLast(8).Reverse()) Console.WriteLine(FormattableString.Invariant($"  {f.Ms:F2} ms at x {f.X:F0}: moving {f.Moving:F2}, drawing {f.Drawing:F2}, of all of it the collector {f.Paused:F0}; {f.Beside}"));
@@ -834,10 +835,12 @@ public sealed class CityRuns
     }
 
     readonly MarkWeather? _weather;
+    readonly bool _plain;
     bool _restored;
 
     public bool Next(CityGame game)
     {
+        if (_plain && _turns == null) game.Renderer.Samples = 0;          // --no-msaa: any run without it, for pictures. With --turns: against four samples
         if (_weather != null && !_restored)
         {
             game.Restore(_weather);

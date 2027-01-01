@@ -176,6 +176,9 @@ public sealed partial class Cars
         if (_step % 60 == 1) { Count(); Open(false); }
         foreach (var c in _cars)
         {
+            // Where another player is, far from here, this computer's world has no ground. What woke a car there, such as a part that fell off it
+            // here too, hit it for nobody, and it would fall through the road for everybody
+            if (c.Doing != Doing.Away && _bodies.IsAwake(c.Body) && Ground(c.X, c.Y) == null) _bodies.Settle(c.Body);
             if (c.By != 0) { Kept(c); continue; }
             if (c.Doing != Doing.Hit && c.Doing != Doing.Away && _bodies.IsAwake(c.Body)) WasHit(c);
             if ((_step + c.Number) % ThinksEvery == 0) { Think(c); Signal(c); }
@@ -218,8 +221,24 @@ public sealed partial class Cars
     bool Full(Network n) => n.Load * (n.Freeway >= 0 && Each(n) > 0 ? Each(n) : 30) > n.Lanes;
 
     /// <summary>How many cars the lanes near the player hold: many in a town, few on a lonely road.</summary>
+    /// <summary>The streets are empty, but for what is parked.</summary>
+    public bool None
+    {
+        get => _none;
+        set
+        {
+            if (_none == value) return;
+            _none = value;
+            _most = Most();
+            if (value) foreach (var c in _cars) Leave(c);
+            else if (!Told) Fill();
+        }
+    }
+    bool _none;
+
     int Most()
     {
+        if (_none) return 0;
         if (_set.TownEach + _set.FreewayEach + _set.RoadEach == 0) return _cars.Length;
         float reach = _set.ComeAt + 100, most = 0;
         foreach (var n in _near)

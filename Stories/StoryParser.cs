@@ -7,7 +7,7 @@ namespace Stories;
 sealed class StoryParser(Func<string, Vector2?> place)
 {
     // so that nothing runs out of its box; longer lines of a talk go on by themselves on the next page
-    const int LongestTitle = 32, LongestStep = 60, LongestChoice = 80, LongestSpeaker = 24, LongestAction = 40, MostChoices = 4;
+    internal const int LongestTitle = 32, LongestStep = 60, LongestChoice = 80, LongestSpeaker = 24, LongestAction = 40, MostChoices = 4;
     const float Widest = 60;                                                    // meters; see Story.Cell
     static readonly string[] Blocks = ["talk", "radio", "quest", "spot"];
 

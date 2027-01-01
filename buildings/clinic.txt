@@ -1,0 +1,10 @@
+# The office of a town's doctor, with a place to stop before the door. Its model is in clinic.py. Meters.
+width   11
+depth   9
+beside  0.5
+front   4
+door    -1.5
+paving  pave_concrete
+
+# It has a simpler model for the distance.
+far

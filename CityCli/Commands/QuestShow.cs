@@ -1,0 +1,78 @@
+using CarPhysics;
+using CityCelTest;
+using Stories;
+using Traffic;
+
+namespace CityCli.Commands;
+
+/// <summary>Plays a quest of quests/ in a hidden game from its first row to its last, and saves a picture of each line and of each drive.</summary>
+static class QuestShow
+{
+    const float Speed = 40 / 3.6f;
+    static readonly float[] OnTheWay = [.02f, .35f, .7f];                       // shares of a drive, and of a move of the camera
+
+    public static string Run(string name, string folder, Microsoft.Xna.Framework.Point size)
+    {
+        Blender.Export(City.ToExport(City.Build()));
+        Directory.CreateDirectory(folder);
+        var game = CityGame.Take(new CityRuns([new CityRuns.Shot("", "", 0, 0, 0, Map: true)], "out", null, size: size) { Traffic = true });
+        game.ShowMap(false);
+        game.Runs = new CityRuns(Array.Empty<string>());
+        var (story, taken, pan, panned) = (game.Story, new List<string>(), 0, 1f);
+        game.PlayQuest(story.Book.Played.Find(q => q.Quest.Name == name)!);
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Playing?.Quest.Name == name; game.RunOneFrame())
+        {
+            if (since.Elapsed.TotalMinutes > 3) throw new CliError($"{name} stopped at point {story.Playing.Rows.First(r => r.Action == story.Doing).Point}");
+            if (game.Pause.Open)
+            {
+                Picture("asks the name");
+                game.Pause.Answer("Alex");
+            }
+            else if (game.Panned < 1)
+            {
+                pan = game.Panned < panned ? 0 : pan;
+                panned = game.Panned;
+                if (pan < OnTheWay.Length && panned >= OnTheWay[pan]) Picture($"the camera moves, {OnTheWay[pan++] * 100:0} % of the way");
+            }
+            else if (story.Doing!.Drives) Drive();
+            else if (game.StoryView.Talks)
+            {
+                game.StoryView.Finish();
+                Picture($"{story.Speaker}{(story.Mood == "" ? "" : $" ({story.Mood})")}: {story.Text}");
+                game.StoryView.Press();
+            }
+        }
+        while (game.Darkens || game.Cover > 0) game.RunOneFrame();
+        Picture("after it");
+        return string.Join('\n', taken);
+
+        void Picture(string what)
+        {
+            for (int i = 0; i < 12; i++) game.RunOneFrame();                    // the picture is that of the frame before, and rain shows only after some
+            string file = Path.Combine(folder, $"{name}_{taken.Count + 1:00}.png");
+            Capture.Save(game.GraphicsDevice, file);
+            taken.Add($"{file}  {what}");
+        }
+
+        void Drive()
+        {
+            var (quest, goal) = (story.Current!, story.Active(story.Current!)!.Place);
+            var driver = new Driver(new RoadMap(game.Region), game.Cars, goal, Speed, game.CarNow);
+            for (int i = 0; i < 120; i++) game.RunOneFrame();
+            float all = 0, driven = 0, hardest = 0;
+            int next = 0;
+            while (story.Doing is { Drives: true })
+            {
+                game.Drive(driver.Next(game.CarNow), (float)Car.Step);
+                driven += (float)Car.Step;
+                all = Math.Max(all, driver.Left);
+                if (next < OnTheWay.Length && all > 0 && 1 - driver.Left / all >= OnTheWay[next]) { next++; Picture(FormattableString.Invariant($"driving, {driven:0} s on the way")); }
+                if (driver.Lost || driven > 400) throw new CliError($"{quest.Title}: the way to {goal} ends at {game.Car.InWorld}: {(driver.Lost ? "no road leads there" : driver.Why)}");
+                story.Drive(game.Car.InWorld, game.Car.Speed);
+                story.Step((float)Car.Step);
+                hardest = Math.Max(hardest, game.DamagePercent);
+            }
+            taken.Add(FormattableString.Invariant($"arrived after {driven:0} s at 40 km/h, damage {hardest:0} %"));
+        }
+    }
+}

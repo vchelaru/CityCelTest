@@ -426,6 +426,7 @@ public sealed partial class CityBuilder
             foreach (var (x, y, z) in new[] { d.Through[0], d.Through[^1] })
                 if (Math.Abs((_relief?.At(x, y) ?? 0) - z) > .05) _mistakes.Add(new(d.Line, FormattableString.Invariant($"{d.Name} begins or ends at {x:0.#},{y:0.#} at a height of {z:0.##}, and the ground there is at {_relief?.At(x, y) ?? 0:0.##}")));
         }
+        PlaceRamps();
         foreach (var c in _plan.Canals)
         {
             _taken.Add(c.Area.Grow(.4));
@@ -537,6 +538,8 @@ public sealed partial class CityBuilder
     }
 
     const double PoleTop = 9.7, PoleArm = 1.2;                   // m: how high japan.pole is with its curb, and how far its wires reach to a side, with some room
+    /// <summary>The deck or the ramp over some land, as a mistake names it.</summary>
+    string Over(Plot land) => _layout.Decks.Find(d => d.Over(land.Around, .6)) is { } d ? $"{(d.OneWay ? "the ramp" : "the deck")} {d.Name}" : "a deck";
     bool UnderDeck(Plot r, double margin) => _layout.Decks.Exists(d => d.Over(r.Around, margin));
     bool UnderDeck(double x, double y, double margin) => UnderDeck(new Rect(x, y, x, y), margin);
 
@@ -668,6 +671,7 @@ public sealed partial class CityBuilder
         if (m.At < r.A || m.At > r.B) _mistakes.Add(new(m.Line, $"{r.Name} runs from {r.A:0.#} to {r.B:0.#}, so the {m.Type} can't stand at {m.At:0.#}"));
         else if (_plan.Roads.Find(o => (o != r || r.Course != null) && _corridors[o].Any(p => p.Overlaps(land, .1))) is { } road) _mistakes.Add(new(m.Line, $"{where}, and {road.Name} runs through it: move one of them"));
         else if (_taken.Exists(t => t.Overlaps(land, .1))) _mistakes.Add(new(m.Line, $"{where}, and {(_railways.Exists(w => w.Line.Plots(w.Line.A, w.Line.B, -Railway.Land, Railway.Land).Any(p => p.Overlaps(land, .1))) ? "the railway runs through it" : "another landmark is there")}: move one of them"));
+        else if (_layout.Ramps.Find(o => o.Deck.Over(land.Around, .6)) is { } ramp) _mistakes.Add(new(m.Line, $"{where}, and the ramp {ramp.Deck.Name} runs over it: move one of them"));
         _taken.Add(land);
         _open.Add((r, m.At, m.Side));
         var dice = Roll($"landmark {m.Type}");
@@ -1078,7 +1082,7 @@ public sealed partial class CityBuilder
             }
             if (UnderDeck(land, .6))
             {
-                if (lot.Order is { } under) _mistakes.Add(new(under.Line, $"the {under.Type} stands where a deck runs: move it along {r.Name}"));
+                if (lot.Order is { } under) _mistakes.Add(new(under.Line, $"the {under.Type} stands where {Over(land)} runs: move it along {r.Name}, or move that one"));
                 continue;
             }
             _taken.Add(land);
@@ -1627,20 +1631,31 @@ public sealed partial class CityBuilder
         var s = _layout.Add("horizon");
         var b = _layout.Bounds;
         double cx = (b.X0 + b.X1) / 2, cy = (b.Y0 + b.Y1) / 2, rx = (b.X1 - b.X0) / 2, ry = (b.Y1 - b.Y0) / 2;
+        // the ring is an ellipse, and the corners of a large town reach past it: there a tower stood on a street, and another in two houses. Fields and trees are no reason to move
+        var taken = new Nearby(Corridors().Concat(_layout.Sections.SelectMany(q => q.Pieces).Where(q => Catalog.Kind(q.Name) is not ("tree" or "crown")).SelectMany(q => q.Solids())), 0);
+        (double X, double Y) Free(double a, double beyond, double half)
+        {
+            for (double far = beyond; ; far += 5)
+            {
+                var (x, y) = (cx + Math.Cos(a) * (rx + far), cy + Math.Sin(a) * (ry + far));
+                if (Untouched(taken, new Rect(x - half, y - half, x + half, y + half), 1)) return (x, y);
+            }
+        }
         s.Pieces.Add(new("mountain", cx + (_relief != null ? 420 : 10), b.Y1 + 430, 0, 0));      // beside the avenue that climbs toward it
         for (int i = 0; i < 18; i++)
         {
             double a = i * Math.PI / 9;
             var dice = Roll($"hill {i}");
-            s.Pieces.Add(new("hill", cx + Math.Cos(a) * (rx + 150 + 40 * dice.Unit("d")), cy + Math.Sin(a) * (ry + 150 + 40 * dice.Unit("d")), -4 * dice.Unit("z"), 0));
+            var (x, y) = Free(a, 150 + 40 * dice.Unit("d"), 62);
+            s.Pieces.Add(new("hill", x, y, -4 * dice.Unit("z"), 0));
         }
         for (int i = 0; i < 12 && _plan.Towers; i++)                               // a downtown to the south, east and west
         {
             double a = Math.PI * (.97 + i * 1.06 / 11);
             var dice = Roll($"tower {i}");
             string style = dice.Alternate("style", i, "bands", "grid", "fins", "bands");
-            s.Pieces.Add(new($"tower_{style}_{dice.Alternate("height", i, 28, 40, 34, 52)}", cx + Math.Cos(a) * (rx + 45 + 30 * dice.Unit("d")), cy + Math.Sin(a) * (ry + 45 + 30 * dice.Unit("d")),
-                0, 0, dice.Alternate("wall", i, "wall_gray", "wall_pink", "wall_cream", "wall_blue")));
+            var (x, y) = Free(a, 45 + 30 * dice.Unit("d"), Catalog.Solids("tower")[0].X1);
+            s.Pieces.Add(new($"tower_{style}_{dice.Alternate("height", i, 28, 40, 34, 52)}", x, y, 0, 0, dice.Alternate("wall", i, "wall_gray", "wall_pink", "wall_cream", "wall_blue")));
         }
     }
 }

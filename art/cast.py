@@ -1,7 +1,7 @@
 """Who the people are. Each is a list of choices from people.py: sizes, face, hair, clothes, things, and a pose of their own."""
 from folk import oval, stroke
 
-MOODS = ("calm", "happy", "laugh", "angry", "sad", "surprised", "shy", "wry", "shout", "yell", "stern", "sleepy")
+MOODS = ("calm", "happy", "laugh", "angry", "sad", "surprised", "shy", "wry", "shout", "yell", "stern", "sleepy", "brave", "worried", "pleading", "relieved", "drowsy", "determined")
 
 line = lambda pts, w=.004, thin=(.5, .5), c="line": (("line", pts, w, thin), c, None)     # drawn on cloth, as x and z below
 dot = lambda x, z, c, r=.007, r2=None: (("dot", x, z, r, r2 or r), c, None)               # a button
@@ -78,4 +78,15 @@ CAST = {
                 poses={"own": dict(L=(-.10, -.66, -.42), Lp=(1, .3, -.7), R=(.10, -.66, -.42), Rp=(-1, .3, -.7), Lh="flat", Rh="flat", Ld=(-.5, -1, 0), Rd=(.5, -1, 0), Ln=(-.2, 0, 1), Rn=(.2, 0, 1), lean=(-9, 4, 0), head=(6, -8, 10), Lf=(.02, -.30, 0), Rf=(0, .22, .05), Rt=24),
                        "greet": dict(box=(.205, -.03, .22), L=(.62, -.48, -.42), Lp=(1, .6, -.3), Lh="flat", Ld=(-.2, -1, -.2), Ln=(-1, 0, .1), R=(-.36, -.24, .70), Rp=(-1, .2, -.4), Rh="open", Rn=(0, -1, 0), Rd=(-.15, 0, 1), lean=(-4, -9, 4), hips=(.035, 0, 0), head=(-3, 13, -4),
                                      Lf=(.0, .02, 0), Rf=(-.16, -.10, 0), Ry=-26, Rt=-12)}),
+    # the opening scene: a stormy night, and the baby is coming. They have no names yet
+    "mom": dict(skin=1, waist=.88, hair=("knot", "h_dark", "scarlet"), eyes="brown", face=dict(brow=1.15),
+                wear=[("top", "rose", .92, 1.2, -.10, 0, "rose", .014), ("front", [([(-.40, 1.02), (.40, 1.02), (.24, .74), (.17, .0), (-.17, .0), (-.24, .74)], "cream", None), line([(-.24, .74), (-.17, .0)]), line([(.24, .74), (.17, .0)]), dot(0, .58, "rose", .006), dot(0, .38, "rose", .006)]),
+                      ("collar", "cream", .13, .010, "cream")]),
+    "dad": dict(skin=2, tall=1.12, sh=1.14, heads=4.9, thick=1.05, hair=("messy", "h_black"), eyes="brown", lash=0, jaw=1.2,
+                face=dict(man, ew=.090, eh=.094, ez=.39, brow=1.75, nose_size=1.2, mouth_wide=1.15, wide=.93),
+                wear=[("top", "pine", .94, 1.25, -.10, .04, None, .014), ("front", [([(-.52, 1.02), (.52, 1.02), (.34, .70), (.30, .0), (-.30, .0), (-.34, .70)], "bright", None), line([(-.34, .70), (-.30, .0)], .005), line([(.34, .70), (.30, .0)], .005), line([(-.26, .97), (0, .875), (.26, .97)], .005)]),
+                      ("collar", "pine", .20, .020)]),
+    "neighbor": dict(skin=2, tall=1.0, sh=1.05, heads=4.5, stout=.35, hair=("under", "h_gray"), eyes="gray", brow="h_steel", old=1, lash=0, jaw=1.15,
+                     face=dict(man, ew=.084, eh=.080, wide=.93, brow=1.7, nose_size=1.7, mouth=.155, mouth_wide=1.25, blush=1), extras=[("rainhat", "oilskin"), ("towel", "bright")],
+                     wear=[("top", "oilskin", .94, 1.35, -.10, .06, None, .016), ("front", [line([(0, .9), (0, .0)], .004)])]),
 }
