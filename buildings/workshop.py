@@ -21,7 +21,7 @@ def build(name, width, depth):
     # the open bay: dark inside, a lathe, a stack of pipes
     s.slab(front, -1.6, 1.9, 6.6, 3.6, .06, "ink")
     s.slab(front, -1.6, 3.55, 6.6, .5, .16, "gray")
-    s.sign(front, "桜町製作所", -.6, 4.75, 7.6, .9, "white", "indigo", .1)
+    s.slab(front, -.6, 4.75, 7.6, .9, .1, "white")               # its name comes from the plan
     s.door(front, 3.6, 1.2, 2.1)
     s.window(front, 4.2, 4.6, 1.5, 1.0)
     if not far:

@@ -10,6 +10,9 @@ Watase craftsmen: the dyer's cloth at the end of Nishi_Nunoya, the gate on the w
 <a href="2026-12-31-watase/watase-east-supermarket.jpg"><img src="2026-12-31-watase/watase-east-supermarket.jpg" width="480" alt="Watase east: the supermarket on Showa_dori in place of the department store, by day and at night, from the road and from above"></a><br>
 Watase east: the supermarket on Showa_dori in place of the department store, by day and at night, from the road and from above
 
+<a href="2026-12-31-watase/largest-inn.jpg"><img src="2026-12-31-watase/largest-inn.jpg" width="480" alt="The largest inn of Watase, where Uo_kaido ends: before and after, by day and at night"></a><br>
+The largest inn of Watase, where Uo_kaido ends: before and after, by day and at night
+
 <a href="2026-12-31-watase/watase-village.jpg"><img src="2026-12-31-watase/watase-village.jpg" width="480" alt="Watase village: older shops on Uo_kaido, the old street Hiyoshi by day and at night, the shrine and its car park under cherries on Kobiki, the farm on Mura_michi, lanes of farmhouses"></a><br>
 Watase village: older shops on Uo_kaido, the old street Hiyoshi by day and at night, the shrine and its car park under cherries on Kobiki, the farm on Mura_michi, lanes of farmhouses
 
