@@ -10,15 +10,16 @@ namespace CityCelTest;
 /// </summary>
 static class HomeShapes
 {
-    public static bool Is(string piece) => Catalog.IsHomeShape(piece);
+    public static bool Is(string piece) => Catalog.IsHomeShape(piece) || From(piece) != null;
 
-    /// <summary>The model that one is made from, or null.</summary>
-    static string? From(string piece) => Catalog.Kind(piece) switch { "home" => "house" + piece[4..], "rowhome" => "townhouse", _ => null };
+    /// <summary>The model that one is made from, or null. The one for the distance, far_ and its name, is made from the far model of that one in the same way.</summary>
+    public static string? From(string piece) => piece.StartsWith("far_") ? From(piece[4..]) is { } near ? "far_" + near : null : Catalog.Kind(piece) switch { "home" => "house" + piece[4..], "rowhome" => "townhouse", _ => null };
 
     public static (SolidVertex[], int[], Edge[], string[], int[]) Make(string piece, Palette palette)
     {
         if (From(piece) is not { } from) return Built(piece, palette);
         var file = new MeshFile(CityFiles.Model(from), palette);
+        if (piece.StartsWith("far_")) piece = piece[4..];
         if (Catalog.Kind(piece) == "home")
         {
             float side = (float)Catalog.Width(piece) / 2 + .65f;

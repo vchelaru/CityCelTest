@@ -26,7 +26,10 @@ public static class Catalog
     public static bool IsBuiltIn(string kind) => BuildingKinds.Contains(kind) || OtherKinds.Contains(kind);
 
     /// <summary>Pieces whose models the game makes itself, see MadeHere.cs, and that have no file.</summary>
-    public static bool InCode(string name) => Kind(name) is "castle" or "culvert" || IsHomeShape(name);
+    public static bool InCode(string name) => Kind(name) is "castle" or "culvert" || IsHomeShape(name) || name.StartsWith("far_") && Kind(name[4..]) is "home" or "rowhome";
+
+    /// <summary>The houses that streets are made of, by the hundred in a large town: each has a simpler model for the distance. A new kind of house belongs here too; FarHouseTests names those that are left out.</summary>
+    public static bool IsHouse(string name) => Kind(name) is "machiya" or "trade" or "house" or "townhouse" or "kura" or "home" or "rowhome";
 
     public static string Kind(string name) => name.Split('_')[0];
     public static bool IsBuilding(string name) => BuildingKinds.Contains(Kind(name)) || _own.ContainsKey(name);
