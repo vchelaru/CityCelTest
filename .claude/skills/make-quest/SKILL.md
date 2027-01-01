@@ -22,6 +22,8 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 | see only the part that changed | the same with `--only <point>`, or `--from <point>` to play on from there |
 | wait less for the next run | nothing: the hidden game of a run stays open 10 minutes, and its first line says whether the run was in it. `--alone` runs without it |
 | let a quest wait for the player's state (a wrecked car, another quest's end) | a row `open` below `start`, see `quests/README.md`. `citycli talk` lists what it waits for, and `citycli talk <quest>` puts the car at its place with that damage |
+| see a free repair | the row `repair`: the sheet has the shop before, presses Enter as the player does, and has it again with the car repaired |
+| open a spot of `talks/` only after a quest of `quests/` (a bed, a shop) | `if <quest> done` below the spot |
 | try a point in the game | Page Down and Page Up while the quest plays. H loads the changed file and stays at the point |
 
 The sheet makes each failure happen by itself. Whether a hit or a detour really sets it off is what `QuestTests` shows, on its own small quest.
@@ -73,6 +75,8 @@ Fix what fails before handing over. What only the user can judge, such as the to
 - **A drive ends when the car stops within 8 m of the place** (`Drive` in `Stories/QuestActions.cs`). Two places that follow each other need more than 17 m between them, or the second drive is over before it begins.
 - **Two positions 6 m apart can be one building.** `talk --places` names only the type, so find a pair of houses on `citycli map <town>` before writing their lines.
 - **`{player}` becomes "you" for a player without a name** (`Named` in `Stories/Playing.cs`), and ", {player}" is left out. Write "You made it, {player}!", never "{player}! You made it!".
+- **The sheet plays a player without a name,** except after a row `ask`: a line like "Oh, you're {player}!" reads "Oh, you're you!" there. Read such a line with a name in its place.
+- **The sheet wrecks the car where it stands** for a quest that waits for damage, so its hood and bumper lie before it. A player's car lost them somewhere else.
 - **The sheet puts the car in the lane of the place's side.** A player who arrives from the other end stands in the other lane, so judge a short second drive from where the first one really ends.
 
 ## Every quest improves the process

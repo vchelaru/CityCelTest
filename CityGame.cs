@@ -634,7 +634,7 @@ public sealed partial class CityGame : Game, ITogether
         var texts = StoryPlaces.Texts().ToArray();
         try
         {
-            var book = StoryBook.Parse(texts, p => _source.Regions.Select(r => StoryPlaces.Find(r.Plan, p)).FirstOrDefault(at => at != null));
+            var book = StoryBook.Parse(texts, p => _source.Regions.Select(r => StoryPlaces.Find(r.Plan, p)).FirstOrDefault(at => at != null), StoryPlaces.Played());
             SceneActions.Read(book, _source.Regions.SelectMany(r => r.Plan.Hubs));
             _story.Book = book;
         }

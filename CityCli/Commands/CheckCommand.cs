@@ -33,7 +33,7 @@ static class CheckCommand
     /// <summary>What is wrong in talks/ and quests/, such as a place that no plan names any more, or a spot that opens a shop without saying what the player does there. Null: nothing.</summary>
     static string? Quests(Region region)
     {
-        try { SceneActions.Read(Stories.StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region.Plan, p)), region.Plan.Hubs); }
+        try { SceneActions.Read(Stories.StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region.Plan, p), StoryPlaces.Played()), region.Plan.Hubs); }
         catch (FormatException e) { return e.Message; }
         return null;
     }

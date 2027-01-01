@@ -41,3 +41,12 @@ spot mod_shop_sakura
   radius 4.5
   action Look at mods for your car
   opens mod_shop
+
+# in front of Aunt Mari's house, once she has welcomed the player. After waking the car stands in the player's own spot across the street
+spot home
+  place aunts_house
+  radius 5
+  action Sleep
+  opens bed
+  parks aunts_parking
+  if aunt done
