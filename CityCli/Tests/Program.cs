@@ -546,7 +546,7 @@ static string MirrorSharpness()
         edges[2] > 100 && edges[^1] * 5 < edges[2] ? "dials as coarse as the scene" : $"hard edges of the dials: {string.Join(' ', edges)}"]);
 }
 
-// The car in reverse, with the mirror there, and the picture goes dark: the brightest pixel of the mirror, of the clock and of the whole window in the light, half dark and black. Then a scene that
+// The car in reverse, with the mirror there, and the picture goes dark: the brightest pixel of the mirror, of the clock and of the whole window in the light, half dark and black, and one pixel of the speedometer and of the small map. Then the brightest of the black window at other sharpnesses and sizes. Then a scene that
 // talks in the dark: the brightest one of its box, and of the window above it. With a folder it saves the pictures.
 static string FadeOnTop(string? folder)
 {
@@ -562,7 +562,7 @@ static string FadeOnTop(string? folder)
         lines.Add($"{name}: {string.Join(", ", places.Select(r => $"{r.Name} {Brightest(p, r.X, r.Y, r.Wide, r.High)}"))}");
         if (folder != null) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"{name}.png"));
     }
-    var all = new[] { ("mirror", 382, 40, 516, 126), ("clock", 1160, 24, 95, 32), ("window", 0, 0, 1280, 720) };
+    var all = new[] { ("mirror", 382, 40, 516, 126), ("clock", 1160, 24, 95, 32), ("speedometer", 1166, 606, 1, 1), ("map", 95, 556, 1, 1), ("window", 0, 0, 1280, 720) };
     game.HandPad = new(default, new(1, 0), default(Microsoft.Xna.Framework.Input.GamePadButtons), default);
     try
     {
@@ -572,6 +572,31 @@ static string FadeOnTop(string? folder)
         See("half", all);
         game.Darken(1, 0);
         See("black", all);
+        // the whole window, in each of the first frames after a change
+        int Most(int count)
+        {
+            int most = 0;
+            var see = new Seen(game, () => most = Math.Max(most, CityCelTest.Capture.Pixels(game.GraphicsDevice).Max(c => c.R + c.G + c.B)));
+            game.Components.Add(see);
+            for (int i = 0; i < count; i++) game.RunOneFrame();
+            game.Components.Remove(see);
+            return most;
+        }
+        var graphics = (Microsoft.Xna.Framework.GraphicsDeviceManager)game.Services.GetService(typeof(Microsoft.Xna.Framework.IGraphicsDeviceManager));
+        int Resized(int wide, int high)
+        {
+            (graphics.PreferredBackBufferWidth, graphics.PreferredBackBufferHeight) = (wide, high);
+            graphics.ApplyChanges();
+            return Most(30);
+        }
+        var sizes = new List<string>();
+        foreach (float sharpness in new[] { .5f, 2 })
+        {
+            game.Runs = new CityRuns(Array.Empty<string>()) { Super = sharpness };
+            sizes.Add(FormattableString.Invariant($"{sharpness}x {Most(3)}, wider {Resized(1720, 720)}, higher {Resized(1000, 900)}, back {Resized(1280, 720)}"));
+        }
+        lines.Add($"covered: {string.Join(", ", sizes)}");
+        game.Runs = new CityRuns(Array.Empty<string>());
     }
     finally { game.HandPad = default; }
     game.Darken(0, 0);
@@ -4130,13 +4155,13 @@ static string SleepAtHome(string[] folder)
     }
     void Wake(string name)
     {
-        int brightest = 0, frames = 0;                                      // of the middle of the window while all is dark: the jump to the parking spot covers it too, and its ink must not show
+        int brightest = 0, frames = 0;                                      // of the middle of the window, the speedometer and the small map while all is dark: the jump to the parking spot covers it too, and its ink must not show
         for (var since = System.Diagnostics.Stopwatch.StartNew(); (game.Sleeps || game.Dark > 0) && since.Elapsed.TotalSeconds < 60; )
         {
             Frames(1);
             if (game.Dark < 1) continue;
-            var middle = CityCelTest.Capture.Pixels(game.GraphicsDevice)[360 * 1280 + 640];
-            (brightest, frames) = (Math.Max(brightest, middle.R + middle.G + middle.B), frames + 1);
+            var p = CityCelTest.Capture.Pixels(game.GraphicsDevice);
+            (brightest, frames) = (Math.Max(brightest, new[] { p[360 * 1280 + 640], p[606 * 1280 + 1166], p[556 * 1280 + 95] }.Max(c => c.R + c.G + c.B)), frames + 1);
         }
         Frames(90);
         See(name);

@@ -379,6 +379,7 @@ public sealed partial class CityGame : Game, ITogether
             _flyKeys = _dashboard.Keys(KeyHints.Flying, KeyHints.FlyingButtons);
             _flyKeys.All.Visible = false;
             Hud.Add(_flyKeys.All, FlyLayer);
+            _darkCover = new();
         }
         MakeEventKeys(palette);
         _miniMap ??= new MiniMap(GraphicsDevice);
@@ -1274,7 +1275,7 @@ public sealed partial class CityGame : Game, ITogether
         if (dials)
         {
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
-            bool stage = _storyView.Talks || _story.Stages || _dark > 0;
+            bool stage = _storyView.Talks || _story.Stages;
             _dashboard.Quest = (_story.Playing != null, _story.Stages);
             _dashboard.Event = InEvent;
             _dashboard.ShowHints = _hints.On;
@@ -1292,8 +1293,9 @@ public sealed partial class CityGame : Game, ITogether
         DrawEvent(fromWindow);
         if (dials) DrawEventKeys(picture);
         if (!Waits) DrawNotice(fromWindow);
-        // all of the game goes dark together. Over it lie only the mark that the player sets and what is there to be read: the talk of a scene, a menu, what is wrong with a file
-        DrawDark(fromWindow);
+        // the dark is one rectangle over all that is drawn before it, so nothing else of the game asks whether it is dark. Over it lie only the mark that the player sets and what is there to be read:
+        // the talk of a scene, a menu, what is wrong with a file
+        _darkCover.Draw(_dark, picture);
         if (_note.Words) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds, fromWindow);
         if (_aiming)
         {

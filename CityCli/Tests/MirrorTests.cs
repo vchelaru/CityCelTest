@@ -66,10 +66,12 @@ public class MirrorTests
         f.Write("quests/night.csv", "point,place,action,who,details\nhome,home,start,,Night\n,,fade,,out\n,,say,Dad,Are you awake?\n,,end,,");
         var (text, code) = f.Draw("fade-on-top");
         Assert.True(code == 0, text);
-        var seen = text.Split('\n').Select(l => l.Split(": ")).ToDictionary(l => l[0], l => l[1].Split(", ").Select(p => int.Parse(p.Split(' ')[1])).ToArray());
+        var seen = text.Split('\n').Select(l => l.Split(": ")).ToDictionary(l => l[0], l => l[1].Split(", ").Select(p => int.Parse(p.Split(' ')[^1])).ToArray());
         Assert.True(seen["light"].All(b => b > 300), text);                     // the mirror is there
         Assert.True(seen["half"].All(b => b is > 100 and < 400), text);         // half of it, as the street
+        Assert.All(seen["light"][2..4].Zip(seen["half"][2..4]), p => Assert.True(Math.Abs(p.First - 2 * p.Second) < 16, text));      // the speedometer and the small map dim too. They vanished as a fade began
         Assert.True(seen["black"].All(b => b == 0), text);
+        Assert.True(seen["covered"].Length == 8 && seen["covered"].All(b => b == 0), text);        // at 0.5x and 2x, and from the first frame after the window got another size
         Assert.True(seen["talk"][0] > 600 && seen["talk"][1] == 0, text);
     }
 
