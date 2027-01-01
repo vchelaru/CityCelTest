@@ -30,7 +30,9 @@ sealed partial class Growth
             Sprout();
             Thin();
             var shape = TownShape.Of(RegionPlan.Parse($"hub A A at 0,0\n{Lines()}\n").Hubs[0]);
-            if (shape.Grid <= shape.MostGrid && shape.Straight <= TownShape.Limits.Straight && shape.Longest!.Long <= TownShape.Limits.Longest && shape.Forks is >= TownShape.Limits.Forks and < .755) return true;
+            if (shape.Grid <= shape.MostGrid && shape.Straight <= TownShape.Limits.Straight && shape.Longest!.Long <= TownShape.Limits.Longest && shape.Forks is >= TownShape.Limits.Forks
+                // in a large city some streets have to go on across others, or no way through it is short
+                && (shape.Length < 10_000 || shape.Forks < .755)) return true;
         }
         _wrong = $"its first roads have lines, and the streets between them don't come out as in Japanese towns ({TownShape.Of(RegionPlan.Parse($"hub A A at 0,0\n{Lines()}\n").Hubs[0]).Line}). Give it more quarters or longer first roads";
         return false;
