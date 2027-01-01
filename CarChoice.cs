@@ -92,6 +92,7 @@ public sealed partial class CityGame
         Undress();
         _scene.PutAway(_driven);
         _driven = to;
+        _on = default;                                                   // until Dress has run, which waits while a menu is open or the car jumps to another place
         _dashboard.Build(_car.Values = _cars[to].Values);
         PrepareDamage();
         TakeTank();
