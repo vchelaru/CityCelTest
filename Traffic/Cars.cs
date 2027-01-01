@@ -176,6 +176,9 @@ public sealed partial class Cars
         if (_step % 60 == 1) { Count(); Open(false); }
         foreach (var c in _cars)
         {
+            // Where another player is, far from here, this computer's world has no ground. What woke a car there, such as a part that fell off it
+            // here too, hit it for nobody, and it would fall through the road for everybody
+            if (c.Doing != Doing.Away && _bodies.IsAwake(c.Body) && Ground(c.X, c.Y) == null) _bodies.Settle(c.Body);
             if (c.By != 0) { Kept(c); continue; }
             if (c.Doing != Doing.Hit && c.Doing != Doing.Away && _bodies.IsAwake(c.Body)) WasHit(c);
             if ((_step + c.Number) % ThinksEvery == 0) { Think(c); Signal(c); }

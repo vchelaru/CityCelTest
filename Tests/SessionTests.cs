@@ -288,4 +288,27 @@ public sealed class SessionTests : IDisposable
         Assert.Equal((421, "body is 0.84 m inside something solid"), (found.Step.Number, found.Text));
         Assert.DoesNotContain(SessionMoments.Find(steps, read.Events).SelectMany(m => m), f => f.Text.StartsWith("body"));
     }
+
+    /// <summary>What a car fell through is in the recording: where, how high the ground is there, and when this computer has none there.</summary>
+    [Fact]
+    public void Something_below_the_ground_gets_a_line()
+    {
+        var land = new Land();
+        Assert.Null(SessionLog.BelowText("car", 19, 40, 50, -.6f, land, float.MinValue));             // a hard landing
+        Assert.Equal("below car=19 at=40.0,50.0,-13.30 ground=0.00 does=Hit", SessionLog.BelowText("car", 19, 40, 50, -13.3f, land, float.MinValue, " does=Hit"));
+        Assert.Equal("below thing=7 at=3000.0,50.0,-13.30 ground=none", SessionLog.BelowText("thing", 7, 3000, 50, -13.3f, null, 0));
+        Assert.Null(SessionLog.BelowText("thing", 7, 3000, 50, -.3f, null, 0));
+        Assert.Null(SessionLog.BelowText("car", 7, 3000, 50, -13.3f, null, float.MinValue));           // nothing says how high a road is there
+    }
+
+    /// <summary>A landing that presses the car far into the ground, or a ramp that it got into, and not the drive over the ramps before.</summary>
+    [Fact]
+    public void A_car_below_the_ground_is_reported_where_it_is_deepest()
+    {
+        var steps = Drive(out var read).Take(400).ToList();
+        for (int i = 0; i < 9; i++)
+            steps.Add(steps[399] with { Number = 401 + i, Origin = default, Position = Playground.InCity + new Vector2(-60, 40), Height = -.7f + MathF.Abs(i - 4) * .1f, Pitch = 0, Roll = 0 });
+        var found = SessionMoments.Find(steps, read.Events, new Land()).SelectMany(m => m).Single(f => f.Text.StartsWith("below"));
+        Assert.Equal((405, "below the ground: it is 0.70 m above the middle of the car's underside"), (found.Step.Number, found.Text));
+    }
 }
