@@ -61,7 +61,7 @@ static class DriveCommand
 
         // ---- the drive
         int from = run.Steps.Count;
-        var (end, hits, waits) = Drive(run, new RoadMap(region), goal, speed, hand, most);
+        var (end, hits, waits, way) = Drive(run, new RoadMap(region), goal, speed, hand, most);
         run.Dispose();
 
         // ---- where nothing new came
@@ -95,6 +95,7 @@ static class DriveCommand
 
         var text = new StringBuilder($"{sheet}\n{run.Path}\n");
         text.Append(Report(run.Steps, from, end, region));
+        text.Append(way);
         text.Append(Events(run.Steps, waits, hits, region));
         text.Append(Drawing(counts, region));
         text.Append(dull);
@@ -133,23 +134,29 @@ static class DriveCommand
     }
 
     /// <summary>Drives on to the goal, or without one with these inputs. End: how that went.</summary>
-    static (string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits) Drive(DriveRun run, RoadMap map, Vector2? goal, float? speed, (float Seconds, float Steer, float Throttle, float? Speed)[] hand, float? most)
+    static (string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits, string Way) Drive(DriveRun run, RoadMap map, Vector2? goal, float? speed, (float Seconds, float Steer, float Throttle, float? Speed)[] hand, float? most)
     {
         int from = run.Steps.Count;
         var hits = new List<(int Step, Blow Blow)>();
         run.Car.Struck = b => hits.Add((run.Steps.Count + 1, b));
         var driver = new Driver(map, run.Traffic, goal, speed, run.Car);
         var waits = new List<(int From, int To, string Why)>();
-        string end = "";
+        string end = "", way = "";
         if (goal == null)
         {
             foreach (var m in hand)
                 for (int i = Steps(m.Seconds); i > 0; i--) run.Go(new(m.Speed is { } hold ? driver.Pedals(run.Car, hold) : m.Throttle, m.Steer));
             end = "the inputs ended";
         }
-        for (int stands = 0; end == "";)
+        for (int stands = 0, ways = 0; end == "";)
         {
             run.Go(driver.Next(run.Car));
+            // the roads that the way leads over, and again when it lays another one
+            if (driver.Ways != ways && driver.Roads.Count > 0)
+            {
+                ways = driver.Ways;
+                way += $"{(way == "" ? "the way" : "then")}: {string.Join(", ", driver.Roads.Select(r => $"{r.Road} {r.Meters} m"))}\n";
+            }
             int now = run.Steps.Count;
             stands = run.Car.Latest.Speed < .3f ? stands + 1 : 0;
             if (stands > 120 && driver.Why != "")
@@ -160,7 +167,7 @@ static class DriveCommand
             else if (stands > Steps(Stuck)) end = Text($"NOT arrived: it stood for {Stuck} s and gave up, {driver.Left:0} m before the goal");
             else if (most is { } limit && now - from >= Steps(limit)) end = Text($"on its way, {driver.Left:0} m to go");
         }
-        return (end, hits, waits);
+        return (end, hits, waits, way);
     }
 
     /// <summary>Drives into a town by each road that leads there, from its other end, without pictures. Numbers: of the recordings, which "drive --after" takes. </summary>
@@ -182,9 +189,9 @@ static class DriveCommand
             using var run = new DriveRun(Path.Combine(drives, Text($"{++number}")), _ => world);
             Begin(run, region, texts, Spot.Read(Text($"{f.Plan.Name} at {begin:0} toward {hub.Name}"), region), car);
             Blow(run);
-            var (end, hits, waits) = Drive(run, map, goal, null, [], null);
+            var (end, hits, waits, way) = Drive(run, map, goal, null, [], null);
             var (longest, dull) = sights.Long(run.Steps, 0, region, Clock);
-            text.Append($"in by {f.Plan.Name}, drive {number}: {end}, after {Clock(run.Steps.Count)}\n").Append(Events(run.Steps, waits, hits, region)).Append(sights.Report(run.Steps, 0, region, Clock));
+            text.Append($"in by {f.Plan.Name}, drive {number}: {end}, after {Clock(run.Steps.Count)}\n").Append(way).Append(Events(run.Steps, waits, hits, region)).Append(sights.Report(run.Steps, 0, region, Clock));
             if (end != "arrived") wrong.Add(new(Bad.NotArrived, City.Text(new(f.Plan.Line, $"the drive in by {f.Plan.Name}: {end}"))));
             foreach (var h in hits) wrong.Add(new(Bad.Hit, City.Text(new(f.Plan.Line, $"on the drive in by {f.Plan.Name}: {Hit(run.Steps, h, region)}")), h.Blow.Speed));
             foreach (var d in dull) wrong.Add(new(Bad.Dull, City.Text(new(City.LineOf(region, d.Place), $"nothing new in view for {d.Text}")), d.Seconds));
@@ -222,15 +229,15 @@ static class DriveCommand
         var drives = Path.Combine(CityFiles.Root, "out", "drives");
         int number = Numbers(drives).DefaultIfEmpty().Max();
         string car = "cars/" + (args.Get("car") ?? Handling.Parse(Read("handling.txt")).Car) + ".txt";
-        var driven = new (DriveRun Run, string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits)[routes.Count];
+        var driven = new (DriveRun Run, string End, List<(int Step, Blow Blow)> Hits, List<(int From, int To, string Why)> Waits, string Way)[routes.Count];
         Parallel.For(0, routes.Count, i =>
         {
             var world = new World(built);
             using var run = new DriveRun(Path.Combine(drives, Text($"{number + 1 + i}")), _ => world);
             Begin(run, region, texts, routes[i].From, car);
             Blow(run);
-            var (end, hits, waits) = Drive(run, new RoadMap(region), routes[i].To, null, [], null);
-            driven[i] = (run, end, hits, waits);
+            var (end, hits, waits, way) = Drive(run, new RoadMap(region), routes[i].To, null, [], null);
+            driven[i] = (run, end, hits, waits, way);
         });
 
         var counts = Counted(driven.Select(d => d.Run.Steps), built);
@@ -238,8 +245,8 @@ static class DriveCommand
         bool right = true;
         for (int i = 0; i < routes.Count; i++)
         {
-            var (run, end, hits, waits) = driven[i];
-            text.Append($"{routes[i].Name}, drive {number + 1 + i}: {end}, after {Clock(run.Steps.Count)}\n").Append(Events(run.Steps, end == "arrived" ? [] : waits, hits, region)).Append(Drawing(counts[i], region, "about "));
+            var (run, end, hits, waits, way) = driven[i];
+            text.Append($"{routes[i].Name}, drive {number + 1 + i}: {end}, after {Clock(run.Steps.Count)}\n").Append(way).Append(Events(run.Steps, end == "arrived" ? [] : waits, hits, region)).Append(Drawing(counts[i], region, "about "));
             right &= end == "arrived" && hits.Count == 0;
         }
         return (text.ToString().TrimEnd('\n'), right ? 0 : 1);
