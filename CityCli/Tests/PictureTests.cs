@@ -150,7 +150,7 @@ public class PictureTests
         var (text, code) = f.Draw("own-draws");
         Assert.True(code == 0, text);
         // where they are the default they have to draw. Elsewhere they may switch themselves off, and the pictures are MonoGame's twice
-        if (OperatingSystem.IsWindows()) Assert.Equal(["14:00, 2 pictures: 0 pixels differ, drawn by OwnDraws", "21:00, 2 pictures: 0 pixels differ, drawn by OwnDraws"], text.Split('\n'));
+        if (OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()) Assert.Equal(["14:00, 2 pictures: 0 pixels differ, drawn by OwnDraws", "21:00, 2 pictures: 0 pixels differ, drawn by OwnDraws"], text.Split('\n'));
         else Assert.All(text.Split('\n'), line => Assert.Contains(" 2 pictures: 0 pixels differ, ", line));
     }
 

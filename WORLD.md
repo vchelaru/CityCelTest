@@ -53,8 +53,8 @@
 
 `check` measures a town against them; its limits are in `TownShape.Limits` (`CityGen/TownShape.cs`).
 
-28. Streets follow what was there first: an old road, a river, a slope, the edge of the fields, the way to a shrine or a station. They bend and meet at uneven angles. A grid is one small part that was planned at one time, and the next part lies at another angle. [check]
-29. No street in a town runs straight for more than about 250 m of view. A bend, a T-junction or a building closes the view, and something new comes into sight every few seconds. A long curve with nothing new is just as boring. [check]
+28. Streets follow what was there first: an old road, a river, a slope, the edge of the fields, the way to a shrine or a station. They bend and meet at uneven angles. A grid is one part that was planned at one time, and the next part lies at another angle. In one grid direction lie 20 to 35 % of a big city's streets, and up to half of an old or castle town's. 50 to 75 % of the crossings are T-junctions. [check]
+29. No street in a town runs straight for more than about 250 m of view. A bend, a T-junction or a building closes the view, and something new comes into sight every few seconds. A long curve with nothing new is just as boring. Up to about 400 m is fine once in a town, where it ends at something worth seeing: a tower, a castle, a station. At most 15 % of the streets lie in such long runs. This is our choice: real towns have more of them, see `WORLD-NOTES.md`. [check]
 30. A road overhead has a line of its own: it crosses over streets, blocks, rails or water, and is a faster way between two places far apart. It never follows the street below it for long. [check]
 31. Its ramp leaves the side of a road in a lane of its own and joins the other road beside the traffic, not at a crossing. [check]
 

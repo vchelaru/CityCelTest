@@ -272,6 +272,27 @@ static class Help
             --around <first>-<last>    The lines from one step to another.
             """,
             "citycli session --around 1234"),
+        new("sketch",
+            "Draw several street plans for a new town side by side, and write the one you like as road lines",
+            "citycli sketch <file> [--seed <n>] [--count <n>] [--beside <hub>] [--out <file.png>] | citycli sketch <file> --seed <n> --to <plan>",
+            """
+            The file says what is known of the town, one thing in a line, in meters, in the town's own coordinates. # begins a comment.
+              town <name> <city|oldtown|station|suburb> <x,y> -> <x,y>     What it is, and two corners of its land.
+              arrives <street> <x,y> <north|south|east|west>               A road into it: its name there, where it begins, and the side it comes from. Two or more.
+              old <x,y> -> <x,y> [-> ...]                                  A road that was there first.
+              river <x,y> -> <x,y> [-> ...]                                Only the roads that arrive cross it. Also slope, for the foot of one.
+              station <x,y>                                                The middle of the town, which the first roads lead to. Also shrine.
+            Every sketch passes "check --town-only", and its numbers lie within those of real Japanese towns, see WORLD.md 28 and 29.
+            The same file and number give the same sketch. In the picture: red avenue, orange main, blue street, green quiet, purple lane.
+            --seed <n>          The number of the first sketch. Default: 1. For others than those you saw, take a higher one.
+            --count <n>         How many, up to 12. Default: 6.
+            --beside <hub>      Also draws this town of city.txt, to compare.
+            --out <file.png>    Default: out/sketch.png. An older file is replaced.
+            --to <plan>         Writes the sketch with the number of --seed to a new file, as a plan with one hub, its streets by quarter. No picture.
+                                It has streets only: areas, lots, landmarks and freeways are yours. Edit it there with "check <name> --town-only --plan <plan>"
+                                and "map <name> --plan <plan>", then move its lines to city.txt.
+            """,
+            "citycli sketch out/shin.txt --beside Shinto"),
         new("new-building",
             "Start a new building type or landmark from a working template, and export its model",
             "citycli new-building <name> [--as landmark]",
