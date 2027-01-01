@@ -20,10 +20,9 @@ sealed class DrawEstimate(IWorldSource source, Palette palette, CarValues car) :
     {
         var now = _around.Now!;
         var origin = Car.Near(at);
-        var ahead = new Vector3(way.X, way.Y, 0);
-        var place = new Vector3(at.X - origin.X, at.Y - origin.Y, now.World.StreetAt(at));
-        var eye = place - ahead * car.CameraDistance + Vector3.UnitZ * car.CameraHeight;
-        var look = DrawCount.Look(eye, place + ahead * (car.CameraDistance / 2) + Vector3.UnitZ * (car.CameraHeight * .46f), origin);
+        var from = new Vector3(origin.X, origin.Y, 0);
+        var (eye, target) = OverLand.Behind(now.World, at, way, car);
+        var look = DrawCount.Look(eye - from, target - from, origin);
         _culling.MakeRoom(now.Batches.Sum(b => b.Full > 0 ? 0 : b.Places.Length));
         _culling.Find(now.Batches, look, null, null);
         return DrawCount.Of(now.Batches, look);

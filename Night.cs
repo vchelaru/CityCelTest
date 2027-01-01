@@ -114,7 +114,9 @@ sealed class NightLights : IDisposable
         (true, true, true) => "Night", (false, true, true) => "NightNoWindows", (true, false, true) => "NightNoPools", (true, true, false) => "NightNoBeam", _ => "NightMoon",
     }].Passes[0];
     public EffectPass Sky => _sky;
-    public void Own(bool own) => _own.SetValue(own ? 1f : 0);
+    public void Own(bool own) => _own.SetValue(own ? CarOff ? 2f : 1 : 0);
+    /// <summary>The lamps of the driven car are off.</summary>
+    public bool CarOff;
     public float LampLight { set => _lampLight.SetValue(value); }
 
     void Room(int quads)
