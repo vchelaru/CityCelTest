@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>       <!-- RtcWire calls libdatachannel -->
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Online/Online.csproj" />
+    <!-- libdatachannel as its own releases give it, see win-x64/from.txt. Whoever references this project gets it beside the exe, also when published. -->
+    <Content Include="win-x64/datachannel.dll" Link="datachannel.dll" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="win-x64/licenses/*.txt" Link="licenses/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
