@@ -134,6 +134,7 @@ public static class Catalog
             case "carport": return new[] { Box(-1.12, -1.55, .05, .05), Box(1.12, -1.55, .05, .05), Box(-1.12, 1.55, .05, .05), Box(1.12, 1.55, .05, .05) };
             case "guardrail": return new[] { Box(0, 0, 2, .06) };
             case "railfence": return new[] { Box(0, 0, 4.5, .06) };
+            case "tower": return new[] { Box(0, 0, 7.35, 7.35) };
             case "radiotower": return new[] { Box(-12, -12, .95, .95), Box(12, -12, .95, .95), Box(-12, 12, .95, .95), Box(12, 12, .95, .95), Box(0, 0, 4.2, 4.2) };
             case "crane": return new[] { Box(-7, -5, .9, .9), Box(7, -5, .9, .9), Box(-7, 5, .9, .9), Box(7, 5, .9, .9) };
             case "containers": return new[] { Box(0, 0, 3.05, 1.22) };
