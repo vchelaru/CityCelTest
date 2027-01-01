@@ -11,7 +11,7 @@ static class FarAir
     public static Vector2 Low(Haze haze) => new(Math.Min(.2f, 1 / Math.Max(haze.Most, .01f) - 1), 1 / 120f);
 
     /// <summary>The haze for what shines: in a thicker one than the default it gets this many times as far as other things before it fades.</summary>
-    public const float Farther = 8;
+    public const float Farther = 2;
     public static Haze Lights(Haze haze) => haze with { Deep = Math.Max(haze.Deep, Math.Min(haze.Deep * Farther, Haze.Default.Deep)) };
 
     /// <summary>How much of a light gets through, as Through in Cel.fx: all of it in the default haze.</summary>
