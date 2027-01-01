@@ -188,6 +188,9 @@ stands teahouse 2370,-2257 159
 stands wayside  2324,-2209 339
 stands farm     2118,-2217 178
 
+# before the bridge over the Tatsugawa: the water and the towers of Watase in one view
+stands teahouse on Furumichi at 1425 left
+
 # on a spur of the hill, where the castle town sees it
 stands castle 1515,-1415 0
 
