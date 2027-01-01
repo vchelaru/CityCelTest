@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Roads](roads.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Arc driver](arc-driver.md) · [Roads](roads.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Arc driver](arc-driver.md)
+
+<a href="arc-driver.md"><img src="2026-12-31-arc-driver/glint-wet-tracks-zoom.jpg" width="360" alt="Intel Arc: reflections on glass took the color of wet tracks (before), white again (after), 14:00, x4"></a>
 
 ## [Roads](roads.md)
 
@@ -10,7 +14,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Story](story.md)
 
-<a href="story.md"><img src="2026-12-31-story/stories-list.jpg" width="360" alt="All stories under one item of the window of Esc, here with 30 test files"></a>
+<a href="story.md"><img src="2026-12-31-story/opening-sheet.jpg" width="360" alt="The opening and the birthday on one sheet from citycli talk opening: every line, both failures with the drive that begins again, each with its number, point and row"></a>
 
 ## [Multiplayer](multiplayer.md)
 

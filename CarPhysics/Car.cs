@@ -39,6 +39,9 @@ public interface IWorld
         return new(height, surface);
     }
 
+    /// <summary>The surface of the water at a point that is open to the sky, and its slope. Null: there is none, or a bridge leads over it. Only for what falls on it: cars ask for the ground.</summary>
+    (float Height, Vector2 Slope)? WaterAt(Vector2 point) => null;
+
     /// <summary>The same as PushOut for a car that stands at this height, so that a railing on a bridge stops nobody below.</summary>
     Vector2 PushOut(Vector2 center, float radius, float height) => PushOut(center, radius);
 
@@ -78,6 +81,7 @@ public interface IWorld
         public bool Sees(Vector2 from, Vector2 to) => world.Sees(origin + from, origin + to);
         public (float Height, Surface Surface) GroundAt(Vector2 point) => world.GroundAt(origin + point);
         public GroundPoint GroundAt(Vector2 point, float below) => world.GroundAt(origin + point, below);
+        public (float Height, Vector2 Slope)? WaterAt(Vector2 point) => world.WaterAt(origin + point);
         public Vector2 PushOut(Vector3 point) => world.PushOut(new Vector3(origin, 0) + point);
         public Vector2 PushOut(Vector2 center, float radius, float height) => world.PushOut(origin + center, radius, height);
         public IWorld From(Vector2 more) => world.From(origin + more);
@@ -221,6 +225,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     const float Parks = .5f;                            // m/s below which a car without gas parks on a hill
     const float EaseOut = 1;                            // m/s at which an obstacle moves a car out that is inside it already
     const float EaseUp = 2, Inside = .15f;             // the same for the ground, and m into it from where on the car has got inside
+    const float Fast = 5, Hard = .04f;                  // m/s from which on the ground comes at a place of the car too fast for its rubber stop alone, and m past that stop that it gets at most then: see Meets
     const float Bounce = 3;                             // m/s at which a part of the car may leave the ground in the step that stops it
     const float Spins = 9;                              // radians per second that the car rolls at most while the ground pushes it
     const float Settle = .05f;                          // seconds in which the plane follows the ground
@@ -401,11 +406,16 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     /// <summary>Height of a place at the bottom of the body. It tilts by small angles from the plane, and a car that tips over by its real ones.</summary>
     float Body(Vector2 at)
     {
-        float pitch = _pitch - _planePitch, roll = _roll - _planeRoll;
-        float steep = Math.Max(Math.Max(MathF.Abs(_pitch), MathF.Abs(_roll)), Math.Max(MathF.Abs(_planePitch), MathF.Abs(_planeRoll)));
-        float far = Math.Max(CarState.Tips(pitch, roll), Math.Clamp(steep * 5 - 3, 0, 1));                      // near the vertical, the plane says little
+        float pitch = _pitch - _planePitch, roll = _roll - _planeRoll, far = Far();
         float height = _rise + Plane(at) - at.X * pitch / _up.Z + at.Y * roll / _up.Z;
         return far == 0 ? height : height + (_rise - at.X * MathF.Sin(_pitch) + at.Y * MathF.Sin(_roll) * MathF.Cos(_pitch) - height) * far;
+    }
+
+    /// <summary>From 0, a car whose places are where the plane and small angles from it say, to 1, where its real angles say: one that tips over or stands steeply.</summary>
+    float Far()
+    {
+        float steep = Math.Max(Math.Max(MathF.Abs(_pitch), MathF.Abs(_roll)), Math.Max(MathF.Abs(_planePitch), MathF.Abs(_planeRoll)));
+        return Math.Max(CarState.Tips(_pitch - _planePitch, _roll - _planeRoll), Math.Clamp(steep * 5 - 3, 0, 1));                 // near the vertical, the plane says little
     }
 
     float BodySpeed(Vector2 at) => _riseSpeed - at.X * _pitchSpeed + at.Y * _rollSpeed;
@@ -605,14 +615,25 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         Vector2 Edge(float height, Vector2 slope) =>
             !tips || under.Z <= .2f || height - _near.GroundAt(_position + Direction(_heading) * Ahead, Math.Max(_rise + h.WheelRadius, height + .5f)).Height < .5f ? slope
                 : -(Direction(_heading) * under.X + Left(Direction(_heading)) * under.Y) / under.Z;
+        Span<float> grounds = stackalloc float[4], meets = stackalloc float[4];
+        Span<Vector2> slopes = stackalloc Vector2[4];
+        for (int i = 0; i < 4; i++) (slopes[i], grounds[i]) = (_slopes[i], GroundUnder(i, out _grips[i]));
         for (int i = 0; i < 4; i++)
         {
             var c = Corner(i);
             float share = (i < 2 ? h.FrontWeight : 1 - h.FrontWeight) / 2;
             float body = Body(c), bodySpeed = BodySpeed(c);
-            var sloped = _slopes[i];
-            float ground = GroundUnder(i, out _grips[i]), was = _wheels[i];
+            var sloped = slopes[i];
+            float ground = grounds[i], was = _wheels[i];
             var arm = Arm(c);
+            if ((i & 1) == 0)
+            {
+                // A wheel that is inside the ground already got there from the side, as into a ramp: the ramp does not come at it, and Most eases it out
+                var beside = Corner(i + 1);
+                float into = (ground - body) * _up.Z - h.WheelTravel, intoBeside = (grounds[i + 1] - Body(beside)) * _up.Z - h.WheelTravel;
+                Both(into, intoBeside, c, beside, _velocity + Left(arm) * _turning, _velocity + Left(Arm(beside)) * _turning,
+                    into < Inside ? _slopes[i] : default, intoBeside < Inside ? _slopes[i + 1] : default, out meets[i], out meets[i + 1]);
+            }
             var moving = _velocity + Left(arm) * _turning;
             // A wheel drops at most 3 m/s, or as fast as the car falls, and hangs at most WheelDrop below the body. What the slope of the road takes it down
             // is no drop, as what it takes it up is no curb: at 215 km/h a road of 1 in 18 falls 3.1 m/s, and the wheels lost it twelve times a second.
@@ -628,26 +649,67 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
             _loads[i] = wheel > ground + .002f ? 0
                 : Math.Max(share * (Gravity + stiff * pressed + damp * pressing + Stop(pressed - h.WheelTravel, pressing)), 0);
             _loads[i] = Math.Min(_loads[i], Math.Min(most * share, Most(Math.Max(pressed - h.WheelTravel, step), c, moving, _slopes[i])));
-            Carry(c, _loads[i], Edge(ground, _slopes[i]));
+            // a tipped car that hangs from an edge is pushed off it sideways: there the ground only carries as before
+            float soft = _loads[i];
+            var pushes = Edge(ground, _slopes[i]);
+            if (pushes == _slopes[i]) _loads[i] = Math.Max(soft, meets[i]);
+            Carry(c, _loads[i], pushes, soft);
 
             // climbing a curb takes speed at that wheel, which also pulls the car toward its side
             if (step > 0) Push(arm, -moving * Math.Min(h.CurbDrag * h.CurbKick * step, .5f));
         }
         // ---- the bumpers, after a hard landing
         _rests = 0;
+        float far = Far();
+        Span<GroundPoint> below = stackalloc GroundPoint[4];
+        Span<Vector2> ends = stackalloc Vector2[4], moves = stackalloc Vector2[4], steps = stackalloc Vector2[4];
+        Span<float> lows = stackalloc float[4];
         for (int i = 0; i < 4; i++)
         {
-            var c = new Vector2((i < 2 ? h.Length : -h.Length) / 2 - Ahead, (i & 1) == 0 ? h.Width / 2 : -h.Width / 2);
+            var c = ends[i] = new Vector2((i < 2 ? h.Length : -h.Length) / 2 - Ahead, (i & 1) == 0 ? h.Width / 2 : -h.Width / 2);
             var arm = Arm(c);
-            float low = Body(c) + h.Clearance * _up.Z;
-            var ground = _near.GroundAt(_position + Direction(_heading) * Ahead + arm, _rise + h.WheelRadius);
-            bool edge = ground.Height > _under[i] + Plane(c) - Plane(Corner(i)) + .01f;
-            float force = Stop(ground.Height - low - (edge ? GiveAtEdge : Give), -BodySpeed(c)) / 2;
+            float low = lows[i] = Body(c) + h.Clearance * _up.Z;
+            // A car that stands steeply has its ends elsewhere than the plane says, and they swing ahead and back as it pitches
+            var (place, swings) = (arm, Vector2.Zero);
+            if (far > 0)
+            {
+                var ahead = Direction(_heading);
+                place = Vector2.Lerp(arm, ahead * (c.X * MathF.Cos(_pitch)) + Left(ahead) * (c.Y * MathF.Cos(_roll)), far);
+                swings = ahead * (-c.X * MathF.Sin(_pitch) * _pitchSpeed * far);
+            }
+            var moving = moves[i] = _velocity + Left(arm) * _turning + swings;
+            var ground = _near.GroundAt(_position + Direction(_heading) * Ahead + place, _rise + h.WheelRadius);
+            // An end of the car that is up, as its nose in a ramp that bends up, is higher than that, and finds the ground below the ramp. Where a ramp comes at it fast,
+            // it asks again from its own height
+            var reach = place - Arm(Corner(i));
+            if (low > _rise + h.Clearance + .05f && _near.GroundAt(_position + Direction(_heading) * Ahead + place, low + h.WheelRadius) is var ramp
+                && ramp.Height > ground.Height && Vector2.Dot(ramp.Slope, moving) > Fast && Joins(ramp)) ground = ramp;
+            // Only the ground that its wheel stands on comes at it with the speed of the car. The side of a ramp that it hangs over, or a curb, is another
+            // ground: that one stops a fall and no more, and the car is eased out of it as before
+            below[i] = Joins(ground) ? ground : ground with { Slope = default };
+            steps[i] = ground.Slope;
+            bool Joins(GroundPoint g) => MathF.Abs(g.Height - _under[i] - Vector2.Dot((g.Slope + _slopes[i]) / 2, reach)) < .08f;
+        }
+        // m that a bumper is past where it begins to carry
+        float Into(int i, Span<GroundPoint> below, Span<float> lows, Span<Vector2> ends) =>
+            below[i].Height - lows[i] - (below[i].Height > _under[i] + Plane(ends[i]) - Plane(Corner(i)) + .01f ? GiveAtEdge : Give);
+        for (int i = 0; i < 4; i++)
+        {
+            var (c, ground, low) = (ends[i], below[i] with { Slope = steps[i] }, lows[i]);
+            var arm = Arm(c);
+            if ((i & 1) == 0)
+                Both(Into(i, below, lows, ends), Into(i + 1, below, lows, ends), c, ends[i + 1], moves[i], moves[i + 1], below[i].Slope, below[i + 1].Slope, out meets[i], out meets[i + 1]);
+            var moving = moves[i];
+            float into = Into(i, below, lows, ends);
+            float force = Stop(into, -BodySpeed(c)) / 2;
+            if (force <= 0 && meets[i] <= 0) continue;
+            float soft = Math.Min(force, Math.Min(most / 4, Most(ground.Height - low, c, moving, ground.Slope)));
+            var pushes = Edge(ground.Height, ground.Slope);
+            force = pushes == ground.Slope ? Math.Max(soft, meets[i]) : soft;
             if (force <= 0) continue;
-            force = Math.Min(force, Math.Min(most / 4, Most(ground.Height - low, c, _velocity + Left(arm) * _turning, ground.Slope)));
             _rests += force;
-            Carry(c, force, Edge(ground.Height, ground.Slope));
-            var moving = _velocity + Left(arm) * _turning;
+            Carry(c, force, pushes, soft);
+            moving = _velocity + Left(arm) * _turning;
             Push(arm, -moving * Math.Min(.4f * force * dt / Math.Max(moving.Length(), .01f), .25f));               // it scrapes
         }
         _off = off;
@@ -689,8 +751,9 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         _held = Math.Max(CarState.Tips(_pitch - _planePitch, _roll - _planeRoll), Math.Clamp(_held + (off ? dt / .1f : -dt / .25f), 0, 1));
         float Near(float from, float to) => MathF.Abs(to - from) < 1e-5f ? to : from + (to - from) * part;
 
-        // the ground pushes at a place of the car, along its normal
-        void Carry(Vector2 at, float force, Vector2 slope)
+        // The ground pushes at a place of the car, along its normal. turns: as much of the force as also turns the car around, which is all of it but what
+        // Both adds: that stops a fall in one step, and would spin a car that lands on a slope as suddenly
+        void Carry(Vector2 at, float force, Vector2 slope, float turns)
         {
             var normal = Vector3.Normalize(new Vector3(-slope.X, -slope.Y, 1));
             var flat = new Vector2(normal.X, normal.Y);
@@ -698,7 +761,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
             pitch -= force * at.X;
             roll += force * at.Y;
             Vector2 push = flat * (force * dt);
-            float turn = Cross(Arm(at), flat - plane) * force / Inertia * dt;     // a ramp under one side only
+            float turn = Cross(Arm(at), flat - plane) * turns / Inertia * dt;     // a ramp under one side only
             _velocity += push;
             _turning += turn;
             (pushed, turned) = (pushed + push, turned + turn);
@@ -709,6 +772,35 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         // slope rises. So nothing is shot out of a ramp that it got into from the side
         float Most(float into, Vector2 at, Vector2 moving, Vector2 slope) => into < Inside ? float.MaxValue
             : Math.Max(Math.Max(Vector2.Dot(slope, moving), 0) + EaseUp - BodySpeed(at), 0) / (dt * (1 + at.X * at.X / h.PitchInertia + at.Y * at.Y / h.RollInertia));
+
+        // Ground that comes at a place of the car so fast that it would be past its stop after this step, by more than Hard: after a fall, and where a ramp bends up
+        // steeply at speed. The rubber is too soft for that, so here the ground takes as much of that speed as it takes to be no further than that. The places before
+        // this one have pushed already, and it takes only what is still left. into: m past the stop, below 0 the way that is left to it, also for a wheel in the air.
+        // Returns the speed to take, m/s, and how much of it a push of 1 here takes in a second.
+        (float Takes, float Own) Need(float into, Vector2 at, Vector2 moving, Vector2 slope)
+        {
+            float room = Math.Max(Hard - into, 0), closing = Vector2.Dot(slope, moving) - BodySpeed(at);
+            // along the normal of a slope, a push lifts less and also slows the car toward it
+            float steep = slope.LengthSquared(), own = (1 + steep + at.X * at.X / h.PitchInertia + at.Y * at.Y / h.RollInertia) / MathF.Sqrt(1 + steep);
+            if (closing <= Fast / 2 || closing * dt <= room) return (0, own);
+            float share = Math.Min(closing / (Fast / 2) - 1, 1);                  // little by little from half of Fast on, so that two landings that are nearly the same stay so
+            closing -= (lift - Gravity - at.X * pitch / h.PitchInertia + at.Y * roll / h.RollInertia) * dt;
+            return (share * Math.Max(closing - room / dt, 0), own);
+        }
+
+        // The same for the two places of one end of the car, left and right, as one: what one of them pushes also lifts the other, and a car that comes down level
+        // must not be rolled by the order in which they are asked
+        void Both(float intoLeft, float intoRight, Vector2 left, Vector2 right, Vector2 movingLeft, Vector2 movingRight, Vector2 slopeLeft, Vector2 slopeRight, out float pushLeft, out float pushRight)
+        {
+            var (a, b) = (Need(intoLeft, left, movingLeft, slopeLeft), Need(intoRight, right, movingRight, slopeRight));
+            (pushLeft, pushRight) = (0, 0);
+            if (a.Takes <= 0 && b.Takes <= 0) return;
+            float other = 1 + left.X * right.X / h.PitchInertia + left.Y * right.Y / h.RollInertia, all = a.Own * b.Own - other * other;
+            if (all > 1e-4f) (pushLeft, pushRight) = ((a.Takes * b.Own - b.Takes * other) / (all * dt), (b.Takes * a.Own - a.Takes * other) / (all * dt));
+            // one of them alone, where the other would have to pull
+            if (all <= 1e-4f || pushLeft < 0 || pushRight < 0)
+                (pushLeft, pushRight) = a.Takes * b.Own >= b.Takes * a.Own ? (a.Takes / (a.Own * dt), 0f) : (0f, b.Takes / (b.Own * dt));
+        }
 
         // a hard stop of rubber: only pushes, and swallows most of the hit
         static float Stop(float into, float speed) => into <= 0 ? 0 : 1200 * into + 35 * Math.Max(speed, 0);

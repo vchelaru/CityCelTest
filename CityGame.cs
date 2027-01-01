@@ -316,7 +316,7 @@ public sealed partial class CityGame : Game, ITogether
         yield return 20;
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
-        _storyView.Story = _story = new Story(StoryBook.Empty) { Game = this, Keep = KeepWorld, Player = () => Typed(PauseMenu.Name) is var name && Online.Party.IsName(name) ? Online.Party.Clean(name, 0) : "", Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
+        _storyView.Story = _story = new Story(StoryBook.Empty) { Game = this, Keep = KeepWorld, Hurry = HurryQuest, Carry = CarryTo, Player = () => Typed(PauseMenu.Name) is var name && Online.Party.IsName(name) ? Online.Party.Clean(name, 0) : "", Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
         _storyView.Entered = Enter;
         _storyView.ButtonsLast = () => ButtonsLast;
         LoadTalks();
@@ -734,6 +734,7 @@ public sealed partial class CityGame : Game, ITogether
         var (signalLeft, signalRight) = (false, false);
         float lookRight = 0, lookAhead = 0;
         taken = taken || IsActive && Screens(keys, last, pad, lastPad) || _story.Stages;
+        if (IsActive && !menu && !Together && _story.Playing != null && (Pressed(Keys.PageDown) || Pressed(Keys.PageUp))) _story.Skip(Pressed(Keys.PageDown) ? 1 : -1);   // for trying a quest
         if (IsActive && Pressed(Keys.H) && !Web && !menu) LoadFiles();                                   // also while somebody talks: the talk begins again
         if (IsActive && !taken)
         {
@@ -978,6 +979,7 @@ public sealed partial class CityGame : Game, ITogether
         var body = Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(own.Body), NumberOf(own.Roof));
         _blinkClock += seconds;
         if (_scene.Signal is { } lamp) ShowSignal(lamp, _driven, Damaged, _signal.Lit ? _signal.Side : 0, body);
+        if (HidesCar) _scene.PutAway(_driven);
         FollowOthers();
         if (_car.Things is { } things)
         {
@@ -1176,6 +1178,7 @@ public sealed partial class CityGame : Game, ITogether
         }
         else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, paused);
         if (Stage.Now == null && _runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.SheetNow != null ? 3 : 1.5f);
+        if (Caption is { } caption) Label(caption, 3, true);
         if (numbers) DrawProblem();
         if (_marking) Capture.Save(GraphicsDevice, ZMark.Picture(_marked!.Number));
         _marking = false;
@@ -1211,12 +1214,16 @@ public sealed partial class CityGame : Game, ITogether
         _unseen = 0;
     }
 
-    void Label(string text, float scale)
+    /// <summary>For a sheet of pictures: written large at the top of the next frames, in the middle, where a quest shows nothing.</summary>
+    internal string? Caption;
+
+    void Label(string text, float scale, bool middle = false)
     {
         _sprites.Begin();
         var size = _font.MeasureString(text) * scale;
-        _sprites.Draw(_dot, new Rectangle(0, 0, (int)size.X + 24, (int)size.Y + 12), Color.Black);
-        _sprites.DrawString(_font, text, new Vector2(12, 6), Color.White, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
+        int left = middle ? Math.Max(0, (GraphicsDevice.PresentationParameters.BackBufferWidth - (int)size.X - 24) / 2) : 0;
+        _sprites.Draw(_dot, new Rectangle(left, 0, (int)size.X + 24, (int)size.Y + 12), Color.Black);
+        _sprites.DrawString(_font, text, new Vector2(left + 12, 6), Color.White, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
         _sprites.End();
     }
 

@@ -161,7 +161,7 @@ public sealed class Countryside
 
         var surfaces = new Surface[N * N];
         for (int i = 0; i < surfaces.Length; i++) surfaces[i] = _near[i] < 1.7f ? Surface.Sidewalk : Surface.Grass;         // packed earth holds a little less than asphalt
-        Ground = new HeightField(at, new(-Half), N, N, Step, _h, surfaces);
+        Ground = new HeightField(at, new(-Half), N, N, Step, _h, surfaces, _wet);
         yield return null;
         var land = new Rect(-Half, -Half, Half, Half);
         _layout = new Layout

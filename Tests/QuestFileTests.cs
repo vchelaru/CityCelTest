@@ -99,6 +99,27 @@ public class QuestFileTests
         Assert.Contains(message, said);
     }
 
+    /// <summary>The camera of a place, for a look at the house there over a car before it. Heights in the picture: 0 is its middle, 1 as far below it as the box of a talk begins.</summary>
+    [Theory]
+    [InlineData("street", 4.5f, 1.9f, 1.5f, .28f)]
+    [InlineData("street", 3.3f, 1.4f, 1.9f, .17f)]
+    [InlineData("avenue", 5.2f, 2.1f, 2.6f, .28f)]
+    public void A_close_look_shows_a_house_from_its_foot_on_and_a_car_before_it_lies_below(string kind, float length, float width, float roof, float low)
+    {
+        foreach (string side in new[] { "west", "east" })
+        {
+            var at = StoryPlaces.Named(RegionPlan.Parse($"hub A a at 100,50\nroad Side {kind} 60,0 -> 60,80\nplace home on Side at 40 {side}").Hubs[0]).Single();
+            var (eye, target) = StoryPlaces.OverCar(at, length, width, roof, low);
+            Vector3 from = new(at.Eye, eye), way = Vector3.Normalize(new Vector3(at.Front, target) - from), right = Vector3.Normalize(Vector3.Cross(way, Vector3.UnitZ)), up = Vector3.Cross(right, way);
+            float Below(Vector2 p, float high) => new Vector3(p, high) - from is var to ? -Vector3.Dot(to, up) / Vector3.Dot(to, way) / low : 0;
+            foreach (int s in new[] { -1, 1 })
+                foreach (int t in new[] { -1, 1 })
+                    Assert.InRange(Below(at.Stop + new Vector2(s * width / 2, t * length / 2), roof), 1.001f, 9);
+            Assert.InRange(Below(at.Front, 0), .5f, 1.001f);
+            Assert.InRange(eye, roof, 12);
+        }
+    }
+
     [Fact]
     public void A_place_is_named_once_and_lies_in_the_lane_before_it()
     {

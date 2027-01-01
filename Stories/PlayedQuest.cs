@@ -22,6 +22,9 @@ public abstract class QuestAction
 {
     /// <summary>Its row is reached.</summary>
     public virtual void Begin(Story story) { }
+    /// <summary>Its row is passed over, because the quest begins at a later point: what it would have left behind is there, and nothing is shown or waited for.
+    /// An action that only shows something or takes time does nothing here.</summary>
+    public virtual void Pass(Story story) => Begin(story);
     /// <summary>Every frame from then on. True: the next row.</summary>
     public virtual bool Step(Story story, float seconds) => true;
     /// <summary>The player drives meanwhile. Otherwise the car stands, and the keys only go on with a talk.</summary>
@@ -46,6 +49,9 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
     /// <summary>Who speaks in it, and in which mood.</summary>
     public IEnumerable<(string Speaker, string Mood)> Faces => Rows.SelectMany(r => r.Action is QuestWatch watch ? watch.Then : [r.Action]).OfType<QuestActions.Say>().Select(s => s.Face).Distinct();
 
+    /// <summary>The row of the spreadsheet that each of Rows is, from 1.</summary>
+    public int[] Lines { get; init; } = [];
+
     static readonly string[] Columns = ["point", "place", "action", "who", "details"];
 
     /// <summary>Adds these files to the book, or throws one FormatException that lists every mistake with its file and row.</summary>
@@ -66,6 +72,7 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
                 $"there is no place '{name}' on any map: write a name, which a line 'place <name> on <road> at <position> <side>' in the plan of a town gives. There are: {string.Join(", ", places.Keys)}");
             var name = Path.GetFileNameWithoutExtension(file);
             var rows = new List<(string Point, QuestAction Action)>();
+            var lines = new List<int>();
             var points = new HashSet<string>();
             QuestPlace? at = null;
             var (point, first, last) = ("", 0, 1);
@@ -86,6 +93,7 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
                     if (rows.Count > 0 && rows[^1].Action is QuestActions.End) throw new FormatException("nothing comes after end");
                     if (rows.Count == 0) first = number;
                     rows.Add((point, action));
+                    lines.Add(number);
                 }
                 catch (FormatException e) { Wrong(number, e.Message); }
             }
@@ -96,7 +104,7 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
             var quest = new Quest(name, start.Title) { Steps = [.. rows.Select(r => r.Action).OfType<QuestActions.Drive>().Select((d, i) => new Step($"{i}", d.Text, d.Spot.Place))] };
             if (book.Quests.Exists(q => q.Name == name)) Wrong(1, $"there is another quest {name}: give the file another name");
             book.Quests.Add(quest);
-            book.Played.Add(new(quest, rows.ToArray()));
+            book.Played.Add(new(quest, rows.ToArray()) { Lines = [.. lines] });
         }
         foreach (var (file, row, next) in ends)
             if (!files.Any(f => Path.GetFileNameWithoutExtension(f.Name) == next)) mistakes.Add($"{file}, row {row}: there is no quest '{next}' that could begin at the end: write {string.Join(", ", files.Select(f => Path.GetFileNameWithoutExtension(f.Name)))}, or nothing");

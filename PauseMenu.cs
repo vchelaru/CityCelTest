@@ -96,6 +96,11 @@ public sealed class PauseMenu
             _foot.Text = Foot;
         }
     }
+    /// <summary>For those who write a story: the keys of CityGame that begin it again at another of its points.</summary>
+    readonly List<string> _said = new();
+    /// <summary>For tests: the lines of the window that are no rows.</summary>
+    internal IReadOnlyList<string> Said => _said;
+    internal const string TryingKeys = "Page Up, Page Down: try another point";
     string Goes => _page == Page.Stories && _chosen < _rows.Count - 1 ? "start" : "go on";
     internal string Foot => _letters != null ? _buttons ? "A: type     X: erase     B: done" : "Enter or Esc: done" : _page == Page.Named ? _buttons ? _chosen == 0 ? "A: type" : "A: go on" : "Enter: go on" : _rows[_chosen].Turn != null ? _buttons ? "D-pad: choose, change     A: next     B: resume" : "W, S: choose     A, D: change     Esc: resume" : _buttons ? _page != Page.Main ? _rows.Count > 1 ? $"D-pad: choose     A: {Goes}     B: back" : "A or B: cancel" : _rows.Count > 1 ? "D-pad: choose     A: do it     B: resume" : "A or B: resume"
         : _page != Page.Main ? _rows.Count > 1 ? $"Up, Down: choose     Enter: {Goes}     Esc: back" : "Enter or Esc: cancel" : _rows.Count > 1 ? "W, S: choose     Enter: do it     Esc: resume" : "Enter or Esc: resume";
@@ -162,6 +167,7 @@ public sealed class PauseMenu
         var (first, caret) = _rows.Count > 0 ? (_rows[0].Key, _rows[0].Box?.CaretIndex) : (null, null);          // somebody may be typing while a game is found
         foreach (var r in _rows) if (r.Box != null) r.Box.IsFocused = false;
         _rows.Clear();
+        _said.Clear();
         if (_all != null) _all.Parent = null;
         var all = _all = Bare();
         _root.AddChild(all);
@@ -181,7 +187,11 @@ public sealed class PauseMenu
             Row("Resume", () => Open = false);
             Row("Restart", () => { Open = false; _restart(); });
             var (stories, leave, but) = _stories();
-            if (leave is { } way) Row(way.Title, () => { Open = false; way.Do(); });
+            if (leave is { } way)
+            {
+                Row(way.Title, () => { Open = false; way.Do(); });
+                if (!OperatingSystem.IsBrowser()) Words([TryingKeys], _palette["yellow"].Light);
+            }
             if (stories.Length > 0) Row("Stories", () => { if (but == null) Go(Page.Stories); }, but: but);
             if (on)
             {
@@ -269,6 +279,7 @@ public sealed class PauseMenu
             foreach (var line in lines)
             {
                 var text = Text(17, color);
+                _said.Add(line);
                 (text.IsBbCodeEnabled, text.Text) = (false, line);              // names are in it, which others chose
                 (text.X, text.Y, text.Width, text.WidthUnits) = (Edge, y, -2 * Edge, DimensionUnitType.RelativeToParent);
                 all.AddChild(text);
