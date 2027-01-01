@@ -207,6 +207,7 @@ public sealed partial class StoryView
         }
         if (_story.Talk == null) return;
         Now.Name.Parent!.Visible = _story.Speaker != "";
+        if (Now == _radio) ((GraphicalUiElement)_radio.Name.Parent!).Children[1].Visible = _story.Talk.Name != "";       // "on the radio": not for a line of a quest, which somebody in the car says on the way
         Write(Now.Name, _story.Speaker);
         Show(Now.Face, _story.Speaker, _story.Mood);
         Now.Dialog.TakingInput = true;

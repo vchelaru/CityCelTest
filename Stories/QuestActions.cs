@@ -5,7 +5,7 @@ public static partial class QuestActions
 {
     public static readonly IReadOnlyDictionary<string, Func<QuestRow, QuestAction>> Kinds = new Dictionary<string, Func<QuestRow, QuestAction>>
     {
-        ["start"] = r => new Start(r), ["say"] = r => new Say(r), ["wait"] = r => new Wait(r), ["drive"] = r => new Drive(r), ["end"] = r => new End(r),
+        ["start"] = r => new Start(r), ["say"] = r => new Say(r), ["wait"] = r => new Wait(r), ["drive"] = r => new Drive(r), ["on the way"] = r => new OnTheWay(r), ["end"] = r => new End(r),
     };
 
     static string Short(string text, int most, string what) => text.Length is > 0 && text.Length <= most ? text : throw new FormatException(text == "" ? $"write {what} in the column details" : $"{what} has {text.Length} letters, and at most {most} fit");
