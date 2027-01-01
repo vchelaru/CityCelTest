@@ -172,6 +172,19 @@ public class QuestTests
         }
     }
 
+    /// <summary>Who writes "damage over 40" sees what 40 looks like beside the numbers around it, in one run. It needs the game: only there a car gets dents.</summary>
+    [Fact]
+    public void Talk_shows_the_car_at_several_damages_on_one_sheet()
+    {
+        using var f = City();
+        var told = f.Draw("talk", "--damage", "10,40", "--at", "doctor", "--dir", Path.Combine(f.Root, "out", "dents"));
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Matches(@"doctor_damage\.png  the car at doctor with damage 1\d %, 4\d %, each with its number$", told.Text);
+        Assert.True(new FileInfo(Path.Combine(f.Root, "out", "dents", "doctor_damage.png")).Length > 10000);
+        Assert.Contains("--damage needs --at <place>, with a name that \"citycli talk\" lists: there is no place 'harbor'", f.Refuses("talk", "--damage", "10", "--at", "harbor"));
+        Assert.Contains("in rising order", f.Refuses("talk", "--damage", "40,10", "--at", "doctor"));
+    }
+
     /// <summary>The sheet of places is what somebody needs who moves a quest, so a quest that names a place that is gone doesn't stop it.</summary>
     [Fact]
     public void The_places_are_listed_while_a_quest_names_one_that_is_gone_with_one_line_for_it()

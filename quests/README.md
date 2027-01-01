@@ -5,6 +5,7 @@ A new one: `citycli new-quest <name> <place> <place> ...` writes a file that pla
 Start it in the game: Esc, Stories. A quest with a row `open` is there only after it was played to its end. While it plays, Page Down begins it again at its next point and Page Up at the one before, with the hour, the weather and the car that it would have there.
 `citycli talk` finds mistakes and names the row, and lists every place, face with its moods, car and weather that a cell can name.
 `citycli talk --places <town>` lists every place of a town with its street and building, and puts a picture of each on one sheet.
+`citycli talk --damage 10,25,40,60 --at <place>` shows the car at each of these damages on one sheet, for the number of `damage over`.
 `citycli talk <name>` plays it by itself and puts a picture of every line, drive and failure on one sheet. A move of the camera is one picture with four moments of it, from its start to its end. `--from <point>` begins at that point, and `--only <point>` also stops where it ends. `--pad` shows it as a player with a gamepad sees it. Its hidden game stays open for 10 minutes, so the run after a change takes seconds.
 
 | Column | What goes in |
@@ -23,7 +24,7 @@ Start it in the game: Esc, Stories. A quest with a row `open` is there only afte
 | drive | what the quest box says | until the car stops at the place |
 | wait | `1.5` | seconds |
 | fade | `out 1`, `in 2` | |
-| look | nothing for the row's place, `close` for the house there without the car before it, which shows when the camera goes on, or `car`. `in 3` or `car, in 3`: the camera moves there in 3 seconds | |
+| look | nothing for the row's place, `close` for the house there without the car before it, which shows when the camera goes on, or `car`. `in 3` or `car, in 3`: the camera moves there in 3 seconds | the camera of a place stands across the road. When the car stands right below it, it stands further along the road, so that the box of a line doesn't cut the car |
 | weather | a `weather` of `clouds.txt` | |
 | hour | `23:30`. `9:00, goes on`: the day goes on from there afterwards. `17:00, 18:20 at arrival`: it is 17:00 where the next drive begins and 18:20 where it ends, however long the player takes, and the day goes on from there afterwards | the clock stands still while a quest plays |
 | lights | `off`: the windows around the place are dark. `on`: the house at the place has light in its ground floor | two lit houses at most |
