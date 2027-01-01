@@ -27,6 +27,9 @@ static class Help
             With a hub: the lots of that hub only, and the lengths along each of its roads that no lot line has taken.
               lot on <road> at <position> ...              Takes the lot that is at this position, so its middle may be some meters away.
               lot on <road> centered at <position> ...     Puts the middle of the lot at this position and moves its neighbors.
+              lot on <road> centered at <position> <side> = farm
+                                                           A farm: house, storehouse and shed around a yard that is open to the road, 22 m along
+                                                           the road and 20 m deep. Where a street or a lot lies behind, it names the closest place with room.
             Also with a hub, how much its buildings repeat: the share that has another one of the same model and the same colors within 60 m, the share
             that has one of the same model, and the ten worst places, those with the most in the same colors first. It also names the
             houses beside one of the same kind. The word varied at the end of the hub line gets rid of both, without lot lines:

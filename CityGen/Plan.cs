@@ -167,7 +167,7 @@ public sealed class Plan
     {
         new("zakkyo", new[] { "wall", "floors", "shop" }, 2, 9), new("ramen", new[] { "roof" }), new("konbini", Array.Empty<string>()), new("house", new[] { "wall", "roof" }),
         new("townhouse", new[] { "wall", "roof" }), new("apartment", new[] { "wall", "floors" }, 2, 7), new("machiya", new[] { "wall", "roof" }), new("kura", Array.Empty<string>()),
-        new("office", new[] { "wall", "floors" }, 5, 16), new("warehouse", new[] { "wall", "roof" }), new("yard", Array.Empty<string>()),
+        new("office", new[] { "wall", "floors" }, 5, 16), new("warehouse", new[] { "wall", "roof" }), new("yard", Array.Empty<string>()), new("farm", Array.Empty<string>()),
     };
     public static IEnumerable<LotType> LotTypes => BuiltIn.Concat(Catalog.Own.Where(t => !t.IsLandmark).Select(t => t.Lot));
     public static readonly string[] ShopKinds = { "book", "fruit", "cafe", "fish", "drug", "flower", "bakery", "bento" };
