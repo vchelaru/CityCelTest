@@ -90,13 +90,17 @@ static class Help
               driven in             One drive by each road that leads there, from 500 m before the town to its middle. Each has a number, so
                                     "drive <place> --after <number>" goes on from its end.
               boring streets        How much of a drive along every street has nothing new in view. A crossing or a house like one seen in the last minute isn't new.
+                                    Then, for each such street and the way along it that has more of it: how fast it is driven, and a line for each stretch with
+                                    what was new before and after it, all that is new at one moment counting as one, and how much came into view without being new.
+                                    What is ordered within 40 m and never counted has a line with the reason: too low, beside the car, or hidden by which house.
+                                    For a section all of it, for a town 15 lines and the rest in <hub>_boring.txt. With --all every thing by name and second.
               pictures              One from each end of every street into it by day, and one of each main road and road out at 21:00, up to 16 on a sheet, each with its spot.
             <hub>/<section>     Only the streets of that section, and those of city.txt on which it has a lot or a landmark. It drives on no road into the town.
                                 Mistakes are still told from everywhere.
             --all               Also the lots, the free lots, the tight places, the houses that repeat, and every line of the long lists.
             --quick             Without the drives and the pictures, for after an edit. It still names the boring streets. "check <hub> --town-only" is faster still, and looks at the town alone.
             --before <plan>     An earlier city.txt, or the folder that it is in with its towns/ folder.
-            --out <folder>      Default: out/review. The sheets are <hub>_day_1.png, <hub>_night.png and so on, or <hub>_<section>_day_1.png, and older ones are replaced.
+            --out <folder>      Default: out/review. Lists there of another review of the same town that are older than its plan are removed, and it says which. The sheets are <hub>_day_1.png, <hub>_night.png and so on, or <hub>_<section>_day_1.png, and older ones are replaced.
             --plan <file>       Another file in place of city.txt, see "check".
             --land <file>       Another file in place of land.txt, see "check".
             Exit code 0: no mistake, and all models are exported. 1: "check" has something to say. Boring streets, the shape, repeats and draws don't count.

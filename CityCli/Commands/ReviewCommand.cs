@@ -52,10 +52,15 @@ static class ReviewCommand
             {
                 var boring = DriveCommand.Sights(region, new World(built.Value)).Streets(hub, roads);
                 parts.Add($"---- boring streets\n{(boring.Count == 0 ? FormattableString.Invariant($"none: something new comes into view every {Dull.Quiet:0} s") : FormattableString.Invariant($"{boring.Sum(b => b.Seconds):0} of {roads.Sum(r => (r.B - r.A) / r.Kmh * 3.6):0} s of driving, once along every street{(section == null ? "" : " of the section")}, in stretches of {Dull.Quiet:0} s or more without anything new in view"))}");
+                // a section is read whole after each edit; of a town the beginning, as of its other lists
+                if (boring.Count > 0) parts.Add(Short($"why, each street the way that has more of it{(all ? "" : ", and with --all every thing by name")}:\n" + string.Join("\n", boring.SelectMany(b => all ? b.All : b.Why)), Lines, all || section != null, part + "_boring.txt", folder));
                 wrong.AddRange(boring.Select(b => new Flaw(Bad.Dull, City.Text(new(b.Road.Line, FormattableString.Invariant($"{b.Road.Name} is boring for {b.Seconds:0} s, the longest {b.Longest:0} s from {b.From} to {b.To}"))), b.Seconds)));
             }
             if (!quick) parts.Add($"---- pictures\n{string.Join("\n", Pictures(built.Value, hub, roads, part, folder))}");
         }
+        if (name != null && CityFiles.OtherPlan == null)
+            foreach (var old in Stale(folder, name, part, Directory.GetFiles(Path.Combine(CityFiles.Root, RegionPlan.Towns, name), "*.txt").Append(Path.Combine(CityFiles.Root, "city.txt")).Max(File.GetLastWriteTimeUtc)))
+                parts.Add($"removed {old}: it was the list of a review from before the plan was last changed");
         int repeats = all ? 0 : wrong.RemoveAll(w => w.Kind == Bad.Repeats);
         if (repeats > 0) parts.Add($"{repeats} {(repeats == 1 ? "line" : "lines")} about houses that repeat, with --all");
         var worst = wrong.OrderByDescending(w => w.Kind).ThenByDescending(w => w.By).Select(w => $"  {w.Text}").Distinct().ToList();
@@ -72,6 +77,14 @@ static class ReviewCommand
         if (section == null) return roads;
         var ordered = region.Hubs[hub].Sections.Where(s => (s.Order?.Line ?? s.Landmark?.Line)?.Section == section).Select(s => s.Order?.Road ?? s.Landmark!.Road).ToHashSet();
         return roads.Where(r => r.Section == section || ordered.Contains(r)).ToList();
+    }
+
+    /// <summary>Removes the long lists of other reviews of a town, of all of it or of a section, that are older than its plan: they name what may be mended. Those that it removed.</summary>
+    internal static List<string> Stale(string folder, string hub, string part, DateTime plan)
+    {
+        var old = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.txt").Where(f => Path.GetFileName(f) is var n && (n.StartsWith(hub + "_") && !n.StartsWith(part + "_") || part != hub && n is var whole && (whole == hub + "_wrong.txt" || whole == hub + "_boring.txt" || whole == hub + "_changes.txt")) && File.GetLastWriteTimeUtc(f) < plan).ToList() : [];
+        old.ForEach(File.Delete);
+        return old;
     }
 
     /// <summary>The beginning of a long list, and where all of it is.</summary>
