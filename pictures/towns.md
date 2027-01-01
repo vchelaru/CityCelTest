@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-towns/watase-inns.jpg"><img src="2026-12-31-towns/watase-inns.jpg" width="480" alt="Watase, the inns on the old road: the street, the largest inn and the way in from Shinto, by day and at 20:00"></a><br>
+Watase, the inns on the old road: the street, the largest inn and the way in from Shinto, by day and at 20:00
+
 <a href="2026-12-31-towns/loose-bench.jpg"><img src="2026-12-31-towns/loose-bench.jpg" width="480" alt="A bench before an old house, before and after a car hit it"></a><br>
 A bench before an old house, before and after a car hit it
 

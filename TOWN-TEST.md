@@ -18,7 +18,7 @@ One section is one file in `towns/Watase/`, for one agent. The streets in all of
 | | Section | What the driver finds | Recognizable place, with room to stop | Sends out | Needs | State |
 |---|---|---|---|---|---|---|
 | 1 | center | The station, towers and the avenue Ekimae | The square before the station | Parcels, letters | Lunches, goods for the stores | begun |
-| 2 | inns | Low wooden fronts in closed rows along Hon_kaido | The largest inn, where Hon_kaido meets Uo_kaido | Guests | Sake, fish | streets |
+| 2 | inns | Low wooden fronts in closed rows along Hon_kaido | The largest inn, where Hon_kaido meets Uo_kaido | Guests | Sake, fish | built |
 | 3 | merchants | Storehouses and narrow lanes | A kimono store on Higashi_Ogawa | Rice, cloth | Dyed cloth | streets |
 | 4 | shrine | The shrine below its wooded hill, and its lanes | The shrine on Yamate | Charms | Offerings, flowers | streets |
 | 5 | east | Shops on the way to the freeway, apartments behind | A large store with a car park on Showa_dori | Groceries | Vegetables from the village | streets |
@@ -39,6 +39,7 @@ Not as in the plan: one track has one station, so the second center in the east 
 - `check` found late, only with the land: a freeway that begins inside the level ground, a street of 7 m that no road over the land may join, a delivery truck at the end of an avenue.
 - `check` didn't find: 15 M triangles, 5 M over the limit. Row houses, homes and storehouses have no far models. The same happened in Shinto.
 - A drive said HIT without what. It names it now.
+- inns, 25 minutes. Drives and looking at their sheets took the most. The tools didn't tell that on a shared street the section whose name comes first decides: Hon_kaido, Uo_kaido and Higashi_Kitano south of y -400 get their houses from craftsmen, except for ordered lots.
 
 # Shinto, the big city
 
