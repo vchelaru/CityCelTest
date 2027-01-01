@@ -9,6 +9,8 @@ import path from "node:path";
 const [site, picture] = process.argv.slice(2);
 const chrome = process.env.CHROME ?? (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome");
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// For a start. CI has no graphics card: there a start took 67 s by day and the night 150 s with its pictures (one run, 1 Jan 2027), and its machines differ by three times.
+const Limit = 480000;
 const kinds = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".txt": "text/plain" };
 
 let url = site;
@@ -26,7 +28,7 @@ if (!/^https?:/.test(site)) {
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "citycheck-"));
 const graphics = process.platform === "darwin" ? ["--use-angle=metal"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"];
 const browser = spawn(chrome, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--mute-audio", "--hide-scrollbars", ...graphics, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
-const errors = [];
+const errors = [], said = [];                                       // said: the last lines of the console, for a start that doesn't end
 let failure;
 try {
     const port = await new Promise((r, no) => {
@@ -44,7 +46,12 @@ try {
         const m = JSON.parse(e.data);
         if (m.id) answers.get(m.id)(m.result ?? m.error);
         else if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description);
-        else if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") errors.push(m.params.args.map(a => a.value ?? a.description).join(" "));
+        else if (m.method === "Runtime.consoleAPICalled") {
+            const line = m.params.args.map(a => a.value ?? a.description).join(" ");
+            if (m.params.type === "error") errors.push(line);
+            said.push(`${m.params.type}: ${line}`.slice(0, 300));
+            if (said.length > 12) said.shift();
+        }
     };
     const ask = async expression => (await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true })).result?.value;
     const shoot = async () => (await send("Page.captureScreenshot", { format: "png" })).data;
@@ -55,10 +62,24 @@ try {
     await send("Emulation.setFocusEmulationEnabled", { enabled: true });
     await send("Page.addScriptToEvaluateOnNewDocument", { source: "performance.setResourceTimingBufferSize(2000)" });
     await send("Page.navigate", { url });
-    let state;
-    for (const end = Date.now() + 480000; !state && Date.now() < end; await wait(100)) state = await ask("document.documentElement.dataset.state");
-    if (state !== "running") throw new Error(`Not running: ${await ask("document.getElementById('status')?.textContent")}`);
-    console.log(`first frame after ${Math.round(await ask("performance.getEntriesByName('first-frame')[0].startTime"))} ms, the city after about ${Math.round(await ask("performance.now()"))} ms`);
+    // Where a start stands: what the page shows while it downloads, then how much of the city the game has loaded (Program.cs), with the seconds at which each tenth came.
+    const reached = [];
+    const stands = async () => {
+        const [first, loading, status, share] = await Promise.all([ask("performance.getEntriesByName('first-frame')[0]?.startTime"), ask("document.documentElement.dataset.loading"), ask("document.getElementById('status')?.textContent"), ask("document.getElementById('share')?.textContent")]);
+        return first == null ? `no frame yet, the page says "${share ?? ""}" ${status ?? ""}` : `first frame after ${Math.round(first / 1000)} s, the city loaded to ${loading ?? "?"} %, tenths after ${reached.join(" ")} s`;
+    };
+    const started = async (limit, what, done) => {
+        const from = Date.now();
+        let state, tenth = 0;
+        reached.length = 0;
+        for (; !state && Date.now() - from < limit; await wait(250)) {
+            state = await ask(done);
+            for (const loading = +(await ask("document.documentElement.dataset.loading") ?? 0); loading >= tenth + 10; tenth += 10) reached.push(Math.round((Date.now() - from) / 1000));
+        }
+        if (state !== "running") throw new Error(`${what} after ${Math.round((Date.now() - from) / 1000)} s: ${state ?? await stands()}. ${await ask("document.getElementById('status')?.textContent") ?? ""}\nThe console's last lines:\n${said.join("\n")}`);
+    };
+    await started(Limit, "Not running", "document.documentElement.dataset.state");
+    console.log(`first frame after ${Math.round(await ask("performance.getEntriesByName('first-frame')[0].startTime"))} ms, the city after about ${Math.round(await ask("performance.now()"))} ms, its tenths after ${reached.join(" ")} s`);
     console.log(`downloaded ${(await ask("performance.getEntriesByType('resource').reduce((s, r) => s + r.encodedBodySize, 0)") / 1e6).toFixed(1)} MB`);
 
     const frames = n => ask(`new Promise(r => { let n = ${n}; const next = () => n-- ? requestAnimationFrame(next) : r(1); next(); })`);
@@ -91,9 +112,7 @@ try {
     // the night has shaders and a file of its own
     const began = Date.now();
     await send("Page.navigate", { url: url + "?--night" });
-    state = undefined;
-    for (const end = Date.now() + 480000; !state && Date.now() < end; await wait(500)) state = await ask("performance.getEntriesByName('first-frame').length ? document.documentElement.dataset.state : undefined");
-    if (state !== "running") throw new Error(`Not running at night: ${await ask("document.getElementById('status')?.textContent")}`);
+    await started(Limit, "Not running at night", "performance.getEntriesByName('first-frame').length ? document.documentElement.dataset.state : undefined");
     await frames(5);
     const night = await shoot();
     fs.writeFileSync(picture.replace(/(\.\w+)$/, "_night$1"), Buffer.from(night, "base64"));
@@ -105,7 +124,7 @@ try {
         for (let i = 0; i < d.length; i += 4) { sum += (d[i] + d[i + 1] + d[i + 2]) / 3; if (d[i] > 200 && d[i + 1] > 150) lit++; }
         return [sum * 4 / d.length, lit * 400 / d.length];
     })()`);
-    console.log(`at night: mean brightness ${mean.toFixed(0)} of 255, ${bright.toFixed(1)}% bright; took ${Math.round((Date.now() - began) / 1000)} s`);
+    console.log(`at night: mean brightness ${mean.toFixed(0)} of 255, ${bright.toFixed(1)}% bright; took ${Math.round((Date.now() - began) / 1000)} s, the tenths of its start after ${reached.join(" ")} s`);
     if (!(mean > 15 && mean < 85 && bright > 1)) throw new Error("The night does not look like one.");
     if (errors.length) throw new Error("Errors on the page at night.");
 } catch (e) { failure = e; }
