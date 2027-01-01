@@ -7,7 +7,9 @@ namespace Stories;
 sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? played = null)
 {
     // so that nothing runs out of its box; longer lines of a talk go on by themselves on the next page
-    internal const int LongestTitle = 32, LongestStep = 60, LongestChoice = 80, LongestSpeaker = 24, LongestAction = 40, MostChoices = 4;
+    internal const int LongestTitle = 32, LongestStep = 60, LongestChoice = 80, LongestSpeaker = 24, LongestAction = 40, LongestName = 28, MostChoices = 4;
+    /// <summary>What a name of a place can't begin with: then it says what to do there, which is the action.</summary>
+    internal static readonly string[] Verbs = ["Look", "Buy", "Repair", "Paint", "Sleep", "Talk", "Go", "Get", "Fix", "Fill", "Drive", "Take", "Start", "Enter", "Visit", "See", "Sell", "Rest"];
     const float Widest = 60;                                                    // meters; see Story.Cell
     static readonly string[] Blocks = ["talk", "radio", "quest", "spot"];
 
@@ -128,7 +130,7 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
         Vector2? at = null;
         float radius = 8;
         bool driving = false, deck = false;
-        string? action = null;
+        string? action = null, called = null, sign = null;
         Talk? talk = null;
         string? opens = null;
         Vector2? parks = null;
@@ -158,6 +160,15 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
                     action = row.Rest;
                     if (action.Length is 0 or > LongestAction) Wrong(row, $"an action is what to do there, in up to {LongestAction} letters");
                     break;
+                case "name" when of == null:
+                    called = row.Rest;
+                    if (called.Length is 0 or > LongestName) Wrong(row, $"a name is what the place is called, in up to {LongestName} letters");
+                    else if (Verbs.Contains(called.Split(' ')[0], StringComparer.OrdinalIgnoreCase)) Wrong(row, $"'{called}' says what to do there, which is the action. A name is what the place is called, and begins with whose it is: name Oki's Repair Shop");
+                    break;
+                case "sign" when of == null:
+                    sign = row.Rest;
+                    if (!StoryBook.Signs.Contains(sign)) Wrong(row, $"there is no sign '{sign}' to choose: write {string.Join(" or ", StoryBook.Signs)}. Without this line a spot has the sign of what it opens");
+                    break;
                 case "starts":
                     if (!_book.Talks.TryGetValue(row.Rest, out talk)) Wrong(row, $"there is no talk or radio '{row.Rest}'");
                     break;
@@ -170,17 +181,23 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
                     if (parks == null) Wrong(row, $"there is no place '{row.Rest}': write the name of a place line, <hub> <x,y>, <hub>.<road> at <position>, or <x,y>");
                     break;
                 case "if" when of == null: terms = Terms(row, row.Rest); break;
-                default: Wrong(row, $"'{row.First}' is unknown here: use place, deck, radius, driving, action, starts{(of == null ? ", opens, parks or if" : " or carries")}"); break;
+                default: Wrong(row, $"'{row.First}' is unknown here: use place, deck, radius, driving, action, starts{(of == null ? ", opens, parks, name, sign or if" : " or carries")}"); break;
             }
         }
         if (!seen.Contains("place")) Wrong(head, $"{head.First} {(of == null ? name : head.Rest.Split(':')[0])} has no place");
-        if (of == null && !seen.Contains("starts") && opens == null) Wrong(head, $"spot {name} starts nothing: write starts <talk or radio>, or opens <{string.Join(" or ", StoryBook.Opened)}>");
+        bool marks = of == null && !seen.Contains("starts") && opens == null && sign != null;             // it only marks a place on the map
+        if (of == null && !seen.Contains("starts") && opens == null && sign == null) Wrong(head, $"spot {name} starts nothing: write starts <talk or radio>, or opens <{string.Join(" or ", StoryBook.Opened)}>, or sign <{string.Join(" or ", StoryBook.Signs)}> for one that only marks a place on the map");
+        if (marks && driving) Wrong(head, $"spot {name} only marks a place on the map: leave out driving");
+        // whatever has a sign on the map has a name for it
+        if (called == null && (opens != null || marks || of == null && !driving && talk != null && !talk.Lines.OfType<Say>().Any(s => s.Speaker != "")))
+            Wrong(head, $"spot {name} has a sign on the map and no name for it: write name <what the place is called>, such as: name Oki's Repair Shop. The action stays what Enter does there");
+        if (called != null && opens != null && _book.Spots.Find(s => s.Opens == opens && s.Called == called) is { } twin) Wrong(head, $"spot {name} is called '{called}' as spot {twin.Name} is, which opens {opens} too: two of a kind never share a name");
         if (opens != null && seen.Contains("starts")) Wrong(head, $"spot {name} starts a talk and opens a place: leave one out");
-        if (opens != null && action == null) Wrong(head, $"spot {name} opens {opens} without saying what the player does there: write action <what to do>, such as: action Buy gas. The map shows it on the sign of the place");
+        if (opens != null && action == null) Wrong(head, $"spot {name} opens {opens} without saying what the player does there: write action <what to do>, such as: action Buy gas");
         if (seen.Contains("parks") && opens != StoryBook.Bed) Wrong(head, $"spot {name} parks the car somewhere without a bed: parks goes with opens {StoryBook.Bed}");
         if (opens != null && driving) Wrong(head, $"{opens} opens only for a car that stands: leave out driving");
         if (driving && talk is { Radio: false }) Wrong(head, $"{talk.Name} is a talk, which takes the keys: only a radio can start while driving");
-        if (at is { } p) _book.Spots.Add(new(name, p, radius, driving, talk) { If = terms, Advances = talk == null ? of?.Quest : null, OfStep = of != null, Opens = opens, Parks = parks, Deck = deck, _action = action });
+        if (at is { } p) (marks ? _book.Marks : _book.Spots).Add(new(name, p, radius, driving, talk) { If = terms, Advances = talk == null ? of?.Quest : null, OfStep = of != null, Opens = opens, Parks = parks, Deck = deck, _action = action, _called = called, Sign = sign });
         return at;
     }
 

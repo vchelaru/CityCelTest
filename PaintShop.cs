@@ -25,11 +25,11 @@ public sealed partial class CityGame
     (string? Body, string? Roof) OwnPaint(int car, PaintLook? look) => look != null ? (look.Body, look.Roof) : PaintOf(car, Me) is { } paint ? (paint, paint) : default;
     Coat? OwnCoat(int car) => OwnPaint(car, LookOf(car)) is (string body, string roof) ? new(_scene.Palette[body], _scene.Palette[roof]) : null;
 
-    void ShowPaint(string name)
+    void ShowPaint(string title, string name)
     {
         _forSale = _paintPlan.Cars.ContainsKey(DrivenFile) ? [null, .. _paintPlan.Looks] : [];
         foreach (var look in _forSale) _carPictures.Draw(_renderer, _scene, _driven, _car.Values, OwnPaint(_driven, look), Barred(_driven));
-        _paintMenu.Show("Paint shop", name, Looks(), _purse.Money, TooDamaged(), _scene.Palette);
+        _paintMenu.Show(title, name, Looks(), _purse.Money, TooDamaged(), _scene.Palette);
     }
 
     /// <summary>Why the car isn't painted now, or null.</summary>

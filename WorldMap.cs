@@ -148,7 +148,7 @@ sealed class WorldMap
             sprites.DrawString(font, o.Name, from, Color.White, 0, Vector2.Zero, unit, SpriteEffects.None, 0);
         }
         sprites.Draw(_arrow, now.ToPicture(car.X, car.Y), null, Color.White, -heading, new Vector2(_arrow.Width / 2f), 30 * unit / _arrow.Width, SpriteEffects.None, 0);
-        if (Hand.Pad) Circle(sprites, dot, font, unit, window, _labels.Signs.Select(s => On(s.At)).Concat(_labels.Names.Select(n => On(n.At))).ToList());
+        if (Hand.Pad || Hand.On != null) Circle(sprites, dot, font, unit, window, _labels.Signs.Select(s => On(s.At)).Concat(_labels.Names.Select(n => On(n.At))).ToList());
         // below the land
         int below = (int)MapLabels.Free(window.X, window.Y).Y1;
         sprites.Draw(dot, new Rectangle(0, below, window.X, window.Y - below), Color.Black);
@@ -182,13 +182,13 @@ sealed class WorldMap
         return off.X is > -10 and < 26 && off.Y is > -FlagHigh - 4 and < 10;
     }
 
-    /// <summary>The ring of a gamepad, as the circles on the ground that open a place. On something it is larger and says what that is.</summary>
+    /// <summary>The ring of a gamepad, as the circles on the ground that open a place. On something it is larger and says what that is called. Under the mouse a sign says it without a ring.</summary>
     void Circle(SpriteBatch sprites, Texture2D dot, SpriteFont font, float unit, Point window, List<Box> labels)
     {
         const int sides = 48;
-        Vector2 middle = Hand.Ring;
-        float radius = (Hand.On == null ? 20 : 27) * unit;
-        foreach (var (wide, color) in new[] { (9f, Ink), (4.5f, new Color(255, 150, 40)) })
+        Vector2 middle = Hand.Pad ? Hand.Ring : Hand.On!.Value.At;
+        float radius = (!Hand.Pad ? 16 : Hand.On == null ? 20 : 27) * unit;
+        if (Hand.Pad) foreach (var (wide, color) in new[] { (9f, Ink), (4.5f, new Color(255, 150, 40)) })
             for (int i = 0; i < sides; i++)
             {
                 float a = i * MathF.Tau / sides;

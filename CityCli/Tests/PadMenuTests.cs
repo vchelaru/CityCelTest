@@ -27,7 +27,7 @@ public class PadMenuTests
     public void Everything_opens_chooses_pays_and_closes_with_the_gamepad()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")]);
-        f.Write("talks/shops.txt", string.Join("\n", new[] { ("paint_shop", 40), ("gas_station", 10) }.Select((s, i) => $"spot shop{i}\nplace Alpha.Side at {s.Item2}\nradius 5\naction Go in\nopens {s.Item1}")));
+        f.Write("talks/shops.txt", string.Join("\n", new[] { ("paint_shop", 40), ("gas_station", 10) }.Select((s, i) => $"spot shop{i}\nplace Alpha.Side at {s.Item2}\nradius 5\naction Go in\nname Yuki's\nopens {s.Item1}")));
         var told = f.Draw("pad");
         Assert.True(told.Code == 0, told.Text);
         var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);

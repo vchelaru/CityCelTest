@@ -5,7 +5,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The small signs of the map that M opens: flat shapes with one dark line around them. A sign is on the map only where the player can do something today,
-/// so there is one for each place that a spot of talks/ opens and one for a talk, and none for a building. See MAP-LEARNINGS.md. No graphics.
+/// so there is one for each place that a spot of talks/ opens and one for a talk, and none for a building. The one exception is the house: it marks where the player lives. See MAP-LEARNINGS.md. No graphics.
 /// </summary>
 public static class MapSigns
 {
@@ -17,6 +17,8 @@ public static class MapSigns
     // The most important sign comes first: where two would overlap on the map, the later one goes.
     static readonly Dictionary<string, (Vector3 Color, Vector2[] Corners)[]> All = new()
     {
+        // a house with a red roof, a chimney, a door and a window: where the player lives
+        [Stories.StoryBook.House] = Shapes($"{Dark} 22,4 26.5,4 26.5,13 22,13", $"{White} 5,15 27,15 27,29.5 5,29.5", $"{Red} 16,2 31,15 29,18 16,7.5 3,18 1,15", $"{Dark} 9,20 14.5,20 14.5,29.5 9,29.5", $"{Glass} 18,20 23.5,20 23.5,25 18,25"),
         // somebody has something to say: a speech bubble
         [Talk] = Shapes($"{White} 5,4 27,4 30,7 30,19 27,22 16,22 8,29 9.5,22 5,22 2,19 2,7", $"{Dark} 11.7,13.0 11.1,14.6 9.5,15.2 7.9,14.6 7.3,13.0 7.9,11.4 9.5,10.8 11.1,11.4", $"{Dark} 18.2,13.0 17.6,14.6 16.0,15.2 14.4,14.6 13.8,13.0 14.4,11.4 16.0,10.8 17.6,11.4", $"{Dark} 24.7,13.0 24.1,14.6 22.5,15.2 20.9,14.6 20.3,13.0 20.9,11.4 22.5,10.8 24.1,11.4"),
         // a bed from the side under a moon: the player sleeps here
