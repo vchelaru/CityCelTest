@@ -1,49 +1,95 @@
-# The job at Tomo's Tofu: a job that repeats. Its first delivery is the quest quests/tofu.csv; its spot is tofu_shop in places.txt.
-# A job is three plain lists, and the next one (pizza, flowers, lunch boxes) copies this file: its customers, its short lines, and its rules.
-# The lists are comments until the game can read them. What runs today is only the talk at the end.
+# The job at Tomo's Tofu. Its first delivery is the quest quests/tofu.csv, and its spot is tofu_shop in places.txt.
+# Below the two talks are drafts: the rows of the job and of Aunt Mari's two repairs, written as the quest files they become
+# once the game has their rows (pay, customer, say one of, refuse, carries, "every time", hours). Until then they are comments,
+# because a quest file can't hold one. The next job (pizza, flowers, lunch boxes) copies them: see "A job that repeats" in the make-quest skill.
 
-# ---------------------------------------------------------------- customers: <place> = <name for the goal and for the box of who receives it>
-# The goal of a delivery is "Deliver to <name>", and the name is also who speaks at the door. Meters and seconds from tofu_shop, driven by "citycli drive --quick".
-#   east_noodles     = Maru Noodles               404 m   1:16
-#   east_diner       = the Sakura Diner, east     699 m   1:57
-#   watase_store     = the Watase Department Store 971 m  2:51
-#   shrine_inn       = the Crane Inn              1126 m  2:59
-#   riverside_inn    = the Riverside Inn          1257 m  3:24
-#   oldest_inn       = the Pine Inn               1275 m  3:43
-#   largest_inn      = the Grand Watase Inn       1506 m  4:19
-#   west_diner       = the Sakura Diner, west     1525 m  5:28
-
-# ---------------------------------------------------------------- rules
-#   open 6:00 to 19:00. Until 21:00 she is inside cleaning and says the line "cleaning". After that nobody is there: no circle.
-#   a different customer each time, paid at the customer, by the meters of the way. Pay never shrinks with damage.
-#   damage over 40: no load. With the money for the repair: the line "dented". With less: the line "dented, no money", and Aunt Mari pays Mr. Oki.
-#   the car carries a carton until the delivery is over (as "carries medium" of a step does).
-
-# ---------------------------------------------------------------- short lines, one of each kind at random. {customer} is the name from the list above.
-# Mrs. Tomo hands over a load:
-#   Mrs. Tomo: This one goes to {customer}.
-#   Mrs. Tomo: Fresh from the tub! Take it to {customer}.
-#   Mrs. Tomo: They're waiting for this one at {customer}.
-#   Mrs. Tomo: Here you go, {player}. It's for {customer}.
-#   Mrs. Tomo: Next load! It goes to {customer}.
-#   Mrs. Tomo: Good, you're here. This has to go to {customer}.
-# The customer receives it (the box has the customer's name):
-#   {customer}: The tofu from Mrs. Tomo! Thank you.
-#   {customer}: Just what the kitchen needs. Here's your pay.
-#   {customer}: Oh good, the tofu! This is for you.
-#   {customer}: Thank you! Say hello to Mrs. Tomo.
-#   {customer}: Right to the door! Here's your pay.
-#   {customer}: There it is. Thank you, and here you go.
-# cleaning, 19:00 to 21:00:
-#   Mrs. Tomo: We're closed, {player}. I'm cleaning up. Come back tomorrow!
-# dented, damage over 40 and the money for the repair:
-#   Mrs. Tomo: I can't send tofu out in a car like that, {player}. Mr. Oki will fix it. Then come back!
-# dented, no money:
-#   Mrs. Tomo: I can't send tofu out in a car like that, {player}. Go and ask Mari. She'll help you.
-
-# What runs today, until the job does: she is at her door for anybody, and has no load yet for who has made the first delivery.
+# what she says at her door today, until the job runs
 talk tomo
 go job if tofu done
 Mrs. Tomo: Fresh tofu, made this morning!
 part job
 Mrs. Tomo: The next load isn't packed yet, {player}. Come back soon!
+
+# 19:00 to 21:00, for "closed tomo_cleaning until 21:00" of the spot. No name in it: she says it to anybody
+talk tomo_cleaning
+Mrs. Tomo: We're closed for today. I'm cleaning up. Come back tomorrow!
+
+# ---------------------------------------------------------------- draft: the spot, in places.txt
+# spot tofu_shop
+#   place tofu_shop
+#   radius 6
+#   action Take a load of tofu
+#   name Tomo's Tofu
+#   hours 6:00 to 19:00
+#   closed tomo_cleaning until 21:00
+#   plays tofu_job
+#   if tofu done
+
+# ---------------------------------------------------------------- draft: quests/tofu.csv begins by itself on a morning, in place of its rows fade, hour, weather, traffic, car
+# ,,open,,after aunt and hour 6:00 to 12:00
+# and gets, above its "drive" to Maru Noodles and below "Here's your pay.":
+# ,,carries,,medium
+# ,,pay,,2000 and 400 per 100 m
+
+# ---------------------------------------------------------------- draft: quests/tofu_job.csv
+# Meters and time from tofu_shop behind each customer, driven by "citycli drive --quick" at the speed of each road.
+# point,place,action,who,details
+# begin,tofu_shop,start,,A load of tofu
+# ,,open,,"after tofu, every time"
+# ,,refuse,Mrs. Tomo,"damage from 40 and can pay the repair: I can't send tofu out in a car like that, {player}. Mr. Oki will fix it. Then come back!"
+# ,,refuse,Mrs. Tomo,"damage from 40 and can't pay the repair: I can't send tofu out in a car like that, {player}. Go and ask Mari. She'll help you."
+# ,east_noodles,customer,,Maru Noodles                       404 m   1:16
+# ,east_diner,customer,,"the Sakura Diner, east"             699 m   1:57
+# ,watase_store,customer,,the Watase Department Store        971 m   2:51
+# ,shrine_inn,customer,,the Crane Inn                       1126 m   2:59
+# ,riverside_inn,customer,,the Riverside Inn                1257 m   3:24
+# ,oldest_inn,customer,,the Pine Inn                        1275 m   3:43
+# ,largest_inn,customer,,the Grand Watase Inn               1506 m   4:19
+# ,west_diner,customer,,"the Sakura Diner, west"            1525 m   5:28
+# ,tofu_shop,say one of,Mrs. Tomo,This one goes to {customer}.
+# ,,say one of,Mrs. Tomo,Fresh from the tub! Take it to {customer}.
+# ,,say one of,Mrs. Tomo,They're waiting for this one at {customer}.
+# ,,say one of,Mrs. Tomo,"Here you go, {player}. It's for {customer}."
+# ,,say one of,Mrs. Tomo,Next load! It goes to {customer}.
+# ,,say one of,Mrs. Tomo,"Good, you're here. This has to go to {customer}."
+# ,,carries,,medium
+# deliver,{customer},drive,,Deliver to {customer}
+# delivered,,say one of,{customer},The tofu from Mrs. Tomo! Thank you.
+# ,,say one of,{customer},Just what the kitchen needs. Here's your pay.
+# ,,say one of,{customer},"Oh good, the tofu! This is for you."
+# ,,say one of,{customer},Thank you! Say hello to Mrs. Tomo.
+# ,,say one of,{customer},Right to the door! Here's your pay.
+# ,,say one of,{customer},"There it is. Thank you, and here you go."
+# ,,pay,,2000 and 400 per 100 m
+# ,,end,,
+# In a goal or a line the name stands after "to", "at" or "for", so a name with "the" is written small. On the box it is the name of who speaks:
+# the game would have to write "The Crane Inn" there, or the names lose their "the".
+
+# ---------------------------------------------------------------- draft: quests/aunt_pays.csv, when the player can't pay the repair. She pays, and the car is whole
+# point,place,action,who,details
+# begin,aunts_parking,start,,Aunt Mari helps
+# ,,open,,"after repair and damage from 40 and can't pay the repair, every time"
+# ,,wait,,0.5
+# ,,look,,
+# ,,say,Aunt Mari,"That car needs Mr. Oki again, {player}."
+# ,,say,Aunt Mari,Don't worry about the money. I'll take care of it.
+# ,,repair,,done
+# ,,say,Aunt Mari,There! As good as new. Off you go!
+# ,,end,,
+
+# ---------------------------------------------------------------- draft: quests/aunt_sends.csv, when the player can pay. Shaped as repair.csv, and the player pays
+# point,place,action,who,details
+# begin,aunts_parking,start,,Back to Mr. Oki
+# ,,open,,"after repair and damage from 40 and can pay the repair, every time"
+# ,,wait,,0.5
+# ,,look,,
+# ,,say,Aunt Mari,"That car needs Mr. Oki again, {player}."
+# ,,say,Aunt Mari,You earn your own money now. You can pay him yourself!
+# to_repair_shop,repair_shop_watase,look,,car
+# ,,drive,,Drive to Oki's Repair Shop
+# at_repair_shop,,wait,,0.5
+# ,,look,,
+# ,,say,Mr. Oki,"Back again, {player}? Let's have a look."
+# ,,repair,,paid
+# repaired,,say,Mr. Oki,There! As good as new.
+# ,,end,,
