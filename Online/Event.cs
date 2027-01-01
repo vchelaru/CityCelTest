@@ -22,6 +22,18 @@ public readonly record struct Knock(Vector2 Way, int By, Vector2 Theirs, float S
         return bytes;
     }
 
+    /// <summary>
+    /// Of a hit that a car took. way: of the push into it, in its own directions. lost: m/s that the hit took from it. met: the other player's car that it met in the last moments, the way of the push
+    /// into that one, and the most m/s that the two went against each other; null when it met none, and the hit was by something solid.
+    /// </summary>
+    public static Knock From(Vector2 way, float lost, (int Player, Vector2 Theirs, float Speed)? met)
+    {
+        way = way.Length() > .1f ? Vector2.Normalize(way) : new(0, 1);                       // a fall on the roof
+        // two that lean on each other hit again and again, each time with little: no more than the blow itself can have been
+        var k = met is var (by, theirs, speed) ? new Knock(way, by, theirs, Math.Min(speed, 2.5f * lost)) : new(way, Solid, default, lost);
+        return k with { Speed = Math.Clamp(k.Speed, 0, Fastest) };
+    }
+
     /// <summary>Null when nothing hits like that.</summary>
     public static Knock? Read(ReadOnlySpan<byte> bytes)
     {
@@ -120,6 +132,12 @@ public sealed class Round
     public const float Pairs = .4f;
     readonly List<(int Player, Knock Knock, float Left)> _waits = [];
     readonly bool[] _inside = new bool[Party.Players];
+    /// <summary>
+    /// s from the first knock of a crash in which all knocks that the same car gets from the same other car, or from something solid, are one crash: it costs what the hardest of them
+    /// costs, once. A crash gives a car several knocks by how hits work: the cars meet again while one pushes the other, and a car bounces off a wall and back into it.
+    /// </summary>
+    public const float Once = 1;
+    readonly (float Took, float Left)[,] _crashes = new (float, float)[Party.Players, Party.Players + 1];      // of each car, by each other car and by something solid
     public int Winner { get; private set; } = Nobody;
     /// <summary>Another one for every round, so that nobody takes one for the one before.</summary>
     public byte Serial { get; private set; }
@@ -158,6 +176,8 @@ public sealed class Round
         Clock = Math.Max(Clock - seconds, 0);
         if (Stage == Stage.Over) return Clock > 0;
         if (Stage == Stage.Ready) { if (Clock <= 0) (Stage, Clock, Changed) = (Stage.On, Of.Lasts, true); return true; }
+        for (int i = 0; i < Party.Players; i++)
+            for (int by = 0; by <= Party.Players; by++) _crashes[i, by].Left -= seconds;
         // a half of a crash whose other half didn't come counts alone
         for (int i = _waits.Count - 1; i >= 0; i--)
         {
@@ -201,6 +221,11 @@ public sealed class Round
     void Harm(int player, in Knock k, float speed)
     {
         float harm = Plays(player) ? Of.Harm(k with { Speed = speed }) : 0;
+        if (harm <= 0) return;
+        // of one crash only what the hardest knock costs: a later one that is harder costs the difference
+        ref var crash = ref _crashes[player, k.By == Knock.Solid ? Party.Players : k.By];
+        if (crash.Left <= 0) crash = (0, Once);
+        (harm, crash.Took) = (harm - crash.Took, Math.Max(harm, crash.Took));
         if (harm <= 0) return;
         Health[player] = Math.Max(Health[player] - harm, 0);
         Changed = true;

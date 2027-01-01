@@ -10,5 +10,30 @@ road Higashi_Higuchi street -144,-26 -> -192,75
 road Higashi_Ume  street -319,-53 -> -220,-38
 road Nishi_Kaji   street 71,47 -> 114,51 -> 127,51 -> 201,41
 
-area downtown -140,-190 -> 180,110 office=5 pencil=5 zakkyo=1.5 terraces=0 slittower=1.5 gridhotel=.5
-area shopping -330,-130 -> -140,90
+# the square before the station: paved and open, so that the towers behind it are seen from the station and the station from the avenue
+area plaza -78,44 -> -33,94
+# the avenue and the streets behind it: offices and hotels, with narrow shops between them
+area downtown -140,-190 -> 180,110 office=4 pencil=4 zakkyo=2 terraces=.7 slittower=1.2 gridhotel=.5 oldbank=.1 sangai=.2
+# further south the avenue gets lower: shops that were built when it was widened
+area shopping -135,-445 -> -10,-190 zakkyo=4 pencil=3 office=1.5 kurashop=1 sangai=1.5 apartment=1 oldbank=.4
+# the evening quarter west of the station: small restaurants wall to wall under their signs
+area shopping -330,-130 -> -140,90 zakkyo=4 ramen=2.5 pencil=2 sangai=2 kurashop=.7 tsumairi=.7
+
+# around the square: the department store, the hotel, and the towers
+lot on Ekimae centered at 34 right = depato
+lot on Ekimae centered at 78 left = gridhotel
+lot on Ekimae centered at 78 right = slittower
+lot on Ekimae centered at 130 left = office floors=15
+lot on Ekimae centered at 130 right = office floors=14
+lot on Ekimae centered at 165 right = office floors=16
+lot on Ekimae centered at 186 left = office floors=12
+# in the bend, where a tower doesn't reach the sidewalk
+lot on Nishi_Kaji centered at 72 right = office floors=9
+# where people leave their bicycles and cars before they take the train
+landmark bikepark on Higashi_Edo at 78 left
+landmark carpark on Senro_dori at 984 right
+place watase_station on Senro_dori at 945 left
+place watase_store on Ekimae at 34 right
+
+# the evening quarter begins under an arch
+gate Higashi_Higuchi at 12 ahead = 渡瀬横丁
