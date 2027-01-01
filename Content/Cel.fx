@@ -1054,7 +1054,7 @@ float4 LightNear;                   // centers of its two finer parts beside it,
 float3 LightShift;                  // from the point that lights count from to that of the renderer
 float LampsOn;                      // 0 to 1
 float LampLight;                    // on the ground, 1 as made
-float OwnCar;                       // 1 for the body of the driven car
+float OwnCar;                       // 1 for the body of the driven car, 2 while its lamps are off
 float LitShare;                     // of the windows, 0 to 1
 float3 Ambient;                     // on everything that no lamp lights: darker outside of the towns
 float4 QuestDark;                    // where a quest keeps the windows dark, and z: how far around it, 0 for nowhere
@@ -1116,6 +1116,7 @@ NightOut NightVS(SolidIn i)
         if (min(distance(i.Place.xy, QuestLit.xy), distance(i.Place.xy, QuestLit.zw)) < 5) kind = 244;
         else if (distance(i.Place.xy, QuestDark.xy) < QuestDark.z) kind = 248;
     }
+    if (OwnCar > 1.5 && kind > 196 && kind < 212) kind = 0;
     o.Normal = float4(d.Normal, kind > 160 && kind < 250 ? kind : 0);
     o.Light = d.Light.rgb;
     o.Mid = d.Mid;
@@ -1134,7 +1135,7 @@ NightOut NightVS(SolidIn i)
         o.Painted.rgb = lerp(o.Painted.rgb, dot(o.Painted.rgb, float3(.299, .587, .114)) * float3(.98, .98, .70), green * .72);
     }
     float2 at = fmod(i.Place.xy + CopyFrom + 6400, 64);
-    o.Cell = float4(dot(i.Position.xy, float2(-i.Normal.y, i.Normal.x)), i.Position.z, floor(at.x * 2 + .5) + floor(at.y * 2 + .5) * 131 + floor(i.Place.z * 2 + .5) * 17, kind > 140 && kind < 160 ? -1 : OwnCar);
+    o.Cell = float4(dot(i.Position.xy, float2(-i.Normal.y, i.Normal.x)), i.Position.z, floor(at.x * 2 + .5) + floor(at.y * 2 + .5) * 131 + floor(i.Place.z * 2 + .5) * 17, kind > 140 && kind < 160 ? -1 : min(OwnCar, 1));
     return o;
 }
 

@@ -2,15 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Maps and interface](maps-and-interface.md) · [Story](story.md) · [Cars](cars.md) · [Roads](roads.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Story](story.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Roads](roads.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Story](story.md)
+
+<a href="story.md"><img src="2026-12-31-story/birthday-car.jpg" width="360" alt="The birthday car stands in front of the parents&#x27; house, which the camera shows from close by before"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
 <a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/arrows-map.jpg" width="360" alt="The map on M with another player: an arrow in their color with their name, turned the way their car points"></a>
-
-## [Story](story.md)
-
-<a href="story.md"><img src="2026-12-31-story/neighbor.jpg" width="360" alt="The neighbor&#x27;s light goes on before the answer, and only the two houses of the talk are lit"></a>
 
 ## [Cars](cars.md)
 

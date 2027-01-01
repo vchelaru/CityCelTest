@@ -96,6 +96,8 @@ public class CarFileTests
         Assert.Equal(-Kei.ExhaustBack, FirstPuff(Kei), .35f);
         Assert.Equal(-Big.ExhaustBack, FirstPuff(Big), .35f);
 
+        Assert.Equal(0, FirstPuff(Kei, off: true));
+
         static float Widest(CarValues v)
         {
             var effects = new CarEffects(Settings);
@@ -106,9 +108,9 @@ public class CarFileTests
             for (int i = 0; i < effects.Marks.Laid * 4; i += 4) most = Math.Max(most, Vector3.Distance(v4[i].Position, v4[i + 1].Position));
             return most;
         }
-        static float FirstPuff(CarValues v)
+        static float FirstPuff(CarValues v, bool off = false)
         {
-            var effects = new CarEffects(Settings);
+            var effects = new CarEffects(Settings) { Off = off };
             var copies = new PuffCopy[effects.Puffs.Capacity];
             float x = 0;
             Drive(v, 1, _ => default, c => { effects.Step(c); if (x == 0 && effects.Puffs.Write(copies, effects.Time, new(0, 0, 50)) > 0) x = copies[0].Place.X; });
