@@ -324,13 +324,11 @@ public sealed class Dashboard
     /// <summary>For tests: where the needle of the gas points, 0 to 1, and what else shows.</summary>
     internal string GasShown => FormattableString.Invariant($"{(From - _gas.Rotation) / Sweep:F2}{(_lamp.Visible ? " lamp" : "")}{(_dry.Visible ? " message" : "")}");
 
-<<<<<<< HEAD
     /// <summary>For tests: what the line above the map says of the way to the destination, or "none" without one.</summary>
     internal string FarShown => _far.Visible ? _farInside.Text! : "none";
-=======
+
     /// <summary>For tests: how far the arrow of each other player on the map is turned, in degrees against the clock from pointing right.</summary>
     internal string OthersShown => string.Join(' ', _others.Where(o => o.Visible).Select(o => FormattableString.Invariant($"{(o.Rotation % 360 + 360) % 360:0}")));
->>>>>>> origin/main
 
     /// <summary>For tests: the arrow of a blinker that is lit at this moment.</summary>
     internal string SignalShown => _turns[0].Visible ? "left" : _turns[1].Visible ? "right" : "none";
