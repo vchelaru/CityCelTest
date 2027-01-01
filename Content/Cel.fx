@@ -1596,7 +1596,8 @@ float Hailed(float3 at, float3 n, bool dry)
     float grains = lerp(Grains(p, right, down, times, pixel), Grains(p, right, down, times * 2, pixel), frac(step1));
     // what is too small to be seen by itself, a little more in some places than in others
     float even = HailWhite.z * (1 - exp(-HailLies.w * HailWhite.y * (.7 + .6 * GroundPattern(at.xy, 1).b) / flat));
-    return share * lerp(even, 1, grains);
+    // a grain is drawn at least a pixel wide, which is meters of land far away: a mountain side was full of dots. From there on only what is even stays
+    return share * lerp(even, 1, grains * (1 - smoothstep(300, 1500, far)));
 }
 
 static const float3 HailLight = float3(1, 1, 1), HailMid = float3(.94, .965, 1), HailShade = float3(.80, .87, .97);
