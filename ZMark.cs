@@ -13,11 +13,18 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
     const string Intro = """
         # Places marked with Z, where surfaces flicker. The app adds to the end. Each begins with its number and its state:
         # open, fixed: <the cause>, or closed: <why it can't be looked at any more>. "citycli mark <number>" measures one again.
+        # drawn: the model under the mark and its level of detail in the lists of that frame, or that the culling left it out, which is a mark on something that comes and goes.
         # frames: the 30 frames after the mark, around it, as the window showed them: which differ from the one before, and the picture of all of them.
 
         """;
     public static string List => Path.Combine(CityFiles.Root, "marks.txt");
     public static string Picture(int number) => Path.Combine(CityFiles.Root, "out", "marks", $"{number}.png");
+
+    /// <summary>
+    /// Whether the copy under the mark was in the lists of that frame, see Culling.Draws. A ray hits what stands there, also when the culling left it out:
+    /// then the mark is on something that nobody saw in that frame, and that comes and goes.
+    /// </summary>
+    public static string Drawn(List<string>? draws) => draws == null ? "" : draws.Count == 0 ? ", drawn: NOT in this frame, the culling left it out" : $", drawn: as {string.Join(" + ", draws)}";
 
     /// <summary>What a ray hits first. Copy: the one that was hit.</summary>
     public sealed record Hit(string Name, Copy Copy, Vector3 At, float Distance);
