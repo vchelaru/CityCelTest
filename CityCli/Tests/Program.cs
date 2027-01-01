@@ -275,6 +275,8 @@ static string MarkNotes(string? folder)
         Picture("button");
         Frames(MarkFilm.Frames);
         lines.Add($"rolls: {!Stands()}");
+        Hand(button.Center);
+        Picture("button-under-mouse");
         Hand(button.Center, true);
         game.RunOneFrame();
         Hand(button.Center);
@@ -298,6 +300,8 @@ static string MarkNotes(string? folder)
 
         Mark(at);
         Frames(MarkFilm.Frames);
+        HoldPad(game, 0, x: .5f);                                                          // Z is a key: the button names the stick once the gamepad is used again
+        Picture("button-pad");
         Push(Microsoft.Xna.Framework.Input.Buttons.LeftStick);
         lines.Add($"left stick: {game.Pause.Seen}, {game.Pause.Foot}");
         Push(Microsoft.Xna.Framework.Input.Buttons.DPadRight);
@@ -312,7 +316,6 @@ static string MarkNotes(string? folder)
         lines.Add($"A: {game.Pause.Seen}, {Note()}");
 
         Mark(at);
-        Picture("button-pad");
         Frames(MarkFilm.Frames);
         Letter('n', n);
         lines.Add($"N after its frames: {game.Pause.Seen}, typed '{typed[PauseMenu.Note]}'");
