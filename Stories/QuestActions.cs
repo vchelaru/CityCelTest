@@ -5,7 +5,7 @@ public static class QuestActions
 {
     public static readonly IReadOnlyDictionary<string, Func<QuestRow, QuestAction>> Kinds = new Dictionary<string, Func<QuestRow, QuestAction>>
     {
-        ["start"] = r => new Start(r), ["say"] = r => new Say(r), ["wait"] = r => new Wait(r), ["drive"] = r => new Drive(r), ["end"] = _ => new End(),
+        ["start"] = r => new Start(r), ["say"] = r => new Say(r), ["wait"] = r => new Wait(r), ["drive"] = r => new Drive(r), ["end"] = r => new End(r),
     };
 
     static string Short(string text, int most, string what) => text.Length is > 0 && text.Length <= most ? text : throw new FormatException(text == "" ? $"write {what} in the column details" : $"{what} has {text.Length} letters, and at most {most} fit");
@@ -16,16 +16,18 @@ public static class QuestActions
         public readonly string Title = Short(row.Details, StoryParser.LongestTitle, "the title of the quest");
     }
 
-    /// <summary>The last row: everything is as it was before the quest.</summary>
-    internal sealed class End : QuestAction
+    /// <summary>The last row: everything is as it was before the quest. details: another quest that begins then, by its file, or nothing.</summary>
+    internal sealed class End(QuestRow row) : QuestAction
     {
-        public override void Begin(Story story) => story.Finish();
+        public readonly string Next = row.Details;
+        public override void Begin(Story story) => story.Finish(Next);
     }
 
     /// <summary>who: "Dad" or "Dad (worried)", or nobody. details: what they say.</summary>
     internal sealed class Say : QuestAction
     {
         readonly Talk _talk;
+        public readonly (string Speaker, string Mood) Face;
 
         public Say(QuestRow row)
         {
@@ -33,6 +35,7 @@ public static class QuestActions
             if (row.Who.Contains('(') && mood == "") throw new FormatException($"'{row.Who}': write who speaks as Dad, or with a mood as Dad (worried)");
             if (speaker.Length > StoryParser.LongestSpeaker) throw new FormatException($"the speaker's name has {speaker.Length} letters, and at most {StoryParser.LongestSpeaker} fit");
             if (row.Details == "") throw new FormatException("write what they say in the column details");
+            Face = (speaker, mood);
             _talk = new("", false) { Lines = [new Stories.Say(speaker, row.Details, [], mood)] };
         }
 

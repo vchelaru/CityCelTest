@@ -28,15 +28,28 @@ public abstract class QuestAction
     public virtual bool Drives => false;
 }
 
+/// <summary>What makes the player drive a part of the quest again. It holds from its row on, as long as the player drives.</summary>
+public abstract class QuestWatch : QuestAction
+{
+    /// <summary>Every frame of driving. True: it has happened.</summary>
+    public abstract bool Failed(Story story, float seconds);
+    /// <summary>What happens then, before the point of this row begins again.</summary>
+    public abstract QuestAction[] Then { get; }
+}
+
 /// <summary>A file of quests/: its rows, one after the other.</summary>
 public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)[] Rows)
 {
+    /// <summary>Who speaks in it, and in which mood.</summary>
+    public IEnumerable<(string Speaker, string Mood)> Faces => Rows.SelectMany(r => r.Action is QuestWatch watch ? watch.Then : [r.Action]).OfType<QuestActions.Say>().Select(s => s.Face).Distinct();
+
     static readonly string[] Columns = ["point", "place", "action", "who", "details"];
 
     /// <summary>Adds these files to the book, or throws one FormatException that lists every mistake with its file and row.</summary>
     public static void Read(StoryBook book, IEnumerable<(string Name, string Text)> files, IReadOnlyDictionary<string, Func<QuestRow, QuestAction>> kinds, IReadOnlyDictionary<string, QuestPlace> places)
     {
         var mistakes = new List<string>();
+        var ends = new List<(string File, int Row, string Next)>();
         foreach (var (file, text) in files)
         {
             void Wrong(int row, string what) => mistakes.Add($"{file}, row {row}: {what}");
@@ -75,12 +88,15 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
             }
             if (rows.Count == 0) { Wrong(2, "nothing happens in this quest"); continue; }
             if (rows[0].Action is not QuestActions.Start start) { Wrong(first, "a quest begins with the action start"); continue; }
+            if (rows[^1].Action is QuestActions.End { Next.Length: > 0 } end) ends.Add((file, last, end.Next));
             if (rows[^1].Action is not QuestActions.End) Wrong(last, "a quest ends with the action end");
             var quest = new Quest(name, start.Title) { Steps = [.. rows.Select(r => r.Action).OfType<QuestActions.Drive>().Select((d, i) => new Step($"{i}", d.Text, d.Spot.Place))] };
             if (book.Quests.Exists(q => q.Name == name)) Wrong(1, $"there is another quest {name}: give the file another name");
             book.Quests.Add(quest);
             book.Played.Add(new(quest, rows.ToArray()));
         }
+        foreach (var (file, row, next) in ends)
+            if (!files.Any(f => Path.GetFileNameWithoutExtension(f.Name) == next)) mistakes.Add($"{file}, row {row}: there is no quest '{next}' that could begin at the end: write {string.Join(", ", files.Select(f => Path.GetFileNameWithoutExtension(f.Name)))}, or nothing");
         if (mistakes.Count > 0) throw new FormatException(string.Join('\n', mistakes));
     }
 }
