@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Opening](opening.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Quests](quests.md) · [Night](night.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Night](night.md) · [Opening](opening.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Quests](quests.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Night](night.md)
+
+<a href="night.md"><img src="2027-01-01-night/mark112-before-after.jpg" width="360" alt="Mark 112: in a downpour at night, lit windows, signs and vending machines down the street now fade in the rain&#x27;s haze, later than the walls"></a>
 
 ## [Opening](opening.md)
 
@@ -19,10 +23,6 @@ Click a topic to see all its pictures, newest first.
 ## [Quests](quests.md)
 
 <a href="quests.md"><img src="2027-01-01-quests/quest-waits.jpg" width="360" alt="A quest that lay in wait begins by itself: the damaged car stopped at its place (test town)"></a>
-
-## [Night](night.md)
-
-<a href="night.md"><img src="2027-01-01-night/m109-train-windows-before-after.jpg" width="360" alt="Mark 109: the lit windows of a train changed with every half meter it drove (above, two frames in a row), and now stay (below)"></a>
 
 ## [Places](places.md)
 

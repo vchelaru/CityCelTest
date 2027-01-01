@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-night/mark112-before-after.jpg"><img src="2027-01-01-night/mark112-before-after.jpg" width="480" alt="Mark 112: in a downpour at night, lit windows, signs and vending machines down the street now fade in the rain&#x27;s haze, later than the walls"></a><br>
+Mark 112: in a downpour at night, lit windows, signs and vending machines down the street now fade in the rain's haze, later than the walls
+
 <a href="2027-01-01-night/m109-train-windows-before-after.jpg"><img src="2027-01-01-night/m109-train-windows-before-after.jpg" width="480" alt="Mark 109: the lit windows of a train changed with every half meter it drove (above, two frames in a row), and now stay (below)"></a><br>
 Mark 109: the lit windows of a train changed with every half meter it drove (above, two frames in a row), and now stay (below)
 
