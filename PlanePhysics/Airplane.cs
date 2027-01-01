@@ -11,12 +11,15 @@ public sealed partial class Airplane(PlaneValues values, IWorld world)
 {
     public const double Step = Car.Step;
     const float Gravity = 9.81f;
+    const float BackSpeed = 3;                          // m/s
 
     public PlaneValues Values { get; } = values;
     /// <summary>What blows, in m/s along x and y of the world, at all heights.</summary>
     public Vector2 Wind;
 
-    readonly IWorld _world = world;
+    /// <summary>The world, counted from 0,0.</summary>
+    public IWorld World { get => _world; set => _near = (_world = value).From(_now.Origin); }
+    IWorld _world = world;
     IWorld _near = world;                               // the same, counted from the origin of _now
     PlaneState _before, _now;
     double _due;
@@ -27,7 +30,9 @@ public sealed partial class Airplane(PlaneValues values, IWorld world)
 
     /// <summary>The plane after the last step, and between the last two at the time of this frame.</summary>
     public PlaneState Latest => _now;
-    public PlaneState State => PlaneState.Between(_before, _now, (float)(_due / Step));
+    public PlaneState State => At((float)(_due / Step));
+    /// <summary>share: 0 before the last step, and 1 after it.</summary>
+    public PlaneState At(float share) => PlaneState.Between(_before, _now, share);
     /// <summary>In the last step.</summary>
     public PlaneAir Air { get; private set; }
     /// <summary>Nose, left and right.</summary>
@@ -63,11 +68,17 @@ public sealed partial class Airplane(PlaneValues values, IWorld world)
         while (_due >= Step - 1e-9)
         {
             _due -= Step;
-            _before = _now;
-            Move(input, (float)Step);
+            Next(input);
             Stepped?.Invoke(this);
         }
         _due = Math.Max(_due, 0);
+    }
+
+    /// <summary>One step, for whoever counts them.</summary>
+    public void Next(PilotInput input)
+    {
+        _before = _now;
+        Move(input, (float)Step);
     }
 
     void Keep(PlaneState state)
@@ -95,6 +106,8 @@ public sealed partial class Airplane(PlaneValues values, IWorld world)
         force.Z -= v.Mass * Gravity;
         var tires = OnWheels(s, Math.Clamp(input.Brakes, 0, 1), dt, ref force, ref moment);
         OnParts(s, dt, ref force, ref moment);
+        if (input.Back > 0 && _wheels[1].Load + _wheels[2].Load > 0) force -= s.Ahead * (Math.Clamp(input.Back, 0, 1) * v.Mass * Math.Clamp(Vector3.Dot(s.Velocity, s.Ahead) + BackSpeed, 0, 1.2f));
+        if (input.Help > 0) force += s.Ahead * (input.Help * v.Mass * s.Throttle);
 
         var velocity = s.Velocity + force / v.Mass * dt;
         var turning = s.Turning + (moment - Vector3.Cross(s.Turning, v.Inertia * s.Turning)) / v.Inertia * dt;

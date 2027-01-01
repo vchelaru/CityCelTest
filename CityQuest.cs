@@ -197,7 +197,7 @@ public sealed partial class CityGame
     // ------------------------------------------------------------ the camera
     /// <summary>A quest shows something from there, and not from behind the car.</summary>
     bool Watches => _look != null || _looked < _lookFor;
-    internal bool HidesCar => _look != null && _lookOver;
+    internal bool HidesCar => _look != null && _lookOver || Flies;
     /// <summary>For tests: the car is drawn where it stands.</summary>
     internal bool ShowsCar => _scene.Cars[_driven].Body.Places[0].Place.Z > -1000;
     /// <summary>The camera stands where it should, and all that it sees is there.</summary>

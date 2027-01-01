@@ -4,9 +4,9 @@ namespace PlanePhysics;
 
 /// <summary>
 /// What the pilot does. Pitch: 1 pulls the nose up, -1 pushes it down. Roll and Yaw: 1 left, -1 right, as a car's Steer. Throttle, Flaps
-/// and Brakes: 0 to 1. Trim: added to Pitch, where the trim wheel holds the elevator when nobody pulls. Yaw also steers the nose wheel.
+/// and Brakes: 0 to 1. Back: it is pushed backward on its wheels, 0 to 1, as by hand. Help: m/s² that it is pushed forward besides its engine, for an easy take-off. Trim: added to Pitch, where the trim wheel holds the elevator when nobody pulls. Yaw also steers the nose wheel.
 /// </summary>
-public readonly record struct PilotInput(float Pitch, float Roll, float Yaw, float Throttle, float Flaps = 0, float Brakes = 0, float Trim = 0);
+public readonly record struct PilotInput(float Pitch, float Roll, float Yaw, float Throttle, float Flaps = 0, float Brakes = 0, float Trim = 0, float Back = 0, float Help = 0);
 
 /// <summary>
 /// The plane at one moment, with everything the next step depends on: a plane that is given this state flies on as the one it came from.

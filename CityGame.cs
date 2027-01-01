@@ -737,6 +737,7 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>by: what puts the car there, for the recording.</summary>
     void Restart(Flat position, float heading, string by, float? on = null)
     {
+        LeavePlane();
         if (by is "R" or "run") ThingsBack();
         if (by == "run") Repair();
         Need(position);
@@ -788,6 +789,7 @@ public sealed partial class CityGame : Game, ITogether
             if (!_runs.Next(this)) Done = true;
             return;
         }
+        bool closed = !Waits && !_pause.Open && !_storyView.Talks;                                                                 // B also closes each of these
         _search?.Step(System.Diagnostics.Stopwatch.GetElapsedTime(Began).TotalSeconds);
         bool asked = EventKeys(keys, last) | RaceKeys(keys, last);                                                               // Esc may be the answer to its question
         bool menu = IsActive && _shop == null && !asked && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
@@ -801,6 +803,7 @@ public sealed partial class CityGame : Game, ITogether
         StepEvent(seconds);
         StepRaceSetup();
         StepDestination();
+        StepPlane(seconds);
         StepQuest(seconds);
         StepSleep();
         SlowFrames.Did(FramePart.Input);
@@ -831,7 +834,8 @@ public sealed partial class CityGame : Game, ITogether
             if (_note.Offers && (Pressed(Keys.N) || Pushed(Buttons.LeftStick) || mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && MarkRooms().Button.Contains(mouse.Position))) _note.Ask();
             if (_note.Opens(_film != null)) _pause.AskNote(_marked!.Number, note => { if (note.Trim() != "") _marked = _marked.AddNote(note); });
             if (!Web && Pressed(Keys.P)) NotePlace();
-            if ((Pressed(Keys.F) || Pushed(Buttons.DPadDown) && _story.Talk == null) && !EventOff(Online.Held.Repair)) { Repair(); FillTank(); }
+            if (closed && !asked && (Pressed(PlaneKey) || Pushed(PlaneButton) && _raceSetup == null)) ChangePlane();
+            if (!Flies && (Pressed(Keys.F) || Pushed(Buttons.DPadDown) && _story.Talk == null) && !EventOff(Online.Held.Repair)) { Repair(); FillTank(); }
             if (!OwnSky && (Pressed(Keys.V) || Pressed(Keys.K) || Pressed(Keys.T) || Pressed(Keys.OemPeriod) || Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft) || Pushed(Buttons.DPadRight))) Notify("The host has the time and the weather");
             if (OwnSky && Pressed(Keys.V)) (_hazePanel.Open, _cloudPanel.Open) = (!_hazePanel.Open, false);
             if (OwnSky && Pressed(Keys.K)) (_cloudPanel.Open, _hazePanel.Open) = (!_cloudPanel.Open, false);
@@ -852,7 +856,13 @@ public sealed partial class CityGame : Game, ITogether
                 lookUp = CameraTilt.Toward(Axis(Keys.Home, Keys.End), Axis(Keys.Right, Keys.Left) != 0 || Axis(Keys.Up, Keys.Down) != 0, pad.ThumbSticks.Right.X, pad.ThumbSticks.Right.Y, pad.ThumbSticks.Left.Y);
                 input = new DriverInput(Axis(Keys.W, Keys.S), Axis(Keys.A, Keys.D))
                     .Or(DriverInput.FromPad(pad.Triggers.Right, pad.Triggers.Left, pad.ThumbSticks.Left.X, _car.Handling));
-                (signalLeft, signalRight) = (Pressed(Keys.Q) || Pushed(Buttons.LeftShoulder), Pressed(Keys.E) || Pushed(Buttons.RightShoulder));
+                if (Flies)
+                {
+                    // the arrows and the left stick fly here
+                    (lookRight, lookAhead) = CameraSwing.Toward(0, 0, pad.ThumbSticks.Right.X, pad.ThumbSticks.Right.Y);
+                    (input, lookUp, _flight!.Stick) = (default, 0, StickOf(keys, pad, _car.Handling.DeadZone));
+                }
+                else (signalLeft, signalRight) = (Pressed(Keys.Q) || Pushed(Buttons.LeftShoulder), Pressed(Keys.E) || Pushed(Buttons.RightShoulder));
             }
         }
         if (_robot?.Step(seconds) is { } does) input = does;
@@ -863,7 +873,7 @@ public sealed partial class CityGame : Game, ITogether
         StepSignal(signalLeft, signalRight, input.Steer, seconds);
         Drive(input, seconds);
         TellPose(input);
-        if (!_free) _story.Drive(_car.State.InWorld, _car.State.Speed);
+        if (!_free && !Flies) _story.Drive(_car.State.InWorld, _car.State.Speed);
         base.Update(time);
     }
 
@@ -1095,6 +1105,7 @@ public sealed partial class CityGame : Game, ITogether
             brake.Move(0, lit != null ? body : SceneRegion.Below(body), _origin);
         }
         if (HidesCar) _scene.PutAway(_driven);
+        FollowPlane();
         FollowOthers();
         if (_car.Things is { } things)
         {
@@ -1161,6 +1172,7 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>How steep the ground rises ahead of the car, or null in the air.</summary>
     float? Uphill()
     {
+        if (Flies) return PlaneClimbs;
         foreach (var c in _car.Contacts) if (c.Touches) return -MathF.Tan(_car.State.Stands.X);
         return null;
     }
@@ -1172,7 +1184,8 @@ public sealed partial class CityGame : Game, ITogether
 
     (Vector3 Eye, Vector3 Target, float Lens) Follow()
     {
-        float distance = _car.Values.CameraDistance, up = _car.Values.CameraHeight;
+        float distance = Flies ? PlaneDistance : _car.Values.CameraDistance, up = Flies ? PlaneHigh : _car.Values.CameraHeight;
+        var (length, width, roof) = Flies ? (8.3f, 11, 2.6f) : (_car.Values.Length, _car.Values.Width, _car.Values.RoofHeight);
         var s = _car.State;
         float slope = _rise.Slope * MathF.Cos(_swing.Angle);       // to the side of a hill it is level, and behind it falls
         var back = Back;
@@ -1180,7 +1193,7 @@ public sealed partial class CityGame : Game, ITogether
         var (eye, moved) = _near.Eye(s.Position, _rise.Z, s.Heading, back, distance, up, slope, _orbit.Angle, _orbit.Below, _orbit.Late);
         _ride.Eye(new(eye.X - s.Position.X, eye.Y - s.Position.Y, eye.Z - s.Height));
         var size = GraphicsDevice.PresentationParameters;
-        var (target, lens) = CameraAim.At(eye, new(ahead, _rise.Z + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight, (float)size.BackBufferWidth / size.BackBufferHeight);
+        var (target, lens) = CameraAim.At(eye, new(ahead, _rise.Z + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, length, width, roof, (float)size.BackBufferWidth / size.BackBufferHeight);
         if (_tilt.Angle != 0)                                       // around the eye, which stays outside the car and over the ground
         {
             float dx = target.X - eye.X, dy = target.Y - eye.Y, flat = MathF.Max(MathF.Sqrt(dx * dx + dy * dy), 1e-3f);
@@ -1248,7 +1261,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
         KeepOffCars();
         if (Night.At(_day.Hour) && _nightLights != null) Shine(_nightLights);
-        if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _off || IsWreck(Me) ? 0 : _day.Headlights, _day.Reach, OthersDriving(), Damaged?.HeadOut ?? 0, _hitCars == null ? null : _hitCars.HeadOut);
+        if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _off || Flies || IsWreck(Me) ? 0 : _day.Headlights, _day.Reach, OthersDriving(), Damaged?.HeadOut ?? 0, _hitCars == null ? null : _hitCars.HeadOut);
         _renderer.Haze = Haze.Shown;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
         _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung, Sky.Gusts);
@@ -1261,7 +1274,7 @@ public sealed partial class CityGame : Game, ITogether
         ShowRain(_free ? _fly.Eye : eye, new(-view.M13, -view.M23, -view.M33));
         ShowWater();
         SlowFrames.Did(FramePart.Setup);
-        if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, far, Waits || _story.Talk != null || _story.Stages);
+        if (!_free && !Flies) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, far, Waits || _story.Talk != null || _story.Stages);
         SlowFrames.Did(FramePart.Mirror);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles, more: true);
         SlowFrames.Did(FramePart.Finish);
@@ -1278,11 +1291,13 @@ public sealed partial class CityGame : Game, ITogether
             bool stage = _storyView.Talks || _story.Stages;
             _dashboard.Quest = (_story.Playing != null, _story.Stages);
             _dashboard.Event = InEvent;
+            _dashboard.Plane = Flies;
+            if (Flies) _dashboard.Height = PlaneHeight;
             _dashboard.ShowHints = _hints.On;
             bool keys = !stage && !Waits && !paused && _drove < Learned;
             TellHints(keys);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), GasShare, _signal.Lit ? _signal.Side : 0);
-            _mirror.DrawGlass();
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit ? _signal.Side : 0);
+            if (!Flies) _mirror.DrawGlass();
         }
         else if (_flyKeys.All.Visible) Hud.Draw(FlyLayer, picture);
         bool numbers = Stage.Now == null && _runs.Label == null && _loading == null;
@@ -1295,7 +1310,7 @@ public sealed partial class CityGame : Game, ITogether
         if (!Waits) DrawNotice(fromWindow);
         // the dark is one rectangle over all that is drawn before it, so nothing else of the game asks whether it is dark. Over it lie only the mark that the player sets and what is there to be read:
         // the talk of a scene, a menu, what is wrong with a file
-        _darkCover.Draw(_dark, picture);
+        _darkCover.Draw(Math.Max(_dark, _planeDark), picture);
         if (_note.Words) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds, fromWindow);
         if (_aiming)
         {
