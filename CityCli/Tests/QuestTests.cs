@@ -64,7 +64,7 @@ public class QuestTests
     [Theory]
     [InlineData("keys")]
     [InlineData("pad")]
-    public void A_quest_plays_from_the_window_of_Esc_to_its_end_and_a_hard_hit_or_a_detour_starts_its_drive_over(string with)
+    public void A_quest_plays_from_Story_Mode_of_the_title_screen_to_its_end_and_a_hard_hit_or_a_detour_starts_its_drive_over(string with)
     {
         using var f = City();
         var told = f.Draw("quest", with);
@@ -72,9 +72,8 @@ public class QuestTests
         const string day = "14:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock goes, lights as ever, engine on;", night = "rain 0.8, wind 26, car 2, ", ride = "at 158 70: 23:00, " + night + "damage 0, traffic normal, dark 0.0, clock stands, lights 2 lit, engine on; quest [Night / Drive to the doctor]";
         Assert.Equal($"""
             before: {day}
-            Main Stories
-            Stories Night
-            Stories Morning
+            Main Title screen
+            Title Story Mode
             first: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 1 lit, engine off; talk Dad: Is it time, dear? (more)
             second: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 2 lit, engine off; talk Neighbor: Get in, "now"! (more)
             drive, {ride}
@@ -107,18 +106,16 @@ public class QuestTests
 
     /// <summary>Nothing shows a quest that lies in wait, and no key starts it: the car stops at its place in the state that it names.</summary>
     [Fact]
-    public void A_quest_that_lies_in_wait_is_in_no_list_and_begins_once_when_a_damaged_car_stops_at_its_place()
+    public void A_quest_that_lies_in_wait_begins_once_when_a_damaged_car_stops_at_its_place()
     {
         using var f = City();
         f.Write("quests/repair.csv", Repair);
         var told = f.Draw("quest-waits");
         Assert.True(told.Code == 0, told.Text);
         Assert.Equal("""
-            list: Night, Morning, Back
             a whole car stops at the doctor: damage 0, 0 circles, nothing plays
             a damaged car stops there: damage 12, 0 circles, plays repair; talk Aunt: Oh dear, your car! (more)
             read: nothing plays, Done
-            list: Night, Morning, Repair, Back
             it stops there again: damage 12, 0 circles, nothing plays
             """, told.Text);
     }
@@ -308,10 +305,10 @@ public class QuestTests
         Assert.Contains("  look at this, though it is no mistake: quests/trip.csv still has (to write) in row 2, 4, 5, 6, 8, 9, 10, 12\n", told.Text);
         Assert.EndsWith("no mistakes", told.Text);
 
-        // and it plays from Esc, Stories to its end
+        // and Story Mode of the title screen plays it to its end
         var played = f.Draw("draft");
         Assert.True(played.Code == 0, played.Text);
-        Assert.Equal(["Stories trip (to write)", "says: (to write)", "drive: Drive to doctor", "says: (to write)", "drive: Drive to home", "says: (to write)", "at the end: Done"], played.Text.Split('\n'));
+        Assert.Equal(["Title Story Mode", "plays: trip (to write)", "says: (to write)", "drive: Drive to doctor", "says: (to write)", "drive: Drive to home", "says: (to write)", "at the end: Done"], played.Text.Split('\n'));
 
         // on the sheet each drive has its own two failures, and begins again by itself
         var sheet = f.Draw("talk", "trip", "--dir", Path.Combine(f.Root, "out", "trip"));
@@ -331,30 +328,37 @@ public class QuestTests
         Assert.Contains("something is missing", f.Refuses("new-quest", "short", "home"));
     }
 
-    /// <summary>More than fit: the list moves along with the chosen one, which is always in view.</summary>
+    /// <summary>Every test, tool and game with others starts with arguments and goes straight into the game.</summary>
+    [Fact]
+    public void Only_a_start_without_arguments_opens_on_the_title_screen()
+    {
+        Assert.True(CityCelTest.CityGame.OpensOnTitle([]));
+        foreach (string[] args in new string[][] { ["--hidden"], ["--together", "host", "0", "1", "a", "b"], ["--drive", "drive.txt"], ["--shots", "out"], ["--night"], ["--plan", "town.txt"], ["--car", "van"], ["join=ABCD"] })
+            Assert.False(CityCelTest.CityGame.OpensOnTitle(args), args[0]);
+    }
+
+    /// <summary>
+    /// The game opens on its name with Story Mode, Free Mode and Exit. Free Mode is the city with its shops and without quests and talks, Story Mode begins the first quest that wasn't played,
+    /// and never one that lies in wait. The window of Esc lists no stories, and its row Title screen leads back. PICTURES: a folder for pictures of it.
+    /// </summary>
     [Theory]
     [InlineData("keys")]
     [InlineData("pad")]
-    public void The_list_of_stories_shows_every_file_and_scrolls(string with)
+    [InlineData("mouse")]
+    public void The_title_screen_starts_the_story_or_the_city_without_it_and_the_window_of_Esc_leads_back(string with)
     {
-        using var f = new Folder(Plan);
-        for (int i = 1; i <= 30; i++) f.Write($"quests/s{i:00}.csv", $"point,place,action,who,details\na,home,start,,Story number {i}\n,,say,Dad,Number {i}.\n,,end,,");
-        var told = f.Draw("stories", with);
+        using var f = City();
+        f.Write("quests/a_repair.csv", Repair);
+        f.Write("talks/one.txt", "talk hello\nMika: Hi.\nspot mika\n  place Alpha.Main at 60\n  radius 3\n  starts hello\nspot shop\n  place Alpha.Main at 20\n  radius 4\n  action Repair your car\n  name Mori's\n  opens repair_shop\n");
+        var told = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["title-screen", with, Path.Combine(pictures, with)] : ["title-screen", with]);
         Assert.True(told.Code == 0, told.Text);
+        const string rows = "Create a race, Host a game, Join a game, Key hints: on, Sharpness: 2x, Title screen, Exit";
         Assert.Equal($"""
-            first: Story number 1, 1 to 7, {(with == "pad" ? "D-pad: choose     A: start     B: back" : "Up, Down: choose     Enter: start     Esc: back")}
-            6 down: Story number 7, 1 to 7
-            7 down: Story number 8, 2 to 8
-            29 down: Story number 30, 24 to 30
-            30 down: Back, 24 to 30
-            31 down: Story number 1, 1 to 7
-            2 up: Story number 30, 24 to 30
-            9 up: Story number 23, 23 to 29
-            the wheel: Story number 24, 24 to 30
-            back: Main Resume
-            begins: Number 8.
-            leave: Main Leave the story: Story number 8
-            left: closed, nothing plays
+            {(with == "keys" ? "loaded with an argument: closed\n" : "")}loaded after a plain start: Title Story Mode
+            {(with == "mouse" ? "" : "rows: Story Mode, Free Mode, Exit\n")}back: Title Story Mode, {(with == "pad" ? "D-pad: choose     A: do it" : "W, S: choose     Enter: do it")}
+            Free Mode: closed, just driving, 0 quests, 0 talks, 1 places, nothing plays
+            {(with == "mouse" ? "" : $"Esc: Resume, Restart, {rows}\n")}Title screen: Title Story Mode
+            Story Mode: closed, the story, 3 quests, 1 talks, 1 places, plays night{(with == "keys" ? $"\nEsc in a quest: Resume, Restart, Leave the story: Night, {rows}" : "")}
             """, told.Text);
     }
 

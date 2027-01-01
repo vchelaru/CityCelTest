@@ -106,6 +106,7 @@ public sealed partial class CityGame
         if (!_loading.Over) return;
         _loading.Dispose();
         _loading = null;
+        if (TitleFirst) _pause.ShowTitle();
         Loaded?.Invoke();
     }
 }
