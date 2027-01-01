@@ -45,6 +45,7 @@ static class SketchCommand
     static List<Drawn> Grow(Brief brief, int first, int count)
     {
         const int tries = 60;
+        string wrong = "";
         var (begun, found, sync) = (new int[count], new SortedList<int, Drawn>[count], new object());
         for (int i = 0; i < count; i++) found[i] = [];
         Parallel.For(0, Math.Max(Environment.ProcessorCount - 2, 1), _ =>
@@ -60,12 +61,13 @@ static class SketchCommand
                     i = open.MinBy(k => begun[k]);
                     t = begun[i]++;
                 }
-                if (Growth.Try(brief, first + i, t) is { } g && Checked(brief, first + i, g) is { } good) lock (sync) found[i].Add(t, good);
+                if (Growth.Try(brief, first + i, t, out var why) is { } g && Checked(brief, first + i, g) is { } good) lock (sync) found[i].Add(t, good);
+                else if (why != "") lock (sync) wrong = why;
             }
         });
         int none = Array.FindIndex(found, f => f.Count == 0);
         return none < 0 ? [.. found.Select(f => f.Values[0])]
-            : throw new CliError($"sketch {first + none} finds no plan: put the arriving roads further apart, or the river and the slope further from them, or take another --seed");
+            : throw new CliError($"sketch {first + none} finds no plan: {(brief.Kind != "grown" ? "put the arriving roads further apart, or the river and the slope further from them" : wrong != "" ? wrong : "check finds mistakes in each, so give its first roads more room")}, or take another --seed");
     }
 
     /// <summary>Null when "check --town-only" would find a mistake in it.</summary>

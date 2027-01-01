@@ -169,7 +169,7 @@ public sealed class Plan
     {
         new("zakkyo", new[] { "wall", "floors", "shop" }, 2, 9), new("ramen", new[] { "roof" }), new("konbini", Array.Empty<string>()), new("house", new[] { "wall", "roof" }),
         new("townhouse", new[] { "wall", "roof" }), new("apartment", new[] { "wall", "floors" }, 2, 7), new("machiya", new[] { "wall", "roof" }), new("kura", Array.Empty<string>()),
-        new("office", new[] { "wall", "floors" }, 5, 16), new("warehouse", new[] { "wall", "roof" }), new("yard", Array.Empty<string>()),
+        new("office", new[] { "wall", "floors" }, 5, 16), new("warehouse", new[] { "wall", "roof" }), new("yard", Array.Empty<string>()), new("farm", Array.Empty<string>()),
     };
     /// <summary>A text on a sign is a part of its model's name.</summary>
     public static bool FitsSign(string text) => text.Length is > 0 and <= 12 && text.IndexOfAny(['_', '/']) < 0;

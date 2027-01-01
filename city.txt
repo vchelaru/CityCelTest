@@ -45,7 +45,8 @@
 # landmark <station|shrine|radiotower|crane|pagoda|school> on <road> at <x or y> <north|south|east|west> [name=text]
 #   A larger station is a type of buildings/: landmark station on Senro_dori at 945 left = mainstation
 # lot on <road> at <x or y> <side> = <type> [wall=color] [roof=color] [floors=n] [shop=kind] [name=text]
-#   types: zakkyo ramen konbini house townhouse apartment machiya kura office warehouse yard
+#   types: zakkyo ramen konbini house townhouse apartment machiya kura office warehouse yard farm
+#   farm: house, storehouse and shed around a yard that is open to the road, 22 m along the road and 20 m deep. Best with "centered at".
 #
 # heights x <x> <x> ...
 # heights y <y> <height at each x>
