@@ -60,3 +60,4 @@ A phase isn't done until what got in the way is written down where the next agen
 - **A new kind of shop is dark at night** until its name is in `Shops` in `NightPaint.cs` and in the `Front` line of `Night.cs`.
 - **The road in must begin level.** Where a town lies a few meters above its land and `slope=` is short, the road drops within its first 10 m, and `check` says so. Let the level ground of the `town` line reach at least 10 m past the end of the street, or keep the default slope.
 - **The level ground of a town dries out a lake that reaches into its box.** For water beside a street, end the box at the street, put the town 1 m or more above the water, and keep houses and sheds off the shore with `area park ... built=0`.
+- **A freeway needs a level stretch near each town**, or nobody can turn around on it for kilometers: an opening wants under 2.5 %, bends over 400 m, and 150 m to the next tunnel. Keep one when you place a town or move the start of a freeway.
