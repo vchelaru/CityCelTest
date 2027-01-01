@@ -26,6 +26,7 @@ public sealed partial class CityBuilder
     }
 
     const double Eps = .01, StationHalf = 15;
+    internal const double StationWidth = 26, StationDepth = 11.4;
     static readonly Land[] Shopping =
     {
         new("zakkyo_48", 5.1, 9, 3), new("zakkyo_56", 5.9, 9, 4), new("zakkyo_66", 6.9, 9, 3), new("ramen", 7.0, 8, 1.2),
@@ -648,7 +649,7 @@ public sealed partial class CityBuilder
             var (x, y) = on.Road.At(middle, on.Side * on.Road.Front);
             double z = _relief!.At(x, y) + GroundMap.Curb;
             for (int i = 0; i < s.Pieces.Count; i++)
-                if (Catalog.IsBuilding(s.Pieces[i].Name) || Catalog.Kind(s.Pieces[i].Name) is "shop" or "blade" or "board" or "trade" or "roof") s.Pieces[i] = s.Pieces[i] with { Base = z };
+                if (Catalog.IsBuilding(s.Pieces[i].Name) || Catalog.Kind(s.Pieces[i].Name) is "shop" or "blade" or "board" or "lettering" or "trade" or "roof") s.Pieces[i] = s.Pieces[i] with { Base = z };
         }
     }
 
@@ -660,7 +661,7 @@ public sealed partial class CityBuilder
         (s.Landmark, s.On) = (m, (r, m.Side));
         var own = Catalog.OwnType(m.Type);
         double half = m.Type switch { _ when own != null => own.LandWidth / 2, "station" => StationHalf, "shrine" => 11, "radiotower" => 20, "crane" => 24, "pagoda" => 14, _ => 27 };
-        double depth = m.Type switch { _ when own != null => own.LandDepth, "station" => 11.4, "shrine" => 25, "radiotower" => 38, "crane" => 24, "pagoda" => 32, _ => 30 };
+        double depth = m.Type switch { _ when own != null => own.LandDepth, "station" => StationDepth, "shrine" => 25, "radiotower" => 38, "crane" => 24, "pagoda" => 32, _ => 30 };
         double off = r.Half + r.Walk, back = Back(r, m.Side, m.At, half);
         void P(string name, double lx, double ly, int turn = 0, params string[] paint) => Put(s, r, m.Side, m.At, off + back, name, lx, ly, 0, turn, paint);
         Plot Land(double u0, double u1, double v0, double v1) => Ground(r, m.Side, m.At, u0, u1, v0, v1, back);
@@ -675,6 +676,7 @@ public sealed partial class CityBuilder
         _taken.Add(land);
         _open.Add((r, m.At, m.Side));
         var dice = Roll($"landmark {m.Type}");
+        void Name(double front) { if (Catalog.NameSpot(m.Type) is { } sign) Put(s, r, m.Side, m.At, off + back, sign.Piece(m.Name), sign.X, front + sign.Y, sign.Z, 0); }
         if (own != null)
         {
             if (own.Paving != "") s.Marks.Add(Mark.On(own.Paving, land));
@@ -682,17 +684,26 @@ public sealed partial class CityBuilder
             int right = Along(r, m.Side);
             foreach (var g in own.Grounds) s.Marks.Add(Mark.On(g.Kind, Land(m.At + right * g.Area.X0, m.At + right * g.Area.X1, off + g.Area.Y0, off + g.Area.Y1)));
             P(m.Type, 0, own.Front, 0, own.Walls.Length > 0 ? dice.Of("wall", own.Walls) : "", own.Roofs.Length > 0 ? dice.Of("roof", own.Roofs) : "");
+            Name(own.Front);
             foreach (var t in own.Things) P(t.Piece, t.X, t.Y, t.Turn, t.Color == "" ? Array.Empty<string>() : new[] { t.Color });
         }
         else if (m.Type == "station")
         {
             s.Marks.Add(Mark.On("pave_stone", land));
-            P("station", 0, 3.4);
-            foreach (int k in new[] { -1, 1 }) P("railfence", k * 10.7, 5.0);
-            P("taxi", -9.6, 1.6);
-            P("vending_red", 7.4, 3.9);
-            P("vending_blue", 8.6, 3.9);
-            P("tree_1_7", 12.2, 2.4, 0, "blossom");
+            if (m.Building != null)
+            {
+                P(m.Building, 0, Catalog.OwnType(m.Building)!.Front);
+                foreach (double x in new[] { -11.5, -6.3 }) P("taxi", x, 1.6);
+            }
+            else
+            {
+                P("station", 0, 3.4);
+                foreach (int k in new[] { -1, 1 }) P("railfence", k * 10.7, 5.0);
+                P("taxi", -9.6, 1.6);
+                P("vending_red", 7.4, 3.9);
+                P("vending_blue", 8.6, 3.9);
+                P("tree_1_7", 12.2, 2.4, 0, "blossom");
+            }
             if (_plan.Railways.Exists(w => w.Through.Contains(null)))
             {
                 // its nose is on the left, seen from the street
@@ -752,6 +763,7 @@ public sealed partial class CityBuilder
         {
             s.Marks.Add(Mark.On("pave_sand", Land(m.At - half, m.At + half, off, off + 17)));
             P("school", 0, 18.5);
+            Name(18.5);
             foreach (int k in new[] { -1, 1 })
             {
                 for (int i = 0; i < 2; i++) P("railfence", k * (8.5 + i * 9), .6);
@@ -1223,6 +1235,7 @@ public sealed partial class CityBuilder
             Free();
             Step(front);
             if (Walled(type) && Lit(r, side, lot.At)) P("lantern", own.Door - .75, front + 1);       // inside its gate
+            if (own.Sign is { } sign) P(sign.Piece(Option("name") ?? ""), sign.X, front + sign.Y, sign.Z);
             foreach (var (bx, by, bz, bw, bh) in own.Boards)
             {
                 var (word, ground, ink) = dice.Alternate($"board {bx}", k, Boards);

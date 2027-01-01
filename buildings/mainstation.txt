@@ -1,0 +1,8 @@
+# The station of a large town: a glass hall with a clock between two wings of shops. Its model is in mainstation.py. A landmark line places it. Meters.
+width   25
+depth   7.8          # the rails lie behind it, 11.4 m from the sidewalk
+front   3.5
+paving  pave_stone
+
+# It has a simpler model for the distance: its .py leaves things out where bigcity.FAR is set.
+far

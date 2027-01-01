@@ -25,6 +25,19 @@ public class RailwayTests
         Assert.DoesNotContain(Town.Pieces, p => p.Name is "track" or "train");
     }
 
+    /// <summary>A landmark line can name a larger station. It stands on the same land, before the same rails, and nothing of the small one is left.</summary>
+    [Fact]
+    public void A_large_station_takes_the_place_of_the_small_one()
+    {
+        string large = Streets + "landmark station on Hon at 100 south = mainstation\n" + Rails;
+        Assert.Empty(PlanCheck.Run(large, null, out _));
+        var town = RegionBuilder.Build(RegionPlan.Parse(large)).Hubs[0];
+        Assert.Single(town.Pieces, p => p.Name == "mainstation");
+        Assert.DoesNotContain(town.Pieces, p => p.Name == "station");
+        Assert.Equal(Town.Railways.Single().Stop, town.Railways.Single().Stop);
+        Assert.Contains(PlanCheck.Run(large.Replace("mainstation", "depato"), null, out _), m => m.Message.Contains("the rails lie behind it"));
+    }
+
     /// <summary>It stands behind the station when the drive begins, goes away over the rails, and comes again. At the ends of the rails it is not seen to come or go in the middle of the town.</summary>
     [Fact]
     public void A_train_comes_stops_at_the_station_and_goes_on()

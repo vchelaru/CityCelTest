@@ -1,0 +1,18 @@
+# An open workshop: a cooper with tubs and barrels outside. kajiya and tateguya are its variants. Its model is in okeya.py. Meters.
+width   7.2
+depth   8.2
+beside  0.3
+front   1.8          # the wares stand here, off the road
+paving  pave_sand
+
+# The names of the colors are in materials.txt.
+wall    wood wall_cream white stone
+roof    roof_gray roof_blue roof_brown black
+
+# What stops a car.
+solid   -3.6 0  3.6 8.2  tall
+solid   -3.5 -1.05  -1.7 -.2
+solid   1.95 -1.55  3.5 -.05
+
+# It has a simpler model for the distance.
+far

@@ -212,11 +212,7 @@ public sealed partial class CityGame
     void KnockOf(in Blow b)
     {
         if (_party == null || _round is not { Stage: Online.Stage.On } r || !r.Plays(Me)) return;
-        var way = new Flat(b.Way.X, b.Way.Y);
-        way = way.Length() > .1f ? Flat.Normalize(way) : new(0, 1);                          // a fall on the roof
-        // two that lean on each other hit again and again, each time with little: no more than the blow itself can have been
-        var k = _otherCars?.Touched() is var (by, theirs, speed) && r.In[by] ? new Knock(way, by, theirs, Math.Min(speed, 2.5f * b.Speed)) : new(way, Knock.Solid, default, b.Speed);
-        k = k with { Speed = Math.Clamp(k.Speed, 0, Knock.Fastest) };
+        var k = Knock.From(new(b.Way.X, b.Way.Y), b.Speed, _otherCars?.Touched() is { } met && r.In[met.Player] ? met : null);
         if (_party is Host) Knocked(Me, k); else _party.Say(Kind.Knock, k.Bytes());
     }
 

@@ -53,17 +53,16 @@ area shopping 590,-168 -> 960,-103 zakkyo=3 sangai=1 pencil=1 ramen=1.5 konbini=
 # apartments
 area houses 580,-300 -> 1000,60 homes=city apartment=4 townhouse=2.5 house=3 terraces=1 sangai=1 zakkyo=.5
 
-# the large store, and where its customers leave the car
-lot on Showa_dori centered at 1545 left = depato
-landmark carpark on Showa_dori at 1586 left
-place east_store on Showa_dori at 1545 left
+# the supermarket, with its car park before it
+landmark supermarket on Showa_dori at 1560 left
+place east_store on Showa_dori at 1560 left
 # the first things a driver from the freeway sees
 landmark gasstand on Showa_higashi at 775 north
 landmark diner on Showa_higashi at 845 north
 place east_gasstand on Showa_higashi at 775 north
 
 # the bath of the quarter, on the back street behind the shops, and the doctor on Miyuki
-lot on Higashi_Sakura centered at 30 right = bathhouse
+lot on Higashi_Sakura centered at 30 right = bathhouse name=さくら湯
 place east_bath on Higashi_Sakura at 30 right
 lot on Higashi_Miyuki centered at 250 right = clinic
 # a lot rented by the month for the flats, which have no room for cars
