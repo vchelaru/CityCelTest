@@ -422,7 +422,7 @@
   view: eye=2465.4417,-1757.0277,12.3000 way=-0.409553,-0.903754,-0.124479 wide=69.98 window=1512,949 mouse=823,292 hour=2.7656 car=2462.717,-1763.039,-183.765 shades=2560,-1536
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=9742.692,3897.077 flash=none last=never commit=41969591ee43d80dfacc989da272efc8e8b54e40
 
-100 open
+100 fixed: as 98, and the ground of a town is a curb higher than its roads: along the border of the town and beside the road in it an edge of up to 30 cm was left. The strip beside a road climbs to that ground now
   under: ground or rail at 3072.00,-2048.00,0.00 turn 0, hit 2761.878,-1718.614,5.999, 14.3 m away, Renshu at 24 toward Playground, surfaces: road of ground or rail +0 mm lift 0 mm, light: faces the sun 0.77, lies 0.77, before the sun: nothing
   view: eye=2775.8159,-1716.4639,8.3858 way=-0.992213,0.004190,-0.124479 wide=69.98 window=1512,949 mouse=587,523 hour=12.0423 car=2769.216,-1716.436,3419.758 shades=2560,-2048
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=777.172,10141.27 flash=none last=never commit=41969591ee43d80dfacc989da272efc8e8b54e40
