@@ -58,6 +58,7 @@ public class DerbyEventTests
         Assert.Equal("0.0 m and 0 degrees off, health 1.0 1.0, whole", said["placed again"]);
         // the shops and the map's jump do nothing and say why, for somebody in the round and for somebody who is out
         const string not = "says Not during the demolition derby";
+        Assert.Equal($"closed, {not}", said["in it, the repair of a quest"]);
         foreach (string who in new[] { "in it", "out" })
         {
             Assert.Equal($"closed, {not}", said[$"{who}, repair shop"]);

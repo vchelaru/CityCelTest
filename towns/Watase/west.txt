@@ -55,6 +55,8 @@ place west_sawmill on Higashi_Ota at 58 left
 lot on Nishi_Maruta centered at 80 left = yard
 lot on Nishi_Maruta centered at 83 right = workshop wall=wall_gray name=大木金属
 place west_scrapyard on Nishi_Maruta at 80 left
+# the repair shop, see talks/places.txt: the metal workshop across from the scrap yard
+place repair_shop_watase on Nishi_Maruta at 83 right
 
 # the flats that the factory built for its workers, alone in the fields
 lot on Nishi_Kashiwa centered at 62 left = apartment floors=3 wall=wall_cream

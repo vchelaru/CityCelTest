@@ -14,6 +14,13 @@ spot repair_shop
   action Repair your car
   opens repair_shop
 
+# in front of the metal workshop across from the scrap yard, in the west. For quests: the place repair_shop_watase
+spot repair_shop_watase
+  place Watase -676.7,-541.9
+  radius 5
+  action Repair your car
+  opens repair_shop
+
 # between the road and the pumps
 spot gas_station
   place Yunohana 148,-12.5

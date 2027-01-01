@@ -33,4 +33,47 @@ public class ShopTests
         Has("repair_left", "outside", "damage 0");
         Has("painted", ">[Milk tea Owned]", $"money {long.Parse(left) - 80000},");
     }
+
+    /// <summary>The row "repair" of a quest, as the mechanic in Watase who repairs for free once.</summary>
+    [Fact]
+    public void A_quest_opens_the_repair_shop_where_one_repair_is_free()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")] + "place garage on Side at 25 west\n");
+        f.Write("talks/shops.txt", "spot shop\nplace Alpha.Side at 25\nradius 5\naction Repair your car\nopens repair_shop");
+        f.Write("quests/mend.csv", "point,place,action,who,details\nshop,garage,start,,Mend\n,,car,,\n,,say,Mechanic,This one is on me.\n,,repair,,free\n,,say,Mechanic,Drive safely.\n,,end,,\n");
+        var told = f.Draw("quest-repair", "mend");
+        Assert.True(told.Code == 0, told.Text);
+        var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
+        void Has(string step, params string[] parts) => Assert.All(parts, p => Assert.True(said[step].Contains(p), $"{step} without '{p}': {said[step]}"));
+        long Money(string step) => long.Parse(said[step].Split("money ")[1].Split(',')[0]);
+
+        // the screen says that it costs nothing, and nothing is taken
+        Has("in the quest", "Damage 38 %", "Repair everything Free", "Enter Repair", "row 3");
+        Assert.DoesNotContain("Money left", said["in the quest"]);
+        Has("repaired", "Nothing to repair", $"money {Money("in the quest")},", "damage 0", "row 3");
+        // once: the next one in the same visit has its price
+        Has("repaired again", "Nothing to repair", "damage 0");
+        Assert.True(Money("repaired again") < Money("repaired"), said["repaired again"]);
+        // Esc is for the shop, and the quest goes on
+        Has("the shop is left", "outside", "Drive safely.", "row 4");
+        // a quest that is left closes the shop, and the shop's own spot charges
+        Has("in the quest again", "Repair everything Free");
+        Has("the quest is left", "outside", "damage 38", "no quest");
+        Has("the spot's shop", "Damage 38 %", "Repair everything ¥30,400", "Money left after this");
+
+        // the sheet of the quest shows the shop and goes on
+        var sheet = f.Draw("talk", "mend", "--dir", Path.Combine(f.Root, "out", "mend"));
+        Assert.True(sheet.Code == 0, sheet.Text);
+        Assert.Matches(@"shop, row 5: the repair shop: .*\n.*shop, row 6: Mechanic: Drive safely\.", sheet.Text);
+    }
+
+    [Fact]
+    public void A_quest_can_only_give_a_repair_away()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")] + "place garage on Side at 25 west\n");
+        f.Write("quests/mend.csv", "point,place,action,who,details\nshop,garage,start,,Mend\n,,repair,,cheap\n,,end,,\n");
+        var told = f.Run("talk");
+        Assert.Equal(1, told.Code);
+        Assert.Contains("quests/mend.csv, row 3: 'cheap' is no repair: write free", told.Text);
+    }
 }
