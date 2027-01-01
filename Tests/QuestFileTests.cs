@@ -39,6 +39,15 @@ public class QuestFileTests
         Assert.Equal((null, null, QuestState.Done), (story.Playing, story.Current, story.State("test")));
     }
 
+    [Fact]
+    public void The_list_of_stories_follows_the_story_and_not_the_names_of_the_files()
+    {
+        var book = new StoryBook();
+        (string, string) File(string name, string next) => ($"quests/{name}.csv", Head + $"a,home,start,,{name}\n,,end,,{next}\n");
+        PlayedQuest.Read(book, [File("alone", ""), File("birthday", "trip"), File("opening", "birthday"), File("trip", ""), File("zoo", "zoo")], QuestActions.Kinds, Places);
+        Assert.Equal(["opening", "birthday", "trip", "alone", "zoo"], book.InOrder.Select(q => q.Quest.Name));
+    }
+
     [Theory]
     [InlineData("Alex", "Happy birthday, Alex!")]
     [InlineData("", "Happy birthday!")]

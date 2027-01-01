@@ -39,6 +39,9 @@ public interface IWorld
         return new(height, surface);
     }
 
+    /// <summary>The surface of the water at a point that is open to the sky, and its slope. Null: there is none, or a bridge leads over it. Only for what falls on it: cars ask for the ground.</summary>
+    (float Height, Vector2 Slope)? WaterAt(Vector2 point) => null;
+
     /// <summary>The same as PushOut for a car that stands at this height, so that a railing on a bridge stops nobody below.</summary>
     Vector2 PushOut(Vector2 center, float radius, float height) => PushOut(center, radius);
 
@@ -78,6 +81,7 @@ public interface IWorld
         public bool Sees(Vector2 from, Vector2 to) => world.Sees(origin + from, origin + to);
         public (float Height, Surface Surface) GroundAt(Vector2 point) => world.GroundAt(origin + point);
         public GroundPoint GroundAt(Vector2 point, float below) => world.GroundAt(origin + point, below);
+        public (float Height, Vector2 Slope)? WaterAt(Vector2 point) => world.WaterAt(origin + point);
         public Vector2 PushOut(Vector3 point) => world.PushOut(new Vector3(origin, 0) + point);
         public Vector2 PushOut(Vector2 center, float radius, float height) => world.PushOut(origin + center, radius, height);
         public IWorld From(Vector2 more) => world.From(origin + more);

@@ -33,6 +33,27 @@ No building of a town, and nothing that `stands` on the land, is within 130 m of
 - The goal is a random free space at the curb, out of 452 in all towns. No car goes to a parking lot, a shop or a home.
 - A car stays 20 to 90 seconds, then takes another random trip. The hour changes nothing.
 
+## Streets of ten real districts
+
+For WORLD.md 28 and 29. Measured on 1 x 1 km each, on all streets that cars may use in OpenStreetMap (© OpenStreetMap contributors, read through Overpass in December 2026). Only these numbers are kept.
+
+| District | In one grid direction | In views over 250 m | Longest view | T-junctions | Blocks: a quarter, half and three quarters are smaller than |
+|---|---|---|---|---|---|
+| Shibuya | 22 % | 16 % | 757 m | 74 % | 0.25, 0.47, 0.78 ha |
+| Aobadai, suburb | 24 % | 25 % | 530 m | 74 % | 0.36, 0.72, 1.01 ha |
+| Yanaka, old Tokyo | 27 % | 15 % | 573 m | 73 % | 0.21, 0.31, 1.13 ha |
+| Shinjuku | 33 % | 24 % | 684 m | 66 % | 0.21, 0.30, 0.48 ha |
+| Setagaya, suburb | 38 % | 33 % | 607 m | 56 % | 0.27, 0.45, 0.65 ha |
+| Kanazawa, castle town | 47 % | 33 % | 599 m | 73 % | 0.20, 0.63, 1.51 ha |
+| Takayama, old town | 50 % | 60 % | 983 m | 50 % | 0.52, 0.70, 0.89 ha |
+| Chichibu | 53 % | 43 % | 628 m | 61 % | 0.35, 0.76, 1.11 ha |
+| Hirosaki, planned | 70 % | 49 % | 862 m | 75 % | 0.58, 0.93, 1.63 ha |
+| Namba, planned | 84 % | 69 % | 986 m | 48 % | 0.30, 0.55, 0.82 ha |
+
+- So no grid is not the rule in Japan: planned centers are grids, and every district has views over 500 m. Our limits are stricter on purpose.
+- A view ends where the line leaves the street. Widths are guessed from the kind of street in OpenStreetMap: 9.4, 5.9 and 3.5 m from the middle to the houses.
+- The share of long views counts every meter that lies in one. `TownShape` counts runs that don't overlap, which gives a little less.
+
 ## Sources
 
 | Fact | Rules | Source |

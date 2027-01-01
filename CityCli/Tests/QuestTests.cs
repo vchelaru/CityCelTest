@@ -72,7 +72,9 @@ public class QuestTests
         const string day = "14:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock goes, lights as ever, engine on;", night = "rain 0.8, wind 26, car 2, ", ride = "at 158 70: 23:00, " + night + "damage 0, traffic normal, dark 0.0, clock stands, lights 2 lit, engine on; quest [Night / Drive to the doctor]";
         Assert.Equal($"""
             before: {day}
-            Main Story: Night
+            Main Stories
+            Stories Night
+            Stories Morning
             first: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 1 lit, engine off; talk Dad: Is it time, dear? (more)
             second: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 2 lit, engine off; talk Neighbor: Get in, "now"! (more)
             drive, {ride}
@@ -106,6 +108,58 @@ public class QuestTests
             Assert.Equal(1, told.Code);
             Assert.Contains("quests/night.csv, row 24: there is no place '100,50' on any map", told.Text);
         }
+    }
+
+    /// <summary>More than fit: the list moves along with the chosen one, which is always in view.</summary>
+    [Theory]
+    [InlineData("keys")]
+    [InlineData("pad")]
+    public void The_list_of_stories_shows_every_file_and_scrolls(string with)
+    {
+        using var f = new Folder(Plan);
+        for (int i = 1; i <= 30; i++) f.Write($"quests/s{i:00}.csv", $"point,place,action,who,details\na,home,start,,Story number {i}\n,,say,Dad,Number {i}.\n,,end,,");
+        var told = f.Draw("stories", with);
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal($"""
+            first: Story number 1, 1 to 7, {(with == "pad" ? "D-pad: choose     A: start     B: back" : "Up, Down: choose     Enter: start     Esc: back")}
+            6 down: Story number 7, 1 to 7
+            7 down: Story number 8, 2 to 8
+            29 down: Story number 30, 24 to 30
+            30 down: Back, 24 to 30
+            31 down: Story number 1, 1 to 7
+            2 up: Story number 30, 24 to 30
+            9 up: Story number 23, 23 to 29
+            the wheel: Story number 24, 24 to 30
+            back: Main Resume
+            begins: Number 8.
+            leave: Main Leave the story: Story number 8
+            left: closed, nothing plays
+            """, told.Text);
+    }
+
+    /// <summary>Nobody has to crash or to take a detour to see what a failure says, and the quest that begins at the end is on the same sheet.</summary>
+    [Fact]
+    public void Talk_shows_a_quest_with_each_failure_and_the_quest_that_follows_on_one_sheet()
+    {
+        using var f = City();
+        var told = f.Draw("talk", "night", "--dir", Path.Combine(f.Root, "out", "seen"));
+        Assert.True(told.Code == 0, told.Text);
+        var lines = told.Text.Split('\n').Select(l => l[(l.IndexOf(".png  ") is >= 0 and var at ? at + 6 : 0)..]).ToArray();
+        Assert.Equal([
+            "home, row 12: Dad (worried): Is it time, dear?",
+            "home, row 16: Neighbor: Get in, \"now\"!",
+            "drive, row 23: the failure of row 21, made to happen: Dad: Be sure to drive safely., the scene is dark",
+            "drive, row 23: the drive begins again after the failure of row 21",
+            "drive, row 23: the failure of row 22, made to happen: Mom: Let's get there quickly!, the scene is dark",
+            "drive, row 23: the drive begins again after the failure of row 22",
+        ], lines.Where(l => !l.Contains("the camera moves")).Take(6));
+        Assert.Contains("the quest waking begins", lines);
+        Assert.Contains("morning, row 9: Mom (happy): Good morning, Alex!", lines);
+        Assert.Equal("the end: after it", lines[^2]);
+        int pictures = told.Text.Split('\n').Count(l => l.Contains(".png  ")) - 1;
+        Assert.Equal($"all {pictures} pictures, each with its number, point and row", lines[^1]);
+        Assert.True(new FileInfo(Path.Combine(f.Root, "out", "seen", "night_sheet.png")).Length > 10000);
+        Assert.Equal(pictures, Directory.GetFiles(Path.Combine(f.Root, "out", "seen"), "night_??.png").Length);
     }
 
     /// <summary>A leftover would show in the free drive after it.</summary>

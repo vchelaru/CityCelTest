@@ -158,8 +158,12 @@ static class Help
             """
             Without a name: every mistake with its file and line, or a list of all talks, radio calls and quests. A talk that can't end is a mistake.
             With a name: one picture of each page, and one after the end, with the car near the spot that starts it.
-            With the name of a quest of quests/: plays it from its first row to its last. A picture of each line and three of each move of the camera and each drive, which it drives
-            itself at 40 km/h with the real traffic, and how long the drive took. --pick and --hour are not for these. quests/README.md says how to write one.
+            With the name of a quest of quests/: plays it from its first row to its last, and then the quests that begin at its end. A picture of each line and three of each
+            move of the camera and each drive, which it drives itself at 40 km/h with the real traffic, and how long the drive took. Before each drive it makes every
+            failure of the rows "fail" above it happen once, without a hit or a detour: a picture of what is said, and one of the drive that begins again.
+            Each line of the answer has the point and the row of the spreadsheet. <name>_sheet.png in the folder has all pictures in one, each with its number,
+            quest, point and row, FAILS and AGAIN for a failure and the drive after it, and DARK where the scene itself is black.
+            --pick and --hour are not for these. quests/README.md says how to write one.
             talks/sample.txt begins with how a talk, a quest and a spot are written.
             --pick <numbers>    Which choice to take at each question, from 1. Default: always the first.
             --hour <h:mm>       Default: the start time in daylight.txt.
@@ -272,6 +276,27 @@ static class Help
             --around <first>-<last>    The lines from one step to another.
             """,
             "citycli session --around 1234"),
+        new("sketch",
+            "Draw several street plans for a new town side by side, and write the one you like as road lines",
+            "citycli sketch <file> [--seed <n>] [--count <n>] [--beside <hub>] [--out <file.png>] | citycli sketch <file> --seed <n> --to <plan>",
+            """
+            The file says what is known of the town, one thing in a line, in meters, in the town's own coordinates. # begins a comment.
+              town <name> <city|oldtown|station|suburb> <x,y> -> <x,y>     What it is, and two corners of its land.
+              arrives <street> <x,y> <north|south|east|west>               A road into it: its name there, where it begins, and the side it comes from. Two or more.
+              old <x,y> -> <x,y> [-> ...]                                  A road that was there first.
+              river <x,y> -> <x,y> [-> ...]                                Only the roads that arrive cross it. Also slope, for the foot of one.
+              station <x,y>                                                The middle of the town, which the first roads lead to. Also shrine.
+            Every sketch passes "check --town-only", and its numbers lie within those of real Japanese towns, see WORLD.md 28 and 29.
+            The same file and number give the same sketch. In the picture: red avenue, orange main, blue street, green quiet, purple lane.
+            --seed <n>          The number of the first sketch. Default: 1. For others than those you saw, take a higher one.
+            --count <n>         How many, up to 12. Default: 6.
+            --beside <hub>      Also draws this town of city.txt, to compare.
+            --out <file.png>    Default: out/sketch.png. An older file is replaced.
+            --to <plan>         Writes the sketch with the number of --seed to a new file, as a plan with one hub, its streets by quarter. No picture.
+                                It has streets only: areas, lots, landmarks and freeways are yours. Edit it there with "check <name> --town-only --plan <plan>"
+                                and "map <name> --plan <plan>", then move its lines to city.txt.
+            """,
+            "citycli sketch out/shin.txt --beside Shinto"),
         new("new-building",
             "Start a new building type or landmark from a working template, and export its model",
             "citycli new-building <name> [--as landmark]",

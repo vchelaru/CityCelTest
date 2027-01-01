@@ -104,6 +104,19 @@ public class StreetCheckTests
         Assert.True(grown.Length > TownShape.Limits.Least && !grown.Warnings().Any(), string.Join("\n", grown.Warnings()) + grown.Line);
     }
 
+    /// <summary>Who drives on it sees one straight line, whatever the names are.</summary>
+    [Fact]
+    public void A_straight_street_that_goes_on_under_another_name_is_one_long_run()
+    {
+        var run = Shape("""
+            road First street 0,0 -> 200,0
+            road Second street 200,0 -> 400,0
+            road Side street 200,0 -> 200,150
+            """).Longest!;
+        Assert.Equal(400, run.Long, 1.0);
+        Assert.Contains("Second", run.Name + run.Beside);
+    }
+
     [Fact]
     public void A_road_overhead_that_follows_a_street_is_named_and_one_that_crosses_it_is_not()
     {
