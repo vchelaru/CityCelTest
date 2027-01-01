@@ -61,7 +61,7 @@ public sealed partial class CityGame
         if (_off && _story.Doing is { Drives: true }) TurnOff(false);
         _drove = _story.Doing is { Drives: true } ? _drove + (MathF.Abs(_car.State.Speed) > 1 ? step : 0) : 0;
         if (_darkTo > 0 && _story.Doing is { Drives: true }) Darken(0, ComesBack);          // nobody drives in the dark
-        if (!_story.Stages) (_look, _lookFrom) = (null, null);
+        if (!_story.Stages && !_showsPlace) (_look, _lookFrom) = (null, null);
     }
 
     /// <summary>For when the player has to drive a part again: the weather, the clock and the streets as they are now.</summary>
@@ -172,6 +172,14 @@ public sealed partial class CityGame
         _lookOver = over;
         (_look, _looked, _lookFor) = (place, 0, seconds);
     }
+
+    /// <summary>For the sheet of places (citycli talk --places): the camera stands where "look" puts it for this place, without a quest, until it gets null.</summary>
+    internal void ShowPlace(QuestPlace? place)
+    {
+        _showsPlace = place != null;
+        LookAt(place, 0);
+    }
+    bool _showsPlace;
 
     internal void AskName(Action done) => _pause.AskName(() =>
     {

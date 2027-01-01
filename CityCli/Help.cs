@@ -127,7 +127,7 @@ static class Help
             "citycli map Minato"),
         new("shot",
             "Take screenshots of places named as in the plan, and print their paths",
-            "citycli shot \"<spot>\" [\"<spot>\" ...] [--hour 17:45] [--dir <folder>] [--sharpness 0.5] [--msaa 2] [--draws] [--plan <file>] [--land <file>]",
+            "citycli shot \"<spot>\" [\"<spot>\" ...] [--hour 17:45] [--dir <folder>] [--sharpness 0.5] [--msaa 2] [--draws [--kinds 15]] [--plan <file>] [--land <file>]",
             """
             A spot is one of:
               <hub>.<road> at <position> <direction>       Along the road: from behind the car, driving that way. Across the road: from
@@ -147,8 +147,12 @@ static class Help
             points are written in city.txt, and the position is the meters from the first point. Each picture has its spot and the hour written on it.
             Models that are missing or older than their file in buildings/ are exported first, with Blender. That takes a few seconds more.
             One call with several spots is much faster than several calls.
-            --draws             Also what the draws of each picture are made of, kind by kind, with the lines of the plan that ask for it: for a place
-                                that "drive" or "check" finds over the limit. It counts the traffic, which the picture leaves out.
+            --draws             Also what the draws of each picture are made of: each kind of building, tree or sign with its draws, triangles and copies in view,
+                                the most draws first, and the lines of the plan that ask for it. For a place that "drive" or "check" finds over the limit.
+                                Draws that hold several kinds at once are rows of their own, and so are the sky, clouds and effects, so the rows add up to
+                                the picture's draws, with their sum in the last row. It counts the traffic, which the picture leaves out.
+                                "drive --draws" lists the worst place of a drive in the same run.
+            --kinds <n>         So many rows of kinds for --draws, the rest in one row, or all. Default: 15.
             --hour <h:mm>       Default: the start time in daylight.txt.
             --dir <folder>      Default: out/shots. The spot is the file name, and an older file with that name is replaced.
             --sharpness <n>     Pixels of the scene for each one of the window, as in the pause menu: 0.5, 1 or 2. Default: as in the game.
@@ -168,7 +172,7 @@ static class Help
             "citycli stage out/people/cast.txt"),
         new("talk",
             "Check the files of talks/ and quests/, or show every line of one talk, radio call or quest as the game does",
-            "citycli talk [<name>] [--from <point> | --only <point>] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>] [--alone]",
+            "citycli talk [<name>] [--from <point> | --only <point>] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>] [--alone]\n       citycli talk --places <town>[/<section>] [--text] [--size 1280x720] [--dir <folder>] [--alone]",
             """
             Without a name: every mistake with its file and line, or a list of all talks, radio calls and quests. A talk that can't end is a mistake.
             For the quests of quests/ the list has their points with their rows, and what the cells can name: every place, who has a face in which moods,
@@ -186,6 +190,15 @@ static class Help
             quests/ again in every run. When the code or another file of the city has changed, a new game starts. The first line, on stderr, says which it was, why a
             new one started and how long the run took. The game ends after 10 minutes without a run, and runs from a copy of this program in the temporary folder.
             talks/sample.txt begins with how a talk, a quest and a spot are written.
+            --places <town>     In place of a name: the places of a town that a quest can name, or with <town>/<section> those of one section. The answer lists
+                                them by section: name, street, position and side, and the type of building there. NO BUILDING: nothing is built within 15 m behind
+                                the street front there, and no landmark has its land there. BLOCKED: a car can't stand in the stop of the place, with what is in
+                                it and how far away the game puts the car. Both come from the plan as it is built, not from a picture, and the last lines name
+                                all such places. <town>_places.png has a picture of each, and <town>_<section>_places.png those of one section, which is small
+                                enough to read at once; the answer names the files with their sizes. A picture is what "look" shows of the place in a quest,
+                                with the car where the game puts it, and has its number, section, name, street and building on it. All 52 of Watase take 100 s.
+                                Default of --dir: out/places.
+            --text              With --places: the list only, without a game and without pictures, in seconds.
             --from <point>      Of a quest: begin at the first row of this point and not at the start, to see its end without its drive. The hour, the weather,
                                 the traffic, the lights, the car and where it stands are as the rows above leave them; nothing of those rows is shown.
                                 In the game, Page Up and Page Down do the same while a quest plays: the point before, and the next.
@@ -197,10 +210,10 @@ static class Help
             --dir <folder>      Default: out/talks.
             Exit code 1: the files have mistakes.
             """,
-            "citycli talk genzo --pick 2,1 --hour 17:45\ncitycli talk opening --only arrive --dir out/opening"),
+            "citycli talk genzo --pick 2,1 --hour 17:45\ncitycli talk opening --only arrive --dir out/opening\ncitycli talk --places Watase --text\ncitycli talk --places Watase/west"),
         new("drive",
             "Drive the car of the game along the roads or by hand, and see and read what the drive was like",
-            "citycli drive \"<place>\" | --hand \"<inputs>\" [--from \"<spot>\" | --after <drive>] [--speed 40] [--for <seconds>] [--every <seconds>] [--hour 17:45] [--car van] [--plan <file>] [--land <file>]\n       citycli drive --quick \"<hub>\" | \"<spot> -> <place>\" [...] [--car van] [--plan <file>] [--land <file>]",
+            "citycli drive \"<place>\" | --hand \"<inputs>\" [--from \"<spot>\" | --after <drive>] [--speed 40] [--for <seconds>] [--every <seconds>] [--hour 17:45] [--car van] [--draws] [--plan <file>] [--land <file>]\n       citycli drive --quick \"<hub>\" | \"<spot> -> <place>\" [...] [--car van] [--draws] [--plan <file>] [--land <file>]",
             """
             It drives with the pedals and the wheel only, in the real traffic: it slows down for bends, stops at red lights and lets others go first.
             It takes the quickest way, as the line on the map does: seconds at the speed of each road, and more for every crossing. It names the roads of that way with their meters.
@@ -219,6 +232,7 @@ static class Help
                                     citycli drive --quick Shinto "Sakura.Ekimae at 20 ahead -> Sakura shrine"
             --hand <inputs>       Instead of a place: <seconds> [steer <-1 to 1>] [throttle <-1 to 1> | speed <km/h>], and more after a comma.
                                   Steer 1 is left. A throttle below 0 brakes, and drives back once the car stands.
+            --draws               Also what the frame with the most draws is made of, kind by kind, as "shot --draws" lists it, with its --kinds. With --quick, of the worst place of all routes.
             --from <spot>         Along a road, as for "shot". Default: where the game starts.
             --after <drive>       Goes on exactly where that drive ended, by its number, or last. The new drive has both in it.
             --speed <km/h>        That it keeps where nothing is in the way. Default: what the traffic drives on each road, such as 20 to 50 in a town

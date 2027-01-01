@@ -4,6 +4,7 @@ Each `.csv` file here is a quest, and its file name is the quest's name. Edit it
 A new one: `citycli new-quest <name> <place> <place> ...` writes a file that plays, with a drive to each place and its two failures, and `(to write)` where the title and each line belong. `citycli talk` names the rows that still have it.
 Start it in the game: Esc, Stories. While it plays, Page Down begins it again at its next point and Page Up at the one before, with the hour, the weather and the car that it would have there.
 `citycli talk` finds mistakes and names the row, and lists every place, face with its moods, car and weather that a cell can name.
+`citycli talk --places <town>` lists every place of a town with its street and building, and puts a picture of each on one sheet.
 `citycli talk <name>` plays it by itself and puts a picture of every line, drive and failure on one sheet. A move of the camera is one picture with four moments of it, from its start to its end. `--from <point>` begins at that point, and `--only <point>` also stops where it ends. Its hidden game stays open for 10 minutes, so the run after a change takes seconds.
 
 | Column | What goes in |

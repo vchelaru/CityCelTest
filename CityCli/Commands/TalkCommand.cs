@@ -14,7 +14,7 @@ static class TalkCommand
 
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("talk", argv, 0, 1, "pick", "hour", "size", "dir", "from", "only", "alone?");
+        var args = new Arguments("talk", argv, 0, 1, "pick", "hour", "size", "dir", "from", "only", "places", "text?", "alone?");
         string? hour = args.Get("hour");
         double? time = hour == null ? null : Day.Clock(hour) ?? throw args.Wrong($"--hour needs a time such as 17:45, not '{hour}'");
         int[] Numbers(string option, char between) => args.Get(option) is not { } list ? [] : list.Split(between).Select(n => int.TryParse(n, out int v) && v > 0 ? v : throw args.Wrong($"--{option} needs numbers, not '{list}'")).ToArray();
@@ -30,6 +30,14 @@ static class TalkCommand
             SceneActions.Read(book, region.Plan.Hubs);
         }
         catch (FormatException e) { return (e.Message, 1); }
+        if (args.Get("places") is { } asked)
+        {
+            if (args.Positional.Count > 0 || new[] { "from", "only", "pick", "hour" }.Any(o => args.Get(o) != null)) throw args.Wrong("--places makes the sheet of a town's places, and goes with --text, --size and --dir only");
+            var (town, section, wrong) = City.Part(asked);
+            if (wrong != null) throw args.Wrong(wrong);
+            return (PlaceSheet.Run(region, town!, section, Path.GetFullPath(args.Get("dir") ?? Path.Combine(CityFiles.Root, "out", "places")), size, args.Get("text") != null), 0);
+        }
+        if (args.Get("text") != null) throw args.Wrong("--text is for --places");
         if (args.Positional.Count == 0) return (List(book, region.Plan.Hubs.SelectMany(StoryPlaces.Named).Select(p => p.Name)), 0);
 
         var name = args.Positional[0];
