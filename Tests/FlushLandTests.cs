@@ -12,7 +12,12 @@ public class FlushLandTests(ITestOutputHelper say)
         hub Home H at 0,0
         road Main main -60,0 -> 60,0
         hub Yard Y at -1400,0
+        heights x -60 110
+        heights y -60 0 0
+        heights y 20 0 0
+        heights y 60 3 3
         road Gate main -60,0 -> 60,0
+        road Side street 90,-60 -> 90,-30
         freeway Path P Home.Main west -> Yard.Gate east
         """;
     const string Ground = """
@@ -83,6 +88,7 @@ public class FlushLandTests(ITestOutputHelper say)
                     Assert.True(Math.Abs(At(x - .3, y) - At(x + .3, y)) < .06, $"at the border {x:0},{y:0.0}: {At(x - .3, y):0.00} and {At(x + .3, y):0.00}");
                 }
         }
+        Assert.NotNull(region.Hubs[1].Relief);
         Assert.True(inside > 300 && border > 50, $"{inside} places in the towns, {border} at their borders");
     }
 

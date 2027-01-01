@@ -4,8 +4,8 @@ using CityGen;
 
 namespace CityCelTest;
 
-/// <summary>The land of a hub that isn't level: roads and all, as its table of heights says.</summary>
-public sealed class HubGround(Relief relief, GroundMap ground) : IRough
+/// <summary>The land of a hub that isn't level: roads and all, as its table of heights says. rise: of the hub, and ways: the roads over the land that come in.</summary>
+public sealed class HubGround(Relief relief, GroundMap ground, double rise, LandWays? ways) : IRough
 {
     public Rect Land => relief.Land;
 
@@ -14,6 +14,8 @@ public sealed class HubGround(Relief relief, GroundMap ground) : IRough
         if (!relief.Land.Contains(x, y)) return null;
         var (z, sx, sy) = relief.Solid(x, y);
         bool road = ground.IsRoad(x, y);
+        // the strip beside a road that comes in climbs to the ground here, and belongs to the road
+        if (!road && ways?.At(x, y) is { } strip && strip.Height >= rise) return null;
         return new((float)z + (road ? 0 : GroundMap.Curb), road ? Surface.Road : ground.IsWalk(x, y) ? Surface.Sidewalk : Surface.Grass, new((float)sx, (float)sy));
     }
 }

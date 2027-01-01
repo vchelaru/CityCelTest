@@ -96,7 +96,7 @@ public sealed class WorldArea
         _ground = new GroundMap(layout);
         Water = land ? region.Plan.Seas.Select(s => (s, -.6f)).ToArray() : layout.Canals.Select(c => (c.Area, (float)c.Water)).ToArray();          // a sea as CityMesh draws it
         Terrain = terrain;
-        Rough = layout.Relief == null ? rough : new HubGround(layout.Relief, new GroundMap(layout, region.Land));
+        Rough = layout.Relief == null ? rough : new HubGround(layout.Relief, new GroundMap(layout, region.Land), layout.Rise, region.Plan.Land == null ? null : new LandWays(region));
         // what stands under a deck ends below it
         float Top(Rect r) => layout.Decks.Select(d => d.Over((r.X0 + r.X1) / 2, (r.Y0 + r.Y1) / 2)).Where(z => z != null).Select(z => (float)(z!.Value - Deck.Thick)).DefaultIfEmpty(float.MaxValue).Min();
         var (solids, parked, parkedAs) = Standing(region, layout, Rise);
