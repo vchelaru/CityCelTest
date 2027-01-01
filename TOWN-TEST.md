@@ -22,7 +22,7 @@ One section is one file in `towns/Watase/`, for one agent. The streets in all of
 | 3 | merchants | Storehouses and narrow lanes | A kimono store on Higashi_Ogawa | Rice, cloth | Dyed cloth | built |
 | 4 | shrine | The shrine below its wooded hill, and its lanes | The shrine on Yamate | Charms | Offerings, flowers | finished |
 | 5 | east | Shops on the way to the freeway, apartments behind | A large store with a car park on Showa_dori | Groceries | Vegetables from the village | built |
-| 6 | village | Farmhouses on bent lanes, shops on Uo_kaido | A farm with its yard on Mura_michi | Vegetables | Tools | streets |
+| 6 | village | Farmhouses on bent lanes, shops on Uo_kaido | A farm with its yard on Mura_michi | Vegetables | Tools | built |
 | 7 | sixties | Wide even streets, all of one age | The school on Yamate | People to work | Groceries | streets |
 | 8 | craftsmen | Workshops with small yards | The dyer at the old arm of the river | Dyed cloth, tools | Rice | built |
 | 9 | riverside | The first houses from Sakura, and the old river arm as a green strip | The green strip at Naka_bashi | | Parcels | streets |
@@ -69,6 +69,11 @@ Not as in the plan: one track has one station, so the second center in the east 
   - Draws: at most 631 on the drives in and through. Two long views elsewhere were over 700 before and have 20 to 24 more now: Nishi_Zaimoku at 95 back 782, Showa_dori at 1690 back 765. Fewer kinds on Ekimae and Showa_dori changed nothing there.
   - The tools didn't tell: the twins were at 6 % while that row looked bad. `review --quick` leaves out the boring streets without saying so.
 
+- village, 31 December, 35 minutes: older shops on Uo_kaido from Sugi to the Bypass, the old street Hiyoshi with a brewery at Yoshino, Kobiki under cherries to the shrine and its grove at the end, the one car park at Kobiki 42, farmhouses out of line with yards, sheds and small trucks on the lanes, fields where Takeya, Ogawa and Nishi_Yoko end, and the farm on Mura_michi at 188 right. Places: `village_farm`, `village_shrine`. 242 buildings, were 301; twins 0 %, were 27 %; the same model within 60 m 91 %, was 100 %; about 459 draws at most by `check`, 428 and 4.3 M triangles in the drives.
+  - The farm is a `hiraya` and a `kura` on open land, without yard, shed or truck, because a farm can't be ordered in a town (issue 68). When it can, change the two `lot on Mura_michi` lines in `towns/Watase/village.txt`.
+  - Cost the most: reading (about 15 minutes), then the farm, three maps to learn that no line makes one.
+  - The tools didn't tell: which buildings carry a name of another town. The `workshop` says 桜町製作所 on its front, so the village has none. `drive` from Uo_kaido into Sugi touches a car of the traffic that waits at the line, every time, and `check` has no mistake there (issue 69). `compare out/before Watase/village` counts 108 changes outside its streets: on Uo_kaido, Mura_michi and the Bypass beside it, and 4 at the end of Yaoya. `drive --plan out/before/city.txt` printed nothing in 8 minutes, so the triangles before are not measured.
+  - Not as the table says: the village needs tools but has no smith; nothing in it shows that yet.
 - craftsmen, 31 December, 25 minutes, half of it on five new models: the gate at the edge of the city, the timber yard `zaimokuya` straight ahead in the bend of Hon_kaido, the dyer `somemonoya` across the end of Nishi_Nunoya, a brewery and a smith at the ends of Nishi_Motomachi and Nishi_Nando. `okeya`, `kajiya` and `tateguya` are one open workshop in three variants, for any `homes=craft`. Places: `craftsmen_timber`, `craftsmen_dyer`, `craftsmen_brewer`, `craftsmen_smith`.
   - Whatever closes a street is seen from all of it, so each street inside ends at what its people make.
   - Two rows of cloth at two heights looked like colored squares. Long strips of one color, all from one height, read as cloth.

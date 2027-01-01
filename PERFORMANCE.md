@@ -55,7 +55,7 @@ Measured 2026-12-31 at `427e515` on a Core Ultra 9 185H with its Intel Arc, 1280
 | Sharpness, samples of MSAA | Sakura, street | Tenjin, avenue | Blocks |
 |---|---|---|---|
 | 2x, 4 samples | 15.6 / 38 and 16.2 / 45 | 15.0 / 34 and 16.5 / 37 | two each |
-| 2x, 2 samples (branch `msaa-2`) | 11.9 / 31 and 14.5 / 66 | 13.5 / 28 and 14.1 / 28 | two each |
+| 2x, 2 samples (in the game since 2026-12-31) | 11.9 / 31 and 14.5 / 66 | 13.5 / 28 and 14.1 / 28 | two each |
 | 1x, 4 samples | 9.2 / 22 | 10.0 / 18 | one each |
 | 1x, without MSAA | 7.6 / 15 | 9.9 / 16 | one each |
 | 0.5x, 4 samples | 8.1 / 24 | 8.6 / 16 | one each |
@@ -129,6 +129,7 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | Shadow maps of 1024 instead of 2048 | nothing, measured 2026-12-30 | dropped. Their cost is vertices and draws, not texels |
 | No MSAA | nothing in three places, 0.5 ms at Yatsuda north | dropped: edges get worse for no gain |
 | 2 samples of MSAA or none at 0.5x, each against 4 (`--turns --sharpness 0.5 --wait --msaa 2` and `--no-msaa`, Sakura and Tenjin, 1280 x 720) | nothing that can be measured on this desktop: main thread and frame within 0.1 and 0.4 ms of four samples, with the two halves of the rounds on different sides *(rough: the game was played on the same PC)*. The browser's 2 ms without MSAA are not in this | not decided: pictures of 4, 2 and none at 0.5x and 2x are in `pictures/performance.md`, and the look is the user's call |
+| 2 samples of MSAA at Sharpness 2x, 4 at every step below (`Sharpness.Samples`); `--msaa` and `--no-msaa` still decide otherwise | on the laptop with Intel Arc, Sakura at 2x: 11.9 to 14.5 ms a frame against 15.6 to 16.2. Today on this desktop, in turns against 4 (`--turns --sharpness 2 --wait --msaa 2`): frame 0.3 and 0.8 ms less in Sakura, 0.5 and 0.5 in Tenjin, main thread the same *(rough: the game was played on the same PC)* | kept, the user chose it from pictures of 4, 2 and none (`pictures/performance.md`): at 2x no difference shows. The mirror has the same samples as the scene. Tests draw at 2x, so with 2: a tree 250 m away changes 10.0 % of its pixels in one step (8 % before), and 3 pixels of far trees differ in a light wind (0 before); both tests allow for it |
 | The farthest shadow map switched off | 0.1 to 0.4 ms | dropped: far shadows are gone |
 | Picture at 1x instead of 2x | 0.6 to 0.7 ms, 1.5 ms full screen | not done: thin far lines get rougher in stills, and motion was not checked |
 | No shadow filter, or no hill shade, for each pixel | 0.1 to 0.2 ms each | not worth it |
@@ -278,6 +279,9 @@ From Enter after `dotnet run -c Release` until the car can be driven, on a Ryzen
 | Settings of .NET for the start: larger first generation, server or not concurrent garbage collector, `RetainVM`, no `TieredPGO`, `QuickJitForLoops` | within the noise, the last one 2 to 3 s slower *(2 turns)* | dropped |
 | The ways of the roads between the towns are found side by side (`Way` in `RegionBuilder.cs`) | the region about 4.6 to 3.8 s *(hidden starts in turns, 3 each, the last pair in a busy moment)* | kept. The same city |
 | The ground of the 13 squares around the start is kept in `out/ground` (`LandKept.cs`), and a start reads it unless the land, a road between towns, the outline or height of a town, a color or one of its source files has changed. A changed lot leaves it as it is. 122 MB for one place, at most 500 MB, then what was not used for the longest time goes. Squares met while driving are not kept | about 0.7 s of 7 to 8 *(median of 16 starts in turns with the version before, from 1.6 s slower to 4.4 s faster, on a computer that others were using, with high priority)*. Writing it takes 0.1 s, beside the rest | kept |
+| Hidden pictures and drives of `citycli` use `out/ground` too, for every place they jump to (`KeepsAll` in `Surroundings.cs`), not only a game that starts | full `review Watase`, 545 pictures: 113, 127 and 133 to 79 and 81 s with no file there, 67 and 91 s with them, its processor time 223 and 194 to 106 and 124 s *(load 11 to 23)*. Making what is around each place 46 to 16 s. One picture in Jokamachi: 20 to 14 s of processor time; `Watase from above`: nothing sure *(2 turns)*. 395 MB on the disk for Watase, still at most 500 | kept. The same pictures |
+| The pictures of `review` taken in the order of where they stand, so that less is made anew | the same part 46 to 32 s, measured before the row above | dropped: 34 of 35 sheets came out slightly different |
+| The hidden game of `citycli shot` and `drive` starts beside the building of the city | `shot` 5.3 to 4.3 s in a calmer moment, nothing sure for both under load *(3 and 11 turns)* | dropped, for 20 lines |
 | Those files packed: deflate 58 MB, brotli 44 MB | reading 0.06 and 0.14 s longer, side by side | dropped, the disk is cheaper than the start |
 | The finished towns kept as files | not built: making them is 0.95 s of a start, and any changed lot makes its town anew | dropped |
 | Work of the main thread moved beside the making of the ground: the shapes of the clouds, the first scene, the pictures of the cars. The boxes of far buildings on all processors | 0.1 s on top of the kept ground, nothing without it *(the same 16 rounds)* | dropped, it is in the history of the branch `town-cache` |

@@ -34,11 +34,11 @@ area oldtown -520,-510 -> -470,-455 homes=old sangai=2 tsumairi=2 hiraya=1.8 mac
 area oldtown -480,-475 -> -445,-415 homes=old sangai=2 tsumairi=2 hiraya=1.8 machiya=1.5 mushiko=1.5 kurashop=.7 tateguya=.9 okeya=.7 kura=.2
 area oldtown -450,-440 -> -415,-400 homes=old sangai=2 tsumairi=2 hiraya=1.8 machiya=1.5 mushiko=1.5 kurashop=.7 tateguya=.9 okeya=.7 kura=.2
 # the workshops. In steps along Naka_bashi, whose other side belongs to the merchants
-area oldtown -580,-670 -> -360,-400 homes=craft built=.93 okeya=1.6 kajiya=1.1 tateguya=1.5 tsumairi=1.6 hiraya=1.4 machiya=1 mushiko=.8 sangai=.8 kurashop=.3 kura=.3 workshop=.35
-area oldtown -360,-670 -> -345,-409 homes=craft built=.93 okeya=1.6 kajiya=1.1 tateguya=1.5 tsumairi=1.6 hiraya=1.4 machiya=1 mushiko=.8 sangai=.8 kurashop=.3 kura=.3 workshop=.35
-area oldtown -345,-670 -> -330,-421 homes=craft built=.93 okeya=1.6 kajiya=1.1 tateguya=1.5 tsumairi=1.6 hiraya=1.4 machiya=1 mushiko=.8 sangai=.8 kurashop=.3 kura=.3 workshop=.35
-area oldtown -330,-670 -> -315,-433 homes=craft built=.93 okeya=1.6 kajiya=1.1 tateguya=1.5 tsumairi=1.6 hiraya=1.4 machiya=1 mushiko=.8 sangai=.8 kurashop=.3 kura=.3 workshop=.35
-area oldtown -315,-670 -> -300,-444 homes=craft built=.93 okeya=1.6 kajiya=1.1 tateguya=1.5 tsumairi=1.6 hiraya=1.4 machiya=1 mushiko=.8 sangai=.8 kurashop=.3 kura=.3 workshop=.35
-area oldtown -300,-670 -> -285,-456 homes=craft built=.93 okeya=1.6 kajiya=1.1 tateguya=1.5 tsumairi=1.6 hiraya=1.4 machiya=1 mushiko=.8 sangai=.8 kurashop=.3 kura=.3 workshop=.35
+area oldtown -580,-670 -> -360,-400 homes=craft built=.93 okeya=1.6 kajiya=1.1 tateguya=1.5 tsumairi=1.6 hiraya=1.4 machiya=1 mushiko=.8 sangai=.8 kurashop=.3 kura=.3
+area oldtown -360,-670 -> -345,-409 homes=craft built=.93 okeya=1.6 kajiya=1.1 tateguya=1.5 tsumairi=1.6 hiraya=1.4 machiya=1 mushiko=.8 sangai=.8 kurashop=.3 kura=.3
+area oldtown -345,-670 -> -330,-421 homes=craft built=.93 okeya=1.6 kajiya=1.1 tateguya=1.5 tsumairi=1.6 hiraya=1.4 machiya=1 mushiko=.8 sangai=.8 kurashop=.3 kura=.3
+area oldtown -330,-670 -> -315,-433 homes=craft built=.93 okeya=1.6 kajiya=1.1 tateguya=1.5 tsumairi=1.6 hiraya=1.4 machiya=1 mushiko=.8 sangai=.8 kurashop=.3 kura=.3
+area oldtown -315,-670 -> -300,-444 homes=craft built=.93 okeya=1.6 kajiya=1.1 tateguya=1.5 tsumairi=1.6 hiraya=1.4 machiya=1 mushiko=.8 sangai=.8 kurashop=.3 kura=.3
+area oldtown -300,-670 -> -285,-456 homes=craft built=.93 okeya=1.6 kajiya=1.1 tateguya=1.5 tsumairi=1.6 hiraya=1.4 machiya=1 mushiko=.8 sangai=.8 kurashop=.3 kura=.3
 # the other side of Naka_bashi, as far as the riverside: plaster fronts that lead to the merchants
 area oldtown -405,-475 -> -285,-360 homes=old kurashop=3 mushiko=2.2 kura=.7 sangai=1.6 tsumairi=1.4 hiraya=1 machiya=.5 walls=white,black,wall_cream,wall_gray roofs=roof_gray,black

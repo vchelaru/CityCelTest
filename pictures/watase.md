@@ -7,6 +7,9 @@
 <a href="2026-12-31-watase/watase-craftsmen.jpg"><img src="2026-12-31-watase/watase-craftsmen.jpg" width="480" alt="Watase craftsmen: the dyer&#x27;s cloth at the end of Nishi_Nunoya, the gate on the way in from Sakura, the timber yard, a cooper with the brewery behind, and the smith, at 14:00 and 20:00"></a><br>
 Watase craftsmen: the dyer's cloth at the end of Nishi_Nunoya, the gate on the way in from Sakura, the timber yard, a cooper with the brewery behind, and the smith, at 14:00 and 20:00
 
+<a href="2026-12-31-watase/watase-village.jpg"><img src="2026-12-31-watase/watase-village.jpg" width="480" alt="Watase village: older shops on Uo_kaido, the old street Hiyoshi by day and at night, the shrine and its car park under cherries on Kobiki, the farm on Mura_michi, lanes of farmhouses"></a><br>
+Watase village: older shops on Uo_kaido, the old street Hiyoshi by day and at night, the shrine and its car park under cherries on Kobiki, the farm on Mura_michi, lanes of farmhouses
+
 <a href="2026-12-31-watase/watase-merchants.jpg"><img src="2026-12-31-watase/watase-merchants.jpg" width="480" alt="Watase merchants: the kimono store at the end of Renge and from Ogawa, the storehouses on Minato and their owner&#x27;s house, the brewery at the end of Nishiki, the bank on the corner of Ekimae, and three at 20:00"></a><br>
 Watase merchants: the kimono store at the end of Renge and from Ogawa, the storehouses on Minato and their owner's house, the brewery at the end of Nishiki, the bank on the corner of Ekimae, and three at 20:00
 
