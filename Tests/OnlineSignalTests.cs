@@ -41,6 +41,9 @@ public class OnlineSignalTests : IClassFixture<OnlineSignalTests.Standin>
     readonly Standin _standin;
     public OnlineSignalTests(Standin standin) => _standin = standin;
 
+    /// <summary>Waits a minute for an answer. In a full run on a busy computer the thread pool has so much to do that the first one can take longer than the 5 s of the game.</summary>
+    static HttpSignal Ask(string url) => new(url, 60);
+
     static int _codes;
     /// <summary>One that no other test has, in the game's letters.</summary>
     static string Code() => string.Concat(Interlocked.Increment(ref _codes).ToString("D8").Select(d => Host.Letters[d - '0'])).Insert(4, "-");
@@ -48,8 +51,8 @@ public class OnlineSignalTests : IClassFixture<OnlineSignalTests.Standin>
     [Fact]
     public async Task An_offer_reaches_the_host_and_its_answer_the_joiner()
     {
-        using var host = new HttpSignal(_standin.Url);
-        using var joiner = new HttpSignal(_standin.Url);
+        using var host = Ask(_standin.Url);
+        using var joiner = Ask(_standin.Url);
         string code = Code();
         var (why, secret) = await host.Host(code, Net);
         Assert.Equal((SignalWhy.None, 32), (why, secret.Length));
@@ -71,7 +74,7 @@ public class OnlineSignalTests : IClassFixture<OnlineSignalTests.Standin>
     [Fact]
     public async Task Each_refusal_has_its_own_reason_and_words_for_the_player()
     {
-        using var signal = new HttpSignal(_standin.Url);
+        using var signal = Ask(_standin.Url);
         string code = Code();
         var (_, secret) = await signal.Host(code, Net);
 
@@ -92,7 +95,7 @@ public class OnlineSignalTests : IClassFixture<OnlineSignalTests.Standin>
     [Fact]
     public async Task A_host_that_stops_asking_is_silent_for_its_joiner()
     {
-        using var signal = new HttpSignal(_standin.Url);
+        using var signal = Ask(_standin.Url);
         string code = Code();
         await signal.Host(code, Net);
         var (_, ticket) = await signal.Join(code, Net, Offer);
@@ -107,7 +110,7 @@ public class OnlineSignalTests : IClassFixture<OnlineSignalTests.Standin>
     public async Task Too_many_wrong_codes_are_too_many_tries()
     {
         using var own = new Standin();                                  // its own, because afterwards every join from this computer is refused
-        using var signal = new HttpSignal(own.Url);
+        using var signal = Ask(own.Url);
         for (int i = 0; i < 5; i++) Assert.Equal(SignalWhy.NoGame, (await signal.Join(Code(), Net, Offer)).Why);
         Assert.Equal(SignalWhy.TooMany, (await signal.Join(Code(), Net, Offer)).Why);
     }
@@ -120,12 +123,12 @@ public class OnlineSignalTests : IClassFixture<OnlineSignalTests.Standin>
         Assert.Equal(SignalWhy.Unreachable, (await nowhere.Wait(Code(), new string('0', 32))).Why);
 
         using var own = new Standin();
-        using (var there = new HttpSignal(own.Url)) Assert.Equal(SignalWhy.None, (await there.Host(Code(), Net)).Why);
+        using (var there = Ask(own.Url)) Assert.Equal(SignalWhy.None, (await there.Host(Code(), Net)).Why);
         own.Dispose();
         using var gone = new HttpSignal(own.Url, .5);
         Assert.Equal(SignalWhy.Unreachable, (await gone.Host(Code(), Net)).Why);
 
-        using var other = new HttpSignal(_standin.Url.Replace("citycel.php", "another.php"));       // a web server that has no such file
+        using var other = Ask(_standin.Url.Replace("citycel.php", "another.php"));       // a web server that has no such file
         Assert.Equal(SignalWhy.Unreachable, (await other.Join(Code(), Net, Offer)).Why);
     }
 

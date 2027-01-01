@@ -221,3 +221,4 @@ The user, 2026-12-31: "can we get one big city that has everything, small parts,
 - One city that grew over time: its density falls gradually and unevenly from the center to the fields, with small old quarters inside the big part and gaps left on purpose.
 - It is the first town planned with `citycli sketch`. The user about its second map, between Shinto and Minato: "the map looks great!" Its shape is settled.
 - Its sections are then built on all computers at once, so the plan splits it into parts that share no files.
+- The send-off on the 16th birthday is the player moving out for good, in the car the parents just gave them. It is a goodbye, never a visit or a sleepover, and Aunt Mari's house is home from then on.

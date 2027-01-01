@@ -2059,7 +2059,7 @@ static string LookUp(string spot, string? folder)
         try
         {
             game.RunOneFrame();
-            for (var held = System.Diagnostics.Stopwatch.StartNew(); held.Elapsed.TotalSeconds < .3;) game.RunOneFrame();
+            for (var held = System.Diagnostics.Stopwatch.StartNew(); held.Elapsed.TotalSeconds < .4;) game.RunOneFrame();        // after .3 s with fast frames CameraTilt is still .06 degrees from where it goes, which reads as 0.1
             var see = new Seen(game, () => { if (folder != null) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, name + ".png")); });
             game.Components.Add(see);
             game.RunOneFrame();
