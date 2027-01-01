@@ -221,7 +221,7 @@ public sealed class Region
         return f.Narrow && f.Line.At(s, Math.Sign(off) * (f.HalfAt(s) + Landscape.Verge)) is var (x, y) ? AtTown(x, y, f.Z(s), falls) : falls;
     }
 
-    /// <summary>In a town, its ground over a road at z, and from there over 20 m to what it is away from it.</summary>
+    /// <summary>In a town, its ground over a road at z, and from there over 20 m to what it is away from it. A road that passes a meter higher or lower has nothing to do with it.</summary>
     public double AtTown(double x, double y, double z, double away)
     {
         const double far = 20;
@@ -229,7 +229,7 @@ public sealed class Region
         {
             double dx = Math.Max(Math.Max(h.Bounds.X0 - x, x - h.Bounds.X1), 0), dy = Math.Max(Math.Max(h.Bounds.Y0 - y, y - h.Bounds.Y1), 0);
             if (dx >= far || dy >= far) continue;
-            double t = Math.Min(Math.Sqrt(dx * dx + dy * dy) / far, 1), town = h.Rise + GroundMap.Curb - z;
+            double t = Math.Min(Math.Max(Math.Sqrt(dx * dx + dy * dy) / far, Math.Abs(h.Rise - z)), 1), town = h.Rise + GroundMap.Curb - z;
             return town + (away - town) * t * t * (3 - 2 * t);
         }
         return away;
