@@ -417,7 +417,7 @@
   view: eye=2008.2921,-1743.8228,18.4255 way=0.897074,-0.417804,-0.143866 wide=69.98 window=1512,949 mouse=992,510 hour=9.6388 car=2014.275,-1746.609,-24.972 shades=2048,-1536
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=7918.607,3167.443 flash=none last=never commit=41969591ee43d80dfacc989da272efc8e8b54e40
 
-99 open
+99 fixed: night.txt had no time between 20:15 and 4:30, so the sky blended toward the dawn's lighter, violet horizon all night and was 79 % there at 2:45. The night's look stands a second time at 3:45 and holds until then
   under: sky
   view: eye=2465.4417,-1757.0277,12.3000 way=-0.409553,-0.903754,-0.124479 wide=69.98 window=1512,949 mouse=823,292 hour=2.7656 car=2462.717,-1763.039,-183.765 shades=2560,-1536
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=9742.692,3897.077 flash=none last=never commit=41969591ee43d80dfacc989da272efc8e8b54e40
