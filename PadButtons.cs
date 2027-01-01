@@ -33,12 +33,16 @@ public sealed partial class CityGame
     (string? Name, string? Id) _handPadWas;
     readonly HashSet<string> _padsTold = new();                                 // in the recording
     Buttons _lettersTold;
+    PadWatch? _padWatch;
     /// <summary>Whose names the buttons of the gamepad in use have.</summary>
     internal PadKind PadKind { get; private set; }
 
     /// <summary>Another gamepad than in the frame before, or the first one: asks it what it is. Not in every frame, since the answer is made of new texts.</summary>
     void MeetPad(int at)
     {
+        _padWatch ??= new PadWatch(text => Session?.Note(text));
+        double now = System.Diagnostics.Stopwatch.GetElapsedTime(Began).TotalSeconds;
+        for (int i = 0; i < GamePad.MaximumGamePadCount; i++) _padWatch.Look(i, GamePad.GetState(i, GamePadDeadZone.None), i == at, IsActive, now);
         if (at >= 0 && at != _padAt && GamePad.GetCapabilities(at) is var pad) Meet(pad.DisplayName, pad.Identifier, pad.GamePadType.ToString());
         _padAt = at;
     }

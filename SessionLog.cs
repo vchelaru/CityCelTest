@@ -79,6 +79,8 @@ public sealed class SessionLog : IDisposable
         # seconds/frames/ms that the jump itself worked in them: town, lanes: the road there is looked for. ground: the ground and the roads of the traffic there are made. fade: the cover
         # closes. shown: the first frames there. work: only where one thread does everything, as in a browser: the ms of all steps by what they made. A replay leaves it out.
         # "gamepad": one was plugged in or found at the start: its name and id as SDL gives them, and kind: whose names the hints give its buttons, Xbox or Nintendo (PadNames.cs).
+        # "gamepad plugged", "gamepad gone": at: its place, 0 to 3. used: the game plays with the first one only. "gamepad first": the first thing that came from it. "gamepad silent": nothing came for
+        # so many seconds, so the fault is before the game (the pad, its cable or the system), or nobody touched it. "gamepad ignored": something came, and the game didn't take it, with why (PadWatch.cs).
         # "gamepad button reported": on a Nintendo pad, the first time that MonoGame said A, B, X or Y went down. If that is not the letter printed on the button that was pressed,
         # SDL gives them by their place as on an Xbox pad, and the hints name the wrong ones. A replay leaves both out.
         # "crash": the last line when the game stopped with an error. All of the error is in out/crashes.
