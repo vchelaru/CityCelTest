@@ -1,0 +1,16 @@
+# An open workshop, the variant of a joiner: paper screens outside. Its model is in tateguya.py. Meters.
+width   6.4
+depth   8.4
+beside  0.3
+front   1.0
+paving  pave_stone
+
+# The names of the colors are in materials.txt.
+wall    wall_cream wood stone white
+roof    roof_gray roof_brown black roof_blue
+
+# What stops a car.
+solid   -3.2 0  3.2 8.4  tall
+
+# It has a simpler model for the distance.
+far

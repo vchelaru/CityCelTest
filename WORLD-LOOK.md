@@ -80,3 +80,5 @@ From 84 photos on Wikimedia Commons, 12 for each kind of place. Five are from 19
 ## The night sky
 
 The middle of the night is dark on purpose. The horizon may be a little lighter than the sky above it, but it was "way too bright before" and must never glow as if the sun rose. The user, 2026-12-31: "I kinda want to emphasize dark skies when in the middle of the night. it's beautiful, peaceful, romantic, and gives deep night some variety." The colors are in `night.txt`.
+
+Deep night, from 23:30 to 3:00, has its own darker sky, clouds and far land in `night.txt` (the two "deep night" blocks). The user, 2026-12-31, on these colors: "it's good. i could even go a little darker", so a next step may go darker still.
