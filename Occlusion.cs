@@ -54,7 +54,7 @@ sealed class Occlusion
     {
         (_view, _eye, _covered) = (new(viewProjection), eye, 0);
         int high = Math.Max((int)MathF.Round(Wide / aspect), 1);
-        // the mirror's picture is lower than the main one, and both are drawn in a frame: the lists are as long as the higher needs, or each frame made both anew, 190 KB
+        // the picture of a menu is lower than the main one, and both are drawn in a frame: the lists are as long as the higher needs, or each frame made both anew, 190 KB
         if (Wide * high > _near.Length) (_near, _left, _right) = (new float[Wide * high], new float[high + 4], new float[high + 4]);
         else Array.Clear(_near, 0, Wide * high);
         _high = high;
