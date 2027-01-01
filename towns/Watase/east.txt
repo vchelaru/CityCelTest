@@ -1,5 +1,6 @@
 # Shops on the way to the freeway, apartments behind them, and the ramp at the end.
-# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+# From the freeway a driver passes the filling station and the family restaurant, then the large store with its car park at the corner of Higashi_Kaji.
+# Behind Showa_dori the shopping streets Yoshino, Tokiwa and Miyuki run from the center to the Bypass, with apartments on the quiet streets between them.
 road Higashi_Miyuki street 947,-129 -> 920,-118 -> 884,-115 -> 811,-134 -> 796,-136 -> 699,-135 -> 682,-138 -> 597,-163
 road Higashi_Ebisu street 777,-136 -> 785,-200
 road Higashi_Matsuya quiet  785,-200 -> 912,-218
@@ -28,5 +29,42 @@ road Higashi_Kawabata quiet  245,-88 -> 226,-212
 road Higashi_Suwa quiet  287,-106 -> 282,-212
 road Higashi_Sakura street 284,-161 -> 322,-161 -> 359,-164
 
-area shopping 130,-330 -> 590,60
-area houses 580,-300 -> 1000,60 homes=city
+# a second, smaller middle where Miyuki meets Hachiman: the blocks of flats stand closest here
+center 777,-136 dense=80 reach=240
+
+# a small park for the children of the flats on Suzuki
+area park 795,-105 -> 850,-52
+# the wide road: low shops under billboards, each with room beside it
+area shopping 130,-245 -> 525,-188 built=.85 adhouse=4 zakkyo=2 konbini=2 ramen=2 pencil=0 workshop=1 apartment=1
+area shopping 520,-285 -> 640,-215 built=.85 adhouse=4 zakkyo=2 konbini=2 ramen=2 pencil=0 workshop=1 apartment=1
+area shopping 600,-330 -> 1000,-262 built=.85 adhouse=4 zakkyo=2 konbini=2 ramen=2 pencil=0 workshop=1 apartment=1
+# flats and narrow homes on the quiet streets behind the shops
+area houses 210,-188 -> 330,-130 homes=city apartment=4 townhouse=2 house=2 sangai=1.5 zakkyo=1
+area houses 300,-85 -> 565,-18 homes=city apartment=4 townhouse=2 house=2 sangai=1.5 zakkyo=1
+# the shopping streets
+area shopping 130,-330 -> 590,60 zakkyo=5 pencil=2 sangai=1 adhouse=1.5 ramen=1.5 kurashop=1 apartment=1 konbini=.5
+# shops go on along Miyuki as far as the Bypass
+area shopping 590,-168 -> 960,-103 zakkyo=3 sangai=1 pencil=1 ramen=1.5 konbini=1 apartment=2 townhouse=1 kurashop=.5
+# apartments
+area houses 580,-300 -> 1000,60 homes=city apartment=4 townhouse=2.5 house=3 terraces=1 sangai=1 zakkyo=.5
+
+# the large store, and where its customers leave the car
+lot on Showa_dori centered at 1545 left = depato
+landmark carpark on Showa_dori at 1586 left
+place east_store on Showa_dori at 1545 left
+# the first things a driver from the freeway sees
+landmark gasstand on Showa_higashi at 775 north
+landmark diner on Showa_higashi at 845 north
+place east_gasstand on Showa_higashi at 775 north
+# at this corner goods on the street are in the way of trucks
+lot on Uo_kaido at 1215 left = zakkyo shop=book
+
+# the bath of the quarter, on the back street behind the shops, and the doctor on Miyuki
+lot on Higashi_Sakura centered at 30 right = bathhouse
+place east_bath on Higashi_Sakura at 30 right
+lot on Higashi_Miyuki centered at 250 right = clinic
+# a lot rented by the month for the flats, which have no room for cars
+landmark carpark on Higashi_Suzuki at 85 left
+
+trees Showa_higashi ginkgo
+trees Higashi_Suzuki cherry from=120 to=200
