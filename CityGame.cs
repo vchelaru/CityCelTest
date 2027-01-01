@@ -1270,7 +1270,6 @@ public sealed partial class CityGame : Game, ITogether
         _flyKeys!.All.Visible = _hints.On && flyKeys;
         TellHints(flyKeys);
         // into the same picture as the scene
-        DrawDark(fromWindow);
         bool dials = !_free && Stage.Now?.Plain != true && !_runs.Plain;
         if (dials)
         {
@@ -1288,6 +1287,13 @@ public sealed partial class CityGame : Game, ITogether
         bool numbers = Stage.Now == null && _runs.Label == null && _loading == null;
         if (numbers) DrawHud(time, fromWindow);
         if (_marking) Mark(_free ? _fly.Eye : eye, view, projection, MathHelper.ToDegrees(2 * MathF.Atan(halfWidth)));
+        DrawNames(view * projection, fromWindow);
+        DrawHealth(view * projection, picture);
+        DrawEvent(fromWindow);
+        if (dials) DrawEventKeys(picture);
+        if (!Waits) DrawNotice(fromWindow);
+        // all of the game goes dark together. Over it lie only the mark that the player sets and what is there to be read: the talk of a scene, a menu, what is wrong with a file
+        DrawDark(fromWindow);
         if (_note.Words) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds, fromWindow);
         if (_aiming)
         {
@@ -1295,11 +1301,6 @@ public sealed partial class CityGame : Game, ITogether
             Ring(_mouse.Position.ToVector2(), 1);
             _sprites.End();
         }
-        DrawNames(view * projection, fromWindow);
-        DrawHealth(view * projection, picture);
-        DrawEvent(fromWindow);
-        if (dials) DrawEventKeys(picture);
-        if (!Waits) DrawNotice(fromWindow);
         // the windows with text to read
         if (dials)
         {

@@ -58,6 +58,21 @@ public class MirrorTests
         Assert.Equal(["2x: 2560 x 1440, mirror 1112 x 308", "1.5x: 1920 x 1080, mirror 834 x 231", "1x: 1280 x 720, mirror 556 x 154", "0.75x: 960 x 540, mirror 417 x 116", "0.5x: 640 x 360, mirror 278 x 77", "the same picture", "dials as coarse as the scene"], text.Split('\n'));
     }
 
+    /// <summary>The mirror, the clock and the rest of what lies over the street once stayed in the dark of a bed and of a scene. What a scene says in the dark has to be read.</summary>
+    [Fact]
+    public void When_the_picture_fades_to_black_the_mirror_and_the_clock_go_with_it_and_only_a_talk_stays()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")] + "place home on Side at 20 west", here: false);
+        f.Write("quests/night.csv", "point,place,action,who,details\nhome,home,start,,Night\n,,fade,,out\n,,say,Dad,Are you awake?\n,,end,,");
+        var (text, code) = f.Draw("fade-on-top");
+        Assert.True(code == 0, text);
+        var seen = text.Split('\n').Select(l => l.Split(": ")).ToDictionary(l => l[0], l => l[1].Split(", ").Select(p => int.Parse(p.Split(' ')[1])).ToArray());
+        Assert.True(seen["light"].All(b => b > 300), text);                     // the mirror is there
+        Assert.True(seen["half"].All(b => b is > 100 and < 400), text);         // half of it, as the street
+        Assert.True(seen["black"].All(b => b == 0), text);
+        Assert.True(seen["talk"][0] > 600 && seen["talk"][1] == 0, text);
+    }
+
     [Fact]
     public void The_time_of_day_does_not_move_them() =>
         Assert.All(Lines[0].Split(' ').Zip(Lines[4].Split(' ')), r => Assert.InRange(r.First.Zip(r.Second).Count(p => p.First != p.Second), 0, 4));
