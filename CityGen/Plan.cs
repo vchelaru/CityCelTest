@@ -151,6 +151,8 @@ public sealed record AreaPlan(Zone Zone, Rect Land, Written Line, double Built =
     /// <summary>The colors that its houses have in place of their own, or null.</summary>
     public string[]? Walls { get; init; }
     public string[]? Roofs { get; init; }
+    /// <summary>How closely trees stand wherever nothing else is, 1: a closed wood. Null: as in the rest of the town.</summary>
+    public double? Trees { get; init; }
 }
 /// <summary>Where a town is densest. Built up closed within Dense meters of it, and less and less until nothing is left at Reach.</summary>
 public sealed record CenterPlan(double X, double Y, double Dense, double Reach, Written Line, double Trees = 1);
@@ -289,12 +291,13 @@ public sealed class Plan
                 else { Incomplete = true; if (w.Length > 1 && !Roads.Exists(r => r.Name == w[1])) Broken.Add(w[1]); }
                 break;
             case "area":
-                if (Shape(w.Length >= 4, $"area <{string.Join('|', AreaTypes)}> <x,y> -> <x,y> [built=<0 to 1>] [homes=<{string.Join('|', CityBuilder.HomeKinds)}>] [walls=color,...] [roofs=color,...] [type=how often]"))
+                if (Shape(w.Length >= 4, $"area <{string.Join('|', AreaTypes)}> <x,y> -> <x,y> [built=<0 to 1>] [trees=<0 to 1>] [homes=<{string.Join('|', CityBuilder.HomeKinds)}>] [walls=color,...] [roofs=color,...] [type=how often]"))
                 {
                     One(w[1], AreaTypes);
                     var (p, q) = (Point(w[2]), Point(w[3]));
                     var often = new SortedDictionary<string, double>(StringComparer.Ordinal);
                     double built = 1;
+                    double? wood = null;
                     string homes = "";
                     string[]? walls = null, roofs = null;
                     foreach (var o in w.Skip(4))
@@ -315,13 +318,19 @@ public sealed class Plan
                             if (kv.Length != 2 || !double.TryParse(kv[1], NumberStyles.Float, CultureInfo.InvariantCulture, out built) || !(built >= 0 && built <= 1)) Bad($"'{o}' is not built=number, from 0 to 1");
                             continue;
                         }
+                        if (kv[0] == "trees")
+                        {
+                            if (kv.Length == 2 && double.TryParse(kv[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double much) && much is >= 0 and <= 1) wood = much;
+                            else Bad($"'{o}' is not trees=number, from 0 to 1");
+                            continue;
+                        }
                         if (kv.Length != 2 || !double.TryParse(kv[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var n) || !double.IsFinite(n) || n < 0) { Bad($"'{o}' is not type=number, without spaces. 0 leaves the type out"); continue; }
                         One(kv[0], LotTypes.Select(t => t.Name).ToArray());
                         if (!often.TryAdd(kv[0], n)) Bad($"'{kv[0]}' is there twice");
                     }
                     var zone = new Zone(w[1], string.Join(' ', often.Select(o => FormattableString.Invariant($"{o.Key}={o.Value}"))), homes);
                     if (ok && zone.Type is not ("park" or "plaza") && CityBuilder.Mix(zone).Count == 0) Bad($"this leaves out every type of {w[1]}: {CityBuilder.MixText(new(w[1]))}");
-                    if (ok) Areas.Add(new(zone, Rect.Of(p.X, p.Y, q.X, q.Y), line, built) { Walls = walls, Roofs = roofs });
+                    if (ok) Areas.Add(new(zone, Rect.Of(p.X, p.Y, q.X, q.Y), line, built) { Walls = walls, Roofs = roofs, Trees = wood });
                 }
                 Incomplete |= !ok;
                 break;
