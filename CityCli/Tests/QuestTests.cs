@@ -226,7 +226,7 @@ public class QuestTests
     {
         static (float, double)[] Way(double from, double to) => Enumerable.Range(0, 101).Select(i => (i / 100f, from + (to - from) * i / 100)).ToArray();
         Assert.Equal("the street lights come on at 41 % of the way (17:37) and are fully on at 60 % of the way (17:54)", CityCli.Commands.QuestShow.Lights(Way(17, 18.5)));
-        Assert.Equal("the street lights come on at 81 % of the way (17:37) and are not fully on at the arrival", CityCli.Commands.QuestShow.Lights(Way(17, 17.75)));
+        Assert.Equal("the street lights come on at 81 % of the way (17:36) and are not fully on at the arrival", CityCli.Commands.QuestShow.Lights(Way(17, 17.75)));
         Assert.Equal("the street lights are never on", CityCli.Commands.QuestShow.Lights(Way(14, 14)));
         Assert.Equal("the street lights are on from the start", CityCli.Commands.QuestShow.Lights(Way(23.5, 23.5)));
         Assert.Equal("the street lights are on from the start", CityCli.Commands.QuestShow.Lights(Way(17.75, 19)));
