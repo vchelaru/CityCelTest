@@ -41,10 +41,10 @@ public static class CityMap
         sprites.Begin();
         using var water = ground?.Water(device, land);
         if (water != null) sprites.Draw(water, new Rectangle(0, 40, w, h - 40), Color.White);
-        foreach (var kind in new[] { "field_rice", "field_green", "field_wheat", "field_soil", "walk", "pave_sidewalk", "pave_concrete", "pave_sand", "pave_stone", "road", "line", "dash", "zebra_x", "zebra_y", "ballast", "deck" })
+        foreach (var kind in new[] { "field_rice", "field_green", "field_wheat", "field_soil", "walk", "pave_sidewalk", "pave_concrete", "pave_sand", "pave_stone", "pave_asphalt", "road", "line", "dash", "zebra_x", "zebra_y", "ballast", "deck" })
         {
             foreach (var m in layout.Lands(kind))
-                Lie(m, kind switch { "walk" => new(217, 221, 208), "pave_sidewalk" or "pave_concrete" => new(200, 204, 190), "pave_sand" => new(232, 208, 150), "pave_stone" => new(236, 220, 190), "field_rice" => new(150, 214, 90), "field_wheat" => new(236, 204, 96), "field_soil" => new(170, 128, 90), "field_green" => new(90, 170, 70), "road" => new(46, 156, 156), "dash" => new(200, 235, 230), "ballast" or "deck" => Rails, _ => Color.White });
+                Lie(m, kind switch { "walk" => new(217, 221, 208), "pave_sidewalk" or "pave_concrete" => new(200, 204, 190), "pave_sand" => new(232, 208, 150), "pave_stone" => new(236, 220, 190), "pave_asphalt" => new(120, 176, 176), "field_rice" => new(150, 214, 90), "field_wheat" => new(236, 204, 96), "field_soil" => new(170, 128, 90), "field_green" => new(90, 170, 70), "road" => new(46, 156, 156), "dash" => new(200, 235, 230), "ballast" or "deck" => Rails, _ => Color.White });
             // the streets of each section in its color, and over their ends those that all share
             if (kind == "road" && plan.Sections.Count > 0)
                 foreach (var r in plan.Roads.OrderBy(r => r.Section == ""))
@@ -267,7 +267,7 @@ public static class CityMap
             yield return Lie(m.Kind switch { "road" => On.Road, "line" or "dash" or "zebra_x" or "zebra_y" or "wave" => On.Line, _ => On.Ground }, m.Plot, m.Kind switch
             {
                 "road" => Road, "walk" => new(217, 221, 208), "field_rice" => new(150, 214, 90), "field_wheat" => new(236, 204, 96), "field_soil" => new(170, 128, 90), "field_green" => new(90, 170, 70),
-                "pave_stone" => new(236, 220, 190), "line" or "dash" or "zebra_x" or "zebra_y" => Road, _ => Ramp(m) ?? new(200, 204, 190),
+                "pave_stone" => new(236, 220, 190), "pave_asphalt" => new(120, 176, 176), "line" or "dash" or "zebra_x" or "zebra_y" => Road, _ => Ramp(m) ?? new(200, 204, 190),
             }, m.Top);
         foreach (var p in Bent("road")) yield return Lie(On.Road, p, Road);                  // over the sidewalks of the straight ones that it crosses
         foreach (var p in Bent("ballast").Concat(Bent("deck"))) yield return Lie(On.Road, p.Grow(.8), Rails);      // a little wider, or the map of the whole land loses it
