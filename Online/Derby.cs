@@ -20,6 +20,7 @@ public sealed class Derby(Vector2 middle, float wide, float length) : Event
     public override byte Number => 1;
     public override string Name => "Demolition derby";
     public override Vector2 Circle => middle;
+    public override float Radius => 4;
 
     /// <summary>Spread evenly over an oval, each along it, all the same way round.</summary>
     public override Place Begins(int slot, int of)

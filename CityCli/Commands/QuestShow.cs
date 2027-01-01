@@ -23,6 +23,19 @@ static class QuestShow
     static readonly float[] OnTheWay = [.02f, .5f, .96f];                       // shares of a drive: its start, its middle and its end, each at the hour that it has there
     static readonly float[] OfAMove = [0, 1 / 3f, 2 / 3f];                      // shares of a move of the camera; its end comes last
 
+    /// <summary>Where on a drive the street lights come on, for a line that somebody says about them: the shares of the way at which they begin to glow and are fully on, each with its hour.
+    /// way: the share of the way that was driven and the hour there, from the start of the drive to its end.</summary>
+    internal static string Lights(IReadOnlyList<(float Share, double Hour)> way)
+    {
+        static string At((float Share, double Hour) w) { int minutes = (int)Math.Round(w.Hour * 60); return FormattableString.Invariant($"{w.Share * 100:0} % of the way ({minutes / 60}:{minutes % 60:00})"); }
+        if (way.Count == 0) return "";
+        if (Night.Lamps(way[0].Hour) > 0) return Night.Lamps(way[^1].Hour) > 0 ? "the street lights are on from the start" : $"the street lights are on at the start and off from {At(way.First(w => Night.Lamps(w.Hour) == 0))}";
+        int first = Enumerable.Range(0, way.Count).FirstOrDefault(i => Night.Lamps(way[i].Hour) > 0, -1);
+        if (first < 0) return "the street lights are never on";
+        int full = Enumerable.Range(first, way.Count - first).FirstOrDefault(i => Night.Lamps(way[i].Hour) >= 1, -1);
+        return $"the street lights come on at {At(way[first])} and are {(full < 0 ? "not fully on at the arrival" : $"fully on at {At(way[full])}")}";
+    }
+
     /// <summary>A hidden game of this city as a new game has it. again: it is the one of the run before, in a game that stays open, and no city was loaded.</summary>
     internal static (CityGame Game, bool Again) Game(CityGen.Region region, Microsoft.Xna.Framework.Point size)
     {
@@ -252,12 +265,14 @@ static class QuestShow
             for (int i = 0; i < 120; i++) game.RunOneFrame();
             float all = 0, driven = 0, hardest = 0, stood = 0;
             int next = 0;
+            var way = new List<(float Share, double Hour)>();                   // for Lights
             var to = story.DrivesTo;                                          // the next row can be a drive too, to another place
             while (story.Doing is { Drives: true } && story.DrivesTo == to)
             {
                 game.Drive(driver.Next(game.CarNow), (float)Car.Step, false);   // the frames before each picture put everything where it is
                 driven += (float)Car.Step;
                 all = Math.Max(all, driver.Left);
+                if (all > 0) way.Add((1 - driver.Left / all, game.Day.Hour));
                 if (next < OnTheWay.Length && all > 0 && (1 - driver.Left / all >= OnTheWay[next] || next == OnTheWay.Length - 1 && driver.Left < End)) { next++; Picture(FormattableString.Invariant($"driving, {driven:0} s on the way, at {(int)game.Day.Hour}:{(int)(game.Day.Hour % 1 * 60):00}")); }
                 if (driver.Lost || driven > Math.Max(400, 3 * all / Speed)) throw new CliError($"{quest.Title}: the way to {goal} ends at {game.Car.InWorld}: {(driver.Lost ? "no road leads there" : driver.Why)}{(driver.Arrived ? "the car stands there, and the quest doesn't go on" : "")}");
                 if (driver.Arrived && (stood += (float)Car.Step) > 20) throw new CliError($"{quest.Title}: the car stands at {goal} and the quest doesn't go on: {game.WhyNotThere()}");
@@ -274,7 +289,8 @@ static class QuestShow
                 }
                 if (story.Talk != null && story.Doing is { Drives: true }) throw new CliError(FormattableString.Invariant($"{quest.Title}: on the way to {goal} the drive failed by itself at {game.Car.InWorld} after {driven:0} s, with {hardest:0} % of damage: {story.Speaker}: {story.Text}"));
             }
-            taken.Add(FormattableString.Invariant($"arrived after {driven:0} s at 40 km/h, damage {hardest:0} %"));
+            taken.Add(FormattableString.Invariant($"arrived after {driven:0} s at 40 km/h with the traffic, {all:0} m, damage {hardest:0} %"));
+            if (Lights(way) is { Length: > 0 } lights) taken.Add(lights);
             Phase(before);
         }
     }

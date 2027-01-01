@@ -98,7 +98,7 @@ public sealed partial class CityGame
         if (seconds <= 0) _dark = to;
     }
 
-    /// <summary>Over the city and under what is written, into the picture of the scene, which has another size than the window.</summary>
+    /// <summary>Over the city, the mirror, the dials and the hints, and under the windows with text to read, into the picture of the scene, which has another size than the window.</summary>
     void DrawDark(Matrix fromWindow)
     {
         if (_dark == 0) return;
