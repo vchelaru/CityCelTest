@@ -27,6 +27,8 @@ lot on Ekimae centered at 130 left = office floors=15
 lot on Ekimae centered at 130 right = office floors=14
 lot on Ekimae centered at 165 right = office floors=16
 lot on Ekimae centered at 186 left = office floors=12
+# in the bend, where a tower doesn't reach the sidewalk
+lot on Nishi_Kaji centered at 72 right = office floors=9
 # where people leave their bicycles and cars before they take the train
 landmark bikepark on Higashi_Edo at 78 left
 landmark carpark on Senro_dori at 984 right

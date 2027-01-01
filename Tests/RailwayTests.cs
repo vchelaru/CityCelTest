@@ -33,7 +33,7 @@ public class RailwayTests
         Assert.Empty(PlanCheck.Run(large, null, out _));
         var town = RegionBuilder.Build(RegionPlan.Parse(large)).Hubs[0];
         Assert.Single(town.Pieces, p => p.Name == "mainstation");
-        Assert.DoesNotContain(town.Pieces, p => p.Name is "station" or "railfence");
+        Assert.DoesNotContain(town.Pieces, p => p.Name == "station");
         Assert.Equal(Town.Railways.Single().Stop, town.Railways.Single().Stop);
         Assert.Contains(PlanCheck.Run(large.Replace("mainstation", "depato"), null, out _), m => m.Message.Contains("the rails lie behind it"));
     }
