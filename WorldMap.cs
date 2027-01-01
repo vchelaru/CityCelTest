@@ -74,7 +74,7 @@ sealed class WorldMap
         return MapLabels.View(all, window.X, window.Y);
     }
 
-    public void Draw(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Texture2D dot, IWorldSource source, Around around, Vector2 car, float heading, (Vector2 Place, string Name)? goal = null, Traffic.Route? route = null, IReadOnlyList<OnMap>? others = null, IEnumerable<Sight>? places = null, System.Numerics.Vector2? destination = null, bool wait = false)
+    public void Draw(GraphicsDevice device, SpriteBatch sprites, SpriteFont font, Texture2D dot, IWorldSource source, Around around, Vector2 car, float heading, (Vector2 Place, string Name)? goal = null, Traffic.Route? route = null, IReadOnlyList<OnMap>? others = null, IEnumerable<Sight>? places = null, System.Numerics.Vector2? destination = null, bool wait = false, Action? into = null, Matrix? fromWindow = null)
     {
         var window = new Point(device.PresentationParameters.BackBufferWidth, device.PresentationParameters.BackBufferHeight);
         var there = around.Regions.Select(r => r.Built.Region).ToArray();
@@ -122,12 +122,13 @@ sealed class WorldMap
         if (destination is { } own) targets.Add(new(now.ToPicture(own.X, own.Y), own, "Destination"));
         Targets = targets;
 
-        sprites.Begin(samplerState: SamplerState.LinearClamp);
+        into?.Invoke();                                                         // after the pictures that are made above, each of which is drawn into by itself
+        sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: fromWindow);
         sprites.Draw(_picture, (Vector2)now.ToPicture(_view.X0, _view.Y1), null, Color.White, 0, Vector2.Zero, (float)(now.Scale / _view.Scale * window.X / _picture!.Width), SpriteEffects.None, 0);
         if (close) _detail!.Draw(sprites, now, there[0]);
         sprites.End();
-        if (route != null) (_route ??= new RouteLine(device)).Draw(route, now, 8 * unit);
-        sprites.Begin(samplerState: SamplerState.LinearClamp);
+        if (route != null) (_route ??= new RouteLine(device)).Draw(route, now, 8 * unit, window);
+        sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: fromWindow);
         foreach (var (sight, was) in _labels.Signs)
         {
             var at = On(was);

@@ -282,8 +282,8 @@ public sealed class SliderPanel
         if (!_all.Visible) return;
         foreach (var e in GumService.Default.Root.Children.OfType<GraphicalUiElement>()) if (e != _all && e.Visible) _hidden.Add(e);
         foreach (var e in _hidden) e.Visible = false;
-        if (!paused) GumService.Default.Update(time);
-        GumService.Default.Draw();
+        if (!paused) Hud.Update(time);
+        Hud.Windows();
         foreach (var e in _hidden) e.Visible = true;
         _hidden.Clear();
     }

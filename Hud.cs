@@ -8,8 +8,8 @@ using RenderingLibrary.Graphics;
 namespace CityCelTest;
 
 /// <summary>
-/// What Gum draws into the picture of the world, before that is brought to the size of the window: the dials, the key hints, the frame of the mirror, the quest of now. They stand on layers of their
-/// own, so that Gum doesn't draw them with the windows that have text to read, which come after that, at the size of the window. None of it takes the mouse.
+/// What Gum draws into the picture of the world, before that is brought to the size of the window. The dials, the key hints, the frame of the mirror and the quest of now stand on layers of their
+/// own and take no mouse. The windows with text to read (Windows) come after them, into the same picture, so that one sharpness is that of everything.
 /// </summary>
 static class Hud
 {
@@ -34,6 +34,42 @@ static class Hud
         renderer.Draw(SystemManagers.Default, Now);
         renderer.ForceEnd();                                                    // else what Gum has collected would go into whatever is drawn into next
     });
+
+    /// <summary>The picture that the windows of Gum are drawn into in this frame, which is brought to the size of the window after them. Null: they are drawn into the window itself.</summary>
+    public static Point? Into;
+
+    /// <summary>What Gum shows in its own root, or only this layer: into the picture of this frame, at its size. The mouse still counts in the window, because Gum reads it at the window's zoom.</summary>
+    public static void Windows(Layer? layer = null)
+    {
+        if (Into is not { } picture)
+        {
+            if (layer == null) GumService.Default.Draw(); else SystemManagers.Default.Draw(layer);
+            return;
+        }
+        var renderer = SystemManagers.Default.Renderer;
+        float window = renderer.Camera.Zoom;
+        renderer.Camera.Zoom = Zoom(picture);
+        try
+        {
+            if (layer == null) GumService.Default.Draw(); else SystemManagers.Default.Draw(layer);
+            renderer.ForceEnd();
+        }
+        finally { renderer.Camera.Zoom = window; }
+    }
+
+    /// <summary>Lets Gum read the mouse and the keys, for all of its own root or only for this window. Gum takes the size of the window from what is drawn into at that moment, and looks for
+    /// the mouse with it; in the middle of a frame that is the picture. So it is told the window's for as long as this takes.</summary>
+    public static void Update(GameTime time, GraphicalUiElement? only = null)
+    {
+        var device = SystemManagers.Default.Renderer.GraphicsDevice;
+        var picture = device.Viewport;
+        device.Viewport = new(0, 0, device.PresentationParameters.BackBufferWidth, device.PresentationParameters.BackBufferHeight);
+        try
+        {
+            if (only == null) GumService.Default.Update(time); else GumService.Default.Update(time, only);
+        }
+        finally { device.Viewport = picture; }
+    }
 
     /// <summary>Only makes the letters for this size, which Gum does a quarter of a second after it changed.</summary>
     public static void Prepare(Layer layer, Point picture) => At(picture, layer, static (renderer, layer) => renderer.PreRenderRoots(layer.Renderables));

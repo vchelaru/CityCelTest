@@ -53,9 +53,9 @@ public sealed class PauseMenu
 {
     const float Edge = 26, Each = 58, Line = 24;
     const int Shown = 5, Stories = 7;                                           // games and stories: as many as fit
-    public const int Name = 0, Address = 1, Code = 2;                           // in Typed
+    public const int Name = 0, Address = 1, Code = 2, Note = 3;                 // in Typed
 
-    enum Page { Main, Stories, Host, Join, Address, Code, Named, Asks }
+    enum Page { Main, Stories, Host, Join, Address, Code, Named, Asks, Note }
 
     readonly ContainerRuntime _root = Bare();
     readonly Layer _layer = new();                                              // not one of Gum's own, so that it is drawn alone: the map and the free camera show no dashboard
@@ -71,6 +71,7 @@ public sealed class PauseMenu
     readonly Func<(string Title, Action Do, string? But)[]> _events;
     (string Title, IReadOnlyList<string> Lines, (string Title, Action Do)[] Rows, Action Back) _asks = ("", [], [], () => { });      // of the page that asks whether to do something
     Action? _named;                                                             // what a quest that asks for the name does with it
+    (int Mark, Action<string> Done) _noted;                                     // the mark that a note is asked for, and what is done with the note
     ContainerRuntime? _all;
     Page _page, _before;                                                        // _before: the one that the page for the code came from
     bool _copied;                                                               // the host's code is in the clipboard since this page was made
@@ -91,7 +92,7 @@ public sealed class PauseMenu
     {
         _events = events ?? (() => []);
         _hints = hints;
-        (_stories, _typed) = (stories ?? (() => ([], null, null)), together?.Typed ?? ["", "", ""]);
+        (_stories, _typed) = (stories ?? (() => ([], null, null)), together?.Typed ?? ["", "", "", ""]);
         (_palette, _restart, _exit, _together, _sharpness) = (palette, restart, exit, together, sharpness);
         _root.Dock(Dock.Fill);
         _root.AddToManagers(SystemManagers.Default, _layer);
@@ -115,7 +116,8 @@ public sealed class PauseMenu
     internal IReadOnlyList<string> Said => _said;
     internal const string TryingKeys = "Page Up, Page Down: try another point";
     string Goes => _page == Page.Stories && _chosen < _rows.Count - 1 ? "start" : "go on";
-    internal string Foot => _letters != null ? _buttons ? "A: type     X: erase     B: done" : "Enter or Esc: done" : _page == Page.Named ? _buttons ? _chosen == 0 ? "A: type" : "A: go on" : "Enter: go on" : _rows[_chosen].Turn != null ? _buttons ? "D-pad: choose, change     A: next     B: resume" : "W, S: choose     A, D: change     Esc: resume" : _buttons ? _page != Page.Main ? _rows.Count > 1 ? $"D-pad: choose     A: {Goes}     B: back" : "A or B: cancel" : _rows.Count > 1 ? "D-pad: choose     A: do it     B: resume" : "A or B: resume"
+    internal string Foot => _page == Page.Note && _letters == null ? _buttons ? _chosen == 0 ? "A: type     B: cancel" : _chosen == 1 ? "D-pad: choose     A: OK     B: cancel" : "A or B: cancel" : _chosen == 2 ? "Enter or Esc: cancel" : "Enter: OK     Esc: cancel"
+        : _letters != null ? _buttons ? "A: type     X: erase     B: done" : "Enter or Esc: done" : _page == Page.Named ? _buttons ? _chosen == 0 ? "A: type" : "A: go on" : "Enter: go on" : _rows[_chosen].Turn != null ? _buttons ? "D-pad: choose, change     A: next     B: resume" : "W, S: choose     A, D: change     Esc: resume" : _buttons ? _page != Page.Main ? _rows.Count > 1 ? $"D-pad: choose     A: {Goes}     B: back" : "A or B: cancel" : _rows.Count > 1 ? "D-pad: choose     A: do it     B: resume" : "A or B: resume"
         : _page != Page.Main ? _rows.Count > 1 ? $"Up, Down: choose     Enter: {Goes}     Esc: back" : "Enter or Esc: cancel" : _rows.Count > 1 ? "W, S: choose     Enter: do it     Esc: resume" : "Enter or Esc: resume";
 
     /// <summary>For tests: the middle of the row with this text, or with "" of the box.</summary>
@@ -134,6 +136,16 @@ public sealed class PauseMenu
         if (_buttons) (_page, _typing) = (Page.Named, Name);
         if (_buttons) Type(Name); else Go(Page.Named);
     }
+
+    /// <summary>Asks for a note on a mark, in a box with OK and Cancel. done: with what was typed, after OK.</summary>
+    internal void AskNote(int mark, Action<string> done)
+    {
+        (Open, _noted, _typed[Note]) = (true, (mark, done), "");
+        if (_buttons) (_page, _typing) = (Page.Note, Note);
+        if (_buttons) Type(Note); else Go(Page.Note);
+        if (_rows[0].Box is { IsFocused: true } box) (box.IsFocused, _waits) = (false, true);
+    }
+    bool _waits;                                                                // the box of the note is marked after Gum has taken the letter of the key that opened it
 
     /// <summary>
     /// A page that asks whether to do something, as before an event begins for everybody: its words, a row for each thing that can be done, which closes the window first, and Back.
@@ -170,6 +182,7 @@ public sealed class PauseMenu
             _asks.Back();
             return;
         }
+        if (_page == Page.Note) { Show(false); return; }
         if (_together?.On == true) { _together.Leave(); return; }
         _together?.Forget();
         Go(_page switch { Page.Address => Page.Join, Page.Code => _before, _ => Page.Main });
@@ -209,7 +222,7 @@ public sealed class PauseMenu
         _root.AddChild(all);
         Panel(all, 16, _palette);
         bool on = _together?.On == true;
-        if (_page != Page.Named) Tab(all, 22, -22, 24, _palette).Text = _page switch { Page.Stories => "Stories", Page.Host => "Host a game", Page.Join or Page.Address or Page.Code => "Join a game", Page.Asks => _asks.Title, _ => on ? "Playing together" : "Paused" };
+        if (_page != Page.Named) Tab(all, 22, -22, 24, _palette).Text = _page switch { Page.Stories => "Stories", Page.Host => "Host a game", Page.Join or Page.Address or Page.Code => "Join a game", Page.Asks => _asks.Title, Page.Note => $"Note on mark {_noted.Mark}", _ => on ? "Playing together" : "Paused" };
         float y = 36;
         all.Width = _page == Page.Main && _together is not { Lines.Count: > 0 } ? 430 : _page == Page.Main && _together.Internet.Count > 1 ? 640 : 520;         // wider for why the internet can't be used, or the window is taller than a small screen                     // first, because the lines wrap in it
         if (_page == Page.Main)
@@ -263,6 +276,7 @@ public sealed class PauseMenu
             if (_exit != null) Row("Exit", _exit);
         }
         else if (_page == Page.Asks) Words(_asks.Lines, Color.White);
+        else if (_page == Page.Note) Box("", "what you saw here", Note, 200);
         else if (on) Words(_together!.Lines, Color.White);
         else
         {
@@ -286,6 +300,12 @@ public sealed class PauseMenu
         {
             foreach (var (title, does) in _asks.Rows) Row(title, () => { Show(false); does(); });
             Row("Back", Back);
+        }
+        else if (_page == Page.Note)
+        {
+            Row("OK", () => { Show(false); _noted.Done(_typed[Note]); });
+            _rows[0] = _rows[0] with { Do = _rows[1].Do };                      // Enter in the box
+            Row("Cancel", Back);
         }
         else if (_page != Page.Main && on) Row("Cancel", Back);
         else if (_page != Page.Main)
@@ -528,7 +548,7 @@ public sealed class PauseMenu
     /// <summary>For tests: what is on the window, and what is marked.</summary>
     internal string Seen => !Open ? "closed" : _letters != null ? $"{_page} types {_typing}" : $"{_page} {(_rows[_chosen].Text?.Text ?? $"box {_chosen}")}";
 
-    /// <summary>Over the finished picture. Only this window gets the mouse, and no time passes for the rest of Gum.</summary>
+    /// <summary>Over all else, into the same picture. Only this window gets the mouse, and no time passes for the rest of Gum.</summary>
     public void Draw(GameTime time)
     {
         if (Open && _together?.WantsCode == true && _page is Page.Join or Page.Address)
@@ -537,7 +557,12 @@ public sealed class PauseMenu
             Go(Page.Code);
         }
         if (_made != Says) Make();
-        GumService.Default.Update(time, _root);
+        Hud.Update(time, _root);
+        if (_waits)
+        {
+            _waits = false;
+            Choose(_chosen);
+        }
         if (Open && _page == Page.Stories) Scroll(-Math.Sign((float)Gum.Forms.FormsUtilities.Cursor.ScrollWheelChange));
         var canvas = (GraphicalUiElement.CanvasWidth, GraphicalUiElement.CanvasHeight);
         if (canvas != _canvas)                                                  // Gum follows the size of the window only with what is in its own root
@@ -545,6 +570,6 @@ public sealed class PauseMenu
             _canvas = canvas;
             _root.UpdateLayout();
         }
-        SystemManagers.Default.Draw(_layer);
+        Hud.Windows(_layer);
     }
 }

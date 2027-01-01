@@ -817,6 +817,8 @@ public sealed partial class CityGame : Game, ITogether
         if (IsActive && !taken)
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
+            if (_note.Offers && (Pressed(Keys.N) || Pushed(Buttons.LeftStick) || mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && MarkRooms().Button.Contains(mouse.Position))) _note.Ask();
+            if (_note.Opens(_film != null)) _pause.AskNote(_marked!.Number, note => { if (note.Trim() != "") _marked = _marked.AddNote(note); });
             if (!Web && Pressed(Keys.P)) NotePlace();
             if ((Pressed(Keys.F) || Pushed(Buttons.DPadDown) && _story.Talk == null) && !EventOff(Online.Held.Repair)) { Repair(); FillTank(); }
             if (!OwnSky && (Pressed(Keys.V) || Pressed(Keys.K) || Pressed(Keys.T) || Pressed(Keys.OemPeriod) || Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft) || Pushed(Buttons.DPadRight))) Notify("The host has the time and the weather");
@@ -1185,16 +1187,21 @@ public sealed partial class CityGame : Game, ITogether
         _renderer.Super = _runs.Super ?? _sharpness.Now;
         _dashboard.Keep(_renderer.Picture);
         bool paused = _pause.Open;
+        // the menus, the map and the shops go into the same picture as the scene, so that one sharpness is that of everything on the window
+        var picture = _renderer.Picture;
+        var fromWindow = Matrix.CreateScale((float)picture.X / WindowSize.X, (float)picture.Y / WindowSize.Y, 1);
+        Hud.Into = picture;
         Line?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active);
         if (_worldMap.Open)
         {
             var car = _car.State;
-            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _raceSetup?.Way ?? Line, OnMaps(), Openings(), EventLeads ?? Destination, _runs.Active);
-            if (_runs.Label is { } shown) Label(shown, 1.5f);
-            else { DrawHud(time); DrawProblem(); }
-            DrawNotice();
-            DrawJump();
+            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _raceSetup?.Way ?? Line, OnMaps(), Openings(), EventLeads ?? Destination, _runs.Active, _renderer.Blank, fromWindow);
+            if (_runs.Label == null) { DrawHud(time, fromWindow); DrawProblem(fromWindow); }
+            DrawNotice(fromWindow);
+            DrawJump(fromWindow);
             if (paused) _pause.Draw(time);
+            _renderer.ToWindow();
+            if (_runs.Label is { } shown) Label(shown, 1.5f);
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
             base.Draw(time);
             return;
@@ -1202,8 +1209,9 @@ public sealed partial class CityGame : Game, ITogether
         if (_shop != null && _shop != StoryBook.Bed)                            // the bed has no room of its own: its panel is over the street
         {
             DrawShop(time);
+            DrawNotice(fromWindow);
+            _renderer.ToWindow();
             if (_runs.Label is { } inside) Label(inside, 1.5f);
-            DrawNotice();
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
             base.Draw(time);
             return;
@@ -1252,8 +1260,6 @@ public sealed partial class CityGame : Game, ITogether
         _flyKeys!.All.Visible = _hints.On && flyKeys;
         TellHints(flyKeys);
         // into the same picture as the scene
-        var picture = _renderer.Picture;
-        var fromWindow = Matrix.CreateScale((float)picture.X / WindowSize.X, (float)picture.Y / WindowSize.Y, 1);
         DrawDark(fromWindow);
         bool dials = !_free && Stage.Now?.Plain != true && !_runs.Plain;
         if (dials)
@@ -1284,26 +1290,25 @@ public sealed partial class CityGame : Game, ITogether
         DrawEvent(fromWindow);
         if (dials) DrawEventKeys(picture);
         if (!Waits) DrawNotice(fromWindow);
+        // the windows with text to read
+        if (dials)
+        {
+            if (!paused) Hud.Update(time);
+            Hud.Windows();
+        }
+        else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, paused);
+        if (numbers) DrawProblem(fromWindow);
+        if (Waits) DrawNotice(fromWindow);
+        DrawJump(fromWindow);
+        if (paused) _pause.Draw(time);
         SlowFrames.Did(FramePart.Hud);
         _renderer.ToWindow();
         SlowFrames.Did(FramePart.Finish);
-
-        // the windows with text to read, at the size of the window
-        if (dials)
-        {
-            if (!paused) Gum.GumService.Default.Update(time);
-            Gum.GumService.Default.Draw();
-        }
-        else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, paused);
         if (Stage.Now == null && _runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.SheetNow != null ? 3 : 1.5f);
         if (Caption is { } caption) Label(caption, 3, true);
-        if (numbers) DrawProblem();
         if (_marking) Capture.Save(GraphicsDevice, ZMark.Picture(_marked!.Number));
         else if (_film?.Grab(GraphicsDevice, _scene.Batches) == true) _film = null;
         _marking = false;
-        if (Waits) DrawNotice();
-        DrawJump();
-        if (paused) _pause.Draw(time);
         _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
         _robot?.Drawn();
         base.Draw(time);
@@ -1362,7 +1367,21 @@ public sealed partial class CityGame : Game, ITogether
         _film = new(_marked.Number, _marked.Mouse, hit?.Name);
     }
 
-    /// <summary>The number of the mark, at once and where the frames after it don't take it, and after them a ring around the marked spot.</summary>
+    /// <summary>Where the number of the mark and the button for a note on it are in the window, and what they say. The button names its key, or its button of the gamepad.</summary>
+    (Rectangle Words, Rectangle Button, string Says, string Offers) MarkRooms()
+    {
+        var (key, does) = (ButtonsLast ? KeyHints.MarkedButtons : KeyHints.Marked)[0];
+        var (says, offers) = ($"Marked {_marked!.Number}", $"{PadNames.Of(key, PadKind)}: {does}");
+        Vector2 words = _font.MeasureString(says) * 1.3f, button = _font.MeasureString(offers) * 1.3f;
+        var (at, under) = MarkNote.Places(WindowSize, _marked.Mouse, new((int)words.X + 12, (int)words.Y + 4), new((int)button.X + 24, (int)button.Y + 12));
+        return (at, under, says, offers);
+    }
+    /// <summary>For tests: the button that offers a note on the last mark, while it is there.</summary>
+    internal Rectangle? NoteButton => _note.Offers ? MarkRooms().Button : null;
+    /// <summary>For tests: the last mark.</summary>
+    internal ZMark? Marked => _marked;
+
+    /// <summary>The number of the mark and the button for a note, at once and where the frames after it don't take them, and after them a ring around the marked spot.</summary>
     void DrawMark(Matrix viewProjection, double seconds, Matrix fromWindow)
     {
         float ring = _note.Ring(_film != null);
@@ -1370,11 +1389,18 @@ public sealed partial class CityGame : Game, ITogether
         _sprites.Begin(transformMatrix: fromWindow);
         var p = Vector4.Transform(new Vector4(_markedAt, 1), viewProjection);
         if (ring > 0 && p.W > 0) Ring(new Vector2((p.X / p.W + 1) * WindowSize.X / 2, (1 - p.Y / p.W) * WindowSize.Y / 2), ring);
-        string text = $"Marked {_marked!.Number}";
-        var size = _font.MeasureString(text) * 1.3f;
-        var room = MarkNote.Place(WindowSize, _marked.Mouse, new((int)size.X + 12, (int)size.Y + 4));
+        var (room, button, text, offers) = MarkRooms();
         _sprites.Draw(_dot, room, Color.Black);
         _sprites.DrawString(_font, text, new Vector2(room.X + 6, room.Y + 2), Color.Yellow, 0, Vector2.Zero, 1.3f, SpriteEffects.None, 0);
+        if (_note.Offers)
+        {
+            bool under = button.Contains(_mouse.Position);
+            var inside = button;
+            inside.Inflate(-2, -2);
+            _sprites.Draw(_dot, button, Color.White);
+            _sprites.Draw(_dot, inside, under ? _scene.Palette["orange"].Mid : _scene.Palette["indigo"].Mid);
+            _sprites.DrawString(_font, offers, new Vector2(button.X + 12, button.Y + 6), under ? Panels.Ink : Color.White, 0, Vector2.Zero, 1.3f, SpriteEffects.None, 0);
+        }
         _sprites.End();
     }
 
@@ -1407,13 +1433,13 @@ public sealed partial class CityGame : Game, ITogether
         _sprites.End();
     }
 
-    /// <summary>What is wrong with the files of the city, to read at the size of the window.</summary>
-    void DrawProblem()
+    /// <summary>What is wrong with the files of the city.</summary>
+    void DrawProblem(Matrix? fromWindow = null)
     {
         if (_problem == null) return;
         var text = Wrapped(_problem, GraphicsDevice.PresentationParameters.BackBufferWidth - 40);
         var size = _font.MeasureString(text);
-        _sprites.Begin();
+        _sprites.Begin(samplerState: fromWindow == null ? null : SamplerState.LinearClamp, transformMatrix: fromWindow);
         _sprites.Draw(_dot, new Rectangle(4, 28, (int)size.X + 12, (int)size.Y + 6), Color.Black);
         _sprites.DrawString(_font, text, new Vector2(10, 30), Color.Yellow);
         _sprites.End();
