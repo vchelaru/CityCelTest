@@ -1,0 +1,24 @@
+# The dyer: cloth on high frames beside the house, and a yard in front to stop in. Its model is in somemonoya.py. Meters.
+land    36 24        # its own piece of land: along the road, and away from it. No other building comes here
+width   33           # along the road
+depth   11           # away from the road
+front   7.5          # the yard
+paving  pave_sand
+ground  pave_concrete  6 0  17 7.6
+
+put     truck        14.4 3.9  turn=90
+put     tree_1_7    -14.5 21
+put     tree_2_7      9 21     color=blossom
+
+# The names of the colors are in materials.txt.
+wall    white
+roof    roof_gray
+
+# What stops a car. The yard it can drive on.
+solid   -15.2 -1.5  -6.4 .3          # the vats
+solid   -16.5 2.8  5.4 3.6           # the frames
+solid   -16.5 8  5.4 8.8
+solid   6.5 1.2  16.1 10.2  tall
+
+# It has a simpler model for the distance.
+far

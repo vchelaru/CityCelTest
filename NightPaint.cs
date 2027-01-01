@@ -14,7 +14,7 @@ static class NightPaint
     /// <summary>Rock, whose faces only look turned: light from a car lies on it as on a flat wall.</summary>
     public const byte Flat = 150;
     static readonly string[] Signs = ["red", "teal", "yellow", "orange", "pink", "blue", "green", "indigo", "vermilion", "sunny"];
-    static readonly HashSet<string> Shops = ["shop", "zakkyo", "ramen", "konbini", "office", "pencil", "depato", "bathhouse", "station", "ryokan", "sangai", "tsumairi", "hiraya", "kurashop", "trade", "gasstand", "diner", "supermarket"];
+    static readonly HashSet<string> Shops = ["shop", "zakkyo", "ramen", "konbini", "office", "pencil", "depato", "bathhouse", "station", "mainstation", "ryokan", "sangai", "tsumairi", "hiraya", "kurashop", "trade", "gasstand", "diner", "supermarket", "okeya", "kajiya", "tateguya", "somemonoya", "zaimokuya", "grandinn"];
     /// <summary>With lamps in what is high up on them, on every side: a canopy, a sign on a pole, an arch.</summary>
     static readonly HashSet<string> Roadside = ["gasstand", "diner", "supermarket", "arch"];
 
@@ -73,6 +73,7 @@ static class NightPaint
                 c.Shade.A = material == "glass" || shop && ground ? Shop : size.Z > 4 ? Glass : Math.Max(size.X, size.Y) > 3.2f ? Wide : Window;
             }
             else if (material == "lamplight") c.Shade.A = Sign;
+            else if (kind == "lettering") { if (material == "yellow") c.Shade.A = Sign; }       // dark letters stand on a board without lamps
             else if (board) { if (MathF.Abs(n.Z) < .3f && (c.Mid.A < 4 || onBoard[of[i]])) c.Shade.A = Sign; }
             else if (Roadside.Contains(kind) && c.Position.Z > 4.6f && MathF.Abs(n.Z) < .3f && (c.Mid.A < 4 || signs[of[i]] || material == "white")) c.Shade.A = Sign;
             else if (kind == "castle") { if (material == "white") c.Shade.A = Sign; }      // floodlights

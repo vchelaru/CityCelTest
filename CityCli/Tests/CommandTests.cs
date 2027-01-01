@@ -84,6 +84,29 @@ public class CommandTests
         Assert.Contains(City.Build().Hubs[0].Pieces, p => p.Name == "bathhouse" && p.Paint[0] == "wall_mint");
     }
 
+    [Fact]
+    public void A_line_of_the_plan_names_a_building_and_without_one_its_sign_names_no_town()
+    {
+        using var f = new Folder(Folder.Plan.Replace("= konbini", "= bathhouse name=松の湯"));
+        f.Write("buildings/bathhouse.txt", "width 9\ndepth 8\nname 0 -1 5 3 1 銭湯 yellow\n");
+        f.Write("buildings/bathhouse.py", "");
+        f.FillModels();
+        Assert.Contains("no mistakes", f.Run("check").Text);
+        Assert.Contains(City.Build().Hubs[0].Pieces, p => p.Name == "lettering_30_10_松の湯_yellow" && p.Z == 5);
+        f.Write("city.txt", File.ReadAllText(Path.Combine(f.Root, "city.txt")).Replace(" name=松の湯", ""));
+        Assert.Contains(City.Build().Hubs[0].Pieces, p => p.Name == "lettering_30_10_銭湯_yellow");
+        f.Write("city.txt", File.ReadAllText(Path.Combine(f.Root, "city.txt")).Replace("= bathhouse", "= bathhouse name=松_湯"));
+        Assert.Contains("the name of a bathhouse has 12 letters at most", f.Run("check").Text);
+    }
+
+    [Fact]
+    public void A_landmark_with_a_sign_takes_a_name_and_others_refuse_it()
+    {
+        string Of(string line) => string.Join("\n", CityGen.PlanCheck.Run($"hub Alpha A at 0,0\nroad Main main 0,0 -> 200,0\n{line}", null, out _).Select(m => m.Message));
+        Assert.Equal("", Of("landmark school on Main at 100 north name=松小学校"));
+        Assert.Contains("a shrine has no sign for a name", Of("landmark shrine on Main at 100 north name=松"));
+    }
+
     /// <summary>Otherwise the first picture that somebody takes builds them again, in the folder that the user plays from.</summary>
     [Fact]
     public void The_models_of_our_own_buildings_are_made_from_the_files_that_are_there()

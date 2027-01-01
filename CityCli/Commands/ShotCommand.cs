@@ -7,7 +7,7 @@ static class ShotCommand
 {
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("shot", argv, 1, 1000, "hour", "dir", "plan", "land", "sharpness", "msaa");
+        var args = new Arguments("shot", argv, 1, 1000, "hour", "dir", "plan", "land", "sharpness", "msaa", "draws?");
         // one spot written without quotes
         var spots = args.Positional.Count > 1 && args.Positional.All(p => !p.Contains(' ')) ? new List<string> { string.Join(' ', args.Positional) } : args.Positional;
         string? hour = args.Get("hour");
@@ -24,7 +24,8 @@ static class ShotCommand
             Super = args.Get("sharpness") is { } sharp ? float.Parse(sharp, System.Globalization.CultureInfo.InvariantCulture) : null,
             Samples = args.Get("msaa") is { } msaa ? int.Parse(msaa) : null,
         });
-        return ((missing.Length > 0 ? $"exported first: {string.Join(", ", missing)}\n" : "") + string.Join("\n", shots.Select(s => Path.Combine(folder, s.Name + ".png"))), 0);
+        string draws = args.Get("draws") == null ? "" : "\n" + DrawList.Of(CityGame.Play(region), folder, time, shots);
+        return ((missing.Length > 0 ? $"exported first: {string.Join(", ", missing)}\n" : "") + string.Join("\n", shots.Select(s => Path.Combine(folder, s.Name + ".png"))) + draws, 0);
     }
 
     static string[] Words(string spot) => spot.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);

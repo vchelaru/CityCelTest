@@ -14,7 +14,7 @@ Sakura.Nishi_ura 50 ahead, 14:00,    277,      2.87,    3000,    1.70,   18.0
 # a large town from the roads that arrive, where whole kinds of buildings are far away (issue 53)
 Asahi at 8560 toward Shinto, 14:00,    700,     10.00,    3000,    1.65,   18.0
 Yunagi at 3042 toward Shinto, 21:00,    700,     10.00,    5000,    1.50,   18.0
-# the freeway from Sakura, with the whole of the largest town ahead
-Wangan at 360 toward Watase, 14:00,    403,      4.95,    3000,    1.25,   18.0
+# the freeway from Sakura, with the whole of the largest town ahead. While its sections are built, only the limits of a frame count here
+Wangan at 360 toward Watase, 14:00,    700,     10.00,    3000,    1.25,   18.0
 # the largest town, from the bypass: thousands of houses, most of them far away
 Watase.Showa_dori 1765 back, 14:00,    700,     10.00,    3000,    1.65,   18.0

@@ -200,10 +200,10 @@ public class PictureTests
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         var (text, code) = f.Draw("sharpness");
         Assert.True(code == 0, text);
-        Assert.Equal(["Escape, W, W: Main Sharpness: 2x, 2560 x 1440", "W, S: choose     A, D: change     Esc: resume",
-            "D: Main Sharpness: 1.5x, 1920 x 1080", "Enter: Main Sharpness: 1x, 1280 x 720", "Left: Main Sharpness: 1.5x, 1920 x 1080",
-            "DPadRight: Main Sharpness: 1x, 1280 x 720", "D-pad: choose, change     A: next     B: resume", "A: Main Sharpness: 0.75x, 960 x 540",
-            "click: Main Sharpness: 0.5x, 640 x 360", "B: closed, 640 x 360", "beside 2x: the same picture", "the next pictures: 2560 x 1440"], text.Split('\n'));
+        Assert.Equal(["Escape, W, W: Main Sharpness: 2x, 2560 x 1440, 2 samples", "W, S: choose     A, D: change     Esc: resume",
+            "D: Main Sharpness: 1.5x, 1920 x 1080, 4 samples", "Enter: Main Sharpness: 1x, 1280 x 720, 4 samples", "Left: Main Sharpness: 1.5x, 1920 x 1080, 4 samples",
+            "DPadRight: Main Sharpness: 1x, 1280 x 720, 4 samples", "D-pad: choose, change     A: next     B: resume", "A: Main Sharpness: 0.75x, 960 x 540, 4 samples",
+            "click: Main Sharpness: 0.5x, 640 x 360, 4 samples", "B: closed, 640 x 360, 4 samples", "beside 2x: the same picture", "the next pictures: 2560 x 1440"], text.Split('\n'));
     }
 
     [Fact]
@@ -324,6 +324,24 @@ public class PictureTests
         // the hour counts, and one spot needs no quotes
         text = f.Draw("shot", "Alpha.Main", "at", "30", "east", "--hour", "9:00", "--dir", "pics").Text;
         Assert.NotEqual(File.ReadAllBytes(files[0]), File.ReadAllBytes(text));
+    }
+
+    /// <summary>A builder reads off it which line of the plan to change.</summary>
+    [Fact]
+    public void Shot_lists_what_the_draws_of_a_picture_are_made_of()
+    {
+        using var f = new Folder(here: false);
+        var (text, code) = f.Draw("shot", "Alpha.Side at 10 north", "--draws");
+        Assert.True(code == 0, text);
+        var lines = text.Split('\n');
+        int all = int.Parse(lines.Single(l => l.StartsWith("Alpha.Side at 10 north: ")).Split(' ')[4]);
+        var rows = lines.SkipWhile(l => !l.StartsWith("  kind ")).Skip(1).ToArray();
+        int Draws(string row) => int.Parse(row[22..].Split(' ', StringSplitOptions.RemoveEmptyEntries)[0]);
+        Assert.Equal(all, rows.Sum(Draws));
+        var kinds = rows[..^1].Where(r => !r.Contains(" other kinds")).Select(Draws).ToArray();
+        Assert.Equal(kinds.OrderDescending(), kinds);
+        int lot = Array.FindIndex(File.ReadAllLines(Path.Combine(f.Root, "city.txt")), l => l.Contains("lot on Side")) + 1;
+        Assert.EndsWith($"city.txt:{lot} (1)", rows.Single(r => r.StartsWith("  konbini ")));
     }
 
     [Fact]

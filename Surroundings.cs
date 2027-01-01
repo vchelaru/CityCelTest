@@ -82,6 +82,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     public Around? Now { get; private set; }
     /// <summary>Where the ground around the first place is kept for the next start, see LandKept. Null: nowhere.</summary>
     public string? KeptIn { get; init; }
+    /// <summary>The ground around every later place is kept there too: hidden pictures jump to hundreds of places, run after run.</summary>
+    public bool KeepsAll { get; init; }
     /// <summary>The most pieces of work for the graphics card that waited at once. Each keeps up to 1 MB in memory, and often the whole model.</summary>
     internal int Waited { get; set; }
     /// <summary>Everything around the car is there since it last jumped.</summary>
@@ -235,7 +237,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                     if (!Beside.Alone) AtOnce(jobs);
                     else foreach (var _ in jobs.SelectMany(j => j)) yield return false;
                 part.Scene.Kept?.Clean();
-                part.Scene.Kept = null;
+                if (!KeepsAll) part.Scene.Kept = null;
                 yield return false;
             }
             else foreach (var step in copies.Concat(own).OrderBy(w => w.Far).ThenBy(w => w.Index).SelectMany(w => w.Item3).Concat(own.Length > 0 ? Map(part) : []).Concat(woods.SelectMany(w => w.Item2))) yield return false;

@@ -2,7 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Towns](towns.md) · [New buildings](new-buildings.md) · [Watase](watase.md) · [Story](story.md) · [Derby](derby.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Night](night.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Night](night.md) · [Watase](watase.md) · [Towns](towns.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Derby](derby.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Night](night.md)
+
+<a href="night.md"><img src="2026-12-31-night/glow-fades-200.jpg" width="360" alt="Yunagi toward Shinto at 2:00, before and after: the glow in the sky over a town falls with its windows to 60 % in deep night"></a>
+
+## [Watase](watase.md)
+
+<a href="watase.md"><img src="2026-12-31-watase/watase-craftsmen.jpg" width="360" alt="Watase craftsmen: the dyer&#x27;s cloth at the end of Nishi_Nunoya, the gate on the way in from Sakura, the timber yard, a cooper with the brewery behind, and the smith, at 14:00 and 20:00"></a>
 
 ## [Towns](towns.md)
 
@@ -11,10 +19,6 @@ Click a topic to see all its pictures, newest first.
 ## [New buildings](new-buildings.md)
 
 <a href="new-buildings.md"><img src="2026-12-31-new-buildings/supermarket.jpg" width="360" alt="The new supermarket by day, at night and from the road, in a made-up test town: parking in front, a chick on the mast and on the roof"></a>
-
-## [Watase](watase.md)
-
-<a href="watase.md"><img src="2026-12-31-watase/watase-east.jpg" width="360" alt="Watase east: the store with its car park on Showa_dori, the way in from the freeway, the bath on Higashi_Sakura, cherry trees on Suzuki, the shopping streets Miyuki and Yoshino, and two at 20:00"></a>
 
 ## [Story](story.md)
 
@@ -43,10 +47,6 @@ Click a topic to see all its pictures, newest first.
 ## [Multiplayer](multiplayer.md)
 
 <a href="multiplayer.md"><img src="2026-12-31-multiplayer/others-push-after.jpg" width="360" alt="After: another player drove through the crates, and they fall on this screen too"></a>
-
-## [Night](night.md)
-
-<a href="night.md"><img src="2026-12-31-night/night-horizon-mark99.jpg" width="360" alt="The horizon at 2:45 before and after: the dawn&#x27;s lighter violet band no longer comes in from 20:15 on (mark 99)"></a>
 
 ## [Arc driver](arc-driver.md)
 
