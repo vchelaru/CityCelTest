@@ -21,6 +21,28 @@ namespace CityCelTest;
 /// </summary>
 sealed unsafe class OwnDraws(GraphicsDevice device)
 {
+    static readonly ConditionalWeakTable<GraphicsDevice, OwnDraws> _of = new();
+    /// <summary>The one of a device, for all who draw copies with it.</summary>
+    internal static OwnDraws Of(GraphicsDevice device) => _of.GetValue(device, d => new(d));
+
+    readonly VertexBufferBinding[] _two = new VertexBufferBinding[2];
+    /// <summary>
+    /// Draws copies of a model, here or by MonoGame. Whoever calls it has told every pass.Apply() since the last draw of anything else with Applied: after an Apply
+    /// that it doesn't know of, it would draw with the shader and the uniforms of before.
+    /// False: MonoGame drew it.
+    /// </summary>
+    public bool Instanced(VertexBuffer vertices, IndexBuffer indices, VertexBuffer places, int start, int first, int triangles, int count)
+    {
+        if (Draw(vertices, indices, places, start, first, triangles, count)) return true;
+        _two[0] = new VertexBufferBinding(vertices);
+        _two[1] = new VertexBufferBinding(places, start, 1);
+        device.SetVertexBuffers(_two);
+        device.Indices = indices;
+        device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, first, triangles, count);
+        Drew(vertices, indices, places, start);
+        return false;
+    }
+
     /// <summary>
     /// Off: MonoGame draws everything, also with --monogame-draws. On where it was tried: in a browser and on Windows. --own-draws switches it on elsewhere; on a Mac nobody has run
     /// PictureTests.Own_draws_give_the_same_pixels_as_MonoGames_and_are_really_used yet. See PERFORMANCE.md.

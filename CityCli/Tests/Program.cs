@@ -1646,9 +1646,17 @@ static string OwnDrawn()
         long before = CityCelTest.OwnDraws.Drawn;
         var ours = Taken(true, hour);
         long drawn = CityCelTest.OwnDraws.Drawn - before;
-        int differ = theirs.Zip(ours, (a, b) => a.Zip(b, (x, y) => x != y).Count(d => d)).Sum();
+        static int Differ(Microsoft.Xna.Framework.Color[][] one, Microsoft.Xna.Framework.Color[][] other) => one.Zip(other, (a, b) => a.Zip(b, (x, y) => x != y).Count(d => d)).Sum();
+        int differ = Differ(theirs, ours);
+        // not the same: is it the draws, or do two games differ by themselves? MonoGame's pictures once more, and where the pixels are
+        string why = "";
+        if (differ > 0)
+        {
+            var (first, at) = theirs.Zip(ours, (a, b) => Enumerable.Range(0, a.Length).Where(k => a[k] != b[k]).ToArray()).Select((d, n) => (d, n)).First(p => p.d.Length > 0);
+            why = $" (picture {at + 1}, x {first.Min(k => k % 1280)} to {first.Max(k => k % 1280)}, y {first.Min(k => k / 1280)} to {first.Max(k => k / 1280)}; two pictures by MonoGame alone differ in {Differ(theirs, Taken(false, hour))} pixels)";
+        }
         Console.Error.WriteLine($"own draws at {hour}: {drawn} draws in {ours.Length} pictures, {differ} pixels differ");
-        return FormattableString.Invariant($"{hour}:00, {ours.Length} pictures: {differ} pixels differ, {(drawn > 50 * ours.Length ? "drawn by OwnDraws" : $"NO OWN DRAWS ({drawn}): {CityCelTest.OwnDraws.Off ?? "it is on"}")}");
+        return FormattableString.Invariant($"{hour}:00, {ours.Length} pictures: {differ} pixels differ{why}, {(drawn > 50 * ours.Length ? "drawn by OwnDraws" : $"NO OWN DRAWS ({drawn}): {CityCelTest.OwnDraws.Off ?? "it is on"}")}");
     }));
 }
 
