@@ -318,6 +318,7 @@ static class Help
             this computer's own: git leaves it out, and a fresh clone has none until Z is pressed. This command changes
             nothing in it.
             Without a number: every mark with its state, the model under it, the closest road and the surfaces that lie there.
+            A note that the player typed about a mark, with the button that the game offers after Z, is the line under it.
             With a number: the same view again, from a camera that moves ahead 3 mm per frame for 16 frames. It prints how many
             pixels within 40 of the mark change and change back, and the path of a picture of the view. 0 is a view that holds still.
             The view is drawn in the weather of the mark, which it prints: clouds, rain, haze, wind, and the lightning that glowed in
