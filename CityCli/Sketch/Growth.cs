@@ -73,7 +73,7 @@ sealed class Growth
     bool Real()
     {
         var shape = TownShape.Of(RegionPlan.Parse($"hub A A at 0,0\n{Lines()}\n").Hubs[0]);
-        return shape.Grid >= .2 && shape.Grid <= shape.MostGrid && shape.Straight <= TownShape.Limits.Straight && shape.Longest!.Long <= TownShape.Limits.Longest && shape.Forks is >= TownShape.Limits.Forks and <= .77;
+        return shape.Grid >= .2 && shape.Grid <= shape.MostGrid && shape.Straight <= TownShape.Limits.Straight && shape.Longest!.Long <= TownShape.Limits.Longest && shape.Forks is >= TownShape.Limits.Forks and < .755;
     }
 
     /// <summary>As lines of city.txt.</summary>
