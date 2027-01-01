@@ -19,7 +19,7 @@ namespace CityCelTest;
 /// </summary>
 public sealed partial class CityGame
 {
-    sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm, bool two, bool derby, string? watch = null)
+    sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm, bool two, bool derby, bool contest, string? watch = null)
     {
         public const int Port = 47801;                                   // and not Party.Port, where somebody may want to host on the same computer. Tests/dropout.py has it too
         readonly double Each = two ? 1 : 30;                             // s from one line to the next
@@ -46,6 +46,8 @@ public sealed partial class CityGame
         Stories.LoadSize? _carries;                                      // the size of its package, whatever talks/ says
         double _stands;                                                  // until then
         bool _rams;                                                      // straight on until it is hit
+        /// <summary>A key that it holds down in the next frame, as if somebody pressed it.</summary>
+        public Keys? Key { get; private set; }
 
         public string Code => code;
         string At(string name) => Path.Combine(folder, name);
@@ -62,12 +64,14 @@ public sealed partial class CityGame
             _last = now;
             Meet(seconds);
             if (derby && !_goes && _start == null) return copy == 0 ? Derby() : new(0, 0, Stop: true);
+            if (contest && !_goes && _start == null) return copy == 0 ? InCircle() : new(0, 0, Stop: true);
             if (!_goes) return new(0, copy == 0 && _start != null && Now > -Turns ? 1 : 0, Stop: true);
             if (Now > minutes * 60 + 3) { _out.WriteLine("end"); _out.Dispose(); game.Done = true; game.Exit(); return default; }
             if (Math.Floor(Now / Each) is var n && n > _written) { _written = n; Write(); }
             if (storm) { Storm(); return new(0, 0, Stop: true); }
             if (derby && watch != null) return copy == 1 ? Watch() : Through();
             if (derby) return Now < 25 ? Derby() : new(0, 0, Stop: true);
+            if (contest) return Contest();
             if (two) Paints(); else Happens();
             return Drive(seconds);
         }
@@ -356,6 +360,44 @@ public sealed partial class CityGame
             return car.InWorld.Y < pile.Y - 20 ? new(0, 0, Stop: true) : new(car.Speed < 12 ? .8f : 0, Math.Clamp(MathF.IEEERemainder(-MathF.PI / 2 - car.Heading, MathF.Tau) * 2, -1, 1));
         }
 
+        /// <summary>The host waits in the circle of the derby.</summary>
+        DriverInput InCircle()
+        {
+            if (_done.Add("in the circle")) game.Restart(game._events[0].Circle, 0, "jump");
+            return new(0, 0, Stop: true);
+        }
+
+        /// <summary>
+        /// The event of the derby: the host presses Enter in the circle, and again to the question. Then the host drives around the oval and the guest always at the host's car. After 45 s the guest
+        /// drives out of the bowl and has lost.
+        /// </summary>
+        DriverInput Contest()
+        {
+            Key = null;
+            var r = game._round;
+            if (r is { Stage: Online.Stage.Over }) _done.Add("over");
+            if (r == null && copy == 0 && !_done.Contains("over"))
+            {
+                if (Now > 2 && _done.Add("asks") || Now > 3 && game._eventAsked && _done.Add("confirms")) Key = Keys.Enter;
+                if (Key != null) _out.WriteLine(F($"does {Now:F1} presses Enter, shown {game.EventShown}"));
+            }
+            if (r is not { Stage: Online.Stage.On } || game._jump != null) return new(0, 0, Stop: true);
+            _ran ??= Now;
+            var car = game._car.Latest;
+            var by = car.InWorld - Playground.InCity - Playground.Derby;
+            var to = copy == 0 ? Playground.InCity + Playground.OnDerby(MathF.Atan2(by.Y / Playground.DerbyLong, by.X / Playground.DerbyWide) + .3f, .55f)
+                : Now - _ran > 45 ? Playground.InCity + Playground.Derby + new Flat(140, 0)
+                : game._party?[0]?.Car is { Any: true } host ? new Flat((float)host.Newest.X, (float)host.Newest.Y) : car.InWorld;
+            float off = MathF.IEEERemainder(MathF.Atan2(to.Y - car.InWorld.Y, to.X - car.InWorld.X) - car.Heading, MathF.Tau);
+            double step = game.TargetElapsedTime.TotalSeconds;
+            if (Flat.Distance(car.InWorld, _was) > 2) (_was, _stuck) = (car.InWorld, 0);
+            else _stuck += step;
+            if (_stuck > 2) (_back, _stuck) = (1.5, 0);
+            if (_back > 0) { _back -= step; return new(-.7f, .5f); }
+            return new(car.Speed < (copy == 0 ? 9 : 16) ? .9f : 0, Math.Clamp(off * 2, -1, 1));
+        }
+        double? _ran;                                                    // when the round let them drive
+
         /// <summary>Each loose thing in the bowl: its number, its kind, where it lies and where it began.</summary>
         void Lie(StringBuilder all)
         {
@@ -406,6 +448,7 @@ public sealed partial class CityGame
                         all.AppendLine(F($"car {c.Number} {c.Doing} came {came & 3} by {c.By} at {c.X:F2} {c.Y:F2} {c.Height:F2} speed {c.Speed:F1} dents {game._dents.Of(c.Number, came).Count}"));
             }
             if (derby && _written % 5 == 0) Lie(all);
+            if (contest) all.AppendLine(game._round is { } r ? F($"event round {r.Serial} {r.Stage} clock {r.Clock:F0} in {string.Join("", r.In.Select(i => i ? 1 : 0))} out {string.Join("", r.Out.Select(i => i ? 1 : 0))} health {r.Health[0]:F3} {r.Health[1]:F3} {r.Health[2]:F3} winner {r.Winner} holds {(game.EventHolds ? 1 : 0)} bars {game.HealthShown}") : "event none");
             _out.Write(all);
         }
 
@@ -425,5 +468,5 @@ public sealed partial class CityGame
 
     readonly TogetherRun? _robot;
 
-    TogetherRun? RobotFrom(string[] args) => Array.IndexOf(args, "--together") is >= 0 and var i ? new(this, args[i + 1], int.Parse(args[i + 2]), double.Parse(args[i + 3], CultureInfo.InvariantCulture), args[i + 4], args[i + 5], args.Contains("--storm"), args.Contains("--two"), args.Contains("--derby"), Array.IndexOf(args, "--watch") is >= 0 and var w ? args[w + 1] : null) : null;
+    TogetherRun? RobotFrom(string[] args) => Array.IndexOf(args, "--together") is >= 0 and var i ? new(this, args[i + 1], int.Parse(args[i + 2]), double.Parse(args[i + 3], CultureInfo.InvariantCulture), args[i + 4], args[i + 5], args.Contains("--storm"), args.Contains("--two"), args.Contains("--derby"), args.Contains("--event"), Array.IndexOf(args, "--watch") is >= 0 and var w ? args[w + 1] : null) : null;
 }

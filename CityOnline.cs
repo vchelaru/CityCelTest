@@ -345,6 +345,7 @@ public sealed partial class CityGame
             case Kind.Sky: if (Online.Weather.Read(h.Data) is { } weather) Follow(weather); break;
             case Kind.Strike: if (Bolt.Read(h.Data) is { } bolt) Strikes(bolt); break;
             case Kind.Blaze: Burns(h); break;
+            case Kind.Event or Kind.Knock: EventSaid(h); break;
             case Kind.Files: if (Same.Read(h.Data) is { } same) { _hostHas = same; CompareFiles(); } break;
             case Kind.Car or Kind.Hit or Kind.Paint or Kind.Load when h.From != Me: OtherDid(h); break;
         }
@@ -466,9 +467,9 @@ public sealed partial class CityGame
 
     // ------------------------------------------------------------ words on the screen
     /// <summary>records: for the recording, which gets no names.</summary>
-    void Notify(string text, string? records = null)
+    void Notify(string text, string? records = null, float seconds = 5)
     {
-        _notice = (text, _drawnFor + 5);
+        _notice = (text, _drawnFor + seconds);
         Session?.Note($"online: {records ?? text}");
     }
 
