@@ -23,4 +23,13 @@ public class PlaceFactsTests
         Assert.True(all[2].Away > 1 && all[0].Away < 1, $"{all[2].Away} {all[0].Away}");
         Assert.Empty(PlaceFacts.Of(region, world, TinyTown.Read("kei"), "Machi", "north"));
     }
+
+    [Fact]
+    public void A_farm_and_a_yard_that_the_plan_orders_are_what_is_built_at_a_place_before_their_open_middle()
+    {
+        var plan = RegionPlan.Parse(TinyTown.Text.Replace("landmark station on Omote at 32 south", "landmark station on Omote at 32 south\nlot on Kita centered at 40 north = farm\nplace farm on Kita at 40 north\nlot on Kita centered at 95 north = yard\nplace scrap on Kita at 95 north"));
+        var region = RegionBuilder.Build(plan);
+        var all = PlaceFacts.Of(region, new World(region), TinyTown.Read("kei"), "Machi");
+        Assert.Equal([("farm", "farm"), ("scrap", "yard")], all.Select(p => (p.Place.Name, p.Building)));      // the house and the storehouse of a farm stand beside its middle, and a yard has containers only
+    }
 }

@@ -33,7 +33,7 @@ The tool only reports facts. These are for you to judge in the pictures:
 ## What the user wants the city to be
 
 - **Buildings come from real ones in Japan.** Before you model a new type or landmark, find a photo or a Street View of a real building and look at its proportions, floors, windows, roof and signs. Name the place in the first line of its `.py` file. A variation of a type we already have, such as a taller office, needs no reference. Use the reference to look at only: no copied pictures or traced shapes, and invented shop names and logos.
-- **One really large city, with tall buildings.** Lean towards dense streets between high buildings. It should feel grown over time instead of laid out as a small grid.
+- **One really large city, with tall buildings.** Lean towards dense streets between high buildings. It should feel grown over time instead of laid out as a small grid. Where tall buildings may stand is in the `grow-town` skill, under Traps.
 - **Scenic routes between cities.** The way to another city is a drive worth taking, with its own places and views, instead of a plain curved freeway.
 - **The six hubs are experiments.** Use them to test the tool. Don't spend time on improving them or adding more of the same kind.
 
