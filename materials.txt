@@ -112,7 +112,8 @@ lamplight       #FFF4C8
 sig_red         #FF3838
 sig_amber       #7C6420
 sig_blue        #48F0E0
-sig_off         #5C2430
+sig_off         #5C2430                     # a red lamp that is off
+sig_blue_off    #1C4C50                     # a blue-green one that is off
 beacon          #FF3040                     # on high towers
 wire            #2A3448
 
