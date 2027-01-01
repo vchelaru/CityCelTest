@@ -12,8 +12,8 @@ static class HomeShapes
 {
     public static bool Is(string piece) => Catalog.IsHomeShape(piece) || From(piece) != null;
 
-    /// <summary>The model that one is made from, or null. The one for the distance, far_ and its name, is made from the far model of that one in the same way.</summary>
-    public static string? From(string piece) => piece.StartsWith("far_") ? From(piece[4..]) is { } near ? "far_" + near : null : Catalog.Kind(piece) switch { "home" => "house" + piece[4..], "rowhome" => "townhouse", _ => null };
+    /// <summary>The model that one is made from, or null: Catalog.HomeFrom.</summary>
+    public static string? From(string piece) => Catalog.HomeFrom(piece);
 
     public static (SolidVertex[], int[], Edge[], string[], int[]) Make(string piece, Palette palette)
     {
