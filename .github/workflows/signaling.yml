@@ -1,0 +1,44 @@
+# Holds Online/signaling/citycel.php to its rules with real PHP, before anybody uploads it: Tests/signaling_check.py plays hosts and joiners against php -S.
+# Once with the PHP of the machine, with four workers, so that requests really come at once. Once with PHP 8.0, the oldest the file is written for.
+name: signaling
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "Online/signaling/citycel.php"
+      - "Tests/signaling_check.py"
+      - ".github/workflows/signaling.yml"
+permissions:
+  contents: read
+concurrency:
+  group: signaling-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The PHP of this machine
+        run: |
+          php -v
+          php -l Online/signaling/citycel.php
+          CITYCEL_SIGNAL_TEST=10 PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8078 -t Online/signaling > "$RUNNER_TEMP/php.txt" 2>&1 &
+          fast=$!
+          sleep 1
+          python3 Tests/signaling_check.py http://127.0.0.1:8078/citycel.php --fast 10 || { grep -v "Accepted\|Closing\|\[200\]" "$RUNNER_TEMP/php.txt" | tail -30; exit 1; }
+          if grep -i "warning\|notice\|deprecated\|fatal" "$RUNNER_TEMP/php.txt"; then exit 1; fi
+          kill $fast
+          # Without the setting the clock is the real one, which the check looks at when it is not told --fast.
+          rm Online/signaling/citycel-state.php
+          PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8079 -t Online/signaling > /dev/null 2>&1 &
+          sleep 1
+          python3 Tests/signaling_check.py http://127.0.0.1:8079/citycel.php
+      - name: PHP 8.0
+        run: |
+          docker run -d --name old -p 127.0.0.1:8080:8080 -v "$PWD/Online/signaling:/srv" -e CITYCEL_SIGNAL_TEST=10 -e PHP_CLI_SERVER_WORKERS=4 php:8.0-cli php -S 0.0.0.0:8080 -t /srv
+          sleep 2
+          python3 Tests/signaling_check.py http://127.0.0.1:8080/citycel.php --fast 10 || { docker logs old 2>&1 | grep -v "Accepted\|Closing\|\[200\]" | tail -30; exit 1; }
+          if docker logs old 2>&1 | grep -i "warning\|notice\|deprecated\|fatal"; then exit 1; fi
