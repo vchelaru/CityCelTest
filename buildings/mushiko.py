@@ -32,7 +32,7 @@ def build(name, width, depth):
         m.box((a * (width / 2 - .1), -.35, 4.66), (.42, .95, .14), "roof_gray")
     pent(s, front, 0, 3.15, width + .1, 1.2, "roof_gray", .4)
     # the lattice, with a low door in it
-    s.slab(front, 0, 1.45, width - .3, 2.4, .05, "ink")
+    s.slab(front, 0, 1.45, width - .3, 2.4, .05, "glassdark")             # paper screens behind it: the room shines through at night, and a quest can light it
     for i in range(9 if far else 27):
         u = (i / (8 if far else 26) - .5) * (width - .4)
         s.slab(front, u, 1.45, .09, 2.4, .08, "wood", .05)

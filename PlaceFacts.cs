@@ -55,6 +55,17 @@ public static class PlaceFacts
         return all;
     }
 
+    /// <summary>The building that stands at a place, for a quest that lights it: its model and where that stands, which is what the picture knows a house by. Null: none within Deep behind the street front.</summary>
+    public static (string Model, Vector2 At)? House(Region region, QuestPlace place)
+    {
+        Vector2 back = Vector2.Normalize(place.Front - place.Stop), front = place.Front - back * 3;                    // Front is 3 m behind the street front, see StoryPlaces.Named
+        var near = region.Hubs.SelectMany(h => h.Pieces).Where(p => Catalog.IsBuilding(p.Name) && Vector2.Distance(new((float)p.X, (float)p.Y), place.Front) < 80).Select(p => (Piece: p, Plot: p.ToPlot(Catalog.Footprint(p.Name)))).ToArray();
+        for (float deep = 0; deep <= Deep; deep += .5f)
+            foreach (var (piece, plot) in near)
+                if (front + back * deep is var at && plot.Contains(at.X, at.Y)) return (piece.Name, new((float)piece.X, (float)piece.Y));
+        return null;
+    }
+
     /// <summary>What counts as built in a part of the town: its buildings and the land of its landmark. A lot that the plan orders and that is no single building, such as a farm with its house and storehouse beside an open yard, or a yard with containers only: its land is what is built there.</summary>
     static IEnumerable<(string Type, Plot Plot)> Stands(Layout.Section s)
     {

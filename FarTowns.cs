@@ -76,7 +76,7 @@ static class FarTowns
             _model = file.Box;
             if (CityFiles.HasFar(piece)) file = new MeshFile(CityFiles.Model("far_" + piece), palette);
             var (v, ix) = (file.Corners, file.Index);
-            bool[] panes = file.Are("glassdark", "glass", "towerglass");
+            bool[] panes = file.Are(NightPaint.Panes);
             float glass = 0;
             var corners = new List<(Vector3 At, float Area)>();
             for (int i = 0; i < ix.Length; i += 3)

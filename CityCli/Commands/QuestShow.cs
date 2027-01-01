@@ -14,12 +14,13 @@ static class QuestShow
 {
     const float Speed = 40 / 3.6f;
     const int Columns = 4;
+    const float End = 14;                                                       // m before the place: the last picture of a drive, before the car is slow in the circle and the next row begins
     /// <summary>The player's name on the sheet: a line says it as it does for somebody who typed one.</summary>
     internal const string Example = "Alex";
     const float Near = 40;                                                      // m around the car that a picture of it can show
     /// <summary>The game of the run before, in a game that stays open, while it is still in the same city.</summary>
     internal static CityGame? _game;
-    static readonly float[] OnTheWay = [.02f, .35f, .7f];                       // shares of a drive
+    static readonly float[] OnTheWay = [.02f, .5f, .96f];                       // shares of a drive: its start, its middle and its end, each at the hour that it has there
     static readonly float[] OfAMove = [0, 1 / 3f, 2 / 3f];                      // shares of a move of the camera; its end comes last
 
     /// <summary>A hidden game of this city as a new game has it. again: it is the one of the run before, in a game that stays open, and no city was loaded.</summary>
@@ -242,11 +243,12 @@ static class QuestShow
                 game.Drive(driver.Next(game.CarNow), (float)Car.Step);
                 driven += (float)Car.Step;
                 all = Math.Max(all, driver.Left);
-                if (next < OnTheWay.Length && all > 0 && 1 - driver.Left / all >= OnTheWay[next]) { next++; Picture(FormattableString.Invariant($"driving, {driven:0} s on the way")); }
+                if (next < OnTheWay.Length && all > 0 && (1 - driver.Left / all >= OnTheWay[next] || next == OnTheWay.Length - 1 && driver.Left < End)) { next++; Picture(FormattableString.Invariant($"driving, {driven:0} s on the way, at {(int)game.Day.Hour}:{(int)(game.Day.Hour % 1 * 60):00}")); }
                 if (driver.Lost || driven > Math.Max(400, 3 * all / Speed)) throw new CliError($"{quest.Title}: the way to {goal} ends at {game.Car.InWorld}: {(driver.Lost ? "no road leads there" : driver.Why)}{(driver.Arrived ? "the car stands there, and the quest doesn't go on" : "")}");
                 if (driver.Arrived && (stood += (float)Car.Step) > 20) throw new CliError($"{quest.Title}: the car stands at {goal} and the quest doesn't go on: {game.WhyNotThere()}");
                 if (driver.Arrived) game.RunOneFrame();                       // after a long way the circle of the place is still on the ground that was loaded at the last picture
                 story.Drive(game.Car.InWorld, game.Car.Speed);
+                game.FollowWay();
                 game.StepQuest((float)Car.Step);
                 hardest = Math.Max(hardest, game.DamagePercent);
                 if (story.Talk != null && story.Doing is { Drives: true }) throw new CliError(FormattableString.Invariant($"{quest.Title}: on the way to {goal} the drive failed by itself at {game.Car.InWorld} after {driven:0} s, with {hardest:0} % of damage: {story.Speaker}: {story.Text}"));

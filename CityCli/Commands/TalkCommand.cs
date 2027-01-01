@@ -51,7 +51,7 @@ static class TalkCommand
         }
         if (args.Get("at") != null) throw args.Wrong("--at is for --damage");
         if (args.Get("text") != null) throw args.Wrong("--text is for --places");
-        if (args.Positional.Count == 0) return (List(book, region.Plan.Hubs.SelectMany(StoryPlaces.Named).Select(p => p.Name)), 0);
+        if (args.Positional.Count == 0) return (List(book, region.Plan.Hubs.SelectMany(StoryPlaces.Named).Select(p => p.Name), Unlit(book, region)), 0);
 
         var name = args.Positional[0];
         var folder = Path.GetFullPath(args.Get("dir") ?? Path.Combine(CityFiles.Root, "out", "talks"));
@@ -147,12 +147,26 @@ static class TalkCommand
         }
     }
 
-    static string List(StoryBook book, IEnumerable<string> places) => string.Join('\n', book.Talks.Values.Select(t => $"{(t.Radio ? "radio" : "talk ")} {t.Name}{(book.Spots.Where(s => s.Talk == t).Select(s => FormattableString.Invariant($" at {s.Place.X:0},{s.Place.Y:0}")).ToArray() is { Length: > 0 } at ? string.Concat(at) : "  (no spot starts it)")}")
+    /// <summary>The rows "lights | on" that light nothing: at a place without a house, or with one whose model has no window. Nothing else says so before somebody looks at the dark house in a picture.</summary>
+    internal static IEnumerable<string> Unlit(StoryBook book, CityGen.Region region)
+    {
+        foreach (var q in book.Played)
+            for (int i = 0; i < q.Rows.Length; i++)
+            {
+                if (q.Rows[i].Action is not SceneActions.Lights { Lit: { } place }) continue;
+                string? why = PlaceFacts.House(region, place) is not { } house ? "no house stands there"
+                    : File.Exists(CityFiles.Model(house.Model)) && !MeshFile.Has(CityFiles.Model(house.Model), NightPaint.Panes) ? $"the house there is a {house.Model.Split('_')[0]}, and its model has no window (none of the materials {string.Join(", ", NightPaint.Panes)})" : null;
+                if (why != null) yield return $"quests/{q.Quest.Name}.csv, row {q.Lines[i]}: lights on at {place.Name} lights nothing: {why}";
+            }
+    }
+
+    static string List(StoryBook book, IEnumerable<string> places, IEnumerable<string> unlit) => string.Join('\n', book.Talks.Values.Select(t => $"{(t.Radio ? "radio" : "talk ")} {t.Name}{(book.Spots.Where(s => s.Talk == t).Select(s => FormattableString.Invariant($" at {s.Place.X:0},{s.Place.Y:0}")).ToArray() is { Length: > 0 } at ? string.Concat(at) : "  (no spot starts it)")}")
         .Concat(book.Spots.Where(s => s.Opens != null).Select(s => FormattableString.Invariant($"spot {s.Name} opens {s.Opens} at {s.Place.X:0},{s.Place.Y:0}")))
         .Concat(book.Quests.Where(q => !book.Played.Exists(p => p.Quest == q)).Select(q => $"quest {q.Name}: {q.Title} ({string.Join(", ", q.Steps.Select(s => s.Name))})"))
         .Concat(Words(book, places))
         .Concat(Faces(CityFiles.Faces(), Drawn(), book.Played.SelectMany(q => q.Said.Select(s => (q.Quest.Name, s.Row, s.Speaker, s.Mood)))).Skip(1))
         .Concat(StoryPlaces.Quests().Select(q => (q.Name, Rows: QuestDraft.Unwritten(q.Text))).Where(q => q.Rows.Length > 0).Select(q => $"  look at this, though it is no mistake: {q.Name} still has {QuestDraft.ToWrite} in row {string.Join(", ", q.Rows)}"))
+        .Concat(unlit.Select(l => $"  look at this, though it is no mistake: {l}"))
         .Concat(QuestShape.Look(book.InOrder).Select(l => $"  look at this, though it is no mistake: {l}"))
         .Append("no mistakes"));
 }

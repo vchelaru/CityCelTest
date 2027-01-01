@@ -56,6 +56,16 @@ sealed class MeshFile
         }
     }
 
+    /// <summary>Whether the model of this file has one of these materials, without its corners being read. A model that is made in code counts as having them.</summary>
+    public static bool Has(string path, params string[] materials)
+    {
+        if (Catalog.InCode(Path.GetFileNameWithoutExtension(path))) return true;
+        using var r = new BinaryReader(File.OpenRead(path));
+        int corners = r.ReadInt32(), indices = r.ReadInt32(), edges = r.ReadInt32();
+        r.BaseStream.Seek(24 + corners * 24L + indices * 4L + edges * 64L, SeekOrigin.Current);
+        return Encoding.UTF8.GetString(r.ReadBytes(r.ReadInt32())).Split('\n').Any(u => materials.Contains(u[2..]));
+    }
+
     /// <summary>With the models of what is on it, whose materials come after its own.</summary>
     public MeshFile(string path, Palette palette, params string[] extras) : this(path, palette)
     {
