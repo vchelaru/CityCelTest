@@ -18,6 +18,7 @@ sealed class KeyHints
         ("M", "Map"),
         ("J", "Quests"),
         ("G", "Car"),
+        ("L", "Plane"),
         ("F", "Repair, fill up"),
         ("Q E", "Turn signals"),
         ("R", "Restart"),
@@ -34,6 +35,37 @@ sealed class KeyHints
     /// <summary>At the beginning of a drive of a quest: only how to drive.</summary>
     public static readonly (string Key, string Text)[] Quest = { ("W", "Gas"), ("S", "Brake"), ("A D", "Steer") };
     public static readonly (string Key, string Text)[] QuestButtons = { ("RT", "Gas"), ("LT", "Brake"), ("Left stick", "Steer") };
+
+    /// <summary>In the plane, see CityPlane.cs.</summary>
+    public static readonly (string Key, string Text)[] Plane =
+    [
+        ("W", "Gas"),
+        ("S", "Less gas, brake"),
+        ("A D", "Turn"),
+        ("Arrow down", "Pull: climb"),
+        ("Arrow up", "Push: sink"),
+        ("L", "Back to the car"),
+        ("M", "Map"),
+        ("R", "Restart"),
+        ("T", "Time"),
+        ("C", "Camera"),
+        ("V", "Haze"),
+        ("K", "Clouds, rain, hail"),
+        (HintsShown.Key, Hide),
+        ("Esc", Menu),
+    ];
+    public static readonly (string Key, string Text)[] PlaneButtons =
+    [
+        ("RT", "Gas"),
+        ("LT", "Less gas, brake"),
+        ("Left stick", "Turn, pull to climb"),
+        ("Right stick", "Look"),
+        ("B", "Back to the car"),
+        ("Back", "Map"),
+        ("Y", "Camera"),
+        (HintsShown.Button, Hide),
+        ("Start", Menu),
+    ];
 
     /// <summary>With the free camera: how it flies, and which of the other keys work then too.</summary>
     public static readonly (string Key, string Text)[] Flying =
@@ -62,6 +94,7 @@ sealed class KeyHints
         ("Back", "Map"),
         ("D-pad up", "Quests"),
         ("X", "Car"),
+        ("B", "Plane"),
         ("D-pad down", "Repair, fill up"),
         ("LB RB", "Turn signals"),
         ("Y", "Camera"),
@@ -100,8 +133,8 @@ sealed class KeyHints
     public static readonly (string Key, string Text)[] SleepingButtons = [("D-pad", "Hour"), ("A", "Sleep"), ("B", "Leave")];
 
     /// <summary>For those in an event: without what is off until it is over, see Online.Held.</summary>
-    public static readonly (string Key, string Text)[] InEvent = [.. Driving.Where(k => k.Key is not ("G" or "F" or "R"))];
-    public static readonly (string Key, string Text)[] InEventButtons = [.. DrivingButtons.Where(k => k.Key is not ("X" or "D-pad down"))];
+    public static readonly (string Key, string Text)[] InEvent = [.. Driving.Where(k => k.Key is not ("G" or "L" or "F" or "R"))];
+    public static readonly (string Key, string Text)[] InEventButtons = [.. DrivingButtons.Where(k => k.Key is not ("X" or "B" or "D-pad down"))];
 
     const int Outline = 3;
     readonly ContainerRuntime _keys, _buttons;

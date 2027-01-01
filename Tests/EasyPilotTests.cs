@@ -1,0 +1,237 @@
+using System.Numerics;
+using CarPhysics;
+using PlanePhysics;
+using Xunit;
+using Xunit.Abstractions;
+
+/// <summary>How the plane flies for a player who only says where to, and when it sees a crash coming. Over made-up ground.</summary>
+public class EasyPilotTests(ITestOutputHelper output)
+{
+    const float Degrees = MathF.PI / 180, Second = 1 / (float)Airplane.Step;
+
+    /// <summary>Ground with a slope, and one house on it.</summary>
+    sealed class Ground(Surface surface = Surface.Road, Vector2 slope = default, (Vector2 From, Vector2 To, float Top)? house = null) : IWorld
+    {
+        public (float, Surface) GroundAt(Vector2 p) => (Vector2.Dot(p, slope), surface);
+        public GroundPoint GroundAt(Vector2 p, float below) => new(Vector2.Dot(p, slope), surface, slope);
+        public Vector2 PushOut(Vector2 c, float r) => PushOut(c, r, 0);
+        public Vector2 PushOut(Vector2 c, float r, float height)
+        {
+            if (house is not var (from, to, top) || height > top) return default;
+            var d = c - Vector2.Clamp(c, from, to);
+            return d == Vector2.Zero ? new(from.X - r - c.X, 0) : d.Length() < r ? d / d.Length() * (r - d.Length()) : default;
+        }
+    }
+
+    sealed class Flight(Airplane plane, IWorld world)
+    {
+        public EasyPilot Pilot;
+        public readonly PlaneAhead Ahead = new(plane.Values);
+        public Airplane Plane => plane;
+        /// <summary>The time of the first warning, and of the first hard hit.</summary>
+        public float? Warned, Hit;
+        public float Time, Stalled, Loads;
+
+        /// <summary>Flies until it hits something, the time is over or it is so.</summary>
+        public bool Go(float seconds, Func<Airplane, Stick> stick, Func<Airplane, bool>? until = null)
+        {
+            for (int i = 0; i < seconds * Second && Hit == null; i++)
+            {
+                if (until?.Invoke(plane) == true) return true;
+                var does = stick(plane);
+                var near = world.From(plane.Latest.Origin);
+                if (i % 4 == 0 && Warned == null && Ahead.Hits(plane, Pilot, does, near, Foresight) != null) Warned = Time;
+                plane.Advance(Pilot.Fly(plane, does, plane.Below, (float)Airplane.Step), Airplane.Step);
+                Time += (float)Airplane.Step;
+                if (plane.Air.Speed > 20) Stalled = Math.Max(Stalled, plane.Air.Stalled);
+                near = world.From(plane.Latest.Origin);
+                float sinks = Math.Max(plane.Wheels[0].Sinks, Math.Max(plane.Wheels[1].Sinks, plane.Wheels[2].Sinks));
+                if (Ahead.Hit(plane.Latest, near, out var aside) > PlaneAhead.Hard || sinks > PlaneAhead.Hard) Hit = Time;
+                plane.Aside(aside);
+            }
+            return until == null;
+        }
+    }
+    const float Foresight = .7f;
+
+    static Flight Standing(IWorld world)
+    {
+        var plane = new Airplane(PlaneValues.Cessna172, world);
+        plane.Place(Vector2.Zero, 0);
+        return new(plane, world);
+    }
+
+    static Flight Flying(IWorld world, float height, float speed = 50, Vector2 at = default)
+    {
+        var plane = new Airplane(PlaneValues.Cessna172, world);
+        var level = plane.Level(speed, height);
+        plane.Place(level, at, height, 0);
+        return new(plane, world) { Pilot = EasyPilot.Flying(level.Throttle) };
+    }
+
+    static bool Rolls(Airplane p) => p.Wheels[1].Load + p.Wheels[2].Load > 0;
+    static float Climbs(Airplane p) => MathF.Asin(p.Latest.Velocity.Z / Math.Max(p.Latest.Velocity.Length(), 1)) / Degrees;
+
+    [Fact]
+    public void Without_the_stick_it_holds_its_height()
+    {
+        foreach (float speed in new[] { 40f, 50, 62 })
+        {
+            var f = Flying(new Ground(), 150, speed);
+            f.Go(10, _ => new(0, 1, 0, 0));
+            f.Go(4, _ => new(.6f, 0, 0, 0));
+            f.Go(4, _ => default);
+            float height = f.Plane.Latest.Height;
+            (float low, float high) = (height, height);
+            f.Go(40, p => { (low, high) = (Math.Min(low, p.Latest.Height), Math.Max(high, p.Latest.Height)); return default; });
+            output.WriteLine($"{speed}: {height:F1}, {low:F1} to {high:F1}, {f.Plane.Air.Speed:F1} m/s, bank {f.Plane.Latest.BankLeft / Degrees:F1}");
+            Assert.InRange(high - low, 0, 4);
+            Assert.InRange(f.Plane.Latest.BankLeft / Degrees, -1, 1);
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 0)]
+    [InlineData(1, 1)]
+    [InlineData(0, 1)]
+    public void The_stick_held_back_never_stalls_it_nor_climbs_steeply(float power, float turn)
+    {
+        var f = Flying(new Ground(), 300);
+        (float steep, float slow) = (0, 99);
+        f.Go(60, p => { (steep, slow) = (Math.Max(steep, Climbs(p)), Math.Min(slow, p.Air.Speed)); return new(1, turn, power, 1 - power); });
+        output.WriteLine($"steepest {steep:F1}, slowest {slow:F1}, stalled {f.Stalled:F3}, bank {f.Plane.Latest.BankLeft / Degrees:F0}, height {f.Plane.Latest.Height:F0}, {Climbs(f.Plane):F1}");
+        Assert.Null(f.Hit);
+        Assert.InRange(steep, 3, 14);
+        Assert.InRange(f.Stalled, 0, .1f);
+        if (power == 1) Assert.True(f.Plane.Latest.Height > 320);
+    }
+
+    [Theory]
+    [InlineData(Surface.Road)]
+    [InlineData(Surface.Grass)]
+    public void Gas_alone_takes_it_off_the_ground(Surface surface)
+    {
+        var f = Standing(new Ground(surface));
+        f.Go(40, _ => new(0, 0, 1, 0), p => p.Latest.Velocity.X > 20 && p.Wheels[1].Load + p.Wheels[2].Load == 0);
+        output.WriteLine($"rolls {f.Plane.Latest.Position.X:F0} m, {f.Time:F0} s, {f.Plane.Air.Speed:F1} m/s");
+        bool up = f.Go(40, _ => new(0, 0, 1, 0), p => p.Latest.Height > 10);
+        output.WriteLine($"{f.Plane.Latest.Position.X:F0} m, {f.Time:F0} s, {f.Plane.Air.Speed:F1} m/s");
+        Assert.True(up);
+        Assert.InRange(f.Plane.Latest.Position.X, 150, 800);
+        Assert.Null(f.Warned);
+        Assert.Null(f.Plane.Touch);
+    }
+
+    [Fact]
+    public void Wind_from_the_side_does_not_turn_it_on_the_ground()
+    {
+        var f = Standing(new Ground(Surface.Grass, new(0, .03f)));
+        f.Plane.Wind = new(0, 7);
+        f.Go(30, _ => new(0, 0, 1, 0), p => p.Latest.Velocity.X > 20 && p.Wheels[1].Load + p.Wheels[2].Load == 0);
+        output.WriteLine($"{f.Plane.Latest.Heading / Degrees:F1} degrees, {f.Plane.Latest.Position}");
+        Assert.InRange(f.Plane.Latest.Heading / Degrees, -12, 12);
+    }
+
+    /// <summary>It can be driven: gas, a turn, and the brake.</summary>
+    [Fact]
+    public void It_drives_on_the_ground()
+    {
+        var f = Standing(new Ground());
+        f.Go(6, _ => new(0, 0, .5f, 0));
+        float fast = f.Plane.Latest.Velocity.Length();
+        f.Go(3, _ => new(0, 1, .2f, 0));
+        float turned = f.Plane.Latest.Heading / Degrees;
+        f.Go(8, _ => new(0, 0, 0, 1));
+        output.WriteLine($"{fast:F1} m/s, {turned:F0} degrees, then {f.Plane.Latest.Velocity.Length():F2}");
+        Assert.InRange(fast, 4, 25);
+        Assert.InRange(turned, 20, 200);
+        Assert.InRange(f.Plane.Latest.Velocity.Length(), 1, 3.2f);              // it has stopped and rolls back, as a car
+        Assert.True(Vector3.Dot(f.Plane.Latest.Velocity, f.Plane.Latest.Ahead) < 0);
+        f.Go(5, _ => default);
+        Assert.InRange(f.Plane.Latest.Velocity.Length(), 0, .1f);
+        Assert.Null(f.Warned);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(-1, 0)]
+    [InlineData(-1, .03f)]
+    [InlineData(-1, -.03f)]
+    public void A_landing_is_no_crash_however_the_stick_is_held(float stick, float slope)
+    {
+        var f = Flying(new Ground(Surface.Grass, new(slope, 0)), 60, 45);
+        Assert.True(f.Go(90, _ => new(stick, 0, 0, 1), Rolls));
+        float sinks = -f.Plane.Latest.Velocity.Z, speed = f.Plane.Air.Speed;
+        f.Go(40, p => new(0, 0, 0, p.Latest.Velocity.Length() > 1 ? 1 : 0));
+        output.WriteLine($"down after {f.Time:F0} s with {speed:F1} m/s, {sinks:F1} down; then {f.Plane.Latest.Velocity.Length():F2}");
+        Assert.Null(f.Warned);
+        Assert.Null(f.Hit);
+        Assert.InRange(f.Plane.Latest.Velocity.Length(), 0, .3f);
+    }
+
+    /// <summary>The picture has to be black before the hit, at every speed and from every side.</summary>
+    [Fact]
+    public void A_crash_is_seen_coming()
+    {
+        var house = new Ground(house: (new(400, -60), new(430, 60), 120));
+        foreach (float speed in new[] { 35f, 50, 62 })
+            foreach (var (stick, height) in new[] { (default(Stick), 20f), (new Stick(1, 0, 1, 0), 2), (new(-.3f, 0, 1, 0), 40), (new(0, .05f, 0, 0), 20) })
+                Warns(Flying(house, height, speed), 20, _ => stick);
+        // a hill that it cannot climb
+        Warns(Flying(new Ground(slope: new(.5f, 0)), 150, 55), 20, _ => new(1, 0, 1, 0));
+        // on the ground
+        Warns(Standing(house), 60, _ => new(0, 0, .6f, 0));
+
+        void Warns(Flight f, float seconds, Func<Airplane, Stick> stick)
+        {
+            f.Go(seconds, stick);
+            output.WriteLine($"{f.Plane.Air.Speed:F0} m/s: warned at {f.Warned:F2}, hit at {f.Hit:F2}");
+            Assert.NotNull(f.Hit);
+            Assert.NotNull(f.Warned);
+            Assert.InRange(f.Hit.Value - f.Warned.Value, .5f, 1f);
+        }
+    }
+
+    [Fact]
+    public void A_low_pass_and_a_steep_turn_beside_a_house_are_no_crash()
+    {
+        var low = Flying(new Ground(), 4);
+        low.Go(15, _ => default);
+        Assert.Null(low.Warned);
+        var over = Flying(new Ground(house: (new(200, -60), new(230, 60), 20)), 24);
+        over.Go(8, _ => default);
+        Assert.Null(over.Warned);
+        var beside = Flying(new Ground(house: (new(200, 8), new(230, 60), 50)), 30);
+        beside.Go(8, _ => default);
+        Assert.Null(beside.Warned);
+        // straight at a wide house, and away in time
+        var turns = Flying(new Ground(house: (new(400, -60), new(430, 300), 90)), 40);
+        float closest = 999;
+        turns.Go(12, p => { closest = Math.Min(closest, 400 - p.Latest.Position.X); return new(0, p.Latest.Position.X > 90 ? -1 : 0, 0, 0); });
+        output.WriteLine($"{closest:F0} m from the wall");
+        Assert.InRange(closest, 8, 80);
+        Assert.Null(turns.Warned);
+    }
+
+    [Fact]
+    public void A_light_bump_stops_it_and_is_no_crash()
+    {
+        var f = Standing(new Ground(house: (new(12, -60), new(20, 60), 20)));
+        f.Go(12, _ => new(0, 0, .25f, 0));
+        output.WriteLine($"{f.Plane.Latest.Position.X:F1}, {f.Plane.Latest.Velocity.Length():F2}");
+        Assert.Null(f.Hit);
+        Assert.InRange(f.Plane.Latest.Position.X, 8, 10.5f);
+    }
+
+    /// <summary>Far from 0,0 it flies the same: all is counted from close by.</summary>
+    [Fact]
+    public void Far_away_it_flies_the_same()
+    {
+        var near = Flying(new Ground(), 100);
+        var far = Flying(new Ground(), 100, at: new(81920, 40960));
+        foreach (var f in new[] { near, far }) f.Go(20, _ => new(.3f, .5f, 0, 0));
+        Assert.InRange(Vector2.Distance(near.Plane.Latest.InWorld, far.Plane.Latest.InWorld - new Vector2(81920, 40960)), 0, .5f);
+        Assert.InRange(near.Plane.Latest.Height - far.Plane.Latest.Height, -.1f, .1f);
+    }
+}

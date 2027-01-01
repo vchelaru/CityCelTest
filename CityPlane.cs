@@ -1,0 +1,243 @@
+using CarPhysics;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
+using PlanePhysics;
+using Flat = System.Numerics.Vector2;
+using Flat3 = System.Numerics.Vector3;
+
+namespace CityCelTest;
+
+/// <summary>
+/// The plane that the player can change to from the car. It flies by PlanePhysics. The car is carried along, unseen, see Car.Carried: so the land, the traffic, the weather and the map go by the plane without knowing of it.
+/// A crash is never shown: PlaneAhead sees it coming, the picture is black before, and then the plane stands whole where this flight began. PLANE.md has what was decided.
+/// </summary>
+public sealed partial class CityGame
+{
+    public const Keys PlaneKey = Keys.L;
+    public const Buttons PlaneButton = Buttons.B;
+    const float Foresees = .75f, BlackBefore = .12f;         // s ahead that it looks for a crash, and that the picture is black before one
+    const float StaysBlack = .4f, PlaneComesBack = .8f;      // s
+    const float MostWind = 8;                                // m/s that the plane feels: in a storm it would be blown away where it stands
+    const float Highest = 4000;                              // m, above the sea. Other computers refuse what is over 5000, see Online.Pose
+    const float PlaneDistance = 13.5f, PlaneHigh = 3.4f;     // m of the camera behind it, and above its wheels
+    const float Idles = 9, Turns = 30;                       // radians per second of the propeller as it is drawn: a real one only flickers
+
+    sealed class Flight(Airplane plane)
+    {
+        public readonly Airplane Plane = plane;
+        public readonly PlaneAhead Ahead = new(plane.Values);
+        public EasyPilot Pilot;
+        public Stick Stick;
+        public (Flat Position, float Heading, float Height) Home;       // where the plane stood last, in the world: there it stands again after a crash
+        public (Flat Position, float Heading, float Height) CarLeft;    // where the player left the car
+        public long Steps;
+        public float Prop, PropBefore;
+        public float Darkens;                                           // how much darker it gets in a second, once a crash is coming
+        public float Black;                                             // s that it is black already
+        public bool Gone;                                               // nobody sees it: between the crash and the new start
+    }
+    Flight? _flight;
+    float _planeDark;                                                   // 0 to 1, as _dark
+    PlaneLook? _planeLook;
+    Scene? _planeIn;                                                    // the scene that it is in
+    CelModel[]? _planeModels;
+    Palette? _planePalette;
+
+    /// <summary>The player is in the plane.</summary>
+    internal bool Flies => _flight != null;
+    internal Airplane? Plane => _flight?.Plane;
+    /// <summary>For tests: how dark it is for a crash, and whether one is coming.</summary>
+    internal (float Dark, bool Coming, string? What) PlaneFades => (_planeDark, _flight?.Darkens > 0, _flight?.Ahead.What);
+    PlaneState PlaneNow => _flight!.Plane.At(_car.Share);
+    /// <summary>m above the ground, of the wheels.</summary>
+    internal float PlaneHeight => _flight is { } f ? Math.Max(PlaneNow.Height - f.Plane.Stands - f.Plane.Below.Height, 0) : 0;
+
+    // ------------------------------------------------------------ changing
+    /// <summary>What L and B do.</summary>
+    internal void ChangePlane()
+    {
+        if (_flight != null) { if (_planeDark == 0) ToCar(); return; }
+        if (EventOff(Online.Held.Car)) return;
+        if (_story.Playing != null) { Notify("First finish this quest, or leave it with Esc", "plane quest"); return; }
+        if (Together) { Notify("The plane is only for playing alone so far", "plane together"); return; }
+        var s = _car.Latest;
+        if (PlaneSpot.Find(_near, _car.Things, _origin, s.Position, s.Heading, s.Height, PlaneValues.Cessna172) is not { } spot)
+        {
+            Notify("No room for the plane here", "plane no room");
+            return;
+        }
+        var left = (s.InWorld, s.Heading, s.Height);
+        ShowCars(false);
+        _flight = new(new(PlaneValues.Cessna172, _car.World)) { CarLeft = left };
+        StandPlane(spot);
+        _car.Carried = Carry;
+        ShowPlane();
+        _dashboard.Build(_car.Values, true);
+        if (Flat.Distance(s.InWorld, _flight.Home.Position) is > 100 and var away) Notify($"The plane stands on the next field, {away:0} m from your car");
+        Session?.Note(FormattableString.Invariant($"plane on at={s.InWorld.X:F1},{s.InWorld.Y:F1} stands={_flight.Home.Position.X:F1},{_flight.Home.Position.Y:F1} heading={spot.Heading:F2} free={PlaneSpot.Free(_near, _flight.Plane.Latest.Position, spot.Heading, spot.Height):F0}"));
+    }
+
+    /// <summary>Puts it on its wheels at a place that counts from _origin.</summary>
+    void StandPlane((Flat Position, float Heading, float Height) spot)
+    {
+        var f = _flight!;
+        f.Plane.World = _car.World;
+        f.Plane.Place(spot.Position, spot.Heading, spot.Height, _origin);
+        (f.Pilot, f.Stick, f.Darkens, f.Black, f.Gone) = (default, default, 0, 0, false);
+        f.Home = (f.Plane.Latest.InWorld, spot.Heading, spot.Height);
+        _put++;
+        _effects.Clear();
+        var p = f.Plane.Latest;
+        float low = p.Height - f.Plane.Stands;
+        _rise.Place(low, 0);
+        _lookYaw = spot.Heading;
+        _rays.Jump();
+    }
+
+    /// <summary>On the ground the car stands where the plane was. In the air, it is where the player left it.</summary>
+    void ToCar()
+    {
+        var f = _flight!;
+        bool lands = PlaneHeight < 2;
+        var s = f.Plane.Latest;
+        Session?.Note(FormattableString.Invariant($"plane off at={s.InWorld.X:F1},{s.InWorld.Y:F1} height={PlaneHeight:F1} speed={s.Velocity.Length():F1}"));
+        if (lands)
+        {
+            LeavePlane();
+            var spot = CarSwap.Spot(_car, _car.Values);
+            var (at, heading) = spot is { } free ? (free.Position, free.Heading) : LaneSpots.Nearest(Region, _world, _car.Values, s.InWorld);
+            Put(at, heading, "plane", spot?.Height);
+        }
+        else BeginJump(ToLeftCar(f.CarLeft));
+    }
+
+    /// <summary>Under the dark cover of a jump: the land there may have to be made again. Something else may stand there by now.</summary>
+    IEnumerable<(Flat Position, float Heading, float? Height)?> ToLeftCar((Flat Position, float Heading, float Height) left)
+    {
+        while (!Comes(left.Position)) yield return null;
+        var there = new Car(_car.Values, _car.World, _car.Handling) { Things = _car.Things };
+        there.Place(left.Position, left.Heading, left.Height);
+        if (CarSwap.Spot(there, _car.Values) is { } spot) yield return (spot.Position, spot.Heading, spot.Height);
+        else
+        {
+            var (at, heading) = LaneSpots.Nearest(RegionAt(left.Position), _world, _car.Values, left.Position);
+            yield return (at, heading, null);
+        }
+    }
+
+    /// <summary>The car is a car again, wherever it is put next.</summary>
+    void LeavePlane()
+    {
+        if (_flight == null) return;
+        (_flight, _planeDark, _car.Carried) = (null, 0, null);
+        _planeLook?.PutAway();
+        _dashboard.Build(_car.Values);
+    }
+
+    // ------------------------------------------------------------ flying
+    /// <summary>The keys and the gamepad. Pulled back, the stick lifts.</summary>
+    static Stick StickOf(KeyboardState keys, GamePadState pad, float deadZone)
+    {
+        float Axis(Keys plus, Keys other, Keys minus, Keys otherMinus) => (keys.IsKeyDown(plus) || keys.IsKeyDown(other) ? 1 : 0) - (keys.IsKeyDown(minus) || keys.IsKeyDown(otherMinus) ? 1 : 0);
+        float Stick(float v) => MathF.Abs(v) <= deadZone ? 0 : MathF.Sign(v) * (MathF.Abs(v) - deadZone) / (1 - deadZone);
+        float climb = Axis(Keys.Down, Keys.Down, Keys.Up, Keys.Up), turn = Axis(Keys.A, Keys.Left, Keys.D, Keys.Right);
+        float Trigger(float v) => v < .05f ? 0 : v;
+        return new(climb != 0 ? climb : -Stick(pad.ThumbSticks.Left.Y), turn != 0 ? turn : -Stick(pad.ThumbSticks.Left.X),
+            keys.IsKeyDown(Keys.W) ? 1 : Trigger(pad.Triggers.Right), keys.IsKeyDown(Keys.S) ? 1 : Trigger(pad.Triggers.Left));
+    }
+
+    /// <summary>One step of the plane, in place of one of the car.</summary>
+    Car.Carriage Carry(float dt)
+    {
+        var f = _flight!;
+        var plane = f.Plane;
+        if (plane.World != _car.World) plane.World = _car.World;
+        if (!f.Gone)
+        {
+            plane.Wind = _car.Wind.Length() is var blows && blows > MostWind ? _car.Wind * (MostWind / blows) : _car.Wind;
+            var near = plane.World.From(plane.Latest.Origin);
+            Func<PlaneState, bool>? meets = _car.Things is { } things && PlaneHeight < 12 ? s => s.Velocity.Length() > PlaneAhead.Hard && PlaneSpot.Meets(things, s, plane.Values) : null;
+            if (f.Darkens == 0 && f.Steps % 4 == 0 && f.Ahead.Hits(plane, f.Pilot, f.Stick, near, Foresees, meets) is { } left) Crash(left, "ahead");
+            var ground = plane.Below;
+            if (plane.Latest.Height > Highest) f.Stick = f.Stick with { Climb = Math.Min(f.Stick.Climb, -.1f) };
+            plane.Next(f.Pilot.Fly(plane, f.Stick, ground, dt));
+            f.Steps++;
+            // what it didn't see coming, as when the stick is thrown about right before a wall: black at once, so that the picture never has it
+            float sinks = 0;
+            foreach (var w in plane.Wheels) sinks = Math.Max(sinks, w.Sinks);
+            near = plane.World.From(plane.Latest.Origin);
+            var aside = Flat.Zero;
+            if (Math.Max(f.Ahead.Hit(plane.Latest, near, out aside) ?? 0, sinks) > PlaneAhead.Hard || meets?.Invoke(plane.Latest) == true || plane.Latest.Up.Z < .2f)
+            {
+                if (_planeDark < 1) Session?.Note(FormattableString.Invariant($"plane crash unseen what={f.Ahead.What.Replace(' ', '_')} dark={_planeDark:F2} sinks={sinks:F1}"));
+                (_planeDark, f.Gone, f.Darkens) = (1, true, 1);
+            }
+            plane.Aside(aside);
+            if (f.Darkens > 0 && (_planeDark = Math.Min(_planeDark + f.Darkens * dt, 1)) == 1) f.Gone = true;
+            var s = plane.Latest;
+            if (s.Velocity.Length() < .5f && plane.Wheels[1].Load > 0 && plane.Wheels[2].Load > 0 && f.Darkens == 0) f.Home = (s.InWorld, s.Heading, ground.Height);
+            (f.PropBefore, f.Prop) = (f.Prop, f.Prop + (Idles + Turns * s.Throttle) * dt);
+            if (f.Steps % 120 == 0)
+                Session?.Note(FormattableString.Invariant($"plane at={s.InWorld.X:F1},{s.InWorld.Y:F1},{s.Height:F1} speed={plane.Air.Speed:F1} climbs={s.Velocity.Z:F1} bank={s.BankLeft:F2} nose={s.NoseUp:F2} lever={f.Pilot.Lever:F2} stick={f.Stick.Climb:F1},{f.Stick.Turn:F1},{f.Stick.Power:F1},{f.Stick.Slow:F1}"));
+        }
+        var now = plane.Latest;
+        return new(now.Position, now.Origin, now.Height - plane.Stands, now.Heading, f.Gone ? default : now.Velocity, f.Gone ? 0 : Flat3.Transform(now.Turning, now.Attitude).Z);
+    }
+
+    void Crash(float left, string how)
+    {
+        _flight!.Darkens = 1 / Math.Max(left - BlackBefore, .05f);
+        var s = _flight.Plane.Latest;
+        Session?.Note(FormattableString.Invariant($"plane crash {how} what={_flight.Ahead.What.Replace(' ', '_')} in={left:F2} at={s.InWorld.X:F1},{s.InWorld.Y:F1},{s.Height:F1} speed={s.Velocity.Length():F1}"));
+    }
+
+    /// <summary>In every frame: the black after a crash, and the picture that comes back.</summary>
+    void StepPlane(float seconds)
+    {
+        if (_flight is not { } f)  { _planeDark = 0; return; }
+        float step = Math.Min(seconds, 1 / 15f);
+        if (!f.Gone)
+        {
+            if (f.Darkens == 0 && _planeDark > 0) _planeDark = Math.Max(_planeDark - step / PlaneComesBack, 0);
+            return;
+        }
+        if ((f.Black += step) < StaysBlack) return;
+        // PROVISIONAL, see PLANE.md: back to where this flight began
+        var (at, heading, height) = f.Home;
+        Need(at);
+        var near = _car.World.From(_origin);
+        var spot = PlaneSpot.Find(near, _car.Things, _origin, at - _origin, heading, height, f.Plane.Values);
+        StandPlane(spot ?? (at - _origin, heading, height));
+        Session?.Note(FormattableString.Invariant($"plane again at={f.Home.Position.X:F1},{f.Home.Position.Y:F1}"));
+    }
+
+    // ------------------------------------------------------------ what is seen
+    CelModel[] PlaneModels()
+    {
+        if (_planeModels != null && _planePalette == _scene.Palette) return _planeModels;
+        foreach (var m in _planeModels ?? []) m.Dispose();
+        _planePalette = _scene.Palette;
+        return _planeModels = Array.ConvertAll(CityFiles.Plane, m => new CelModel(work => work(GraphicsDevice), CityFiles.Model(m), _scene.Palette));
+    }
+
+    /// <summary>It is in the scene from now on. Without this, nobody who only drives pays for it.</summary>
+    void ShowPlane()
+    {
+        if (_planeIn == _scene && _planeLook != null) return;
+        (_planeLook, _planeIn) = (new(PlaneModels()), _scene);
+        _scene.Planes = _planeLook.Batches;
+        Show(_around);
+    }
+
+    void FollowPlane()
+    {
+        if (_flight is not { } f) return;
+        ShowPlane();
+        if (f.Gone) { _planeLook!.PutAway(); return; }
+        var s = PlaneNow;
+        _planeLook!.Put(new(new(s.Position, s.Height), s.Attitude, s.Elevator, s.Aileron, s.Rudder, s.Flaps, float.Lerp(f.PropBefore, f.Prop, _car.Share)), 0, _origin);
+    }
+
+    /// <summary>How steep the plane climbs, for the camera: as the slope of a hill for a car.</summary>
+    float PlaneClimbs => PlaneNow.Velocity is var v && v.Length() > 3 ? Math.Clamp(v.Z / Math.Max(new Flat(v.X, v.Y).Length(), 5), -.5f, .5f) : 0;
+}

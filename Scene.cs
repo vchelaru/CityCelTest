@@ -43,6 +43,8 @@ sealed class Scene : IDisposable
     public readonly Batch? Signal;
     /// <summary>The tail lamps of the driven car as they shine while it brakes.</summary>
     public readonly Batch? Brake;
+    /// <summary>The plane, once somebody has flown. Areas has to be set again after this.</summary>
+    public Batch[] Planes = [];
     public Batch[] Batches { get; private set; } = [];
 
     /// <summary>For each kind of person one for each of their pictures, with room for all people of that kind.</summary>
@@ -90,7 +92,7 @@ sealed class Scene : IDisposable
     public static int Traffic(Movables? things) => things == null ? 0 : Enumerable.Range(0, things.Count).Count(i => global::Traffic.CarKind.All.Any(k => k.Model == things.Begins(i).Kind));
 
     /// <summary>Draws these batches of areas from now on.</summary>
-    public Batch[] Areas { get => _areas; set => Batches = [.. _areas = value, .. Pushed?.Batches ?? [], .. Others, .. Standing, .. Signal is { } signal ? new[] { signal, Brake! } : [], .. _always]; }
+    public Batch[] Areas { get => _areas; set => Batches = [.. _areas = value, .. Pushed?.Batches ?? [], .. Others, .. Planes, .. Standing, .. Signal is { } signal ? new[] { signal, Brake! } : [], .. _always]; }
 
     /// <summary>A car that nobody drives is deep below the ground, where nothing of it is drawn.</summary>
     public void PutAway(int car)

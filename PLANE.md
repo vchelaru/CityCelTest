@@ -1,7 +1,18 @@
 # The plane
 
-A start on airplane physics: plain code in `PlanePhysics/` and its tests in `Tests/PlaneTests.cs`. **Nothing of it is in the game yet**: no key, no model, no sound. The game's project doesn't
-refer to it, so it changes neither what players get nor the "same world" check of playing together. What has to be decided before it can be flown is at the end.
+A small plane that the player can fly: physics in `PlanePhysics/`, the game's side in `CityPlane.cs`. What was decided, what is provisional and what is missing is at the end.
+
+**Try it:** **L** (gamepad B) changes from the car to the plane and back. W (RT) gas, S (LT) less gas, and on the ground the brake and back. A D or the left stick turns. Arrow down, or the stick pulled back, climbs;
+Arrow up sinks. Gas alone takes it off after about 150 m.
+
+- `EasyPilot` turns stick and gas into what the surfaces do: bank and climb from the stick, level and at its height without it, rudder, flaps, no stall, no steep climb, a soft touchdown. On the ground it keeps straight and
+  helps the engine with 1.5 m/s² at full gas up to 20 m, fading out at 40 m: the engine alone needs 300 m of rolling, more than most places have. It also helps the brakes after the touchdown. `Tests/EasyPilotTests.cs`
+- `PlaneAhead` flies a copy of the plane 0.75 s ahead. If that hits something at more than 4.5 m/s, the picture goes black before the contact.
+- `PlaneSpot` finds the place where the plane stands after L: level, in nothing, with up to 400 m free ahead. Close to the car if it can, otherwise on the next field within 700 m.
+- `PlaneLook` draws it: `art/planes.py` makes the six pieces in Blender.
+- While flying, the car is `Carried`: it has no physics and goes along, so loading the land, traffic, weather and map follow the plane without knowing of it.
+- `CityCli/Tests/FlyRun.cs` plays a whole flight with keys and gamepad.
+- The recording has `plane on`, `plane at` (each second), `plane crash` with what it would have hit, `plane again` and `plane off`.
 
 `Airplane` works as `Car` does: `Place`, then `Advance(PilotInput, seconds)` in steps of 1/120 s, on the same `IWorld`, with the same moving origin and the same `Wind`. `PlaneState` holds all that
 the next step depends on, so a recording can start anywhere. `Steady` and `Level` calculate the trim for a speed, for a start in the air or an autopilot. `Touch` says which part besides the wheels
@@ -41,19 +52,28 @@ The figures of the model are those that `Steady` calculates, and the runs on the
 - **The pull to the left** of a real propeller, and its wind over the tail: elevator and rudder don't get stronger with the throttle.
 - Engine speed (needed later for the sound), mixture, fuel, weight that changes, ice.
 - Gusts and wind that differs by height or behind houses. `Wind` may change in each step, so the game can add them.
-- **Houses, trees and wires.** It meets only the ground. `IWorld.PushOut` and `Inside` are there for it.
-- Water: it lands on the ground below it.
-- Damage: after any crash it is whole and could fly on. `Touch` is there to decide that from.
+- Damage: it is always whole.
 - Left and right brakes are one. On the ground it steers with the nose wheel, 10 degrees each side, so it needs a circle of about 19 m in diameter.
 
-## Questions for Vic
+## Decided
 
-1. **Which plane, and how does it look?** (a) a high-wing plane like the Cessna, under a name of our own; (b) a low-wing sport plane; (c) a biplane. *Recommended: (a).* The numbers are for it, one sees the city below the wing, and it is slow enough for the map.
-2. **Where does it start and land?** (a) one small airfield outside the first town, with a paved strip of 800 m x 20 m and a hangar; (b) one at each town; (c) any straight road or field. *Recommended: (a) first, and (c) allowed from the beginning*, since the physics doesn't mind. It needs about 540 m from standing to 15 m height, and 180 m of rolling after the touchdown.
-3. **How is it flown?** (a) easy: the stick sets bank and climb, the game holds height, adds rudder and prevents the stall; (b) real: the stick moves the surfaces; (c) easy, with real as a setting. *Recommended: (c).*
-   Gamepad: left stick roll and pitch, triggers throttle up and down, shoulder buttons rudder, D-pad up and down flaps, B brakes on the ground. Keys: A D roll, W S nose down and up, Shift and Ctrl throttle, Q E rudder, F flaps, Space brakes. Which of these are free has to be checked with `KeyHints.cs`. Should pulling the stick back lift the nose, as in a plane, or pushing it? *Recommended: pulling, with a switch.*
-4. **The camera?** (a) behind the plane, level with the horizon and a bit late in turns; (b) from the cabin; (c) both, on the camera key. *Recommended: (a) first.*
-5. **What happens in a crash?** Nothing may suggest that somebody was hurt. (a) a parachute for the whole plane opens before it hits, as some real small planes have, and it floats down; (b) the plane bounces, bends and stands there, and a key puts it back on the strip; (c) the picture fades and the plane stands on the strip again. *Recommended: (a) when it is about to hit hard, (b) for a bad landing.*
-6. **Do others see it?** (a) from the first version; (b) alone first. *Recommended: (b), then send* position with origin, height, attitude, velocity, turning, throttle, the three surfaces and flaps, about 80 bytes each time, as a new kind of vehicle. Every computer needs the same version then. Should players be able to ride along?
-7. **How far does one see from up there?** From 300 m the whole town and the land behind it are in view, which the Lenovo with its 30 frames a second can't draw as from a car. (a) a ceiling of about 300 m and haze; (b) simple far towns and land, made for the view from above; (c) no limit. *Recommended: (a) first, and measure on the Lenovo what (b) would cost.*
-   At 125 knots the plane needs 16 s for a kilometer, about twice as fast as most cars at full speed, so the land also has to load sooner.
+1. A small high-wing plane of no real make. The numbers become those of the 172P, in a later change.
+2. No airfield. The player changes to it anywhere, drives it on the ground and takes off when fast enough.
+3. Only the easy way of flying. There is no realistic setting.
+4. Pulling back lifts.
+5. The camera is behind it as behind the car, and tilts with the plane with some delay. None in the cabin.
+6. No accident is shown: the picture fades out before the contact. A light bump or a bad landing rolls out.
+7. Other players see it. They are like cars: each has their own. Whatever the car already answers, the plane does the same way.
+8. The view from above is drawn as from the car, and the haze hides the rest.
+
+## Provisional
+
+- After a fade the plane stands whole where it took off last, or where the player changed to it.
+- Changing back on the ground puts the car where the plane is. In the air, the car is back where the player left it.
+- No plane while a quest or an event plays.
+- It flies at most 4000 m high, because a place sent to other players can't be above 5000 m. Wind counts up to 8 m/s.
+
+## Missing
+
+- **Playing together:** others can't see it yet, so it is off there and the game says so.
+- The sound of the engine, and the numbers of the 172P.

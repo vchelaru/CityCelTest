@@ -1,0 +1,44 @@
+using System.Numerics;
+using CarPhysics;
+using PlanePhysics;
+
+namespace CityCelTest;
+
+/// <summary>What is seen of a plane at a moment. Elevator, Aileron, Rudder: -1 to 1, as in PlaneState. Flaps: 0 to 1. Prop: how far the propeller has turned, in radians.</summary>
+public readonly record struct PlanePose(Vector3 At, Quaternion Turn, float Elevator, float Aileron, float Rudder, float Flaps, float Prop);
+
+/// <summary>A plane in the scene: its body, and what moves on it. The models are from art/planes.py, where 0 is the center of mass of the body and the hinge of each part.</summary>
+sealed class PlaneLook
+{
+    static readonly Vector3 Prop = new(1.98f, 0, -.12f), Aileron = new(-.50f, 3.95f, .82f), Flap = new(-.50f, 1.62f, .77f), Elevator = new(-5.36f, 0, .12f), Rudder = new(-5.42f, 0, .70f);
+    const float ElevatorUp = .45f, ElevatorDown = .36f, AileronTurns = .33f, RudderTurns = .32f, FlapTurns = .52f;       // radians
+
+    public readonly Batch[] Batches;
+
+    /// <summary>models: made from CityFiles.Plane, in their order. They belong to whoever made them.</summary>
+    public PlaneLook(CelModel[] models) => Batches = Array.ConvertAll(models, m => new Batch(m, Enumerable.Repeat(SceneRegion.Below(new(Microsoft.Xna.Framework.Vector4.Zero)), m.Name is "plane_aileron" or "plane_flap" ? 2 : 1).ToArray(), true, moves: true) { GlintStrength = 1 });
+
+    public void PutAway()
+    {
+        foreach (var b in Batches) for (int i = 0; i < b.Places.Length; i++) b.Move(i, SceneRegion.Below(new(Microsoft.Xna.Framework.Vector4.Zero)), b.From);
+    }
+
+    /// <summary>Draws it there, counted from origin. paint: the number of a paint for what is red on it, or 0.</summary>
+    public void Put(in PlanePose p, float paint, Vector2 origin)
+    {
+        var (at, turn) = (p.At, p.Turn);
+        One(0, 0, default, Quaternion.Identity);
+        One(1, 0, Prop, Quaternion.CreateFromAxisAngle(Vector3.UnitX, p.Prop));
+        // around the y axis a part behind its hinge goes up
+        for (int i = 0; i < 2; i++)
+        {
+            var side = new Vector3(1, i == 0 ? 1 : -1, 1);
+            One(2, i, Aileron * side, Quaternion.CreateFromAxisAngle(Vector3.UnitY, p.Aileron * side.Y * AileronTurns));
+            One(3, i, Flap * side, Quaternion.CreateFromAxisAngle(Vector3.UnitY, -p.Flaps * FlapTurns));
+        }
+        One(4, 0, Elevator, Quaternion.CreateFromAxisAngle(Vector3.UnitY, p.Elevator * (p.Elevator > 0 ? ElevatorUp : ElevatorDown)));
+        One(5, 0, Rudder, Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -p.Rudder * RudderTurns));
+
+        void One(int batch, int copy, Vector3 hinge, Quaternion moved) => Batches[batch].Move(copy, Copy.Turned(at + Vector3.Transform(hinge, turn), turn * moved, paint), origin);
+    }
+}

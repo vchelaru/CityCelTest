@@ -2,7 +2,7 @@
 
 Each `.csv` file here is a quest, and its file name is the quest's name. Edit it in a spreadsheet program or as text, save, and press H in the running game.
 A new one: `citycli new-quest <name> <place> <place> ...` writes a file that plays, with the car at the first place, a drive to each further place with its two failures, and `(to write)` where the title and each line belong. `citycli talk` names the rows that still have it.
-Start it in the game: Esc, Stories. A quest with a row `open` is there only after it was played to its end. While it plays, Page Down begins it again at its next point and Page Up at the one before, with the hour, the weather and the car that it would have there.
+In the game, Story Mode of the title screen starts the first quest in the order of the story that wasn't played to its end, and the first of all when every one was; `citycli talk <quest>` plays any one. A quest with a row `open` never starts there. While it plays, Page Down begins it again at its next point and Page Up at the one before, with the hour, the weather and the car that it would have there.
 `citycli talk` finds mistakes and names the row, and lists every place, face with its moods, car and weather that a cell can name.
 `citycli talk --places <town>` lists every place of a town with its street and building, and puts a picture of each on one sheet.
 `citycli talk --damage 10,25,40,60 --at <place>` shows the car at each of these damages on one sheet, for the number of `damage over`.
