@@ -231,15 +231,15 @@ public class PictureTests
             "in the list after: frames, frames", "read: 1 flickers when I brake, 2 -, 3 BO, 4 -", "citycli mark: note: flickers when I brake / note: BO"], text.Split('\n'));
     }
 
-    /// <summary>The user: "I feel like on resize we lose our 0.5". It was kept: half of a window of 3816 x 2080 is 1908 x 1040, which looks sharp. The scene and the mirror stay at half the window, however it got its size.</summary>
+    /// <summary>The user: "I feel like on resize we lose our 0.5". It was kept: half of a window of 3816 x 2080 is 1908 x 1040, which looks sharp. The scene stays at half the window, however it got its size.</summary>
     [Fact]
     public void A_window_of_another_size_keeps_the_sharpness_that_was_chosen()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         var (text, code) = f.Draw("resize-sharpness");
         Assert.True(code == 0, text);
-        Assert.Equal(["Main Sharpness: 0.5x", "first 1280 x 720: scene 640 x 360, mirror 278 x 77, the menu says 0.5x", "set 1920 x 1080: scene 960 x 540, mirror 417 x 116, the menu says 0.5x",
-            "dragged 2265 x 1354: scene 1132 x 677, mirror 523 x 145, the menu says 0.5x", "dragged 1280 x 720: scene 640 x 360, mirror 278 x 77, the menu says 0.5x"], text.Split('\n'));
+        Assert.Equal(["Main Sharpness: 0.5x", "first 1280 x 720: scene 640 x 360, the menu says 0.5x", "set 1920 x 1080: scene 960 x 540, the menu says 0.5x",
+            "dragged 2265 x 1354: scene 1132 x 677, the menu says 0.5x", "dragged 1280 x 720: scene 640 x 360, the menu says 0.5x"], text.Split('\n'));
     }
 
     [Fact]
