@@ -210,6 +210,30 @@ public sealed record TownMouth(Plot Area, Freeway On, double S, Curve? Line)
 public sealed class Region
 {
     public required RegionPlan Plan { get; init; }
+
+    /// <summary>
+    /// How high the strip beside a road lies at its outer edge, over the road. It falls a little, and at a town, whose ground is a curb higher than its roads, it climbs to that ground.
+    /// off: from the middle of the road, for the side.
+    /// </summary>
+    public double Edge(Freeway f, double s, double off)
+    {
+        const double falls = Landscape.Verge * -.1;
+        return f.Narrow && f.Line.At(s, Math.Sign(off) * (f.HalfAt(s) + Landscape.Verge)) is var (x, y) ? AtTown(x, y, f.Z(s), falls) : falls;
+    }
+
+    /// <summary>In a town, its ground over a road at z, and from there over 20 m to what it is away from it.</summary>
+    public double AtTown(double x, double y, double z, double away)
+    {
+        const double far = 20;
+        foreach (var h in Hubs)
+        {
+            double dx = Math.Max(Math.Max(h.Bounds.X0 - x, x - h.Bounds.X1), 0), dy = Math.Max(Math.Max(h.Bounds.Y0 - y, y - h.Bounds.Y1), 0);
+            if (dx >= far || dy >= far) continue;
+            double t = Math.Min(Math.Sqrt(dx * dx + dy * dy) / far, 1), town = h.Rise + GroundMap.Curb - z;
+            return town + (away - town) * t * t * (3 - 2 * t);
+        }
+        return away;
+    }
     public readonly List<Layout> Hubs = new();
     public readonly List<Freeway> Freeways = new();
     public readonly List<TownMouth> Mouths = new();

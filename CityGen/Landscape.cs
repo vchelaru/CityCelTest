@@ -195,7 +195,7 @@ public sealed class LandGround(Region region)
     }
 
     /// <summary>How far from the strip of a road that lies on the land the ground is as high as the land again.</summary>
-    const double Meets = 10;
+    public const double Meets = 10;
 
     /// <summary>
     /// The land beside a road that lies on it: from the edge of its strip it comes up or goes down to its own height so gently that a car crosses the road without a bump.
@@ -366,7 +366,7 @@ public sealed class LandGround(Region region)
                 default:
                     near = Math.Min(near, beside + Landscape.Verge);
                     // both begin below the edge of the strip beside the road, or right at it where a car can leave the road, and the ground under the road lies well below it
-                    double free = 1 - Railed(road, s, off), strip = h - Landscape.Verge * .1 - .01, bed = h - Under + (strip - h + Under) * free;
+                    double free = 1 - Railed(road, s, off), strip = h + (beside < Meets ? region.Edge(f, s, off) : 0) - .01, bed = h - Under + (strip - h + Under) * free;
                     land += (Flush(land, strip, beside) - land) * free;
                     Dig(Math.Max(bed + beside * 1.5, h - 1.8));
                     Fill(bed - Down(road, s, off, beside));
@@ -377,7 +377,7 @@ public sealed class LandGround(Region region)
         {
             double beside = Math.Max(Math.Max(r.X0 - x, x - r.X1), Math.Max(r.Y0 - y, y - r.Y1)) - Landscape.Verge;
             if (beside < 4) (high, near) = (Math.Min(high, h + beside * 1.5), Math.Min(near, beside + Landscape.Verge));
-            land = Flush(land, h, beside);
+            if (beside < Meets) land = Flush(land, h + region.AtTown(x, y, h, 0), beside);
         }
         return (low, high, near);
     }

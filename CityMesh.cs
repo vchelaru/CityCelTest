@@ -35,6 +35,10 @@ public sealed partial class CityMesh
                 _strips.Add(q);
                 _stripBoxes.Add(Around(q));
             }
+        // nor does it lie on the strip beside a road that comes into a town
+        foreach (var t in region.Land.Strips.Where(t => t.Kind == "road" && region.Freeways.Exists(f => f.Narrow && f.Line == t.Line)))
+            foreach (var q in Quads(t with { Right0 = t.Right0 - Landscape.Verge, Right1 = t.Right1 - Landscape.Verge, Left0 = t.Left0 + Landscape.Verge, Left1 = t.Left1 + Landscape.Verge }))
+                if (Around(q) is var around && region.Hubs.Exists(h => h.Bounds.Overlaps(around))) { _walks.Add(q); _walkBoxes.Add(around); }
         foreach (var line in region.Hubs.SelectMany(h => h.Strips).GroupBy(t => t.Line))
             _cuts[line.Key] = Cuts(line.Key, line.Max(t => Math.Max(Math.Max(Math.Abs(t.Right0), Math.Abs(t.Right1)), Math.Max(Math.Abs(t.Left0), Math.Abs(t.Left1)))));
         foreach (var t in region.Hubs.SelectMany(h => h.Strips).Where(t => t.Kind is "road" or "walk" or "ballast" or "deck"))
