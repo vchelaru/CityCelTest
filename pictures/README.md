@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Quests](quests.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Multiplayer](multiplayer.md) · [Cars](cars.md) · [Night](night.md) · [Hail ground](hail-ground.md) · [Maps and interface](maps-and-interface.md) · [Opening](opening.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Wrecks and damage](wrecks-and-damage.md) · [Quests](quests.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Multiplayer](multiplayer.md) · [Cars](cars.md) · [Night](night.md) · [Hail ground](hail-ground.md) · [Maps and interface](maps-and-interface.md) · [Opening](opening.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Wrecks and damage](wrecks-and-damage.md)
+
+<a href="wrecks-and-damage.md"><img src="2027-01-01-wrecks-and-damage/wheels-before-after.jpg" width="360" alt="The wheels of a crushed car stay in their arches when it rolls over and lies on its side, and the body is drawn where the car is. Above before, below after"></a>
 
 ## [Quests](quests.md)
 
@@ -91,10 +95,6 @@ Click a topic to see all its pictures, newest first.
 ## [Playground](playground.md)
 
 <a href="playground.md"><img src="2026-12-31-playground/mark101-down.jpg" width="360" alt="Mark 101, the way down from the high road, before and after: the road ends level"></a>
-
-## [Wrecks and damage](wrecks-and-damage.md)
-
-<a href="wrecks-and-damage.md"><img src="2026-12-31-wrecks-and-damage/player-wreck-van.jpg" width="360" alt="A van that is out has no hood, so it only smokes, low at a front corner"></a>
 
 ## [Health bars](health-bars.md)
 

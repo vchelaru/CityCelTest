@@ -47,6 +47,8 @@ public sealed class CarBody
     public readonly Trim[] TrimOf;                     // each triangle's
     /// <summary>The triangles of each lamp and of each pane, with the number of its piece.</summary>
     public readonly (int Piece, int[] Triangles)[] Lamps, Panes;
+    /// <summary>The corners on the rim of each wheel arch: front left, front right, rear left, rear right.</summary>
+    public readonly int[][] Arches;
     public int Triangles => Source.Length;
     readonly HashSet<Part> _has;
     /// <summary>Not every model has every part: the truck has no bumper behind.</summary>
@@ -209,6 +211,13 @@ public sealed class CarBody
 
         (Rest, PartOf, Corners, Source, Piece, StuffOf) = (rest.ToArray(), partOf.ToArray(), corners.ToArray(), source.ToArray(), pieces.ToArray(), stuff.ToArray());
         _has = Corners.Select(i => PartOf[i]).ToHashSet();
+        Arches = Enumerable.Range(0, 4).Select(k =>
+        {
+            var hub = new Vector3(k < 2 ? form.FrontAxle : form.RearAxle, 0, form.WheelRadius);
+            float side = k % 2 == 0 ? 1 : -1;
+            float Away(int i) => Vector3.Distance(Rest[i] with { Y = 0 }, hub) - form.WheelRadius;
+            return Enumerable.Range(0, Rest.Length).Where(i => PartOf[i] == Part.Body && Rest[i].Z > form.WheelRadius && Rest[i].Y * side > form.WheelSide && Away(i) is > -.02f and < .14f).ToArray();
+        }).ToArray();
         Normals = normals.Select(Vector3.Normalize).ToArray();
         Skirt = skirt.ToArray();
         TrimOf = Array.ConvertAll(Piece, p => trims[p]);
