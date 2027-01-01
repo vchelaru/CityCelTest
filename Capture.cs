@@ -15,6 +15,7 @@ public sealed class Capture
         ("many_close", 0, true, default), ("many_middle", 1, true, default), ("many_far", 2, true, default),
         ("move0", 0, false, default), ("move1", 0, false, new(.013f, .009f, 0)), ("move2", 0, false, new(.026f, .018f, 0)),
         ("farmove0", 2, true, default), ("farmove1", 2, true, new(.05f, .03f, 0)), ("farmove2", 2, true, new(.10f, .06f, 0)),
+        ("empty", 0, false, new(0, 0, 1e6f)),          // so far up that nothing is drawn, see Tests/empty.py
     };
     const int Warm = 200, Measured = 400;
 
