@@ -377,15 +377,50 @@ public sealed class BentCar
         return (CelModel.Bent(graphics, corners, glints, edges), at.ToNumerics(), (box.Max - box.Min).ToNumerics());
     }
 
-    /// <summary>Its tail lamps that still work, as they shine while it brakes. Null when none does.</summary>
-    internal CelModel? Brakes(ToGraphics? graphics, CarDamage car)
+    /// <summary>
+    /// The headlamps that throw no light any more: 1 the left one, 2 the right one, 3 both. One is out when all of its glass on that side is broken, as the hits left it in
+    /// CarDamage.Lamps, or has fallen off with its part. Those of a wreck are all out.
+    /// </summary>
+    public int HeadlampsOut(CarDamage car)
     {
-        var lit = new Color(255, 64, 44);
-        var corners = new List<SolidVertex>();
+        if (car.Wreck) return 3;
+        int left = 0, right = 0, leftOut = 0, rightOut = 0;
         for (int t = 0; t < Body.Triangles; t++)
         {
-            if (_materials[Body.Source[t]] != "taillamp" || car.Gone(t) || car.Lamps.GetValueOrDefault(Body.Piece[t]) >= 1) continue;
-            for (int k = 0; k < 3; k++) corners.Add(new() { Position = car.Now[Body.Corners[t * 3 + k]] + car.Normals[t * 3 + k] * .004f, Normal = Pack(car.Normals[t * 3 + k], Body.Lift[t] + .015f), Light = lit, Mid = lit, Shade = lit });
+            if (_materials[Body.Source[t]] != "headlamp") continue;
+            bool isOut = car.Gone(t) || car.Lamps.GetValueOrDefault(Body.Piece[t]) >= 1;
+            if (Body.Rest[Body.Corners[t * 3]].Y > 0) { left++; if (isOut) leftOut++; }
+            else { right++; if (isOut) rightOut++; }
+        }
+        return (left > 0 && leftOut == left ? 1 : 0) | (right > 0 && rightOut == right ? 2 : 0);
+    }
+
+    /// <summary>
+    /// Its tail lamps that still work, as they shine while it brakes. Null when none does. As in a blinker, the middle of each is brighter, or at night,
+    /// when the tail lamps are on all the time, braking would hardly show.
+    /// </summary>
+    internal CelModel? Brakes(ToGraphics? graphics, CarDamage car)
+    {
+        Color lit = new(255, 64, 44), bright = new(255, 168, 128);
+        var corners = new List<SolidVertex>();
+        foreach (var lamp in Enumerable.Range(0, Body.Triangles).Where(t => _materials[Body.Source[t]] == "taillamp" && !car.Gone(t) && car.Lamps.GetValueOrDefault(Body.Piece[t]) < 1).GroupBy(t => Body.Piece[t]))
+        {
+            int first = corners.Count;
+            foreach (int t in lamp)
+                for (int k = 0; k < 3; k++) corners.Add(new() { Position = car.Now[Body.Corners[t * 3 + k]] + car.Normals[t * 3 + k] * .004f, Normal = Pack(car.Normals[t * 3 + k], Body.Lift[t] + .015f), Light = lit, Mid = lit, Shade = lit });
+            // what of it faces backward once more at 0.6 of its size, a little behind it
+            int count = corners.Count - first;
+            var middle = Vector3.Zero;
+            for (int i = first; i < first + count; i++) middle += corners[i].Position / count;
+            for (int i = first; i < first + count; i += 3)
+            {
+                if (corners[i].Normal.ToVector4().X > -.5f) continue;
+                for (int k = i; k < i + 3; k++)
+                {
+                    var (n, at) = (corners[k].Normal.ToVector4(), corners[k].Position);
+                    corners.Add(corners[k] with { Position = new Vector3(at.X - .004f, middle.Y + (at.Y - middle.Y) * .6f, middle.Z + (at.Z - middle.Z) * .6f), Normal = Pack(new Flat3(n.X, n.Y, n.Z), n.W * .05f + .01f), Light = bright, Mid = bright, Shade = bright });
+                }
+            }
         }
         return corners.Count == 0 ? null : new(graphics, corners.ToArray(), [.. Enumerable.Range(0, corners.Count)], []);
     }

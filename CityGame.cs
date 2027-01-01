@@ -370,7 +370,7 @@ public sealed partial class CityGame : Game, ITogether
         _modMenu ??= new PaintMenu();
         _billMenu ??= new BillMenu();
         _sleepMenu ??= new SleepMenu();
-        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, StoriesNow, _hints);
+        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, StoriesNow, _hints, EventRows);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
@@ -781,7 +781,7 @@ public sealed partial class CityGame : Game, ITogether
             return;
         }
         _search?.Step(System.Diagnostics.Stopwatch.GetElapsedTime(Began).TotalSeconds);
-        bool asked = EventKeys(keys, last);                                                               // Esc may be the answer to its question
+        bool asked = EventKeys(keys, last) | RaceKeys(keys, last);                                                               // Esc may be the answer to its question
         bool menu = IsActive && _shop == null && !asked && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
         if (menu && !Together)
         {
@@ -791,6 +791,7 @@ public sealed partial class CityGame : Game, ITogether
         }
         StepParty();
         StepEvent(seconds);
+        StepRaceSetup();
         StepDestination();
         StepQuest(seconds);
         StepSleep();
@@ -805,7 +806,9 @@ public sealed partial class CityGame : Game, ITogether
         if (IsActive && !taken)
         {
             if (Pressed(Keys.R)) BeginAgain();
-            if (Pressed(Keys.M) || Pushed(Buttons.Back) || _worldMap.Open && Pushed(Buttons.B)) _worldMap.Toggle(!Pressed(Keys.M));
+            if (asked) { }                                                                                  // Esc or B was an answer
+            else if (_raceSetup != null) PickForRace(keys, mouse, lastMouse, pad, lastPad, seconds);
+            else if (Pressed(Keys.M) || Pushed(Buttons.Back) || _worldMap.Open && Pushed(Buttons.B)) _worldMap.Toggle(!Pressed(Keys.M));
             else if (_worldMap.Open) MoveMap(keys, mouse, lastMouse, pad, lastPad, seconds);
         }
         _aiming = false;
@@ -879,6 +882,7 @@ public sealed partial class CityGame : Game, ITogether
         _surroundings.Need(new(at, 0), Eye(at), false);
         if (Session != null) Session.Input = input;
         SlowFrames.Did(FramePart.Around);
+        if (seconds > 0) _braking = Braking(input, _car.State.Speed);      // a picture run draws with a step of no time
         _car.Advance(input, seconds);
         SlowFrames.Did(FramePart.Physics);
         _mirror.Step(_car.State, seconds);
@@ -1071,6 +1075,12 @@ public sealed partial class CityGame : Game, ITogether
         var body = Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(own.Body), NumberOf(own.Roof));
         _blinkClock += seconds;
         if (_scene.Signal is { } lamp) ShowSignal(lamp, _driven, Damaged, _signal.Lit ? _signal.Side : 0, body);
+        if (_scene.Brake is { } brake)
+        {
+            var lit = BrakesLit ? Damaged != null ? Damaged.Brakes : Brakes(_driven) : null;
+            if (lit != null) brake.Become(lit);
+            brake.Move(0, lit != null ? body : SceneRegion.Below(body), _origin);
+        }
         if (HidesCar) _scene.PutAway(_driven);
         FollowOthers();
         if (_car.Things is { } things)
@@ -1179,7 +1189,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_worldMap.Open)
         {
             var car = _car.State;
-            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _route, OnMaps(), Openings(), Destination, _runs.Active);
+            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _raceSetup?.Way ?? _route, OnMaps(), Openings(), EventLeads ?? Destination, _runs.Active);
             if (_runs.Label is { } shown) Label(shown, 1.5f);
             else { DrawHud(time); DrawProblem(); }
             DrawNotice();
@@ -1219,7 +1229,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
         KeepOffCars();
         if (Night.At(_day.Hour) && _nightLights != null) Shine(_nightLights);
-        if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _off || IsWreck(Me) ? 0 : _day.Headlights, _day.Reach, OthersDriving());
+        if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _off || IsWreck(Me) ? 0 : _day.Headlights, _day.Reach, OthersDriving(), Damaged?.HeadOut ?? 0, _hitCars == null ? null : _hitCars.HeadOut);
         _renderer.Haze = Haze.Shown;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
         _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung, Sky.Gusts);

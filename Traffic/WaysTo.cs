@@ -194,7 +194,7 @@ public sealed class WaysTo
     /// The way from a place: x and y of points close enough together for a smooth line, from the closest road on. False when no road leads there.
     /// around: m at the speed of its road that it may be longer before turning around is better.
     /// </summary>
-    public bool From(Vector2 place, float height, float heading, List<Vector2> way, float around = 60)
+    public bool From(Vector2 place, float? height, float heading, List<Vector2> way, float around = 60)
     {
         way.Clear();
         _lanes.Near(place, height, _near);

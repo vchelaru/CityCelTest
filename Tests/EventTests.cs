@@ -36,20 +36,16 @@ public sealed class EventTests
         Assert.Equal(r.Health, read.Health);
     }
 
-    /// <summary>
-    /// TODO, until the race branch's event messages hold six: a round names who knocked somebody out in two bits, so with the fourth to sixth player in the game none begins, and
-    /// the player reads why. When this fails because the message holds six, delete it and EventSix.cs.
-    /// </summary>
+    /// <summary>The message names who knocked somebody out in a whole byte: two bits beside the rest held no fourth player.</summary>
     [Fact]
-    public void A_round_waits_for_its_message_while_a_fourth_player_is_there()
+    public void A_round_tells_of_a_knock_out_by_the_sixth_player()
     {
-        Assert.Null(CityCelTest.EventSix.Waits([0, 1, 2], "Derby"));
-        Assert.Equal("The derby takes 3 players until the next update. With more in the game it can't begin.", CityCelTest.EventSix.Waits([0, 3], "Derby"));
-        var r = Round.Begin(Bowl, [true, false, false, true])!;
+        var r = Round.Begin(Bowl, [true, false, false, false, false, true])!;
         r.Step(Bowl.Counts);
-        Hit(r, 0, new(Ahead, 3, Ahead, 80));
+        Hit(r, 0, new(Ahead, 5, Ahead, 80));
         Assert.True(r.Out[0]);
-        Assert.Null(Round.Read(r.Bytes(), [Bowl]));                     // this is what the refusal is for
+        var read = Round.Read(r.Bytes(), [Bowl])!;
+        Assert.Equal((Cause.Hit, 5, 5), (read.Why[0], read.By[0], read.Winner));
     }
 
     /// <summary>One computer tells what hit its car, and nobody tells the other half. Each is a crash of its own: the next comes after the time in which knocks are one crash.</summary>

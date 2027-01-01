@@ -19,9 +19,11 @@ public sealed partial class CityGame
     const float SlowEnough = 6;                                          // m/s in the circle, and it can be started
     const double SaysEach = .2, SaysAnyway = 1;                          // s between two words of the host about a round that changed, and about one that didn't
 
-    readonly Online.Event[] _events = [new Derby(Playground.InCity + Playground.Derby, Playground.DerbyWide, Playground.DerbyLong)];
+    static readonly Race TheRace = new();
+    readonly Online.Event[] _events = [new Derby(Playground.InCity + Playground.Derby, Playground.DerbyWide, Playground.DerbyLong), TheRace];
     Stories.Spot[]? _eventSpots;
     readonly List<Stories.Spot> _circlesShown = [];
+    Stories.Spot? _endSpot;                                              // where the event that runs leads
     (KeyHints Start, KeyHints Asked)[]? _eventKeys;
     Round? _round;
     (byte Serial, Online.Stage Stage)? _roundWas;
@@ -38,10 +40,19 @@ public sealed partial class CityGame
     internal string EventShown => _inCircle < 0 || _eventKeys == null ? "" : _eventAsked ? $"asked: {_eventKeys[_inCircle].Asked.Seen}" : $"start: {_eventKeys[_inCircle].Start.Seen}";
     /// <summary>The own car takes part in a round, until that is gone and the car stands at its place afterwards.</summary>
     bool InEvent => _round is { } r && r.In[Me];
+    /// <summary>This computer keeps the round: the host's, or that of somebody who plays alone.</summary>
+    bool KeepsRound => _party is null or Host;
+    /// <summary>Who is in the game, for a round: alone, the one player.</summary>
+    bool IsThere(int player) => _party is { } party ? party[player] != null : player == 0;
+    /// <summary>s of the clock that all computers share, which is that of the host's traffic. Null: there is none, and a round's clock is as it is said.</summary>
+    double? SharedNow => _shared != null && _traffic != null ? _traffic.Seconds : null;
+    /// <summary>Where the event leads those who take part, as a quest leads somewhere: the line on the maps goes there, and a circle stands there.</summary>
+    Flat? EventLeads => _round is { } r && r.In[Me] ? r.Of.Leads(r) : null;
+    Party? _roundOf;                                                     // the game that the round belongs to: it ends with it
     /// <summary>It is held: the round counts down, or the car is out.</summary>
     bool EventHolds => InEvent && (_round!.Stage == Online.Stage.Ready || _round.Out[Me]);
     Round? _roundBefore;                                                 // the last one that there was
-    readonly float[] _barsSet = [.. Enumerable.Repeat(-1f, Party.Players)];                         // what this last said of each player's bar and wreck
+    readonly float[] _barsSet = [.. Enumerable.Repeat(-1f, Party.Players)];                            // what this last said of each player's bar and wreck
     readonly bool[] _wrecksSet = new bool[Party.Players];
     const float GateThick = 1, GateAhead = .3f;
     (Scene In, Batch Wall, float Long, float High)? _gate;               // the wall of the event that runs, in the scene that it was made for
@@ -130,7 +141,12 @@ public sealed partial class CityGame
         _eventSpots ??= [.. _events.Select(e => new Stories.Spot(e.Name, e.Circle, e.Radius, false, null))];
         _circlesShown.Clear();
         _circlesShown.AddRange(_story.Shown);
-        if (_round == null) foreach (var spot in _eventSpots) if (Flat.Distance(spot.Place, _car.State.InWorld) < CircleFrom) _circlesShown.Add(spot);
+        if (_round == null) foreach (var spot in _eventSpots) if (spot.Radius > 0 && Flat.Distance(spot.Place, _car.State.InWorld) < CircleFrom) _circlesShown.Add(spot);
+        if (EventLeads is { } end && _round!.Stage == Online.Stage.On && Flat.Distance(end, _car.State.InWorld) < CircleFrom)
+        {
+            if (_endSpot?.Place != end) _endSpot = new("End", end, Race.Arrives, true, null);
+            _circlesShown.Add(_endSpot);
+        }
         return _circlesShown;
     }
 
@@ -141,7 +157,7 @@ public sealed partial class CityGame
         int at = -1;
         bool free = IsActive && !_pause.Open && !Waits && !_free && _story.Talk == null && _story.Playing == null && _round == null && _jump == null;
         for (int i = 0; free && i < _events.Length; i++)
-            if (Flat.Distance(_events[i].Circle, _car.State.InWorld) < _events[i].Radius && MathF.Abs(_car.State.Speed) < SlowEnough && _circles.Holds(_eventSpots![i], _car.State.InWorld, _car.State.Height)) at = i;
+            if (_events[i].Radius > 0 && Flat.Distance(_events[i].Circle, _car.State.InWorld) < _events[i].Radius && MathF.Abs(_car.State.Speed) < SlowEnough && _circles.Holds(_eventSpots![i], _car.State.InWorld, _car.State.Height)) at = i;
         if (at != _inCircle) (_inCircle, _eventAsked) = (at, false);
         if (at < 0) return false;
         bool yes = Pressed(Keys.Enter) || _push.A;
@@ -149,7 +165,6 @@ public sealed partial class CityGame
         {
             if (!yes) return false;
             if ((_party?.There.Count() ?? 1) < _events[at].Least) Notify($"The {_events[at].Name.ToLowerInvariant()} needs {_events[at].Least} players. Esc: play together", "event refused why=alone");
-            else if (EventSix.Waits(_party?.There.Select(p => p.Number) ?? [], _events[at].Name) is { } waits) Notify(waits, "event refused why=more than three");
             else _eventAsked = true;
             return false;
         }
@@ -163,26 +178,35 @@ public sealed partial class CityGame
     void StartEvent(Online.Event e)
     {
         Session?.Note($"event asked kind={e.Number} by={Me}");
-        if (_party is Host) BeginRound(e);
+        if (KeepsRound) BeginRound(e);
         else _party?.Say(Kind.Event, [e.Number]);
     }
 
     /// <summary>At the host.</summary>
-    void BeginRound(Online.Event e)
+    /// <summary>places, setup: see Online.Round.Begin. Whether it began.</summary>
+    bool BeginRound(Online.Event e, ReadOnlySpan<Place> places = default, byte[]? setup = null)
     {
-        if (_party is not Host host || _round != null) return;
-        if (EventSix.Waits(host.There.Select(p => p.Number), e.Name) != null) { Session?.Note("event refused why=more than three"); return; }
+        if (!KeepsRound || _round != null) return false;
         Span<bool> there = stackalloc bool[Party.Players];
-        for (int i = 0; i < Party.Players; i++) there[i] = host[i] != null;
-        if (Online.Round.Begin(e, there, ++_rounds) is not { } round) { Session?.Note("event refused why=alone"); return; }
-        _round = round;
+        for (int i = 0; i < Party.Players; i++) there[i] = IsThere(i);
+        if (Online.Round.Begin(e, there, ++_rounds, places, setup) is not { } round) { Session?.Note("event refused why=alone"); return false; }
+        (_round, _roundOf) = (round, _party);
         SayRound();
+        return true;
+    }
+
+    /// <summary>The host ends the round that runs, and nobody has won.</summary>
+    void StopRound()
+    {
+        if (!KeepsRound || _round is not { } r) return;
+        Session?.Note("event stopped");
+        r.Stop();
     }
 
     void SayRound()
     {
         if (_party is not Host host || _round is not { } r) return;
-        host.Say(Kind.Event, r.Bytes());
+        host.Say(Kind.Event, r.Bytes(SharedNow));
         (r.Changed, _roundSaid) = (false, _partyTime);
     }
 
@@ -198,7 +222,7 @@ public sealed partial class CityGame
             return;
         }
         if (h.From != 0 || h.Kind != Kind.Event) return;
-        _round = Online.Round.Read(h.Data, _events);
+        (_round, _roundOf) = (Online.Round.Read(h.Data, _events, SharedNow), _party);
         if (_round == null && h.Data.Length > 0) Session?.Note($"event unread bytes={h.Data.Length}");
     }
 
@@ -221,23 +245,25 @@ public sealed partial class CityGame
     /// <summary>In every frame, after the news of the others.</summary>
     void StepEvent(float seconds)
     {
-        if (_party == null) _round = null;
-        else if (_party is Host host && _round is { } r)
+        if (_party != _roundOf) _round = null;                           // the game that it was in is over, or another one began
+        if (KeepsRound && _round is { } r)
         {
             for (int n = 0; n < Party.Players; n++)
-                if (host[n] == null) r.Gone(n);
+                if (!IsThere(n)) r.Gone(n);
                 else if (n == Me) r.Drives(n, _car.State.InWorld);
-                else if (host[n]!.Car is { Any: true } car) r.Drives(n, new((float)car.Newest.X, (float)car.Newest.Y));
+                else if (_party![n]!.Car is { Any: true } car) r.Drives(n, new((float)car.Newest.X, (float)car.Newest.Y));
             var stage = r.Stage;
             if (!r.Step(seconds))
             {
                 _round = null;
-                host.Say(Kind.Event, []);
+                _party?.Say(Kind.Event, []);
             }
             else if (r.Stage != stage || _partyTime - _roundSaid > (r.Changed ? SaysEach : SaysAnyway)) SayRound();
         }
         else _round?.Passes(seconds);
+        QuietStreets();
         TellDrops();
+        TellTimes();
         (byte, Online.Stage)? now = _round is { } round ? (round.Serial, round.Stage) : null;
         if (now != _roundWas) RoundChanged(_roundWas, _round);
         else if (_round != null) _roundBefore = _round;
@@ -259,7 +285,7 @@ public sealed partial class CityGame
         if (r == null)
         {
             // the result has been shown: those who took part stand at their places, whole
-            if (_roundBefore is { Stage: Online.Stage.Over } over && over.In[Me] && _party != null) ToEvent(over.After(Me));
+            if (_roundBefore is { Stage: Online.Stage.Over, Of.Returns: true } over && over.In[Me] && _party != null) ToEvent(over.After(Me));
             _roundBefore = null;
             return;
         }
@@ -269,7 +295,7 @@ public sealed partial class CityGame
         if (r.Stage == Online.Stage.On) Notify("Go!", "event go");
         if (r.Stage != Online.Stage.Over) return;
         string name = r.Of.Name.ToLowerInvariant();
-        Notify(r.Winner == Online.Round.Tie ? $"The {name} is a tie" : r.Winner == Me ? $"You win the {name}" : $"{_party?[r.Winner]?.Name ?? "Nobody"} wins the {name}", $"event over winner={r.Winner}", r.Of.Shows);
+        Notify(r.Winner == Online.Round.Unwon ? $"The {name} is over" : r.Winner == Online.Round.Tie ? $"The {name} is a tie" : r.Winner == Me ? $"You win the {name}" : $"{NameOf(r.Winner)} wins the {name}", $"event over winner={r.Winner}", r.Of.Shows);
     }
 
     /// <summary>The car is whole and stands at a place of an event, once the ground there is ready and the picture is covered.</summary>
@@ -293,16 +319,83 @@ public sealed partial class CityGame
     /// <summary>The clock of a round at the top, and for those who take part how they stand.</summary>
     void DrawEvent(Matrix fromWindow)
     {
-        if (_round is not { Stage: not Online.Stage.Over } r || _loading != null || Waits) return;
-        int left = (int)MathF.Ceiling(r.Clock);
-        string text = r.Stage == Online.Stage.Ready ? $"{r.Of.Name} in {left}" : r.In[Me] && r.Out[Me] ? $"You are out   {left / 60}:{left % 60:00}" : $"{r.Of.Name}   {left / 60}:{left % 60:00}";
-        float unit = WindowSize.Y / 720f * (r.Stage == Online.Stage.Ready ? 1.8f : 1.2f);
-        var size = _font.MeasureString(text) * unit;
-        var at = new Vector2((WindowSize.X - size.X) / 2, 192 * WindowSize.Y / 720f);                 // below the rear view mirror
+        if (_round is not { } r || _loading != null || Waits) return;
+        var lines = EventLines(r);
+        if (lines.Count == 0) return;
+        float unit = WindowSize.Y / 720f * (r.Stage == Online.Stage.Ready ? 1.8f : 1.2f), y = 192 * WindowSize.Y / 720f;                 // below the rear view mirror
         _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: fromWindow);
-        _sprites.Draw(_dot, new Rectangle((int)(at.X - 12 * unit), (int)(at.Y - 5 * unit), (int)(size.X + 24 * unit), (int)(size.Y + 10 * unit)), WorldMap.Ink);
-        _sprites.DrawString(_font, text, at, Color.White, 0, Vector2.Zero, unit, SpriteEffects.None, 0);
+        foreach (string text in lines)
+        {
+            var size = _font.MeasureString(text) * unit;
+            var at = new Vector2((WindowSize.X - size.X) / 2, y);
+            _sprites.Draw(_dot, new Rectangle((int)(at.X - 12 * unit), (int)(at.Y - 5 * unit), (int)(size.X + 24 * unit), (int)(size.Y + 10 * unit)), WorldMap.Ink);
+            _sprites.DrawString(_font, text, at, Color.White, 0, Vector2.Zero, unit, SpriteEffects.None, 0);
+            y += size.Y + 10 * unit;
+        }
         _sprites.End();
+    }
+
+    /// <summary>For tests: what the round says on the screen now, its lines with " / " between them.</summary>
+    internal string EventSays => _round is { } r ? string.Join(" / ", EventLines(r)) : "";
+
+    string NameOf(int player) => player == Me ? (_party?[Me]?.Name ?? "You") : _party?[player]?.Name ?? "Nobody";
+    /// <summary>A time as 1:05.3.</summary>
+    internal static string Clocked(float seconds) => FormattableString.Invariant($"{(int)(seconds / 60)}:{(int)(seconds % 60):00}.{(int)(seconds * 10 % 10)}");
+
+    /// <summary>
+    /// What a round says below the mirror. While it counts down and runs: its clock, which counts up where somebody can finish, with the own time once that stands. When it is over: the times of all
+    /// who finished, the fastest first, and who didn't; a kind without times says nothing more than who has won, which is at the top.
+    /// </summary>
+    List<string> EventLines(Round r)
+    {
+        _eventLines.Clear();
+        int left = (int)MathF.Ceiling(r.Clock);
+        bool timed = r.Of.Leads(r) != null || r.First != Online.Round.Nobody;
+        if (r.Stage == Online.Stage.Ready) _eventLines.Add($"{r.Of.Name} in {left}");
+        else if (r.Stage == Online.Stage.On && !timed) _eventLines.Add(r.In[Me] && r.Out[Me] ? $"You are out   {left / 60}:{left % 60:00}" : $"{r.Of.Name}   {left / 60}:{left % 60:00}");
+        else if (r.Stage == Online.Stage.On)
+        {
+            _eventLines.Add(r.In[Me] && r.Time[Me] > 0 ? $"You are there   {Clocked(r.Time[Me])}" : $"{r.Of.Name}   {Clocked(r.Ran)}");
+            if (r.First != Online.Round.Nobody) _eventLines.Add($"It ends in {left} s");
+        }
+        else if (r.First != Online.Round.Nobody)
+        {
+            int place = 0;
+            for (int n = 0; n < Party.Players; n++) _order[n] = n;
+            Array.Sort(_order, (a, b) => (r.Time[a] > 0 ? r.Time[a] : float.MaxValue).CompareTo(r.Time[b] > 0 ? r.Time[b] : float.MaxValue));
+            foreach (int n in _order)
+                if (r.In[n]) _eventLines.Add(r.Time[n] > 0 ? $"{++place}   {NameOf(n)}   {Clocked(r.Time[n])}" : $"-   {NameOf(n)}   not there");
+        }
+        return _eventLines;
+    }
+    readonly List<string> _eventLines = [];
+    readonly int[] _order = new int[Party.Players];
+    readonly float[] _timesTold = new float[Party.Players];
+
+    /// <summary>Everybody reads when somebody has finished, and the recording keeps it. At the host and at the others.</summary>
+    void TellTimes()
+    {
+        for (int n = 0; n < Party.Players; n++)
+        {
+            float time = _round is { } r && r.In[n] ? r.Time[n] : 0;
+            if (time == _timesTold[n]) continue;
+            _timesTold[n] = time;
+            if (time <= 0) continue;
+            bool first = _round!.First == n;
+            Notify(n == Me ? $"You are {(first ? "first" : "there")}: {Clocked(time)}" : $"{NameOf(n)} is {(first ? "first" : "there")}: {Clocked(time)}", FormattableString.Invariant($"event finish player={n} time={time:F2} first={(first ? 1 : 0)}"));
+        }
+    }
+
+    bool _quietStreets;
+
+    /// <summary>The streets are empty of traffic while a round of a kind that asks for it counts down, and for its first seconds. The host's traffic is everybody's.</summary>
+    void QuietStreets()
+    {
+        bool quiet = KeepsRound && _round is { Of.Quiet: { } lasts } r && (r.Stage == Online.Stage.Ready || r.Stage == Online.Stage.On && r.Ran < lasts);
+        if (_traffic != null && _traffic.Quiet != quiet) _traffic.Quiet = quiet;
+        if (quiet == _quietStreets) return;
+        _quietStreets = quiet;
+        Session?.Note($"event quiet={(quiet ? 1 : 0)} cars={_traffic?.All.Count(c => c.Doing != Traffic.Doing.Away) ?? 0}");
     }
 
     /// <summary>What can be done in the circle of an event, over the picture of the world.</summary>

@@ -38,7 +38,7 @@ public sealed partial class CityGame
         (_traffic, _lights, _stepped) = (null, null, 0);
         if (_party is not Joining) _dents.Clear();                       // other cars. The host's are the same as before
         var source = _source;
-        var roads = new RoadMap(source.Regions, source.AskRegion);
+        var roads = _roadMap = new RoadMap(source.Regions, source.AskRegion);
         _route = new Route(roads);
         if (_car.Things is not { } things) return;
         Session?.Uses("things", new[] { ("things.txt", Things.ToText(Enumerable.Range(0, things.Count).Select(things.Begins))) });

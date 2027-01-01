@@ -6,7 +6,7 @@ namespace CityCelTest;
 /// <summary>Who has a ram bar, and what it does: see Online.RamBar for the rule. In an event everybody in it has one, bought or not, for as long as the round lasts.</summary>
 public sealed partial class CityGame
 {
-    bool BarFor(int player) => _round is { } r && (uint)player < Party.Players && r.In[player];
+    bool BarFor(int player) => _round is { Of.Bars: true } r && (uint)player < Party.Players && r.In[player];
     /// <summary>The driven car has one.</summary>
     internal bool HasBar => Barred(_driven) || BarFor(Me);
 

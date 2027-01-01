@@ -34,8 +34,8 @@ public sealed class Route(RoadMap map, float around = 60)
     /// <summary>Meters along the line from Start to the goal, the dots at its end included. 0 without a line.</summary>
     public float Left => Leads ? Vector2.Distance(_start, _way[First]) + _after[First] + Vector2.Distance(_way[^1], Goal) : 0;
 
-    /// <summary>Every frame. goal: null when no quest leads anywhere. wait: until the line is there, for pictures.</summary>
-    public void Follow(Vector2? goal, Vector2 car, float height, float heading, bool wait = false)
+    /// <summary>Every frame. goal: null when no quest leads anywhere. height: of the car, or null for a place that is only known from above. wait: until the line is there, for pictures.</summary>
+    public void Follow(Vector2? goal, Vector2 car, float? height, float heading, bool wait = false)
     {
         if (goal != _goal)
         {
