@@ -18,13 +18,14 @@ static class ShotCommand
         var folder = Path.GetFullPath(args.Get("dir") ?? Path.Combine(CityFiles.Root, "out", "shots"));
         var missing = City.ToExport(region);
         Blender.Export(missing);
+        var built = CityGame.Play(region);           // once: it puts its places into the region
         CityGame.Take(new CityRuns(shots, folder, time)
         {
-            Built = CityGame.Play(region),
+            Built = built,
             Super = args.Get("sharpness") is { } sharp ? float.Parse(sharp, System.Globalization.CultureInfo.InvariantCulture) : null,
             Samples = args.Get("msaa") is { } msaa ? int.Parse(msaa) : null,
         });
-        string draws = args.Get("draws") == null ? "" : "\n" + DrawList.Of(CityGame.Play(region), folder, time, shots);
+        string draws = args.Get("draws") == null ? "" : "\n" + DrawList.Of(built, folder, time, shots);
         return ((missing.Length > 0 ? $"exported first: {string.Join(", ", missing)}\n" : "") + string.Join("\n", shots.Select(s => Path.Combine(folder, s.Name + ".png"))) + draws, 0);
     }
 

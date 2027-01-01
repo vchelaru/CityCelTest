@@ -19,8 +19,9 @@ static class LandFar
     {
         var land = region.Plan.Land!.Land;
         // it follows from the land, and from the roads and towns on it
-        var from = new[] { "LandFar.cs", "LandLook.cs" }.Select(f => Kept.Source(typeof(LandFar).Assembly, f)).Append(land.Made).Concat(region.Hubs.Select(h => h.Bounds.ToString()))
-            .Concat(region.Freeways.SelectMany(f => Enumerable.Range(0, (int)f.Line.Length / 20).Select(i => FormattableString.Invariant($"{f.Line.At(i * 20)} {f.Z(i * 20)} {f.HalfAt(i * 20)} {f.Over!.Kind(i * 20)}"))));
+        var from = new[] { "LandFar.cs", "LandLook.cs" }.Select(f => Kept.Source(typeof(LandFar).Assembly, f)).Append(land.Made).Concat(region.Hubs.Select(h => FormattableString.Invariant($"{Kept.Even(h.Bounds.X0)} {Kept.Even(h.Bounds.Y0)} {Kept.Even(h.Bounds.X1)} {Kept.Even(h.Bounds.Y1)}")))
+            .Concat(region.Freeways.SelectMany(f => Enumerable.Range(0, (int)f.Line.Length / 20).Select(i => (At: f.Line.At(i * 20), I: i))
+                .Select(p => FormattableString.Invariant($"{Kept.Even(p.At.X)} {Kept.Even(p.At.Y)} {Kept.Even(f.Z(p.I * 20))} {Kept.Even(f.HalfAt(p.I * 20))} {f.Over!.Kind(p.I * 20)}"))));
         return new(tiles, Kept.Get("whole", from, () => Make(tiles, land, N)));
     }
 
@@ -112,7 +113,7 @@ static class LandFar
                         raised = Math.Min(raised, most[gj * w + gi]);
                     }
                     var to = bytes.AsSpan((gj * w + gi) * (3 + F));
-                    BitConverter.TryWriteBytes(to, (ushort)Math.Clamp((raised + 50) * 25, 0, 65535));
+                    BitConverter.TryWriteBytes(to, (ushort)Math.Clamp((Kept.Even(raised) + 50) * 25, 0, 65535));
                     to[2] = Small(bank / 32);
                     for (int k = 0; k < F; k++) to[3 + k] = Small(f[k]);
                 }

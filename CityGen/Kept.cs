@@ -34,6 +34,9 @@ public static class Kept
         return what;
     }
 
+    /// <summary>In steps of .1 mm. Sines and the like differ in their last bits from one computer to another, and no committed file, nor the hash of what it was made from, may.</summary>
+    public static double Even(double meters) => Math.Round(meters, 4) + 0.0;         // no -0
+
     /// <summary>What a file of a committed folder holds, and its hash. writes false: what differs is made without writing it.</summary>
     public static (byte[] What, byte[] Hash) InList(string folder, string name, IEnumerable<string> from, Func<byte[]> make, bool writes = true)
     {

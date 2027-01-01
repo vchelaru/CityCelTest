@@ -21,7 +21,12 @@ static class CheckCommand
         var (region, mistakes, models) = Mistakes();
         var told = early.GetAwaiter().GetResult();
         if (mistakes.Count == 0 && args.Get("plan") == null && Quests(region!) is { } lost) return (lost, 1);
-        return mistakes.Count > 0 ? (Text(mistakes, only, section), 1) : Whole(region!, new(() => CityGame.Play(region!)), only, section, told, models) is var (text, code, _) ? (text, code) : default;
+        if (mistakes.Count > 0) return (Text(mistakes, only, section), 1);
+        var built = new Lazy<BuiltRegion>(() => CityGame.Play(region!));
+        var (text, code, _) = Whole(region!, built, only, section, told, models);
+        // the last of the files in Content/Land. Otherwise the next picture or drive would change it after a clean check
+        if (args.Get("plan") == null && args.Get("land") == null && region!.Plan.Land != null) Took.Of("far land", () => LandFar.Of(new(built.Value.Region), built.Value.Region));
+        return (text, code);
     }
 
     /// <summary>What is wrong in quests/, such as a place that no plan names any more, or null.</summary>
