@@ -66,6 +66,11 @@ public class ChecksKeptTests
         var there = region.Freeways.First(r => r.Plan.Name == "Naga").Line.At(400);
         region.Land.Sections[0].Pieces.Add(new Piece("vending", there.X, there.Y, 0, 0));
         Assert.Equal("Naga", Open(new ChecksKept(folder, region, () => "land"), region));
+        // what stands on the land right beside a town
+        region = Read(Towns);
+        var beside = region.Hubs[region.Plan.Hubs.FindIndex(h => h.Name == "Sumire")].Bounds;
+        region.Land.Sections[0].Pieces.Add(new Piece("vending", beside.X1 + 1, beside.Y1 + 1, 0, 0));
+        Assert.Equal("Sumire", Open(new ChecksKept(folder, region, () => "land"), region));
     }
 
     /// <summary>The land and every road on it are in the hash that DrivesKept gives: a road that runs another way looks at everything again.</summary>
