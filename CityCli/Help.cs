@@ -206,6 +206,7 @@ static class Help
             that says whether it is there before the quest, and one after it.
             A look at a place keeps the car above the box of a talk: when the car stands in the lane below the camera, the camera stands further along the
             road. Where no such point shows it whole, the line of the picture ends with THE BOX CUTS THE CAR.
+            A row "on the way" has a picture of its line in the small box, with the drive going on under it.
             At a row "repair" it presses Enter as the player does: a picture of the shop before, and one after with the car repaired.
             --pick and --hour are not for these. quests/README.md says how to write one.
             A run with a name leaves its hidden game open, and the next run in the same folder is in that game and doesn't wait for one to start. It reads talks/ and

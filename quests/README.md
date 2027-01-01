@@ -33,6 +33,7 @@ Start it in the game: Esc, Stories. A quest with a row `open` is there only afte
 | ask | `name` | one screen: typed with the keys and Enter, or chosen from letters with a gamepad. It goes on only with a name |
 | repair | `free` | the repair shop's screen opens for the car where it stands, and one repair costs nothing. The next row comes when the player leaves it. A place for it in Watase: `repair_shop_watase` |
 | fail | `hit over 5: Careful! Please drive safely.` (percent of damage) or `off the way over 100: ...` (meters) | stands above the `drive`, in the same point. That point starts over. It holds to the end of its point only |
+| on the way | `after 20: Nice evening, isn't it?` (seconds of the drive) or `passing <place>: We're halfway.` (within 40 m of a place, at any speed). `who` says it. At most 70 letters | stands above the `drive`, in the same point, as `fail` does. The line shows in the small box at the top while the player drives on, and goes by itself. Once each time the point begins, one line at a time, and it is gone when the drive ends |
 | end | nothing, or the quest that starts next | always the last row |
 
 When a quest ends or is left, everything it changed is as before.

@@ -25,6 +25,7 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 | let a quest wait for the player's state (a wrecked car, another quest's end) | a row `open` below `start`, see `quests/README.md`. `citycli talk` lists what it waits for. `citycli talk <quest>` first stops a whole car at its place and says in one line that nothing begins, then puts the car there with that damage |
 | pick the number for `damage over` | `citycli talk --damage 10,25,40,60 --at <place>`: one sheet with the car at each, `out/talks/<place>_damage.png` |
 | let it get later during a drive (leave in daylight, arrive in the dusk) | `hour` with `17:00, 18:30 at arrival`: the hour follows the way driven, so a quick and a slow driver arrive in the same light |
+| have somebody say a line during a drive, without stopping the car | a row `on the way` above the `drive`, see `quests/README.md`. The sheet has a picture of each |
 | see a free repair | the row `repair`: the sheet has the shop before, presses Enter as the player does, and has it again with the car repaired |
 | open a spot of `talks/` only after a quest of `quests/` (a bed, a shop) | `if <quest> done` below the spot. `citycli talk <quest>` says in one line each that the spot isn't there before the quest and is there after it |
 | try a point in the game | Page Down and Page Up while the quest plays. H loads the changed file and stays at the point |
