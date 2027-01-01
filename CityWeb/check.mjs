@@ -9,7 +9,8 @@ import path from "node:path";
 const [site, picture] = process.argv.slice(2);
 const chrome = process.env.CHROME ?? (process.platform === "darwin" ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome");
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const Limit = 480000;                                                // for a start
+// For a start. CI has no graphics card: there a start took 67 s by day and the night 150 s with its pictures (one run, 1 Jan 2027), and its machines differ by three times.
+const Limit = 480000;
 const kinds = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".txt": "text/plain" };
 
 let url = site;
@@ -123,7 +124,7 @@ try {
         for (let i = 0; i < d.length; i += 4) { sum += (d[i] + d[i + 1] + d[i + 2]) / 3; if (d[i] > 200 && d[i + 1] > 150) lit++; }
         return [sum * 4 / d.length, lit * 400 / d.length];
     })()`);
-    console.log(`at night: mean brightness ${mean.toFixed(0)} of 255, ${bright.toFixed(1)}% bright; took ${Math.round((Date.now() - began) / 1000)} s`);
+    console.log(`at night: mean brightness ${mean.toFixed(0)} of 255, ${bright.toFixed(1)}% bright; took ${Math.round((Date.now() - began) / 1000)} s, the tenths of its start after ${reached.join(" ")} s`);
     if (!(mean > 15 && mean < 85 && bright > 1)) throw new Error("The night does not look like one.");
     if (errors.length) throw new Error("Errors on the page at night.");
 } catch (e) { failure = e; }
