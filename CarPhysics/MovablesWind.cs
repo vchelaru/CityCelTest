@@ -15,8 +15,10 @@ public sealed partial class Movables
     const int MostBlown = 40, MostAwake = 64;           // that the wind has at once: the closest to the car. What it leaves comes to rest, and is awake until then
     const int LooksEvery = 12, AtOnce = 3;              // steps between two looks at what sleeps, and how many it wakes in one
 
-    /// <summary>At the ground, in m/s along x and y: Car.Wind.</summary>
+    /// <summary>At the ground where nothing stands, in m/s along x and y: Car.Wind.</summary>
     public Vector2 Wind;
+    /// <summary>What houses leave of it at a place, as for the car. Null: all of it everywhere.</summary>
+    public Shelter? Shelter;
     /// <summary>How hard it pushes, in kg/m for each square meter. 0: not at all.</summary>
     public float Air;
     /// <summary>In m/s: a truck that a stronger one carries off loses its boxes. 0: none does.</summary>
@@ -37,10 +39,10 @@ public sealed partial class Movables
     static float Least(IEnumerable<MovableKind> kinds) => kinds.Select(k => (k.Wheels.Length > 0 ? Math.Min(k.Grip, Math.Min(k.GripAlong, k.GripAcross) / k.Catches) : k.Grip) * Gravity * k.Mass / k.Solid.Largest).DefaultIfEmpty(float.MaxValue).Min();
 
     /// <summary>The push of the wind on one that stands still, for each part of what its grip on the ground holds, or of what tips it over: over 1 it goes.</summary>
-    float Strain(in Body b, Turned axes, out float area, out Vector3 arm)
+    float Strain(in Body b, Turned axes, Vector2 wind, out float area, out Vector3 arm)
     {
-        float speed = Wind.Length();
-        var way = axes.In(new(Wind / speed, 0));
+        float speed = wind.Length();
+        var way = axes.In(new(wind / speed, 0));
         (area, arm) = b.Kind.Solid.Seen(way);
         float push = Air * area * speed * speed, weight = b.Kind.Mass * Gravity;
         if (b.Kind.Wheels.Length == 0 || axes.Z.Z < .7f) return push / (b.Kind.Grip * weight);
@@ -50,17 +52,32 @@ public sealed partial class Movables
         return Math.Max(slides, push * b.Kind.Catches * MathF.Abs(way.Y) * (b.Kind.Solid.Center.Z + arm.Z) / (weight * MathF.Abs(b.Kind.Wheels[0].Y)));
     }
 
-    bool Carries(in Body b, out float area, out Vector3 arm) => Strain(b, b.Axes, out area, out arm) > 1;
+    /// <summary>The wind at a thing: Wind, less behind houses.</summary>
+    Vector2 Here(in Body b) => Shelter == null ? Wind : Shelter.At(_whole, _origin, new Vector2(b.At.X, b.At.Y) + (b.Origin - _origin), Wind).Wind;
+
+    /// <summary>Would the wind carry it off where nothing stands? Houses only take from the wind, so they are asked only for these.</summary>
+    bool Moves(in Body b) => Strain(b, b.Axes, Wind, out _, out _) > 1;
+
+    /// <summary>wind: what blows on it where it is.</summary>
+    bool Carries(in Body b, out Vector2 wind, out float area, out Vector3 arm)
+    {
+        wind = Wind;
+        if (!(Strain(b, b.Axes, wind, out area, out arm) > 1)) return false;
+        if (Shelter == null) return true;
+        wind = Here(b);
+        return Strain(b, b.Axes, wind, out area, out arm) > 1;
+    }
 
     /// <summary>For whoever drives a car here: the push of the wind on it, as a share of what moves it away. From 1 on it goes, as soon as it is its turn. turned: at the worst angle to the wind instead of its own.</summary>
     public float Strain(int i, bool turned = false)
     {
         if (Air * Wind.LengthSquared() <= _lightest) return 0;
         ref readonly var b = ref _bodies[i];
-        if (!turned) return Strain(b, b.Axes, out _, out _);
+        var wind = Here(b);
+        if (!turned) return Strain(b, b.Axes, wind, out _, out _);
         const int angles = 24;
         float most = 0;
-        for (int k = 0; k < angles; k++) most = Math.Max(most, Strain(b, Turned.Of(Quaternion.CreateFromAxisAngle(Vector3.UnitZ, k * MathF.Tau / angles)), out _, out _));
+        for (int k = 0; k < angles; k++) most = Math.Max(most, Strain(b, Turned.Of(Quaternion.CreateFromAxisAngle(Vector3.UnitZ, k * MathF.Tau / angles)), wind, out _, out _));
         return most;
     }
 
@@ -86,7 +103,7 @@ public sealed partial class Movables
         for (int i = 0; i < _all; i++)
         {
             ref readonly var b = ref _bodies[i];
-            if (i == Count || b.Awake || b.Kind.Fixed || b.Kind.Guided || b.Rested == Wind || !Reached(b, car) || !Carries(b, out _, out _)) continue;
+            if (i == Count || b.Awake || b.Kind.Fixed || b.Kind.Guided || b.Rested == Wind || !Reached(b, car) || !Moves(b)) continue;
             _lifts.Add((Far(b, car), i));
         }
         if (Air * Wind.LengthSquared() > _lightestStanding)
@@ -101,12 +118,15 @@ public sealed partial class Movables
                 _windy.AddRange(_standing);
             }
             for (int k = 0; k < _windy.Count; k++)
-                if (Stands(_windy[k]) && Reached(_bodies[_all], car) && Carries(_bodies[_all], out _, out _)) _lifts.Add((Far(_bodies[_all], car), -1 - k));
+                if (Stands(_windy[k]) && Reached(_bodies[_all], car) && Moves(_bodies[_all])) _lifts.Add((Far(_bodies[_all], car), -1 - k));
         }
         _lifts.Sort(Closer);
-        for (int n = 0; n < Math.Min(AtOnce, _lifts.Count) && _lifts[n].Far < within; n++)
+        // those behind houses are passed over, and only now asked for: as far as the closest three that the wind gets at
+        for (int n = 0, tried = 0; n < _lifts.Count && tried < AtOnce && _lifts[n].Far < within; n++)
         {
             int i = _lifts[n].One;
+            if (Shelter != null && (i >= 0 || Stands(_windy[-1 - i])) && !Carries(_bodies[i < 0 ? _all : i], out _, out _, out _)) continue;
+            tried++;
             if (i < 0)
             {
                 if (!Stands(_windy[-1 - i])) continue;
@@ -120,8 +140,8 @@ public sealed partial class Movables
     /// <summary>One step of the wind on one that is awake. What it holds against a wall or in a heap is left alone after two seconds, so that it can sleep.</summary>
     void Blow(ref Body b, Vector3 car, float dt)
     {
-        if (b.Left || b.Kind.Guided || !Reached(b, car) || !Carries(b, out float area, out var arm)) return;
-        var way = Vector2.Normalize(Wind);
+        if (b.Left || b.Kind.Guided || !Reached(b, car) || !Carries(b, out var wind, out float area, out var arm)) return;
+        var way = Vector2.Normalize(wind);
         var goes = new Vector2(b.Velocity.X, b.Velocity.Y);
         if (b.Rested == Wind)
         {
@@ -131,7 +151,7 @@ public sealed partial class Movables
         b.Gets = Math.Min(b.Gets + (Vector2.Dot(goes, way) - b.Gets) * dt, 1);
         if (b.Gets < Stuck) b.Rested = Wind;
         (b.Blown, b.Carried) = (true, true);
-        var through = Wind - goes;
+        var through = wind - goes;
         float share = Air * area * through.Length() / b.Kind.Mass * dt;
         var gets = through * (share / (1 + share));                         // never more than the wind has, however light it is
         float along = Vector2.Dot(gets, way), most = Math.Max(Swept - Vector2.Dot(goes, way), 0);

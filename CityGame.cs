@@ -884,7 +884,8 @@ public sealed partial class CityGame : Game, ITogether
         var s = _car.Latest;
         _effects.Leaves.Body = (new(s.Position, s.Height), new(_car.Values.Length / 2 + .15f, _car.Values.Width / 2 + .15f, _car.Values.RoofHeight + .15f), s.Heading);
         BrushBushes();
-        _effects.Leaves.Move(_leafWorld!, _effects.Settings, _car.Wind, _free ? _fly.Eye.ToNumerics() : new(s.Position, s.Height + 1.5f), _effects.Time);
+        var eye = _free ? _fly.Eye.ToNumerics() : new(s.Position, s.Height + 1.5f);
+        _effects.Leaves.Move(_leafWorld!, _effects.Settings, _car.WindAt(new(eye.X, eye.Y)), eye, _effects.Time);
     }
 
     Flat? _recordedWind;
@@ -1016,7 +1017,7 @@ public sealed partial class CityGame : Game, ITogether
         var sag = damaged?.Sag ?? default;
         var pose = s with { Pitch = s.Pitch + sag.Y, Roll = s.Roll + sag.X };
         var body = pose.Drawn(values);
-        var copy = new Copy(new Vector4(s.Position.X, s.Position.Y, body.Height, s.Heading), new Vector4(paint, roof ?? paint, 0, body.Pitch), body.Roll);
+        var copy = new Copy(new Vector4(s.Position.X, s.Position.Y, body.Height - (damaged?.Down ?? 0), s.Heading), new Vector4(paint, roof ?? paint, 0, body.Pitch), body.Roll);
         to.Body.Move(0, copy, _origin);
         for (int i = 0; i < 4; i++)
         {
@@ -1024,7 +1025,8 @@ public sealed partial class CityGame : Game, ITogether
             bool bare = damaged?.Bare[i] == true;
             float leans = (damaged?.Leans[i] ?? 0) * (i % 2 == 0 ? 1 : -1);
             var (on, off) = bare ? (to.Bare, to.Wheels) : (to.Wheels, to.Bare);
-            on.Move(i, new Copy(new Vector4(w.Center.X, w.Center.Y, w.Center.Z, w.Heading), new Vector4(0, 0, 0, w.Pitch), w.Roll + leans), _origin);
+            if (damaged?.Off[i] == true) on.Move(i, new Copy(new Vector4(0, 0, -5000, 0)), _origin);       // it lies somewhere
+            else on.Move(i, new Copy(new Vector4(w.Center.X, w.Center.Y, w.Center.Z, w.Heading), new Vector4(0, 0, 0, w.Pitch), w.Roll + leans), _origin);
             off.Move(i, new Copy(new Vector4(0, 0, -5000, 0)), _origin);
         }
         return copy;
@@ -1120,7 +1122,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
         KeepOffCars();
         if (Night.At(_day.Hour) && _nightLights != null) Shine(_nightLights);
-        if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _off ? 0 : _day.Headlights, _day.Reach, OthersDriving());
+        if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _off || IsWreck(Me) ? 0 : _day.Headlights, _day.Reach, OthersDriving());
         _renderer.Haze = Haze.Shown;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
         _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung, Sky.Gusts);
@@ -1165,6 +1167,7 @@ public sealed partial class CityGame : Game, ITogether
             _sprites.End();
         }
         DrawNames(view * projection, fromWindow);
+        DrawHealth(view * projection, picture);
         if (!Waits) DrawNotice(fromWindow);
         SlowFrames.Did(FramePart.Hud);
         _renderer.ToWindow();

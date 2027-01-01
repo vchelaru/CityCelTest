@@ -27,6 +27,10 @@ public enum Kind : byte
     Files,
     /// <summary>A wildfire as it is now, see Blaze. Without one: all trees are whole again.</summary>
     Blaze,
+    /// <summary>The event that runs, as it is now, see Round. Without one: none runs. From somebody else: a wish that the host begins the event with this number.</summary>
+    Event,
+    /// <summary>To the host alone, during an event: what hit the own car, see Knock.</summary>
+    Knock,
     Comes, Goes,
 }
 
@@ -41,7 +45,7 @@ public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool O
 public readonly record struct Same(ulong Files)
 {
     /// <summary>Another number whenever a packet or a message changes.</summary>
-    public const ushort Version = 11;
+    public const ushort Version = 12;
 
     const int Bits = 21;
     static readonly string[] Parts = ["text", "land", "code"];
