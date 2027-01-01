@@ -48,6 +48,22 @@ struct LightVertex
         new VertexElement(12, VertexElementFormat.Color, VertexElementUsage.Color, 0), new VertexElement(16, VertexElementFormat.Vector4, VertexElementUsage.TextureCoordinate, 0));
 }
 
+/// <summary>
+/// A light of a town far away, 20 bytes. All of them share the four corners of one square, which FarDotVS in Cel.fx moves apart: with four corners of its own,
+/// as LightVertex has them, a point took 128 bytes.
+/// </summary>
+struct FarPoint
+{
+    public Vector3 At;
+    /// <summary>A: which of FarWindows.Sizes, so that the size needs no bytes of its own.</summary>
+    public Color Color;
+    /// <summary>The lower, the farther away it is still seen. From 1.5: with a halo, and seen from everywhere.</summary>
+    public float Number;
+    public readonly float Size => FarWindows.Sizes[Color.A];
+    public static readonly VertexDeclaration Declaration = new(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.TextureCoordinate, 1),
+        new VertexElement(12, VertexElementFormat.Color, VertexElementUsage.Color, 0), new VertexElement(16, VertexElementFormat.Single, VertexElementUsage.TextureCoordinate, 2));
+}
+
 /// <summary>Everything that shines: the picture of the light on the ground, the lamps, the windows of faraway towns, their glow in the sky, and stars.</summary>
 sealed class NightLights : IDisposable
 {
@@ -67,11 +83,13 @@ sealed class NightLights : IDisposable
     readonly EffectPass _column;
     bool _shaded;
     readonly EffectParameter _freeWay;
-    readonly EffectPass _pool, _dots, _sky, _stars;
+    readonly EffectPass _pool, _dots, _farDots, _sky, _stars;
     readonly Effect _fx;
     readonly RenderTarget2D _map;
     readonly DynamicVertexBuffer _moving;
-    readonly VertexBuffer _starQuads;
+    readonly VertexBuffer _starQuads, _square;               // _square: the corners of every far point
+    readonly IndexBuffer _squareIndex;
+    readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
     IndexBuffer _quads;
     int _most;
     VertexBuffer? _pools, _points;
@@ -96,7 +114,7 @@ sealed class NightLights : IDisposable
         _freeWay.SetValue(_free);
         _nearView = p["LightNear"];
         (_view, _shift, _windows, _ambient, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach) = (p["LightView2"], p["LightShift"], p["Windows"], p["Ambient"], p["BeamAt"], p["BeamWay"], p["CityGlow"], p["StarLight"], p["OwnCar"], p["LampLight"], p["BeamReach"]);
-        (_pool, _dots, _sky, _stars) = (fx.Techniques["Pool"].Passes[0], fx.Techniques["Dots"].Passes[0], fx.Techniques["NightSky"].Passes[0], fx.Techniques["Stars"].Passes[0]);
+        (_pool, _dots, _farDots, _sky, _stars) = (fx.Techniques["Pool"].Passes[0], fx.Techniques["Dots"].Passes[0], fx.Techniques["FarDots"].Passes[0], fx.Techniques["NightSky"].Passes[0], fx.Techniques["Stars"].Passes[0]);
         _map = new RenderTarget2D(device, Size * Parts, Size, false, SurfaceFormat.HalfVector4, DepthFormat.None, 0, RenderTargetUsage.DiscardContents);
         p["LightMap"].SetValue(_map);
         _moving = new DynamicVertexBuffer(device, LightVertex.Declaration, _movingNow.Length, BufferUsage.WriteOnly);
@@ -112,6 +130,8 @@ sealed class NightLights : IDisposable
         }
         _starQuads = new VertexBuffer(device, LightVertex.Declaration, stars.Count, BufferUsage.WriteOnly);
         _starQuads.SetData(stars.ToArray());
+        (_square = new(device, LeafBuffers.CornerDeclaration, 4, BufferUsage.WriteOnly)).SetData(Corners.Select(c => new Vector3(c.X, c.Y, 0)).ToArray());
+        (_squareIndex = new(device, IndexElementSize.SixteenBits, 6, BufferUsage.WriteOnly)).SetData(new short[] { 0, 1, 2, 2, 1, 3 });
     }
 
     public int Memory => Size * Parts * Size * 8;
@@ -259,21 +279,27 @@ sealed class NightLights : IDisposable
     /// <summary>The windows of a town as points, for where it is too far away for its models.</summary>
     public void Add(BuiltRegion built, Palette palette)
     {
+        long began = System.Diagnostics.Stopwatch.GetTimestamp();
         foreach (var (plan, hub) in built.Region.Plan.Hubs.Zip(built.Region.Hubs))
         {
             if (!_known.Add(hub) || !hub.Pieces.Any(p => Catalog.IsBuilding(p.Name))) continue;
             var middle = new Flat((float)(hub.Bounds.X0 + hub.Bounds.X1) / 2, (float)(hub.Bounds.Y0 + hub.Bounds.Y1) / 2);
-            var points = new List<LightVertex>();
+            var points = new List<FarPoint>();
             FarWindows.Find(plan, hub, middle, points, palette);
             if (points.Count == 0) continue;                                 // a place with a shed and no road, such as Yatsuda seen from far away: a buffer can't be empty
             float[] numbers = FarWindows.Sort(points);
-            var buffer = new VertexBuffer(_device, LightVertex.Declaration, points.Count, BufferUsage.WriteOnly);
+            var buffer = new VertexBuffer(_device, FarPoint.Declaration, points.Count, BufferUsage.WriteOnly);
             buffer.SetData(points.ToArray());
-            Room(points.Count / 4);
+            FarBytes += (long)points.Count * FarPoint.Declaration.VertexStride;
             float size = (float)Math.Max(hub.Bounds.X1 - hub.Bounds.X0, hub.Bounds.Y1 - hub.Bounds.Y0);
-            _towns.Add((hub, middle, points.Count / 4, buffer, points.Count, size / 2, numbers, points.Max(p => new Vector2(p.At.X, p.At.Y).Length())));
+            _towns.Add((hub, middle, points.Count, buffer, points.Count, size / 2, numbers, points.Max(p => new Vector2(p.At.X, p.At.Y).Length())));
         }
+        FarSeconds += System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalSeconds;
     }
+
+    /// <summary>The points of all towns in the memory of the graphics card, and how long it took to make them.</summary>
+    public long FarBytes { get; private set; }
+    public double FarSeconds { get; private set; }
 
     /// <summary>The towns of a plan that was loaded before.</summary>
     public void Forget()
@@ -281,9 +307,10 @@ sealed class NightLights : IDisposable
         foreach (var t in _towns) t.Windows.Dispose();
         _towns.Clear();
         _known.Clear();
+        FarBytes = 0;
     }
 
-    public (int Towns, int Points, int Lamps, int Pools) Count => (_towns.Count, _towns.Sum(t => t.Count / 4), _pointList.Count / 4, _poolList.Count / 4);
+    public (int Towns, int Points, int Lamps, int Pools) Count => (_towns.Count, _towns.Sum(t => t.Count), _pointList.Count / 4, _poolList.Count / 4);
 
     /// <summary>The cars that drive, and the driven one. Places count from origin.</summary>
     public void Cars(Cars? traffic, World world, Flat origin, Vector3 at, float heading, float pitch, float nose, float strength, float reach, IReadOnlyList<(Vector3 At, float Heading, CarPhysics.CarValues Car, int Out)>? others = null, int lampsOut = 0, Func<int, int>? trafficOut = null)
@@ -496,8 +523,14 @@ sealed class NightLights : IDisposable
             _shift.SetValue(new Vector3(t.Middle.X - origin.X, t.Middle.Y - origin.Y, 0));
             // only those that DotVS shows from here: from 5 km a twelfth of a town's points, and the rest were triangles without a pixel
             int seen = FarWindows.Seen(t.Numbers, d - t.Out);
+            if (seen == 0) continue;
             FarQuads += seen;
-            draws += Draw(_dots, t.Windows, seen * 4);
+            _farDots.Apply();
+            (_bind[0], _bind[1]) = (new(_square), new(t.Windows, 0, 1));
+            _device.SetVertexBuffers(_bind);
+            _device.Indices = _squareIndex;
+            _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, 2, seen);          // a draw for each town, as FarBoxes: each counts from its own middle
+            draws++;
         }
         return draws;
     }
@@ -506,7 +539,7 @@ sealed class NightLights : IDisposable
 
     public void Dispose()
     {
-        foreach (var r in new GraphicsResource?[] { _map, _free, _columns, _moving, _starQuads, _quads, _pools, _points }) r?.Dispose();
+        foreach (var r in new GraphicsResource?[] { _map, _free, _columns, _moving, _starQuads, _square, _squareIndex, _quads, _pools, _points }) r?.Dispose();
         foreach (var t in _towns) t.Windows.Dispose();
     }
 }
@@ -534,15 +567,17 @@ static class FarWindows
     /// Puts the points in the order in which distance takes them away: first those with a halo, which are always seen, then the windows and lamps by their number.
     /// Returns the number of each point, -1 with a halo. So a town far away draws the beginning of its points and no more.
     /// </summary>
-    public static float[] Sort(List<LightVertex> points)
+    public static float[] Sort(List<FarPoint> points)
     {
-        static float Number(LightVertex v) => v.Info.W >= 1.5f ? -1 : v.Info.W;
-        var order = Enumerable.Range(0, points.Count / 4).OrderBy(i => Number(points[i * 4])).ToArray();
-        var sorted = order.SelectMany(i => points.GetRange(i * 4, 4)).ToArray();
+        static float Number(FarPoint v) => v.Number >= 1.5f ? -1 : v.Number;
+        var sorted = points.OrderBy(Number).ToArray();
         points.Clear();
         points.AddRange(sorted);
-        return Enumerable.Range(0, order.Length).Select(i => Number(sorted[i * 4])).ToArray();
+        return sorted.Select(Number).ToArray();
     }
+
+    /// <summary>How large a point can be, in meters: FarPoint names one of them, and FarDotVS in Cel.fx has the same list. FarWindowsTests holds the two together.</summary>
+    public static readonly float[] Sizes = [.5f, .62f, 1.1f, 1.5f, 3];
 
     /// <summary>How many of the sorted points can be seen when the nearest of them is so far from the eye.</summary>
     public static int Seen(float[] numbers, float nearest)
@@ -557,12 +592,14 @@ static class FarWindows
         return low;
     }
 
-    public static void Find(CityGen.Plan plan, Layout hub, Flat middle, List<LightVertex> points, Palette palette)
+    public static void Find(CityGen.Plan plan, Layout hub, Flat middle, List<FarPoint> points, Palette palette)
     {
         var luck = new Random(11);
         void Point(Vector3 at, Color color, float size, float info)
         {
-            foreach (var (x, y) in new[] { (-1, -1), (-1, 1), (1, -1), (1, 1) }) points.Add(new() { At = at - new Vector3(middle.X, middle.Y, -(float)hub.Rise), Color = color, Info = new(x, y, size, info) });
+            int which = Array.IndexOf(Sizes, size);
+            if (which < 0) throw new ArgumentException($"a far point of {size} m: not one of FarWindows.Sizes");
+            points.Add(new() { At = at - new Vector3(middle.X, middle.Y, -(float)hub.Rise), Color = new(color.R, color.G, color.B, (byte)which), Number = info });
         }
         var tallest = hub.Pieces.Where(p => Catalog.IsBuilding(p.Name) && Shape(p.Name).Top > 40).OrderByDescending(p => Shape(p.Name).Top).Take(4).ToHashSet();
         Color[] neon = [new(255, 90, 150), new(90, 220, 255), new(255, 200, 60), new(120, 255, 160), new(255, 110, 70)];
