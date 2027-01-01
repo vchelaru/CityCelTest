@@ -91,6 +91,7 @@ public sealed partial class CityGame : Game, ITogether
     double _markedFor;
     float _lookYaw;
     readonly CameraRise _rise = new();
+    readonly RideWatch _ride = new();
     readonly CameraSwing _swing = new();
     readonly CameraOrbit _orbit = new();
     KeyboardState _keys;
@@ -682,6 +683,7 @@ public sealed partial class CityGame : Game, ITogether
         Recenter();
         _lookYaw = heading;
         _rise.Place(_car.State.Height, Uphill());
+        _ride.Placed();
         Orbit(float.PositiveInfinity);
         _rays.Jump();
     }
@@ -690,7 +692,7 @@ public sealed partial class CityGame : Game, ITogether
     {
         if (_mapOnly) { Done = true; return; }
         if (_loading != null) { GoOnLoading(time); return; }
-        SlowFrames.Begin(Session, _sharpness.Now, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
+        SlowFrames.Begin(Session, _sharpness.Now, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _ride);
         KeyboardState keys = Keyboard.GetState(), last = _keys;
         bool letGoZ = _letGoZ;
         _letGoZ = false;
@@ -846,6 +848,7 @@ public sealed partial class CityGame : Game, ITogether
         _otherCars?.Move();
         LogWeather();
         Session?.Step(car);
+        _ride.Step(car.Contacts);
         Sky.Step((float)CarPhysics.Car.Step, _car.Wind);                                              // with the car, so that a recorded drive has the same clouds
         Blow();
         StepRain();
@@ -998,6 +1001,7 @@ public sealed partial class CityGame : Game, ITogether
         _trains!.Follow(Math.Max(Clock - CarPhysics.Car.Step * (1 - _car.Share), 0), _origin);
         DrawPeople();
         _rise.Follow(s.Height, s.Speed, Uphill(), seconds);
+        _ride.Looks(_rise.Z - s.Height, _car.Contacts);
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
         Orbit(seconds);
     }
@@ -1054,6 +1058,7 @@ public sealed partial class CityGame : Game, ITogether
         var back = Back;
         var ahead = s.Position - back * (distance / 2);
         var (eye, moved) = _near.Eye(s.Position, _rise.Z, s.Heading, back, distance, up, slope, _orbit.Angle, _orbit.Below, _orbit.Late);
+        _ride.Eye(new(eye.X - s.Position.X, eye.Y - s.Position.Y, eye.Z - s.Height));
         var size = GraphicsDevice.PresentationParameters;
         var (target, lens) = CameraAim.At(eye, new(ahead, _rise.Z + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight, (float)size.BackBufferWidth / size.BackBufferHeight);
         return (eye, target, lens);

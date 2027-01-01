@@ -64,6 +64,9 @@ public sealed class SessionLog : IDisposable
         # "sky", "haze": the sliders of the panels on K and V from there on. "strike": a lightning, by the storm or the button. A replay leaves these out, because the car doesn't feel them.
         # "frames": of the last ten seconds, in ms. mean, the worst 1 % and the longest. present: until the screen took it, card: waited for the card, main: all else.
         # sharpness: as chosen in the window of Esc. A replay leaves it out.
+        # Then the ride in those ten seconds, which is calm at 0: eye: cm, the most that the way from the car to the camera changed from one frame to the next. look: the same for the
+        # height that the camera looks at, above the car's. hops: frames in which no wheel carried, of those with all wheels over road. lost: % of the steps with all
+        # wheels over road in which one carried nothing. A car that chatters on a smooth road has lost far above 0, and a camera that jerks has eye and look of several cm.
         # "hit": of the driven car. speed: what it lost or gained, m/s, and one up to the limit is harmless. at, way: seen from the car, x ahead. wide, high: of what was hit, m.
         # "bent": the car is drawn with its damage. hits: how many are in it. after: ms since the first of them. waited: for the shape of earlier hits, prepared: for what the car needs to bend.
         # "rainskin": what the rain hits of the bent car was ready, and how many ms that took. The damage doesn't wait for it.
