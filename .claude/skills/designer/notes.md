@@ -193,5 +193,5 @@ The user played it: an improvement, with some good things. Bad: far too much of 
 The user, 2026-12-31: "can we get one big city that has everything, small parts, big parts, gradual, gaps, organic growth, etc."
 
 - One city that grew over time: its density falls gradually and unevenly from the center to the fields, with small old quarters inside the big part and gaps left on purpose.
-- It is the first town planned with `citycli sketch`. The user sees one map of it, and nothing is built before they agree.
+- It is the first town planned with `citycli sketch`. The user about its second map, between Shinto and Minato: "the map looks great!" Its shape is settled.
 - Its sections are then built on all computers at once, so the plan splits it into parts that share no files.

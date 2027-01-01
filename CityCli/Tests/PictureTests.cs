@@ -103,11 +103,11 @@ public class PictureTests
         Assert.Equal([
             "click: destination 198,70, line 198,70, map True, car stands",
             "on its flag: destination none, line none, map True, car stands",
-            "map closed: 100 m above the round map", "closer: 40 m above the round map",
+            "map closed: 100 m above the round map, below the hints", "closer: 40 m above the round map, below the hints",
             "there: destination none, line none, map False, car is elsewhere", "there: none above the round map",
-            "quest: destination none, line 160,50, map False, car stands", "quest: 60 m above the round map",
-            "A: the line leads there", "A, map closed: 220 m above the round map",
-            "there, with the quest: destination none, line 160,50, map False, car is elsewhere", "there, with the quest: 70 m above the round map",
+            "quest: destination none, line 160,50, map False, car stands", "quest: 60 m above the round map, below the hints",
+            "A: the line leads there", "A, map closed: 220 m above the round map, below the hints",
+            "there, with the quest: destination none, line 160,50, map False, car is elsewhere", "there, with the quest: 70 m above the round map, below the hints",
             "double click: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True",
             "X: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True"], text.Split('\n'));
     }
@@ -183,6 +183,17 @@ public class PictureTests
         Assert.Equal(["before: no ring at the mouse, 0 pixels", "aiming: the ring is around the mouse", "marked: the ring is around the mouse", "mouse of the mark: 400,420"], text.Split('\n'));
     }
 
+    /// <summary>The user: "I feel like on resize we lose our 0.5". It was kept: half of a window of 3816 x 2080 is 1908 x 1040, which looks sharp. The scene and the mirror stay at half the window, however it got its size.</summary>
+    [Fact]
+    public void A_window_of_another_size_keeps_the_sharpness_that_was_chosen()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("resize-sharpness");
+        Assert.True(code == 0, text);
+        Assert.Equal(["Main Sharpness: 0.5x", "first 1280 x 720: scene 640 x 360, mirror 278 x 77, the menu says 0.5x", "set 1920 x 1080: scene 960 x 540, mirror 417 x 116, the menu says 0.5x",
+            "dragged 2265 x 1354: scene 1132 x 677, mirror 523 x 145, the menu says 0.5x", "dragged 1280 x 720: scene 640 x 360, mirror 278 x 77, the menu says 0.5x"], text.Split('\n'));
+    }
+
     [Fact]
     public void How_sharp_the_picture_is_changes_at_once_with_keys_gamepad_and_mouse()
     {
@@ -200,8 +211,8 @@ public class PictureTests
     {
         var times = new CityCelTest.FrameTimes();
         string? line = null;
-        for (int i = 0; line == null; i++) line = times.Add(i % 10 == 9 ? 210 : 10, 1, i % 10 == 9 ? 201 : 1, .5f, 1280, 720);
-        Assert.Equal("frames mean=30.0 worst1%=210.0 longest=210.0 main=8.0 present=1.0 card=21.0 sharpness=0.5 window=1280x720", line);
+        for (int i = 0; line == null; i++) line = times.Add(i % 10 == 9 ? 210 : 10, 1, i % 10 == 9 ? 201 : 1, .5f, 1280, 720, 640, 360);
+        Assert.Equal("frames mean=30.0 worst1%=210.0 longest=210.0 main=8.0 present=1.0 card=21.0 sharpness=0.5 window=1280x720 picture=640x360", line);
     }
 
     [Fact]

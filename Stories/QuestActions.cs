@@ -40,6 +40,7 @@ public static class QuestActions
         }
 
         public override void Begin(Story story) => story.Tell(_talk);
+        public override void Pass(Story story) { }
         public override bool Step(Story story, float seconds) => story.Talk != _talk;
     }
 
@@ -49,6 +50,7 @@ public static class QuestActions
         readonly float _seconds = QuestRow.Seconds(row.Details);
         float _left;
         public override void Begin(Story story) => _left = _seconds;
+        public override void Pass(Story story) { }
         public override bool Step(Story story, float seconds) => (_left -= seconds) <= 0;
     }
 
@@ -59,6 +61,7 @@ public static class QuestActions
         public readonly Spot Spot = new(row.Place.Name, row.Place.Stop, 8, false, null) { OfStep = true };
         public override bool Drives => true;
         public override void Begin(Story story) => story.Lead(this);
+        public override void Pass(Story story) => story.Driven(this);
         public override bool Step(Story story, float seconds) => story.Arrived;
     }
 }

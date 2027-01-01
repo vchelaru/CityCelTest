@@ -1,7 +1,9 @@
 # Quests
 
 Each `.csv` file here is a quest, and its file name is the quest's name. Edit it in a spreadsheet program or as text, save, and press H in the running game.
-Start it in the game: Esc, Stories. `citycli talk` finds mistakes and names the row, `citycli talk <name>` takes a picture of every line and drives the drives.
+Start it in the game: Esc, Stories. While it plays, Page Down begins it again at its next point and Page Up at the one before, with the hour, the weather and the car that it would have there.
+`citycli talk` finds mistakes and names the row, and lists every place, face with its moods, car and weather that a cell can name.
+`citycli talk <name>` plays it by itself and puts a picture of every line, drive and failure on one sheet. `--from <point>` begins at that point, and `--only <point>` also stops where it ends.
 
 | Column | What goes in |
 |---|---|
@@ -18,7 +20,7 @@ Start it in the game: Esc, Stories. `citycli talk` finds mistakes and names the 
 | drive | what the quest box says | until the car stops at the place |
 | wait | `1.5` | seconds |
 | fade | `out 1`, `in 2` | |
-| look | nothing for the row's place, `close` for only the house there without the road before it, or `car`. `in 3` or `car, in 3`: the camera moves there in 3 seconds | |
+| look | nothing for the row's place, `close` for the house there without the car before it, which shows when the camera goes on, or `car`. `in 3` or `car, in 3`: the camera moves there in 3 seconds | |
 | weather | a `weather` of `clouds.txt` | |
 | hour | `23:30`. `9:00, goes on`: the day goes on from there afterwards | |
 | lights | `off`: the windows around the place are dark. `on`: the house at the place has light in its ground floor | two lit houses at most |

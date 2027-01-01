@@ -3,6 +3,17 @@
 start     21:00     # not used
 minutes   48        # not used
 
+time      3:45 still night       # the same as 20:15, so that the night holds until here. Without it the dawn comes in from 20:15 on
+sky       #3C3C88 #2C307C #20266C #181E5C #12184C #0E1440 #0A1036 #080C2C
+light     #20295E 0.93
+mid       #20295E 0.93
+shadow    #161244 0.95
+clouds    #1A2056 0.96
+mountain  #1C2058 0.95
+ink       #080A20
+sun       #FFF6D0
+rings     #A85C98 0.60  #E09890 0.75
+
 time      4:30 end of the night
 sky       #4C4890 #2C2C74 #181A54 #0E1040
 light     #20295E 0.93

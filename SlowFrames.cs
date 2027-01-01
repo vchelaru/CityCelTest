@@ -35,7 +35,7 @@ static class SlowFrames
     }
 
     /// <summary>A frame begins, and the one before is over. The others: of the picture and the ride, for the line of every ten seconds.</summary>
-    public static void Begin(SessionLog? log, float sharpness, int wide, int high, RideWatch? ride = null)
+    public static void Begin(SessionLog? log, float sharpness, int wide, int high, int drawnWide, int drawnHigh, RideWatch? ride = null)
     {
         if (log == null && Tells == null) { (_log, _on) = (null, false); return; }
         Did(FramePart.Between);
@@ -44,7 +44,7 @@ static class SlowFrames
         {
             double ms = Stopwatch.GetElapsedTime(_began, _last).TotalMilliseconds;
             if (ms > Math.Max(Least, 2 * _usual)) Note(Text(ms, now));
-            if (_times.Add(ms, _parts[(int)FramePart.Present], _parts[(int)FramePart.Card], sharpness, wide, high) is { } line) Note(line + ride?.Line());
+            if (_times.Add(ms, _parts[(int)FramePart.Present], _parts[(int)FramePart.Card], sharpness, wide, high, drawnWide, drawnHigh) is { } line) Note(line + ride?.Line());
             _usual += (Math.Min(ms, 100) - _usual) * .02;
         }
         else (_times, _last) = (new(), Stopwatch.GetTimestamp());

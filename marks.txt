@@ -411,3 +411,13 @@
   under: light_red_36 at -4115.80,3361.60,218.14 turn 270, hit -4115.950,3357.789,224.076, 25.2 m away, Tenjin.Kawabata at -116 north, surfaces: pole of light_red_36 +0 mm lift 0 mm, light: faces the sun 0.72, lies 0.72, before the sun: nothing
   view: eye=-4141.0112,3356.8149,221.3001 way=0.987991,0.004634,-0.154440 wide=69.98 window=1512,949 mouse=718,181 hour=15.3638 car=-4133.411,3356.851,-359.731 shades=-4096,3072
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=2952.649,1181.06 flash=none last=never commit=246db5e27b3ff65ac453e4a6f4d3fd808644f3a6
+
+98 open
+  under: ground or rail at 2048.00,-2048.00,0.00 turn 0, hit 2020.912,-1753.501,15.645, 16.1 m away, Shiromi at 862 toward Jokamachi, surfaces: road of ground or rail +0 mm lift 0 mm, light: faces the sun 0.65, lies 0.65, before the sun: nothing
+  view: eye=2008.2921,-1743.8228,18.4255 way=0.897074,-0.417804,-0.143866 wide=69.98 window=1512,949 mouse=992,510 hour=9.6388 car=2014.275,-1746.609,-24.972 shades=2048,-1536
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=7918.607,3167.443 flash=none last=never commit=41969591ee43d80dfacc989da272efc8e8b54e40
+
+99 fixed: night.txt had no time between 20:15 and 4:30, so the sky blended toward the dawn's lighter, violet horizon all night and was 79 % there at 2:45. The night's look stands a second time at 3:45 and holds until then
+  under: sky
+  view: eye=2465.4417,-1757.0277,12.3000 way=-0.409553,-0.903754,-0.124479 wide=69.98 window=1512,949 mouse=823,292 hour=2.7656 car=2462.717,-1763.039,-183.765 shades=2560,-1536
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=9742.692,3897.077 flash=none last=never commit=41969591ee43d80dfacc989da272efc8e8b54e40

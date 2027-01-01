@@ -35,7 +35,7 @@ public class DrivesKeptTests
     }
 
     // a third road between two towns of its own, one with a main street that goes on far from it
-    const string Towns = LandKeptTests.Towns + """
+    internal const string Towns = LandKeptTests.Towns + """
         hub Sumire x at 1500,0
         road Nagai main 0,0 -> 0,600
         road Yoko street 0,300 -> 80,300
@@ -44,7 +44,7 @@ public class DrivesKeptTests
         freeway Naga x Sumire.Nagai south -> Tsuki.Mae north
 
         """;
-    const string Lands = LandKeptTests.Lands + """
+    internal const string Lands = LandKeptTests.Lands + """
 
         town Sumire x 1500,0 25 -120,-20 120,700
         town Tsuki x 1500,-900 25 -120,-200 120,20
@@ -103,7 +103,7 @@ public class DrivesKeptTests
         Assert.All(region.Freeways, r => Assert.True(kept.Has(r) && !other.Has(r)));
     }
 
-    sealed class Noted(params string[] has) : CityChecks.IDriven
+    internal sealed class Noted(params string[] has) : CityChecks.IDriven
     {
         public readonly List<string> Now = [];
         public bool Has(Freeway road) => has.Contains(road.Plan.Name);

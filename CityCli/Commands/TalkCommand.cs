@@ -12,7 +12,7 @@ static class TalkCommand
 
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("talk", argv, 0, 1, "pick", "hour", "size", "dir");
+        var args = new Arguments("talk", argv, 0, 1, "pick", "hour", "size", "dir", "from", "only");
         string? hour = args.Get("hour");
         double? time = hour == null ? null : Day.Clock(hour) ?? throw args.Wrong($"--hour needs a time such as 17:45, not '{hour}'");
         int[] Numbers(string option, char between) => args.Get(option) is not { } list ? [] : list.Split(between).Select(n => int.TryParse(n, out int v) && v > 0 ? v : throw args.Wrong($"--{option} needs numbers, not '{list}'")).ToArray();
@@ -28,11 +28,18 @@ static class TalkCommand
             SceneActions.Read(book, region.Plan.Hubs);
         }
         catch (FormatException e) { return (e.Message, 1); }
-        if (args.Positional.Count == 0) return (List(book), 0);
+        if (args.Positional.Count == 0) return (List(book, region.Plan.Hubs.SelectMany(StoryPlaces.Named).Select(p => p.Name)), 0);
 
         var name = args.Positional[0];
         var folder = Path.GetFullPath(args.Get("dir") ?? Path.Combine(CityFiles.Root, "out", "talks"));
-        if (book.Played.Exists(q => q.Quest.Name == name)) return (QuestShow.Run(name, folder, size), 0);
+        if (book.Played.Exists(q => q.Quest.Name == name)) 
+        {
+            if (args.Get("from") != null && args.Get("only") != null) throw args.Wrong("--from and --only are two ways to say where it begins: give one");
+            var points = Story.Points(book.Played.Find(q => q.Quest.Name == name)!);
+            if ((args.Get("only") ?? args.Get("from")) is { } point && !points.Contains(point)) throw args.Wrong($"{name} has no point '{point}'. It has: {string.Join(", ", points)}");
+            return (QuestShow.Run(region, name, folder, size, args.Get("only") ?? args.Get("from"), args.Get("only") != null), 0);
+        }
+        if ((args.Get("from") ?? args.Get("only")) != null) throw args.Wrong($"--from and --only are for a quest of quests/, and {name} is none");
         if (!book.Talks.ContainsKey(name)) throw args.Wrong($"there is no talk or radio '{name}'. There are: {string.Join(", ", book.Talks.Keys.Concat(book.Played.Select(q => q.Quest.Name)))}");
         var at = book.Spots.Find(p => p.Talk?.Name == name)?.Place;
         var lane = at is { } place ? LaneSpots.Nearest(region, new World(region), City.Car().Values, place) : LaneSpots.Nearest(region, new World(region), City.Car().Values, new(-636.8f, 153.5f));
@@ -56,9 +63,23 @@ static class TalkCommand
         }
     }
 
-    static string List(StoryBook book) => string.Join('\n', book.Talks.Values.Select(t => $"{(t.Radio ? "radio" : "talk ")} {t.Name}{(book.Spots.Where(s => s.Talk == t).Select(s => FormattableString.Invariant($" at {s.Place.X:0},{s.Place.Y:0}")).ToArray() is { Length: > 0 } at ? string.Concat(at) : "  (no spot starts it)")}")
+    /// <summary>What the cells of a quest can name, so that nobody has to guess.</summary>
+    static IEnumerable<string> Words(StoryBook book, IEnumerable<string> places)
+    {
+        foreach (var q in book.InOrder)
+            yield return $"quest {q.Quest.Name} of quests/: {q.Quest.Title}. Points: {string.Join(", ", Story.Points(q).Select(p => $"{p} (row {q.Lines[Array.FindIndex(q.Rows, r => r.Point == p)]})"))}{(q.Next == "" ? "" : $". Then {q.Next}")}";
+        if (book.Played.Count == 0) yield break;
+        string Files(string folder, string ending) => Path.Combine(CityFiles.Root, folder) is var f && Directory.Exists(f) ? string.Join(", ", Directory.GetFiles(f, "*" + ending).Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal)) : "";
+        yield return $"  place: {string.Join(", ", places)}";
+        yield return $"  who: {string.Join("; ", Files("Content/Portraits", ".png").Split(", ", StringSplitOptions.RemoveEmptyEntries).GroupBy(n => n!.Split('_')[0]).Select(g => $"{char.ToUpperInvariant(g.Key[0])}{g.Key[1..]}{(g.Count(n => n.Contains('_')) == 0 ? "" : $" ({string.Join(", ", g.Where(n => n.Contains('_')).Select(n => n[(n.IndexOf('_') + 1)..]))})")}"))}. Anybody else speaks without a face";
+        yield return $"  car: {Files("cars", ".txt")}";
+        yield return $"  weather: {string.Join(", ", CloudPlan.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "clouds.txt"))).Weathers.Keys)}";
+    }
+
+    static string List(StoryBook book, IEnumerable<string> places) => string.Join('\n', book.Talks.Values.Select(t => $"{(t.Radio ? "radio" : "talk ")} {t.Name}{(book.Spots.Where(s => s.Talk == t).Select(s => FormattableString.Invariant($" at {s.Place.X:0},{s.Place.Y:0}")).ToArray() is { Length: > 0 } at ? string.Concat(at) : "  (no spot starts it)")}")
         .Concat(book.Spots.Where(s => s.Opens != null).Select(s => FormattableString.Invariant($"spot {s.Name} opens {s.Opens} at {s.Place.X:0},{s.Place.Y:0}")))
-        .Concat(book.Quests.Select(q => $"quest {q.Name}: {q.Title} ({string.Join(", ", q.Steps.Select(s => s.Name))})"))
+        .Concat(book.Quests.Where(q => !book.Played.Exists(p => p.Quest == q)).Select(q => $"quest {q.Name}: {q.Title} ({string.Join(", ", q.Steps.Select(s => s.Name))})"))
+        .Concat(Words(book, places))
         .Concat(book.Played.SelectMany(q => q.Faces.Where(f => f.Mood != "" && !(CityFiles.Portrait(f.Speaker, f.Mood)?.EndsWith($"_{f.Mood.ToLowerInvariant()}.png") ?? false)).Select(f => $"  look at this, though it is no mistake: quests/{q.Quest.Name}.csv has '{f.Speaker} ({f.Mood})', and Content/Portraits has no face of that mood")))
         .Append("no mistakes"));
 }

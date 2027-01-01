@@ -25,6 +25,22 @@ public static class StoryPlaces
         }
     }
 
+    /// <summary>
+    /// How high the eye of this place has to be to see what stands there over a car in the lane before it, and how high up in the middle of what stands there it looks. The eye is where the foot of that
+    /// still shows over the roof of the car, and the roof is at the lower edge. length, width, roof: of the car. low: the tangent of the angle from the middle of the picture down to that edge.
+    /// </summary>
+    public static (float Eye, float Target) OverCar(Stories.QuestPlace at, float length, float width, float roof, float low)
+    {
+        Vector2 way = at.Front - at.Eye, road = Vector2.Normalize(new(-(at.Front - at.Stop).Y, (at.Front - at.Stop).X)), side = new(-road.Y, road.X);
+        float far = way.Length(), close = 0;
+        way /= far;
+        foreach (int s in new[] { -1, 1 })
+            foreach (int t in new[] { -1, 1 })
+                close = Math.Max(close, Vector2.Dot(at.Stop - at.Eye + road * (s * length / 2) + side * (t * width / 2), way));
+        float over = roof + .2f, eye = over * far / (far - close);                       // a little above the roof, for the mirrors and the springs
+        return (eye, eye - far * MathF.Tan(MathF.Atan(eye / far) - MathF.Atan(low)));
+    }
+
     /// <summary>"hub x,y", "hub.road at position" (the middle of the road there), or "x,y" of the whole land. Null when there is no such place.</summary>
     public static Vector2? Find(RegionPlan plan, string text)
     {

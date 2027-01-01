@@ -59,7 +59,7 @@ sealed class DrawEstimate(IWorldSource source, Palette palette, CarValues car) :
             }
         if (places.Count == 0) yield break;
         using var estimate = new DrawEstimate(new CitySource(built), new Palette(CityFiles.Materials), City.Car().Values);
-        estimate.Load(new((float)(box.X0 + box.X1) / 2, (float)(box.Y0 + box.Y1) / 2));
+        Took.Of("draw estimate: load", () => estimate.Load(new((float)(box.X0 + box.X1) / 2, (float)(box.Y0 + box.Y1) / 2)));
         foreach (var line in Lines(places.ConvertAll(p => (p.Name, p.At, estimate.At(p.At, p.Way) + Moving)))) yield return line;
     }
 
