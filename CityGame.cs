@@ -1185,11 +1185,11 @@ public sealed partial class CityGame : Game, ITogether
         _renderer.Super = _runs.Super ?? _sharpness.Now;
         _dashboard.Keep(_renderer.Picture);
         bool paused = _pause.Open;
-        _route?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active);
+        Line?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active);
         if (_worldMap.Open)
         {
             var car = _car.State;
-            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _raceSetup?.Way ?? _route, OnMaps(), Openings(), EventLeads ?? Destination, _runs.Active);
+            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _raceSetup?.Way ?? Line, OnMaps(), Openings(), EventLeads ?? Destination, _runs.Active);
             if (_runs.Label is { } shown) Label(shown, 1.5f);
             else { DrawHud(time); DrawProblem(); }
             DrawNotice();
@@ -1265,7 +1265,7 @@ public sealed partial class CityGame : Game, ITogether
             _dashboard.ShowHints = _hints.On;
             bool keys = !stage && !Waits && !paused && _drove < Learned;
             TellHints(keys);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, _route, stage, keys, OnMaps(), GasShare, _signal.Lit ? _signal.Side : 0);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), GasShare, _signal.Lit ? _signal.Side : 0);
             _mirror.DrawGlass();
         }
         else if (_flyKeys.All.Visible) Hud.Draw(FlyLayer, picture);
