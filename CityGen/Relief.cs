@@ -180,7 +180,7 @@ public sealed record Pier(double X, double Y, double Ground, double Top, double 
 /// </summary>
 public sealed record Ramp(Deck Deck, (string Name, double At, int Way) From, (string Name, double At, int Way) To)
 {
-    public const double Half = 2, Lane = 40;                     // half its road, and the meters to leave or to merge in
+    public const double Half = 2, Lane = 60;                     // half its road, and the meters to leave or to merge in: at 60 km/h a car gets across in that without a jerk
     public const double Steepest = .125, Tightest = 25;          // the slope and the radius of a bend that a car takes at speed
 }
 

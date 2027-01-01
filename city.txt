@@ -50,12 +50,23 @@
 #   where it runs across a slope. Two lines less than .5 m apart make a retaining wall, with a railing on top.
 # deck <name> <width> [walk=<m>] <x,y,height> -> <x,y,height> ...
 #   A road on pillars through these points. Both ends lie on a road, at its height, and nothing is built below it. walk: with sidewalks. Along an avenue it needs a height of 7.2 or more: its columns stand on the two sidewalks, with a beam across.
+# ramp <name> <road or deck> at <place> <side> -> [<x,y,height> -> ...] <road or deck> at <place> <side>
+#   A lane of its own, one way, from the side of one road to the side of another, without a crossing: up onto a deck, down from one, or both.
+#   The first place is where its lane begins to leave, the last one where it has joined: for 60 m after and before them it runs beside that road.
+#   place: as that road counts, x or y on a road and the meters from its first point on a deck. side: north, south, east or west of a road, left or
+#   right of a deck seen from its first point. Traffic keeps left, so the side says which way the ramp runs: cars leave to their left and join from the left.
+#   Without points it finds its own bend and slope. A bend of 120 m radius or more is driven at 60 km/h. Only on an avenue, a main road or a deck
+#   without sidewalks. check says what to write when it is too steep, bends too tightly, has no room for its lane, or runs through something you ordered.
+#   Example, Tests/ramp_town.txt: ramp Nobori Iriguchi at -230 north -> Kosoku at 425 left
 # canal <x,y> -> <x,y> <height of the water>          roads across it become bridges
 # railing <x,y> -> <x,y>          the gaps where a car could leave a town with a freeway get theirs by themselves
 # trees <road> <zelkova|ginkgo|camphor|cherry> [from=<x or y>] [to=<x or y>] [deep=<m>]
 #   Large trees along both sidewalks. deep: also a lawn with more of them, and the houses stand behind it.
 # footbridge <road> at <x or y>
 # gate <road> at <x or y> <the way of those who read it> = <text>          an arch over the road with a greeting, where a town begins
+# place <name> on <road> at <x or y> <side>
+#   A name for what stands there, by which the quests in quests/ find it: drive to it, look at it, put a car in front of it. When the town changes, move the
+#   line along with the building. Example: place doctors_office on Ekimae at 802 left
 # railway <x,y> -> <x,y> [-> ...]
 #   One track in a smooth line through the points. The word station in place of a point is the track behind the hub's station:
 #   railway -340,-105 -> -45,-23 -> station -> 130,-21 -> 430,-60. Every street that it meets gets a level crossing by itself.

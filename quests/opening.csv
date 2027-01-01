@@ -1,0 +1,25 @@
+﻿point,place,action,who,details
+home,neighbors_house,start,,The night you are born
+,,fade,,out
+,,hour,,23:30
+,,weather,,storm
+,,traffic,,none
+,,car,,oldhatch
+,parents_house,look,,
+,,fade,,in 2
+,,wait,,1
+,,say,Dad (worried),Is it time?
+,,say,Mom (brave),Yes. It's time.
+next_door,neighbors_house,look,,
+,,say,Dad (pleading),I'm sorry to wake you. The baby is coming. Will you drive us to the doctor?
+,,say,Neighbor (kind),Of course. Get in!
+,,fade,,out 1
+drive,neighbors_house,car,,oldhatch
+,,traffic,,normal
+,,fade,,in 1
+,doctors_office,drive,,Drive to the doctor's office
+arrive,,wait,,0.5
+,,look,,
+,,say,Neighbor (relieved),Here we are.
+,,fade,,out 2
+,,end,,

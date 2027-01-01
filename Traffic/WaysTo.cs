@@ -27,9 +27,12 @@ public sealed class Lanes
         yield return made;
     }
 
+    static bool OfHub(Link l) => l.Network.Freeway < 0;
+
     Lanes(Network[] nets)
     {
-        All = nets.SelectMany(n => n.Links).Where(l => l.Kind is LinkKind.Lane or LinkKind.Turn).ToArray();
+        // with the last meters of a ramp, which are its only way on
+        All = nets.SelectMany(n => n.Links).Where(l => l.Kind is LinkKind.Lane or LinkKind.Turn || l.Kind == LinkKind.Shift && OfHub(l)).ToArray();
         (Before, Others, _in) = (new List<int>[All.Length], new List<int>[All.Length], []);
         (_x, _y) = (float.MaxValue, float.MaxValue);
         float x1 = float.MinValue, y1 = float.MinValue;
