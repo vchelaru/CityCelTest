@@ -45,6 +45,9 @@ public interface IWorld
     /// <summary>The same as PushOut for a car that stands at this height, so that a railing on a bridge stops nobody below.</summary>
     Vector2 PushOut(Vector2 center, float radius, float height) => PushOut(center, radius);
 
+    /// <summary>The same for what may fly: a rail or a fence, which has no height for a car, is under it.</summary>
+    Vector2 PushOutFlying(Vector2 center, float radius, float height) => PushOut(center, radius, height);
+
     /// <summary>The shortest way out of anything solid that a point is in, ground or obstacle, as a direction and meters. Zero meters: it is in nothing.</summary>
     (Vector3 Out, float Deep) Inside(Vector3 point)
     {
@@ -95,6 +98,7 @@ public interface IWorld
         public (float Height, Vector2 Slope)? WaterAt(Vector2 point) => world.WaterAt(origin + point);
         public Vector2 PushOut(Vector3 point) => world.PushOut(new Vector3(origin, 0) + point);
         public Vector2 PushOut(Vector2 center, float radius, float height) => world.PushOut(origin + center, radius, height);
+        public Vector2 PushOutFlying(Vector2 center, float radius, float height) => world.PushOutFlying(origin + center, radius, height);
         public IWorld From(Vector2 more) => world.From(origin + more);
     }
 }
@@ -127,11 +131,11 @@ public readonly record struct CarState(Vector2 Position, float Heading, float Sp
     /// <summary>
     /// Where to draw a wheel: front left, front right, rear left, rear right. Center: of the wheel. Angles as for the body, with the
     /// steering and the spin in them. The body leans over wheels that stand square to the ground, and one that tips over takes them along.
-    /// A wheel moves only up and down in its well, and no farther than that has room; see Drawn.
+    /// A wheel moves only up and down in its well, and no farther than that has room; see Drawn. aside: m to the left that a hit has moved its well, see CarDamage.Arch.
     /// </summary>
-    public (Vector3 Center, float Heading, float Pitch, float Roll) Wheel(int i, CarValues v)
+    public (Vector3 Center, float Heading, float Pitch, float Roll) Wheel(int i, CarValues v, float aside = 0)
     {
-        float x = (i < 2 ? v.Wheelbase : -v.Wheelbase) / 2 + v.AxlesAhead, y = (i & 1) == 0 ? v.Track / 2 : -v.Track / 2;
+        float x = (i < 2 ? v.Wheelbase : -v.Wheelbase) / 2 + v.AxlesAhead, y = ((i & 1) == 0 ? v.Track / 2 : -v.Track / 2) + aside;
         var ground = Axes(Stands.X, Stands.Y);
         var center = ground.Along * x + ground.Across * y + ground.Up * v.WheelRadius;
         center.Z = Wheels[i] + v.WheelRadius * ground.Up.Z;
@@ -142,8 +146,8 @@ public readonly record struct CarState(Vector2 Position, float Heading, float Sp
         var onBody = foot + body.Up * (v.WheelRadius + Math.Clamp(Wheels[i] - foot.Z, -v.WheelDrop, WheelRoom));
         center = Vector3.Lerp(center, onBody, Held);
         var off = center - foot - body.Up * v.WheelRadius;
-        float pressed = Vector3.Dot(off, body.Up);
-        center += body.Up * (Math.Clamp(pressed, -v.WheelDrop, WheelRoom) - pressed) - body.Along * Vector3.Dot(off, body.Along);
+        float pressed = Vector3.Dot(off, body.Up), across = Vector3.Dot(off, body.Across);
+        center += body.Up * (Math.Clamp(pressed, -v.WheelDrop, WheelRoom) - pressed) - body.Along * Vector3.Dot(off, body.Along) + body.Across * (Math.Clamp(across, -WheelAside, WheelAside) - across);
 
         // the wheel turns by its steering and its spin first, and then with what it is fixed to
         var on = Axes(Stands.X + MathF.IEEERemainder(drawn.Pitch - Stands.X, MathF.Tau) * Held, Stands.Y + MathF.IEEERemainder(drawn.Roll - Stands.Y, MathF.Tau) * Held);
@@ -158,10 +162,15 @@ public readonly record struct CarState(Vector2 Position, float Heading, float Sp
 
     /// <summary>m that a wheel is drawn up into its well at most, from where it rests. There the tire is still behind the lip of the well, on every model.</summary>
     public const float WheelRoom = .09f;
+    /// <summary>m that a wheel on the ground is drawn beside its well at most, when the body leans over it. In a curve on level ground it is less; a car that rolls down a bank had its wheels beside it.</summary>
+    public const float WheelAside = .10f;
+
+    const float Rubber = .15f;                          // m that the stops of the springs give at the hardest landing
 
     /// <summary>
     /// How to draw the body: the corner over a wheel that is at the top of its well goes up with it. The springs of the physics give way farther
-    /// than the wells have room, which makes curbs and landings soft.
+    /// than the wells have room, which makes curbs and landings soft. A wheel farther up than springs and rubber give has no say: in the physics one falls at 3 m/s at most and
+    /// stays meters above a car that rolled down a bank, or is in the side of that bank. The body was drawn rolled over to reach it.
     /// </summary>
     public CarState Drawn(CarValues v)
     {
@@ -172,7 +181,8 @@ public readonly record struct CarState(Vector2 Position, float Heading, float Sp
             float x = (i < 2 ? v.Wheelbase : -v.Wheelbase) / 2 + v.AxlesAhead, y = (i & 1) == 0 ? v.Track / 2 : -v.Track / 2;
             var hub = ground.Along * x + ground.Across * y + ground.Up * v.WheelRadius;
             hub.Z = Wheels[i] + v.WheelRadius * ground.Up.Z - Height;
-            wheels[i] = new(x, y, Vector3.Dot(hub, body.Up) - v.WheelRadius);
+            float up = Vector3.Dot(hub, body.Up) - v.WheelRadius, most = v.WheelTravel + Rubber;
+            wheels[i] = new(x, y, up <= most ? up : Math.Max(2 * most - up, 0));           // little by little
         }
         var by = Fit(wheels, v.PitchInertia, v.RollInertia) * (1 - Tips(Pitch - Stands.X, Roll - Stands.Y));      // one that tips over takes its wheels along instead
         return by == Vector3.Zero ? this : this with { Height = Height + by.Z, Pitch = Pitch + by.X, Roll = Roll + by.Y };
@@ -384,7 +394,8 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         {
             _due -= Step;
             _before = _now;
-            Move(input, (float)Step);
+            if (Carried is { } by) Carry(by((float)Step));
+            else Move(input, (float)Step);
             Stepped?.Invoke(this);
         }
         _due = Math.Max(_due, 0);

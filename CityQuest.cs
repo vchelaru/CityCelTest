@@ -22,10 +22,42 @@ public sealed partial class CityGame
     (Vector3 Eye, Vector3 Target)? _lookFrom;
     float _looked, _lookFor;
 
-    /// <summary>What the window of Esc offers: every quest, and to leave the one that plays.</summary>
-    ((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But) StoriesNow() => _story == null ? ([], null, null) :
-        (_story.Book.InOrder.Where(q => !_story.Hides(q)).Select(q => (q.Quest.Title, (Action)(() => PlayQuest(q)))).ToArray(),
-        _story.Playing is { } now ? ($"Leave the story: {now.Quest.Title}", _story.Leave) : null, Together ? "Only when you play alone" : null);
+    /// <summary>What the window of Esc offers while a quest plays: to leave it.</summary>
+    (string Title, Action Do)? LeaveStory() => _story?.Playing is { } now ? ($"Leave the story: {now.Quest.Title}", _story.Leave) : null;
+
+    /// <summary>A plain start by a player opens on the title screen. Every argument asks for something else: a run, a test, a game with others, a game without a window.</summary>
+    internal static bool OpensOnTitle(string[] args) => args.Length == 0;
+
+    /// <summary>Free Mode: no quest begins and nobody talks. The shops and the bed are there.</summary>
+    bool _justDriving;
+    internal bool JustDriving => _justDriving;
+
+    /// <summary>Story Mode of the title screen: the story goes on with the first quest that wasn't played to its end, or begins again when all were.</summary>
+    internal void StoryMode()
+    {
+        JustDrive(false);
+        var quests = _story.Book.InOrder.Where(q => !_story.Hides(q)).ToArray();
+        if ((quests.FirstOrDefault(q => _story.State(q.Quest.Name) != QuestState.Done) ?? quests.FirstOrDefault()) is { } next) PlayQuest(next);
+    }
+
+    /// <summary>Free Mode of the title screen: the same city without quests and talks.</summary>
+    internal void FreeMode() => JustDrive(true);
+
+    void JustDrive(bool only)
+    {
+        Session?.Note($"mode {(only ? "free" : "story")}");
+        if (only == _justDriving) return;
+        _justDriving = only;
+        NewStory();
+    }
+
+    /// <summary>The row Title screen of the window of Esc: the car is back where the game starts, as after Restart, and the title screen asks again.</summary>
+    internal void ToTitle()
+    {
+        if (EventOff(Online.Held.Restart)) return;
+        BeginAgain();
+        _pause.ShowTitle();
+    }
 
     /// <summary>from: a point of it to begin at, for trying it. Nothing: from its first row.</summary>
     internal void PlayQuest(PlayedQuest quest, string? from = null)
@@ -213,7 +245,7 @@ public sealed partial class CityGame
     // ------------------------------------------------------------ the camera
     /// <summary>A quest shows something from there, and not from behind the car.</summary>
     bool Watches => _look != null || _looked < _lookFor;
-    internal bool HidesCar => _look != null && _lookOver;
+    internal bool HidesCar => _look != null && _lookOver || Flies;
     /// <summary>For tests: the car is drawn where it stands.</summary>
     internal bool ShowsCar => _scene.Cars[_driven].Body.Places[0].Place.Z > -1000;
     /// <summary>The camera stands where it should, and all that it sees is there.</summary>

@@ -20,7 +20,7 @@ public sealed partial class Story
     readonly HashSet<string> _flags = new();
     readonly Queue<Talk> _waiting = new();
     readonly Dictionary<(int, int), List<Spot>> _spots = new();
-    readonly List<Spot> _used = new();                    // since the car came there: what starts by itself does so once for each visit
+    readonly List<Spot> _used = new();                    // since the car came there: what starts by itself does so once for each visit, and what the player has done there isn't offered again
     Action<int>? _picked;
     int _line;
 
@@ -253,8 +253,10 @@ public sealed partial class Story
 
         void Look(Spot spot)
         {
-            if (_used.Contains(spot) || !There(spot)) return;
+            bool used = _used.Contains(spot);
+            if (used && !spot.Asks || !There(spot)) return;
             if (!spot.Driving) Shown.Add(spot);
+            if (used) return;
             if (Talk != null && !(Talk.Radio && spot == _driveTo)) return;         // a line that is said on the way doesn't keep the drive from ending
             float far = Vector2.Distance(spot.Place, car) - spot.Radius;
             if (spot.Driving)
@@ -269,6 +271,13 @@ public sealed partial class Story
         }
     }
 
+    /// <summary>The player has done there what it is for, such as sleeping: it isn't offered again until the car has left its circle.</summary>
+    public void Use(Spot spot)
+    {
+        if (!_used.Contains(spot)) _used.Add(spot);
+        if (Inside == spot) Inside = null;
+    }
+
     /// <summary>The driver wants what begins where the car stands. The spot, whose talk runs now or whose place is to be opened, or null when there is nothing, or when it is closed.</summary>
     public Spot? Enter()
     {
@@ -276,7 +285,7 @@ public sealed partial class Story
         if (!IsOpen(spot))
         {
             if (!Closes(spot)) return null;
-            Inside = null;
+            Use(spot);
             Begin(spot.ClosedTalk!);
             return null;
         }
@@ -286,6 +295,7 @@ public sealed partial class Story
             if (Begins != null) Begins(quest); else Play(quest);
         }
         else if (spot.Talk != null) Begin(spot.Talk);
+        if (spot.Opens == null) Use(spot);                // what it opens may be left without having done anything there: then it is offered again
         return spot;
     }
 }

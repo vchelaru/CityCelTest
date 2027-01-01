@@ -33,6 +33,7 @@ public sealed partial class CityGame
         public bool WorksOnOld;                                           // on hits from before this computer was there
         public BentLook? Look;
         public CarState? Pose;
+        public readonly WheelWatch Watch = new();
         public Pose Now;                                                 // the same as it came
     }
 
@@ -185,6 +186,7 @@ public sealed partial class CityGame
             if (o.Look == null && ((Shows(number, o) is var on && on != default ? Fitted(o.Type, on) : null) ?? WholeOf(o.Type)) is var whole && whole != o.Batches.Body.Model) o.Batches.Body.Become(whole);
             var paint = PaintOf(number, o);
             var body = Put(s, _cars[o.Type].Values, o.Look, o.Batches, NumberOf(paint.Body), NumberOf(paint.Roof));
+            WatchWheels(o.Watch, "player", number, _cars[o.Type].Values, body, o.Look, o.Batches);
             var lamps = p.Brakes && !IsWreck(number) ? o.Look != null ? o.Look.Brakes : Brakes(o.Type) : null;
             if (lamps != null) o.Brakes.Become(lamps);
             o.Brakes.Move(0, lamps != null ? body : SceneRegion.Below(body), _origin);

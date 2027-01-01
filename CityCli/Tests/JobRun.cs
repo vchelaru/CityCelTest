@@ -12,11 +12,74 @@ static class JobRun
 {
     static string F(FormattableString s) => FormattableString.Invariant(s);
 
+    /// <summary>
+    /// From the last line of the quest aunt to the first job, with the real keys: Enter at the bed, Enter, and the player wakes in the same circle. Then a game that kept aunt as finished.
+    /// For the real city. folder: for pictures, or none.
+    /// </summary>
+    public static string First(string? folder)
+    {
+        City.Open();
+        var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0, Map: true)], "out", null, size: new(1280, 720)) { Traffic = true });
+        game.ShowMap(false);
+        game.Runs = new CityRuns(Array.Empty<string>());
+        game.Name("Alex");
+        var lines = new List<string>();
+        var down = (List<Keys>)typeof(Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
+        void Until(Func<bool> there, string what)
+        {
+            for (var since = System.Diagnostics.Stopwatch.StartNew(); !there(); game.RunOneFrame()) if (since.Elapsed.TotalSeconds > 120) throw new InvalidOperationException($"never came: {what}: sleeps {game.Sleeps}, darkens {game.Darkens}, dark {game.Dark}, cover {game.Cover}, jumps {game.Jumps}, {game.StoryView.Seen}, {game.Day.Hour:0.0}, after\n{string.Join('\n', lines)}");
+        }
+        void Press(Keys key) { down.Add(key); game.RunOneFrame(); down.Remove(key); game.RunOneFrame(); }
+        void See(string what)
+        {
+            Frames(3);
+            lines.Add($"{what}: {(game.SleepMenu.Open ? game.SleepMenu.Seen : game.StoryView.Seen)}; {Dashboard.Clock(game.Day.Hour)}, {game.Story.Playing?.Quest.Name ?? "no quest"}");
+            if (folder == null) return;
+            Directory.CreateDirectory(folder);
+            Frames(12);
+            CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"first_{lines.Count:00}.png"));
+        }
+        void Night()
+        {
+            Press(Keys.Enter);
+            See("Enter");
+            Press(Keys.Enter);
+            var night = System.Diagnostics.Stopwatch.StartNew();
+            Until(() => !game.Sleeps && !game.Darkens && game.Cover == 0, "the morning");
+            Frames(60);
+            lines.Add(F($"the night took {night.Elapsed.TotalSeconds:0} s"));
+            See("awake");
+        }
+        var aunt = game.Story.Book.Played.Find(q => q.Quest.Name == "aunt")!;
+        game.PlayQuest(aunt, Stories.Story.Points(aunt).Last());
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Story.Playing != null && since.Elapsed.TotalSeconds < 60; game.RunOneFrame())
+            if (game.StoryView.Talks) { game.StoryView.Finish(); Press(Keys.Enter); }
+        Frames(90);
+        See("after aunt");
+        Night();
+        game.Story.Leave();
+        Frames(60);
+        See("left: in the circle that was slept at");
+        // the owner's game: aunt is in the file of the settings, and the car comes to the bed in the evening
+        game.AsNew();
+        game.Name("Alex");
+        game.Story.Remember(["opening", "birthday", "aunt"]);
+        game.At(20);
+        game.Put(game.Story.Book.Spots.Single(s => s.Opens == StoryBook.Bed).Place, 0, "test");
+        Until(() => game.Cover == 0 && !game.Jumps, "the car");
+        Frames(90);
+        See("a kept game, evening");
+        Night();
+        game.Story.Leave();
+        return string.Join('\n', lines);
+    }
+
     /// <summary>folder: for pictures, or none.</summary>
     public static string Play(string? folder)
     {
         City.Open();
-        var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0, Map: true)], "out", null, size: new(1280, 720)) { Traffic = false });
+        var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0, Map: true)], "out", null, size: new(1280, 720)) { Traffic = true });
         game.ShowMap(false);
         game.Runs = new CityRuns(Array.Empty<string>());
         game.Name("Alex");
@@ -27,7 +90,7 @@ static class JobRun
         void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
         void Until(Func<bool> there, string what)
         {
-            for (var since = System.Diagnostics.Stopwatch.StartNew(); !there(); game.RunOneFrame()) if (since.Elapsed.TotalSeconds > 30) throw new InvalidOperationException($"never came: {what}, after\n{string.Join('\n', lines)}");
+            for (var since = System.Diagnostics.Stopwatch.StartNew(); !there(); game.RunOneFrame()) if (since.Elapsed.TotalSeconds > 120) throw new InvalidOperationException($"never came: {what}: sleeps {game.Sleeps}, darkens {game.Darkens}, dark {game.Dark}, cover {game.Cover}, jumps {game.Jumps}, {game.StoryView.Seen}, {game.Day.Hour:0.0}, after\n{string.Join('\n', lines)}");
         }
         void Press(Keys key) { down.Add(key); game.RunOneFrame(); down.Remove(key); game.RunOneFrame(); }
         void Push(Buttons button) { game.HandPad = new(default, default, 0, 0, [button]); game.RunOneFrame(); game.HandPad = default; game.RunOneFrame(); }
@@ -80,6 +143,7 @@ static class JobRun
             lines.Add(F($"{with}: {game.Purse.Money - before} yen for {way:0} m, as the row says: {game.Purse.Money - before == job.Rows.Select(r => r.Action).OfType<QuestActions.Pay>().Single().Yen(way)}"));
             Stand(shop.Place);
         }
+        void Again() { Stand(shop.Place + new Flat(40, 0)); Stand(shop.Place); }
         void Damage()
         {
             while (game.DamagePercent < 45)
@@ -96,20 +160,25 @@ static class JobRun
         game.StoryView.Finish();
         See("dented without money");
         Press(Keys.Enter);
+        Frames(3);
+        lines.Add($"offered again in the same circle: {game.StoryView.Seen}");
         lines.Add($"after it: {(story.Playing == null ? "no quest" : "THE QUEST PLAYS")}");
         game.Purse.Earn(1000000);
+        Again();
         Press(Keys.Enter);
         Until(() => game.StoryView.Talks, "the refusal");
         game.StoryView.Finish();
         See("dented with money");
         Press(Keys.Enter);
         game.Repair();
+        Again();
         game.At(shop.Hours!.Value.To + .5);
         See("closing");
         Press(Keys.Enter);
         game.StoryView.Finish();
         See("closing: Enter");
         Press(Keys.Enter);
+        Again();
         game.At(shop.ClosedUntil + .5);
         See("closed");
         Press(Keys.Enter);

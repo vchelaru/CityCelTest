@@ -28,6 +28,7 @@ import countryside
 import hubs
 import japan
 import loads
+import planes
 from japan import Site, raised, zakkyo
 from kit import GLOW, MATERIALS, PALETTE, Mesh, camera, car, collection, look, reset, sky
 
@@ -591,6 +592,8 @@ def piece(name):
     elif kind == "load":                         # what the car you drive carries on a delivery
         piece("_".join(["carbody", *a[:-1]]))
         return loads.build(name, a[0] if len(a) > 1 else "kei", a[-1])
+    elif kind == "plane" and a:                  # the plane that the player can fly, and what moves on it
+        return planes.build(name, a[0])
     elif kind == "bar":                          # the ram bar on the nose of a car you can drive
         bars.build(name, a[0] if a else "kei")
     elif kind in ("taxibody", "truckbody"):      # of the traffic: with copies of "wheel" too

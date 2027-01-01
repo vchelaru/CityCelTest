@@ -163,6 +163,15 @@ public sealed partial class World : IWorld
         return push;
     }
 
+    /// <summary>The rails and fences have no height. What flies is over them from here on.</summary>
+    const float OverWalls = 1.3f;
+    public Vector2 PushOutFlying(Vector2 center, float radius, float height)
+    {
+        var push = Solid(center, radius, height, true);
+        foreach (var area in Near(center + push)) push += area.PushOut(center + push, radius, height, _origin);
+        return push;
+    }
+
     public Vector2 PushOut(Vector3 point)
     {
         var push = Solid(new Vector2(point.X, point.Y), .001f, point.Z);
@@ -172,7 +181,7 @@ public sealed partial class World : IWorld
 
     public Vector2 PushOut(Vector2 center, float radius) => Solid(center, radius, float.MinValue);
 
-    Vector2 Solid(Vector2 center, float radius, float height)
+    Vector2 Solid(Vector2 center, float radius, float height, bool flies = false)
     {
         double x = (double)center.X + _origin.X, y = (double)center.Y + _origin.Y;
         var near = Near(x, y);
@@ -203,7 +212,7 @@ public sealed partial class World : IWorld
             var d = at - close;
             float length = d.Length(), reach = radius + w.Half;
             // right on the middle of a wall either side is as good
-            if (length < reach) at = close + (length > 1e-5f ? d / length : Vector2.Normalize(new Vector2(along.Y, -along.X))) * reach;
+            if (length < reach && !(flies && height > GroundAt(at, height).Height + OverWalls)) at = close + (length > 1e-5f ? d / length : Vector2.Normalize(new Vector2(along.Y, -along.X))) * reach;
         }
         if (_standing.Wall is var (from, to, half, top) && height < top)
         {

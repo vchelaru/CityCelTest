@@ -524,4 +524,23 @@ public class StoryTests
         story.Remember(["aunt"]);
         Assert.Equal("home", Assert.Single(story.Waiting).Name);
     }
+
+    /// <summary>Free Mode: what is left of a book is where a place opens and what the map marks. Nobody waits to talk, and no quest is in it.</summary>
+    [Fact]
+    public void A_book_without_its_stories_keeps_the_shops_the_bed_and_the_marks_of_the_map()
+    {
+        const string town = "quest milk: Fresh milk\nstep buy: Buy the milk\nplace there\nradius 10\ntalk begin\nA: Milk, please.\nstart milk\nspot asker\nplace here\nstarts begin\n"
+            + "spot shop\nplace there\naction Repair your car\nname Mori's\nopens repair_shop\nspot home\nplace here\naction Sleep\nname Home\nopens bed\nif aunt done\nspot parents\nplace there\nsign house\nname Home\nif not aunt done";
+        var all = StoryBook.Parse([("talks/test.txt", town)], Place, ["aunt"]);
+        Assert.Equal(["asker", "shop"], new Story(all).Waiting.Select(s => s.Name).Order());
+        var places = all.Places();
+        Assert.Empty(places.Talks);
+        Assert.Empty(places.Quests);
+        Assert.Empty(places.Played);
+        var story = new Story(places);
+        Assert.Equal("shop", Assert.Single(story.Waiting).Name);
+        Assert.Equal(["parents", "shop"], story.Signs.Select(s => s.Name).Order());
+        story.Remember(["aunt"]);
+        Assert.Equal(["home", "shop"], story.Signs.Select(s => s.Name).Order());
+    }
 }

@@ -46,6 +46,7 @@ public sealed partial class CityGame
         {
             (_asleep, _waking) = (null, true);
             Slept(choice);
+            if (_bed != null) _story.Use(_bed);
             if (_bed?.Parks is { } parks) BeginJump(Jump(parks));
         }
         else if (_waking && _jump == null && _held == 0)

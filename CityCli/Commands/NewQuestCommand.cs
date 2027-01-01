@@ -26,7 +26,7 @@ static class NewQuestCommand
         return ($"""
             {file}
             {string.Join('\n', rows.Select((r, i) => $"{i + 1,3}  {r}"))}
-            It plays as it is: Esc, Stories in the game, or "citycli talk {name} --dir out/{name}" for the sheet with every screen.
+            It plays as it is: "citycli talk {name} --dir out/{name}" for the sheet with every screen. In the game, Story Mode of the title screen plays the first quest that wasn't played to its end.
             The car stands at {places[0]}, and a failure starts its own drive over. Still to write, and "citycli talk" names them until they are: the title in row 2, and the lines in rows {string.Join(", ", QuestDraft.Unwritten(text).Skip(1))}.
             Who says a line goes into the column who, as Dad or Dad (worried). The goals of the drives are only the names of the places.
             """, 0);

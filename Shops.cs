@@ -39,10 +39,14 @@ public sealed partial class CityGame
         return paint != null && prices != null;
     }
 
+    Spot? _entered;                                                      // whose shop is open, and what the player had then
+    long _hadThere;
+
     /// <summary>Enter was pressed at a spot.</summary>
     void Enter(Spot spot)
     {
         Session?.Note($"enter spot={spot.Name}");
+        (_entered, _hadThere) = (spot, _purse.Money);
         if (spot.Opens == StoryBook.Bed) { if (!EventOff(Online.Held.Shops)) GoToBed(spot); }
         else if (spot.Opens != null) Open(spot.Opens, spot.Called);
     }
@@ -122,7 +126,8 @@ public sealed partial class CityGame
     internal void LeaveShop()
     {
         if (_shop == null) return;
-        _shop = null;
+        if (_entered is { } spot && _shop != StoryBook.Bed && _purse.Money != _hadThere) _story.Use(spot);          // bought something
+        (_shop, _entered) = (null, null);
         (_questShop, _repairFree) = (false, false);
         LeavePaint();
         _modMenu.Close();

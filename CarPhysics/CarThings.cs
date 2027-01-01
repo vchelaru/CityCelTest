@@ -38,6 +38,32 @@ public sealed partial class Car
         return new([.. upper, upper[2] with { Z = low }, upper[3] with { Z = low }, upper[6] with { Z = low }, upper[7] with { Z = low }], faces, new(v.Wheelbase * v.FrontWeight - v.Wheelbase / 2, 0, Heavy));
     }
 
+    /// <summary>Something else has the player's place in the world: the car is nowhere itself, and all that goes by where it is, as the traffic and the land, goes by this. It is asked for every step. Null: it drives.</summary>
+    public Func<float, Carriage>? Carried;
+    /// <summary>height: of its lowest place. The position counts from the origin.</summary>
+    public readonly record struct Carriage(Vector2 Position, Vector2 Origin, float Height, float Heading, Vector3 Velocity, float Turning);
+
+    void Carry(in Carriage by)
+    {
+        if (by.Origin != _origin)
+        {
+            _origin = by.Origin;
+            Look();
+        }
+        (_position, _heading, _rise, _velocity, _riseSpeed, _turning) = (by.Position, by.Heading, by.Height, new(by.Velocity.X, by.Velocity.Y), by.Velocity.Z, by.Turning);
+        (_pitch, _pitchSpeed, _roll, _rollSpeed, _steer, _gas, _rpm, _gear, _knock) = (0, 0, 0, 0, 0, 0, 0, 1, default);
+        Lie(0, 0);
+        Array.Fill(_wheels, by.Height);
+        Array.Clear(_contacts);
+        if (Things is { } things)
+        {
+            var hitter = Hitter();                      // what lies around gives way. It doesn't feel it
+            (things.Wind, things.Shelter, things.Air, things.Unloads) = (Wind, _shelter, Handling.WindThings, Handling.WindBoxes);
+            things.Step((float)Step, _near, _origin, ref hitter);
+        }
+        _now = Snapshot(by.Velocity.Length());
+    }
+
     /// <summary>Hits what stands in its way, and loses the speed that this gets.</summary>
     void Hit(float dt)
     {
