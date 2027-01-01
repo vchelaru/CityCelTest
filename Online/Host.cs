@@ -130,8 +130,10 @@ public sealed class Host : Party
         r.Byte();                                                       // who: only itself
         uint stamp = r.Int();
         var pose = Pose.Read(ref r);
-        if (!r.Ok || !OnLand(pose) || !Gets(guest, pose)) return;
-        if (guest.Pose is not { } last || (int)(stamp - last.Stamp) > 0 || (int)(last.Stamp - stamp) > 10000) guest.Pose = (stamp, pose);
+        if (!r.Ok || !OnLand(pose)) return;
+        if (guest.Pose is { } last && (int)(stamp - last.Stamp) is <= 0 and > -10000) return;             // came twice, or too late, see Smooth.Take: it is no way that the car went
+        if (!Gets(guest, pose)) return;
+        guest.Pose = (stamp, pose);
         All[n]!.Car.Delay = guest.Link.Delay;
         All[n]!.Car.Take(stamp, pose, Now);
     }

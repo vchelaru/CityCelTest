@@ -50,7 +50,7 @@ public sealed partial class CityGame
 
     // ------------------------------------------------------------ what the window of Esc does
     /// <summary>Others play here too, or will soon: nothing stands still for a window.</summary>
-    bool Together => _party != null || _looksUp != null;
+    bool Together => _party != null || _looksUp != null || _offers != null;
     bool ITogether.On => Together;
     string[] ITogether.Typed { get; } = ["", "", ""];
     string Typed(int what) => ((ITogether)this).Typed[what];
@@ -59,7 +59,7 @@ public sealed partial class CityGame
     {
         get
         {
-            if (_party is not { } party) return _looksUp != null ? ["Looking for the host..."] : _blocked != null ? [_blocked.Says] : _why;
+            if (_party is not { } party) return _looksUp != null || _offers != null ? ["Looking for the host..."] : _blocked != null ? [_blocked.Says] : _why;
             if (party is Joining { Joined: false }) return ["Asking the host..."];
             List<string> lines = [$"Players: {string.Join(", ", party.There.Select(p => p.Number == Me ? $"{p.Name} (you)" : p.Name))}"];
             if (party is Host host) lines.Add($"Address at home: {(Local ? "127.0.0.1" : AddressIn(host.Home))}");
@@ -95,7 +95,7 @@ public sealed partial class CityGame
     void ITogether.Host()
     {
         if (Opens("start") is not { } wire) return;
-        Begin(new Host(_robot != null ? new HomeWire(wire, () => (_party as Host)?.Home ?? Home.Nobody) : wire, Made(), Typed(PauseMenu.Name), _robot?.Code) { Built = Built.Here, Log = t => Session?.Note(t) });
+        Begin(new Host(WithChannels(_robot != null ? new HomeWire(wire, () => (_party as Host)?.Home ?? Home.Nobody) : wire), Made(), Typed(PauseMenu.Name), _robot?.Code) { Built = Built.Here, Log = t => Session?.Note(t) });
         (_reads, _readsAt, _networks) = (null, 0, "");
     }
 
@@ -116,6 +116,7 @@ public sealed partial class CityGame
 
     void ITogether.Join()
     {
+        if (RtcFolder != null) { JoinRtc(Typed(PauseMenu.Code)); return; }
         ((ITogether)this).Forget();
         if (HostAddress.Read(Typed(PauseMenu.Address), HostPort) is not var (name, at, port))
         {
@@ -174,6 +175,8 @@ public sealed partial class CityGame
         InactiveSleepTime = _sleeps;
         _lightning.Told = false;
         _party?.Dispose();
+        _offers?.Wire.Dispose();
+        (_offers, _wires) = (null, null);
         if (_party is Joining && _shared != null) WholeAgain();
         _shared?.End();
         (_shared, _party, _otherCars, _looksUp, _arrives) = (null, null, null, null, false);
@@ -273,6 +276,7 @@ public sealed partial class CityGame
             if (Local && !IPAddress.IsLoopback(to)) { Over("This game was started with --local, so it only joins 127.0.0.1."); return; }
             Ask(new IPEndPoint(to, _portTo).Serialize(), "address");
         }
+        if (RtcFolder != null) StepRtc();
         if (_party is not { } party) return;
         if (party is Host hosts) StepHome(hosts);
         bool joined = party is Joining { Joined: true };
@@ -295,7 +299,7 @@ public sealed partial class CityGame
             ShareTraffic();
             AllWhole();
             _pause.Show(false);
-            Session?.Note("joined");
+            Session?.Note($"joined wire={(_asks is { By: "rtc" } ? "rtc" : "udp")}");
             int basic = _cars.FindIndex(c => c.File == Basic);
             if (basic >= 0 && basic != _driven) Take(basic); else TellCar();
             Repair();

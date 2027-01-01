@@ -1,16 +1,19 @@
-"""Two real copies of the game, hidden, on this computer only: python3 Tests/derby.py FOLDER [LABEL]
+"""Two real copies of the game, hidden, on this computer only: python3 Tests/derby.py FOLDER [LABEL] [--rtc]
+--rtc: the guest plays through a WebRTC channel (Rtc/RtcWire.cs) instead of UDP, with the offer and the answer as files in FOLDER. Windows only.
 With a label the guest stands before a pyramid of crates, the host drives through it, and the guest writes watch01_1.png, watch12_1.png and watch18_1.png with the label in them.
 Build before: dotnet build -c Release. The host drives through the loose things in the bowl of the derby, then the guest joins, and both drive there for 25 s. Compares the cars and where the things lie. About a minute."""
 import math, os, random, re, subprocess, sys, time
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+rtc = "--rtc" in sys.argv
+if rtc: sys.argv.remove("--rtc")
 folder = os.path.abspath(sys.argv[1])
 os.makedirs(folder, exist_ok=True)
 for f in os.listdir(folder):
-    if f.startswith(("copy", "out")): os.remove(os.path.join(folder, f))
+    if f.startswith(("copy", "out", "offer-", "answer-")): os.remove(os.path.join(folder, f))
 code = "".join(random.choices("ACDEFGHJKLMNPQRTUVWXY34679", k=8))
 dll = os.path.join(root, "bin", "Release", "net10.0", "CityCelTest.dll")
-copies = [subprocess.Popen(["dotnet", dll, "--size", "640x400", "--together", folder, str(i), ".5", code, "127.0.0.1", "--two", "--derby", "--local", "--hidden"] + (["--watch", sys.argv[2]] if len(sys.argv) > 2 else []), cwd=root,
+copies = [subprocess.Popen(["dotnet", dll, "--size", "640x400", "--together", folder, str(i), ".5", code, "127.0.0.1", "--two", "--derby", "--local", "--hidden"] + (["--watch", sys.argv[2]] if len(sys.argv) > 2 else []) + ["--rtc", folder] * rtc, cwd=root,
                            stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in (0, 1)]
 print("started", [c.pid for c in copies], flush=True)
 try:
