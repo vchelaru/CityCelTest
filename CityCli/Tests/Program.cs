@@ -218,6 +218,7 @@ static string MarkNotes(string? folder)
     var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
     var hand = (Mouse)(object)mouse;
     Gum.Forms.FormsUtilities.SetCursor(mouse);
+    var letGo = typeof(CityGame).GetField("_letGoZ", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
     void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
     void Picture(string name)
     {
@@ -236,7 +237,7 @@ static string MarkNotes(string? folder)
         down.Add(z);
         game.RunOneFrame();
         down.Remove(z);
-        typeof(CityGame).GetField("_letGoZ", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.SetValue(game, true);
+        letGo.SetValue(game, true);
         game.RunOneFrame();
     }
     // a key with the letter that the window tells Gum of
@@ -283,6 +284,10 @@ static string MarkNotes(string? folder)
         game.RunOneFrame();
         lines.Add($"click: {game.Pause.Seen}, {game.Pause.Foot}, the game stands {Stands()}, button {(game.NoteButton == null ? "gone" : "there")}");
         foreach (char c in "flickers when I brake") Letter(c);
+        foreach (var k in new[] { z, n, Microsoft.Xna.Framework.Input.Keys.M, Microsoft.Xna.Framework.Input.Keys.R, Microsoft.Xna.Framework.Input.Keys.W }) Letter(char.ToLower(k.ToString()[0]), k);
+        letGo.SetValue(game, true);                                                        // as the window says when Z goes up
+        lines.Add($"keys of the game in the box: typed '{typed[PauseMenu.Note]}', {ZMark.Read().Length} mark, {game.Pause.Seen}, the game stands {Stands()}");
+        for (int i = 0; i < 5; i++) Letter('\b', Microsoft.Xna.Framework.Input.Keys.Back);
         Picture("box");
         lines.Add($"typed: {typed[PauseMenu.Note]}");
         Click("OK");

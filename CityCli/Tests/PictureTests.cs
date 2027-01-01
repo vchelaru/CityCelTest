@@ -224,7 +224,7 @@ public class PictureTests
         var (text, code) = f.Draw("mark-note");
         Assert.True(code == 0, text);
         Assert.Equal(["mark 1: the button is at the top, in its frames False", "rolls: True",
-            "click: Note box 0, Enter: OK     Esc: cancel, the game stands True, button gone", "typed: flickers when I brake", "OK: closed, note 'flickers when I brake', rolls True",
+            "click: Note box 0, Enter: OK     Esc: cancel, the game stands True, button gone", "keys of the game in the box: typed 'flickers when I brakeznmrw', 1 mark, Note box 0, the game stands True", "typed: flickers when I brake", "OK: closed, note 'flickers when I brake', rolls True",
             "mark 2: the button is at the bottom, in its frames False", "N in its frames: closed, frames in the list 1", "after them: Note box 0, typed '', frames in the list 2", "Esc: closed, no note",
             "left stick: Note types 3, A: type     X: erase     B: done", "A on two letters: BO", "B: Note OK, D-pad: choose     A: OK     B: cancel", "A: closed, note 'BO'",
             "N after its frames: Note box 0, typed ''", "Cancel: closed, no note",
