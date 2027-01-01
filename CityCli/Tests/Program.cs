@@ -12,7 +12,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "derby-event" ? (DerbyRun.Play(order.ElementAtOrDefault(2)), 0) : order[1] == "race-event" ? (RaceRun.Play(order.ElementAtOrDefault(2)), 0) : order[1] == "talk-again" ? (TalkAgain(), 0) : order[1] == "map-town" ? (MapTown(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4)), 0) : order[1] == "place-key" ? (PlaceKey(order.ElementAtOrDefault(2) ?? "home", order.ElementAtOrDefault(3)), 0) : order[1] == "health-bars" ? (HealthBars(order[2..]), 0) : order[1] == "others-on-maps" ? (OthersOnMaps(order.ElementAtOrDefault(2)), 0) : order[1] == "thrown-leaves" ? (ThrownLeaves(), 0) : order[1] == "kept-sizes" ? (KeptSizes(), 0) : order[1] == "kept-talk" ? (KeptTalk(), 0) : order[1] == "wildfire" ? (BurnsAndR(), 0) : order[1] == "wildfire-host" ? (BurnsAsHost(), 0) : order[1] == "wildfire-guest" ? (BurnsAsGuest(), 0) : order[1] == "mods" ? (ModShop(order[2..]), 0) : order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "sleep" ? (SleepAtHome(order[2..]), 0) : order[1] == "same-world" ? (SameWorlds(order.ElementAtOrDefault(2)), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "hail-far" ? (HailFar(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-sharpness" ? (MirrorSharpness(), 0) : order[1] == "menus-in-picture" ? (MenusInPicture(), 0) : order[1] == "resize-sharpness" ? (ResizeSharpness(order.ElementAtOrDefault(2)), 0) : order[1] == "mouse-sharpness" ? (MouseSharpness(order.ElementAtOrDefault(2)), 0) : order[1] == "mark-note" ? (MarkNotes(order.ElementAtOrDefault(2)), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "caster-end" ? (CasterEnd(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "glass-light" ? (GlassLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "train-windows" ? (TrainWindows(order.ElementAtOrDefault(2)), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "stories" ? (StoryList(order[2] == "pad", order.ElementAtOrDefault(3)), 0) : order[1] == "quest" ? (Quest(order[2] == "pad"), 0) : order[1] == "draft" ? (Draft(), 0) : order[1] == "quest-waits" ? (QuestWaits(order.ElementAtOrDefault(2)), 0) : order[1] == "quest-left" ? (QuestLeft(), 0) : order[1] == "quest-repair" ? (QuestRepair(order[2], order[3..]), 0) : order[1] == "quest-from" ? (QuestFrom(), 0) : order[1] == "quest-later" ? (QuestLater(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(order.ElementAtOrDefault(2)), 0) : order[1] == "orderers" ? (Orderers(), 0) : order[1] == "own-draws" ? (OwnDrawn(), 0) : order[1] == "kept" ? (KeptPicture(), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "signals" ? (Signals(order[2..]), 0) : order[1] == "player-wreck" ? (PlayerWreck(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : order[1] == "real-join" ? (RealJoin(int.Parse(order[2])), 0) : order[1] == "first-name" ? (FirstName(), 0) : order[1] == "join-code" ? (JoinCode(order[2], order.ElementAtOrDefault(3)), 0) : order[1] == "join" ? (Join(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4) ?? "1280x720"), 0) : order[1] == "tall" ? (TallHouses(), 0) : order[1] == "look-up" ? (LookUp(order[2], order.ElementAtOrDefault(3)), 0) : order[1] == "car-lamps" ? (CarLamps(order.ElementAtOrDefault(2)), 0) : order[1] == "brake-lamps" ? (BrakeLamps(order.ElementAtOrDefault(2)), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "derby-event" ? (DerbyRun.Play(order.ElementAtOrDefault(2)), 0) : order[1] == "race-event" ? (RaceRun.Play(order.ElementAtOrDefault(2)), 0) : order[1] == "talk-again" ? (TalkAgain(), 0) : order[1] == "map-town" ? (MapTown(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4)), 0) : order[1] == "place-key" ? (PlaceKey(order.ElementAtOrDefault(2) ?? "home", order.ElementAtOrDefault(3)), 0) : order[1] == "health-bars" ? (HealthBars(order[2..]), 0) : order[1] == "others-on-maps" ? (OthersOnMaps(order.ElementAtOrDefault(2)), 0) : order[1] == "thrown-leaves" ? (ThrownLeaves(), 0) : order[1] == "kept-sizes" ? (KeptSizes(), 0) : order[1] == "kept-talk" ? (KeptTalk(), 0) : order[1] == "wildfire" ? (BurnsAndR(), 0) : order[1] == "wildfire-host" ? (BurnsAsHost(), 0) : order[1] == "wildfire-guest" ? (BurnsAsGuest(), 0) : order[1] == "mods" ? (ModShop(order[2..]), 0) : order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "sleep" ? (SleepAtHome(order[2..]), 0) : order[1] == "same-world" ? (SameWorlds(order.ElementAtOrDefault(2)), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "hail-far" ? (HailFar(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-sharpness" ? (MirrorSharpness(), 0) : order[1] == "fade-on-top" ? (FadeOnTop(order.ElementAtOrDefault(2)), 0) : order[1] == "menus-in-picture" ? (MenusInPicture(), 0) : order[1] == "resize-sharpness" ? (ResizeSharpness(order.ElementAtOrDefault(2)), 0) : order[1] == "mouse-sharpness" ? (MouseSharpness(order.ElementAtOrDefault(2)), 0) : order[1] == "mark-note" ? (MarkNotes(order.ElementAtOrDefault(2)), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "caster-end" ? (CasterEnd(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "glass-light" ? (GlassLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "train-windows" ? (TrainWindows(order.ElementAtOrDefault(2)), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "stories" ? (StoryList(order[2] == "pad", order.ElementAtOrDefault(3)), 0) : order[1] == "quest" ? (Quest(order[2] == "pad"), 0) : order[1] == "draft" ? (Draft(), 0) : order[1] == "quest-waits" ? (QuestWaits(order.ElementAtOrDefault(2)), 0) : order[1] == "quest-left" ? (QuestLeft(), 0) : order[1] == "quest-repair" ? (QuestRepair(order[2], order[3..]), 0) : order[1] == "quest-from" ? (QuestFrom(), 0) : order[1] == "quest-later" ? (QuestLater(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(order.ElementAtOrDefault(2)), 0) : order[1] == "orderers" ? (Orderers(), 0) : order[1] == "own-draws" ? (OwnDrawn(), 0) : order[1] == "kept" ? (KeptPicture(), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "signals" ? (Signals(order[2..]), 0) : order[1] == "player-wreck" ? (PlayerWreck(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : order[1] == "real-join" ? (RealJoin(int.Parse(order[2])), 0) : order[1] == "first-name" ? (FirstName(), 0) : order[1] == "join-code" ? (JoinCode(order[2], order.ElementAtOrDefault(3)), 0) : order[1] == "join" ? (Join(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4) ?? "1280x720"), 0) : order[1] == "tall" ? (TallHouses(), 0) : order[1] == "look-up" ? (LookUp(order[2], order.ElementAtOrDefault(3)), 0) : order[1] == "car-lamps" ? (CarLamps(order.ElementAtOrDefault(2)), 0) : order[1] == "brake-lamps" ? (BrakeLamps(order.ElementAtOrDefault(2)), 0) : order[1] == "aunt-home" ? (AuntHome(order.ElementAtOrDefault(2)), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -539,6 +539,44 @@ static string MirrorSharpness()
     double same = Apart(i => i), turned = Apart(i => i / 516 * 516 + 515 - i % 516);
     return string.Join('\n', [.. lines, same * 2 < turned ? "the same picture" : $"{same:0.0} apart, turned {turned:0.0}",
         edges[2] > 100 && edges[^1] * 5 < edges[2] ? "dials as coarse as the scene" : $"hard edges of the dials: {string.Join(' ', edges)}"]);
+}
+
+// The car in reverse, with the mirror there, and the picture goes dark: the brightest pixel of the mirror, of the clock and of the whole window in the light, half dark and black. Then a scene that
+// talks in the dark: the brightest one of its box, and of the window above it. With a folder it saves the pictures.
+static string FadeOnTop(string? folder)
+{
+    City.Open();
+    var game = CityGame.Take(new CityRuns([new("", "", 110, 50, 0)], "out", 14, size: new(1280, 720)));
+    game.Runs = new CityRuns(Array.Empty<string>());
+    var lines = new List<string>();
+    int Brightest(Microsoft.Xna.Framework.Color[] p, int x, int y, int wide, int high) => Enumerable.Range(y, high).Max(v => Enumerable.Range(x, wide).Max(u => p[v * 1280 + u] is var c ? c.R + c.G + c.B : 0));
+    void See(string name, params (string Name, int X, int Y, int Wide, int High)[] places)
+    {
+        for (int i = 0; i < 2; i++) game.RunOneFrame();                     // what is read is the frame before the last one
+        var p = CityCelTest.Capture.Pixels(game.GraphicsDevice);
+        lines.Add($"{name}: {string.Join(", ", places.Select(r => $"{r.Name} {Brightest(p, r.X, r.Y, r.Wide, r.High)}"))}");
+        if (folder != null) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"{name}.png"));
+    }
+    var all = new[] { ("mirror", 382, 40, 516, 126), ("clock", 1160, 24, 95, 32), ("window", 0, 0, 1280, 720) };
+    game.HandPad = new(default, new(1, 0), default(Microsoft.Xna.Framework.Input.GamePadButtons), default);
+    try
+    {
+        for (int i = 0; i < 90; i++) game.RunOneFrame();
+        See("light", all);
+        game.Darken(.5f, 0);
+        See("half", all);
+        game.Darken(1, 0);
+        See("black", all);
+    }
+    finally { game.HandPad = default; }
+    game.Darken(0, 0);
+    game.PlayQuest(game.Story.Book.Played.Single());
+    for (var since = System.Diagnostics.Stopwatch.StartNew(); !game.StoryView.Talks && since.Elapsed.TotalSeconds < 8;) game.RunOneFrame();
+    game.StoryView.Finish();
+    See("talk", ("box", 200, 480, 880, 220), ("above", 0, 0, 1280, 360));
+    game.Story.Leave();
+    game.Darken(0, 0);
+    return string.Join('\n', lines);
 }
 
 // The mirror under many clouds that are still white, in an empty city, after the car has left tire marks: how many of its pixels above the horizon are darker than any cloud or sky by day, and how many differ from the bare sky of a second picture.
@@ -4599,6 +4637,98 @@ static string TalkAgain()
 // What a quest can change.
 static string QuestWorld(CityGame game) => FormattableString.Invariant(
     $"{(int)game.Day.Hour}:00, rain {game.Sky.Now.Rain:0.0}, wind {game.Sky.Now.Wind.Length():0}, car {game.Driven}{(game.ShowsCar ? "" : " hidden")}, damage {game.DamagePercent}, traffic {(game.Cars!.None ? "none" : "normal")}, dark {game.Dark:0.0}, clock {(game.Day.Stands ? "stands" : "goes")}, lights {game.Lights}, engine {(game.Off ? "off" : "on")}");
+
+// The quest aunt in the game as a player meets it: Esc, Stories and Enter with the real keys, the drive with the driver of "citycli talk", and then Enter at the bed without moving the car.
+// With a folder: pictures of the send-off, of the road when the street lights come on, of the arrival and of the bed, each with its label in the picture.
+static string AuntHome(string? folder)
+{
+    var game = QuestGame();
+    game.Name("Alex");
+    var lines = new List<string>();
+    var (enter, s, escape) = (Microsoft.Xna.Framework.Input.Keys.Enter, Microsoft.Xna.Framework.Input.Keys.S, Microsoft.Xna.Framework.Input.Keys.Escape);
+    void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
+    void Until(Func<bool> there, string what, double seconds = 30)
+    {
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); !there(); game.RunOneFrame()) if (since.Elapsed.TotalSeconds > seconds) throw new InvalidOperationException($"never came: {what}, after\n{string.Join('\n', lines)}");
+    }
+    void Picture(string name, string label)
+    {
+        if (folder == null) return;
+        Directory.CreateDirectory(folder);
+        game.Caption = label;
+        Frames(12);
+        CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"{name}.png"));
+        game.Caption = null;
+        Frames(1);
+    }
+    string Clock() => CityCelTest.Dashboard.Clock(game.Day.Hour);
+
+    PressKey(game, escape);
+    for (int i = 0; i < 9 && !game.Pause.Seen.Contains("Stories"); i++) PressKey(game, s);
+    PressKey(game, enter);
+    for (int i = 0; i < 9 && !game.Pause.Seen.Contains("Aunt Mari"); i++) PressKey(game, s);
+    lines.Add($"Esc, Stories: {game.Pause.Seen}");
+    Picture("00_stories", "Esc, Stories: the quest in the list");
+    PressKey(game, enter);
+    int said = 0;
+    void Lines(string part)
+    {
+        while (true)
+        {
+            Until(() => game.StoryView.Talks || game.Story.Doing is { Drives: true } && !game.Darkens && game.Cover == 0 || game.Story.Playing == null, $"the next line of {part}");
+            if (!game.StoryView.Talks) break;
+            game.StoryView.Finish();
+            lines.Add($"{part}: {game.Story.Speaker}: {game.Story.Text}");
+            Picture($"{++said:00}_{part}", $"{part}, {Clock()}: {game.Story.Speaker}");
+            PressKey(game, enter);
+            Frames(2);
+        }
+    }
+    Lines("send-off");
+    var goal = game.Story.Active(game.Story.Current!)!.Place;
+    var driver = new Traffic.Driver(new Traffic.RoadMap(game.Region), game.Cars, goal, 40 / 3.6f, game.CarNow);
+    Frames(120);
+    float all = 0, driven = 0;
+    bool glow = false, lit = false;
+    var began = game.Car.InWorld;
+    Picture("20_drive_start", $"the drive begins, {Clock()}");
+    while (game.Story.Doing is { Drives: true })
+    {
+        game.Drive(driver.Next(game.CarNow), (float)CarPhysics.Car.Step, false);
+        driven += (float)CarPhysics.Car.Step;
+        all = Math.Max(all, driver.Left);
+        if (driver.Arrived) game.RunOneFrame();
+        game.Story.Drive(game.Car.InWorld, game.Car.Speed);
+        game.FollowWay();
+        game.StepQuest((float)CarPhysics.Car.Step);
+        float lamps = CityCelTest.Night.Lamps(game.Day.Hour), share = all > 0 ? 1 - driver.Left / all : 0;
+        if (!glow && lamps > .5f) { glow = true; lines.Add(FormattableString.Invariant($"lamps half on: {share * 100:0} % of the way, {Clock()}")); Picture("21_lights_come_on", FormattableString.Invariant($"the street lights come on: {share * 100:0} % of the way, {Clock()}")); }
+        if (!lit && lamps >= 1) { lit = true; lines.Add(FormattableString.Invariant($"lamps fully on: {share * 100:0} % of the way, {Clock()}")); Picture("22_lights_on", FormattableString.Invariant($"the street lights are fully on: {share * 100:0} % of the way, {Clock()}")); }
+        if (driver.Lost || driven > 900) throw new InvalidOperationException($"the drive never ended, at {game.Car.InWorld}: {driver.Why}");
+    }
+    lines.Add(FormattableString.Invariant($"arrived: {driven:0} s, {all:0} m, {Clock()}"));
+    var stopped = game.Car.InWorld;
+    Lines("welcome");
+    Until(() => game.Story.Playing == null && !game.Darkens && game.Cover == 0, "the end of the quest");
+    Frames(60);
+    var home = game.Story.Book.Spots.Single(p => p.Opens == "bed");
+    lines.Add(FormattableString.Invariant($"after the quest: the car moved {System.Numerics.Vector2.Distance(game.Car.InWorld, stopped):0.0} m since it stopped, {System.Numerics.Vector2.Distance(game.Car.InWorld, home.Place):0.0} m from the bed's spot of radius {home.Radius:0}, {Clock()}; {game.StoryView.Seen}"));
+    Picture("30_after_the_quest", $"the quest is over, the car hasn't moved: the Sleep circle, {Clock()}");
+    PressKey(game, enter);
+    Frames(30);
+    lines.Add($"Enter: {(game.SleepMenu.Open ? game.SleepMenu.Seen : "NO BED OPENS")}");
+    Picture("31_bed", "Enter, without moving the car: the bed");
+    PressKey(game, escape);
+    Frames(30);
+    if (folder != null)
+    {
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+        Frames(30);
+        Picture("32_map", "M after the quest: where the map has Home");
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+    }
+    return string.Join('\n', lines);
+}
 
 // The list of the stories with the real keys or the gamepad, and the wheel of a mouse. With a folder it saves pictures.
 static string StoryList(bool pad, string? folder)

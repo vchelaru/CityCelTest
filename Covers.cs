@@ -3,7 +3,7 @@ using System.Numerics;
 namespace CityCelTest;
 
 /// <summary>
-/// The two covers over the picture. The dark of a scene or of sleep is black and lies under what is written. The cover of a jump has the ink of the map and lies over everything.
+/// The two covers over the picture. The dark of a scene or of sleep is black and lies over the city, the mirror and the dials, and under the windows with text to read. The cover of a jump has the ink of the map and lies over everything.
 /// A jump in the dark, as to the parking spot of a bed or to the car of a scene, would show its ink over the black, so its cover is as much darker as the picture already is.
 /// </summary>
 public static class Covers
