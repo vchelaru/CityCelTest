@@ -38,6 +38,12 @@ place watase_brewery on Higashi_Fuji at 273 right
 lot on Higashi_Hashiba centered at 38.5 right = bathhouse roof=roof_gray
 # the merchants' bank on the corner of the avenue
 lot on Ekimae centered at 330 right = oldbank wall=stone
+# halfway down the long streets: the doctor, flats that came later between the old shops, the larger of the breweries, and where its people eat
+lot on Higashi_Fuji centered at 99 left = clinic
+lot on Higashi_Tomoe centered at 84 right = apartment
+lot on Higashi_Tomoe centered at 128 left = sakagura wall=white roof=roof_gray
+lot on Higashi_Tomoe centered at 152 right = ramen
+
 # a storehouse was pulled down here, and its ground is rented out to park on
 landmark carpark on Higashi_Fuji at 148 right
 
