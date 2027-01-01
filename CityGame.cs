@@ -373,7 +373,7 @@ public sealed partial class CityGame : Game, ITogether
         _modMenu ??= new PaintMenu();
         _billMenu ??= new BillMenu();
         _sleepMenu ??= new SleepMenu();
-        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle));
+        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle)) { Money = () => _purse.Money };
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
@@ -613,8 +613,7 @@ public sealed partial class CityGame : Game, ITogether
                 AskName(() => { });                                             // a quest that was begun without the one that asks: from the list of stories, or where no name is kept
                 return false;
             },
-            Hour = () => _day.Hour % 24, Pays = Earn, Way = WayOfDrive,
-            Begins = q => { if (Together && _story.Book.Spots.Exists(s => s.Plays == q.Quest.Name)) Notify("Only when you play alone"); Session?.Note($"quest waited={q.Quest.Name} damage={DamagePercent}"); PlayQuest(q); } };
+            Hour = () => _day.Hour % 24, Pays = Earn, Way = Meters, Ends = WrapUp, Begins = Offer };
         _story.Remember((_kept = KeptSettings.Read(_settings, "finished") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
         _storyView.Entered = Enter;
         _storyView.ButtonsLast = () => ButtonsLast;
@@ -877,7 +876,7 @@ public sealed partial class CityGame : Game, ITogether
         StepSignal(signalLeft, signalRight, input.Steer, seconds);
         Drive(input, seconds);
         TellPose(input);
-        if (!_free && !Flies && !Sleeps) _story.Drive(_car.State.InWorld, _car.State.Speed);
+        if (!_free && !Flies && !Sleeps && (_story.Playing != null || _dark == 0 && Cover == 0 && _jump == null)) _story.Drive(_car.State.InWorld, _car.State.Speed);
         base.Update(time);
     }
 

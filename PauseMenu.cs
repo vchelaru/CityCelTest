@@ -70,7 +70,7 @@ public sealed class PauseMenu
     readonly (Action Story, Action Free, Action Back)? _title;
     readonly string[] _typed;
     readonly Func<(string Title, Action Do, string? But)[]> _events;
-    (string Title, IReadOnlyList<string> Lines, (string Title, Action Do)[] Rows, Action Back) _asks = ("", [], [], () => { });      // of the page that asks whether to do something
+    (string Title, IReadOnlyList<string> Lines, (string Title, Action Do)[] Rows, Action Back, string No) _asks = ("", [], [], () => { }, "Back");      // of the page that asks whether to do something
     Action? _named;                                                             // what a quest that asks for the name does with it
     (int Mark, Action<string> Done) _noted;                                     // the mark that a note is asked for, and what is done with the note
     ContainerRuntime? _all;
@@ -105,6 +105,8 @@ public sealed class PauseMenu
     }
 
     public bool Open { get; private set; }
+    /// <summary>What the player has, for the first page.</summary>
+    internal Func<long>? Money { get; init; }
     /// <summary>The gamepad was used last, so the words name its buttons.</summary>
     public bool Buttons
     {
@@ -117,6 +119,8 @@ public sealed class PauseMenu
     }
     /// <summary>For those who write a story: the keys of CityGame that begin it again at another of its points.</summary>
     readonly List<string> _said = new();
+    /// <summary>For tests and the sheet of a quest: the page that asks, with its title, its lines and its rows.</summary>
+    internal string Words => string.Join(" | ", _asks.Lines.Prepend(_asks.Title).Concat(_asks.Rows.Select(r => $"[{r.Title}]")).Append($"[{_asks.No}]"));
     /// <summary>For tests: the lines of the window that are no rows.</summary>
     internal IReadOnlyList<string> Said => _said;
     internal const string TryingKeys = "Page Up, Page Down: try another point";
@@ -162,11 +166,11 @@ public sealed class PauseMenu
 
     /// <summary>
     /// A page that asks whether to do something, as before an event begins for everybody: its words, a row for each thing that can be done, which closes the window first, and Back.
-    /// back: what Back, Esc and B do after the window has closed.
+    /// back: what Back, Esc and B do after the window has closed. no: what stands on that row.
     /// </summary>
-    internal void Ask(string title, IReadOnlyList<string> lines, (string Title, Action Do)[] rows, Action back)
+    internal void Ask(string title, IReadOnlyList<string> lines, (string Title, Action Do)[] rows, Action back, string no = "Back")
     {
-        (Open, _asks) = (true, (title, lines, rows, back));
+        (Open, _asks) = (true, (title, lines, rows, back, no));
         Go(Page.Asks);
     }
 
@@ -251,6 +255,7 @@ public sealed class PauseMenu
                 if (_together.Code is { } code) Row($"Code: {code}", () => Copy(code), key: "code", but: _copyFailed ?? (_copied ? CopiedSays : _buttons ? "A: copy it, to send it to a friend" : "Click or Enter: copy it, to send it to a friend"));
                 Words(internet, Color.White);
             }
+            if (Money is { } money) Words([$"Your money: {ShopPanel.Yen(money())}"], _palette["yellow"].Light);
             Row("Resume", () => Open = false);
             Row("Restart", () => { Open = false; _restart(); });
             var (stories, leave, but) = _stories();
@@ -328,7 +333,7 @@ public sealed class PauseMenu
         else if (_page == Page.Asks)
         {
             foreach (var (title, does) in _asks.Rows) Row(title, () => { Show(false); does(); });
-            Row("Back", Back);
+            Row(_asks.No, Back);
         }
         else if (_page == Page.Note)
         {

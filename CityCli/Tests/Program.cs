@@ -2437,7 +2437,7 @@ static string Sharp(string? folder)
     void Say(string what) { game.RunOneFrame(); lines.Add($"{what}: {game.Pause.Seen}, {game.Renderer.Drawn.X} x {game.Renderer.Drawn.Y}, {game.Renderer.DrawnSamples} samples"); }
     void Press(params Microsoft.Xna.Framework.Input.Keys[] all) { foreach (var key in all) { PressKey(game, key); game.RunOneFrame(); } Say(string.Join(", ", all)); }
     void Push(Microsoft.Xna.Framework.Input.Buttons button) { HoldPad(game, 0, button: button); Say(button.ToString()); }
-    Press(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Keys.W, Microsoft.Xna.Framework.Input.Keys.W);
+    Press(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Keys.W, Microsoft.Xna.Framework.Input.Keys.W, Microsoft.Xna.Framework.Input.Keys.W);
     lines.Add(game.Pause.Foot);
     See("keys");
     Press(Microsoft.Xna.Framework.Input.Keys.D);
@@ -2842,10 +2842,10 @@ static string Join(string with, string? folder, string size)
         var mouse = System.Reflection.DispatchProxy.Create<Gum.Wireframe.ICursor, Mouse>();
         var hand = (Mouse)(object)mouse;
         Gum.Forms.FormsUtilities.SetCursor(mouse);
-        void Click(string row)
+        void Click(string row, float below = 0)
         {
             var (x, y) = game.Pause.Middle(row);
-            hand.At = new(x, y);
+            hand.At = new(x, y + below);
             foreach (var button in new[] { "", "PrimaryPush", "PrimaryClick", "" }) { hand.Button = button; game.RunOneFrame(); }
         }
         // the second half of a double click: the mouse hasn't moved, and other rows stand under it now
@@ -2870,7 +2870,7 @@ static string Join(string with, string? folder, string size)
             Click("");
             Say("the box again");
             Write("Q");
-            Click("Back");
+            Click("Back", 12);                                                           // where Exit will be, and not the gap above it
             Say($"Back, name {me.Typed[PauseMenu.Name].Length} letters");
             Again("Back");
             Click("Join a game");
@@ -4046,6 +4046,11 @@ static string ModShop(string[] folder)
     Until(() => game.HasBar, 1);
     Frames(30);
     See("back_in_it");
+    // a quest puts the player into a car without one, in the middle of a jump
+    game.Seat("super", game.Story.Book.Spots.Single(p => p.Opens == "mod_shop").Place);
+    Until(() => game.Values.Name.StartsWith("super", StringComparison.OrdinalIgnoreCase), 10);
+    Frames(90);
+    See("seated");
     return string.Join('\n', lines);
 }
 
@@ -4356,15 +4361,15 @@ static string Pad(string[] folder)
         lines.Add($"hints_menu_D: {off}; closed: {Hinted()}");
         game.TakeGas(gas);
 
-        // a gamepad of Nintendo is plugged in while the game runs, and then one of Microsoft again
+        // a gamepad of Nintendo is plugged in while the game runs, and then one of Microsoft again. Y: B is the plane
         using (var log = game.Session = new SessionLog(recordings))
         {
             game.HandPadIs = ("Nintendo Switch Pro Controller", "00000003-057e-0000-0920-000000000000");
-            Push("nintendo", b);
+            Push("nintendo", Microsoft.Xna.Framework.Input.Buttons.Y);
             Push("nintendo_A", a);
             Push("nintendo_A_again", a);
             game.HandPadIs = ("Xbox One Controller", "00000003-045e-0000-ea02-000000000000");
-            Push("xbox_again", b);
+            Push("xbox_again", Microsoft.Xna.Framework.Input.Buttons.Y);
             log.Dispose();
             lines.Add("recorded: " + string.Join(" / ", File.ReadLines(log.Path).Where(l => l.Contains(" ! gamepad ")).Select(l => l.Split(" ! ")[1].Split(" clock=")[0])));
         }
@@ -4984,10 +4989,17 @@ static string QuestWaits(string? picture)
         game.Put(StoryPlaces.Find(game.Region.Plan, "Alpha.Main at 80")!.Value, 0, by);            // "run": the car is whole. "test": it keeps its damage
         for (int i = 0; i < 5; i++) game.RunOneFrame();
     }
-    void Stop(string name)
+    void Stop(string name, bool accept = true)
     {
         game.Put(doctor, 0, "test");
         for (int i = 0; i < 30; i++) game.RunOneFrame();
+        if (game.Pause.Open)
+        {
+            lines.Add($"{name}: asks {game.Pause.Words}");
+            if (!accept) { PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape); lines.Add($"not now: {(game.Pause.Open ? "STILL OPEN" : "closed")}, {game.Story.State("repair")}"); return; }
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
+            for (int i = 0; i < 5; i++) game.RunOneFrame();
+        }
         game.StoryView.Finish();
         lines.Add($"{name}: damage {game.DamagePercent}, {game.Story.Shown.Count} circles, {(game.Story.Playing is { } q ? $"plays {q.Quest.Name}" : "nothing plays")}; {game.StoryView.Seen}".TrimEnd(' ', ';'));
     }
@@ -5002,7 +5014,9 @@ static string QuestWaits(string? picture)
         for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Condition == was && since.Elapsed.TotalSeconds < 20;) game.RunOneFrame();
         for (var since = System.Diagnostics.Stopwatch.StartNew(); since.Elapsed.TotalSeconds < 1.3;) game.RunOneFrame();
     }
-    Stop("a damaged car stops there");
+    Stop("a damaged car stops there", accept: false);
+    Away("test");
+    Stop("it comes back");
     if (picture != null)
     {
         game.Caption = $"WAITED QUEST BEGINS, damage {game.DamagePercent} %";
@@ -5012,7 +5026,7 @@ static string QuestWaits(string? picture)
     }
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
     for (int i = 0; i < 30; i++) game.RunOneFrame();
-    lines.Add($"read: {(game.Story.Playing == null ? "nothing plays" : "plays")}, {game.Story.State("repair")}");
+    lines.Add($"read: {(game.Story.Playing == null ? "nothing plays" : "plays")}, {game.Story.State("repair")}; over {game.StoryView.Over}");
     Away("test");
     Stop("it stops there again");
     return string.Join('\n', lines);

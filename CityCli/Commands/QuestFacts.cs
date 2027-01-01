@@ -1,0 +1,53 @@
+using System.Numerics;
+using CityCelTest;
+using Stories;
+
+namespace CityCli.Commands;
+
+/// <summary>
+/// What a quest asks and pays, in one short answer and without a game: where and when it begins, what each customer is away and pays, and what happens with a damaged car.
+/// It reads the same rows and measures the same ways as the game, so that nobody plays a job eight times to see its pay.
+/// </summary>
+static class QuestFacts
+{
+    /// <summary>The damages that are looked at when nobody names others.</summary>
+    public static readonly float[] Usual = [10, 25, 40, 60];
+    const float Speed = 40 / 3.6f;                                              // m/s, as a run of talk drives
+
+    public static string Of(CityGen.Region region, StoryBook book, string name, float[] damages)
+    {
+        var quest = book.Played.Find(q => q.Quest.Name == name)!;
+        var ways = new Traffic.Route(new(region));
+        var story = new Story(book) { Way = (from, to) => ways.Meters(from.Stop, from.Front, to.Stop) };
+        var lines = new List<string> { $"{name}: {quest.Quest.Title}" };
+        foreach (var spot in book.Spots.Where(s => s.Plays == name))
+        {
+            lines.Add($"at the spot {spot.Name}: {spot.Called}, \"{spot.Action}\", open {(spot.Hours is { } open ? open.ToString() : "always")}");
+            if (spot.ClosedTalk is { } closed) lines.Add($"  then until {Hours.Text(spot.ClosedUntil)}, {closed.Said}");
+        }
+        if (quest.Opens is { } waits) lines.Add($"waits at {waits.Spot.Name} for: {(waits.Text == "" ? "nothing" : waits.Text)}{(waits.EveryTime ? ", every time" : ", once")}");
+
+        string Pays(PlayedQuest one) => string.Join(", ", story.PaysOf(one).Select(p => FormattableString.Invariant($"{Story.Money(p.Yen)}{(p.Pay.Per100 > 0 ? $" for {p.Meters:0} m, {p.Meters / Speed:0} s at 40 km/h" : "")}")));
+        var rows = quest.Rows.Select(r => r.Action).OfType<QuestActions.Pay>().ToList();
+        if (rows.Count == 0) lines.Add("pays nothing");
+        else if (quest.Customers.ToList() is { Count: > 0 } customers)
+        {
+            lines.Add($"pays {string.Join(", ", rows.Select(r => r.Text))}:");
+            for (int i = 0; i < customers.Count; i++) lines.Add($"  {customers[i].Name} ({customers[i].At.Name}): {Pays(quest.Deal(i, (_, _) => 0))}");
+        }
+        else lines.Add($"pays {Pays(quest)}");
+
+        var refuses = quest.Rows.Select(r => r.Action).OfType<QuestActions.Refuse>().ToList();
+        var others = book.Played.Where(q => q.Opens is { Terms.States.Length: > 0 }).ToList();
+        if (refuses.Count == 0 && !others.Contains(quest)) return string.Join('\n', lines);
+        foreach (float damage in damages)
+            foreach (bool can in new[] { true, false })
+            {
+                bool Would(QuestTerms terms) => terms.Would(_ => damage, _ => can);
+                string here = quest.Opens is { } own && !Would(own.Terms) ? "doesn't begin" : refuses.Find(r => Would(r.Terms)) is { } no ? $"refused: {no.Line}" : "begins";
+                var open = others.Where(q => q != quest && Would(q.Opens!.Terms)).Select(q => $"{q.Quest.Name} at {q.Opens!.Spot.Name} ({q.Opens.Text})").ToList();
+                lines.Add(FormattableString.Invariant($"damage {damage} %, {(can ? "with" : "without")} the money for the repair: {here}{(open.Count > 0 ? $". Waiting: {string.Join("; ", open)}" : "")}"));
+            }
+        return string.Join('\n', lines);
+    }
+}

@@ -48,7 +48,7 @@ public abstract class ShopPanel
     /// <summary>For tests: what the cap for paying says.</summary>
     private protected string Go => _caps.First(c => c.Key == "Enter").Letters.Text!;
 
-    internal static string Yen(long amount) => "¥" + amount.ToString("N0", CultureInfo.InvariantCulture);
+    internal static string Yen(long amount) => Stories.Story.Money(amount);
     protected void ShowMoney(long money) => _money.Text = Yen(money);
     /// <summary>For tests.</summary>
     private protected string MoneyShown => _money.Text!;

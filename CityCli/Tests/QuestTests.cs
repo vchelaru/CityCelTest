@@ -114,8 +114,11 @@ public class QuestTests
         Assert.True(told.Code == 0, told.Text);
         Assert.Equal("""
             a whole car stops at the doctor: damage 0, 0 circles, nothing plays
-            a damaged car stops there: damage 12, 0 circles, plays repair; talk Aunt: Oh dear, your car! (more)
-            read: nothing plays, Done
+            a damaged car stops there: asks Repair | From Aunt | Not now? Stop here again when you want it. | [Accept] | [Not now]
+            not now: closed, Offered
+            it comes back: asks Repair | From Aunt | Not now? Stop here again when you want it. | [Accept] | [Not now]
+            it comes back: damage 12, 0 circles, plays repair; talk Aunt: Oh dear, your car! (more)
+            read: nothing plays, Done; over [Repair / Done!]
             it stops there again: damage 12, 0 circles, nothing plays
             """, told.Text);
     }
@@ -127,7 +130,7 @@ public class QuestTests
         f.Write("quests/repair.csv", Repair.Replace("damage over 8", "after night and money over 8"));
         var wrong = f.Run("talk");
         Assert.Equal(1, wrong.Code);
-        Assert.Contains("quests/repair.csv, row 3: 'money over 8' is no condition: write 'after <quest>', 'damage over <percent>', 'damage under <percent>', with 'and' between several", wrong.Text);
+        Assert.Contains("quests/repair.csv, row 3: 'money over 8' is no condition: write 'after <quest>', 'before <quest>', 'damage over <percent>', 'damage from <percent>', 'damage under <percent>', 'hour 6:00 to 12:00', 'can pay the repair', 'can't pay the repair', with 'and' between several", wrong.Text);
         f.Write("quests/repair.csv", Repair);
         Assert.Contains("quest repair of quests/: Repair. Points: wait (row 2). Waits at doctor: damage over 8", f.Run("talk").Text);
         f.Write("quests/repair.csv", Repair.Replace("over 8", "over 40"));           // so much that it loses parts
@@ -137,7 +140,8 @@ public class QuestTests
         Assert.Equal("a whole car stops at doctor with no quest finished: nothing begins, as repair waits for: damage over 40", lines[0]);
         // it was wrecked elsewhere: a line would say so if what it lost lay around it, as it never does for a player who drove there
         Assert.Matches(@"^the car stands at doctor, where repair waits for: damage over 40, with damage (4[1-9]|5\d) %$", lines[1]);
-        Assert.Equal("wait, row 4: Aunt: Oh dear, your car!", lines[2]);
+        Assert.EndsWith("the offer: Repair | From Aunt | Not now? Stop here again when you want it. | [Accept] | [Not now]", lines[2]);
+        Assert.Equal("wait, row 4: Aunt: Oh dear, your car!", lines[3]);
     }
 
     /// <summary>A spot that opens a place gets a sign on the map, and the sign says what the player does there.</summary>

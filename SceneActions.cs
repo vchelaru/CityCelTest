@@ -207,6 +207,7 @@ public static class SceneActions
     {
         readonly string _name;
         readonly QuestPlace _at;
+        public override QuestPlace? CarAt => _at;
         public Car(QuestRow row)
         {
             var known = CityFiles.Cars().Select(Path.GetFileNameWithoutExtension).ToArray();
