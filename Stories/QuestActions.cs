@@ -5,7 +5,7 @@ public static partial class QuestActions
 {
     public static readonly IReadOnlyDictionary<string, Func<QuestRow, QuestAction>> Kinds = new Dictionary<string, Func<QuestRow, QuestAction>>
     {
-        ["start"] = r => new Start(r), ["say"] = r => new Say(r), ["wait"] = r => new Wait(r), ["drive"] = r => new Drive(r), ["on the way"] = r => new OnTheWay(r), ["end"] = r => new End(r),
+        ["start"] = r => new Start(r), ["say"] = r => new Say(r), ["wait"] = r => new Wait(r), ["say one of"] = r => new SayOneOf(r), ["customer"] = r => new Customer(r), ["drive"] = r => new Drive(r), ["pay"] = r => new Pay(r), ["carries"] = r => new Carry(r), ["on the way"] = r => new OnTheWay(r), ["end"] = r => new End(r),
     };
 
     static string Short(string text, int most, string what) => text.Length is > 0 && text.Length <= most ? text : throw new FormatException(text == "" ? $"write {what} in the column details" : $"{what} has {text.Length} letters, and at most {most} fit");
@@ -24,7 +24,7 @@ public static partial class QuestActions
     }
 
     /// <summary>who: "Dad" or "Dad (worried)", or nobody. That is the name on the box, and faces.txt says whose face it has when the file of the face is called otherwise. details: what they say.</summary>
-    internal sealed class Say : QuestAction
+    internal class Say : QuestAction
     {
         readonly Talk _talk;
         readonly bool _names;

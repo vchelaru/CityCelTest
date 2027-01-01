@@ -1,0 +1,114 @@
+using System.Globalization;
+
+namespace Stories;
+
+/// <summary>What makes a quest a job: it pays, and each time it goes to another customer with other words. Every quest can use each of these rows.</summary>
+public static partial class QuestActions
+{
+    /// <summary>details: "1500", or "2000 and 400 per 100 m": of the drive before it. The player has the money at once.</summary>
+    public sealed class Pay : QuestAction
+    {
+        /// <summary>Yen in any case, and for each 100 m.</summary>
+        public readonly int Always, Per100;
+
+        public Pay(QuestRow row)
+        {
+            var w = row.Details.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            static bool Yen(string word, out int yen) => int.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out yen) && yen > 0;
+            if (w is [var all] && Yen(all, out Always)) return;
+            if (w is [var always, "and", var per, "per", "100", "m"] && Yen(always, out Always) && Yen(per, out Per100)) return;
+            throw new FormatException($"'{row.Details}' is no pay: write the yen, as 1500, or with the way as 2000 and 400 per 100 m");
+        }
+
+        /// <summary>For a drive of so many meters, in whole tens of yen when it goes by them.</summary>
+        public long Yen(float meters) => Per100 == 0 ? Always : Always + (long)Math.Round(Per100 * (double)meters / 1000) * 10;
+
+        public override void Begin(Story story) => story.Pays(Yen(story.Way()));
+        public override void Pass(Story story) { }
+    }
+
+    /// <summary>details: small, medium or large, a package that lies on the car until the quest ends, or nothing.</summary>
+    sealed class Carry(QuestRow row) : QuestAction
+    {
+        readonly LoadSize? _size = row.Details switch { "small" => LoadSize.Small, "medium" => LoadSize.Medium, "large" => LoadSize.Large, "nothing" => null, _ => throw new FormatException($"'{row.Details}' is no size: write small, medium, large or nothing") };
+        public override void Begin(Story story) => story.Loaded = _size;
+    }
+
+    /// <summary>The place and the name of somebody that the quest can go to. One of these rows counts each time, and never the one of the last time: {customer} in the rows below is that one, as a place, as who speaks and in a text.</summary>
+    internal sealed class Customer(QuestRow row) : QuestAction
+    {
+        public readonly (QuestPlace At, string Name) Is = (row.Place, Short(row.Details, StoryParser.LongestName, "the name of the customer"));
+    }
+
+    /// <summary>As say. Of such rows right below each other one is said, and not the one of the last time.</summary>
+    internal sealed class SayOneOf(QuestRow row) : Say(row);
+}
+
+public sealed partial record PlayedQuest
+{
+    /// <summary>In a place, in who speaks and in a text: who the quest goes to this time.</summary>
+    public const string CustomerName = "{customer}";
+
+    /// <summary>Makes each of Rows that names the customer, for one of them.</summary>
+    internal Func<(QuestPlace At, string Name), QuestAction>?[] Makes { get; init; } = [];
+    /// <summary>Who this one goes to, once it is dealt.</summary>
+    public string? Customer { get; private init; }
+
+    /// <summary>The places and names of its rows "customer".</summary>
+    public IEnumerable<(QuestPlace At, string Name)> Customers => Rows.Select(r => r.Action).OfType<QuestActions.Customer>().Select(c => c.Is);
+
+    /// <summary>{customer} in a cell: "the Crane Inn" as it is, but who speaks is "Crane Inn", and a line that begins with it has a capital letter.</summary>
+    internal static string Named(string text, string customer, bool speaker = false)
+    {
+        if (speaker) return text.Replace(CustomerName, customer.StartsWith("the ") ? customer[4..] : customer);
+        return text.StartsWith(CustomerName) ? char.ToUpperInvariant(customer[0]) + customer[1..] + Named(text[CustomerName.Length..], customer) : text.Replace(CustomerName, customer);
+    }
+
+    /// <summary>The quest as it plays this time. customer: which of Customers. said: which of so many rows "say one of", and the number of the first of them.</summary>
+    public PlayedQuest Deal(int customer, Func<int, int, int> said)
+    {
+        var all = Customers.ToArray();
+        (string Point, QuestAction Action)[] rows = [.. Rows.Select((r, i) => all.Length > 0 && Makes.ElementAtOrDefault(i) is { } make ? (r.Point, make(all[customer])) : r)];
+        var kept = new List<int>();
+        for (int i = 0; i < rows.Length; i++)
+        {
+            int more = rows.Skip(i).TakeWhile(r => r.Action is QuestActions.SayOneOf && r.Point == rows[i].Point).Count();
+            kept.Add(more > 1 ? i + said(more, i) : i);
+            i += Math.Max(more, 1) - 1;
+        }
+        Quest.Steps = StepsOf(rows.Select(r => r.Action));
+        return this with { Rows = [.. kept.Select(i => rows[i])], Lines = [.. kept.Select(i => Lines[i])], Makes = [], Customer = all.Length > 0 ? all[customer].Name : "" };
+    }
+
+    static Step[] StepsOf(IEnumerable<QuestAction> rows) => [.. rows.OfType<QuestActions.Drive>().Select((d, i) => new Step($"{i}", d.Text, d.Spot.Place))];
+}
+
+public sealed partial class Story
+{
+    readonly Dictionary<string, int> _dealt = new();         // what was picked the last time, by the quest and the row
+    /// <summary>A number below this one, by chance.</summary>
+    public Func<int, int> Chance { get; init; } = Random.Shared.Next;
+    /// <summary>The player gets so many yen.</summary>
+    public Action<long> Pays { get; init; } = _ => { };
+    /// <summary>Meters of the way that the last drive of the quest had when it began.</summary>
+    public Func<float> Way { get; init; } = () => 0;
+    /// <summary>What the quest that plays has put on the car.</summary>
+    internal LoadSize? Loaded { get; set; }
+
+    /// <summary>Who it goes to and what is said this time. One that is dealt stays as it is. customer: this one again, if it is still there.</summary>
+    PlayedQuest Dealt(PlayedQuest quest, string? customer = null)
+    {
+        if (quest.Customer != null || !quest.Rows.Any(r => r.Action is QuestActions.Customer or QuestActions.SayOneOf)) return quest;
+        var names = quest.Customers.Select(c => c.Name).ToList();
+        int to = customer == null ? -1 : names.IndexOf(customer);
+        return quest.Deal(to >= 0 || names.Count == 0 ? Math.Max(to, 0) : Other(quest.Quest.Name, names.Count), (of, row) => Other($"{quest.Quest.Name} {row}", of));
+    }
+
+    int Other(string what, int of)
+    {
+        int last = _dealt.GetValueOrDefault(what, -1);
+        bool not = last >= 0 && last < of && of > 1;
+        int pick = Chance(not ? of - 1 : of);
+        return _dealt[what] = not && pick >= last ? pick + 1 : pick;
+    }
+}

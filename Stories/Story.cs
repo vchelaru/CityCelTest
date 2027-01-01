@@ -169,7 +169,7 @@ public sealed partial class Story
         get
         {
             LoadSize? most = null;
-            if (Playing != null) return null;             // the car belongs to somebody else
+            if (Playing != null) return Loaded;           // only what its own rows put there
             foreach (var quest in Book.Quests) if (Active(quest)?.Carries is { } size && !(size <= most)) most = size;
             return most;
         }
@@ -232,16 +232,17 @@ public sealed partial class Story
         for (int i = _used.Count - 1; i >= 0; i--) if (Vector2.Distance(_used[i].Place, car) > _used[i].Radius + 2 * Around) _used.RemoveAt(i);
         Wait(car, speed);
         if (_spots.Count == 0 && _driveTo == null) return;
+        bool roams = Playing?.Opens is { EveryTime: true };                      // a job: on its way the player can still buy gas or have the car repaired
         Spot? begins = null;
         float least = float.MaxValue;
         var (x, y) = At(car);
         const int seen = 2;                               // squares: a circle can be seen from two streets away
-        if (Playing != null) { if (_driveTo != null) Look(_driveTo); }          // nothing else can begin meanwhile
-        else for (int i = x - seen; i <= x + seen; i++)
+        if (_driveTo != null) Look(_driveTo);
+        if (Playing == null || roams && _driveTo != null) for (int i = x - seen; i <= x + seen; i++)
             for (int j = y - seen; j <= y + seen; j++)
             {
                 if (!_spots.TryGetValue((i, j), out var list)) continue;
-                foreach (var spot in list) Look(spot);
+                foreach (var spot in list) if (Playing == null || spot.Opens != null) Look(spot);      // nothing else can begin meanwhile
             }
         if (begins == null) return;
         Inside = null;
@@ -268,12 +269,23 @@ public sealed partial class Story
         }
     }
 
-    /// <summary>The driver wants what begins where the car stands. The spot, whose talk runs now or whose place is to be opened, or null when there is nothing.</summary>
+    /// <summary>The driver wants what begins where the car stands. The spot, whose talk runs now or whose place is to be opened, or null when there is nothing, or when it is closed.</summary>
     public Spot? Enter()
     {
         if (Talk != null || !SlowEnough || Inside is not { Asks: true } spot) return null;
+        if (!IsOpen(spot))
+        {
+            if (!Closes(spot)) return null;
+            Inside = null;
+            Begin(spot.ClosedTalk!);
+            return null;
+        }
         Inside = null;
-        if (spot.Talk != null) Begin(spot.Talk);
+        if (Offers(spot) is { } quest)
+        {
+            if (Begins != null) Begins(quest); else Play(quest);
+        }
+        else if (spot.Talk != null) Begin(spot.Talk);
         return spot;
     }
 }

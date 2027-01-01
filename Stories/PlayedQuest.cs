@@ -48,7 +48,7 @@ public abstract class QuestBeside : QuestAction
 }
 
 /// <summary>A file of quests/: its rows, one after the other.</summary>
-public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)[] Rows)
+public sealed partial record PlayedQuest(Quest Quest, (string Point, QuestAction Action)[] Rows)
 {
     /// <summary>The quest that begins when it ends, or "".</summary>
     public string Next => (Rows[^1].Action as QuestActions.End)?.Next ?? "";
@@ -57,7 +57,7 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
     public QuestActions.Open? Opens => Rows.Length > 1 ? Rows[1].Action as QuestActions.Open : null;
 
     /// <summary>Who speaks in it, in which mood, and in which row of the spreadsheet.</summary>
-    public IEnumerable<(int Row, string Speaker, string Mood)> Said => Rows.SelectMany((r, i) => r.Action is QuestActions.OnTheWay way ? [(Lines[i], way.Face.Speaker, way.Face.Mood)] : (r.Action is QuestWatch watch ? watch.Then : [r.Action]).OfType<QuestActions.Say>().Select(s => (Lines[i], s.Face.Speaker, s.Face.Mood)));
+    public IEnumerable<(int Row, string Speaker, string Mood)> Said => Rows.SelectMany((r, i) => r.Action is QuestActions.Refuse no ? [(Lines[i], no.Says.Face.Speaker, no.Says.Face.Mood)] : r.Action is QuestActions.OnTheWay way ? [(Lines[i], way.Face.Speaker, way.Face.Mood)] : (r.Action is QuestWatch watch ? watch.Then : [r.Action]).OfType<QuestActions.Say>().Select(s => (Lines[i], s.Face.Speaker, s.Face.Mood)));
 
     /// <summary>The row of the spreadsheet that each of Rows is, from 1.</summary>
     public int[] Lines { get; init; } = [];
@@ -83,6 +83,9 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
             var name = Path.GetFileNameWithoutExtension(file);
             var rows = new List<(string Point, QuestAction Action)>();
             var lines = new List<int>();
+            var makes = new List<Func<(QuestPlace At, string Name), QuestAction>?>();
+            var customers = new List<(QuestPlace At, string Name)>();
+            bool toCustomer = false;                                           // the place of the rows from here on
             var points = new HashSet<string>();
             QuestPlace? at = null;
             var (point, first, last) = ("", 0, 1);
@@ -95,20 +98,38 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
                 if (point == "") { Wrong(number, "the first point needs a name"); point = "?"; }
                 try
                 {
-                    if (Cell("place") is { Length: > 0 } where && (at = places.GetValueOrDefault(where)) == null)
+                    if (Cell("place") is { Length: > 0 } cell) toCustomer = cell == CustomerName;
+                    if (!toCustomer && Cell("place") is { Length: > 0 } where && (at = places.GetValueOrDefault(where)) == null)
                     {
                         nowhere.Add((where, number));
                         at = new(where, default, default, default);             // the rows below it are read as if it were there
                     }
                     var word = Cell("action");
                     if (!kinds.TryGetValue(word, out var kind)) throw new FormatException($"'{word}' is no action: write {string.Join(", ", kinds.Keys)}");
-                    var action = kind(new(at, Cell("who"), Cell("details"), Find));
+                    string who = Cell("who"), details = Cell("details");
+                    Func<(QuestPlace At, string Name), QuestAction>? make = null;
+                    if (toCustomer || who.Contains(CustomerName) || details.Contains(CustomerName))
+                    {
+                        if (customers.Count == 0) throw new FormatException($"{CustomerName} is nobody yet: rows with the action customer come above this one");
+                        var (there, place) = (toCustomer, at);
+                        make = c => kind(new(there ? c.At : place, Named(who, c.Name, true), Named(details, c.Name), Find));
+                        foreach (var c in customers.Skip(1)) make(c);          // what doesn't fit for one of them is a mistake too
+                    }
+                    var action = make?.Invoke(customers[0]) ?? kind(new(at, who, details, Find));
+                    if (action is QuestActions.Customer customer)
+                    {
+                        if (makes.Exists(m => m != null)) throw new FormatException($"the rows with the action customer come above all that name {CustomerName}");
+                        if (customers.Exists(c => c.Name == customer.Is.Name)) throw new FormatException($"there is another customer '{customer.Is.Name}'");
+                        customers.Add(customer.Is);
+                    }
+                    if (action is QuestActions.Pay { Per100: > 0 } && !rows.Exists(r => r.Action is QuestActions.Drive)) throw new FormatException("no drive comes above it that it could pay by: write the yen alone, as 1500");
                     if (action is QuestActions.Start && rows.Count > 0) throw new FormatException("start is there twice, or below something else: it is the first row");
                     if (rows.Count > 0 && rows[^1].Action is QuestActions.End) throw new FormatException("nothing comes after end");
                     if (action is QuestActions.Open && rows.Count != 1) throw new FormatException("open is the row right below start");
                     if (rows.Count == 0) first = number;
                     rows.Add((point, action));
                     lines.Add(number);
+                    makes.Add(make);
                 }
                 catch (FormatException e) { Wrong(number, e.Message); }
             }
@@ -121,10 +142,10 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
             if (rows[0].Action is not QuestActions.Start start) { Wrong(first, "a quest begins with the action start"); continue; }
             if (rows[^1].Action is QuestActions.End { Next.Length: > 0 } end) ends.Add((file, last, end.Next));
             if (rows[^1].Action is not QuestActions.End) Wrong(last, "a quest ends with the action end");
-            var quest = new Quest(name, start.Title) { Steps = [.. rows.Select(r => r.Action).OfType<QuestActions.Drive>().Select((d, i) => new Step($"{i}", d.Text, d.Spot.Place))] };
+            var quest = new Quest(name, start.Title) { Steps = StepsOf(rows.Select(r => r.Action)) };
             if (book.Quests.Exists(q => q.Name == name)) Wrong(1, $"there is another quest {name}: give the file another name");
             book.Quests.Add(quest);
-            book.Played.Add(new(quest, rows.ToArray()) { Lines = [.. lines] });
+            book.Played.Add(new(quest, rows.ToArray()) { Lines = [.. lines], Makes = [.. makes] });
         }
         foreach (var (file, row, next) in ends)
             if (!files.Any(f => Path.GetFileNameWithoutExtension(f.Name) == next)) mistakes.Add($"{file}, row {row}: there is no quest '{next}' that could begin at the end: write {string.Join(", ", files.Select(f => Path.GetFileNameWithoutExtension(f.Name)))}, or nothing");

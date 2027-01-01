@@ -13,6 +13,7 @@ public sealed partial class Story
     readonly List<(string What, Action Back, bool Stays)> _undo = new();
 
     public PlayedQuest? Playing { get; private set; }
+    bool _wasDone;                                          // it was played to its end before
     /// <summary>What happens now in it.</summary>
     public QuestAction? Doing => _failed is { } f ? f.Then[f.At] : _passTo != null ? Passing : Playing?.Rows[_row].Action;
     int? _passTo;                                           // the row of the point that it begins at, while the rows above it are passed over
@@ -46,11 +47,13 @@ public sealed partial class Story
     /// <summary>From its first row, also again. from: or from the first row of this point, with all that the rows above it leave behind: the hour, the weather, the car and where it stands.</summary>
     public void Play(PlayedQuest quest, string? from = null)
     {
+        quest = Dealt(quest);
         int row = from == null ? 0 : Array.FindIndex(quest.Rows, r => r.Point == from);
         if (row < 0) throw new ArgumentException($"{quest.Quest.Name} has no point '{from}': it has {string.Join(", ", Points(quest))}");
         Leave();
         _waiting.Clear();
         End();
+        _wasDone = State(quest.Quest.Name) == QuestState.Done;
         _progress.Remove(quest.Quest.Name);
         if (Over == quest.Quest) Over = null;
         Playing = quest;
@@ -98,14 +101,15 @@ public sealed partial class Story
         Carry(to.Spot.Place);
     }
 
-    /// <summary>Stops the quest that plays: everything is as it was before, and it counts as never begun.</summary>
+    /// <summary>Stops the quest that plays: everything is as it was before, and it counts as never begun this time.</summary>
     public void Leave()
     {
         if (Playing == null) return;
         var quest = Playing.Quest;
         Stop();
         End();
-        _progress.Remove(quest.Name);
+        if (_wasDone) _progress[quest.Name] = new() { State = QuestState.Done };
+        else _progress.Remove(quest.Name);
         if (Current == quest) Current = Book.Quests.Find(q => Active(q) != null);
     }
 
@@ -122,7 +126,7 @@ public sealed partial class Story
     void Stop(bool ends = false)
     {
         (Playing, _driveTo, _reached, Inside) = (null, null, false, null);
-        (_failed, _passTo) = (null, null);
+        (_failed, _passTo, Loaded) = (null, null, null);
         _watches.Clear();
         _besides.Clear();
         _kept.Clear();
@@ -233,7 +237,7 @@ public sealed partial class Story
         var (name, point) = (Playing.Quest.Name, Playing.Rows[_row].Point);
         (_driveTo, _failed) = (null, null);
         int row = -1;
-        if (book.Played.Find(q => q.Quest.Name == name) is { } again && (row = Array.FindIndex(again.Rows, r => r.Point == point)) >= 0) Playing = again;
+        if (book.Played.Find(q => q.Quest.Name == name) is { } found && Dealt(found, Playing.Customer) is { } again && (row = Array.FindIndex(again.Rows, r => r.Point == point)) >= 0) Playing = again;
         if (row < 0) Leave();
         else Again(row);
     }
