@@ -7,7 +7,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// What the city knows of a place that a quest can name, for the sheet of "citycli talk --places": its section, its street, what is built there, and whether a car can stand in its stop.
-/// Building: the type of what stands behind the street front there, or null when nothing does within Deep. Back: how far behind the front its wall or its land begins.
+/// Building: the type of what stands behind the street front there, or of the lot that the plan orders there when that is more than one building (farm) or none (yard), or null when nothing does within Deep. Back: how far behind the front its wall or its land begins.
 /// Blocked: what is in the stop, or null when a car can stand there. Car: where the game puts a car for this place, which is the free spot in a lane closest to the stop.
 /// </summary>
 public sealed record PlaceFact(QuestPlace Place, string Town, string Section, string File, string Street, double At, string Side, string? Building, double Back, string? Blocked, (Vector2 Position, float Heading) Car)
@@ -27,8 +27,7 @@ public static class PlaceFacts
     {
         int hub = region.Plan.Hubs.FindIndex(h => h.Name == town);
         var (plan, layout) = (region.Plan.Hubs[hub], region.Hubs[hub]);
-        var stand = layout.Sections.SelectMany(s => s.Pieces.Where(p => Catalog.IsBuilding(p.Name)).Select(p => (Type(p.Name), p.ToPlot(Catalog.Footprint(p.Name))))
-            .Concat(s is { Landmark: { } m, Land: { } land } ? [(m.Type, land)] : [])).ToArray();
+        var stand = layout.Sections.SelectMany(Stands).ToArray();
         var solid = layout.Pieces.SelectMany(p => p.Solids().Select(s => (p.Name, Plot: s))).ToArray();
         var named = StoryPlaces.Named(plan).ToArray();
         var all = new List<PlaceFact>();
@@ -54,6 +53,13 @@ public static class PlaceFacts
                 LaneSpots.Nearest(region, world, car, named[i].Stop)));
         }
         return all;
+    }
+
+    /// <summary>What counts as built in a part of the town: its buildings and the land of its landmark. A lot that the plan orders and that is no single building, such as a farm with its house and storehouse beside an open yard, or a yard with containers only: its land is what is built there.</summary>
+    static IEnumerable<(string Type, Plot Plot)> Stands(Layout.Section s)
+    {
+        if (s is { Order: { } order, Land: { } lot } && !s.Pieces.Exists(p => Catalog.IsBuilding(p.Name) && p.Name.StartsWith(order.Type.Split('_')[0]))) return [(order.Type, lot)];
+        return s.Pieces.Where(p => Catalog.IsBuilding(p.Name)).Select(p => (Type(p.Name), p.ToPlot(Catalog.Footprint(p.Name)))).Concat(s is { Landmark: { } m, Land: { } land } ? [(m.Type, land)] : []);
     }
 
     /// <summary>As a person calls it: the type of the plan, without the numbers of the model.</summary>
