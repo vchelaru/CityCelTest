@@ -199,15 +199,15 @@ public sealed partial class CityBuilder
         return Plot.At(Rect.Of(u0 - at, side * (v0 + back), u1 - at, side * (v1 + back)), x, y, r.Turn(at));
     }
 
-    /// <summary>How far something straight has to stand back from the front of the lots, so that the sidewalk bends past it. half: of its width.</summary>
-    static double Back(Road r, int side, double at, double half)
+    /// <summary>How far something straight has to stand back from the front of the lots, so that the sidewalk bends past it. half: of its width. n: places looked at to each side; wide land needs more, or the bend comes closest between two of them.</summary>
+    static double Back(Road r, int side, double at, double half, int n = 12)
     {
         if (r.Course == null) return 0;
         var front = Ground(r, side, at, at, at, 0, 0);
         double back = 0;
-        for (int i = -12; i <= 12; i++)
+        for (int i = -n; i <= n; i++)
         {
-            var (x, y) = r.At(at + half * 1.5 * i / 12, side * r.Front);
+            var (x, y) = r.At(at + half * 1.5 * i / n, side * r.Front);
             var (u, v) = front.FromLand(x, y);
             if (Math.Abs(u) <= half + .5) back = Math.Max(back, side * v - r.Front);
         }
@@ -499,7 +499,7 @@ public sealed partial class CityBuilder
         (double X, double Y) Behind(LandmarkPlan m, double along, double deep)
         {
             var r = m.Road;
-            double off = r.Half + r.Walk + Back(r, m.Side, m.At, StationHalf);
+            double off = r.Half + r.Walk + Back(r, m.Side, m.At, StationHalf, (int)(StationHalf * 6));
             var (x, y) = r.At(m.At, r.Course == null ? m.Side * off : 0);
             var (dx, dy) = Piece.Rotate(along, r.Course == null ? deep : off + deep, Facing(r, m.Side, m.At));
             return (x + dx, y + dy);
@@ -665,7 +665,7 @@ public sealed partial class CityBuilder
         var own = Catalog.OwnType(m.Type);
         double half = m.Type switch { _ when own != null => own.LandWidth / 2, "station" => StationHalf, "shrine" => 11, "radiotower" => 20, "crane" => 24, "pagoda" => 14, _ => 27 };
         double depth = m.Type switch { _ when own != null => own.LandDepth, "station" => StationDepth, "shrine" => 25, "radiotower" => 38, "crane" => 24, "pagoda" => 32, _ => 30 };
-        double off = r.Half + r.Walk, back = Back(r, m.Side, m.At, half);
+        double off = r.Half + r.Walk, back = Back(r, m.Side, m.At, half, (int)Math.Ceiling(half * 6));
         void P(string name, double lx, double ly, int turn = 0, params string[] paint) => Put(s, r, m.Side, m.At, off + back, name, lx, ly, 0, turn, paint);
         Plot Land(double u0, double u1, double v0, double v1) => Ground(r, m.Side, m.At, u0, u1, v0, v1, back);
         var land = Land(m.At - half, m.At + half, off, off + depth);
@@ -673,7 +673,7 @@ public sealed partial class CityBuilder
         if (r.Course != null) Paint(s, r, "pave_sidewalk", Math.Max(m.At - half, r.A), Math.Min(m.At + half, r.B), m.Side * off, m.Side * (off + back + .3));
         string where = $"the {m.Type} needs the land from {m.At - half:0.#} to {m.At + half:0.#} along {r.Name}, {depth:0.#} m deep";
         if (m.At < r.A || m.At > r.B) _mistakes.Add(new(m.Line, $"{r.Name} runs from {r.A:0.#} to {r.B:0.#}, so the {m.Type} can't stand at {m.At:0.#}"));
-        else if (_plan.Roads.Find(o => (o != r || r.Course != null) && _corridors[o].Any(p => p.Overlaps(land, .1))) is { } road) _mistakes.Add(new(m.Line, $"{where}, and {road.Name} runs through it: move one of them"));
+        else if (_plan.Roads.Find(o => (o != r || r.Course != null) && _corridors[o].Any(p => p.Overlaps(land, .001))) is { } road) _mistakes.Add(new(m.Line, $"{where}, and {road.Name} runs through it: move one of them"));
         else if (_taken.Exists(t => t.Overlaps(land, .1))) _mistakes.Add(new(m.Line, $"{where}, and {(_railways.Exists(w => w.Line.Plots(w.Line.A, w.Line.B, -Railway.Land, Railway.Land).Any(p => p.Overlaps(land, .1))) ? "the railway runs through it" : "another landmark is there")}: move one of them"));
         else if (_layout.Ramps.Find(o => o.Deck.Over(land.Around, .6)) is { } ramp) _mistakes.Add(new(m.Line, $"{where}, and the ramp {ramp.Deck.Name} runs over it: move one of them"));
         _taken.Add(land);
