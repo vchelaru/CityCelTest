@@ -103,7 +103,7 @@ The time, the weather and the lightning are the host's, so only the keys and pan
 
 The game records every step of the car while you play, in `out/sessions/`. After a bug, say that you just reproduced it: `citycli session` finds the moment and drives it again exactly. The traffic is in it too. Recordings older than ten minutes are deleted when the game starts, except the last one.
 
-When the game crashes, the whole error goes into `out/crashes/`, with the version and the name of the recording.
+When the game crashes, the whole error goes into `out/crashes/`, with the version and the name of the recording, and that recording is never deleted. Before the game closes, a window of the system (`CrashBox.cs`, SDL's message box, so that it also comes when the graphics failed) names both files with their full paths and the version, with buttons that open `out` and copy the paths. In the Windows download `out` is in the unpacked folder, beside `CityCelTest.exe`. A run without a window (`--hidden`, `--shots` and the like) writes the same text to the console only. `-- --crash` stops the game on purpose at its first picture of the city, to see all that; `python3 Tests/crash.py` does it hidden and checks the files and the text.
 
 ## New pieces
 

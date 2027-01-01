@@ -144,16 +144,30 @@ public sealed class SessionLog : IDisposable
         .Where(f => DateTime.TryParseExact(System.IO.Path.GetFileNameWithoutExtension(f.Name), Names, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
         .OrderByDescending(f => f.LastWriteTimeUtc).ToArray();
 
-    /// <summary>Deletes the recordings that nobody wrote to for ten minutes, except the last one and those that a running game still has open.</summary>
+    /// <summary>Deletes the recordings that nobody wrote to for ten minutes, except the last one, those that a running game still has open, and those of a game that crashed: a player is asked to send them.</summary>
     public static void CleanUp(string folder, DateTime now)
     {
-        foreach (var f in All(folder).Skip(1).Where(f => now - f.LastWriteTimeUtc > Kept))
+        foreach (var f in All(folder).Skip(1).Where(f => now - f.LastWriteTimeUtc > Kept && !EndsWithCrash(f)))
             try
             {
                 using (f.Open(FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }          // fails while a game has it open
                 f.Delete();
             }
             catch (IOException) { }
+    }
+
+    /// <summary>Whether its last line is the one of Crashed.</summary>
+    static bool EndsWithCrash(FileInfo recording)
+    {
+        try
+        {
+            using var file = recording.Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var end = new byte[Math.Min(file.Length, 16384)];
+            file.Seek(-end.Length, SeekOrigin.End);
+            file.ReadExactly(end);
+            return Encoding.UTF8.GetString(end).TrimEnd('\n').Split('\n')[^1].Contains(" ! crash ");
+        }
+        catch (IOException) { return false; }
     }
 
     public void Step(Car car) => Add(new(SessionStep.Of(++_steps, Input, car), null));

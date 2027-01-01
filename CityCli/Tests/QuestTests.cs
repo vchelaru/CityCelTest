@@ -243,6 +243,22 @@ public class QuestTests
         Assert.Equal(1, f.Run("talk").Code);
     }
 
+    [Fact]
+    public void The_buildings_of_a_street_or_of_one_type_are_listed_as_lines_to_copy()
+    {
+        using var f = City();
+        var (street, code) = f.Run("talk", "--places", "Alpha.Main");
+        Assert.True(code == 0, street);
+        Assert.Matches(@"(?m)^  place main_\d+_\w+ on Main at \d+ \w+  # \w+", street);
+        string type = System.Text.RegularExpressions.Regex.Match(street, @"# (\w+)").Groups[1].Value;
+        var only = f.Run("talk", "--places", "Alpha", "--type", type).Text.Split('\n').Where(l => l.StartsWith("  place")).ToArray();
+        Assert.NotEmpty(only);
+        Assert.All(only, l => Assert.Contains($"# {type}", l));
+        Assert.Contains($"{type} ", f.Run("talk", "--places", "Alpha", "--type", "castle").Text);
+        Assert.Contains("Alpha has no road 'Mian'", f.Refuses("talk", "--places", "Alpha.Mian"));
+        Assert.Contains("--type is for --places", f.Refuses("talk", "--type", type));
+    }
+
     /// <summary>Nobody copies another quest to begin one: the new file has every row that the game needs, and only its lines are missing.</summary>
     [Fact]
     public void New_quest_writes_a_quest_that_talk_accepts_and_talk_names_every_line_that_is_still_to_write()

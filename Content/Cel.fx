@@ -1433,6 +1433,16 @@ technique NightMoon { pass P { VertexShader = compile vs_3_0 NightVS(); PixelSha
 technique Column { pass P { VertexShader = compile vs_3_0 ColumnVS(); PixelShader = compile ps_3_0 ColumnPS(); } }
 technique Pool { pass P { VertexShader = compile vs_3_0 PoolVS(); PixelShader = compile ps_3_0 PoolPS(); } }
 technique Dots { pass P { VertexShader = compile vs_3_0 DotVS(); PixelShader = compile ps_3_0 DotPS(); } }
+
+// The lights of a town far away: one copy of a square for each, see FarPoint in Night.cs. color.a names one of FarWindows.Sizes, and a light of a town shines all around
+DotOut FarDotVS(float3 corner : POSITION0, float3 at : TEXCOORD1, float4 color : COLOR0, float number : TEXCOORD2)
+{
+    float which = color.a * 255;
+    float size = which < .5 ? .5 : which < 1.5 ? .62 : which < 2.5 ? 1.1 : which < 3.5 ? 1.5 : 3;
+    return DotVS(at, float4(color.rgb, 1), float4(corner.xy, size, number));
+}
+
+technique FarDots { pass P { VertexShader = compile vs_3_0 FarDotVS(); PixelShader = compile ps_3_0 DotPS(); } }
 technique NightSky { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = compile ps_3_0 NightSkyPS(); } }
 technique Stars { pass P { VertexShader = compile vs_3_0 StarVS(); PixelShader = compile ps_3_0 StarPS(); } }
 

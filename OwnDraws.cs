@@ -342,7 +342,7 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
     /// The files that may be the SDL which MonoGame has loaded: loading the same file again gives the same library. First what the process says it has loaded, which on a Mac
     /// is only the program itself, then what MonoGame's package has put beside the game for this system.
     /// </summary>
-    static IEnumerable<string> Sdl()
+    internal static IEnumerable<string> Sdl()
     {
         foreach (ProcessModule module in Process.GetCurrentProcess().Modules)
             if (module.ModuleName.Contains("SDL2", StringComparison.OrdinalIgnoreCase) && module.FileName != null) yield return module.FileName;
