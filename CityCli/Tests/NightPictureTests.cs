@@ -59,4 +59,19 @@ public class NightPictureTests
         var n = text.Split(' ').Select(int.Parse).ToArray();
         Assert.True(n[0] > 300 && n[1] < n[0] * .3, text);
     }
+
+    /// <summary>
+    /// Which windows are lit is drawn from the number of the building, and that from where it stands. A train had a new number every half meter of its way, so
+    /// its windows went on and off as it drove. It holds for all that can move: trains, what a car knocks over, the props of a story.
+    /// </summary>
+    [Fact]
+    public void The_windows_of_a_train_stay_lit_or_dark_as_it_drives()
+    {
+        using var f = new Folder("hub Eki 駅 at 0,0\nroad Hon main 0,0 -> 200,0\nroad Tate street 40,0 -> 40,-130\nrailway 0,-60 -> 200,-60", here: false);
+        var (text, code) = f.Draw("train-windows");
+        Assert.True(code == 0, text);
+        var n = text.Split(' ').Select(int.Parse).ToArray();
+        Assert.True(n.Min() > 1500, text);                               // the train is in the picture, with lit windows
+        Assert.True(n.Max() - n.Min() < n.Max() * .03, text);             // 12089 to 21940 with a number from where it is
+    }
 }

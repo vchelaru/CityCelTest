@@ -90,10 +90,12 @@ public sealed partial class CityGame : Game, ITogether
     ZMark? _marked;                          // the last one, on screen for a moment
     Vector3 _markedAt;
     double _markedFor;
+    MarkFilm? _film;                         // the frames after the last mark, while they are taken
     float _lookYaw;
     readonly CameraRise _rise = new();
     readonly RideWatch _ride = new();
     readonly CameraSwing _swing = new();
+    readonly CameraTilt _tilt = new();
     readonly CameraOrbit _orbit = new();
     KeyboardState _keys;
     MouseState _mouse;
@@ -782,7 +784,7 @@ public sealed partial class CityGame : Game, ITogether
         if (taken && !Together) { base.Update(time); return; }
         var input = new DriverInput();
         var (signalLeft, signalRight) = (false, false);
-        float lookRight = 0, lookAhead = 0;
+        float lookRight = 0, lookAhead = 0, lookUp = 0;
         taken = taken || IsActive && Screens(keys, last, pad, lastPad) || _story.Stages;
         if (IsActive && !menu && !Together && _story.Playing != null && (Pressed(Keys.PageDown) || Pressed(Keys.PageUp))) _story.Skip(Pressed(Keys.PageDown) ? 1 : -1);   // for trying a quest
         if (IsActive && Pressed(Keys.H) && !Web && !menu && !EventOff(Online.Held.Reload)) LoadFiles();                                   // also while somebody talks: the talk begins again
@@ -816,6 +818,7 @@ public sealed partial class CityGame : Game, ITogether
             {
                 float Axis(Keys plus, Keys minus) => (keys.IsKeyDown(plus) ? 1 : 0) - (keys.IsKeyDown(minus) ? 1 : 0);
                 (lookRight, lookAhead) = CameraSwing.Toward(Axis(Keys.Right, Keys.Left), Axis(Keys.Up, Keys.Down), pad.ThumbSticks.Right.X, pad.ThumbSticks.Right.Y);
+                lookUp = CameraTilt.Toward(Axis(Keys.Home, Keys.End), Axis(Keys.Right, Keys.Left) != 0 || Axis(Keys.Up, Keys.Down) != 0, pad.ThumbSticks.Right.X, pad.ThumbSticks.Right.Y, pad.ThumbSticks.Left.Y);
                 input = new DriverInput(Axis(Keys.W, Keys.S), Axis(Keys.A, Keys.D))
                     .Or(DriverInput.FromPad(pad.Triggers.Right, pad.Triggers.Left, pad.ThumbSticks.Left.X, _car.Handling));
                 (signalLeft, signalRight) = (Pressed(Keys.Q) || Pushed(Buttons.LeftShoulder), Pressed(Keys.E) || Pushed(Buttons.RightShoulder));
@@ -825,7 +828,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_storyView.Talks || _story.Stages || Together && taken || EventHolds) input = new DriverInput(0, 0, Stop: true);                         // a talk may begin while the car still rolls
         _day.Advance(seconds);
         Haze.Step(seconds);
-        LookAround(lookRight, lookAhead, seconds);
+        LookAround(lookRight, lookAhead, seconds, lookUp);
         StepSignal(signalLeft, signalRight, input.Steer, seconds);
         Drive(input, seconds);
         TellPose(input);
@@ -875,8 +878,14 @@ public sealed partial class CityGame : Game, ITogether
         Drive(default, seconds);
     }
 
-    /// <summary>What the arrow keys do: right and ahead from -1 to 1, seen from the car.</summary>
-    internal void LookAround(float right, float ahead, float seconds) => _swing.Turn(right, ahead, seconds);
+    /// <summary>What the arrow keys do: right and ahead from -1 to 1, seen from the car. up: what Home and End add while one is held, from -1 to 1.</summary>
+    internal void LookAround(float right, float ahead, float seconds, float up = 0)
+    {
+        _swing.Turn(right, ahead, seconds);
+        _tilt.Turn(up, seconds);
+    }
+    /// <summary>For tests: degrees that the driving camera looks up.</summary>
+    internal float LooksUp => _tilt.Angle * 180 / MathF.PI;
 
     /// <summary>Everything that is drawn counts from the car's origin. When that moves, the free camera and the ring of a mark stay where they are in the world.</summary>
     void Recenter()
@@ -1118,6 +1127,12 @@ public sealed partial class CityGame : Game, ITogether
         _ride.Eye(new(eye.X - s.Position.X, eye.Y - s.Position.Y, eye.Z - s.Height));
         var size = GraphicsDevice.PresentationParameters;
         var (target, lens) = CameraAim.At(eye, new(ahead, _rise.Z + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight, (float)size.BackBufferWidth / size.BackBufferHeight);
+        if (_tilt.Angle != 0)                                       // around the eye, which stays outside the car and over the ground
+        {
+            float dx = target.X - eye.X, dy = target.Y - eye.Y, flat = MathF.Max(MathF.Sqrt(dx * dx + dy * dy), 1e-3f);
+            var (along, high) = CameraTilt.Raised(flat, target.Z - eye.Z, _tilt.Angle);
+            target = new(eye.X + dx * along / flat, eye.Y + dy * along / flat, eye.Z + high);
+        }
         return (eye, target, lens);
     }
 
@@ -1211,7 +1226,7 @@ public sealed partial class CityGame : Game, ITogether
         bool numbers = Stage.Now == null && _runs.Label == null && _loading == null;
         if (numbers) DrawHud(time, fromWindow);
         if (_marking) Mark(_free ? _fly.Eye : eye, view, projection, MathHelper.ToDegrees(2 * MathF.Atan(halfWidth)));
-        if (_markedFor > 0) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds, fromWindow);
+        if (_markedFor > 0 && (_film == null || _marking)) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds, fromWindow);
         if (_aiming)
         {
             _sprites.Begin(transformMatrix: fromWindow);
@@ -1238,6 +1253,7 @@ public sealed partial class CityGame : Game, ITogether
         if (Caption is { } caption) Label(caption, 3, true);
         if (numbers) DrawProblem();
         if (_marking) Capture.Save(GraphicsDevice, ZMark.Picture(_marked!.Number));
+        else if (_film?.Grab(GraphicsDevice, _scene.Batches) == true) _film = null;
         _marking = false;
         if (Waits) DrawNotice();
         DrawJump();
@@ -1296,6 +1312,7 @@ public sealed partial class CityGame : Game, ITogether
             new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Back(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)) + AboutTraffic(hit), Weather, _renderer.ShadesAround).Add();
         Directory.CreateDirectory(Path.GetDirectoryName(ZMark.Picture(_marked.Number))!);
         (_markedAt, _markedFor) = (eye + way * (hit?.Distance ?? 1000), 4);
+        _film = new(_marked.Number, _marked.Mouse, hit?.Name);
     }
 
     /// <summary>A ring around the marked spot, and its number, that fade.</summary>
