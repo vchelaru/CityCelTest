@@ -14,7 +14,8 @@ public sealed class Derby(Vector2 middle, float wide, float length) : Event
     public const float FrontShare = .25f, FrontSolid = 1;
     const float OnOval = .55f;                                          // of the floor's size: where they begin
     const float Apart = 7;                                              // m between two who stand beside each other afterwards
-    const float Bank = 18, Above = 9;                                   // m from the floor beyond which a car is outside, 4 more than the bank reaches, and m over the floor
+    /// <summary>m that the bank reaches out from the floor, and m from the floor beyond which a car has left the bowl: past the rim with all of it, and down on the outside.</summary>
+    public const float Bank = 14.2f, Beyond = 19;
 
     public override byte Number => 1;
     public override string Name => "Demolition derby";
@@ -30,11 +31,19 @@ public sealed class Derby(Vector2 middle, float wide, float length) : Event
     /// <summary>Beside each other in the middle, toward the way out in the east.</summary>
     public override Place After(int slot, int of) => new(middle + new Vector2(0, (slot - (of - 1) / 2f) * Apart), 0);
 
-    public override bool Left(Vector2 at, float high)
+    /// <summary>Across the way in, in the east, from one end of the bank to the other, and as high as its rim.</summary>
+    public override (Vector2 A, Vector2 B, float High)? Gate
     {
-        var from = (at - middle) / new Vector2(wide + Bank, length + Bank);
-        return from.LengthSquared() > 1 || high > Above;
+        get
+        {
+            var (sin, cos) = MathF.SinCos(GateHalf);
+            return (middle + new Vector2(wide * cos, -length * sin), middle + new Vector2(wide * cos, length * sin), RimHigh);
+        }
     }
+    /// <summary>Half the angle of the oval that the bank leaves open, and m that its rim is over the floor.</summary>
+    public const float GateHalf = 2 * MathF.Tau / 120, RimHigh = 5.86f;
+
+    public override float Far(Vector2 at) => ((at - middle) / new Vector2(wide + Beyond, length + Beyond)).Length();
 
     public override float Harm(in Knock k)
     {

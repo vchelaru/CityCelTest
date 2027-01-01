@@ -19,13 +19,22 @@ public sealed partial class World : IWorld
 
     public IWorld From(Vector2 origin) => origin == _origin ? this : new World(this, origin, _gone, _open);
 
+    /// <summary>What stands only for a while, the same for every world that is made from this one.</summary>
+    sealed class ForAWhile { public (Vector2 A, Vector2 B, float Half, float Top)? Wall; }
+    readonly ForAWhile _standing = new();
+    /// <summary>
+    /// A wall that stands until it is taken away, as the one across the way into the derby's bowl while a round runs. A, B: its ends in the world. Half: of its thickness.
+    /// Top: its upper edge, and what is higher goes over it. Null: none.
+    /// </summary>
+    public (Vector2 A, Vector2 B, float Half, float Top)? Wall { get => _standing.Wall; set => _standing.Wall = value; }
+
     /// <summary>Those parked cars are no more where they were. _open: none of them stops anything.</summary>
     readonly HashSet<(double, double)>? _gone;
     readonly bool _open;
     World? _fixed;
     readonly WorldArea[] _parking;                      // those with parked cars
 
-    World(World same, Vector2 origin, HashSet<(double, double)>? gone, bool open = false) => (_areas, _parking, _near, _origin, _gone, _open) = (same._areas, same._parking, same._near, origin, gone, open);
+    World(World same, Vector2 origin, HashSet<(double, double)>? gone, bool open = false) => (_areas, _parking, _near, _origin, _gone, _open, _standing) = (same._areas, same._parking, same._near, origin, gone, open, same._standing);
     World(World same, HashSet<(double, double)>? gone) : this(same, same._origin, gone) => Region = same.Region;
 
     public IWorld Without(HashSet<(double X, double Y)>? gone) => gone == _gone ? this : new World(this, gone);
@@ -194,6 +203,14 @@ public sealed partial class World : IWorld
             var d = at - close;
             float length = d.Length(), reach = radius + w.Half;
             // right on the middle of a wall either side is as good
+            if (length < reach) at = close + (length > 1e-5f ? d / length : Vector2.Normalize(new Vector2(along.Y, -along.X))) * reach;
+        }
+        if (_standing.Wall is var (from, to, half, top) && height < top)
+        {
+            Vector2 a = from - _origin, along = to - from;
+            var close = a + along * Math.Clamp(Vector2.Dot(at - a, along) / Math.Max(along.LengthSquared(), 1e-6f), 0, 1);
+            var d = at - close;
+            float length = d.Length(), reach = radius + half;
             if (length < reach) at = close + (length > 1e-5f ? d / length : Vector2.Normalize(new Vector2(along.Y, -along.X))) * reach;
         }
         return at - center;

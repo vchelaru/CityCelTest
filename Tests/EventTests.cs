@@ -19,6 +19,13 @@ public sealed class EventTests
         return r;
     }
 
+    /// <summary>One computer tells what hit its car, and nobody tells the other half.</summary>
+    static void Hit(Round r, int player, Knock k)
+    {
+        r.Knocked(player, k);
+        r.Step(Round.Pairs);
+    }
+
     /// <summary>What the car that was hit tells, and what the one that hit it tells: the push goes into this face of each.</summary>
     static (Knock Hit, Knock Hitter) Meet(Vector2 intoHit, Vector2 intoHitter) => (new(intoHit, 1, intoHitter, Fast), new(intoHitter, 0, intoHit, Fast));
 
@@ -27,8 +34,8 @@ public sealed class EventTests
     {
         var r = On();
         var (hit, hitter) = Meet(Left, Back);
-        r.Knocked(0, hit);
-        r.Knocked(1, hitter);
+        Hit(r, 0, hit);
+        Hit(r, 1, hitter);
         Assert.Equal((1 - Harm, 1f), (r.Health[0], r.Health[1]), Close);
     }
 
@@ -37,8 +44,8 @@ public sealed class EventTests
     {
         var r = On();
         var (a, b) = Meet(Left, -Left);
-        r.Knocked(0, a);
-        r.Knocked(1, b);
+        Hit(r, 0, a);
+        Hit(r, 1, b);
         Assert.Equal((1 - Harm, 1 - Harm), (r.Health[0], r.Health[1]), Close);
     }
 
@@ -47,8 +54,8 @@ public sealed class EventTests
     {
         var r = On();
         var (hit, hitter) = Meet(Ahead, Back);
-        r.Knocked(0, hit);
-        r.Knocked(1, hitter);
+        Hit(r, 0, hit);
+        Hit(r, 1, hitter);
         Assert.Equal((1 - Harm, 1f), (r.Health[0], r.Health[1]), Close);
     }
 
@@ -57,8 +64,8 @@ public sealed class EventTests
     {
         var r = On();
         var (a, b) = Meet(Back, Back);
-        r.Knocked(0, a);
-        r.Knocked(1, b);
+        Hit(r, 0, a);
+        Hit(r, 1, b);
         Assert.Equal((1 - Harm * Derby.FrontShare, 1 - Harm * Derby.FrontShare), (r.Health[0], r.Health[1]), Close);
         Assert.InRange(Derby.FrontShare, .1f, .4f);
         Assert.InRange(r.Health[0], 1 - Harm * .4f, 1 - Harm * .1f);
@@ -71,7 +78,7 @@ public sealed class EventTests
     public void Something_solid_harms_the_one_who_hits_it_and_the_front_by_its_share_which_is_all(float x, float y, float share)
     {
         var r = On();
-        r.Knocked(1, new(new(x, y), Knock.Solid, default, Fast));
+        Hit(r, 1, new(new(x, y), Knock.Solid, default, Fast));
         Assert.Equal((1f, 1 - Harm * share), (r.Health[0], r.Health[1]), Close);
         Assert.Equal(1, Derby.FrontSolid);
     }
@@ -80,11 +87,11 @@ public sealed class EventTests
     public void A_faster_hit_harms_more_and_a_slow_touch_not_at_all()
     {
         var r = On();
-        r.Knocked(0, new(Left, 1, Back, Derby.Harmless));
+        Hit(r, 0, new(Left, 1, Back, Derby.Harmless));
         Assert.Equal(1, r.Health[0]);
-        r.Knocked(0, new(Left, 1, Back, 10));
+        Hit(r, 0, new(Left, 1, Back, 10));
         float one = 1 - r.Health[0];
-        r.Knocked(0, new(Left, 1, Back, 20));
+        Hit(r, 0, new(Left, 1, Back, 20));
         Assert.True(1 - r.Health[0] - one > 2 * one);
     }
 
@@ -92,12 +99,12 @@ public sealed class EventTests
     public void Nothing_counts_before_they_may_drive_or_for_somebody_who_doesnt_take_part()
     {
         var r = Round.Begin(Bowl, [true, true, false])!;
-        r.Knocked(0, new(Left, 1, Back, Fast));
+        Hit(r, 0, new(Left, 1, Back, Fast));
         Assert.Equal(1, r.Health[0]);
         r.Step(Bowl.Counts);
-        r.Knocked(2, new(Left, 1, Back, Fast));
-        r.Knocked(0, new(Left, 2, Back, Fast));
-        r.Knocked(0, new(Left, 0, Back, Fast));
+        Hit(r, 2, new(Left, 1, Back, Fast));
+        Hit(r, 0, new(Left, 2, Back, Fast));
+        Hit(r, 0, new(Left, 0, Back, Fast));
         Assert.Equal((1f, 0f), (r.Health[0], r.Health[2]));
     }
 
@@ -105,25 +112,81 @@ public sealed class EventTests
     public void Who_flies_out_of_the_bowl_is_out_at_once_and_the_other_one_wins()
     {
         var r = On();
-        r.Drives(0, Bowl.Circle + new Vector2(0, 61 + 15), 6);          // on the rim of the bank
-        r.Drives(1, Bowl.Begins(1, 2).At, 0);
+        r.Drives(0, Bowl.Begins(0, 2).At);
+        r.Drives(1, Bowl.Begins(1, 2).At);
+        r.Drives(0, Bowl.Circle + new Vector2(0, 61 + Derby.Bank));     // on the rim of the bank
         Assert.Equal((Stage.On, false), (r.Stage, r.Out[0]));
-        r.Drives(0, Bowl.Circle + new Vector2(0, 61 + 19), 7);
-        Assert.Equal((Stage.Over, true, 0f, 1), (r.Stage, r.Out[0], r.Health[0], r.Winner));
+        r.Drives(0, Bowl.Circle + new Vector2(0, 61 + Derby.Bank + 6));
+        Assert.Equal((Stage.Over, true, 0f, 1, Cause.Left), (r.Stage, r.Out[0], r.Health[0], r.Winner, r.Why[0]));
+    }
+
+    // the user's round: a car that drove slowly high on the bank was out, and the wrong one won
+    [Fact]
+    public void Nowhere_on_the_bank_up_to_its_rim_is_a_car_out_and_everywhere_6_m_beyond_the_rim_it_is()
+    {
+        for (int i = 0; i < 360; i++)
+        {
+            float t = i * MathF.Tau / 360;
+            var onFloor = Bowl.Circle + new Vector2(41 * MathF.Cos(t), 61 * MathF.Sin(t));
+            var outward = Vector2.Normalize(new(MathF.Cos(t) / 41, MathF.Sin(t) / 61));                     // as Playground.Bowl leans its bank
+            Assert.True(Bowl.Far(onFloor + outward * Derby.Bank) < .97f, $"{i}: {Bowl.Far(onFloor + outward * Derby.Bank)}");
+            Assert.True(Bowl.Left(onFloor + outward * (Derby.Bank + 6)), $"{i}");
+        }
+        Assert.False(Bowl.Left(Bowl.Circle));
+    }
+
+    [Fact]
+    public void Who_hasnt_come_into_the_bowl_yet_is_not_out_for_being_outside()
+    {
+        var r = On(3);
+        var away = Bowl.Circle + new Vector2(500, 0);
+        r.Drives(2, away);                                              // still where the round before left it, or the land there takes long
+        r.Drives(2, away);
+        Assert.Equal((Stage.On, false), (r.Stage, r.Out[2]));
+        r.Drives(2, Bowl.Begins(2, 3).At);
+        r.Drives(2, away);
+        Assert.Equal((true, Cause.Left), (r.Out[2], r.Why[2]));
+    }
+
+    // the user's round: the host told its half of a head-on with 37 m/s and was out, and the other half came 7 steps later with 11 m/s, when the round was over
+    [Fact]
+    public void Of_a_crash_between_two_both_lose_by_one_speed_before_anybody_has_won()
+    {
+        var r = On();
+        for (int i = 0; i < 6; i++) { Hit(r, 0, new(Left, Knock.Solid, default, 10.5f)); Hit(r, 1, new(Left, Knock.Solid, default, 10.5f)); }
+        Assert.Equal(r.Health[0], r.Health[1]);
+        Assert.InRange(r.Health[0], .05f, .15f);
+        r.Knocked(0, new(Back, 1, Back, 37.2f));
+        Assert.Equal((Stage.On, false), (r.Stage, r.Out[0]));           // waits for the other half
+        r.Step(.1f);
+        r.Knocked(1, new(Back, 0, Back, 11.3f));
+        Assert.Equal((Stage.Over, Round.Tie, true, true), (r.Stage, r.Winner, r.Out[0], r.Out[1]));
+        Assert.Equal((Cause.Hit, 1, Cause.Hit, 0), (r.Why[0], r.By[0], r.Why[1], r.By[1]));
+        // the speed is the same for both whoever tells first, and one half alone counts after a moment
+        var (a, b) = (On(), On());
+        a.Knocked(0, new(Left, 1, -Left, 30)); a.Knocked(1, new(-Left, 0, Left, 10));
+        b.Knocked(1, new(-Left, 0, Left, 10)); b.Knocked(0, new(Left, 1, -Left, 30));
+        float both = 1 - (20 - Derby.Harmless) * Derby.PerSpeed;
+        Assert.Equal((both, both, both, both), (a.Health[0], a.Health[1], b.Health[0], b.Health[1]));
+        var alone = On();
+        alone.Knocked(0, new(Left, 1, Back, Fast));
+        Assert.Equal(1, alone.Health[0]);
+        alone.Step(Round.Pairs);
+        Assert.Equal(1 - Harm, alone.Health[0], 5);
     }
 
     [Fact]
     public void It_ends_when_all_but_one_are_out_and_that_one_wins()
     {
         var r = On(3);
-        for (int i = 0; i < 10; i++) r.Knocked(0, new(Left, 1, Back, 30));
+        for (int i = 0; i < 10; i++) Hit(r, 0, new(Left, 1, Back, 30));
         Assert.Equal((true, Stage.On), (r.Out[0], r.Stage));
-        r.Knocked(0, new(Left, 1, Back, 30));                           // a wreck takes no more
-        for (int i = 0; i < 10; i++) r.Knocked(2, new(Ahead, 1, Back, 30));
+        Hit(r, 0, new(Left, 1, Back, 30));                           // a wreck takes no more
+        for (int i = 0; i < 2; i++) Hit(r, 2, new(Ahead, 1, Back, 30));
         Assert.Equal((Stage.Over, 1), (r.Stage, r.Winner));
-        r.Knocked(1, new(Left, Knock.Solid, default, 100));             // nor does the winner
+        Hit(r, 1, new(Left, Knock.Solid, default, 100));             // nor does the winner
         Assert.Equal(1, r.Health[1]);
-        Assert.True(r.Step(Bowl.Shows - 1));
+        Assert.True(r.Step(Bowl.Shows - 2));
         Assert.False(r.Step(2));
     }
 
@@ -132,14 +195,14 @@ public sealed class EventTests
     {
         Assert.Equal(180, Bowl.Lasts);
         var r = On(3);
-        r.Knocked(0, new(Left, 1, Back, Fast));
+        Hit(r, 0, new(Left, 1, Back, Fast));
         r.Step(179);
         Assert.Equal(Stage.On, r.Stage);
         r.Step(1);
         Assert.Equal((Stage.Over, Round.Tie), (r.Stage, r.Winner));
         r = On(3);
-        r.Knocked(0, new(Left, 1, Back, Fast));
-        r.Knocked(2, new(Left, 1, Back, 20));
+        Hit(r, 0, new(Left, 1, Back, Fast));
+        Hit(r, 2, new(Left, 1, Back, 20));
         r.Step(180);
         Assert.Equal((Stage.Over, 1), (r.Stage, r.Winner));
     }
@@ -150,6 +213,40 @@ public sealed class EventTests
         Assert.Null(Round.Begin(Bowl, [true, false, false]));
         Assert.Null(Round.Begin(Bowl, [false, false, true]));
         Assert.NotNull(Round.Begin(Bowl, [true, false, true]));
+    }
+
+    [Fact]
+    public void The_way_in_is_closed_from_the_countdown_until_it_is_over_and_everybody_stands_inside()
+    {
+        var (a, b, high) = Bowl.Gate!.Value;
+        // both ends on the edge of the floor in the east, as far to the north as to the south, at the ends of the bank that Playground.Bowl leaves out
+        foreach (var end in new[] { a, b }) Assert.Equal(1, MathF.Pow((end.X - Bowl.Circle.X) / 41, 2) + MathF.Pow((end.Y - Bowl.Circle.Y) / 61, 2), 3);
+        Assert.True(a.X > Bowl.Circle.X + 40 && a.X == b.X && a.Y - Bowl.Circle.Y == -(b.Y - Bowl.Circle.Y) && Vector2.Distance(a, b) is > 12 and < 14, $"{a} {b}");
+        Assert.Equal(CityCelTest.Playground.OnDerby(2 * MathF.Tau / 120) + new Vector2(2310, -1910) - CityCelTest.Playground.Derby, b);
+        Assert.InRange(high, 5.8f, 5.9f);
+        for (int n = 2; n <= 3; n++)
+            for (int i = 0; i < n; i++) Assert.True(Bowl.Begins(i, n).At.X < a.X - 8 && Bowl.After(i, n).At.X < a.X - 8);
+        var r = Round.Begin(Bowl, [true, true])!;
+        Assert.True(r.Closed);
+        r.Step(Bowl.Counts);
+        Assert.True(r.Closed);
+        r.Gone(1);
+        Assert.Equal((Stage.Over, false, Cause.Gone), (r.Stage, r.Closed, r.Why[1]));
+    }
+
+    [Fact]
+    public void When_it_is_over_no_bar_is_shown_and_who_is_out_stays_a_wreck()
+    {
+        var r = Round.Begin(Bowl, [true, true, false])!;
+        Assert.Equal([1f, 1f, -1f], Enumerable.Range(0, 3).Select(r.Shown));
+        r.Step(Bowl.Counts);
+        Hit(r, 0, new(Left, 1, Back, Fast));
+        Assert.Equal([1 - Harm, 1f, -1f], Enumerable.Range(0, 3).Select(r.Shown));
+        Assert.Equal([false, false, false], Enumerable.Range(0, 3).Select(r.Wreck));
+        for (int i = 0; i < 10; i++) Hit(r, 1, new(Left, 0, Back, 30));
+        Assert.Equal(Stage.Over, r.Stage);
+        Assert.Equal([-1f, -1f, -1f], Enumerable.Range(0, 3).Select(r.Shown));       // of the winner, of who is out, of who only watches
+        Assert.Equal([false, true, false], Enumerable.Range(0, 3).Select(r.Wreck));
     }
 
     [Fact]
@@ -169,14 +266,14 @@ public sealed class EventTests
         for (int i = 0; i < players; i++)
         {
             var from = all[i].At - Bowl.Circle;
-            Assert.False(Bowl.Left(all[i].At, 0));
+            Assert.False(Bowl.Left(all[i].At));
             Assert.InRange(from.X * from.X / (41 * 41) + from.Y * from.Y / (61 * 61), .2f, .5f);
             // along the oval: the way it looks is across the way out of a circle that the oval is squeezed from
             var way = new Vector2(MathF.Cos(all[i].Heading), MathF.Sin(all[i].Heading));
             Assert.Equal(0, Vector2.Dot(way, new(from.X / (41 * 41), from.Y / (61 * 61))), 3);
             for (int j = 0; j < i; j++) Assert.True(Vector2.Distance(all[i].At, all[j].At) > 30);
             for (int j = 0; j < i; j++) Assert.True(Vector2.Distance(Bowl.After(i, players).At, Bowl.After(j, players).At) > 5);
-            Assert.False(Bowl.Left(Bowl.After(i, players).At, 0));
+            Assert.False(Bowl.Left(Bowl.After(i, players).At));
         }
     }
 
@@ -184,16 +281,19 @@ public sealed class EventTests
     public void A_round_comes_out_of_its_bytes_as_it_went_in()
     {
         var r = On(3);
-        r.Knocked(0, new(Left, 1, Back, Fast));
-        for (int i = 0; i < 10; i++) r.Knocked(2, new(Left, 1, Back, 30));
+        Hit(r, 0, new(Left, 1, Back, Fast));
+        for (int i = 0; i < 10; i++) Hit(r, 2, new(Left, 1, Back, 30));
         r.Step(12.3f);
         var read = Round.Read(r.Bytes(), [Bowl])!;
         Assert.Equal((r.Stage, r.Winner, r.Serial), (read.Stage, read.Winner, read.Serial));
+        Assert.Equal(r.Why, read.Why);
+        Assert.Equal(r.By, read.By);
+        Assert.Equal((Cause.Hit, 1), (read.Why[2], read.By[2]));
         Assert.Equal(r.In, read.In);
         Assert.Equal(r.Out, read.Out);
         Assert.Equal(r.Clock, read.Clock, .06f);
         for (int i = 0; i < 3; i++) Assert.Equal(r.Health[i], read.Health[i], .0001f);
-        r.Knocked(1, new(Left, Knock.Solid, default, 100));
+        Hit(r, 1, new(Left, Knock.Solid, default, 100));
         read = Round.Read(r.Bytes(), [Bowl])!;
         Assert.Equal((Stage.Over, 0), (read.Stage, read.Winner));
     }
@@ -213,7 +313,11 @@ public sealed class EventTests
         Assert.Null(Round.Read(With(2, (byte)Stage.Over), [Bowl]));     // over without a winner
         Assert.Null(Round.Read(With(5, 0), [Bowl]));                    // a winner while it goes on
         Assert.Null(Round.Read(With(4, 0x80), [Bowl]));                 // a clock below 0
-        Assert.Null(Round.Read(With(6, 2), [Bowl]));                    // out without taking part
+        Assert.Null(Round.Read(With(6, 2 | 2 << 2), [Bowl]));           // out without taking part
+        Assert.Null(Round.Read(With(6, 3), [Bowl]));                    // out without a reason
+        Assert.Null(Round.Read(With(6, 1 | 2 << 2), [Bowl]));           // a reason without being out
+        Assert.Null(Round.Read(With(6, 3 | 1 << 2), [Bowl]));           // hit by nobody
+        Assert.Null(Round.Read(With(6, 3 | 7 << 2), [Bowl]));           // no such reason
         Assert.Null(Round.Read(With(6, 0), [Bowl]));                    // health of one who doesn't take part, and then alone
         Assert.Null(Round.Read(With(8, 0x7f), [Bowl]));                 // more health than there is
         Assert.Null(Round.Read(With(8, 0x80), [Bowl]));                 // less than none
@@ -262,7 +366,7 @@ public sealed class EventTests
         Assert.Equal([(1, Kind.Event, 1), (1, Kind.Knock, 11)], seen[host].Select(s => (s.From, s.Kind, s.Data.Length)));
         Assert.Empty(seen[a]);
         var r = On();
-        r.Knocked(1, Knock.Read(seen[host][1].Data)!.Value);
+        Hit(r, 1, Knock.Read(seen[host][1].Data)!.Value);
         host.Say(Kind.Event, r.Bytes());
         Run(2);
         var b = OnlineTests.Join(net, host, 3);

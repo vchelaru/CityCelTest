@@ -382,7 +382,7 @@ public sealed partial class CityGame
 
         /// <summary>
         /// The event of the derby: the host presses Enter in the circle, and again to the question. Then the host drives around the oval and the guest always at the host's car. After 45 s the guest
-        /// drives out of the bowl and has lost.
+        /// drives at the way out, where the wall stands, until its car is a wreck.
         /// </summary>
         DriverInput Contest()
         {
@@ -401,6 +401,8 @@ public sealed partial class CityGame
             }
             if (r is not { Stage: Online.Stage.On } || game._jump != null) return new(0, 0, Stop: true);
             _ran ??= Now;
+            // to the wall: from the middle straight at the way out, as somebody who wants to leave
+            if (copy == 1 && Now - _ran > 45 && _done.Add("to the wall")) game.Restart(Playground.InCity + Playground.Derby + new Flat(8, 0), 0, "jump");
             var car = game._car.Latest;
             var by = car.InWorld - Playground.InCity - Playground.Derby;
             var to = copy == 0 ? Playground.InCity + Playground.OnDerby(MathF.Atan2(by.Y / Playground.DerbyLong, by.X / Playground.DerbyWide) + .3f, .55f)
