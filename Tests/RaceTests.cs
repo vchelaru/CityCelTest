@@ -25,6 +25,10 @@ public sealed class RaceTests
         return lanes;
     }
 
+    /// <summary>The host makes a race up in the window of Esc. Without this it had a circle at 0,0 all the same.</summary>
+    [Fact]
+    public void A_race_has_no_circle_in_the_world_and_the_derby_has_one() => Assert.Equal((0, 4), (Race.Radius, Bowl.Radius));
+
     static readonly float[] Main = [1.6f, 4.4f], Street = [1.7f], Quiet = [1.25f];
 
     [Theory]

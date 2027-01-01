@@ -76,7 +76,7 @@ public abstract class Event
     public virtual Held Holds => Held.All;
     /// <summary>The middle of the circle where one player starts it, in the world, and its radius. Without a radius it has no circle: the host starts it from the window of Esc.</summary>
     public virtual Vector2 Circle => default;
-    public virtual float Radius => 4;
+    public virtual float Radius => 0;
     /// <summary>Where the player with this place among so many begins. Not asked when the host begins the round with places, as for a race.</summary>
     public virtual Place Begins(int slot, int of) => default;
     /// <summary>Whether everybody is put to a place when it is over, and where. If not, they go on from where they stand.</summary>
