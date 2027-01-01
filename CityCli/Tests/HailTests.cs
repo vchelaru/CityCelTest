@@ -262,3 +262,19 @@ public class HailTests
         Assert.True(hail.Shown.Most < rain.Shown.Most - .1f && hail.Shown.Deep > rain.Shown.Deep && hail.OnClouds < rain.OnClouds);
     }
 }
+
+[Collection("pictures")]
+public class HailPictureTests
+{
+    /// <summary>Mark 113: each grain is drawn at least a pixel wide, so mountain sides kilometers away were full of white dots. Near the eye the grains stay.</summary>
+    [Fact]
+    public void Grains_lie_by_the_eye_and_none_is_drawn_on_land_kilometers_away()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("hail-far");
+        Assert.True(code == 0, text);
+        var n = text.Split(' ').Select(int.Parse).ToArray();
+        Assert.True(n[1] > n[0] + 300, text);
+        Assert.True(n[3] < n[2] + 1500, text);             // 9954 with the grains, 671 without: the rest are those that fall past the eye
+    }
+}

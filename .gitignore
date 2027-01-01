@@ -7,3 +7,5 @@ marks/
 CityWeb/wwwroot/Content/
 CityWebNative/wwwroot/
 CityWebNative/site/
+# the places a player marked with Z: each computer keeps its own
+/marks.txt

@@ -460,6 +460,8 @@ public class CommandTests
         using var f = new Folder();
         City.Open();
         Assert.Empty(ZMark.Read());
+        Assert.False(File.Exists(ZMark.List));                       // as in a clone: git ignores marks.txt
+        Assert.Equal("no marks: press Z in the game to make one", f.Run("mark").Text.Trim());
         Assert.Equal(1, Example.Add().Number);
         // an agent sets the state, and leaves the rest
         f.Write("marks.txt", File.ReadAllText(ZMark.List).Replace("1 open", "1 fixed: two faces in one plane"));

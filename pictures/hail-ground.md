@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2027-01-01
+
+<a href="2027-01-01-hail-ground/mark113-before-after.jpg"><img src="2027-01-01-hail-ground/mark113-before-after.jpg" width="480" alt="Mark 113: hail lying in the evening, the mountains 3 to 9 km away were full of white dots (top), now only the ground near the eye has grains (bottom)"></a><br>
+Mark 113: hail lying in the evening, the mountains 3 to 9 km away were full of white dots (top), now only the ground near the eye has grains (bottom)
+
 ## 2026-12-31
 
 <a href="2026-12-31-hail-ground/on-freeway.jpg"><img src="2026-12-31-hail-ground/on-freeway.jpg" width="480" alt="The road on top of the freeway stays white (left before, right after)"></a><br>

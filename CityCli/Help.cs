@@ -308,8 +308,9 @@ static class Help
             "List the places marked with Z in the game, or measure how much flickers at one of them",
             "citycli mark [<number>] [--drive <meters> [--back <meters>] [--step <meters>]]",
             """
-            Z in the game marks what is under the mouse, for surfaces that flicker. marks.txt keeps the marks and their state. This
-            command changes nothing in it.
+            Z in the game marks what is under the mouse, for surfaces that flicker. marks.txt keeps the marks and their state. It is
+            this computer's own: git leaves it out, and a fresh clone has none until Z is pressed. This command changes
+            nothing in it.
             Without a number: every mark with its state, the model under it, the closest road and the surfaces that lie there.
             With a number: the same view again, from a camera that moves ahead 3 mm per frame for 16 frames. It prints how many
             pixels within 40 of the mark change and change back, and the path of a picture of the view. 0 is a view that holds still.
