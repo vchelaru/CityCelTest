@@ -43,7 +43,7 @@ public sealed partial class Car
     {
         if (Things == null) return;
         var hitter = Hitter();
-        (Things.Wind, Things.Air, Things.Unloads) = (Wind, Handling.WindThings, Handling.WindBoxes);
+        (Things.Wind, Things.Shelter, Things.Air, Things.Unloads) = (Wind, _shelter, Handling.WindThings, Handling.WindBoxes);
         if (!Things.Step(dt, _near, _origin, ref hitter)) return;
         StruckByThings();
         var after = new Vector2(hitter.Velocity.X, hitter.Velocity.Y);
