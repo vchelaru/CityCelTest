@@ -37,7 +37,7 @@ static class NewBuildingCommand
                  {(landmark ? $"landmark {name} on <road> at <position> <north|south|east|west>" : $"lot on <road> at <position> <north|south|east|west> = {name}")}
             4. Look at it from across the road. The direction is the side it stands on.
                  citycli shot "<hub>.<road> at <position> <north|south|east|west>"
-            """, 0);
+            """ + (landmark ? $"\n5. It has no sign on the map on M: a sign is only where the player can do something. If they can at {name}, write a spot in talks/ that opens\n   a place or starts a talk there, with \"action <what the player does there>\"; talks/sample.txt says how." : ""), 0);
     }
 
     static string Template(string file)

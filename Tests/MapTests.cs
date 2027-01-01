@@ -50,83 +50,74 @@ public class MapTests
         }
     }
 
+    /// <summary>The user saw 52 signs over Watase, such as "Emptyplot" under a tower: every landmark line had one. Nothing can be done at a landmark, so none has a sign, whatever the zoom.</summary>
     [Fact]
-    public void Every_landmark_and_town_is_on_the_map_and_nothing_covers_another_name_or_sign()
+    public void Every_town_and_name_of_the_land_is_on_the_map_no_landmark_or_bridge_has_a_sign_and_nothing_covers_another()
     {
         var land = Whole.Plan.Land!.Land;
-        // from afar a town has one sign of each kind
-        string Sign(Sight s) => s.Town < 0 ? $"{s}" : $"{Whole.Plan.Hubs[s.Town].Name} {(s.Kind is "somemonoya" or "zaimokuya" or "okeya" or "kajiya" or "tateguya" ? "craftsmen" : s.Kind == "gasstand" ? "gas_station" : s.Kind)}";
-        var expected = MapSights.In(Whole).Where(s => s.Town < 0 || MapSigns.Has(s.Kind) && s.Kind is not ("carpark" or "bikepark")).Select(Sign).Distinct().Order().ToArray();
-        foreach (var kind in new[] { "Watase grandinn", "Watase supermarket", "Watase craftsmen", "Watase gas_station", "Watase diner", "Watase station", "Watase shrine", "Sakura school" }) Assert.Contains(kind, expected);
-        int marked = land.Marks.Count(m => m.Kind is "place" or "pass");
+        string[] named = MapSights.In(Whole).Select(s => s.Name).Order().ToArray();
+        Assert.True(named.Length > land.Marks.Count(m => m.Kind is "place" or "pass"));          // and the volcano
+        Assert.All(MapSights.In(Whole), s => Assert.Equal("", s.Kind));
+        Assert.True(Whole.Plan.Hubs.Sum(h => h.Landmarks.Count) > 50 && Whole.Freeways.Any(f => MapSights.LongBridges(f).Any()));
+        var towns = Whole.Hubs.Zip(Whole.Plan.Hubs, MapSights.Around).ToArray();
         foreach (var (width, height) in Windows)
+        {
             foreach (var goal in new (Vector2, string)?[] { null, (new((float)Whole.Plan.Hubs[0].X, (float)Whole.Plan.Hubs[0].Y), "A parcel for somebody") })
             {
                 var labels = new MapLabels(new[] { Whole }, View(width, height), width, height, Measure, goal);
                 string where = $"in {width} x {height}";
                 foreach (var h in Whole.Plan.Hubs) Assert.Single(labels.Names, n => n.Style == MapLabels.Style.Town && n.Text == h.Name);
                 Assert.Equal(goal == null ? 0 : 1, labels.Names.Count(n => n.Style == MapLabels.Style.Goal));
-                Assert.Equal(expected, labels.Signs.Select(s => Sign(s.Sight)).Order());
-                Assert.True(labels.Signs.Count > marked, where);                  // and the volcano, and long bridges
-                var all = labels.Names.Select(n => (What: n.Text, n.At)).Concat(labels.Signs.Select(s => (What: s.Sight.Kind, s.At))).ToArray();
-                for (int i = 0; i < all.Length; i++)
+                Assert.Empty(labels.Signs);
+                Assert.Equal(named, labels.Names.Where(n => n.Style == MapLabels.Style.Sight).Select(n => n.Text).Order());
+                for (int i = 0; i < labels.Names.Count; i++)
                 {
-                    Assert.True(MapLabels.Free(width, height).Holds(all[i].At), $"{all[i]} {where}");
-                    for (int k = 0; k < i; k++) Assert.False(all[i].At.Overlaps(all[k].At), $"{all[i]} and {all[k]} {where}");
+                    Assert.True(MapLabels.Free(width, height).Holds(labels.Names[i].At), $"{labels.Names[i]} {where}");
+                    for (int k = 0; k < i; k++) Assert.False(labels.Names[i].At.Overlaps(labels.Names[k].At), $"{labels.Names[i]} and {labels.Names[k]} {where}");
                 }
             }
+            // and from close by, in each town
+            foreach (var t in towns)
+                Assert.Empty(new MapLabels(new[] { Whole }, MapLabels.Opening(towns, View(width, height), new((float)t.X0 + 5, (float)t.Y1 - 5), width, height), width, height, Measure).Signs);
+        }
     }
 
+    /// <summary>A sign is on the map only where the player can do something: where a spot opens a place or starts a talk. Made-up landmarks of every kind get none.</summary>
     [Fact]
-    public void A_town_with_many_landmarks_of_every_kind_has_one_sign_of_each_beside_it_and_all_of_them_from_close_by()
+    public void A_sign_stands_only_where_a_spot_waits_and_of_two_that_would_overlap_the_more_important_one_keeps_its_place()
     {
         var region = RegionTests.Copy();
         var town = region.Plan.Hubs.First(h => h.Landmarks.Count > 0);
         int index = region.Plan.Hubs.IndexOf(town);
-        string[] kinds = { "station", "shrine", "radiotower", "crane", "pagoda", "school", "grandinn", "supermarket", "zaimokuya", "factory", "gasstand", "diner" };
         var one = town.Landmarks[0];
         town.Landmarks.Clear();
-        foreach (var kind in kinds.Concat(new[] { "somemonoya", "carpark", "bikepark", "no sign" }))
+        foreach (var kind in new[] { "station", "shrine", "radiotower", "crane", "pagoda", "school", "greenhouse", "emptyplot", "carpark", "a new one" })
             for (int i = 0; i < 4; i++) town.Landmarks.Add(one with { Type = kind, At = one.At + town.Landmarks.Count });
+        var b = region.Hubs[index].Bounds;
+        double x = (b.X0 + b.X1) / 2, y = (b.Y0 + b.Y1) / 2;
+        // three at one door, the least important first, and one alone
+        Sight[] places = [new("paint_shop", x, y, "Paint your car"), new("gas_station", x + 1, y, "Buy gas"), new(MapSigns.Talk, x + 2, y, "Talk to Mika"), new("mod_shop", b.X0 + 5, b.Y0 + 5, "Look at mods for your car")];
         foreach (var (width, height) in Windows)
         {
             var whole = MapLabels.View(region, width, height);
-            var labels = new MapLabels(new[] { region }, whole, width, height, Measure);
-            string where = $"in {width} x {height}";
-            var own = labels.Signs.Where(s => s.Sight.Town == index).ToArray();
-            Assert.Equal(kinds.Order(), own.Select(s => s.Sight.Kind).Select(k => k == "somemonoya" ? "zaimokuya" : k).Order());
-            var all = labels.Names.Select(n => n.At).Concat(labels.Signs.Select(s => s.At)).ToArray();
-            for (int i = 0; i < all.Length; i++)
-                for (int k = 0; k < i; k++) Assert.False(all[i].Overlaps(all[k]), $"{all[i]} and {all[k]} {where}");
-            // in rows, not in one long one
-            Assert.True(own.Max(s => s.At.X1) - own.Min(s => s.At.X0) < own[0].At.Size.X * 7, where);
-
-            var close = MapLabels.Opening(region.Hubs.Zip(region.Plan.Hubs, MapSights.Around).ToArray(), whole, new((float)region.Hubs[index].Bounds.X0 + 5, (float)region.Hubs[index].Bounds.Y0 + 5), width, height);
-            Assert.Equal(town.Landmarks.Count, new MapLabels(new[] { region }, close, width, height, Measure).Signs.Count(s => s.Sight.Town == index));
-        }
-    }
-
-    [Fact]
-    public void A_sign_of_a_town_stands_closer_to_it_or_its_name_than_to_any_other_town()
-    {
-        foreach (var (width, height) in Windows)
-        {
-            var view = View(width, height);
-            var labels = new MapLabels(new[] { Whole }, view, width, height, Measure);
-            foreach (var (sight, at) in labels.Signs.Where(s => s.Sight.Town >= 0))
+            var close = MapLabels.Opening(region.Hubs.Zip(region.Plan.Hubs, MapSights.Around).ToArray(), whole, new((float)b.X0 + 5, (float)b.Y0 + 5), width, height);
+            foreach (var view in new[] { whole, close })
             {
-                float Far(int i)
-                {
-                    var (b, name) = (Whole.Hubs[i].Bounds, labels.Names.First(n => n.Text == Whole.Plan.Hubs[i].Name).At);
-                    var (p, q) = (view.ToPicture(b.X0, b.Y1), view.ToPicture(b.X1, b.Y0));
-                    return Math.Min(Gap(at, name), Gap(at, new(p.X, p.Y, q.X, q.Y)));
-                }
-                // a second sign of a town stands beyond the first
-                float own = Far(sight.Town) - (labels.Signs.Count(s => s.Sight.Town == sight.Town) - 1) * at.Size.X;
-                for (int i = 0; i < Whole.Hubs.Count; i++) if (i != sight.Town) Assert.True(own < Far(i), $"{sight} is as close to {Whole.Plan.Hubs[i].Name} in {width} x {height}");
+                string where = $"in {width} x {height} at {view.Scale}";
+                Assert.Empty(new MapLabels(new[] { region }, view, width, height, Measure).Signs);
+                var labels = new MapLabels(new[] { region }, view, width, height, Measure, places: places);
+                Assert.All(labels.Signs, s => Assert.Contains(s.Sight, places));
+                Assert.Equal(labels.Signs.Count, labels.Signs.Select(s => s.Sight).Distinct().Count());
+                var all = labels.Names.Select(n => n.At).Concat(labels.Signs.Select(s => s.At)).ToArray();
+                for (int i = 0; i < all.Length; i++)
+                    for (int k = 0; k < i; k++) Assert.False(all[i].Overlaps(all[k]), $"{all[i]} and {all[k]} {where}");
+                if (view != close) continue;
+                // the talk is the most important of the three, and stands where it is
+                var talk = Assert.Single(labels.Signs, s => s.Sight.Kind == MapSigns.Talk);
+                Assert.True(Vector2.Distance(talk.At.Middle, view.ToPicture(x + 2, y)) < 1, where);
+                Assert.Contains(labels.Signs, s => s.Sight.Kind == "mod_shop");
             }
         }
-        static float Gap(Box a, Box b) => new Vector2(Math.Max(Math.Max(a.X0 - b.X1, b.X0 - a.X1), 0), Math.Max(Math.Max(a.Y0 - b.Y1, b.Y0 - a.Y1), 0)).Length();
     }
 
     [Fact]
@@ -167,22 +158,23 @@ public class MapTests
         Assert.True(tunnels > 0);
     }
 
+    /// <summary>Whether somebody who doesn't know the game can name them is asked with the sheet of "citycli map --signs", see the citycli skill.</summary>
     [Fact]
-    public void Every_kind_of_landmark_has_a_sign_that_looks_like_no_other_and_a_new_one_gets_that_of_a_building()
+    public void Everything_that_a_spot_opens_and_a_talk_has_a_sign_that_looks_like_no_other_and_the_sheet_has_them_all()
     {
-        string[] own = Catalog.Own.Select(t => t.Name).ToArray(), known = Plan.LandmarkTypes.Except(own).ToArray();
-        Assert.All(known, k => Assert.True(MapSigns.Has(k), k));
-        var signs = known.Concat(new[] { "castle", "volcano", "pass", "bridge", "place", "paint_shop", "gas_station", "repair_shop", "mod_shop", "grandinn", "supermarket", "zaimokuya", "factory", "diner", "carpark", "something new" }).Select(k => MapSigns.Paint(k, 28)).ToArray();
+        Assert.Equal(Stories.StoryBook.Opened.Append(MapSigns.Talk).Order(), MapSigns.Kinds.Order());
+        Assert.False(MapSigns.Has("shrine") || MapSigns.Has("carpark") || MapSigns.Has(""));
+        var signs = MapSigns.Kinds.Select(k => MapSigns.Paint(k, 32)).ToArray();
+        var (sheet, wide, high) = MapSigns.Sheet(MapSigns.Kinds, 32);
+        Assert.Equal(wide * high, sheet.Length);
         for (int i = 0; i < signs.Length; i++)
         {
-            Assert.True(signs[i].Count(p => p.W > .9f) > 150);
+            Assert.True(signs[i].Count(p => p.W > .9f) > 200);
             for (int k = 0; k < i; k++) Assert.True(signs[i].Zip(signs[k]).Count(p => (p.First - p.Second).Length() > .3f) > 150, $"signs {i} and {k}");
+            var (x, y) = MapSigns.OnSheet(i, 32);
+            for (int p = 0; p < signs[i].Length; p++)
+                if (signs[i][p].W == 1) Assert.Equal(new Vector3(signs[i][p].X, signs[i][p].Y, signs[i][p].Z), sheet[(y + p / 32) * wide + x + p % 32]);
         }
-        Assert.Equal(signs[^1], MapSigns.Paint("another one", 28));
-        foreach (var craft in new[] { "okeya", "kajiya", "tateguya", "somemonoya" }) Assert.Equal(MapSigns.Paint("zaimokuya", 28), MapSigns.Paint(craft, 28));
-        Assert.Equal(MapSigns.Paint("gas_station", 28), MapSigns.Paint("gasstand", 28));
-        Assert.Equal(MapSigns.Paint("mod_shop", 28), MapSigns.Paint("modshop", 28));
-        Assert.Equal(MapSigns.Paint("carpark", 28), MapSigns.Paint("bikepark", 28));
     }
 
     /// <summary>The circles of talks/places.txt: a car stands in the middle of each and turns there without touching anything.</summary>

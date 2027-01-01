@@ -107,7 +107,7 @@ sealed class WorldMap
             (_drawn, _size, _goal, _places, _labeled) = (there, window, goal, spots, now);
         }
         Box On(Box b) => _labeled.ToLand(b.Middle) is var p ? Box.At(now.ToPicture(p.X, p.Y), b.Size) : b;
-        var targets = _labels!.Signs.Select(s => new MapTarget(On(s.At).Middle, new((float)s.Sight.X, (float)s.Sight.Y), Called(s.Sight))).ToList();
+        var targets = _labels!.Signs.Select(s => new MapTarget(On(s.At).Middle, new((float)s.Sight.X, (float)s.Sight.Y), s.Sight.Name)).ToList();
         if (goal is { } aim) targets.Insert(0, new(now.ToPicture(aim.Place.X, aim.Place.Y), aim.Place.ToNumerics(), aim.Name));
         if (destination is { } own) targets.Add(new(now.ToPicture(own.X, own.Y), own, "Destination"));
         Targets = targets;
@@ -121,7 +121,6 @@ sealed class WorldMap
         foreach (var (sight, was) in _labels.Signs)
         {
             var at = On(was);
-            if (close && sight.Town >= 0) sprites.Draw(dot, at.Middle, null, Color.White * .7f, 0, new Vector2(.5f), at.Size.X + 4 * unit, SpriteEffects.None, 0);        // on the red of its building
             sprites.Draw(Sign(device, sight.Kind, (int)at.Size.X), new Vector2(MathF.Round(at.X0), MathF.Round(at.Y0)), Color.White);
         }
         if (goal is var (place, _))
@@ -182,8 +181,6 @@ sealed class WorldMap
         var off = (pixel - foot) / MapLabels.Unit(window.X, window.Y);
         return off.X is > -10 and < 26 && off.Y is > -FlagHigh - 4 and < 10;
     }
-
-    static string Called(Sight s) => s.Name != "" ? s.Name : char.ToUpperInvariant(s.Kind[0]) + s.Kind[1..].Replace('_', ' ');
 
     /// <summary>The ring of a gamepad, as the circles on the ground that open a place. On something it is larger and says what that is.</summary>
     void Circle(SpriteBatch sprites, Texture2D dot, SpriteFont font, float unit, Point window, List<Box> labels)
