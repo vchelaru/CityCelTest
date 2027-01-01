@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Quests](quests.md) · [Night](night.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Multiplayer](multiplayer.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Maps and interface](maps-and-interface.md) · [Opening](opening.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Night](night.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Multiplayer](multiplayer.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Maps and interface](maps-and-interface.md)
+
+<a href="maps-and-interface.md"><img src="2027-01-01-maps-and-interface/esc-title-before-after.jpg" width="360" alt="The window of Esc before and after: Stories is gone, Title screen leads back to the title screen"></a>
 
 ## [Quests](quests.md)
 
@@ -35,10 +39,6 @@ Click a topic to see all its pictures, newest first.
 ## [Hail ground](hail-ground.md)
 
 <a href="hail-ground.md"><img src="2027-01-01-hail-ground/mark113-before-after.jpg" width="360" alt="Mark 113: hail lying in the evening, the mountains 3 to 9 km away were full of white dots (top), now only the ground near the eye has grains (bottom)"></a>
-
-## [Maps and interface](maps-and-interface.md)
-
-<a href="maps-and-interface.md"><img src="2027-01-01-maps-and-interface/meeting-by-code.jpg" width="360" alt="Playing over the internet by the host&#x27;s code: what the host reads under its code, and the joiner&#x27;s page for the code while it connects and when no game has it"></a>
 
 ## [Opening](opening.md)
 
