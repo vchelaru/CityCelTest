@@ -123,14 +123,17 @@ public class OnlineLongTests(ITestOutputHelper output)
             && c.Shared.Hit(c.Cars.All[number], new(b.At, b.Way, b.Speed, b.Wide, b.High, b.Slides))) c.Bent[number]++;
     };
 
-    /// <summary>A storm throws the cars against each other, and every computer sees other hits. All of them end up with those of the host.</summary>
+    /// <summary>
+    /// A storm throws the cars against each other, and every computer sees other hits. All of them end up with those of the host.
+    /// It blows at an angle to the streets, because houses keep the wind off what stands across it behind them (Shelter), and too few cars would go.
+    /// </summary>
     [Theory, InlineData(.01, 0), InlineData(.05, .02)]
     public void All_see_the_same_dents_after_a_storm(double lag, double lost)
     {
         var (net, all) = SharedTrafficTests.Begin(24, lag, lost, (new(65, 50), 0), (new(110, 60), 0), (new(300, 40), 0));
         foreach (var c in all) Bends(c);
         SharedTrafficTests.Run(net, all, 3);
-        foreach (var c in all) c.Car.Wind = new(48, 10);
+        foreach (var c in all) c.Car.Wind = new(40, 40);
         SharedTrafficTests.Run(net, all, 8);
         foreach (var c in all) c.Car.Wind = default;
         SharedTrafficTests.Run(net, all, 8);

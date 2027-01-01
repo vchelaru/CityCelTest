@@ -1,0 +1,27 @@
+# Planned at once in the sixties: wide even streets, all of one age.
+# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+road Shin_machi   street -491,184 -> -530,193 -> -572,195
+road Nishi_Wakaba street -624,191 -> -647,190 -> -671,191 -> -697,196 -> -775,233 -> -806,296 -> -790,369 -> -739,412 -> -702,416 -> -678,414
+road Hagi         street -622,191 -> -678,413
+road Kuwa         street -654,317 -> -802,278
+road Sakae        street -682,193 -> -711,302
+road Benten       street -737,413 -> -711,302
+road Shinmei      street -640,264 -> -482,305
+road Kaede        street -564,374 -> -544,289
+road Sakura       street -554,332 -> -609,327 -> -623,325 -> -654,317
+road Omiya        street -590,277 -> -570,195
+road Aoi          street -544,289 -> -526,192
+road Edo          street -354,425 -> -304,227
+road Kiku         street -148,372 -> -329,326
+road Kamiya       street -216,265 -> -237,349
+road Otowa        street -317,280 -> -226,303
+road Naniwa       street -268,442 -> -249,392 -> -244,379 -> -237,349
+road Ikeda        street -166,416 -> -250,396
+road Kagiya       street -250,396 -> -341,372
+road Yayoi        street -472,254 -> -370,267 -> -357,270 -> -317,280
+road Kinoshita    street -422,398 -> -389,263
+road Suwa         street -411,352 -> -341,372
+road Hachiman     street -402,317 -> -445,313 -> -459,311 -> -482,305
+road Mori         street -376,206 -> -389,263
+
+area houses -820,180 -> -140,625 homes=city

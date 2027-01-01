@@ -19,7 +19,7 @@ public class OpeningsTests(ITestOutputHelper output)
     [Fact]
     public void Every_freeway_has_openings_no_farther_apart_than_its_bends_slopes_and_tunnels_ask_for()
     {
-        Assert.Equal(["Wangan", "Aozora", "Yunagi"], Divided.Select(f => f.Plan.Name));
+        Assert.Equal(["Wangan", "Aozora", "Yunagi", "Wangan_kita"], Divided.Select(f => f.Plan.Name));
         Assert.All(Real.Freeways.Where(f => f.Narrow), f => Assert.Empty(f.Openings));
         foreach (var f in Divided.Concat(Level.Freeways))
         {
@@ -146,7 +146,7 @@ public class OpeningsTests(ITestOutputHelper output)
     public void A_car_slips_through_at_60(string name)
     {
         var f = Divided.First();
-        var o = f.Openings[2];
+        var o = f.Openings[^1];
         var watched = new Touched();
         var car = Place(name, watched, f, o.From - 130, f.Lane(0, o.From), 1);
         while (On(f, car) is var at && at.S < o.To + 20)
@@ -167,7 +167,7 @@ public class OpeningsTests(ITestOutputHelper output)
     public void A_car_that_hits_an_end_crashes(string name)
     {
         var f = Divided.First();
-        var o = f.Openings[2];
+        var o = f.Openings[^1];
         foreach (double off in new[] { 0, .3, -.6 })
         {
             // as fast as it gets in the length of the opening

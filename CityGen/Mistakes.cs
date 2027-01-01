@@ -4,6 +4,8 @@ namespace CityGen;
 public readonly record struct Written(int Line, string File = "") : IComparable<Written>
 {
     public static implicit operator Written(int line) => new(line);
+    /// <summary>"" for the plan itself, also when nobody gave any.</summary>
+    public string File { get => field ?? ""; init; } = File;
     /// <summary>The section it is in, by the name of its file, or "" for what belongs to the whole town.</summary>
     public string Section => Path.GetFileNameWithoutExtension(File);
     public int CompareTo(Written o) => string.CompareOrdinal(File, o.File) is not 0 and var by ? by : Line.CompareTo(o.Line);

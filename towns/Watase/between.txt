@@ -1,0 +1,36 @@
+# Fields, with a few houses, that keep the shrine town and the village apart.
+# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+road Nishi_Inari  quiet  542,443 -> 581,443 -> 617,442
+road Sanno old 200,341 -> 285,394 -> 298,401 -> 331,418
+road Ume          old    260,538 -> 231,429 -> 234,404 -> 252,374
+road Gion         old    237,484 -> 309,465 -> 331,445 -> 342,416
+road Funaba       old    268,482 -> 282,392
+road Hanazono     old    160,470 -> 200,480 -> 214,482 -> 237,484
+road Sumiyoshi    old    191,560 -> 193,479
+road Motomachi    old    192,525 -> 133,524
+road Ishibashi    old    231,437 -> 179,426
+road Nando        old    370,291 -> 292,337 -> 281,345 -> 252,374
+road Nunoya       old    286,341 -> 248,249
+road Suzuki       old    322,318 -> 287,249
+road Uchide       old    268,297 -> 205,301
+road Izutsu       old    236,299 -> 226,358
+road Hikari       old    388,317 -> 364,332 -> 350,354 -> 347,374 -> 342,416
+road Kitano       old    517,213 -> 528,338 -> 542,443
+road Tenma        old    524,303 -> 440,302 -> 427,304 -> 388,317
+road Fukagawa     old    440,302 -> 430,218
+road Higashi_Yagi old    461,216 -> 490,300
+road Higashi_Tamachi old    519,248 -> 474,253
+road Higashi_Kawara old    370,291 -> 435,260
+road Higashi_Yanagi old    376,224 -> 404,275
+road Higashi_Hiyoshi old    660,299 -> 578,309 -> 565,309 -> 524,303
+road Higashi_Momiji old    566,207 -> 609,307
+road Higashi_Kamiya old    581,243 -> 519,248
+road Higashi_Koyama old    550,246 -> 565,309
+road Higashi_Uchide old    647,240 -> 581,243
+road Higashi_Ikeda old    534,389 -> 631,381 -> 645,379 -> 684,367
+road Higashi_Omiya old    619,442 -> 612,383
+road Higashi_Otowa old    642,380 -> 609,307
+road Higashi_Wakaba old    569,387 -> 572,345 -> 570,331 -> 565,309
+road Higashi_Daiku old    629,352 -> 572,353
+
+area houses 130,200 -> 690,565 homes=suburb
