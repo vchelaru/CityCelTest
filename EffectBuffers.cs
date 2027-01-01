@@ -150,7 +150,7 @@ public sealed class EffectBuffers : IDisposable
         _count += Steam.Write(_near, _copies.AsSpan(_count, MostSteam), _air.Clock, _effects.Settings.SteamAmount, _air.Wind, eye.ToNumerics(), _sees);
         _count += _effects.Puffs.Write(_copies.AsSpan(_count), _effects.Time, eye.ToNumerics(), false);
         for (int i = 0; i < _effects.Wildfires.Count; i++)
-            _count += _effects.Wildfires[i].Write(_copies.AsSpan(_count), _origin, _effects.Puffs.Wind, eye.ToNumerics(), _effects.Settings, _effects.Fireproof, _sees);
+            _count += _effects.Wildfires[i].Write(_copies.AsSpan(_count), _origin, _effects.Puffs.Car?.Wind ?? _effects.Puffs.Wind, eye.ToNumerics(), _effects.Settings, _effects.Fireproof, _sees);     // the open wind: its column stands over the woods
         if (_count > 0) _puffs.SetData(_copies, 0, _count, SetDataOptions.Discard);
         if (_smoke == 0) return;
         var (low, high) = (new Vector3(float.MaxValue), new Vector3(float.MinValue));

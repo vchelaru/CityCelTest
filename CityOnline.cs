@@ -345,6 +345,7 @@ public sealed partial class CityGame
             case Kind.Sky: if (Online.Weather.Read(h.Data) is { } weather) Follow(weather); break;
             case Kind.Strike: if (Bolt.Read(h.Data) is { } bolt) Strikes(bolt); break;
             case Kind.Blaze: Burns(h); break;
+            case Kind.Event or Kind.Knock: EventSaid(h); break;
             case Kind.Files: if (Same.Read(h.Data) is { } same) { _hostHas = same; CompareFiles(); } break;
             case Kind.Car or Kind.Hit or Kind.Paint or Kind.Load when h.From != Me: OtherDid(h); break;
         }
@@ -466,9 +467,9 @@ public sealed partial class CityGame
 
     // ------------------------------------------------------------ words on the screen
     /// <summary>records: for the recording, which gets no names.</summary>
-    void Notify(string text, string? records = null)
+    void Notify(string text, string? records = null, float seconds = 5)
     {
-        _notice = (text, _drawnFor + 5);
+        _notice = (text, _drawnFor + seconds);
         Session?.Note($"online: {records ?? text}");
     }
 
@@ -489,14 +490,12 @@ public sealed partial class CityGame
     /// <summary>The name of each player over the car, also through houses, as far away as one can find each other by it.</summary>
     void DrawNames(in Matrix viewProjection, Matrix fromWindow)
     {
-        const float farthest = 1000, close = 40;
+        const float close = 40;
         if (_party == null || _others.Count == 0) return;
         _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: fromWindow);
         foreach (var (number, o) in _others)
         {
-            if (_party[number] is not { } player || o.Pose is not { } s || Flat.Distance(s.Position, _car.State.Position) > farthest) continue;
-            var p = Vector4.Transform(new Vector4(s.Position.X, s.Position.Y, s.Height + _cars[o.Type].Values.RoofHeight + .5f, 1), viewProjection);
-            if (p.W <= 0) continue;
+            if (_party[number] is not { } player || o.Pose is not { } s || Over(s, _cars[o.Type].Values.RoofHeight, viewProjection) is not { } p) continue;
             float unit = WindowSize.Y / 720f * MathHelper.Lerp(1.7f, 1.2f, Math.Clamp(p.W / close - 1, 0, 1));
             var half = _font.MeasureString(player.Name) * unit / 2;
             var at = new Vector2((p.X / p.W + 1) * WindowSize.X / 2 - half.X, (1 - p.Y / p.W) * WindowSize.Y / 2 - 2 * half.Y);

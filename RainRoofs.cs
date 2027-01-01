@@ -152,36 +152,6 @@ public sealed class RainRoofs
         return d.To > d.From ? over * Math.Clamp(Math.Max(z - d.To, d.From - z) / _edge, 0, 1) : over;
     }
 
-    /// <summary>The wind that is left in the street around a place: hardly any across it, and up to a share of what blows along it. p: from origin.</summary>
-    public Vector2 Along(Vector3 p, Vector2 wind)
-    {
-        const int ways = 8;
-        const float reach = 24, step = 2;
-        int asks = _asks;
-        _asks = int.MaxValue;                              // the same at every frame rate
-        float xx = 0, xy = 0, yy = 0;
-        for (int k = 0; k < ways; k++)
-        {
-            var (sin, cos) = MathF.SinCos(k * MathF.PI / ways);
-            float free = Free(new(cos, sin)) + Free(new(-cos, -sin));
-            free *= free * free;
-            (xx, xy, yy) = (xx + free * cos * cos, xy + free * cos * sin, yy + free * sin * sin);
-        }
-        _asks = asks;
-        return new Vector2(xx * wind.X + xy * wind.Y, xy * wind.X + yy * wind.Y) / (xx + yy);
-
-        float Free(Vector2 way)
-        {
-            float s = step;
-            for (; s < reach; s += step)
-            {
-                var at = new Vector2(p.X, p.Y) + way * s;
-                if (At((int)Math.Floor(((double)at.X + _origin.X) / _size), (int)Math.Floor(((double)at.Y + _origin.Y) / _size)).Roof > p.Z) break;
-            }
-            return s;
-        }
-    }
-
     ref Block At(int i, int j)
     {
         int at = (j & Blocks - 1) * Blocks + (i & Blocks - 1);
