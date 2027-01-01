@@ -1,29 +1,28 @@
 ﻿point,place,action,who,details
 begin,parents_house,start,,The road to Aunt Mari's
 ,,fade,,out
-,,hour,,"17:00, 18:30 at arrival"
+,,hour,,"16:50, 18:30 at arrival"
 ,,weather,,clear
 ,,traffic,,normal
 ,,car,,
 ,,look,,
 ,,fade,,in 2
-,,say,Mom (brave),"It's time, {player}. Aunt Mari is expecting you."
-,,say,Dad (relieved),Your room at her house is ready.
-,,say,Mom (calm),Say hi to her for us!
-,,say,Dad (relieved),No need to hurry. You'll be there by the time the street lights come on.
-,,say,Mom (happy),"Goodbye, {player}. Come and visit soon!"
-,,say,Dad (relieved),Off you go. Drive safely!
-to_aunts_house,aunts_house,look,,"car, in 2"
+,,say,Mom (brave),"So this is it, {player}."
+,,say,Dad,Your room at Aunt Mari's is ready.
+,,say,Dad,Your room here stays yours. Always.
+,,say,Mom (calm),I packed your things in the back. And something to eat.
+,,say,Dad (relieved),We're so proud of you.
+,,say,Mom (calm),Call us when you get there.
+,,say,Mom (brave),"Now go, before I start crying."
+,,say,Dad (relieved),The lights will be coming on when you reach the city. Take your time.
+to_aunts_house,aunts_parking,look,,"car, in 2"
 ,aunts_house,lights,,on
 ,,drive,,Drive to Aunt Mari's house
-at_aunts_house,,wait,,0.5
+at_aunts_house,aunts_house,wait,,0.5
 ,,look,,close
 ,,say,Aunt Mari,"You made it, {player}!"
-,,say,Aunt Mari,Welcome! Stay as long as you like.
-,,say,Aunt Mari,First park your car in the lot across the street.
-to_aunts_parking,aunts_parking,look,,car
-,,drive,,Park in the lot across the street
-at_aunts_parking,,wait,,0.5
-,,say,Aunt Mari,That's your spot from now on.
-,,say,Aunt Mari,Come on in! Your bed is ready whenever you're tired.
+,,say,Aunt Mari,I'm so glad you're here.
+,,look,,car
+,,say,Aunt Mari,This is your parking spot from now on.
+,,say,Aunt Mari,Come on in. Your bed is ready whenever you're tired.
 ,,end,,

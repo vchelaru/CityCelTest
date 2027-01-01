@@ -215,6 +215,22 @@ public class QuestTests
         Assert.Contains(told.Text.Split('\n'), l => l.StartsWith("arrived after"));
         var hours = told.Text.Split('\n').Where(l => l.Contains(": driving, ")).Select(l => TimeOnly.Parse(l[(l.LastIndexOf(" at ") + 4)..]).ToTimeSpan().TotalHours).ToArray();
         Assert.True(hours.Length == 3 && hours[0] < 17.1 && hours[1] is > 17.5 and < 18 && hours[2] > 18.2, string.Join(" ", hours));
+        // 17:36 and 17:54 (Night.Lamps) of 17:00 to 18:30 are 40 % and 60 % of the way, whatever its length
+        var lights = System.Text.RegularExpressions.Regex.Match(told.Text, @"\nthe street lights come on at (\d+) % of the way \(17:3\d\) and are fully on at (\d+) % of the way \(17:5\d\)");
+        Assert.True(lights.Success && int.Parse(lights.Groups[1].Value) is >= 39 and <= 42 && int.Parse(lights.Groups[2].Value) is >= 59 and <= 62, told.Text);
+    }
+
+    /// <summary>Who writes a line about the street lights on a drive reads where they come on in the answer of the run, and not from the hours in the table.</summary>
+    [Fact]
+    public void Talk_says_where_on_a_drive_the_street_lights_come_on()
+    {
+        static (float, double)[] Way(double from, double to) => Enumerable.Range(0, 101).Select(i => (i / 100f, from + (to - from) * i / 100)).ToArray();
+        Assert.Equal("the street lights come on at 41 % of the way (17:37) and are fully on at 60 % of the way (17:54)", CityCli.Commands.QuestShow.Lights(Way(17, 18.5)));
+        Assert.Equal("the street lights come on at 81 % of the way (17:37) and are not fully on at the arrival", CityCli.Commands.QuestShow.Lights(Way(17, 17.75)));
+        Assert.Equal("the street lights are never on", CityCli.Commands.QuestShow.Lights(Way(14, 14)));
+        Assert.Equal("the street lights are on from the start", CityCli.Commands.QuestShow.Lights(Way(23.5, 23.5)));
+        Assert.Equal("the street lights are on from the start", CityCli.Commands.QuestShow.Lights(Way(17.75, 19)));
+        Assert.Equal("", CityCli.Commands.QuestShow.Lights([]));
     }
 
     /// <summary>Who writes "damage over 40" sees what 40 looks like beside the numbers around it, in one run. It needs the game: only there a car gets dents.</summary>
