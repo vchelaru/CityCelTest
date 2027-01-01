@@ -24,6 +24,7 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 | wait less for the next run | nothing: the hidden game of a run stays open 10 minutes, and its first line says whether the run was in it. `--alone` runs without it |
 | let a quest wait for the player's state (a wrecked car, another quest's end) | a row `open` below `start`, see `quests/README.md`. `citycli talk` lists what it waits for. `citycli talk <quest>` first stops a whole car at its place and says in one line that nothing begins, then puts the car there with that damage |
 | pick the number for `damage over` | `citycli talk --damage 10,25,40,60 --at <place>`: one sheet with the car at each, `out/talks/<place>_damage.png` |
+| let it get later during a drive (leave in daylight, arrive in the dusk) | `hour` with `17:00, 18:30 at arrival`: the hour follows the way driven, so a quick and a slow driver arrive in the same light |
 | see a free repair | the row `repair`: the sheet has the shop before, presses Enter as the player does, and has it again with the car repaired |
 | open a spot of `talks/` only after a quest of `quests/` (a bed, a shop) | `if <quest> done` below the spot. `citycli talk <quest>` says in one line each that the spot isn't there before the quest and is there after it |
 | try a point in the game | Page Down and Page Up while the quest plays. H loads the changed file and stays at the point |
@@ -89,6 +90,11 @@ Fix what fails before handing over. What only the user can judge, such as the to
 - **A drive ends when the car stops within 8 m of the place** (`Drive` in `Stories/QuestActions.cs`). Two places that follow each other need more than 17 m between them, or the second drive is over before it begins.
 - **Two positions 6 m apart can be one building.** `talk --places` names only the type, so find a pair of houses on `citycli map <town>` before writing their lines.
 - **The sheet puts the car in the lane of the place's side.** A player who arrives from the other end stands in the other lane, so judge a short second drive from where the first one really ends.
+
+## Traps with time
+
+- **The clock stands still while a quest plays,** also with `goes on`, which only keeps the hour after the end. A drive that should end in another light needs `at arrival`.
+- **A line about the light is checked against the hours:** the lamps come on from 17:36 to 17:54 (`Night.Lamps`), and the sun is down at 18:37 (`daylight.txt`).
 
 ## Every quest improves the process
 

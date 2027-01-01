@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-maps-and-interface/hints-toggle.jpg"><img src="2027-01-01-maps-and-interface/hints-toggle.jpg" width="480" alt="Key hints on, and off after pressing I (or the right stick, or Key hints in the window of Esc): the screen says for 5 seconds how they come back, and what asks to do something now stays"></a><br>
+Key hints on, and off after pressing I (or the right stick, or Key hints in the window of Esc): the screen says for 5 seconds how they come back, and what asks to do something now stays
+
 <a href="2027-01-01-maps-and-interface/sleep.jpg"><img src="2027-01-01-maps-and-interface/sleep.jpg" width="480" alt="Sleep at home: stop in the circle, Enter, choose the hour to wake up at with A D or the slider, and the morning after with the car at its parking place. With a gamepad the caps show its buttons."></a><br>
 Sleep at home: stop in the circle, Enter, choose the hour to wake up at with A D or the slider, and the morning after with the car at its parking place. With a gamepad the caps show its buttons.
 

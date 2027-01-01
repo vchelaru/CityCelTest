@@ -234,15 +234,17 @@ static class QuestShow
             var (quest, goal) = (story.Current!, story.Active(story.Current!)!.Place);
             var driver = new Driver(new RoadMap(game.Region), game.Cars, goal, Speed, game.CarNow);
             for (int i = 0; i < 120; i++) game.RunOneFrame();
-            float all = 0, driven = 0, hardest = 0;
+            float all = 0, driven = 0, hardest = 0, stood = 0;
             int next = 0;
-            while (story.Doing is { Drives: true })
+            var to = story.DrivesTo;                                          // the next row can be a drive too, to another place
+            while (story.Doing is { Drives: true } && story.DrivesTo == to)
             {
                 game.Drive(driver.Next(game.CarNow), (float)Car.Step);
                 driven += (float)Car.Step;
                 all = Math.Max(all, driver.Left);
                 if (next < OnTheWay.Length && all > 0 && 1 - driver.Left / all >= OnTheWay[next]) { next++; Picture(FormattableString.Invariant($"driving, {driven:0} s on the way")); }
                 if (driver.Lost || driven > Math.Max(400, 3 * all / Speed)) throw new CliError($"{quest.Title}: the way to {goal} ends at {game.Car.InWorld}: {(driver.Lost ? "no road leads there" : driver.Why)}{(driver.Arrived ? "the car stands there, and the quest doesn't go on" : "")}");
+                if (driver.Arrived && (stood += (float)Car.Step) > 20) throw new CliError($"{quest.Title}: the car stands at {goal} and the quest doesn't go on: {game.WhyNotThere()}");
                 if (driver.Arrived) game.RunOneFrame();                       // after a long way the circle of the place is still on the ground that was loaded at the last picture
                 story.Drive(game.Car.InWorld, game.Car.Speed);
                 game.StepQuest((float)Car.Step);
