@@ -27,6 +27,8 @@ The sheet makes each failure happen by itself. Whether a hit or a detour really 
 
 ## Writing the lines
 
+Read the file of each person who speaks in `characters/` first, and add to it what the quest settles about them.
+
 Write all lines of a quest in one go, as plain text, before any of them goes into a table. Then work on them:
 
 1. **Say each line aloud as the person, to the person it is meant for.** Nobody tells their wife what she already knows, or explains the game.

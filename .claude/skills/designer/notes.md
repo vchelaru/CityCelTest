@@ -176,6 +176,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - When things start to feel routine, a reveal shows what the work meant. Example: after many deliveries that helped an owner's business grow, he finally says how much it meant to him. He may invite the player to dinner, which they can miss, and give them a gift that has an impact on the game. The player can also buy that thing themselves.
 - No people on the sidewalks. The user decided against them (31 December 2026), so towns are planned to look right without any, and nobody asks again unless the user brings it up.
 - We choose the names ourselves: short ones that an English speaker reads easily, nothing complicated (user). The neighbor is Mr. Sato.
+- **Each person has a file in `characters/`** (user), where their personality and way of speaking are built up. Read it before writing a line for them.
 
 ## How the story is told
 
@@ -187,6 +188,10 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 
 ## Story (an idea so far)
 
+- **After the 16th birthday the player leaves home and lives with their aunt** (user). She introduces them to the people of the town.
+- **The quest after the birthday is the drive to the aunt's house** (user). There she welcomes the player to stay and tells them where to park, so the house has a parking spot for the player.
+- **At the aunt's house the player can go to sleep and chooses the hour to wake up** (user).
+- **Layouts will change, so quests only name places** (user). Threads of quests can be designed before the towns are final.
 - Sentimental and nostalgic, the way the user might look back on their own childhood.
 - The player's parents buy their son or daughter a car and send them to the big city to make something of themselves. To the player it's just exciting: the game opens on a beautiful morning, slowly driving toward the city in wonder. The user's newer opening scene is in `scenarios.md`.
 - A relative in the city may help, which starts the introductions.
