@@ -186,13 +186,13 @@ public sealed class CityRuns
         new("map", "the map that M opens", 0, 0, 0, Map: true),
         new("night_avenue", "Tenjin, avenue", -5.3f, -190f, 90, 1.2f, .7f, In: "Tenjin"),
         new("night_fires", "Tenjin, avenue, six wrecks that burn", -5.3f, -190f, 90, Talk: SixBurn, In: "Tenjin"),
-        new("fire_catch", "3 s after it caught fire", 0, 0, 0, On: ("Yunagi", .5, false), Talk: g => Wild(g, 3, 1477.5f, 440, 0), Fire: new(24, .5f, 4)),
+        new("fire_catch", "3 s after it caught fire", 0, 0, 0, On: ("Yunagi", .5, false), Talk: g => Catches(g, 3), Fire: new(24, .5f, 4)),
         new("fire_full", "in full fire, 20 s", 0, 0, 0, Talk: g => Wild(g, 17), Stays: true, Fire: new(24, .5f, 4)),
         new("fire_out", "burnt, still smoking, 60 s", 0, 0, 0, Talk: g => Wild(g, 40), Stays: true, Fire: new(24, .5f, 4)),
         new("fire_burnt", "burnt", 0, 0, 0, Talk: g => Wild(g, 100), Stays: true, Fire: new(24, .5f, 4)),
-        new("fire_wreck", "a wreck that burns close to a tree, 8 s", 0, 0, 0, On: ("Yunagi", .5, false), Talk: g => BurnsAtTree(g, 1477.5f, 440), Beside: new(-9, -9, 4), Hits: true),
+        new("fire_wreck", "a wreck that burns close to a tree, 8 s", 0, 0, 0, On: ("Yunagi", .5, false), Talk: g => BurnsAtTree(g), Beside: new(-9, -9, 4), Hits: true),
         new("fire_wreck2", "and 20 s later", 0, 0, 0, Talk: g => Wild(g, 20), Stays: true, Beside: new(-9, -9, 4), Hits: true),
-        new("smoke_ahead", "wreck, wind 3.6 m/s from ahead", 0, 0, 0, On: ("Yunagi", .5, false), Talk: g => BurnsAtTree(g, 1477.5f, 440, 30) && Smokes(g, 3.6f, 180), Beside: new(-2, -10, 3), Hits: true),
+        new("smoke_ahead", "wreck, wind 3.6 m/s from ahead", 0, 0, 0, On: ("Yunagi", .5, false), Talk: g => BurnsAtTree(g, 30) && Smokes(g, 3.6f, 180), Beside: new(-2, -10, 3), Hits: true),
         new("smoke_ahead_strong", "wreck, wind 12 m/s from ahead", 0, 0, 0, Talk: g => Smokes(g, 12, 180), Stays: true, Beside: new(-2, -10, 3), Hits: true),
         new("smoke_behind", "wreck, wind 3.6 m/s from behind", 0, 0, 0, Talk: g => Smokes(g, 3.6f, 0), Stays: true, Beside: new(3, -10, 3), Hits: true),
         new("smoke_behind_strong", "wreck, wind 12 m/s from behind", 0, 0, 0, Talk: g => Smokes(g, 12, 0), Stays: true, Beside: new(3, -10, 3), Hits: true),
@@ -206,7 +206,7 @@ public sealed class CityRuns
         new("smoke_boxtruck", "a delivery truck that is a wreck", 0, 0, 0, Beside: new(8.6f, -5.6f, 2.6f), Talk: g => Ruined(g, "carbody_boxtruck", false) && Smokes(g, 3, -90) && Smokes(g, .3f, -90), Hits: true, Street: ("Ekimae", 740, true)),
         new("smoke_hood", "a car with a hood that is a wreck", 0, 0, 0, Beside: new(5.2f, -4.2f, 2), Talk: g => Ruined(g, "carbody", true) && Smokes(g, .3f, -90), Hits: true, Street: ("Ekimae", 740, true)),
         new("smoke_hood_down", "the same, on its left side", 0, 0, 0, Talk: g => Lies(g, -90), Stays: true, Beside: new(5.5f, -5, 2.6f), Hits: true),
-        new("wild_0", "before", 0, 0, 0, On: ("Tatsumi", .625, true), Talk: g => Wild(g, 0, -4029.5f, 973.25f, 3)),
+        new("wild_0", "before", 0, 0, 0, On: ("Tatsumi", .625, true), Talk: g => Catches(g, 0, 20, true)),
         new("wild_1", "10 s", 0, 0, 0, Talk: g => Wild(g, 10), Stays: true),
         new("wild_2", "25 s", 0, 0, 0, Talk: g => Wild(g, 15), Stays: true),
         new("wild_3", "45 s", 0, 0, 0, Talk: g => Wild(g, 20), Stays: true),
@@ -369,11 +369,33 @@ public sealed class CityRuns
         return true;
     }
 
-    /// <summary>The tree of this trunk of the piece at a place in the world catches fire, unless one has, and so much time passes.</summary>
-    static bool Wild(CityGame game, float seconds, float x = 0, float y = 0, int trunk = 0)
+    /// <summary>The car goes on along its freeway until so many trees that can burn stand around a point ahead of it, and stands still there. Gives the one closest to that point, and its place in the world.</summary>
+    static (Fuel Tree, Flat At) ToTrees(CityGame game, int many, bool back)
     {
-        if (x != 0) game.Put(game.Car.InWorld, game.Car.Heading, "shot");                 // it stands still
-        if (x != 0) game.Burn(new((int)MathF.Round(x * 4), (int)MathF.Round(y * 4), trunk, new(3.3f, 1.3f)));
+        var tour = new Tour(game.Region, !back, 1);
+        int from = Enumerable.Range(0, tour.Path.Count).MinBy(i => Flat.DistanceSquared(tour.Path[i], game.Car.InWorld));
+        for (int i = 0; i < tour.Path.Count; i += 10)
+        {
+            int k = (from + i) % tour.Path.Count;
+            game.Put(tour.Path[k], tour.Heading(k), "shot");
+            game.Drive(default, 1 / 60f);
+            var at = game.Car.InWorld + 45 * new Flat(MathF.Cos(game.Car.Heading), MathF.Sin(game.Car.Heading));
+            if (game.CanBurn(at, 25) is var trees && trees.Length >= many) return (trees[0], at + new Flat(trees[0].At.X, trees[0].At.Y));
+        }
+        throw new InvalidOperationException($"no freeway has {many} trees beside it that can burn");
+    }
+
+    /// <summary>One of so many trees ahead, beside the freeway, catches fire, and so much time passes.</summary>
+    static bool Catches(CityGame game, float seconds, int many = 1, bool back = false)
+    {
+        var (tree, _) = ToTrees(game, many, back);
+        game.Burn(new(tree.X, tree.Y, tree.Trunk, new(3.3f, 1.3f)));
+        return Wild(game, seconds);
+    }
+
+    /// <summary>So much time passes for what burns.</summary>
+    static bool Wild(CityGame game, float seconds)
+    {
         for (float t = 0; t < seconds; t += 1 / 60f) game.Drive(default, 1 / 60f);
         return game.Wildfires.Count > 0;
     }
@@ -396,9 +418,9 @@ public sealed class CityRuns
     }
 
     /// <summary>A car of the traffic becomes a wreck and is put beside a tree, 4 m from it or so many, and burns there for 8 s.</summary>
-    static bool BurnsAtTree(CityGame game, float x, float y, float far = 4)
+    static bool BurnsAtTree(CityGame game, float far = 4)
     {
-        game.Put(game.Car.InWorld, game.Car.Heading, "shot");
+        var (x, y) = ToTrees(game, 1, false).At is var at ? (at.X, at.Y) : default;
         for (int i = 0; i < 1200; i++)
         {
             game.Drive(default, 1 / 60f);
