@@ -21,7 +21,7 @@ One section is one file in `towns/Watase/`, for one agent. The streets in all of
 | 2 | inns | Low wooden fronts in closed rows along Hon_kaido | The largest inn, where Hon_kaido meets Uo_kaido | Guests | Sake, fish | streets |
 | 3 | merchants | Storehouses and narrow lanes | A kimono store on Higashi_Ogawa | Rice, cloth | Dyed cloth | streets |
 | 4 | shrine | The shrine below its wooded hill, and its lanes | The shrine on Yamate | Charms | Offerings, flowers | streets |
-| 5 | east | Shops on the way to the freeway, apartments behind | A large store with a car park on Showa_dori | Groceries | Vegetables from the village | streets |
+| 5 | east | Shops on the way to the freeway, apartments behind | A large store with a car park on Showa_dori | Groceries | Vegetables from the village | built |
 | 6 | village | Farmhouses on bent lanes, shops on Uo_kaido | A farm with its yard on Mura_michi | Vegetables | Tools | streets |
 | 7 | sixties | Wide even streets, all of one age | The school on Yamate | People to work | Groceries | streets |
 | 8 | craftsmen | Workshops with small yards | The dyer at the old arm of the river | Dyed cloth, tools | Rice | streets |
@@ -54,6 +54,12 @@ Not as in the plan: one track has one station, so the second center in the east 
 - Only tests found that the big bridge of Wangan had sunk to 2 m above the sea, and that a click on the map was slow.
 - `check` didn't find: 15 M triangles, 5 M over the limit. Row houses, homes and storehouses have no far models. The same happened in Shinto.
 - A drive said HIT without what. It names it now.
+
+- east, 31 December, 25 minutes: from the ramp the filling station and the family restaurant on Showa_higashi, the store with its car park on Showa_dori at 1545 left, shops under billboards along the wide road, the shopping streets Yoshino, Tokiwa and Miyuki, flats on the quiet streets with a bath on Higashi_Sakura, a small park and a rented lot on Suzuki. Places: `east_store`, `east_gasstand`, `east_bath`.
+  - The store is a `depato`, because there is no supermarket. When the model `supermarket` exists, change `lot on Showa_dori centered at 1545 left = depato` in `towns/Watase/east.txt`.
+  - Cost the most: a delivery truck that touched "shop" at the end of Higashi_Azuma, four runs of `check` to find that it meant the goods of the house across Uo_kaido (issue 65), and reading positions along Showa_dori off the map, 100 m wrong the first time.
+  - The tools didn't tell: `check Watase/east` lists free lengths only for the section's own streets, though its store stands on a shared one. `compare out/before Watase/east` counts 405 changes outside its streets and lists none; without the section it shows them on Uo_kaido, Showa_dori, Bypass and Higashi_Kaji, and 3 each on a few streets of neighbors. Which kinds add draws in a view, no tool says: Showa_dori at 1757 looking west had 701 draws before and has 707 to 713 now, 782 at night; triangles there went from 14.0 M to 12.6 M.
+  - The ramp from the freeway joins Showa_higashi at 740 heading west, so the filling station and the restaurant at 775 and 845 north are seen across the road from the ramp and then lie behind the driver. They face those who leave the city.
 
 # Shinto, the big city
 
