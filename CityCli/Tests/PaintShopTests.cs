@@ -10,7 +10,7 @@ public class PaintShopTests
     public void A_look_is_bought_in_the_shop_and_stays_on_the_car_also_when_dented()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")]);
-        f.Write("talks/shop.txt", "spot shop\nplace Alpha.Side at 40\nopens paint_shop");
+        f.Write("talks/shop.txt", "spot shop\nplace Alpha.Side at 40\naction Go in\nopens paint_shop");
         var told = f.Draw("paint-shop");
         Assert.True(told.Code == 0, told.Text);
         var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);

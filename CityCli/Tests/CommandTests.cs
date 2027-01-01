@@ -877,6 +877,7 @@ public class CommandTests
         using var f = new Folder(Folder.Plan.Replace("lot on Side at 40 east = konbini", "landmark clock on Side at 40 east"));
         var text = f.Run("new-building", "clock", "--as", "landmark").Text;
         Assert.Contains("landmark clock on <road> at <position>", text);
+        Assert.Contains("It has no sign on the map on M: a sign is only where the player can do something. If they can at clock, write a spot in talks/", text);
         var (says, _) = f.Run("check");
         Assert.DoesNotContain("clock", says);                              // no mistake, and its model is there
         Assert.Contains("city.txt has no mistakes", says);

@@ -9,7 +9,7 @@ public class ShopTests
     public void Gas_and_a_repair_are_paid_for_and_a_damaged_car_is_not_painted()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")]);
-        f.Write("talks/shops.txt", string.Join("\n", new[] { ("paint_shop", 40), ("repair_shop", 25), ("gas_station", 10) }.Select((s, i) => $"spot shop{i}\nplace Alpha.Side at {s.Item2}\nradius 5\nopens {s.Item1}")));
+        f.Write("talks/shops.txt", string.Join("\n", new[] { ("paint_shop", 40), ("repair_shop", 25), ("gas_station", 10) }.Select((s, i) => $"spot shop{i}\nplace Alpha.Side at {s.Item2}\nradius 5\naction Go in\nopens {s.Item1}")));
         var told = f.Draw("shops");
         Assert.True(told.Code == 0, told.Text);
         var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
