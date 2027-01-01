@@ -199,7 +199,8 @@ public static class CityFiles
         while (piece.StartsWith("far_")) piece = piece[4..];
         // not Catalog.Own: a type that "new-building" just made isn't in there yet
         if (!File.Exists(Path.Combine(Buildings, piece + ".txt"))) return null;
-        var files = new[] { ".py", ".txt" }.Select(e => Path.Combine(Buildings, piece + e)).Select(f => File.Exists(f) ? File.ReadAllText(f).Replace("\r", "") : "");
+        // how many floors it has says nothing to the model: the line can come and go without a new one
+        var files = new[] { ".py", ".txt" }.Select(e => Path.Combine(Buildings, piece + e)).Select(f => File.Exists(f) ? string.Join('\n', File.ReadAllText(f).Replace("\r", "").Split('\n').Where(l => !l.StartsWith("floors "))) : "");
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\0', files))))[..16];
     }
 }
