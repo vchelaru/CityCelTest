@@ -884,7 +884,8 @@ public sealed partial class CityGame : Game, ITogether
         var s = _car.Latest;
         _effects.Leaves.Body = (new(s.Position, s.Height), new(_car.Values.Length / 2 + .15f, _car.Values.Width / 2 + .15f, _car.Values.RoofHeight + .15f), s.Heading);
         BrushBushes();
-        _effects.Leaves.Move(_leafWorld!, _effects.Settings, _car.Wind, _free ? _fly.Eye.ToNumerics() : new(s.Position, s.Height + 1.5f), _effects.Time);
+        var eye = _free ? _fly.Eye.ToNumerics() : new(s.Position, s.Height + 1.5f);
+        _effects.Leaves.Move(_leafWorld!, _effects.Settings, _car.WindAt(new(eye.X, eye.Y)), eye, _effects.Time);
     }
 
     Flat? _recordedWind;
@@ -1166,6 +1167,7 @@ public sealed partial class CityGame : Game, ITogether
             _sprites.End();
         }
         DrawNames(view * projection, fromWindow);
+        DrawHealth(view * projection, picture);
         if (!Waits) DrawNotice(fromWindow);
         SlowFrames.Did(FramePart.Hud);
         _renderer.ToWindow();

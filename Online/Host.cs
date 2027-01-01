@@ -89,7 +89,7 @@ public sealed class Host : Party
         var kind = (Kind)message[1];
         var story = _story[from];
         if (kind == Kind.Car) story.Clear();
-        if (kind is Kind.Sky) _latest[(int)kind] = message;
+        if (kind is Kind.Sky or Kind.Event) _latest[(int)kind] = message;
         if (kind is not (Kind.Car or Kind.Paint or Kind.Load or Kind.Hit)) return;
         if (kind is Kind.Paint or Kind.Load) story.RemoveAll(m => (Kind)(m[1] & ~IsOld) == kind);
         var old = (byte[])message.Clone();
@@ -155,13 +155,13 @@ public sealed class Host : Party
         r.Byte();
         var kind = (Kind)r.Byte();
         uint stamp = r.Int();
-        if (!r.Ok || kind is not (Kind.Car or Kind.Hit or Kind.Paint or Kind.Load or Kind.Shove or Kind.Dent or Kind.Blaze) || message.Length > Link.LongestMessage) return false;
+        if (!r.Ok || kind is not (Kind.Car or Kind.Hit or Kind.Paint or Kind.Load or Kind.Shove or Kind.Dent or Kind.Blaze or Kind.Event or Kind.Knock) || message.Length > Link.LongestMessage) return false;
         if (!_guests[n]!.May.May(kind, Now)) return true;                // before anybody gets it, so that the car is the same for all
         var data = message[Head..];
         if (kind == Kind.Paint && data.Length > LongestPaint || kind == Kind.Load && data.Length > 1) data = default;
         if (Allows?.Invoke(n, kind, data.ToArray()) == false) return true;
         if (!Did(All[n]!, kind, data, stamp, false)) return false;
-        if (kind == Kind.Blaze) return true;                             // asked of the host alone, who tells all if there is one
+        if (kind is Kind.Blaze or Kind.Event or Kind.Knock) return true;     // said to the host alone, who tells all what comes of it
         var bytes = Message(n, kind, stamp, data);
         Remember(n, bytes);
         for (int i = 0; i < Players; i++) if (i != n || kind == Kind.Dent) _guests[i]?.Link.Say(bytes);                // a dent to whoever saw it too, who learns its place among the others from that

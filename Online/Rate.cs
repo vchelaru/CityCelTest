@@ -37,6 +37,8 @@ sealed class Limits
         _rates[(int)Kind.Dent] = Of(10, 60);
         _rates[(int)Kind.Mends] = Of(20, 100);
         _rates[(int)Kind.Blaze] = Of(1, 3);
+        _rates[(int)Kind.Event] = Of(8, 16);
+        _rates[(int)Kind.Knock] = Of(10, 20);
         _rates[(int)Kind.Comes] = _rates[(int)Kind.Goes] = Of(1, 8);
     }
 

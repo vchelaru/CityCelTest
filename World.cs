@@ -222,6 +222,16 @@ public sealed partial class World : IWorld
     }
 
     public bool Sees(Vector2 from, Vector2 to) => Sight(from, to, 0) == 1;
+    public float Sight(Vector2 from, Vector2 to) => Sight(from, to, 0);
+
+    [ThreadStatic] static List<(Plot Walls, float Eaves)>? _sights;
+
+    public void Sights(Vector2 from, ReadOnlySpan<Vector2> ways, float reach, Span<float> free)
+    {
+        var near = _sights ??= new();
+        Around(from, reach, near);
+        for (int k = 0; k < ways.Length; k++) free[k] = near.Count == 0 ? 1 : Sight(from, from + ways[k] * reach, 0, near);
+    }
 
     const double EavesReach = 1.7;                                // m from a wall that eaves reach at most
     /// <summary>From here on eaves are too far away for Headroom.</summary>
