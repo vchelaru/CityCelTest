@@ -33,6 +33,16 @@ public sealed class EventTests
     }
 
     [Fact]
+    public void Side_against_side_harms_both()
+    {
+        var r = On();
+        var (a, b) = Meet(Left, -Left);
+        r.Knocked(0, a);
+        r.Knocked(1, b);
+        Assert.Equal((1 - Harm, 1 - Harm), (r.Health[0], r.Health[1]), Close);
+    }
+
+    [Fact]
     public void A_hit_into_the_back_harms_the_car_that_is_hit_and_not_the_one_that_hits()
     {
         var r = On();
@@ -43,24 +53,27 @@ public sealed class EventTests
     }
 
     [Fact]
-    public void Front_against_front_harms_both()
+    public void Front_against_front_harms_both_lightly_by_the_share_of_a_front()
     {
         var r = On();
         var (a, b) = Meet(Back, Back);
         r.Knocked(0, a);
         r.Knocked(1, b);
-        Assert.Equal((1 - Harm, 1 - Harm), (r.Health[0], r.Health[1]), Close);
+        Assert.Equal((1 - Harm * Derby.FrontShare, 1 - Harm * Derby.FrontShare), (r.Health[0], r.Health[1]), Close);
+        Assert.InRange(Derby.FrontShare, .1f, .4f);
+        Assert.InRange(r.Health[0], 1 - Harm * .4f, 1 - Harm * .1f);
     }
 
     [Theory]
-    [InlineData(-1, 0)]
-    [InlineData(0, 1)]
-    [InlineData(1, 0)]
-    public void Something_solid_harms_the_one_who_hits_it_with_any_face(float x, float y)
+    [InlineData(-1, 0, Derby.FrontSolid)]
+    [InlineData(0, 1, 1)]
+    [InlineData(1, 0, 1)]
+    public void Something_solid_harms_the_one_who_hits_it_and_the_front_by_its_share_which_is_all(float x, float y, float share)
     {
         var r = On();
         r.Knocked(1, new(new(x, y), Knock.Solid, default, Fast));
-        Assert.Equal((1f, 1 - Harm), (r.Health[0], r.Health[1]), Close);
+        Assert.Equal((1f, 1 - Harm * share), (r.Health[0], r.Health[1]), Close);
+        Assert.Equal(1, Derby.FrontSolid);
     }
 
     [Fact]

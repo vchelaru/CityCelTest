@@ -77,6 +77,12 @@ sealed class KeyHints
         ("Start", Menu),
     };
 
+    /// <summary>In the circle of an event, such as the demolition derby: what starts it, and then the question whether to, because it moves everybody.</summary>
+    public static (string Key, string Text)[] Event(string name) => [("Enter", $"{name}: start")];
+    public static (string Key, string Text)[] EventButtons(string name) => [("A", $"{name}: start")];
+    public static readonly (string Key, string Text)[] EventAsked = { ("Enter", "Start it now for all players"), ("Esc", "Not now") };
+    public static readonly (string Key, string Text)[] EventAskedButtons = { ("A", "Start it now for all players"), ("B", "Not now") };
+
     const int Outline = 3;
     readonly ContainerRuntime _keys, _buttons;
     readonly List<(ContainerRuntime Cap, TextRuntime Letter, string Button)> _caps = new();     // of the buttons, with their names on an Xbox pad
