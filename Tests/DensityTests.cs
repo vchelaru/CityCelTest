@@ -181,6 +181,7 @@ public class DensityTests
     [InlineData("center 0,0 dense=10 reach=50 trees=3", "trees is a number from 0 to 1")]
     [InlineData("center 0,0 dense=200 reach=100", "reach is more than dense")]
     [InlineData("area houses 0,0 -> 9,9 built=2", "'built=2' is not built=number, from 0 to 1")]
+    [InlineData("area park 0,0 -> 9,9 trees=2", "'trees=2' is not trees=number, from 0 to 1")]
     public void Mistakes_say_what_to_write(string line, string says) => Assert.Contains(PlanCheck.Run(Roads + "\n" + line, null, out _), m => $"{m}".Contains(says));
 
     /// <summary>The highest houses stand where the plan says, and get lower in all directions from there.</summary>
@@ -199,5 +200,21 @@ public class DensityTests
     {
         int Trees(string more) => Build($"\ncenter 0,0 dense=120 reach=600{more}").Sections.Sum(s => s.Pieces.Count(p => p.Name.StartsWith("tree_")));
         Assert.InRange((double)Trees(" trees=.5") / Trees(""), .35, .65);
+    }
+
+    /// <summary>A shrine in its wood, in a town with few trees. Away from the area, where no field of it ended, not one tree is another.</summary>
+    [Fact]
+    public void An_area_can_ask_for_its_own_trees()
+    {
+        (int Inside, string Outside) Trees(string more)
+        {
+            var trees = Build($"\ncenter 0,0 dense=120 reach=600 trees=.15\narea park 150,300 -> 250,420 built=0{more}").Sections.SelectMany(s => s.Pieces).Where(p => p.Name.StartsWith("tree_")).ToList();
+            return (trees.Count(p => p.X is > 150 and < 250 && p.Y is > 300 and < 420), string.Join('|', trees.Where(p => p.X is < 90 or > 310 || p.Y is < 240 or > 480).Select(p => $"{p.Name} {p.X} {p.Y}")));
+        }
+        var (usual, wood, half, none) = (Trees(""), Trees(" trees=1"), Trees(" trees=.5"), Trees(" trees=0"));
+        Assert.True(wood.Inside > 10 * usual.Inside && wood.Inside > 150, $"{usual.Inside} and {wood.Inside} trees");
+        Assert.InRange((double)half.Inside / wood.Inside, .35, .65);
+        Assert.Equal(0, none.Inside);
+        Assert.Equal([usual.Outside, usual.Outside, usual.Outside], [wood.Outside, half.Outside, none.Outside]);
     }
 }

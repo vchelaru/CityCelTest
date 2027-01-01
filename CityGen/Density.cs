@@ -242,6 +242,7 @@ public sealed partial class CityBuilder
         var taken = new Nearby(Corridors().Concat(_taken), 0);
         foreach (var _ in PlaceYards(taken)) yield return null;
         var s = _layout.Add("fields");
+        var woods = _areas[""].Where(a => a.Trees > 0).Select(a => a.Land).ToArray();
         const double group = 150;
         var land = _layout.Bounds.Grow(20);
         for (int j = (int)Math.Floor(land.Y0 / group); j * group < land.Y1; j++)
@@ -261,7 +262,7 @@ public sealed partial class CityBuilder
                         var field = Plot.At(new(u, v, u + wide, v + deep), cx, cy, turn);
                         u += wide + 2.2;
                         var (x, y) = field.ToLand((field.Box.X0 + field.Box.X1) / 2, (field.Box.Y0 + field.Box.Y1) / 2);
-                        if (Lump("fields", x, y, 210) < .45 || Density(x, y, "") > .5 || !Untouched(taken, field, 2)) continue;
+                        if (Lump("fields", x, y, 210) < .45 || Density(x, y, "") > .5 || !Untouched(taken, field, 2) || Array.Exists(woods, w => w.Overlaps(field.Around))) continue;
                         s.Marks.Add(Mark.On(dice.Of($"crop {row} {k}", Crops), field));
                         _taken.Add(field);
                         taken.Add(field);
