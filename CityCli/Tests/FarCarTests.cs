@@ -30,6 +30,6 @@ public class FarCarTests
         Assert.True(code == 0, text);
         var n = text.Split(' ').Select(int.Parse).ToArray();
         Assert.True(n[0] >= 10, text);              // all kinds of cars
-        Assert.True(n[1] < 60 && n[2] < 60, text);         // 24 and 0, and 513 and 140 in the shadow from the frame before
+        Assert.True(n[1] < 20 && n[2] < 20, text);  // 0 and 0, and 346 and 106 in the shadow from the frame before. The grass between the cars isn't counted: with two samples of MSAA its edges change up to 60 pixels as they slide by
     }
 }

@@ -36,7 +36,7 @@ def build(name, width, depth):
             s.slab(side, (i / 8 - .5) * (depth - .4), 1.4, .1, 2.4, .05, "wood_dark", .07)
         s.slab(side, 0, 2.75, depth, .2, .16, "stone")
         for u in (-depth * .24, depth * .24):
-            s.slab(side, u, 4.4, 1.0, 1.1, .05, "glassdark")                 # a paper screen: the room shines through at night
+            s.slab(side, u, 4.4, 1.0, 1.1, .05, "wood")
             for a in (-1, 1):
                 s.slab(side, u + a * .78, 4.4, .5, 1.3, .2, "gray")
             s.slab(side, u, 5.15, 2.3, .14, .5, "roof_gray")

@@ -379,6 +379,7 @@ public sealed partial class CityGame : Game, ITogether
             _flyKeys = _dashboard.Keys(KeyHints.Flying, KeyHints.FlyingButtons);
             _flyKeys.All.Visible = false;
             Hud.Add(_flyKeys.All, FlyLayer);
+            _darkCover = new();
         }
         MakeEventKeys(palette);
         _miniMap ??= new MiniMap(GraphicsDevice);
@@ -1275,7 +1276,7 @@ public sealed partial class CityGame : Game, ITogether
         if (dials)
         {
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
-            bool stage = _storyView.Talks || _story.Stages || _dark > 0;
+            bool stage = _storyView.Talks || _story.Stages;
             _dashboard.Quest = (_story.Playing != null, _story.Stages);
             _dashboard.Event = InEvent;
             _dashboard.ShowHints = _hints.On;
@@ -1293,8 +1294,9 @@ public sealed partial class CityGame : Game, ITogether
         DrawEvent(fromWindow);
         if (dials) DrawEventKeys(picture);
         if (!Waits) DrawNotice(fromWindow);
-        // all of the game goes dark together. Over it lie only the mark that the player sets and what is there to be read: the talk of a scene, a menu, what is wrong with a file
-        DrawDark(fromWindow);
+        // the dark is one rectangle over all that is drawn before it, so nothing else of the game asks whether it is dark. Over it lie only the mark that the player sets and what is there to be read:
+        // the talk of a scene, a menu, what is wrong with a file
+        _darkCover.Draw(_dark, picture);
         if (_note.Words) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds, fromWindow);
         if (_aiming)
         {
@@ -1372,7 +1374,7 @@ public sealed partial class CityGame : Game, ITogether
         var hit = ZMark.Find(_scene.Batches, inWorld, way);
         var s = _car.State;
         _marked = new ZMark(0, "open", inWorld, new Vector3(-view.M13, -view.M23, -view.M33), wide, size, new(_mouse.X, _mouse.Y), _day.Hour,
-            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Back(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)) + AboutTraffic(hit) + ZMark.Drawn(hit == null ? null : _renderer.Draws(_scene.Batches, new(hit.Copy.Place.X, hit.Copy.Place.Y, hit.Copy.Place.Z))), Weather, _renderer.ShadesAround).Add();
+            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Back(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)) + (hit != null && Night.At(_day.Hour) ? _nightLights?.Headlights(new Flat(hit.At.X, hit.At.Y) - _origin) : "") + AboutTraffic(hit) + ZMark.Drawn(hit == null ? null : _renderer.Draws(_scene.Batches, new(hit.Copy.Place.X, hit.Copy.Place.Y, hit.Copy.Place.Z))), Weather, _renderer.ShadesAround).Add();
         Directory.CreateDirectory(Path.GetDirectoryName(ZMark.Picture(_marked.Number))!);
         _markedAt = eye + way * (hit?.Distance ?? 1000);
         _note.Start();

@@ -105,6 +105,17 @@ public static class Catalog
         return (r * Math.Cos(a), r * Math.Sin(a));
     });
 
+    /// <summary>
+    /// What ends the light of a headlamp, for a building whose box of Solids is larger than what stands there at the height of a lamp: the walls of a house, and the
+    /// block wall of its garden where house() in art/japan.py builds it. That wall ends 1.85 m behind the front, and the gate has bars. null: its Solids.
+    /// </summary>
+    public static Rect[]? StopsLight(string name)
+    {
+        if (Kind(name) != "house") return null;
+        double w = Width(name) / 2 + .8;
+        return [Walls(name), new(-w - .09, -2.69, 1.48, -2.51), new(2.92, -2.69, w + .09, -2.51), new(-w - .09, -2.65, -w + .09, 1.85), new(w - .09, -2.65, w + .09, 1.85)];
+    }
+
     public static Rect[] Solids(string name)
     {
         Rect Box(double x, double y, double hx, double hy) => new(x - hx, y - hy, x + hx, y + hy);

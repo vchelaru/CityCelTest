@@ -4,8 +4,8 @@
 
 ## 2027-01-01
 
-<a href="2027-01-01-night/mark103.jpg"><img src="2027-01-01-night/mark103.jpg" width="480" alt="Mark 103: the old town houses have a window in each side that the night can light. Before, seen from the side they stayed dark"></a><br>
-Mark 103: the old town houses have a window in each side that the night can light. Before, seen from the side they stayed dark
+<a href="2027-01-01-night/headwall.jpg"><img src="2027-01-01-night/headwall.jpg" width="480" alt="Headlights now reach the side wall of a house: before, the light ended 0.9 m before it, at the line of the garden wall"></a><br>
+Headlights now reach the side wall of a house: before, the light ended 0.9 m before it, at the line of the garden wall
 
 <a href="2027-01-01-night/sheet-headlamps.jpg"><img src="2027-01-01-night/sheet-headlamps.jpg" width="480" alt="A smashed headlamp is out: both, left out, right out, none"></a><br>
 A smashed headlamp is out: both, left out, right out, none

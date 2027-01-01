@@ -2,11 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Night](night.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Multiplayer](multiplayer.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Opening](opening.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Quests](quests.md) · [Night](night.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Multiplayer](multiplayer.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Maps and interface](maps-and-interface.md) · [Opening](opening.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Quests](quests.md)
+
+<a href="quests.md"><img src="2027-01-01-quests/aunt-bed.jpg" width="360" alt="aunt, after the quest: Enter opens the bed at the parking spot"></a>
 
 ## [Night](night.md)
 
-<a href="night.md"><img src="2027-01-01-night/mark103.jpg" width="360" alt="Mark 103: the old town houses have a window in each side that the night can light. Before, seen from the side they stayed dark"></a>
+<a href="night.md"><img src="2027-01-01-night/headwall.jpg" width="360" alt="Headlights now reach the side wall of a house: before, the light ended 0.9 m before it, at the line of the garden wall"></a>
 
 ## [Sharpness](sharpness.md)
 
@@ -35,10 +39,6 @@ Click a topic to see all its pictures, newest first.
 ## [Maps and interface](maps-and-interface.md)
 
 <a href="maps-and-interface.md"><img src="2027-01-01-maps-and-interface/meeting-by-code.jpg" width="360" alt="Playing over the internet by the host&#x27;s code: what the host reads under its code, and the joiner&#x27;s page for the code while it connects and when no game has it"></a>
-
-## [Quests](quests.md)
-
-<a href="quests.md"><img src="2027-01-01-quests/on-the-way.jpg" width="360" alt="A row on the way: the line shows in the small box at the top while the player drives on; the road, the dials, the map and the distance stay free"></a>
 
 ## [Opening](opening.md)
 

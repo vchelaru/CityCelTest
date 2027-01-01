@@ -222,3 +222,14 @@ The user, 2026-12-31: "can we get one big city that has everything, small parts,
 - It is the first town planned with `citycli sketch`. The user about its second map, between Shinto and Minato: "the map looks great!" Its shape is settled.
 - Its sections are then built on all computers at once, so the plan splits it into parts that share no files.
 - The send-off on the 16th birthday is the player moving out for good, in the car the parents just gave them. It is a goodbye, never a visit or a sleepover, and Aunt Mari's house is home from then on.
+- The drive to Aunt Mari stays at its length for now (2.3 km, about 6 minutes, measured). Watase is 1.8 km wide and her house is already the farthest with a parking spot, so a longer drive waits for the small home town.
+
+## The first job: the tofu shop (user, 1 January 2027; not built)
+
+- The morning after the arrival, Aunt Mari sends the player to a tofu shop in Watase. Pizza is kept for a job tied to paint.
+- The first delivery is a story quest with lines. After it the shop is a job without end: take a load, deliver, come back, take the next. Every delivery pays.
+- The shop is open during the day (the user said about 8:00 to 19:00; the designer proposed 6:00). From closing until two hours later they are inside cleaning and say to come back tomorrow. After that nobody is there.
+- Its damage rule: pay never shrinks and the car may be dented freely, but past a certain damage the shop gives no more loads until the car is repaired (designer's proposal: 40 %, where the repair quest begins).
+- Less money than the repair costs: the shop sends the player to Aunt Mari, who pays all of it, every time, and the player keeps what they have. With enough money she doesn't pay and gives the repair quest instead, which the player pays. The most this can be worth is one repair, so it is no way to cheat.
+- Designer's proposals the user liked as a whole: paid at the customer and not back at the shop, and a different customer each time with pay by distance.
+- This job is the first thing that pays, so money is built with it.

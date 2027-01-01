@@ -22,6 +22,18 @@ public class NightTests
         }
     }
 
+    /// <summary>A mark on a wall that the headlights left dark said nothing of them (mark 103).</summary>
+    [Fact]
+    public void A_mark_says_where_the_headlights_end_before_it()
+    {
+        var shade = new HeadlightShade();
+        shade.Begin(new(20, -7), MathF.PI / 2);
+        shade.Box(new(20, 5), Vector2.UnitY, 2, .8f);
+        Assert.Equal(", headlights: 13.0 m ahead, they end after 10.0 m", shade.About(new(20, 6)));
+        Assert.Equal("", shade.About(new(20, -9)));
+        Assert.Equal("", shade.About(new(60, 6)));
+    }
+
     [Fact]
     public void Light_ends_at_the_tail_of_a_car_ahead_and_at_the_nose_of_one_that_comes()
     {

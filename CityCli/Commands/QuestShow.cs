@@ -36,6 +36,10 @@ static class QuestShow
         return $"the street lights come on at {At(way[first])} and are {(full < 0 ? "not fully on at the arrival" : $"fully on at {At(way[full])}")}";
     }
 
+    /// <summary>What a quest opens is reached from where it leaves the car: nobody is sent back where they just were. far: meters from the car to the spot that is there after the quest. radius: of its circle.</summary>
+    internal static string Reached(float far, float radius) => far <= radius ? "and the car stands in its circle"
+        : FormattableString.Invariant($"{far:0} m from where the quest leaves the car{(far < 60 ? ": SO CLOSE THAT THE PLAYER IS SENT BACK, end the quest in its circle" : "")}");
+
     /// <summary>A hidden game of this city as a new game has it. again: it is the one of the run before, in a game that stays open, and no city was loaded.</summary>
     internal static (CityGame Game, bool Again) Game(CityGen.Region region, Microsoft.Xna.Framework.Point size)
     {
@@ -157,7 +161,7 @@ static class QuestShow
         bool ended = story.Playing == null;
         story.Leave();                                                          // after one point alone: the tests share a game, and what a quest hides would stay hidden
         for (int i = 0; i < 3 || game.Darkens || game.Cover > 0; i++) game.RunOneFrame();
-        if (ended) foreach (var s in later) taken.Add($"{Of(s)}: {(story.Waiting.Contains(s) ? "there after it" : "NOT there after it: what else does it wait for?")}");
+        if (ended) foreach (var s in later) taken.Add($"{Of(s)}: {(story.Waiting.Contains(s) ? $"there after it, {Reach(s)}" : "NOT there after it: what else does it wait for?")}");
         if (ended) Picture("after it");
         game.Name("");
         game.ButtonsLast = false;
@@ -200,6 +204,8 @@ static class QuestShow
             Carry();
             taken.Add($"the car stands at {open.Spot.Name}{(open.Text == "" ? "" : $", where {name} waits for: {open.Text}")}, with damage {game.DamagePercent} %{(game.LostNear < Near ? FormattableString.Invariant($", and a part that it lost lies {game.LostNear:0} m from it, in the pictures") : "")}");
         }
+
+        string Reach(Stories.Spot s) => Reached(System.Numerics.Vector2.Distance(game.Car.InWorld, s.Place), s.Radius);
 
         string Where() => story.Playing is { } q ? $"{q.Rows[story.Row].Point}, row {q.Lines[story.Row]}" : "the end";
 
