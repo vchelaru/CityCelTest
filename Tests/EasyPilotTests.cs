@@ -155,7 +155,7 @@ public class EasyPilotTests(ITestOutputHelper output)
         float turned = f.Plane.Latest.Heading / Degrees;
         f.Go(8, _ => new(0, 0, 0, 1));
         output.WriteLine($"{fast:F1} m/s, {turned:F0} degrees, then {f.Plane.Latest.Velocity.Length():F2}");
-        Assert.InRange(fast, 4, 25);
+        Assert.InRange(fast, 3, 25);
         Assert.InRange(turned, 20, 200);
         Assert.InRange(f.Plane.Latest.Velocity.Length(), 1, 3.2f);              // it has stopped and rolls back, as a car
         Assert.True(Vector3.Dot(f.Plane.Latest.Velocity, f.Plane.Latest.Ahead) < 0);

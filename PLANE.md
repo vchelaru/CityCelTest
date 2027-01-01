@@ -22,31 +22,31 @@ hit the ground and how fast. Left is 1 for roll and yaw, as for a car's `Steer`.
 
 ## The numbers
 
-The plane is a Cessna 172S at its full weight of 1157 kg. Each number in `PlaneValues.cs` has its source beside it:
+The plane is a Cessna 172P (1981 to 1986, 160 HP) at its full weight of 1089 kg. In the game it has no name. Each number in `PlaneValues.cs` has its source beside it:
 
-- **[POH]** [Pilot's Operating Handbook, Cessna 172S](https://www.befa.org/wp-content/uploads/2019/12/POH-Cessna-172S.pdf): weight, wing area, wheelbase, nose wheel steering, and all figures in the table below.
+- **[POH]** [Pilot's Operating Handbook, Cessna 172P](https://www.ncas.aero/siteart/rentals/rental-pages/015-N9837L/POH-Sections-1-5.pdf): weight, wing area, wheelbase, nose wheel steering, and all figures in the table below.
 - **[JSB]** [the c172p of JSBSim](https://github.com/JSBSim-Team/jsbsim/blob/master/aircraft/c172p/c172p.xml), an open flight simulator, whose authors made it from public data and estimates: inertia,
-  lift slope, side force, moments, damping, ranges of the controls, springs of the wheels. It is an older 172, a bit lighter and weaker.
+  lift slope, side force, moments, damping, ranges of the controls, springs of the wheels.
 - **[fit]** calculated so that the plane reaches a figure of the handbook: stall angle, lift of the flaps, drag, thrust.
 - **[est]** our estimate: how sharp the stall is, lift after it, drag of 20 degrees of flaps, how fast controls and throttle move, rolling drag and brakes, tire stiffness, scraping, where roof and tail touch.
 
-The figures of the model are those that `Steady` calculates, and the runs on the ground are flown by the tests. Knots are calibrated. The dial of the real plane shows less when slow: 51 on the dial are 57.6 here.
+The figures of the model are those that `Steady` calculates, and the runs on the ground are flown by the tests. Knots are calibrated. The dial of the real plane shows less when slow: 51 on the dial with 10 degrees of flaps are 54 here.
 
-| | real 172S | model | |
+| | real 172P | model | |
 |---|---|---|---|
-| Stall, flaps up / 10 / 30 degrees | 53 / 50 / 48 knots | 53.0 / 50.1 / 48.2 | fitted |
-| Fastest level flight, sea level | 126 knots | 125.5 | fitted |
-| Climb at 73 knots, sea level | 730 ft/min | 735 | fitted |
-| Best glide | about 9 : 1 at 68.4 knots | 9.1 : 1 at 68.5 | fitted |
-| Ground run, lift-off at 57.6 knots | 960 ft | 998 ft at 57.3 knots | not fitted |
-| Distance to 50 ft height | 1630 ft | 1756 ft | not fitted, 8 % long |
-| Landing roll, full brakes | 575 ft | 547 ft | brakes estimated |
-| Climb at 10,000 ft | about 420 ft/min, between two lines of the table | 325 | not fitted, 23 % low |
-| Start with 9 knots of headwind | 10 % shorter | 27 % shorter | see below |
+| Stall, flaps up / 10 / 30 degrees | 51.5 / 48.5 / 46 knots | 52.3 / - / 46.7 flown | fitted |
+| Fastest level flight, sea level | 123 knots | 123.3 | fitted |
+| Climb at 75.4 knots, sea level | 700 ft/min | 700 | fitted |
+| Best glide | about 9 : 1 at 66 knots | 9.15 : 1 | fitted |
+| Ground run, flaps 10 | 890 ft | 956 ft, lift-off at 55.6 knots | not fitted, 7 % long |
+| Distance to 50 ft height | 1625 ft | 1715 ft | not fitted, 6 % long |
+| Landing roll, full brakes | 540 ft | 501 ft | brakes estimated |
+| Climb at 10,000 ft | about 340 ft/min, between two lines of the table | 311 at most | not fitted |
+| Start with 9 knots of headwind | 10 % shorter | 28 % shorter | see below |
 
-- The 9 : 1 is [what guides give](https://rotatepilot.com/guides/cessna-172-guide) for the handbook's figure 3-1, which is a drawing. A model with exact physics has to get a 29 % shorter run from that headwind, (1 - 9 / 57.6)².
+- The 9 : 1 is [what guides give](https://rotatepilot.com/guides/cessna-172-guide) for the handbook's figure 3-1, which is a drawing. A model with exact physics has to get a 31 % shorter run from that headwind, (1 - 9 / 54)².
   The handbook's 10 % is a cautious rule for pilots, so the test expects the physics.
-- It climbs best at 82 knots instead of 73, but at 73 it is only 4 % slower.
+- It climbs best at 81 knots instead of 75, but at 75 it is only 5 % slower.
 
 ## Left out
 
@@ -59,7 +59,7 @@ The figures of the model are those that `Steady` calculates, and the runs on the
 
 ## Decided
 
-1. A small high-wing plane of no real make. The numbers become those of the 172P, in a later change.
+1. A small high-wing plane of no real make. Its numbers are those of the 172P.
 2. No airfield. The player changes to it anywhere, drives it on the ground and takes off when fast enough.
 3. Only the easy way of flying. There is no realistic setting.
 4. Pulling back lifts.
@@ -78,4 +78,4 @@ The figures of the model are those that `Steady` calculates, and the runs on the
 
 ## Missing
 
-- The sound of the engine, and the numbers of the 172P.
+- The sound of the engine.

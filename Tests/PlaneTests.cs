@@ -6,13 +6,13 @@ using Xunit;
 using Xunit.Abstractions;
 
 /// <summary>
-/// The plane over made-up ground. What it must reach is from the handbook of the Cessna 172S (POH) at 2550 lb, sea level, standard air and no
+/// The plane over made-up ground. What it must reach is from the handbook of the Cessna 172P (POH, 1985) at 2400 lb, sea level, standard air and no
 /// wind, or from physics that holds for every plane. Speeds are calibrated: the handbook's table turns what its dial shows into them.
 /// </summary>
 public class PlaneTests(ITestOutputHelper output)
 {
     const float Knot = .514444f, Foot = .3048f, Degrees = MathF.PI / 180, G = 9.81f, Second = 1 / (float)Airplane.Step;
-    const float GlideSpeed = 68.4f * Knot, LiftOffSpeed = 57.6f * Knot, ApproachSpeed = 63.9f * Knot, ClimbSpeed = 73.2f * Knot;       // 68, 51, 61 and 74 on the dial
+    const float GlideSpeed = 66 * Knot, LiftOffSpeed = 54 * Knot, ApproachSpeed = 62 * Knot, ClimbSpeed = 75.4f * Knot;       // 65, 51, 61 and 76 on the dial
 
     sealed class Ground(Surface surface = Surface.Road, Vector2 slope = default) : IWorld
     {
@@ -54,7 +54,7 @@ public class PlaneTests(ITestOutputHelper output)
         return plane.Latest.Position.X - from;
     }
 
-    /// <summary>POH 5-5: lifts off at 51 knots on the dial after 960 ft, and is 50 ft high after 1630. Nothing in the values was fitted to these distances. Guards thrust, rolling drag and lift near the ground together.</summary>
+    /// <summary>POH 5-5: lifts off at 51 knots on the dial after 890 ft, and is 50 ft high after 1625. Nothing in the values was fitted to these distances. Guards thrust, rolling drag and lift near the ground together.</summary>
     [Fact]
     public void It_lifts_off_at_its_speed_after_the_run_of_the_handbook()
     {
@@ -62,12 +62,12 @@ public class PlaneTests(ITestOutputHelper output)
         float run = TakeOff(plane);
         output.WriteLine($"{plane.Air.Speed / Knot:F1} knots, {run / Foot:F0} ft");
         Assert.InRange(plane.Air.Speed, LiftOffSpeed - 3 * Knot, LiftOffSpeed + 3 * Knot);
-        Assert.InRange(run / Foot, 960 * .9f, 960 * 1.1f);
+        Assert.InRange(run / Foot, 890 * .9f, 890 * 1.1f);
         float start = plane.Latest.Position.X - run;            // this nose angle gives the handbook's 56 knots on the dial at 50 ft
         Fly(plane, 15, p => new(Nose(p, 14 * Degrees), 0, 0, 1, 1 / 3f), p => p.Latest.Height > 50 * Foot + 1.3f);
         float clear = plane.Latest.Position.X - start;
         output.WriteLine($"50 ft up after {clear / Foot:F0} ft");
-        Assert.InRange(clear / Foot, 1630 * .9f, 1630 * 1.1f);
+        Assert.InRange(clear / Foot, 1625 * .9f, 1625 * 1.1f);
     }
 
     /// <summary>The run to a speed grows with its square, and the wind already gives a part of the speed.</summary>
@@ -117,7 +117,7 @@ public class PlaneTests(ITestOutputHelper output)
         Assert.InRange(swing, expected * .8f, expected * 1.2f);
     }
 
-    /// <summary>POH: 730 ft/min at 74 knots on the dial, and 126 knots at most. Flown, so that the steady flight that Steady calculates is one the plane really stays in.</summary>
+    /// <summary>POH: 700 ft/min at 76 knots on the dial, and 123 knots at most. Flown, so that the steady flight that Steady calculates is one the plane really stays in.</summary>
     [Fact]
     public void It_climbs_and_runs_as_the_handbook_says()
     {
@@ -129,14 +129,14 @@ public class PlaneTests(ITestOutputHelper output)
         plane.Place(plane.Level(110 * Knot, 100), default, 100, 0);
         Fly(plane, 90, p => new(Hold(p, 100, .01f), 0, 0, 1));
         output.WriteLine($"{rate:F0} ft/min, {plane.Air.Speed / Knot:F1} knots");
-        Assert.InRange(rate, 730 * .95f, 730 * 1.05f);
-        Assert.InRange(plane.Air.Speed / Knot, 124, 128);
+        Assert.InRange(rate, 700 * .95f, 700 * 1.05f);
+        Assert.InRange(plane.Air.Speed / Knot, 121, 125);
     }
 
-    /// <summary>POH: stalls at 53 knots with the flaps up and at 48 with them down, power off. Whoever goes on pulling loses lift, and the nose drops although the elevator is fully up.</summary>
+    /// <summary>POH: stalls at 51.5 knots with the flaps up and at 46 with them down, power off. Whoever goes on pulling loses lift, and the nose drops although the elevator is fully up.</summary>
     [Theory]
-    [InlineData(0, 53)]
-    [InlineData(1, 48)]
+    [InlineData(0, 51.5f)]
+    [InlineData(1, 46)]
     public void Pulling_past_the_stall_loses_lift_and_drops_the_nose(float flaps, float knots)
     {
         var plane = New();
@@ -192,7 +192,7 @@ public class PlaneTests(ITestOutputHelper output)
         Assert.Equal(1, turned / expected, .03f);
     }
 
-    /// <summary>POH 3-1: 68 knots on the dial glide farthest, and a 172 goes 9 ft for each ft down. Hands off for a minute.</summary>
+    /// <summary>POH 3-1: 65 knots on the dial glide farthest, and a 172 goes 9 ft for each ft down. Hands off for a minute.</summary>
     [Fact]
     public void With_the_throttle_cut_it_glides_nine_to_one()
     {
@@ -211,7 +211,7 @@ public class PlaneTests(ITestOutputHelper output)
         Assert.True(best > slower && best > faster);
     }
 
-    /// <summary>POH 5-11: flaps down, power off, 61 knots on the dial over 50 ft, then full brakes: 575 ft on the ground. Guards the wheels: no bounce back into the air, no swerve, nothing but tires touches.</summary>
+    /// <summary>POH 5-11: flaps down, power off, 61 knots on the dial over 50 ft, then full brakes: 540 ft on the ground. Guards the wheels: no bounce back into the air, no swerve, nothing but tires touches.</summary>
     [Fact]
     public void It_lands_rolls_out_and_stands()
     {
@@ -239,7 +239,7 @@ public class PlaneTests(ITestOutputHelper output)
         output.WriteLine($"touches at {speed / Knot:F1} knots, sinking {sinks:F2} m/s, rolls {roll / Foot:F0} ft");
         Assert.True(sinks < 2, $"{sinks} m/s");
         Assert.True(highest < 1.7f, $"bounced to {highest} m");
-        Assert.InRange(roll / Foot, 575 * .85f, 575 * 1.15f);
+        Assert.InRange(roll / Foot, 540 * .85f, 540 * 1.15f);
         Assert.InRange(plane.Latest.Position.Y, -1, 1);
         Fly(plane, 3, _ => new(0, 0, 0, 0, Brakes: 1));                                     // it rocks back from braking
         var stood = plane.Latest;
