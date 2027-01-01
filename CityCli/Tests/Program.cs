@@ -81,7 +81,7 @@ static string SameWorlds(string? folder)
         using (new Hosted(new(new Online.UdpWire(at), other, "Victor", "ACDEFGHJ") { Home = new([], []), Built = newer }))
         {
             PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
-            for (int i = 0; i < 3; i++) PressKey(game, Microsoft.Xna.Framework.Input.Keys.Down);
+            ToRow(game, "Join a game", () => PressKey(game, Microsoft.Xna.Framework.Input.Keys.Down));
             PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
             Until(() => me.Games.Any());
             game.RunOneFrame();
@@ -2450,12 +2450,14 @@ static string PausePad(string? folder)
     var car = game.Car.InWorld;
     Push(Microsoft.Xna.Framework.Input.Buttons.Back, Microsoft.Xna.Framework.Input.Buttons.Start);                // over the open map, where A and X do something too
     Say("Start");
-    Push(down, down, a);
+    ToRow(game, "Host a game", () => Push(down));
+    Push(a);
     Say("Host");
     Push(b);
     Say("B");
     (typed[PauseMenu.Name], typed[PauseMenu.Address]) = ("Ann", "");
-    Push(down, down, down, a, down, down, a);
+    ToRow(game, "Join a game", () => Push(down));
+    Push(a, down, down, a);
     Say("Type an address");
     Push(a);
     Say("A");
@@ -2490,6 +2492,12 @@ static int FreePort()
     return wire.Port;
 }
 
+// Down to the row of this name in the window of Esc, however many rows stand above it.
+static void ToRow(CityGame game, string row, Action down)
+{
+    for (int i = 0; i < 12 && !game.Pause.Seen.EndsWith(row); i++) down();
+}
+
 // Chooses Host a game while something else has the port, with the keys, the mouse and a gamepad, then when it is free, and loses it again before Start. folder: for a picture of the window.
 static string HostPort(string? folder)
 {
@@ -2509,6 +2517,7 @@ static string HostPort(string? folder)
         var said = string.Join(' ', me.Lines);
         lines.Add($"{what}: {game.Pause.Seen}, {(said.Contains($"is already using port {game.HostPort} (started ") ? "names the program" : said == "" ? "says nothing" : me.On ? "hosts" : said)}");
     }
+    void ToHost(Action down) => ToRow(game, "Host a game", down);
     Online.UdpWire Holds() => new(new(System.Net.IPAddress.Loopback, game.HostPort));
     using var log = game.Session = new SessionLog(recordings);
     try
@@ -2516,8 +2525,7 @@ static string HostPort(string? folder)
         using (Holds())
         {
             Key(Microsoft.Xna.Framework.Input.Keys.Escape);
-            Key(Microsoft.Xna.Framework.Input.Keys.Down);
-            Key(Microsoft.Xna.Framework.Input.Keys.Down);
+            ToHost(() => Key(Microsoft.Xna.Framework.Input.Keys.Down));
             Key(Microsoft.Xna.Framework.Input.Keys.Enter);
             Say("keys");
             if (folder != null)
@@ -2540,7 +2548,9 @@ static string HostPort(string? folder)
             Gum.Forms.FormsUtilities.SetCursor(real);
             Key(Microsoft.Xna.Framework.Input.Keys.Escape);
 
-            Push(Microsoft.Xna.Framework.Input.Buttons.Start, Microsoft.Xna.Framework.Input.Buttons.DPadDown, Microsoft.Xna.Framework.Input.Buttons.DPadDown, Microsoft.Xna.Framework.Input.Buttons.A);
+            Push(Microsoft.Xna.Framework.Input.Buttons.Start);
+            ToHost(() => Push(Microsoft.Xna.Framework.Input.Buttons.DPadDown));
+            Push(Microsoft.Xna.Framework.Input.Buttons.A);
             Say("gamepad");
         }
         Push(Microsoft.Xna.Framework.Input.Buttons.A);
@@ -2550,7 +2560,8 @@ static string HostPort(string? folder)
             Push(Microsoft.Xna.Framework.Input.Buttons.DPadDown, Microsoft.Xna.Framework.Input.Buttons.A);
             Say("taken before Start");
         }
-        Push(Microsoft.Xna.Framework.Input.Buttons.DPadDown, Microsoft.Xna.Framework.Input.Buttons.DPadDown, Microsoft.Xna.Framework.Input.Buttons.A, Microsoft.Xna.Framework.Input.Buttons.DPadDown, Microsoft.Xna.Framework.Input.Buttons.A);
+        ToHost(() => Push(Microsoft.Xna.Framework.Input.Buttons.DPadDown));
+        Push(Microsoft.Xna.Framework.Input.Buttons.A, Microsoft.Xna.Framework.Input.Buttons.DPadDown, Microsoft.Xna.Framework.Input.Buttons.A);
         Say("Start");
     }
     finally
@@ -2580,7 +2591,7 @@ static string RealJoin(int port)
     void Key(Microsoft.Xna.Framework.Input.Keys key) => PressKey(game, key);
     me.Typed[PauseMenu.Name] = "Ann";
     Key(Microsoft.Xna.Framework.Input.Keys.Escape);
-    for (int i = 0; i < 3; i++) Key(Microsoft.Xna.Framework.Input.Keys.Down);
+    ToRow(game, "Join a game", () => Key(Microsoft.Xna.Framework.Input.Keys.Down));
     Key(Microsoft.Xna.Framework.Input.Keys.Enter);
     var said = $"found {Until(() => me.Games.Any())}, {string.Join(", ", me.Games.Select(g => $"{NearbyGames.Title(g)} {g.Not} {g.At}"))}";
     Key(Microsoft.Xna.Framework.Input.Keys.Down);
@@ -2619,6 +2630,7 @@ static string Join(string with, string? folder, string size)
     void Do(Microsoft.Xna.Framework.Input.Keys key, Microsoft.Xna.Framework.Input.Buttons button) { if (pad) Push(button); else PressKey(game, key); }
     void Ok() => Do(Microsoft.Xna.Framework.Input.Keys.Enter, Microsoft.Xna.Framework.Input.Buttons.A);
     void Down() => Do(Microsoft.Xna.Framework.Input.Keys.Down, Microsoft.Xna.Framework.Input.Buttons.DPadDown);
+    void To(string row) { ToRow(game, row, Down); Ok(); }
     void Up() => Do(Microsoft.Xna.Framework.Input.Keys.Up, Microsoft.Xna.Framework.Input.Buttons.DPadUp);
     void Back() => Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.B);
     void Say(string what) => lines.Add($"{what}: {game.Pause.Seen}{(game.Pause.Message is { } said ? $", says {said}" : "")}");
@@ -2672,7 +2684,7 @@ static string Join(string with, string? folder, string size)
     {
         if (with == "mouse") { Clicks(); return string.Join('\n', lines); }
         Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.Start);
-        Down(); Down(); Down(); Ok();
+        To("Join a game");
         Say("Join a game");
         Picture("searching");
         Down(); Ok();
@@ -2699,7 +2711,7 @@ static string Join(string with, string? folder, string size)
         using (var host = new Hosted(new(new Online.UdpWire(at), same, "Victor", "ACDEFGHJ")))                    // knows nobody at home
         {
             Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.Start);
-            Down(); Down(); Down(); Ok();
+            To("Join a game");
             lines.Add($"again: name {me.Typed[PauseMenu.Name]}");
             Down(); Down(); Ok();
             Say("Type an address");
@@ -2725,7 +2737,7 @@ static string Join(string with, string? folder, string size)
             me.Leave();
         }
         Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.Start);
-        Down(); Down(); Down(); Ok(); Down(); Down(); Ok(); Down(); Ok();
+        To("Join a game"); Down(); Down(); Ok(); Down(); Ok();
         Say("asks");
         Picture("asking");
         Until(() => !me.On);
@@ -2736,7 +2748,7 @@ static string Join(string with, string? folder, string size)
         Say("back twice");
         me.Typed[PauseMenu.Name] = "";
         if (folder != null) game.Local = false;
-        Down(); Down(); Ok(); Down(); Ok();
+        To("Host a game"); Down(); Ok();
         Say("hosts without a name");
         Picture("host-no-name");
         Type("ZOEQ");
@@ -2778,7 +2790,7 @@ static string Join(string with, string? folder, string size)
             lines.Add($"a second click at once after {after}: {game.Pause.Seen}, hosts {game.Party is Online.Host}, the game goes on {!game.Done}");
         }
         void Write(string text) { foreach (char c in text) Letter(c); }
-        const string victor = "Victor's game, 1 of 3 players", ben = "Ben's game, 3 of 3 players";
+        string victor = $"Victor's game, 1 of {Online.Party.Players} players", ben = $"Ben's game, {Online.Party.Players} of {Online.Party.Players} players";
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
         using (var host = new Hosted(new(new ThreeGames(new Online.UdpWire(at)), same, "Victor", "ACDEFGHJ") { Home = new([], []) }))
         {
@@ -2913,11 +2925,7 @@ static string JoinCode(string with, string? folder)
         To("Join with a code");
     }
     // down to the row of this name, and into it
-    void To(string row)
-    {
-        for (int i = 0; i < 12 && !game.Pause.Seen.EndsWith(row); i++) Down();
-        Ok();
-    }
+    void To(string row) { ToRow(game, row, Down); Ok(); }
     var python = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(OperatingSystem.IsWindows() ? "python" : "python3", $"\"{Standin()}\" 0") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })!;
     string url = $"http://127.0.0.1:{int.Parse(python.StandardOutput.ReadLine()!)}/citycel.php";
     var (at, same, steps) = (new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, game.HostPort), game.Made(), new List<string>());
@@ -3024,7 +3032,7 @@ static string JoinCode(string with, string? folder)
         log.Dispose();
     }
     string recorded = File.ReadAllText(log.Path);
-    lines.Add($"recorded: {string.Join(", ", new[] { "find begins home=yes", "find at home games=1", "find at home not this one why=Code", "join failed by=signal step=offer_not_given why=NoGame", "joined wire=udp by=home", "find at home games=0", "signal offer made try=1", "signal answer heard try=1", "signal channel open try=1", "pair=host/", "joined wire=rtc by=signal", "signal room open", "signal room not heard why=Unreachable" }.Where(w => !recorded.Contains(w)).DefaultIfEmpty("all"))}");
+    lines.Add($"recorded: {string.Join(", ", new[] { "find begins home=yes", "find at home games=1", "find at home not this one why=Code", "join failed by=signal step=offer_not_given why=NoGame", "joined wire=udp by=home", "find at home games=0", "signal offer made try=1", "signal answer heard try=1", "signal channel open try=1", "pair=host/", "joined wire=rtc by=signal follows=left before=", "online over why=left heard=", "online over why=left channel=open heard=", "signal room open", "signal room not heard why=Unreachable" }.Where(w => !recorded.Contains(w)).DefaultIfEmpty("all"))}");
     lines.Add($"codes in it: {new[] { "ACDEFGHJ", "ACDEFGHK", "ACDE-FGHJ" }.Count(recorded.Contains)}");
     if (folder != null) File.Copy(log.Path, Path.Combine(folder, "recording.txt"), true);
     Directory.Delete(recordings, true);
@@ -5417,7 +5425,7 @@ sealed class ThreeGames(Online.IWire wire) : Online.IWire
         const int found = 7, id = 9, version = 17, players = 27, name = 30;
         wire.Send(packet, to);
         if (packet[0] != found) return;
-        foreach (var (called, at, value) in new[] { ("Ben", players, (byte)3), ("Christopher", version, (byte)1) })
+        foreach (var (called, at, value) in new[] { ("Ben", players, (byte)Online.Party.Players), ("Christopher", version, (byte)1) })
         {
             byte[] other = [.. packet[..(name - 1)], (byte)called.Length, .. System.Text.Encoding.ASCII.GetBytes(called)];
             other[id] ^= (byte)called.Length;

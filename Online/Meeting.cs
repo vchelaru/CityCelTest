@@ -59,9 +59,17 @@ public static class Meeting
     internal static bool Outside(string sdp) => sdp.Contains(" typ srflx");
 
     /// <summary>On another thread, so that the one of the game never waits for the internet. Whatever a signaling throws is Unreachable.</summary>
-    internal static Task<T> Off<T>(Func<Task<T>> asks) => Inline ? asks() : Task.Run(asks);
+    internal static Task<T> Off<T>(Func<Task<T>> asks)
+    {
+        if (Inline) return asks();
+        var task = Task.Run(asks);
+        Asked?.Invoke(task);
+        return task;
+    }
     /// <summary>For tests with a made-up signaling that answers at once: on the thread that asks, so that nothing depends on when another thread runs.</summary>
     [ThreadStatic] internal static bool Inline;
+    /// <summary>For a test without Inline: what this thread has asked for, so that made-up time can wait until it is there.</summary>
+    [ThreadStatic] internal static Action<Task>? Asked;
 
     internal static bool Done<T>(ref Task<T>? task, T failed, out T result)
     {

@@ -46,7 +46,7 @@ Up to six players drive in one city, each on their own computer, those at home a
 1. The host presses Esc, chooses Host a game, types a name and chooses Start.
 2. The others press Esc, choose Join a game, type a name and choose the game from the list of those on the home network. A game that can't be joined says why: it is full, or has another version, and then both versions and whose is older.
 
-Each start of the game asks for the name again. With a gamepad, A on a box opens letters to choose from: A types, X erases, B is done.
+The game keeps the name that you type when a story asks for it, also for the next start. The opening asks each time, with that name filled in, and Enter goes on; any other line that says your name asks first only when there is none yet. A name typed under Host a game or Join a game holds until you close the game. With a gamepad, A on a box opens letters to choose from: A types, X erases, B is done.
 
 Windows asks the host once whether the game may use the network: allow private networks. macOS asks once whether the game may find devices on the local network: allow that too. Some networks, such as those for guests, block the search; Type an address, below the list, takes the address that the host sees in the window of Esc.
 

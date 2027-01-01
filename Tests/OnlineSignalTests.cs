@@ -6,10 +6,10 @@ using Xunit;
 /// Tests/signaling_check.py holds the stand-in and the PHP file to the same rules.</summary>
 public class OnlineSignalTests : IClassFixture<OnlineSignalTests.Standin>
 {
-    const int Fast = 50, Net = 14;                                      // the stand-in's clock: a host is gone after 0.3 s, an offer after 1.2 s
+    const int Net = 14;
     const string Offer = "v=0\r\no=rtc 1 0 IN IP4 127.0.0.1\r\ns=-\r\na=candidate:1 1 UDP 2114977791 192.0.2.1 63442 typ host\r\n", Reply = "v=0\r\no=rtc 2 0 IN IP4 127.0.0.1\r\ns=-\r\n";
 
-    /// <summary>Tests/signaling.py on a free port, until the tests are over.</summary>
+    /// <summary>Tests/signaling.py on a free port, until the tests are over. Its clock only goes on with Later, so a busy computer makes no host silent.</summary>
     public sealed class Standin : IDisposable
     {
         readonly Process _python;
@@ -18,8 +18,15 @@ public class OnlineSignalTests : IClassFixture<OnlineSignalTests.Standin>
         public Standin()
         {
             string script = Path.Combine(Folder(), "signaling.py");
-            _python = Process.Start(new ProcessStartInfo(OperatingSystem.IsWindows() ? "python" : "python3", $"\"{script}\" 0 {Fast}") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })!;
+            _python = Process.Start(new ProcessStartInfo(OperatingSystem.IsWindows() ? "python" : "python3", $"\"{script}\" 0 steps") { RedirectStandardInput = true, RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })!;
             Url = $"http://127.0.0.1:{int.Parse(_python.StandardOutput.ReadLine()!)}/citycel.php";
+        }
+
+        public void Later(double seconds)
+        {
+            _python.StandardInput.WriteLine(seconds.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            _python.StandardInput.Flush();
+            Assert.StartsWith("now ", _python.StandardOutput.ReadLine());
         }
 
         static string Folder([System.Runtime.CompilerServices.CallerFilePath] string here = "") => Path.GetDirectoryName(here)!;
@@ -89,7 +96,9 @@ public class OnlineSignalTests : IClassFixture<OnlineSignalTests.Standin>
         string code = Code();
         await signal.Host(code, Net);
         var (_, ticket) = await signal.Join(code, Net, Offer);
-        await Task.Delay(TimeSpan.FromSeconds(15.0 / Fast + .15));
+        _standin.Later(14);
+        Assert.Equal((SignalWhy.None, null), await signal.Wait(code, ticket));
+        _standin.Later(2);                                              // 15 s is what a host has
         Assert.Equal(SignalWhy.Silent, (await signal.Wait(code, ticket)).Why);
         Assert.Equal(SignalWhy.NoGame, (await signal.Join(code, Net, Offer)).Why);
     }
@@ -111,9 +120,9 @@ public class OnlineSignalTests : IClassFixture<OnlineSignalTests.Standin>
         Assert.Equal(SignalWhy.Unreachable, (await nowhere.Wait(Code(), new string('0', 32))).Why);
 
         using var own = new Standin();
-        using var gone = new HttpSignal(own.Url, .5);
-        Assert.Equal(SignalWhy.None, (await gone.Host(Code(), Net)).Why);
+        using (var there = new HttpSignal(own.Url)) Assert.Equal(SignalWhy.None, (await there.Host(Code(), Net)).Why);
         own.Dispose();
+        using var gone = new HttpSignal(own.Url, .5);
         Assert.Equal(SignalWhy.Unreachable, (await gone.Host(Code(), Net)).Why);
 
         using var other = new HttpSignal(_standin.Url.Replace("citycel.php", "another.php"));       // a web server that has no such file

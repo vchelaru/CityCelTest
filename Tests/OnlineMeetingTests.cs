@@ -380,11 +380,25 @@ public class OnlineMeetingTests
         Meeting.Inline = false;
         try
         {
-            var (host, joins) = (w.Hosts(), w.Joins());
-            for (var clock = System.Diagnostics.Stopwatch.StartNew(); !joins.Open && clock.Elapsed.TotalSeconds < 20; Thread.Sleep(2)) w.Run(.1);
-            Assert.True(joins.Open);
+            // on a busy computer the other threads come late: the join must not overtake the room, and the made-up time waits for what was asked
+            var asked = new List<Task>();
+            Meeting.Asked = asked.Add;
+            void Until(Func<bool> done)
+            {
+                for (int n = 0; n < 200 && !done(); n++)
+                {
+                    w.Run(.1);
+                    while (!asked.All(a => a.IsCompleted)) Thread.Sleep(1);        // no Task.Wait: that may run the request on this thread
+                    asked.Clear();
+                }
+            }
+            var host = w.Hosts();
+            Until(() => host.Reached);
+            var joins = w.Joins();
+            Until(() => joins.Open);
+            Assert.True(joins.Open, string.Join('\n', w.Log));
             lock (w.Signal.Calls) Assert.DoesNotContain(Environment.CurrentManagedThreadId, w.Signal.Threads);
         }
-        finally { Meeting.Inline = true; }
+        finally { (Meeting.Inline, Meeting.Asked) = (true, null); }
     }
 }

@@ -90,9 +90,10 @@ public sealed class Wires(IWire udp, Func<double>? clock = null) : IWire
             }
             string? why = one.Wire.Ended ?? (double.IsNaN(one.Heard) ? now - one.Since > Opens ? $"nothing came for {Opens:0} s" : null : now - one.Heard > Party.Silence ? $"silent for {Party.Silence:0} s" : null);
             if (why == null) continue;
+            bool said = one.Wire.Ended != null;                            // before it is disposed, which ends it too
             _all = [.. _all.Where(o => o != one)];
             one.Wire.Dispose();
-            Log?.Invoke($"wire closed at={Home.Text(one.At)} why={why} open={(one.Open ? "yes" : "never")} channels={_all.Length}");
+            Log?.Invoke(FormattableString.Invariant($"wire closed at={Home.Text(one.At)} why={why} open={(one.Open ? "yes" : "never")} by={(said ? "channel" : "silence")} heard={(double.IsNaN(one.Heard) ? "never" : $"{now - one.Heard:F1}")} lasted={now - one.Since:F0} channels={_all.Length}"));
         }
     }
 
