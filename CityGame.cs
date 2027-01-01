@@ -869,7 +869,8 @@ public sealed partial class CityGame : Game, ITogether
 
     // ------------------------------------------------------------ used by the automatic runs too
 
-    internal void Drive(DriverInput input, float seconds)
+    /// <summary>seen: what is drawn is put where it is now. Without it nothing is, until the next frame of the game does: for a long drive that takes a picture only now and then, it is half the time of each step.</summary>
+    internal void Drive(DriverInput input, float seconds, bool seen = true)
     {
         SlowFrames.Did(FramePart.Input);
         _unseen += seconds;
@@ -882,7 +883,7 @@ public sealed partial class CityGame : Game, ITogether
         SlowFrames.Did(FramePart.Physics);
         _mirror.Step(_car.State, seconds);
         Recenter();
-        Follow(seconds);
+        if (seen) Follow(seconds);
     }
 
     /// <summary>Time passes, but the car is moved instead of driven.</summary>

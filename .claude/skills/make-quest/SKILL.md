@@ -21,7 +21,7 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 | judge a move of the camera | its one picture on the sheet: four moments from its start to its end, each with how far it is |
 | see only the part that changed | the same with `--only <point>`, or `--from <point>` to play on from there |
 | see it as a player with a gamepad does (buttons in the hints, letters for the name) | the same with `--pad` |
-| wait less for the next run | nothing: the hidden game of a run stays open 10 minutes, and its first line says whether the run was in it. `--alone` runs without it |
+| wait less for the next run | nothing: the hidden game of a run stays open 10 minutes, and its first line says whether the run was in it. `--alone` runs without it. The sheet of a quest has the quests that follow it too, so never run those again by themselves. `--times` adds a line that says where the seconds went |
 | let a quest wait for the player's state (a wrecked car, another quest's end) | a row `open` below `start`, see `quests/README.md`. `citycli talk` lists what it waits for. `citycli talk <quest>` first stops a whole car at its place and says in one line that nothing begins, then puts the car there with that damage |
 | pick the number for `damage over` | `citycli talk --damage 10,25,40,60 --at <place>`: one sheet with the car at each, `out/talks/<place>_damage.png` |
 | let it get later during a drive (leave in daylight, arrive in the dusk) | `hour` with `17:00, 18:30 at arrival`: the hour follows the way driven, so a quick and a slow driver arrive in the same light |
