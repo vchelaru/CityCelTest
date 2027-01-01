@@ -9,9 +9,10 @@ home,neighbors_house,start,,The night you are born
 ,,fade,,in 2
 ,,wait,,1
 ,,say,Dad (worried),Is it time?
-,,say,Mom (brave),Yes. It's time.
-next_door,neighbors_house,look,,
-,,say,Dad (pleading),I'm sorry to wake you. The baby is coming. Will you drive us to the doctor?
+,,say,Mom (brave),It is time. The baby is coming soon.
+,,say,Dad (pleading),Let me ask our neighbor if he can drive us.
+next_door,neighbors_house,look,,in 4
+,,say,Dad (pleading),I'm sorry to wake you. The baby is on the way. Will you drive us to the doctor?
 ,,say,Neighbor (sleepy),Of course. Get in!
 ,,fade,,out 1
 drive,neighbors_house,car,,oldhatch
