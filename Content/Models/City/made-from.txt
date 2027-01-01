@@ -19,7 +19,7 @@ far_grandinn 2751ade90604dcf8
 far_gridhotel dce6ee8c40617775
 far_hiraya b75257c7021d2278
 far_kurashop 313295211dd3be20
-far_mainstation fd4bef32e1546cc8
+far_mainstation cc9eee0a8fc846f3
 far_mushiko 6b5e53024720d2d4
 far_oldbank a7bb7cacb140604b
 far_pencil d0e07f1cd8249faa
@@ -36,7 +36,7 @@ gridhotel dce6ee8c40617775
 hiraya b75257c7021d2278
 hotspring 76cf583cc0ddaa90
 kurashop 313295211dd3be20
-mainstation fd4bef32e1546cc8
+mainstation cc9eee0a8fc846f3
 mushiko 6b5e53024720d2d4
 oldbank a7bb7cacb140604b
 pencil d0e07f1cd8249faa

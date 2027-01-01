@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Watase](watase.md)
 
-<a href="watase.md"><img src="2026-12-31-watase/largest-inn.jpg" width="360" alt="The largest inn of Watase, where Uo_kaido ends: before and after, by day and at night"></a>
+<a href="watase.md"><img src="2026-12-31-watase/watase-east-supermarket.jpg" width="360" alt="Watase east: the supermarket on Showa_dori in place of the department store, by day and at night, from the road and from above"></a>
 
 ## [Towns](towns.md)
 

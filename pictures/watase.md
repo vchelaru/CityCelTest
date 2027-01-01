@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-watase/watase-east-supermarket.jpg"><img src="2026-12-31-watase/watase-east-supermarket.jpg" width="480" alt="Watase east: the supermarket on Showa_dori in place of the department store, by day and at night, from the road and from above"></a><br>
+Watase east: the supermarket on Showa_dori in place of the department store, by day and at night, from the road and from above
+
 <a href="2026-12-31-watase/largest-inn.jpg"><img src="2026-12-31-watase/largest-inn.jpg" width="480" alt="The largest inn of Watase, where Uo_kaido ends: before and after, by day and at night"></a><br>
 The largest inn of Watase, where Uo_kaido ends: before and after, by day and at night
 
