@@ -1,0 +1,28 @@
+# The shrine town under its wooded hill.
+# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+road Tomoe        old    -82,540 -> -20,433 -> 34,351
+road Asahi        old    -28,447 -> 55,477 -> 69,481 -> 147,495
+road Wakaba       old    7,564 -> 48,475
+road Fuji         old    92,487 -> 67,571
+road Higuchi      old    76,540 -> 30,514
+road Daiku        old    -53,488 -> -6,496 -> 7,501 -> 30,514
+road Kana         old    -44,552 -> -6,496
+road Chaya        old    90,396 -> 48,475
+road Tokiwa       old    68,437 -> 1,400
+road Matsuba      old    38,420 -> 60,377
+road Renge        old    15,464 -> 38,420
+road Okachi       old    122,411 -> 104,450 -> 99,463 -> 92,487
+road Azuma        old    103,453 -> 68,437
+road Matsuya      old    -138,333 -> 1,400
+road Sarugaku     old    -132,515 -> -97,434 -> -93,420 -> -81,360
+road Takara       old    -94,424 -> -28,447
+road Nagai        old    -116,484 -> -53,488
+road Kogane       old    -65,434 -> -84,486
+road Hon          old    -65,434 -> -42,379
+road Ebisu        old    -161,493 -> -130,416 -> -125,403 -> -109,347
+road Kyobashi     old    -139,438 -> -103,452
+road Taiko        old    -119,385 -> -87,394
+road Zaimoku      old    -73,309 -> -81,360
+road Ichibancho   old    -19,326 -> -42,379
+
+area oldtown -165,290 -> 310,625 homes=old

@@ -3,12 +3,12 @@
 Each `.csv` file here is a quest, and its file name is the quest's name. Edit it in a spreadsheet program or as text, save, and press H in the running game.
 Start it in the game: Esc, Stories. While it plays, Page Down begins it again at its next point and Page Up at the one before, with the hour, the weather and the car that it would have there.
 `citycli talk` finds mistakes and names the row, and lists every place, face with its moods, car and weather that a cell can name.
-`citycli talk <name>` plays it by itself and puts a picture of every line, drive and failure on one sheet. `--from <point>` begins at that point, and `--only <point>` also stops where it ends.
+`citycli talk <name>` plays it by itself and puts a picture of every line, drive and failure on one sheet. A move of the camera is one picture with four moments of it, from its start to its end. `--from <point>` begins at that point, and `--only <point>` also stops where it ends. Its hidden game stays open for 10 minutes, so the run after a change takes seconds.
 
 | Column | What goes in |
 |---|---|
 | point | Starts a new part of the quest. Empty: the same as above |
-| place | A name from a `place` line in `city.txt` or `towns/`. Empty: that of the point |
+| place | A name from a `place` line in `city.txt` or `towns/`. Empty: that of the point. For a new one, stop the car before it in the game and press P: the line is on the screen and in `out/places.txt` |
 | action | One of the words below |
 | who | For `say` and `fail`: who speaks, with a mood: `Dad (worried)`. The faces are in `Content/Portraits` |
 | details | See below |

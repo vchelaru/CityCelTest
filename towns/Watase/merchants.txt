@@ -1,0 +1,28 @@
+# Merchants behind the old road: storehouses and narrow lanes, and shops toward the station.
+# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+road Higashi_Fuji old    -352,-410 -> -330,-378 -> -316,-366 -> -219,-325 -> -207,-319 -> -138,-276 -> -116,-271 -> -80,-277
+road Higashi_Fukagawa old    -162,-288 -> -216,-196 -> -233,-182 -> -267,-171
+road Higashi_Midori old    -256,-339 -> -265,-283 -> -280,-261 -> -300,-248
+road Higashi_Uo   old    -299,-356 -> -340,-299
+road Higashi_Yayoi old    -330,-378 -> -370,-331
+road Higashi_Kagiya old    -320,-328 -> -265,-283
+road Higashi_Minato old    -193,-223 -> -265,-283
+road Higashi_Zaimoku old    -197,-313 -> -229,-253
+road Higashi_Kaede old    -172,-258 -> -216,-278
+road Higashi_Nishiki old    -120,-271 -> -147,-196 -> -151,-183 -> -164,-131
+road Higashi_Naka old    -150,-186 -> -193,-223
+road Higashi_Okachi old    -133,-238 -> -172,-258
+road Higashi_Takara old    -219,-193 -> -201,-132
+road Higashi_Renge old    -121,-472 -> -145,-404 -> -151,-392 -> -197,-313
+road Higashi_Tomoe old    -180,-496 -> -216,-447 -> -226,-437 -> -266,-400 -> -275,-389 -> -299,-356
+road Higashi_Taiko old    -294,-453 -> -249,-416
+road Higashi_Iwai old    -280,-383 -> -322,-430
+road Higashi_Nagai old    -213,-450 -> -263,-485
+road Higashi_Hashiba old    -176,-347 -> -214,-386 -> -225,-396 -> -249,-416
+road Higashi_Ishibashi old    -146,-401 -> -213,-450
+road Higashi_Tenma old    -181,-427 -> -208,-381
+road Higashi_Hinode old    -80,-325 -> -160,-374
+road Higashi_Maruta old    -86,-455 -> -110,-343
+road Higashi_Sugi old    -93,-420 -> -134,-428
+
+area oldtown -400,-500 -> -60,-125 homes=old

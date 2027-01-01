@@ -270,13 +270,24 @@ static class DriveCommand
         return all;
     }
 
-    static string Hit(List<SessionStep> steps, (int Step, Blow Blow) x, Region region) => Text($"HIT at {Clock(x.Step)}, {x.Blow.Speed * 3.6f:0} km/h lost, {Spot.Name(region, steps[x.Step - 1].InWorld, steps[x.Step - 1].Heading)}");
+    static string Hit(List<SessionStep> steps, (int Step, Blow Blow) x, Region region) =>
+        Text($"HIT at {Clock(x.Step)}, {x.Blow.Speed * 3.6f:0} km/h lost, {Spot.Name(region, steps[x.Step - 1].InWorld, steps[x.Step - 1].Heading)}, {Into(steps[x.Step - 1], x.Blow, region)}");
+
+    /// <summary>What a car ran into: the piece of the city whose solid part is there, or else how large it is. Traffic is no piece.</summary>
+    static string Into(SessionStep at, Blow blow, Region region)
+    {
+        var (sin, cos) = MathF.SinCos(at.Heading);
+        double x = at.InWorld.X + blow.At.X * cos - blow.At.Y * sin, y = at.InWorld.Y + blow.At.X * sin + blow.At.Y * cos;
+        string where = Text($"at {x:0.0},{y:0.0} of the land, on the car's {(blow.At.Y > 0 ? "left" : "right")} {(blow.At.X > 0 ? "front" : "back")}");
+        return region.All.SelectMany(l => l.Pieces).FirstOrDefault(p => Math.Abs(p.X - x) < 30 && Math.Abs(p.Y - y) < 30 && p.Solids().Any(r => r.Grow(.3).Contains(x, y))) is { } piece
+            ? $"into a {Catalog.Kind(piece.Name)} {where}" : Text($"into something {blow.Wide:0.0} m wide and {blow.High:0.0} m high, such as another car, {where}");
+    }
 
     static string Events(List<SessionStep> steps, List<(int From, int To, string Why)> waits, List<(int Step, Blow Blow)> hits, Region region)
     {
         var text = new StringBuilder();
         foreach (var (a, b, why) in waits) text.Append(Text($"waited {(b - a) * Car.Step:0} s at {Clock(a)} for {why}, {Spot.Name(region, steps[a - 1].InWorld, steps[a - 1].Heading)}\n"));
-        text.Append(hits.Count == 0 ? "no hits\n" : string.Concat(hits.Select(x => Text($"HIT at {Clock(x.Step)}, {x.Blow.Speed * 3.6f:0} km/h lost, {Spot.Name(region, steps[x.Step - 1].InWorld, steps[x.Step - 1].Heading)}\n"))));
+        text.Append(hits.Count == 0 ? "no hits\n" : string.Concat(hits.Select(x => Hit(steps, x, region) + "\n")));
         return text.ToString();
     }
 

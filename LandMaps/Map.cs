@@ -111,7 +111,7 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width, Rect view)
 
     static uint Color(string name) => name switch
     {
-        "Wangan" => 0xFF1668C8, "Asahi" => 0xFFE8463C, "Yunagi" => 0xFF7A3CC0, "Aozora" => 0xFF0E8C5A,
+        "Wangan" or "Wangan_kita" => 0xFF1668C8, "Asahi" => 0xFFE8463C, "Yunagi" => 0xFF7A3CC0, "Aozora" => 0xFF0E8C5A,
         "Kojima" => 0xFF8A5A14, "Kita" => 0xFF8A5A14, "Yamate" => 0xFFD0368C, "Nishi" => 0xFF1C98A8, _ => 0xFFE07A00,
     };
 
@@ -183,11 +183,11 @@ sealed class Map(Land land, LandRoad[] roads, int level, int width, Rect view)
     {
         ["Sakura"] = ("station town", "dry ground between two rivers"), ["Minato"] = ("harbor", "deep bay between two capes"), ["Shinto"] = ("the big city", "where the river leaves the gorge"),
         ["Teramachi"] = ("temples", "terrace at the foot of the holy hill"), ["Midori"] = ("suburb", "on the crest of low hills"), ["Yunohana"] = ("hot springs", "last flat ground up the valley"),
-        ["Tenjin"] = ("big city", "alone in a basin"), ["Yatsuda"] = ("rice valley", ""), ["Playground"] = ("practice ground", ""), ["Shima"] = ("shrine island", ""),
+        ["Tenjin"] = ("big city", "alone in a basin"), ["Watase"] = ("the largest city", "where the old road left the river"), ["Yatsuda"] = ("rice valley", ""), ["Playground"] = ("practice ground", ""), ["Shima"] = ("shrine island", ""),
     };
     static readonly Dictionary<string, (string Text, double Share)> Ways = new()
     {
-        ["Wangan"] = ("big bridge", .42), ["Asahi"] = ("coast road", .3), ["Yunagi"] = ("freeway with offramps", .5), ["Aozora"] = ("freeway, long tunnel", .52),
+        ["Wangan"] = ("big bridge", .7), ["Asahi"] = ("coast road", .3), ["Yunagi"] = ("freeway with offramps", .5), ["Aozora"] = ("freeway, long tunnel", .52),
         ["Kita"] = ("foot of the mountains", .5), ["Yamate"] = ("high bridge, ridge road", .6), ["Nishi"] = ("river gorge", .5), ["Kojima"] = ("coast and shrine island", .6), ["Renshu"] = ("to the practice ground", .5), ["Furumichi"] = ("the slow old way", .4), ["Tatsumi"] = ("switchbacks over the pass", .88),
     };
 

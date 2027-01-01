@@ -37,6 +37,8 @@ sealed class Scene : IDisposable
     public readonly Batch[] Machines = [];
     /// <summary>The cars of the other players, while there are any.</summary>
     public Batch[] Others = [];
+    /// <summary>What an event puts up for its time, as the wall of the derby. Areas has to be set again after this.</summary>
+    public Batch[] Standing = [];
     /// <summary>The lit blinker of the driven car. Its model is that of the car and the side that blinks, and belongs to the game.</summary>
     public readonly Batch? Signal;
     public Batch[] Batches { get; private set; } = [];
@@ -86,7 +88,7 @@ sealed class Scene : IDisposable
     public static int Traffic(Movables? things) => things == null ? 0 : Enumerable.Range(0, things.Count).Count(i => global::Traffic.CarKind.All.Any(k => k.Model == things.Begins(i).Kind));
 
     /// <summary>Draws these batches of areas from now on.</summary>
-    public Batch[] Areas { get => _areas; set => Batches = [.. _areas = value, .. Pushed?.Batches ?? [], .. Others, .. Signal is { } signal ? new[] { signal } : [], .. _always]; }
+    public Batch[] Areas { get => _areas; set => Batches = [.. _areas = value, .. Pushed?.Batches ?? [], .. Others, .. Standing, .. Signal is { } signal ? new[] { signal } : [], .. _always]; }
 
     /// <summary>A car that nobody drives is deep below the ground, where nothing of it is drawn.</summary>
     public void PutAway(int car)

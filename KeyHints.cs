@@ -13,7 +13,7 @@ sealed class KeyHints
     static readonly string Menu = OperatingSystem.IsBrowser() ? "Menu" : "Menu, play together";
 
     public static readonly (string Key, string Text)[] Driving =
-    {
+    [
         ("M", "Map"),
         ("J", "Quests"),
         ("G", "Car"),
@@ -24,8 +24,9 @@ sealed class KeyHints
         ("C", "Camera"),
         ("V", "Haze"),
         ("K", "Clouds, rain, hail"),
+        .. OperatingSystem.IsBrowser() ? Array.Empty<(string, string)>() : [("P", "Place for a quest")],       // it writes a file
         ("Esc", Menu),
-    };
+    ];
 
     /// <summary>At the beginning of a drive of a quest: only how to drive.</summary>
     public static readonly (string Key, string Text)[] Quest = { ("W", "Gas"), ("S", "Brake"), ("A D", "Steer") };
@@ -82,6 +83,10 @@ sealed class KeyHints
     public static (string Key, string Text)[] EventButtons(string name) => [("A", $"{name}: start")];
     public static readonly (string Key, string Text)[] EventAsked = { ("Enter", "Start it now for all players"), ("Esc", "Not now") };
     public static readonly (string Key, string Text)[] EventAskedButtons = { ("A", "Start it now for all players"), ("B", "Not now") };
+
+    /// <summary>For those in an event: without what is off until it is over, see Online.Held.</summary>
+    public static readonly (string Key, string Text)[] InEvent = [.. Driving.Where(k => k.Key is not ("G" or "F" or "R"))];
+    public static readonly (string Key, string Text)[] InEventButtons = [.. DrivingButtons.Where(k => k.Key is not ("X" or "D-pad down"))];
 
     const int Outline = 3;
     readonly ContainerRuntime _keys, _buttons;

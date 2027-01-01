@@ -6,27 +6,47 @@ using Traffic;
 namespace CityCli.Commands;
 
 /// <summary>
-/// Plays a quest of quests/ in a hidden game, and the quests that begin at its end, and saves a picture of each line, of each drive, and of each failure with the drive that begins again after it.
+/// Plays a quest of quests/ in a hidden game, and the quests that begin at its end, and saves a picture of each line, of each drive, of each failure with the drive that begins again after it,
+/// and one of each move of the camera that shows it from its start to its end.
 /// All of them are on one sheet too, each with its number, its point and its row in the spreadsheet.
 /// </summary>
 static class QuestShow
 {
     const float Speed = 40 / 3.6f;
     const int Columns = 4;
-    static readonly float[] OnTheWay = [.02f, .35f, .7f];                       // shares of a drive, and of a move of the camera
+    /// <summary>The game of the run before, in a game that stays open, while it is still in the same city.</summary>
+    internal static CityGame? _game;
+    static readonly float[] OnTheWay = [.02f, .35f, .7f];                       // shares of a drive
+    static readonly float[] OfAMove = [0, 1 / 3f, 2 / 3f];                      // shares of a move of the camera; its end comes last
 
     /// <summary>from: the point that it begins at, or null for its first row. only: it ends where that point does.</summary>
     public static string Run(CityGen.Region region, string name, string folder, Microsoft.Xna.Framework.Point size, string? from = null, bool only = false)
     {
-        Blender.Export(City.ToExport(region));
         Directory.CreateDirectory(folder);
-        var game = CityGame.Take(new CityRuns([new CityRuns.Shot("", "", 0, 0, 0, Map: true)], "out", null, size: size) { Traffic = true });
-        game.ShowMap(false);
-        game.Runs = new CityRuns(Array.Empty<string>());
-        var (story, taken, cells, pan, panned, failed) = (game.Story, new List<string>(), new List<Microsoft.Xna.Framework.Color[]>(), 0, 1f, 0);
+        bool again = OpenGame.Same && _game != null && _game.AsNew();        // in a game that stays open: the one of the run before, in the same city
+        var game = _game!;
+        if (!again)
+        {
+            Blender.Export(City.ToExport(region));
+            game = CityGame.Take(new CityRuns([new CityRuns.Shot("", "", 0, 0, 0, Map: true)], "out", null, size: size) { Traffic = true });
+            game.ShowMap(false);
+            game.Runs = new CityRuns(Array.Empty<string>());
+        }
+        _game = OpenGame.Serves ? game : null;
+        var (story, taken, cells, panned, failed) = (game.Story, new List<string>(), new List<Microsoft.Xna.Framework.Color[]>(), 1f, 0);
+        var (moved, movedAt) = (new List<Microsoft.Xna.Framework.Color[]>(), "");    // the move of the camera that is on its way: what it showed so far, and its row
         var playing = story.Book.Played.Find(q => q.Quest.Name == name)!;
         string? fails = null;                                                   // the failure that shows now
+        if (again && from == null) game.ToStart();                              // where a new game has the car
+        int jumped = game.Jumped;
         game.PlayQuest(playing, from);
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Passes; game.RunOneFrame())
+            if (since.Elapsed.TotalMinutes > 3) throw new CliError($"{name} stopped in the rows above {from}");
+        if (again && from != null && game.Jumped == jumped)                     // no row above put the car anywhere: it stands where the run before left it
+        {
+            game.ToStart();
+            for (int i = 0; i < 30; i++) game.RunOneFrame();
+        }
         for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Playing is { } now; game.RunOneFrame())
         {
             if (story.Passes) continue;
@@ -38,6 +58,7 @@ static class QuestShow
                 taken.Add($"the quest {now.Quest.Name} begins");
             }
             if (since.Elapsed.TotalMinutes > 3) throw new CliError($"{now.Quest.Name} stopped at {Where()}");
+            if (moved.Count > 0 && game.Panned >= 1) Moved();
             if (game.Pause.Open)
             {
                 Picture("asks the name");
@@ -45,9 +66,10 @@ static class QuestShow
             }
             else if (game.Panned < 1)
             {
-                pan = game.Panned < panned ? 0 : pan;
+                if (game.Panned < panned && moved.Count > 0) Moved();           // another move right after the one before
                 panned = game.Panned;
-                if (pan < OnTheWay.Length && panned >= OnTheWay[pan]) Picture($"the camera moves, {OnTheWay[pan++] * 100:0} % of the way");
+                if (moved.Count == 0) movedAt = Where();
+                if (game.Cover == 0 && moved.Count < OfAMove.Length && panned >= OfAMove[moved.Count]) moved.Add(Moment(panned));       // covered: the car was just put there
             }
             else if (story.Doing!.Drives)
             {
@@ -75,6 +97,7 @@ static class QuestShow
                 game.StoryView.Press();
             }
         }
+        if (moved.Count > 0) Moved();
         bool ended = story.Playing == null;
         story.Leave();                                                          // after one point alone: the tests share a game, and what a quest hides would stay hidden
         for (int i = 0; i < 3 || game.Darkens || game.Cover > 0; i++) game.RunOneFrame();
@@ -99,6 +122,44 @@ static class QuestShow
             cells.Add(Capture.Pixels(game.GraphicsDevice));
             game.Caption = null;
             taken.Add($"{file}  {where}: {what}{dark}");
+        }
+
+        // What the camera shows now on its way, with how far it is written on it.
+        Microsoft.Xna.Framework.Color[] Moment(float share)
+        {
+            game.Caption = $"{cells.Count + 1:00} {story.Playing?.Quest.Name ?? name}: {movedAt}, MOVES {share * 100:0} %";
+            for (int i = 0; i < 2; i++) game.RunOneFrame();
+            game.Caption = null;
+            return Capture.Pixels(game.GraphicsDevice);
+        }
+
+        // A move of the camera is one picture of four: its start, a third and two thirds of its way, and its end, each at half its size.
+        void Moved()
+        {
+            moved.Add(Moment(1));
+            var device = game.GraphicsDevice;
+            int w = device.PresentationParameters.BackBufferWidth, h = device.PresentationParameters.BackBufferHeight;
+            var all = new Microsoft.Xna.Framework.Color[w * h];
+            Array.Fill(all, Microsoft.Xna.Framework.Color.Black);
+            for (int c = 0; c < moved.Count; c++)
+                for (int y = 0; y < h / 2; y++)
+                    for (int x = 0; x < w / 2; x++)
+                    {
+                        int i = y * 2 * w + x * 2;
+                        Microsoft.Xna.Framework.Color p = moved[c][i], q = moved[c][i + 1], r = moved[c][i + w], t = moved[c][i + w + 1];
+                        all[(c / 2 * (h / 2) + y) * w + c % 2 * (w / 2) + x] = new((p.R + q.R + r.R + t.R + 2) / 4, (p.G + q.G + r.G + t.G + 2) / 4, (p.B + q.B + r.B + t.B + 2) / 4);
+                    }
+            string file = Path.Combine(folder, $"{name}_{cells.Count + 1:00}.png");
+            using (var picture = new Microsoft.Xna.Framework.Graphics.Texture2D(device, w, h))
+            {
+                picture.SetData(all);
+                using var to = File.Create(file);
+                picture.SaveAsPng(to, w, h);
+            }
+            cells.Add(all);
+            taken.Add($"{file}  {movedAt}: the camera moves: {moved.Count} moments of it in one picture, from its start to its end");
+            moved.Clear();
+            panned = 1;
         }
 
         void Drive()

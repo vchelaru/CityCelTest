@@ -20,7 +20,7 @@ sealed class LandViews : Game
         new("c1_pass", "FROM THE PASS: TENJIN IN ITS BASIN", -4040, 640, 26, -4000, 3300, 0, .62f),
         new("c2_switchbacks", "THE SWITCHBACKS BELOW THE PASS", -3850, 1560, 170, -4170, 840, 20, .6f),
         new("c3_gorge", "DRIVING: THE GORGE", 0, 0, 3.2, 0, 0, 0, .7f, 14, "Nishi", .63),
-        new("c4_bridge", "DRIVING: ONTO THE BIG BRIDGE", 0, 0, 3.4, 0, 0, 0, .66f, 14, "Wangan", .35),
+        new("c4_bridge", "DRIVING: ONTO THE BIG BRIDGE", 0, 0, 3.4, 0, 0, 0, .66f, 14, "Wangan", .74),
         new("c5_coast", "DRIVING: AROUND THE CAPE", 0, 0, 3.4, 0, 0, 0, .7f, 14, "Asahi", .15),
         new("c6_terrace", "BEHIND THE TEMPLE TOWN, OVER THE PLAIN", -1530, -1120, 62, -100, 150, 0, .68f),
         new("c7_tunnel", "DRIVING: OUT OF THE TUNNEL, TENJIN AHEAD", 0, 0, 3.4, 0, 0, 0, .6f, 14, "Aozora", .72),

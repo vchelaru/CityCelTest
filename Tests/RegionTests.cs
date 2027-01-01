@@ -143,7 +143,7 @@ public class RegionTests(ITestOutputHelper output)
     public void A_car_drives_out_of_an_open_town_over_the_land()
     {
         var plan = Region.Plan;
-        Assert.Equal(["Sakura", "Shinto", "Shima", "Jokamachi", "Playground"], plan.Hubs.Where(plan.Open).Select(h => h.Name));
+        Assert.Equal(["Sakura", "Shinto", "Shima", "Jokamachi", "Playground", "Watase"], plan.Hubs.Where(plan.Open).Select(h => h.Name));
         for (int i = 0; i < plan.Hubs.Count; i++) Assert.Equal(!plan.Open(plan.Hubs[i]), Region.Hubs[i].Fences.Exists(f => f.Shut));
         int sakura = plan.Hubs.FindIndex(plan.Open);
         var (hub, bounds) = (plan.Hubs[sakura], Region.Hubs[sakura].Bounds);

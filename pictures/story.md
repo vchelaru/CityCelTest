@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-story/opening-01.jpg"><img src="2026-12-31-story/opening-01.jpg" width="480" alt="citycli talk: a move of the camera is one picture of four moments, each with how far it is (opening, next_door)"></a><br>
+citycli talk: a move of the camera is one picture of four moments, each with how far it is (opening, next_door)
+
 <a href="2026-12-31-story/opening-sheet.jpg"><img src="2026-12-31-story/opening-sheet.jpg" width="480" alt="The opening and the birthday on one sheet from citycli talk opening: every line, both failures with the drive that begins again, each with its number, point and row"></a><br>
 The opening and the birthday on one sheet from citycli talk opening: every line, both failures with the drive that begins again, each with its number, point and row
 
