@@ -2,15 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Night](night.md) · [Quests](quests.md) · [Roads](roads.md) · [Opening](opening.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Quests](quests.md) · [Night](night.md) · [Roads](roads.md) · [Opening](opening.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Quests](quests.md)
+
+<a href="quests.md"><img src="2027-01-01-quests/aunts-house-damage.jpg" width="360" alt="citycli talk --damage 10,25,40,60 --at aunts_house: the car at four damages on one sheet, for choosing the number of damage over"></a>
 
 ## [Night](night.md)
 
 <a href="night.md"><img src="2027-01-01-night/far-lights-sheet.jpg" width="360" alt="Watase from the Wangan freeway at 21:00: before, a start in Yunohana left most far lights out; after, both starts give the same picture"></a>
-
-## [Quests](quests.md)
-
-<a href="quests.md"><img src="2027-01-01-quests/item3-wreck.jpg" width="360" alt="The sheet of a quest that waits for a wrecked car: before, its hood and bumper lay before it; now it is wrecked elsewhere and then placed"></a>
 
 ## [Roads](roads.md)
 

@@ -187,7 +187,7 @@ static class Help
             "citycli stage out/people/cast.txt"),
         new("talk",
             "Check the files of talks/ and quests/, or show every line of one talk, radio call or quest as the game does",
-            "citycli talk [<name>] [--from <point> | --only <point>] [--pad] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>] [--alone]\n       citycli talk --places <town>[/<section>] [--text] [--size 1280x720] [--dir <folder>] [--alone]",
+            "citycli talk [<name>] [--from <point> | --only <point>] [--pad] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>] [--alone]\n       citycli talk --places <town>[/<section>] [--text] [--size 1280x720] [--dir <folder>] [--alone]\n       citycli talk --damage 10,25,40,60 --at <place> [--size 1280x720] [--dir <folder>] [--alone]",
             """
             Without a name: every mistake with its file and line, or a list of all talks, radio calls and quests. A talk that can't end is a mistake.
             For the quests of quests/ the list has their points with their rows, and what the cells can name: every place, who has a face in which moods, by the name on the box (faces.txt),
@@ -219,6 +219,8 @@ static class Help
                                 with the car where the game puts it, and has its number, section, name, street and building on it. All 53 of Watase take 100 s.
                                 A quest or a spot that names a place that no map has doesn't stop it: the first lines are one "MISSING:" for each
                                 such place, with its file and rows. Default of --dir: out/places.
+            --damage <percents> In place of a name: the player's car at each of these damages, from close by, on one sheet <place>_damage.png, each with the
+                                percent asked for and the one that the car has. For choosing the number of "damage over" in a row "open". With --at <place>.
             --text              With --places: the list only, without a game and without pictures, in seconds.
             --from <point>      Of a quest: begin at the first row of this point and not at the start, to see its end without its drive. The hour, the weather,
                                 the traffic, the lights, the car and where it stands are as the rows above leave them; nothing of those rows is shown.

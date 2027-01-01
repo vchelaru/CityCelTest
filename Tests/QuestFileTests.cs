@@ -232,6 +232,34 @@ public class QuestFileTests
         Assert.Contains(message, said);
     }
 
+    sealed class Asks(QuestRow row) : QuestAction, IAsks
+    {
+        public string What => row.Details;
+    }
+
+    static string[] Shape(params (string Name, string Rows)[] quests)
+    {
+        var book = new StoryBook();
+        PlayedQuest.Read(book, quests.Select(q => ($"quests/{q.Name}.csv", Head + q.Rows)), QuestActions.Kinds.Append(new("ask", r => new Asks(r))).ToDictionary(k => k.Key, k => k.Value), Places);
+        return [.. QuestShape.Look(book.InOrder)];
+    }
+
+    /// <summary>What the user found by playing: a goal about somebody nobody has heard of, an end into nothing, and a second screen for one question.</summary>
+    [Fact]
+    public void Talk_names_a_quest_that_drives_before_a_line_ends_in_nothing_or_asks_twice()
+    {
+        Assert.Empty(Shape(("good", "a,home,start,,T\n,,say,Mom,We go to the doctor.\n,,ask,,name\nb,doctor,drive,,Go\n,,say,Mom,Now you can go anywhere.\n,,end,,")));
+        Assert.Equal(["quests/silent.csv, row 4: the first drive begins before anybody has said where it goes and why"],
+            Shape(("silent", "a,home,start,,T\n,,wait,,1\nb,doctor,drive,,Go\n,,say,Mom,Here.\n,,end,,")));
+        Assert.Equal(["quests/open.csv, row 6: it ends right after a drive, and no quest follows: a last line says what the player can do now"],
+            Shape(("open", "a,home,start,,T\n,,say,Mom,Go!\nb,doctor,drive,,Go\n,,wait,,1\n,,end,,")));
+        Assert.Equal(["quests/mute.csv, row 4: it ends with nothing said, and no quest follows: a last line says what the player can do now"], Shape(("mute", "a,home,start,,T\n,,wait,,1\n,,end,,")));
+        // a quest that leads into another needs no last line, and what it asked isn't asked again there; a quest that nothing leads into may ask it
+        Assert.Equal(["quests/b.csv, row 3: asks the name again, after quests/a.csv, row 3: one thing is asked once", "quests/twice.csv, row 4: asks the name again, after quests/twice.csv, row 3: one thing is asked once"],
+            Shape(("a", "a,home,start,,T\n,,ask,,name\n,,end,,b"), ("b", "a,home,start,,T\n,,ask,,name\n,,say,Mom,Done.\n,,end,,"), ("other", "a,home,start,,T\n,,ask,,name\n,,say,Mom,Done.\n,,end,,"),
+                ("twice", "a,home,start,,T\n,,ask,,name\n,,ask,,name\n,,say,Mom,Done.\n,,end,,")));
+    }
+
     /// <summary>While a quest is moved, its place is gone for a while: the answer is as long as the number of places, not of rows.</summary>
     [Fact]
     public void A_place_that_no_map_has_is_one_line_with_all_its_rows()
