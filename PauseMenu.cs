@@ -545,6 +545,6 @@ public sealed class PauseMenu
             _canvas = canvas;
             _root.UpdateLayout();
         }
-        SystemManagers.Default.Draw(_layer);
+        Hud.Windows(_layer);
     }
 }

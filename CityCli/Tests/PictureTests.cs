@@ -200,6 +200,18 @@ public class PictureTests
             "after its frames: the ring is around the mouse", "after its frames: its number is at the top", "mouse of the mark: 400,420"], text.Split('\n'));
     }
 
+    /// <summary>The user, of the menu of Esc that stayed sharp at 0.5x: "Why isn't it rendering to a render target?" One sharpness is that of everything on the window: the menus, the map and the
+    /// shops' windows go into the one picture, and nothing is drawn onto the window after it. The mouse still finds them, because only the drawing is smaller.</summary>
+    [Fact]
+    public void The_menu_the_map_and_a_shop_are_as_coarse_as_the_scene()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")], here: false);
+        f.Write("talks/shops.txt", "spot mods\nplace Alpha.Side at 40\nradius 5\naction Look at mods for your car\nname Yuki's\nopens mod_shop");
+        var (text, code) = f.Draw("menus-in-picture");
+        Assert.True(code == 0, text);
+        Assert.Equal(["menu: 0 draws after the picture", "the marked row: drawn where the mouse finds it", "map: 0 draws after the picture", "the car: drawn where the mouse finds it", "shop: 0 draws after the picture"], text.Split('\n'));
+    }
+
     /// <summary>The user: "I feel like on resize we lose our 0.5". It was kept: half of a window of 3816 x 2080 is 1908 x 1040, which looks sharp. The scene and the mirror stay at half the window, however it got its size.</summary>
     [Fact]
     public void A_window_of_another_size_keeps_the_sharpness_that_was_chosen()

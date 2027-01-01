@@ -367,7 +367,7 @@ public sealed class CelRenderer : IDisposable
     internal const float DepthStart = 4;              // where depth begins at the latest
     /// <summary>The picture has so many times the size of the window, on top of MSAA. Twice keeps thin road lines whole far away.</summary>
     public float Super { get; set; } = 2;
-    /// <summary>How large the one picture is that everything but the menus and the map is drawn into: the scene, the mirror and the dials. ToWindow brings it to the size of the window.</summary>
+    /// <summary>How large the one picture is that everything is drawn into: the scene, the mirror, the dials, the menus and the map. ToWindow brings it to the size of the window.</summary>
     public Point Picture => new((int)MathF.Round(_device.PresentationParameters.BackBufferWidth * Super), (int)MathF.Round(_device.PresentationParameters.BackBufferHeight * Super));
     /// <summary>Of MSAA, for each pixel that is drawn, the mirror's too.</summary>
     internal int Samples => Sharpness.Samples(Super, OtherSamples);
@@ -961,6 +961,19 @@ public sealed class CelRenderer : IDisposable
         if (!more) ToWindow();
     }
 
+    /// <summary>The picture without a scene, black, for what fills the window by itself: the map. The caller draws into it and calls ToWindow after that.</summary>
+    public void Blank()
+    {
+        var (across, down) = Picture;
+        if (_big == null || _big.Width != across || _big.Height != down || _big.MultiSampleCount != Samples)
+        {
+            _big?.Dispose();
+            _big = new RenderTarget2D(_device, across, down, false, SurfaceFormat.Color, DepthFormat.Depth24Stencil8, Samples, RenderTargetUsage.DiscardContents);
+        }
+        _device.SetRenderTarget(_big);
+        _device.Clear(Color.Black);
+    }
+
     /// <summary>The picture, at the size of the window.</summary>
     public void ToWindow()
     {
@@ -982,7 +995,11 @@ public sealed class CelRenderer : IDisposable
             _sprites.End();
         }
         Counted("to the window", 1);
+        AtWindow = _device.Metrics.DrawCount;
     }
+
+    /// <summary>For tests: how many draws the frame had when the picture was on the window. What is drawn after that is as sharp as the window, whatever the sharpness is.</summary>
+    internal long AtWindow { get; private set; }
 
     /// <summary>
     /// How far ahead depth begins. Its steps grow with the square of the distance and shrink as it begins farther away: from .3 m they are 5 cm at

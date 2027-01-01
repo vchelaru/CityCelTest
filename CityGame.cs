@@ -1185,16 +1185,21 @@ public sealed partial class CityGame : Game, ITogether
         _renderer.Super = _runs.Super ?? _sharpness.Now;
         _dashboard.Keep(_renderer.Picture);
         bool paused = _pause.Open;
+        // the menus, the map and the shops go into the same picture as the scene, so that one sharpness is that of everything on the window
+        var picture = _renderer.Picture;
+        var fromWindow = Matrix.CreateScale((float)picture.X / WindowSize.X, (float)picture.Y / WindowSize.Y, 1);
+        Hud.Into = picture;
         _route?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active);
         if (_worldMap.Open)
         {
             var car = _car.State;
-            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _raceSetup?.Way ?? _route, OnMaps(), Openings(), EventLeads ?? Destination, _runs.Active);
-            if (_runs.Label is { } shown) Label(shown, 1.5f);
-            else { DrawHud(time); DrawProblem(); }
-            DrawNotice();
-            DrawJump();
+            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _raceSetup?.Way ?? _route, OnMaps(), Openings(), EventLeads ?? Destination, _runs.Active, _renderer.Blank, fromWindow);
+            if (_runs.Label == null) { DrawHud(time, fromWindow); DrawProblem(fromWindow); }
+            DrawNotice(fromWindow);
+            DrawJump(fromWindow);
             if (paused) _pause.Draw(time);
+            _renderer.ToWindow();
+            if (_runs.Label is { } shown) Label(shown, 1.5f);
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
             base.Draw(time);
             return;
@@ -1202,8 +1207,9 @@ public sealed partial class CityGame : Game, ITogether
         if (_shop != null && _shop != StoryBook.Bed)                            // the bed has no room of its own: its panel is over the street
         {
             DrawShop(time);
+            DrawNotice(fromWindow);
+            _renderer.ToWindow();
             if (_runs.Label is { } inside) Label(inside, 1.5f);
-            DrawNotice();
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
             base.Draw(time);
             return;
@@ -1252,8 +1258,6 @@ public sealed partial class CityGame : Game, ITogether
         _flyKeys!.All.Visible = _hints.On && flyKeys;
         TellHints(flyKeys);
         // into the same picture as the scene
-        var picture = _renderer.Picture;
-        var fromWindow = Matrix.CreateScale((float)picture.X / WindowSize.X, (float)picture.Y / WindowSize.Y, 1);
         DrawDark(fromWindow);
         bool dials = !_free && Stage.Now?.Plain != true && !_runs.Plain;
         if (dials)
@@ -1284,26 +1288,25 @@ public sealed partial class CityGame : Game, ITogether
         DrawEvent(fromWindow);
         if (dials) DrawEventKeys(picture);
         if (!Waits) DrawNotice(fromWindow);
-        SlowFrames.Did(FramePart.Hud);
-        _renderer.ToWindow();
-        SlowFrames.Did(FramePart.Finish);
-
-        // the windows with text to read, at the size of the window
+        // the windows with text to read
         if (dials)
         {
             if (!paused) Gum.GumService.Default.Update(time);
-            Gum.GumService.Default.Draw();
+            Hud.Windows();
         }
         else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, paused);
+        if (numbers) DrawProblem(fromWindow);
+        if (Waits) DrawNotice(fromWindow);
+        DrawJump(fromWindow);
+        if (paused) _pause.Draw(time);
+        SlowFrames.Did(FramePart.Hud);
+        _renderer.ToWindow();
+        SlowFrames.Did(FramePart.Finish);
         if (Stage.Now == null && _runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.SheetNow != null ? 3 : 1.5f);
         if (Caption is { } caption) Label(caption, 3, true);
-        if (numbers) DrawProblem();
         if (_marking) Capture.Save(GraphicsDevice, ZMark.Picture(_marked!.Number));
         else if (_film?.Grab(GraphicsDevice, _scene.Batches) == true) _film = null;
         _marking = false;
-        if (Waits) DrawNotice();
-        DrawJump();
-        if (paused) _pause.Draw(time);
         _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
         _robot?.Drawn();
         base.Draw(time);
@@ -1407,13 +1410,13 @@ public sealed partial class CityGame : Game, ITogether
         _sprites.End();
     }
 
-    /// <summary>What is wrong with the files of the city, to read at the size of the window.</summary>
-    void DrawProblem()
+    /// <summary>What is wrong with the files of the city.</summary>
+    void DrawProblem(Matrix? fromWindow = null)
     {
         if (_problem == null) return;
         var text = Wrapped(_problem, GraphicsDevice.PresentationParameters.BackBufferWidth - 40);
         var size = _font.MeasureString(text);
-        _sprites.Begin();
+        _sprites.Begin(samplerState: fromWindow == null ? null : SamplerState.LinearClamp, transformMatrix: fromWindow);
         _sprites.Draw(_dot, new Rectangle(4, 28, (int)size.X + 12, (int)size.Y + 6), Color.Black);
         _sprites.DrawString(_font, text, new Vector2(10, 30), Color.Yellow);
         _sprites.End();
