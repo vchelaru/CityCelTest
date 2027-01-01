@@ -5,6 +5,9 @@ using Microsoft.Xna.Framework;
 // a laptop with two graphics cards gives a program the slow one, unless it has loaded NVIDIA's driver before its first window
 if (OperatingSystem.IsWindows()) NativeLibrary.TryLoad("nvapi64.dll", out _);
 
+// the line of the loading screen, for Tests/published.py
+if (args.Contains("--version")) { Console.WriteLine(Built.Line); return; }
+
 if (args.Contains("--land"))
 {
     // pictures of the land in land.txt, which isn't in the game yet: --land <folder> [names]

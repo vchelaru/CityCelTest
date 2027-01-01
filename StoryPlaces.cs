@@ -41,11 +41,11 @@ public static class StoryPlaces
         return (eye, eye - far * MathF.Tan(MathF.Atan(eye / far) - MathF.Atan(low)));
     }
 
-    /// <summary>"hub x,y", "hub.road at position" (the middle of the road there), or "x,y" of the whole land. Null when there is no such place.</summary>
+    /// <summary>"hub x,y", "hub.road at position" (the middle of the road there), "x,y" of the whole land, or the name of a "place" line of a town, which is where a car stops for it. Null when there is no such place.</summary>
     public static Vector2? Find(RegionPlan plan, string text)
     {
         var w = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (w is [var land]) return Pair(land);
+        if (w is [var land]) return Pair(land) ?? plan.Hubs.SelectMany(Named).FirstOrDefault(p => p.Name == land)?.Stop;
         if (w is [var name, var at] && plan.Hubs.Find(h => h.Name == name) is { } hub && Pair(at) is { } p) return p + new Vector2((float)hub.X, (float)hub.Y);
         if (w is [var on, "at", var position] && on.Split('.') is [var town, var way] && Number(position) is { } u
             && plan.Hubs.Find(h => h.Name == town) is { } of && of.Roads.Find(r => r.Name == way) is { } road && u >= road.A && u <= road.B)

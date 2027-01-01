@@ -41,11 +41,30 @@ public class TalkTests
     [InlineData("Dad", "kind", "dad.png")]
     [InlineData("Dad", "", "dad.png")]
     [InlineData("Mika", "worried", null)]
+    [InlineData("Mr. Sato", "sleepy", "neighbor_sleepy.png")]
+    [InlineData("Mr. Sato", "kind", "neighbor.png")]
+    [InlineData("Aunt Mari", "kind", null)]
+    [InlineData("Neighbor", "", "neighbor.png")]
     public void A_line_shows_the_face_of_its_mood_or_the_usual_one_or_none(string speaker, string mood, string? file)
     {
         using var f = new Folder(NoFreeway);
-        foreach (var name in new[] { "dad", "dad_worried" }) f.Write($"Content/Portraits/{name}.png", "");
+        foreach (var name in new[] { "dad", "dad_worried", "neighbor", "neighbor_sleepy" }) f.Write($"Content/Portraits/{name}.png", "");
+        f.Write("faces.txt", "# who = face\nMr. Sato = Neighbor   # next door\n\nAunt Mari = aunt\n");
         Assert.Equal(file, Path.GetFileName(CityFiles.Portrait(speaker, mood, f.Root)));
+    }
+
+    [Fact]
+    public void Talk_lists_the_names_on_the_boxes_and_one_line_for_each_face_that_is_missing()
+    {
+        var names = CityFiles.ReadFaces("Mr. Sato = neighbor\nAunt Mari = aunt\nno face here\n").ToArray();
+        Assert.Equal([(1, "Mr. Sato", "neighbor"), (2, "Aunt Mari", "aunt"), (3, "no face here", "")], names);
+        (string, int, string, string)[] said = [("night", 4, "Dad", "worried"), ("night", 5, "Mr. Sato", "sleepy"), ("night", 6, "Mr. Sato", "angry"), ("night", 7, "", ""), ("night", 8, "Aunt Mari", "kind"), ("night", 9, "Ken", ""), ("night", 11, "Ken", "glad"), ("night", 12, "Mr. Sato", "angry")];
+        Assert.Equal([
+            "  who: Dad (worried); Mr. Sato (sleepy). Anybody else speaks without a face. faces.txt gives a name the face of a file that is called otherwise",
+            "  look at this, though it is no mistake: Aunt Mari has no face yet: there is no Content/Portraits/aunt.png",
+            "  look at this, though it is no mistake: quests/night.csv, row 6, 12: 'Mr. Sato (angry)', and Content/Portraits has no face of that mood",
+            "  look at this, though it is no mistake: quests/night.csv, row 9, 11: Ken has no face yet: there is no Content/Portraits/ken.png",
+        ], Commands.TalkCommand.Faces(names, ["dad", "dad_worried", "neighbor", "neighbor_sleepy"], said));
     }
 
     [Fact]
@@ -155,6 +174,6 @@ public class TalkTests
         Assert.Equal(["Mika: Milk?", "after it"], text.Split('\n').Select(l => l.Split("  ")[1].Trim()));
         Assert.True(f.Has("out", "talks", "shop_01.png") && f.Has("out", "talks", "shop_02.png") && !f.Has("out", "talks", "shop_03.png"));
         f.Write("talks/test.txt", Talks.Replace("Alpha.Side at 40", "Alpha.Side at 400"));
-        Assert.Equal(("talks/test.txt, line 6: there is no place 'Alpha.Side at 400': write <hub> <x,y>, <hub>.<road> at <position>, or <x,y>", 1), f.Run("talk"));
+        Assert.Equal(("talks/test.txt, line 6: there is no place 'Alpha.Side at 400': write the name of a place line, <hub> <x,y>, <hub>.<road> at <position>, or <x,y>", 1), f.Run("talk"));
     }
 }

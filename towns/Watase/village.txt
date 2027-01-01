@@ -56,3 +56,7 @@ place village_farm on Mura_michi at 192 right
 # the smith who mends the tools of the farms, across the end of Bancho
 lot on Sugi centered at 72 right = kajiya wall=wood roof=roof_gray
 place village_smith on Sugi at 72 right
+
+# where the game starts and the opening scene begins, see quests/opening.csv and Start in CityGame.cs
+place parents_house on Shiro at 47 right
+place neighbors_house on Shiro at 37 right

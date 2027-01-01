@@ -53,15 +53,18 @@ public abstract class ShopPanel
     /// <summary>For tests.</summary>
     private protected string MoneyShown => _money.Text!;
 
-    /// <summary>An empty panel with its title. It takes the mouse, so that it is for nothing behind it.</summary>
-    protected ContainerRuntime Begin(string title, float high, long money, Palette colors)
+    /// <summary>An empty panel with its title. It takes the mouse, so that it is for nothing behind it. money: null where nothing is paid for.</summary>
+    protected ContainerRuntime Begin(string title, float high, long? money, Palette colors)
     {
         Colors = colors;
         for (int i = _root.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_root.Children[i]).Parent = null;
         _root.Visible = true;
         _caps.Clear();
-        MakeMoney();
-        ShowMoney(money);
+        if (money is { } has)
+        {
+            MakeMoney();
+            ShowMoney(has);
+        }
         var all = new ContainerRuntime { Width = Wide + 2 * Inside, Height = high };
         all.Anchor(Anchor.TopRight);
         (all.X, all.Y) = (-Edge, 112);

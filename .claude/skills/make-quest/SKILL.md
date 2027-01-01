@@ -21,6 +21,7 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 | judge a move of the camera | its one picture on the sheet: four moments from its start to its end, each with how far it is |
 | see only the part that changed | the same with `--only <point>`, or `--from <point>` to play on from there |
 | wait less for the next run | nothing: the hidden game of a run stays open 10 minutes, and its first line says whether the run was in it. `--alone` runs without it |
+| let a quest wait for the player's state (a wrecked car, another quest's end) | a row `open` below `start`, see `quests/README.md`. `citycli talk` lists what it waits for, and `citycli talk <quest>` puts the car at its place with that damage |
 | try a point in the game | Page Down and Page Up while the quest plays. H loads the changed file and stays at the point |
 
 The sheet makes each failure happen by itself. Whether a hit or a detour really sets it off is what `QuestTests` shows, on its own small quest.
@@ -66,6 +67,13 @@ Tests and the merge only show that it runs. Before the user is told about it, wh
 6. **What is on the screen that this moment doesn't need?** Keys, clock, build line, frame rate.
 
 Fix what fails before handing over. What only the user can judge, such as the tone, is said with it in one line.
+
+## Traps with places
+
+- **A drive ends when the car stops within 8 m of the place** (`Drive` in `Stories/QuestActions.cs`). Two places that follow each other need more than 17 m between them, or the second drive is over before it begins.
+- **Two positions 6 m apart can be one building.** `talk --places` names only the type, so find a pair of houses on `citycli map <town>` before writing their lines.
+- **`{player}` becomes "you" for a player without a name** (`Named` in `Stories/Playing.cs`), and ", {player}" is left out. Write "You made it, {player}!", never "{player}! You made it!".
+- **The sheet puts the car in the lane of the place's side.** A player who arrives from the other end stands in the other lane, so judge a short second drive from where the first one really ends.
 
 ## Every quest improves the process
 

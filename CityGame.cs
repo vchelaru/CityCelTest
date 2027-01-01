@@ -16,11 +16,11 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, lightning.txt, traffic.txt, people.txt, paint.txt, shops.txt, city.txt, towns/, buildings/ and talks/ again.
+/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, lightning.txt, traffic.txt, people.txt, paint.txt, shops.txt, faces.txt, city.txt, towns/, buildings/ and talks/ again.
 /// </summary>
 public sealed partial class CityGame : Game, ITogether
 {
-    internal static readonly (Flat Position, float Heading) Start = (new(-4566.8f, -1276.5f), MathF.PI / 2);      // Yunohana, Yumoto street, facing the spring
+    internal static readonly (Flat Position, float Heading) Start = (new(4233.4f, 2432.3f), 2.68f);      // Watase, before parents_house on Shiro in the village, facing down the lane: StartPlaceTests
     (Flat Position, float Heading) _start = Start;                    // or in another plan the lane that is closest to the middle of its first town
 
     /// <summary>In a browser nothing is recorded, marked or written.</summary>
@@ -366,6 +366,7 @@ public sealed partial class CityGame : Game, ITogether
         _paintMenu ??= new PaintMenu();
         _modMenu ??= new PaintMenu();
         _billMenu ??= new BillMenu();
+        _sleepMenu ??= new SleepMenu();
         _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, StoriesNow);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
@@ -597,7 +598,9 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>No talk has been heard and no quest begun, and talks/ and quests/ are read.</summary>
     void NewStory()
     {
-        _storyView.Story = _story = new Story(StoryBook.Empty) { Game = this, Keep = KeepWorld, Hurry = HurryQuest, Carry = CarryTo, Player = () => Typed(PauseMenu.Name) is var name && Online.Party.IsName(name) ? Online.Party.Clean(name, 0) : "", Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
+        _storyView.Story = _story = new Story(StoryBook.Empty) { Game = this, Keep = KeepWorld, Hurry = HurryQuest, Carry = CarryTo, Player = () => Typed(PauseMenu.Name) is var name && Online.Party.IsName(name) ? Online.Party.Clean(name, 0) : "", Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height),
+            Begins = q => { Session?.Note($"quest waited={q.Quest.Name} damage={DamagePercent}"); PlayQuest(q); } };
+        _story.Remember((_kept = KeptSettings.Read(_settings, "finished") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
         _storyView.Entered = Enter;
         _storyView.ButtonsLast = () => ButtonsLast;
         LoadTalks();
@@ -780,7 +783,8 @@ public sealed partial class CityGame : Game, ITogether
         StepEvent(seconds);
         StepDestination();
         StepQuest(seconds);
-        bool taken = GoOnJumping(seconds) || menu;
+        StepSleep();
+        bool taken = GoOnJumping(seconds) || menu || Sleeps;
         if (taken && !Together) { base.Update(time); return; }
         var input = new DriverInput();
         var (signalLeft, signalRight) = (false, false);
@@ -841,7 +845,7 @@ public sealed partial class CityGame : Game, ITogether
 
     /// <summary>Gives the keys and the pad to a shop, a talk, the list of quests or the screen with the cars: to one of them at most, and only that one can be open. Whether they were for it.</summary>
     internal bool Screens(KeyboardState keys, KeyboardState last, GamePadState pad, GamePadState lastPad) =>
-        _story.Stages && !_storyView.Talks || InShop(keys, last) || !_worldMap.Open && (!_free && !_carMenu.Open && (_storyView.Push(_push) || _storyView.Keys(keys, last, pad, lastPad)) || ChooseCar(keys, last));
+        InShop(keys, last) || _story.Stages && !_storyView.Talks || !_worldMap.Open && (!_free && !_carMenu.Open && (_storyView.Push(_push) || _storyView.Keys(keys, last, pad, lastPad)) || ChooseCar(keys, last));
 
     /// <summary>The first gamepad that is plugged in at this moment, with raw values.</summary>
     static GamePadState Pad(out int at)
@@ -1158,7 +1162,7 @@ public sealed partial class CityGame : Game, ITogether
             base.Draw(time);
             return;
         }
-        if (_shop != null)
+        if (_shop != null && _shop != StoryBook.Bed)                            // the bed has no room of its own: its panel is over the street
         {
             DrawShop(time);
             if (_runs.Label is { } inside) Label(inside, 1.5f);

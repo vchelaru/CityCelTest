@@ -1,7 +1,7 @@
 namespace Stories;
 
 /// <summary>What can happen in a quest without the rest of the game: the words of the column action, and a class for each.</summary>
-public static class QuestActions
+public static partial class QuestActions
 {
     public static readonly IReadOnlyDictionary<string, Func<QuestRow, QuestAction>> Kinds = new Dictionary<string, Func<QuestRow, QuestAction>>
     {
@@ -23,7 +23,7 @@ public static class QuestActions
         public override void Begin(Story story) => story.Finish(Next);
     }
 
-    /// <summary>who: "Dad" or "Dad (worried)", or nobody. details: what they say.</summary>
+    /// <summary>who: "Dad" or "Dad (worried)", or nobody. That is the name on the box, and faces.txt says whose face it has when the file of the face is called otherwise. details: what they say.</summary>
     internal sealed class Say : QuestAction
     {
         readonly Talk _talk;

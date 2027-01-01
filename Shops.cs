@@ -13,6 +13,7 @@ public sealed partial class CityGame
     Purse _purse = null!;
     BillMenu _billMenu = null!;
     string? _shop;                                                       // the one that is open, as in StoryBook.Opened
+    bool _questShop, _repairFree;                                        // a quest opened it, and pays for one repair there
     readonly Dictionary<string, Batch[]> _shopScenes = [];
     Palette? _shopsOf;
     (Batch Body, Batch Wheels, Batch Bare) _onShow;
@@ -42,9 +43,27 @@ public sealed partial class CityGame
     void Enter(Spot spot)
     {
         Session?.Note($"enter spot={spot.Name}");
-        if (spot.Opens == null || EventOff(Online.Held.Shops)) return;
+        if (spot.Opens == StoryBook.Bed) { if (!EventOff(Online.Held.Shops)) GoToBed(spot); }
+        else if (spot.Opens != null) Open(spot.Opens);
+    }
+
+    /// <summary>A row of a quest: the repair shop where the car stands, and one repair there costs nothing. When the shop is left, or the quest is, that is over.</summary>
+    internal void RepairFree()
+    {
+        _story.Undo("repair", LeaveShop);
+        _repairFree = true;
+        _questShop = _repairFree = Open("repair_shop");
+        Session?.Note($"quest repair free open={(_questShop ? 1 : 0)}");
+    }
+    /// <summary>The shop that a quest opened is still open.</summary>
+    internal bool QuestShop => _questShop;
+
+    /// <summary>False: not during the event that runs.</summary>
+    bool Open(string shop)
+    {
+        if (EventOff(Online.Held.Shops)) return false;
         TakeHits();
-        _shop = spot.Opens;
+        _shop = shop;
         var (body, wheels, bare) = _scene.Cars[_driven];
         if (_shopsOf != _scene.Palette)
         {
@@ -61,6 +80,7 @@ public sealed partial class CityGame
         if (_shop == "paint_shop") ShowPaint(name);
         else if (_shop == "mod_shop") ShowMods(name);
         else _billMenu.Show(_shop == "gas_station" ? "Gas station" : "Repair shop", name, TheBill(), _purse.Money, _scene.Palette);
+        return true;
     }
 
     BillMenu.Bill TheBill()
@@ -75,16 +95,20 @@ public sealed partial class CityGame
                 FormattableString.Invariant($"{liters:0.0} liters at ¥{_prices.Gas}"), "Buy", costs, "The tank is full");
         }
         int damage = DamagePercent;
-        return new("Damage", $"{damage} %", damage / 100f, -damage / 100f, "Repair everything", $"{damage} % at ¥{_prices.Repairs.GetValueOrDefault(DrivenFile)}", "Repair", _prices.Repair(DrivenFile, damage), damage == 0 ? "Nothing to repair" : "Not repaired here yet");
+        var (repair, free) = _prices.Repair(DrivenFile, damage, _repairFree);
+        return new("Damage", $"{damage} %", damage / 100f, -damage / 100f, "Repair everything", free ? "This repair is free" : $"{damage} % at ¥{_prices.Repairs.GetValueOrDefault(DrivenFile)}", "Repair", repair,
+            damage == 0 ? "Nothing to repair" : "Not repaired here yet", free);
     }
 
-    void LeaveShop()
+    internal void LeaveShop()
     {
         if (_shop == null) return;
         _shop = null;
+        (_questShop, _repairFree) = (false, false);
         LeavePaint();
         _modMenu.Close();
         _billMenu.Close();
+        _sleepMenu.Close();
         _renderer.Hills.Hills = _around.Hills;
     }
 
@@ -94,14 +118,21 @@ public sealed partial class CityGame
         if (_shop == null) return false;
         if (_shop == "paint_shop") return InPaintShop(keys, last);
         if (_shop == "mod_shop") return InModShop(keys, last);
+        if (_shop == StoryBook.Bed) return InBed(keys, last);
         var order = _billMenu.Press(keys, last, _push);
         if (order == BillMenu.Order.Leave) LeaveShop();
         else if (order == BillMenu.Order.Pay)
         {
             TakeHits();
             var bill = TheBill();
-            if (bill.Costs == 0 || !_purse.Pay(bill.Costs)) return true;
-            if (_shop == "gas_station") AddGas(bill.Adds * TankSize); else Repair();
+            if (bill.Costs == 0 && !bill.Free || !_purse.Pay(bill.Costs)) return true;
+            if (_shop == "gas_station") AddGas(bill.Adds * TankSize);
+            else
+            {
+                Repair();
+                if (bill.Free) Session?.Note("shop repair free");
+                _repairFree = false;                                     // once
+            }
             _billMenu.Change(TheBill(), _purse.Money);
         }
         return true;

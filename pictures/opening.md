@@ -4,5 +4,17 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-opening/who-name.jpg"><img src="2027-01-01-opening/who-name.jpg" width="480" alt="The neighbor&#x27;s box says Mr. Sato, and somebody without a picture speaks with a ?"></a><br>
+The neighbor's box says Mr. Sato, and somebody without a picture speaks with a ?
+
+<a href="2027-01-01-opening/aunt-arrival.jpg"><img src="2027-01-01-opening/aunt-arrival.jpg" width="480" alt="Aunt Mari&#x27;s house and your parking spot"></a><br>
+Aunt Mari's house and your parking spot
+
+<a href="2027-01-01-opening/aunt-drive.jpg"><img src="2027-01-01-opening/aunt-drive.jpg" width="480" alt="Sunset drive into the city"></a><br>
+Sunset drive into the city
+
+<a href="2027-01-01-opening/start-home.jpg"><img src="2027-01-01-opening/start-home.jpg" width="480" alt="Game start: the parents&#x27; home at the edge of Watase"></a><br>
+Game start: the parents' home at the edge of Watase
+
 <a href="2027-01-01-opening/neighbor-name.jpg"><img src="2027-01-01-opening/neighbor-name.jpg" width="480" alt="Opening: Dad names the neighbor, Mr. Sato"></a><br>
 Opening: Dad names the neighbor, Mr. Sato

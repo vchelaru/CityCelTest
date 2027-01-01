@@ -66,3 +66,7 @@ area oldtown -610,-480 -> -430,-60 homes=old built=.9 machiya=2 mushiko=1.6 hira
 area oldtown -430,-405 -> -235,-60 homes=old built=.9 machiya=2 mushiko=1.6 hiraya=1.8 tsumairi=1.8 sangai=1.2 kurashop=.6 ryokan=.4 kura=.3
 # toward the station: what came with the railway
 area houses -470,-60 -> -370,-18 homes=city townhouse=3 house=2 sangai=1.5 zakkyo=1 apartment=1
+
+# where the player lives after leaving home, see quests/aunt.csv: the house, and the car park across the street
+place aunts_house on Higashi_Masago at 51 right
+place aunts_parking on Higashi_Masago at 68 left

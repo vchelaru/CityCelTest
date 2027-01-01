@@ -1,0 +1,115 @@
+# Builds the game for Windows as players get it, with .NET in it, checks it and publishes it as the release windows-latest: https://github.com/vchelaru/CityCelTest/releases/tag/windows-latest
+# The branch desktop builds and checks only. pages.yml does the same for the browser.
+name: desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, desktop]
+    paths:
+      - "*.cs"
+      - "*.txt"
+      - "!marks.txt"
+      - "CityCelTest.csproj"
+      - "Directory.Build.props"
+      - "CityGen/**"
+      - "CarPhysics/**"
+      - "Damage/**"
+      - "Daylight/**"
+      - "Effects/**"
+      - "Traffic/**"
+      - "Online/**"
+      - "Stories/**"
+      - "Font/**"
+      - "Content/**"
+      - "buildings/**"
+      - "cars/**"
+      - "talks/**"
+      - "quests/**"
+      - "towns/**"
+      - "dotnet-tools.json"
+      - "Tests/published.py"
+      - ".github/workflows/desktop.yml"
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    outputs:
+      zip: ${{ steps.pack.outputs.zip }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.300
+      # Outside of the repository, so that the game finds only the files that players get.
+      - name: Publish
+        run: |
+          dotnet tool restore
+          dotnet publish CityCelTest.csproj -c Release -r win-x64 --self-contained -o "$env:RUNNER_TEMP\CityCelTest"
+      # The files, and the line of the loading screen from the exe itself. The game can't go further here: without a graphics card these machines have OpenGL 1.1 only,
+      # and MonoGame stops at "requires either ARB_framebuffer_object or EXT_framebuffer_object". With a picture as second argument the same script starts it, on a computer that has one.
+      - name: Check
+        run: python Tests/published.py "$env:RUNNER_TEMP\CityCelTest"
+      - name: Pack
+        id: pack
+        run: |
+          $game = "$env:RUNNER_TEMP\CityCelTest"
+          $net = if ((& "$game\CityCelTest.exe" --version | Out-String) -match 'net (\d+)') { $Matches[1] } else { throw "no network version" }
+          $commit = git log -1 --format=%H
+          $zip = "CityCelTest-windows-$(git log -1 --format=%cd --date=format:%Y-%m-%d)-$($commit.Substring(0, 8)).zip"
+          Compress-Archive -Path $game -DestinationPath "$env:RUNNER_TEMP\$zip"
+          "zip=$zip" >> $env:GITHUB_OUTPUT
+          "$zip has $([math]::Round((Get-Item "$env:RUNNER_TEMP\$zip").Length / 1MB)) MB" >> $env:GITHUB_STEP_SUMMARY
+          @"
+          The game for Windows, 64 bit, as of [$($commit.Substring(0, 8))]($env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/commit/$commit) from $(git log -1 --format=%cd --date=format:'%Y-%m-%d %H:%M %z'). Network version $net.
+
+          Download ``$zip`` below, unpack it and start ``CityCelTest.exe`` in it. Nothing else has to be installed.
+
+          - The exe is not signed, so Windows SmartScreen warns at the first start: choose "More info", then "Run anyway".
+          - Only games with the same network version play together, and with the same city files. Two copies of this download always match. The loading screen shows the version in a corner.
+
+          Each push to ``main`` replaces this build. Or [play in the browser](https://vchelaru.github.io/CityCelTest/).
+          "@ -replace '(?m)^          ', '' | Set-Content "$env:RUNNER_TEMP\notes.md" -Encoding utf8
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/${{ steps.pack.outputs.zip }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notes
+          path: ${{ runner.temp }}/notes.md
+          if-no-files-found: error
+          retention-days: 3
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ZIP: ${{ needs.build.outputs.zip }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.zip }}
+          skip-decompress: true          # it is the zip that players download
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notes
+      - run: ls -l && cat notes.md && unzip -l "$ZIP" > files.txt && tail -1 files.txt
+      # One release, which each push replaces: its tag moves to the new commit.
+      - name: Publish
+        run: |
+          gh release delete windows-latest --cleanup-tag --yes || true
+          gh release create windows-latest "$ZIP" --target "$GITHUB_SHA" --prerelease --title "Windows, latest build" --notes-file notes.md

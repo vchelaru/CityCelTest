@@ -1,0 +1,20 @@
+﻿point,place,action,who,details
+begin,parents_house,start,,The road to Aunt Mari's
+,,fade,,out
+,,hour,,"16:40, goes on"
+,,weather,,clear
+,,traffic,,normal
+,,car,,
+,,look,,car
+,,fade,,in 2
+to_aunts_house,aunts_house,drive,,Drive to Aunt Mari's house
+at_aunts_house,,wait,,0.5
+,,look,,close
+,,say,Aunt Mari,"You made it, {player}!"
+,,say,Aunt Mari,Welcome! Stay as long as you like.
+,,say,Aunt Mari,First park your car in the lot across the street.
+to_aunts_parking,aunts_parking,look,,car
+,,drive,,Park in the lot across the street
+at_aunts_parking,,wait,,0.5
+,,say,Aunt Mari,That's your spot from now on. Come on in!
+,,end,,
