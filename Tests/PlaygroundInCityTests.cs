@@ -101,10 +101,17 @@ public class PlaygroundInCityTests(ITestOutputHelper output)
         Assert.False(Land.Grow(15).Contains(at.X, at.Y));                    // past where a town would end
         Assert.Equal(Ground.GroundAt(at, car.Latest.Height + 1).Height, car.Latest.Height, .06f);
         Assert.True(step < .012f && tilt < .05f, $"{step} {tilt}");
-        // the ground itself has no step anywhere around, up to the road to the castle town
+        // the ground itself has no step anywhere around. Where the land comes to the edge of a road, which is the one to the castle town, it may be as steep as FlushLandTests allows there, up to the road and across it
         var out_ = new Vector2(MathF.Cos(degrees * MathF.PI / 180), MathF.Sin(degrees * MathF.PI / 180));
         var from = new Vector2(x, y) + Playground.InCity;
-        for (float u = 0; u < 145; u += .02f)
-            Assert.True(MathF.Abs(Ground.GroundAt(from + out_ * u, 60).Height - Ground.GroundAt(from + out_ * (u + .02f), 60).Height) < .002f, $"a step at {u:0.00}: {Ground.GroundAt(from + out_ * u, 20).Height} {Ground.GroundAt(from + out_ * (u + .02f), 20).Height}");
+        float Up(float u, float over) => MathF.Abs(Ground.GroundAt(from + out_ * (u + over), 60).Height - Ground.GroundAt(from + out_ * u, 60).Height);
+        bool Roadside(Vector2 p)
+        {
+            const double reach = Landscape.Verge + LandGround.Meets + LandTile.Step;      // the slope begins in the square of land in which it reaches 10 m
+            return City.Freeways.Any(f => f.Line.Distance(p.X, p.Y, f.Half + reach) < f.Half + reach);
+        }
+        for (float u = 0; u < 165; u += .02f)
+            if (Roadside(from + out_ * u)) Assert.True(Up(u, .5f) < .15f * .5f, $"beside a road the ground climbs {Up(u, .5f) * 200:0} in 100 at {u:0.00}");
+            else Assert.True(Up(u, .02f) < .002f, $"a step at {u:0.00}: {Up(u, .02f) * 1000:0.0} mm");
     }
 }
