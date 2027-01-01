@@ -694,7 +694,7 @@ public sealed partial class CityGame : Game, ITogether
     {
         if (_mapOnly) { Done = true; return; }
         if (_loading != null) { GoOnLoading(time); return; }
-        SlowFrames.Begin(Session, _sharpness.Now, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _ride);
+        SlowFrames.Begin(Session, _sharpness.Now, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _renderer?.Drawn.X ?? 0, _renderer?.Drawn.Y ?? 0, _ride);
         KeyboardState keys = Keyboard.GetState(), last = _keys;
         bool letGoZ = _letGoZ;
         _letGoZ = false;

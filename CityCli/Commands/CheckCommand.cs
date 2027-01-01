@@ -43,16 +43,18 @@ static class CheckCommand
     /// <summary>All that is wrong in the plan or shows in the finished city. region is null when it can't be built.</summary>
     public static (Region? Region, IReadOnlyList<Mistake> Mistakes) Mistakes()
     {
-        var mistakes = City.Check(out var region);
-        return (region, region == null ? mistakes : PlanCheck.InOrder([.. CityChecks.Run(region, City.Car().Values, City.Car().Handling, DrivesKept.Of(region)), .. region.Plan.Hubs.Zip(region.Hubs).SelectMany(h => Tight.Town.Of(h.First, h.Second, new()).Mistakes())]));
+        Region? region = null;
+        var mistakes = Took.Of("region", () => City.Check(out region));
+        var driven = region == null ? null : DrivesKept.Of(region);
+        return (region, region == null ? mistakes : PlanCheck.InOrder([.. Took.Of("checks", () => CityChecks.Run(region, City.Car().Values, City.Car().Handling, driven, ChecksKept.Of(region, driven))), .. region.Plan.Hubs.Zip(region.Hubs).SelectMany(h => Tight.Town.Of(h.First, h.Second, new()).Mistakes())]));
     }
 
     /// <summary>The rest of what check says, of a city without mistakes. told: lines that are known already. Wrong: what somebody should look at.</summary>
     public static (string Text, int Code, List<Flaw> Wrong) Whole(Region region, Lazy<BuiltRegion> built, string? only, string? section, HashSet<string> told)
     {
-        var missing = City.ToExport(region);
+        var missing = Took.Of("models to export", () => City.ToExport(region));
         var materials = new Palette(CityFiles.Materials);
-        var open = LowGround.LooksOpen(region.All.SelectMany(l => l.Pieces).Select(p => p.Name), name => File.Exists(CityFiles.Model(name)) && !missing.Contains(name) ? new CelModel(null, CityFiles.Model(name), materials) : null).ToArray();
+        var open = Took.Of("looks open", () => LowGround.LooksOpen(region.All.SelectMany(l => l.Pieces).Select(p => p.Name), name => File.Exists(CityFiles.Model(name)) && !missing.Contains(name) ? new CelModel(null, CityFiles.Model(name), materials) : null).ToArray());
         if (open.Length > 0) return (string.Join("\n", open), 1, [.. open.Select(o => new Flaw(Bad.Models, o))]);
 
         var (lines, wrong) = (new List<string>(), new List<Flaw>());
@@ -64,7 +66,7 @@ static class CheckCommand
             if (only != null && region.Plan.Hubs[i].Name != only) continue;
             lines.AddRange((only == null ? Lots(region, i, section) : Facts(region, i, section, Tight.Town.Of(region.Plan.Hubs[i], region.Hubs[i], shapes), shapes)).Where(l => !told.Contains(l)));
             if (only == null) continue;
-            string[] draws = missing.Length == 0 ? [.. DrawEstimate.Report(built.Value, i, section)] : ["draws: not estimated, because models are not exported yet"];
+            string[] draws = missing.Length == 0 ? [.. Took.Of("draw estimate", () => DrawEstimate.Report(built.Value, i, section).ToArray())] : ["draws: not estimated, because models are not exported yet"];
             lines.AddRange(draws);
             if (draws.Length > 1) wrong.Add(new(Bad.Draws, City.Text(new(region.Plan.Hubs[i].Line, string.Join(". ", draws)))));
             wrong.AddRange(TownShape.Of(region.Plan.Hubs[i]).Warnings().Select(m => new Flaw(Bad.Shape, City.Text(m))));

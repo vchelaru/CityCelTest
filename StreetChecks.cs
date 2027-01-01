@@ -50,11 +50,12 @@ public static class StreetChecks
     }
 
     /// <summary>The same, each place told once, with what stands there and a way to lay the street that works. told: places that need no other word.</summary>
-    public static List<Mistake> Trucks(Region region, RoadMap map, World ground, IReadOnlyList<Vector2>? told = null)
+    public static List<Mistake> Trucks(Region region, RoadMap map, World ground, IReadOnlyList<Vector2>? told = null, CityChecks.Parts? open = null)
     {
         var found = new List<(Mistake What, Vector2 At)>();
-        foreach (var t in Tights(CityChecks.Networks(map), ground))
+        foreach (var t in Tights(CityChecks.Networks(map).Where(n => open?.Has(n) != false), ground))
         {
+            open?.Wrong(t.Link.Network);
             var (at, net) = (t.At, t.Link.Network);
             if (found.Exists(f => Vector2.Distance(f.At, at) < 25) || told?.Any(p => Vector2.Distance(p, at) < 15) == true) continue;
             var there = region.All.SelectMany(l => l.Pieces).Where(p => p.Solids().Any(r => r.Grow(3.5).Contains(at.X, at.Y))).Select(p => Catalog.Kind(p.Name)).Distinct().ToArray();
