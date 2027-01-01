@@ -1,6 +1,7 @@
 // Opens the browser version in a hidden Firefox, jumps to a far town over the map as a player does and drives there: node firefox.mjs <site folder or URL> <picture.png> [seconds of driving, 60]
 // Fails if the game doesn't start, the jump doesn't arrive, a frame doesn't come back, or the page reports an error. Chrome waits for a frame for ever; Firefox offers to end a script
 // after ten seconds, and the game is dead after that. Firefox is driven through WebDriver BiDi, which it brings itself. A folder is served as check.mjs does.
+// Not a step of pages.yml yet: the hidden Firefox of GitHub's runner has no WebGL2 (tried 2027-01-01, with webgl.force-enabled). On a computer with a graphics card it runs, also against the published page.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
