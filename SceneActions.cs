@@ -103,6 +103,7 @@ public static class SceneActions
         readonly string _what = row.Details == "name" ? row.Details : throw new FormatException($"'{row.Details}' is nothing to ask: write name");
         bool _told;
         public override void Begin(Story story) => _told = false;
+        public override void Pass(Story story) { }
         public override bool Step(Story story, float seconds)
         {
             if (!_told && !Game(story).Pause.Open) Game(story).AskName(() => _told = true);       // again, when the window was closed without a name

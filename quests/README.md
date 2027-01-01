@@ -1,7 +1,9 @@
 # Quests
 
 Each `.csv` file here is a quest, and its file name is the quest's name. Edit it in a spreadsheet program or as text, save, and press H in the running game.
-Start it in the game: Esc, Stories. `citycli talk` finds mistakes and names the row, `citycli talk <name>` takes a picture of every line and drives the drives.
+Start it in the game: Esc, Stories. While it plays, Page Down begins it again at its next point and Page Up at the one before, with the hour, the weather and the car that it would have there.
+`citycli talk` finds mistakes and names the row, and lists every place, face with its moods, car and weather that a cell can name.
+`citycli talk <name>` plays it by itself and puts a picture of every line, drive and failure on one sheet. `--from <point>` begins at that point.
 
 | Column | What goes in |
 |---|---|

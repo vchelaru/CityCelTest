@@ -316,7 +316,7 @@ public sealed partial class CityGame : Game, ITogether
         yield return 20;
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
-        _storyView.Story = _story = new Story(StoryBook.Empty) { Game = this, Keep = KeepWorld, Player = () => Typed(PauseMenu.Name) is var name && Online.Party.IsName(name) ? Online.Party.Clean(name, 0) : "", Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
+        _storyView.Story = _story = new Story(StoryBook.Empty) { Game = this, Keep = KeepWorld, Hurry = HurryQuest, Carry = CarryTo, Player = () => Typed(PauseMenu.Name) is var name && Online.Party.IsName(name) ? Online.Party.Clean(name, 0) : "", Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
         _storyView.Entered = Enter;
         _storyView.ButtonsLast = () => ButtonsLast;
         LoadTalks();
@@ -734,6 +734,7 @@ public sealed partial class CityGame : Game, ITogether
         var (signalLeft, signalRight) = (false, false);
         float lookRight = 0, lookAhead = 0;
         taken = taken || IsActive && Screens(keys, last, pad, lastPad) || _story.Stages;
+        if (IsActive && !menu && !Together && _story.Playing != null && (Pressed(Keys.PageDown) || Pressed(Keys.PageUp))) _story.Skip(Pressed(Keys.PageDown) ? 1 : -1);   // for trying a quest
         if (IsActive && Pressed(Keys.H) && !Web && !menu) LoadFiles();                                   // also while somebody talks: the talk begins again
         if (IsActive && !taken)
         {

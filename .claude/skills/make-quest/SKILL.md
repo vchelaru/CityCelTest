@@ -7,6 +7,19 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 
 `quests/README.md` says how a quest is written. What the game can show in a scene, and the scenes the user wants, are in `.claude/skills/designer/` (`notes.md`, `scenarios.md`).
 
+## Tools
+
+`citycli talk --help` has the details.
+
+| To | Use |
+|---|---|
+| know which places, faces with their moods, cars and weathers a cell can name, and the points of each quest | `citycli talk` |
+| see every screen, each failure with the drive after it, and the quests that follow | `citycli talk <quest> --dir out/<quest>`, then read `out/<quest>/<quest>_sheet.png` |
+| see only the part that changed | the same with `--from <point>` |
+| try a point in the game | Page Down and Page Up while the quest plays. H loads the changed file and stays at the point |
+
+The sheet makes each failure happen by itself. Whether a hit or a detour really sets it off is what `QuestTests` shows, on its own small quest.
+
 ## Writing the lines
 
 Write all lines of a quest in one go, as plain text, before any of them goes into a table. Then work on them:
@@ -35,7 +48,7 @@ Write all lines of a quest in one go, as plain text, before any of them goes int
 
 ## Nobody hands over a quest that they haven't watched
 
-Tests and the merge only show that it runs. Before the user is told about it, whoever wrote it, and then somebody who didn't, goes through every screen in order with `citycli talk <quest> --dir out/<quest>`, as a player who knows nothing. For each picture, answer from the picture alone:
+Tests and the merge only show that it runs. Before the user is told about it, whoever wrote it, and then somebody who didn't, goes through every screen of the sheet in order, as a player who knows nothing, and opens the single picture where the sheet is too small to read. For each picture, answer from the picture alone:
 
 1. **Who speaks, to whom, and where are we?** The place they talk about is the one in the middle and the one that is lit.
 2. **What changed since the last screen, and does a line or the camera say so?** A change of place, time or of who the player is needs one.

@@ -23,7 +23,8 @@ public sealed partial class CityGame
         (_story.Book.InOrder.Select(q => (q.Quest.Title, (Action)(() => PlayQuest(q)))).ToArray(),
         _story.Playing is { } now ? ($"Leave the story: {now.Quest.Title}", _story.Leave) : null, Together ? "Only when you play alone" : null);
 
-    internal void PlayQuest(PlayedQuest quest)
+    /// <summary>from: a point of it to begin at, for trying it. Nothing: from its first row.</summary>
+    internal void PlayQuest(PlayedQuest quest, string? from = null)
     {
         if (Together) return;
         LeaveShop();
@@ -31,7 +32,22 @@ public sealed partial class CityGame
         _storyView.List(false);
         _free = _worldMap.Open = _hazePanel.Open = _cloudPanel.Open = false;
         (Destination, _toRoad) = (null, null);                                // the line on the map leads where the quest does
-        _story.Play(quest);
+        _story.Play(quest, from);
+    }
+
+    /// <summary>While the rows above a point are passed over: a fade and a move of the camera are over at once. True: no car is on its way to where a row puts it.</summary>
+    bool HurryQuest()
+    {
+        (_dark, _looked) = (_darkTo, _lookFor);
+        return _jump == null;
+    }
+
+    /// <summary>A drive that is passed over: the car stands where it led, with its engine on, and the picture is there as on every drive.</summary>
+    void CarryTo(Flat stop)
+    {
+        BeginJump(Jump(stop));
+        TurnOff(false);
+        if (_darkTo > 0) Darken(0, 0);
     }
 
     /// <summary>In every frame, but not in a pause.</summary>

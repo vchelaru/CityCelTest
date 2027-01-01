@@ -15,7 +15,8 @@ static class QuestShow
     const int Columns = 4;
     static readonly float[] OnTheWay = [.02f, .35f, .7f];                       // shares of a drive, and of a move of the camera
 
-    public static string Run(string name, string folder, Microsoft.Xna.Framework.Point size)
+    /// <summary>from: the point that it begins at, or null for its first row.</summary>
+    public static string Run(string name, string folder, Microsoft.Xna.Framework.Point size, string? from = null)
     {
         Blender.Export(City.ToExport(City.Build()));
         Directory.CreateDirectory(folder);
@@ -25,7 +26,8 @@ static class QuestShow
         var (story, taken, cells, pan, panned, failed) = (game.Story, new List<string>(), new List<Microsoft.Xna.Framework.Color[]>(), 0, 1f, 0);
         var playing = story.Book.Played.Find(q => q.Quest.Name == name)!;
         string? fails = null;                                                   // the failure that shows now
-        game.PlayQuest(playing);
+        if (from != null && !Story.Points(playing).Contains(from)) throw new CliError($"{name} has no point '{from}'. It has: {string.Join(", ", Story.Points(playing))}");
+        game.PlayQuest(playing, from);
         for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Playing is { } now; game.RunOneFrame())
         {
             if (now != playing)
@@ -35,6 +37,7 @@ static class QuestShow
                 taken.Add($"the quest {now.Quest.Name} begins");
             }
             if (since.Elapsed.TotalMinutes > 3) throw new CliError($"{now.Quest.Name} stopped at {Where()}");
+            if (story.Passes) continue;
             if (game.Pause.Open)
             {
                 Picture("asks the name");

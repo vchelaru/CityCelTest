@@ -162,6 +162,29 @@ public class QuestTests
         Assert.Equal(pictures, Directory.GetFiles(Path.Combine(f.Root, "out", "seen"), "night_??.png").Length);
     }
 
+    /// <summary>The strings of the drive and of the arrival are those of the test that plays up to them.</summary>
+    [Fact]
+    public void A_quest_that_begins_at_a_point_has_what_the_rows_above_it_leave_behind()
+    {
+        using var f = City();
+        var told = f.Draw("quest-from");
+        Assert.True(told.Code == 0, told.Text);
+        const string night = "23:00, rain 0.8, wind 26, car 2, damage 0, traffic normal, ", rest = "clock stands, lights 2 lit, engine on;", ride = "at 158 70: " + night + "dark 0.0, " + rest + " quest [Night / Drive to the doctor]";
+        const string arrived = "at the doctor: " + night + "dark 0.0, " + rest + " talk Neighbor: Here we are. (more)";
+        Assert.Equal($"""
+            from arrive: {arrived}
+            Esc: names the keys
+            Page Up: {ride}
+            fails: at 158 70: {night}dark 1.0, {rest} talk Mom: Let's get there quickly! (more)
+            again: {ride}
+            Page Up: at 158 70: 23:00, rain 0.8, wind 26, car 2, damage 0, traffic none, dark 0.0, clock stands, lights 1 lit, engine off; talk Dad: Is it time, dear? (more)
+            Page Up at the first point: at 158 70: 23:00, rain 0.8, wind 26, car 2, damage 0, traffic none, dark 0.0, clock stands, lights 1 lit, engine off; talk Dad: Is it time, dear? (more)
+            Page Down: {ride}
+            Page Down: {arrived}
+            left: all as before
+            """, told.Text);
+    }
+
     /// <summary>A leftover would show in the free drive after it.</summary>
     [Fact]
     public void Left_at_any_row_it_leaves_nothing_behind()
