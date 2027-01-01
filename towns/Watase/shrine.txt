@@ -72,4 +72,6 @@ place shrine_inn_wakaba on Yamate at 572 left
 place shrine_brewery on Yamate at 634 left
 place shrine_bank on Yamabuki at 92 left
 place shrine_doctor on Yamate at 742 left
+# where the opening scene ends, see quests/opening.csv
+place doctors_office on Yamate at 742 left
 place shrine_bath on Fuji at 40 right
