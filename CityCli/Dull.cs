@@ -8,7 +8,7 @@ namespace CityCli;
 /// <summary>What a driver can notice. Kind: two of the same kind are the same thing to them, such as two houses of one model. At: a point of it that has to be in view. High: how far it stands out of the ground, or 0 for what lies on it.</summary>
 /// <param name="Reach">From so many meters on it counts.</param>
 /// <param name="Walls">Its own, which don't hide it.</param>
-/// <param name="Single">The only one of its kind: an ordered lot, a landmark, a crossing.</param>
+/// <param name="Single">The only one of its kind, named by its place: an ordered lot, a landmark, a crossing. Two car parks are two things; two houses of one model are one.</param>
 sealed record Sight(string Kind, Vector3 At, float High, float Reach, Plot? Walls = null, bool Single = false);
 
 /// <summary>Finds the longest stretches of a drive where nothing new comes into view. New is a landmark, an ordered lot, a crossing, water, what "stands" in land.txt, or a building of a model that wasn't seen for a minute.</summary>
@@ -35,7 +35,8 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
     public readonly record struct Stretch(int From, int To, float Seconds, string Then);
 
     /// <summary>Something that came into view at a place of the way, by its number, and wasn't in view one place before. Ago: how many seconds before it was in view the last time, or null for never.</summary>
-    public readonly record struct Came(int At, string Kind, float? Ago)
+    /// <param name="What">The one of its kind that is in view there, or null for water.</param>
+    public readonly record struct Came(int At, string Kind, float? Ago, Sight? What = null)
     {
         /// <summary>The rule: never seen on this way, or not for a minute. All that are new at one place count as one.</summary>
         public bool New => Ago is not { } ago || ago > Forgotten;
@@ -47,10 +48,10 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
         var seen = new Dictionary<string, float>();
         var comes = new List<Came>();
         for (int i = 0; i < way.Count; i++)
-            foreach (var kind in InView(way[i]).Distinct().ToList())
+            foreach (var (kind, what) in Seen(way[i]).DistinctBy(s => s.Kind).ToList())
             {
                 bool before = seen.TryGetValue(kind, out float then);
-                if (!before || i == 0 || then < way[i - 1].Clock) comes.Add(new(i, kind, before ? way[i].Clock - then : null));
+                if (!before || i == 0 || then < way[i - 1].Clock) comes.Add(new(i, kind, before ? way[i].Clock - then : null, what));
                 seen[kind] = way[i].Clock;
             }
         return comes;
@@ -76,16 +77,19 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
 
     /// <summary>
     /// The streets of a town, driven from end to end both ways as fast as their traffic: for each the seconds in stretches of Quiet or more, on the way that has more of them, and the longest of these.
-    /// A crossing is nothing new here: a town has one everywhere. The worst street first. roads: only these.
+    /// A crossing is new when it comes into view, if it is one of this street where the driver can turn: those of other streets are no choice on this drive. The worst street first. roads: only these.
     /// </summary>
-    /// <returns>Why: for people, a line for each dull stretch of that way with what began and ended it, and one for each thing ordered beside it that never counted. All: every thing by name.</returns>
+    /// <returns>Why: for people, both ways, the worse one first: a line for each dull stretch with what began and ended it, and one for each thing ordered beside it that never counted. All: every thing by name.</returns>
     public List<(Road Road, float Seconds, float Longest, string From, string To, string[] Why, string[] All)> Streets(Plan hub, IReadOnlyList<Road>? roads = null)
     {
         const float each = .5f;                             // s
-        var calm = new Dull(sights.Where(s => !s.Kind.StartsWith("the crossing of ")).ToList(), walls, ground, water);
+        var meets = new Crossings(hub);
         return (roads ?? hub.Roads).Where(r => r.Class != "railway").SelectMany(r => new[] { (Road: r, Side: 1), (Road: r, Side: -1) }).AsParallel().AsOrdered().Select(q =>
         {
             var (r, side) = q;
+            // the crossings of this street, under its own name for them: where three streets meet, the city knows only two
+            var turns = meets[r].Where(m => m.Plus || m.Minus).Select(m => (At: r.At(m.U, 0) is var (mx, my) ? new Vector2((float)(mx + hub.X), (float)(my + hub.Y)) : default, Name: $"the crossing of {hub.Name} {r.Name} and {m.Other.Name}")).ToList();
+            var own = new Dull(sights.Select(s => !Crossed(s) ? s : turns.Find(t => Vector2.Distance(t.At, new(s.At.X, s.At.Y)) < Same) is { Name: { } name } ? s with { Kind = name } : null).OfType<Sight>().ToList(), walls, ground, water) { Names = Names, Landmarks = Landmarks };
             double step = r.Kmh / 3.6 * each;
             var at = Enumerable.Range(0, (int)((r.B - r.A) / step) + 1).Select(i => side > 0 ? r.A + i * step : r.B - i * step).ToList();
             var way = at.Select((u, i) =>
@@ -96,12 +100,27 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
                 var p = new Vector2((float)(x + hub.X - wy * off), (float)(y + hub.Y + wx * off));
                 return new Place(i * each, p, ground(p), MathF.Atan2((float)(wy * side), (float)(wx * side)));
             }).ToList();
-            var comes = calm.Comes(way);
-            var dull = calm.Find(way, comes).Where(s => s.Seconds >= Quiet).ToList();
+            var comes = own.Comes(way);
+            var dull = own.Find(way, comes).Where(s => s.Seconds >= Quiet).ToList();
             string Name(int i) => Text($"{at[i]:0}");
-            return (r, dull.Sum(s => s.Seconds), dull.Count > 0 ? dull[0].Seconds : 0, dull.Count > 0 ? Name(dull[0].From) : "", dull.Count > 0 ? Name(dull[0].To) : "",
-                dull.Count > 0 ? Why(r, way, comes, dull.OrderBy(s => s.From).ToList(), Name, false) : [], dull.Count > 0 ? Why(r, way, comes, dull.OrderBy(s => s.From).ToList(), Name, true) : []);
-        }).AsEnumerable().GroupBy(s => s.r).Select(g => g.MaxBy(s => s.Item2)).Where(s => s.Item2 > 0).OrderByDescending(s => s.Item2).ToList();
+            var inOrder = dull.OrderBy(s => s.From).ToList();
+            return (r, Seconds: dull.Sum(s => s.Seconds), Longest: dull.Count > 0 ? dull[0].Seconds : 0, From: dull.Count > 0 ? Name(dull[0].From) : "", To: dull.Count > 0 ? Name(dull[0].To) : "",
+                Why: own.Why(hub, r, way, comes, inOrder, Name, false), All: own.Why(hub, r, way, comes, inOrder, Name, true));
+        }).AsEnumerable().GroupBy(s => s.r).Select(g => g.OrderByDescending(s => s.Seconds).ToList()).Where(g => g[0].Seconds > 0)
+            .Select(g => (g[0].r, g[0].Seconds, g[0].Longest, g[0].From, g[0].To, g.SelectMany(s => s.Why).ToArray(), g.SelectMany(s => s.All).ToArray())).OrderByDescending(s => s.Seconds).ToList();
+    }
+
+    const float Same = 3;                                   // m between what two roads call their crossing
+    static bool Crossed(Sight s) => s.Kind.StartsWith("the crossing of ");
+
+    /// <summary>The lot of a building as a "lot" line of the plan names it: its street, the one whose lots begin closest to it, the position along that and the side. "" for what stands at no street of the town.</summary>
+    public static string Lot(Plan hub, Sight s)
+    {
+        const double far = 50;                              // m behind where the lots of a street begin
+        var (best, text) = (far, "");
+        foreach (var r in hub.Roads.Where(r => r.Class != "railway"))
+            if (r.Locate(s.At.X - hub.X, s.At.Y - hub.Y, out double u, out double off) && Math.Abs(off) - r.Front < best) (best, text) = (Math.Abs(off) - r.Front, Text($"on {r.Name} at {u:0} {(off > 0 ? r.Sides.Plus : r.Sides.Minus)}"));
+        return text;
     }
 
     const int Named = 6;                                    // of one list in Why
@@ -109,39 +128,39 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
 
     /// <summary>
     /// For people, the dull stretches of one drive along a street, in its order: what was new where each begins and ends, what came into view between and why it didn't count,
-    /// the crossings on it, and what is ordered beside it without ever counting. comes: without the crossings. at: the meters of a place along the street. all: every thing by name, and else one line for a stretch.
+    /// and what is ordered beside it without ever counting. A model is named with its lot. at: the meters of a place along the street. all: every thing by name, and else one line for a stretch.
     /// </summary>
-    string[] Why(Road road, IReadOnlyList<Place> way, List<Came> comes, List<Stretch> dull, Func<int, string> at, bool all)
+    string[] Why(Plan hub, Road road, IReadOnlyList<Place> way, List<Came> comes, List<Stretch> dull, Func<int, string> at, bool all)
     {
+        if (dull.Count == 0) return [Text($"{road.Name} from {at(0)} to {at(way.Count - 1)}: something new at least every {Quiet:0} s")];
+        string Told(Came c) => c.What is { Single: false } s && !Crossed(s) && Lot(hub, s) is { Length: > 0 } lot ? $"{c.Kind} {lot}" : c.Kind;
         static string Some(IEnumerable<string> all) => all.ToList() is var list && list.Count > Named ? $"{string.Join(", ", list.Take(Named))} and {list.Count - Named} more" : string.Join(", ", list);
         var lines = new List<string> { Text($"{road.Name} from {at(0)} to {at(way.Count - 1)} at {road.Kmh:0} km/h, as a road of the kind \"{road.Class}\", {way[^1].Clock:0} s:") };
         string New(int i)
         {
-            var news = comes.Where(c => c.At == i && c.New).Select(c => c.Kind).ToList();
+            var news = comes.Where(c => c.At == i && c.New).Select(Told).ToList();
             string when = Text($"  {way[i].Clock:0} s, at {at(i)}: ");
             if (news.Count == 0) return when + (i == 0 ? "nothing in view as the drive begins" : "the drive ends");
             return when + (news.Count == 1 ? $"new: {news[0]}" : $"{news.Count} new at the same moment, which count as one: {Some(news)}");
         }
-        string First(int i) => comes.Where(c => c.At == i && c.New).Select(c => c.Kind).ToList() is { Count: > 0 } news ? news[0] + (news.Count > 1 ? $" and {news.Count - 1} more at the same moment, which count as one" : "") : "";
+        string First(int i) => comes.Where(c => c.At == i && c.New).Select(Told).ToList() is { Count: > 0 } news ? news[0] + (news.Count > 1 ? $" and {news.Count - 1} more at the same moment, which count as one" : "") : "";
         foreach (var s in dull)
         {
             var between = way.Skip(s.From).Take(s.To - s.From + 1).ToList();
             float Far(Sight sight) => between.Min(p => Vector2.Distance(p.At, new(sight.At.X, sight.At.Y)));
             var inView = comes.Select(c => c.Kind).ToHashSet();
-            var never = sights.Where(c => c.Single && !c.Kind.StartsWith("the crossing of ") && !inView.Contains(c.Kind) && Far(c) < Beside).Select(c => $"    never in view: {c.Kind}, {Unseen(c, way)}").ToList();
+            var never = sights.Where(c => c.Single && !inView.Contains(c.Kind) && Far(c) < Beside).Select(c => $"    never in view: {c.Kind}, {Unseen(c, way)}").ToList();
             if (!all)
             {
-                int again = comes.Where(c => c.At > s.From && c.At <= s.To && !c.New).Select(c => c.Kind).Distinct().Count(), crossings = sights.Count(c => c.Kind.StartsWith("the crossing of ") && Far(c) < (float)road.Kmh / 3.6f);
-                lines.Add(Text($"  {s.Seconds:0} s, at {at(s.From)} to {at(s.To)}: after {(First(s.From) is { Length: > 0 } a ? a : "the start, with nothing in view")}, until {(First(s.To) is { Length: > 0 } b ? b : "the drive ends")}. Not new: {again} {(again == 1 ? "model" : "models")} seen in the {Forgotten:0} s before, {crossings} {(crossings == 1 ? "crossing" : "crossings")}"));
+                int again = comes.Where(c => c.At > s.From && c.At <= s.To && !c.New).Select(c => c.Kind).Distinct().Count();
+                lines.Add(Text($"  {s.Seconds:0} s, at {at(s.From)} to {at(s.To)}: after {(First(s.From) is { Length: > 0 } a ? a : "the start, with nothing in view")}, until {(First(s.To) is { Length: > 0 } b ? b : "the drive ends")}. Not new: {again} {(again == 1 ? "model" : "models")} seen in the {Forgotten:0} s before"));
                 lines.AddRange(never);
                 continue;
             }
             if (lines[^1] != New(s.From)) lines.Add(New(s.From));
             lines.Add(Text($"  {way[s.From].Clock:0} to {way[s.To].Clock:0} s, at {at(s.From)} to {at(s.To)}: nothing new for {s.Seconds:0} s"));
-            var old = comes.Where(c => c.At > s.From && c.At <= s.To && !c.New).GroupBy(c => c.Kind).OrderByDescending(g => g.Count()).ToList();
-            if (old.Count > 0) lines.Add(Text($"    came into view, and is not new because the same was in view in the {Forgotten:0} s before: {Some(old.Select(g => g.Count() == 1 ? g.Key : $"{g.Key} {g.Count()} times"))}"));
-            var crossed = sights.Where(c => c.Kind.StartsWith("the crossing of ") && Far(c) < (float)road.Kmh / 3.6f).Select(c => c.Kind).ToList();
-            if (crossed.Count > 0) lines.Add($"    passed, and never new in a town: {Some(crossed)}");
+            var old = comes.Where(c => c.At > s.From && c.At <= s.To && !c.New).Select(Told).Distinct().ToList();
+            if (old.Count > 0) lines.Add(Text($"    came into view, and is not new because the same was in view in the {Forgotten:0} s before: {Some(old)}"));
             lines.AddRange(never);
             lines.Add(New(s.To));
         }
@@ -160,7 +179,9 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
         return $"hidden by {string.Join(", ", by.Take(Named))}";
     }
 
-    public IEnumerable<string> InView(Place p)
+    public IEnumerable<string> InView(Place p) => Seen(p).Select(s => s.Kind);
+
+    IEnumerable<(string Kind, Sight? What)> Seen(Place p)
     {
         var eye = new Vector3(p.At, p.Height + Eye);
         var ahead = new Vector2(MathF.Cos(p.Heading), MathF.Sin(p.Heading));
@@ -168,7 +189,7 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
         foreach (var s in sights)
         {
             var to = new Vector2(s.At.X, s.At.Y) - p.At;
-            if (to.LengthSquared() < s.Reach * s.Reach && Ahead(to, ahead) && Hides(eye, s.At + new Vector3(0, 0, s.High), s.Walls, near) == null) yield return s.Kind;
+            if (to.LengthSquared() < s.Reach * s.Reach && Ahead(to, ahead) && Hides(eye, s.At + new Vector3(0, 0, s.High), s.Walls, near) == null) yield return (s.Kind, s);
         }
         var waters = new HashSet<string>();
         for (float far = 10; far <= Water; far += 10)
@@ -177,7 +198,7 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
                 var at = p.At + far * (ahead + new Vector2(-ahead.Y, ahead.X) * (Lens * .95f * k / 3));
                 if (water(at) is { } name && !waters.Contains(name) && Hides(eye, new(at, ground(at) + .5f), null, near) == null) waters.Add(name);
             }
-        foreach (var name in waters) yield return name;
+        foreach (var name in waters) yield return (name, null);
     }
 
     /// <summary>The buildings that can hide something from a place.</summary>
@@ -237,7 +258,7 @@ sealed class Dull(IReadOnlyList<Sight> sights, IReadOnlyList<(Plot Walls, float 
                 if ((s.Landmark != null || !town && stands.Contains(s.Title)) && s.Pieces.MaxBy(p => high(p.Name)) is { } main)
                 {
                     double half = Math.Max(s.Pieces.Max(p => p.X) - s.Pieces.Min(p => p.X), s.Pieces.Max(p => p.Y) - s.Pieces.Min(p => p.Y)) / 2;
-                    Add(s.Landmark is { } l ? $"{hub}{l.Type}" : s.Title, main, own.GetValueOrDefault(main), town, half, true);
+                    Add(s.Landmark is { } l ? FormattableString.Invariant($"{hub}{l.Type} on {l.Road.Name} at {l.At:0.#}") : s.Title, main, own.GetValueOrDefault(main), town, half, true);
                     landmarks.Add(sights[^1]);
                 }
             }

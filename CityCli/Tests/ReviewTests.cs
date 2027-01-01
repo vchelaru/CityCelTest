@@ -54,9 +54,11 @@ public class ReviewTests
         Assert.StartsWith("wrong in Alpha/west, the worst first:", west);
         Assert.Contains("Ura is boring for", west);
         Assert.DoesNotContain("Side is boring", west);
-        Assert.DoesNotContain("Saki", west);
+        Assert.DoesNotContain("Saki is boring", west);
+        Assert.DoesNotContain("\nSaki from", west);
         Assert.Contains("Side is boring for", east);               // of city.txt, with a lot of this section
-        Assert.DoesNotContain("Ura", east);
+        Assert.DoesNotContain("Ura is boring", east);
+        Assert.DoesNotContain("\nUra from", east);
         Assert.Contains("the roads into the town: \"drive --quick Alpha\" does", east);
 
         // a list that is short now leaves no longer one behind

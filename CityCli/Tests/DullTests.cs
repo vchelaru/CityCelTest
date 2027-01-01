@@ -49,42 +49,82 @@ public class DullTests
         var dull = Dull.Of(region, _ => 0, _ => 7);
         var seen = Enumerable.Range(0, 40).SelectMany(i => dull.InView(new(0, new(i * 5, 2), 0, 0))).ToHashSet();
         Assert.Contains("the konbini ordered on Alpha Main at 40", seen);
-        Assert.Contains("Alpha shrine", seen);
+        Assert.Contains("Alpha shrine on Main at 150", seen);
         Assert.Contains("the crossing of Alpha Main and Side", seen);
         Assert.DoesNotContain("the crossing of Alpha Main and East", seen);          // a corner
     }
 
-    /// <summary>At 40 km/h, 11 m/s. A crossing halfway changes nothing, and a landmark there does.</summary>
+    /// <summary>At 40 km/h, 11 m/s. A crossing halfway is new from 60 m before it on, and a crossing of two other streets is not.</summary>
     [Fact]
     public void A_long_street_is_boring_in_a_town_until_something_stands_beside_it()
     {
         const string plan = "hub Alpha A at 0,0\nroad Main main 0,0 -> 400,0\nroad Side street 200,0 -> 200,80\n";
         var hub = RegionPlan.Parse(plan).Hubs[0];
         var crossing = new Sight("the crossing of Alpha Main and Side", new(200, 0, 0), .5f, Dull.Crossing);
-        var boring = With([crossing]).Streets(hub);
+        var boring = With([]).Streets(hub);
         Assert.Equal("Main", Assert.Single(boring).Road.Name);
         Assert.InRange(boring[0].Seconds, 34, 37);
-        // it is new from 70 m before it on: 12 s are too few, and 24 s follow
-        Assert.InRange(With([crossing, House("shrine", 200)]).Streets(hub).Single().Seconds, 22, 26);
+        // 12 s before it are too few, and 24 s follow
+        boring = With([crossing]).Streets(hub);
+        Assert.InRange(boring.Single().Seconds, 22, 26);
+        Assert.Contains("after the crossing of Alpha Main and Side, until the drive ends", string.Join("\n", boring[0].Why));
+        // the same one under the name that another street gave it
+        Assert.InRange(With([crossing with { Kind = "the crossing of Alpha Side and Other" }]).Streets(hub).Single().Seconds, 22, 26);
+        // one of a neighbor street, in view between the houses: no choice on this drive
+        Assert.InRange(With([crossing with { At = new(200, 30, 0) }]).Streets(hub).Single().Seconds, 34, 37);
         Assert.Empty(With([House("a", 120), House("b", 240), House("c", 330), House("d", 60)]).Streets(hub));
     }
 
-    /// <summary>A shrine halfway, and a car park that is too low to count from the road.</summary>
+    /// <summary>A shrine that comes into view with the crossing, and a car park that is too low to count from the road.</summary>
     [Fact]
     public void A_boring_street_says_what_came_into_view_and_what_never_counted()
     {
         var hub = RegionPlan.Parse("hub Alpha A at 0,0\nroad Main main 0,0 -> 400,0\nroad Side street 200,0 -> 200,80\n").Hubs[0];
         var crossing = new Sight("the crossing of Alpha Main and Side", new(200, 0, 0), .5f, Dull.Crossing, Single: true);
         var park = new Sight("the carpark ordered on Alpha Main at 300", new(300, 12, 0), .2f, 2, Single: true);
-        var boring = With([crossing, House("a", 60), House("shrine", 200), House("torii", 200), House("a", 330), park]).Streets(hub).Single();
+        var boring = With([crossing, House("a", 60), House("shrine", 210), House("torii", 210), House("a", 330), park]).Streets(hub).Single();
         var (why, all) = (string.Join("\n", boring.Why), string.Join("\n", boring.All));
         Assert.Contains("Main from 0 to 400 at 40 km/h", why);
-        Assert.Contains("after shrine and 1 more at the same moment, which count as one, until the drive ends. Not new: 1 model seen in the 60 s before, 1 crossing", why);
-        Assert.Equal(3, boring.Why.Length);
-        Assert.Contains("2 new at the same moment, which count as one: shrine, torii", all);
-        Assert.Contains("is not new because the same was in view in the 60 s before: a", all);
-        Assert.Contains("never new in a town: the crossing of Alpha Main and Side", all);
+        Assert.Contains("after the crossing of Alpha Main and Side and 2 more at the same moment, which count as one, until the drive ends. Not new: 1 model seen in the 60 s before", why);
+        Assert.Equal(5, boring.Why.Length);                        // both ways
+        Assert.Contains("3 new at the same moment, which count as one: the crossing of Alpha Main and Side, shrine on Main at 210 north, torii on Main at 210 north", all);
+        Assert.Contains("is not new because the same was in view in the 60 s before: a on Main at 330 north", all);
         Assert.Contains("never in view: the carpark ordered on Alpha Main at 300, 0.2 m high, so that it counts from 2 m on, and the drive comes no closer than", why);
+    }
+
+    /// <summary>Homes on the north side, and a tower at the east end that is new only to who drives toward it.</summary>
+    [Fact]
+    public void A_boring_street_is_explained_both_ways()
+    {
+        var hub = RegionPlan.Parse("hub Alpha A at 0,0\nroad Main main 0,0 -> 400,0\n").Hubs[0];
+        var boring = With([House("a", 60), House("a", 200), House("a", 340), new Sight("tower", new(395, 12, 0), 30, 300)]).Streets(hub).Single();
+        Assert.StartsWith("Main from 400 to 0 at 40 km/h", boring.Why[0]);          // the worse way first
+        Assert.Contains("until the drive ends", boring.Why[1]);
+        Assert.Contains(boring.Why, l => l.StartsWith("Main from 0 to 400 at 40 km/h"));
+        Assert.Contains(boring.Why, l => l.Contains("after tower on Main at 395 north, until the drive ends"));
+        Assert.Contains(boring.All, l => l.StartsWith("Main from 0 to 400 at 40 km/h"));
+        // a way without a dull stretch gets one line: three towers beyond the east end, each in view from closer
+        var east = With([new Sight("t1", new(450, 0, 0), 40, 400), new Sight("t2", new(450, 0, 0), 25, 250), new Sight("t3", new(450, 0, 0), 12, 120)]).Streets(hub).Single();
+        Assert.Contains("Main from 0 to 400: something new at least every 15 s", east.Why);
+    }
+
+    [Fact]
+    public void A_second_landmark_of_one_type_is_new_and_a_row_of_the_same_homes_is_not()
+    {
+        Catalog.Use([]);
+        var region = RegionBuilder.Build(RegionPlan.Parse("""
+            hub Alpha A at 0,0
+            road Main main 0,0 -> 400,0
+            landmark shrine on Main at 100 north
+            landmark shrine on Main at 300 north
+            """));
+        var shrines = Dull.Of(region, _ => 0, _ => 7).Comes(East(400)).Where(c => c.Kind.Contains(" shrine on ")).ToList();
+        Assert.Equal(["Alpha shrine on Main at 100", "Alpha shrine on Main at 300"], shrines.Select(c => c.Kind));
+        Assert.All(shrines, c => Assert.True(c.New));
+
+        var homes = With(Enumerable.Range(1, 12).Select(i => House("home_86", i * 30)).ToList()).Comes(East(400));
+        Assert.Equal(1, homes.Count(c => c.New));
+        Assert.Equal("home_86 on Main at 30 north", Dull.Lot(region.Plan.Hubs[0], homes[0].What!) is var lot ? $"{homes[0].Kind} {lot}" : "");
     }
 
     [Fact]
@@ -120,6 +160,6 @@ public class DullTests
         Assert.InRange(Of("East", "north").Seen, 0, 50);
         Assert.Equal("the konbini of line 6", Of("East", "north").By);
         Assert.Equal((0, null), (Of("West", "south").Seen, Of("West", "south").By));
-        Assert.Contains("\"Alpha radiotower\"", Assert.Throws<CliError>(() => Sees.Find(dull, hub, "castle")).Message);
+        Assert.Contains("\"Alpha radiotower on Main at 100\"", Assert.Throws<CliError>(() => Sees.Find(dull, hub, "castle")).Message);
     }
 }
