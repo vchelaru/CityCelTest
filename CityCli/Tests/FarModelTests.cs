@@ -69,6 +69,7 @@ public class FarModelTests
         ["konbini"] = "one or two in a town",
         ["warehouse"] = "only at a harbor, some dozens",
         ["yard"] = "no model",
+        ["farm"] = "no model of its own: its house and its storehouse have theirs",
         ["bathhouse"] = "one or two in a town",
         ["ryokan"] = "a few in a street of inns",
         ["hotspring"] = "one in a town",
