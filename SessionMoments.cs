@@ -14,6 +14,7 @@ public static class SessionMoments
     const int Together = 60, Window = 30;                        // steps: findings this close are one moment; the time over which energy is compared
     // What just gets a mention. An ordinary drive over curbs, ramps and against walls stays below.
     const float Meters = .1f, Turned = .05f, Speed = 1, Stopped = 3, Turning = 2, Spin = 3, Energy = 8, Tipped = 1, TippedFor = 2, StuckFor = 3, StuckIn = .5f, Popped = .08f, Deep = .25f, Leaning = .5f;
+    const float Sunk = .3f, Roof = 1.5f;                         // m: ground this far above the underside of the car, and no further than a low roof, is ground that it went into
 
     static string Text(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
 
@@ -34,8 +35,11 @@ public static class SessionMoments
                 if (i == 0 || Finite(steps[i - 1])) found.Add(new(steps[i], float.PositiveInfinity, "a value is not finite from here on"));
             }
             else if (i > begin && Finite(steps[i - 1])) Compare(steps, i, begin, car, found);
-            if (world == null || !Finite(steps[i]) || Math.Max(MathF.Abs(steps[i].Pitch), MathF.Abs(steps[i].Roll)) < Leaning) continue;
+            if (world == null || !Finite(steps[i])) continue;
             if (steps[i].Origin != from) (near, from) = (world.From(steps[i].Origin), steps[i].Origin);
+            float over = near!.GroundAt(steps[i].Position, steps[i].Height + Roof).Height - steps[i].Height;
+            if (over >= Sunk) found.Add(new(steps[i], over / Sunk, Text($"below the ground: it is {over:F2} m above the middle of the car's underside")));
+            if (Math.Max(MathF.Abs(steps[i].Pitch), MathF.Abs(steps[i].Roll)) < Leaning) continue;
             float deep = Inside(near!, steps[i], car);
             if (deep >= Deep) found.Add(new(steps[i], deep / Deep, Text($"body is {deep:F2} m inside something solid")));
         }

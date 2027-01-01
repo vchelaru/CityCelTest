@@ -261,7 +261,7 @@ static class Help
             Without options: when and how long, events (start, R, map clicks, H, wind, sky and haze where their sliders
             stopped, every lightning), top speed, and the suspicious moments, worst first:
             a place, height or angle that changed more in one step than the speeds explain, a sudden gain of speed, spin or energy, a car
-            that is stuck or tipped over for seconds, and values that are not finite. It reports what the numbers do, not why.
+            that is stuck or tipped over for seconds, a car whose underside is 0.3 m or more below the ground, and values that are not finite. It reports what the numbers do, not why.
             --replay                   Drives the recorded input through the physics of the code as it is now, with the car and the city of the
                                        recording. Says that every step is exactly the same, or which one differs first, and then also
                                        lists the suspicious moments of the new drive. Exit code 1 when it differs.
