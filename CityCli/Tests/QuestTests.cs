@@ -110,6 +110,62 @@ public class QuestTests
         }
     }
 
+    /// <summary>Nobody copies another quest to begin one: the new file has every row that the game needs, and only its lines are missing.</summary>
+    [Fact]
+    public void New_quest_writes_a_quest_that_talk_accepts_and_talk_names_every_line_that_is_still_to_write()
+    {
+        using var f = new Folder(Plan);
+        var (text, code) = f.Run("new-quest", "trip", "home", "doctor", "home");
+        Assert.True(code == 0, text);
+        var written = File.ReadAllText(Path.Combine(f.Root, "quests", "trip.csv"));
+        Assert.Equal("""
+            point,place,action,who,details
+            begin,home,start,,trip (to write)
+            ,,car,,
+            ,,say,,(to write)
+            to_doctor,doctor,fail,,hit over 5: (to write)
+            ,,fail,,off the way over 100: (to write)
+            ,,drive,,Drive to doctor
+            at_doctor,,say,,(to write)
+            to_home,home,fail,,hit over 5: (to write)
+            ,,fail,,off the way over 100: (to write)
+            ,,drive,,Drive to home
+            at_home,,say,,(to write)
+            ,,end,,
+
+            """.ReplaceLineEndings("\n"), written);
+        Assert.Contains(" 11  ,,drive,,Drive to home", text);
+        Assert.Contains("the lines in rows 4, 5, 6, 8, 9, 10, 12.", text);
+
+        var told = f.Run("talk");
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Contains("quest trip of quests/: trip (to write). Points: begin (row 2), to_doctor (row 5), at_doctor (row 8), to_home (row 9), at_home (row 12)", told.Text);
+        Assert.Contains("  look at this, though it is no mistake: quests/trip.csv still has (to write) in row 2, 4, 5, 6, 8, 9, 10, 12\n", told.Text);
+        Assert.EndsWith("no mistakes", told.Text);
+
+        // and it plays from Esc, Stories to its end
+        var played = f.Draw("draft");
+        Assert.True(played.Code == 0, played.Text);
+        Assert.Equal(["Stories trip (to write)", "says: (to write)", "drive: Drive to doctor", "says: (to write)", "drive: Drive to home", "says: (to write)", "at the end: Done"], played.Text.Split('\n'));
+
+        // on the sheet each drive has its own two failures, and begins again by itself
+        var sheet = f.Draw("talk", "trip", "--dir", Path.Combine(f.Root, "out", "trip"));
+        Assert.True(sheet.Code == 0, sheet.Text);
+        Assert.Equal(["to_doctor, row 7: the failure of row 5", "to_doctor, row 7: the failure of row 6", "to_home, row 11: the failure of row 9", "to_home, row 11: the failure of row 10"],
+            sheet.Text.Split('\n').Where(l => l.Contains("made to happen")).Select(l => l[(l.IndexOf(".png  ") + 6)..].Split(", made")[0]));
+        Assert.Equal(2, sheet.Text.Split('\n').Count(l => l.StartsWith("arrived after")));
+
+        // a written line isn't named any more, and a quest that is there stays as it is
+        f.Write("quests/trip.csv", written.Replace("begin,home,start,,trip (to write)", "begin,home,start,,A trip"));
+        Assert.Contains("still has (to write) in row 4, 5,", f.Run("talk").Text);
+        Assert.Contains("is there already", f.Refuses("new-quest", "trip", "doctor", "home"));
+        Assert.Equal("begin,home,start,,A trip", File.ReadLines(Path.Combine(f.Root, "quests", "trip.csv")).ElementAt(1));
+        Assert.Contains("there is no place 'harbor' on any map. \"citycli talk --places <town> --text\" lists the places of a town. Towns with places: Alpha", f.Refuses("new-quest", "far", "home", "harbor"));
+        Assert.False(f.Has("quests", "far.csv"));
+        Assert.Contains("can't be the name of a quest", f.Refuses("new-quest", "My Trip", "home", "doctor"));
+        Assert.Contains("something is missing", f.Refuses("new-quest", "short", "home"));
+    }
+
     /// <summary>More than fit: the list moves along with the chosen one, which is always in view.</summary>
     [Theory]
     [InlineData("keys")]

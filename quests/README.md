@@ -1,6 +1,7 @@
 # Quests
 
 Each `.csv` file here is a quest, and its file name is the quest's name. Edit it in a spreadsheet program or as text, save, and press H in the running game.
+A new one: `citycli new-quest <name> <place> <place> ...` writes a file that plays, with the car at the first place, a drive to each further place with its two failures, and `(to write)` where the title and each line belong. `citycli talk` names the rows that still have it.
 Start it in the game: Esc, Stories. While it plays, Page Down begins it again at its next point and Page Up at the one before, with the hour, the weather and the car that it would have there.
 `citycli talk` finds mistakes and names the row, and lists every place, face with its moods, car and weather that a cell can name.
 `citycli talk --places <town>` lists every place of a town with its street and building, and puts a picture of each on one sheet.
@@ -28,7 +29,7 @@ Start it in the game: Esc, Stories. While it plays, Page Down begins it again at
 | traffic | `none`, `normal` | |
 | car | a file of `cars/`. Nothing: the player's own car | it stands at the place |
 | ask | `name` | |
-| fail | `hit over 5: Careful! Please drive safely.` (percent of damage) or `off the way over 100: ...` (meters) | stands above the `drive`. Its point starts over |
+| fail | `hit over 5: Careful! Please drive safely.` (percent of damage) or `off the way over 100: ...` (meters) | stands above the `drive`, in the same point. That point starts over. It holds to the end of its point only |
 | end | nothing, or the quest that starts next | always the last row |
 
 When a quest ends or is left, everything it changed is as before.

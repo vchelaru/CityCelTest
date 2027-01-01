@@ -158,7 +158,11 @@ public sealed partial class Story
         _row = row;
         Changes++;
         var (point, action) = Playing!.Rows[row];
-        if (row == 0 || Playing.Rows[row - 1].Point != point) _kept[point] = Keep?.Invoke() ?? (() => { });
+        if (row == 0 || Playing.Rows[row - 1].Point != point)
+        {
+            _kept[point] = Keep?.Invoke() ?? (() => { });
+            _watches.Clear();                                                   // a failure holds in its own point only
+        }
         if (action is QuestWatch watch) _watches.Add(watch);
         action.Begin(this);
     }
@@ -188,11 +192,11 @@ public sealed partial class Story
         then[at].Begin(this);
     }
 
-    /// <summary>From this row on, with what the rows before it watch.</summary>
+    /// <summary>From this row on, with what the rows before it in its point watch.</summary>
     void Again(int row)
     {
         _watches.Clear();
-        foreach (var (_, action) in Playing!.Rows.Take(row)) if (action is QuestWatch watch) { _watches.Add(watch); watch.Begin(this); }
+        foreach (var (point, action) in Playing!.Rows.Take(row)) if (point == Playing.Rows[row].Point && action is QuestWatch watch) { _watches.Add(watch); watch.Begin(this); }
         Enter(row);
     }
 

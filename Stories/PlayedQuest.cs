@@ -31,7 +31,7 @@ public abstract class QuestAction
     public virtual bool Drives => false;
 }
 
-/// <summary>What makes the player drive a part of the quest again. It holds from its row on, as long as the player drives.</summary>
+/// <summary>What makes the player drive a part of the quest again. It holds from its row to the end of its point, as long as the player drives.</summary>
 public abstract class QuestWatch : QuestAction
 {
     /// <summary>Every frame of driving. True: it has happened.</summary>
