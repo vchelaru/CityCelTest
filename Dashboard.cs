@@ -13,7 +13,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// Speedometer at the bottom right with a small tachometer, the gas and the gear beside it, a round map at the bottom left, clock at the top right. Drawn with Gum, in units of 1/720 of the
-/// window's height, so it keeps its proportions in any window.
+/// height of what it is drawn into, so it keeps its proportions in any window.
 /// </summary>
 public sealed class Dashboard
 {
@@ -31,31 +31,32 @@ public sealed class Dashboard
     /// <summary>The colors for the next Build.</summary>
     public Palette Palette { set => _palette = value; }
     readonly ContainerRuntime _root = new();
+    /// <summary>What is on screen while driving. _keptLayer: only for its picture.</summary>
+    public static readonly Layer Layer = new();
+    static readonly Layer _keptLayer = new();
     /// <summary>What hardly ever changes: the faces of the dials and the key hints. Gum never draws it with the rest: it is drawn into a picture when it changes, before the scene (Keep), and the
     /// picture is shown in its place, see "Render Targets" in Gum's docs. The needles, the gear, the lamp, the map and the clock stay with Gum.</summary>
     readonly ContainerRuntime _kept = new();
     readonly List<ContainerRuntime> _faces = new();
     RenderTarget2D? _picture;
-    (int, int, float, float, float) _made;
+    (Point, float, float) _made;
     long _changed;                                                             // when it last had to be drawn again for another reason than its letters
     int _looks;
     int _letters;                                                              // which fonts the texts in it had when it was drawn
     readonly List<TextRuntime> _keptTexts = new();
-    readonly GraphicalUiElement[] _keptRoots;
     bool _showsKeys = true;
     bool _stale = true;
     Rectangle _hintsAt, _facesAt;
-    GumBatch? _batch;
     readonly SpriteBatch _sprites;
     readonly List<GraphicalUiElement> _low = new();                             // the dials and the map
-    KeyHints _keys = null!;
+    KeyHints _keys = null!, _questKeys = null!;
     ContainerRuntime _dryKey = null!;
     bool _buttons;
     CircleRuntime _goal = null!;
-    readonly CircleRuntime[] _others = new CircleRuntime[Online.Party.Players - 1];
+    readonly SpriteRuntime[] _others = new SpriteRuntime[Online.Party.Players - 1];   // an arrow for each other player, in their color
     static readonly float MapMiddle = Margin + Size / 2, MapRadius = Size / 2 - 11;                      // the ring covers its edge
     readonly GraphicsDevice _device;
-    readonly Texture2D _arrow;
+    readonly Texture2D _arrow, _white;
     readonly RouteLine _route;
     ContainerRuntime _north = null!;
     float _shownNorth;
@@ -75,13 +76,14 @@ public sealed class Dashboard
         KernSmithFontCreator.RegisterFont(Panels.Japanese, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Content", "NotoSansJP-Bold.otf")), "Bold");
         _device = game.GraphicsDevice;
         _arrow = WorldMap.Arrow(_device);
+        _white = WorldMap.Arrow(_device, Microsoft.Xna.Framework.Color.White);
         _route = new RouteLine(_device);
         _root.Dock(Dock.Fill);
-        _root.AddToRoot();
         _root.HasEvents = false;
+        Hud.Add(_root, Layer);
         _kept.Dock(Dock.Fill);
         _kept.HasEvents = false;
-        _keptRoots = [_kept];
+        Hud.Add(_kept, _keptLayer);
         _sprites = new SpriteBatch(_device);
     }
 
@@ -133,11 +135,13 @@ public sealed class Dashboard
         MapFrame();
         yield return null;
         _kept.AddChild((_keys = Keys(KeyHints.Driving, KeyHints.DrivingButtons)).All);
+        _kept.AddChild((_questKeys = Keys(KeyHints.Quest, KeyHints.QuestButtons)).All);
+        _questKeys.All.Visible = false;
         (_dry, _dryKey, _) = Panels.Prompt("F", Margin + 60, _palette, "Out of gas: fill up");
         _root.AddChild(_dry);                                               // above the hint of a circle
         NameDry();      // above the hint of a circle
 
-        var plate = new RectangleRuntime { Width = 116, Height = 50, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
+        var plate = _plate = new RectangleRuntime { Width = 116, Height = 50, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
         plate.Anchor(Anchor.TopRight);
         (plate.X, plate.Y) = (-Margin, Margin);
         _root.AddChild(plate);
@@ -157,7 +161,7 @@ public sealed class Dashboard
     {
         set
         {
-            _keys.Buttons = value;
+            _keys.Buttons = _questKeys.Buttons = value;
             if (value == _buttons) return;
             (_buttons, _stale) = (value, true);
             NameDry();
@@ -170,10 +174,22 @@ public sealed class Dashboard
         {
             if (value == _pad) return;
             (_pad, _stale) = (value, true);
-            _keys.Kind = value;
+            _keys.Kind = _questKeys.Kind = value;
         }
     }
     PadKind _pad;
+    KeyHints Shows => _questKeys.All.Visible ? _questKeys : _keys;
+    /// <summary>A quest plays: the hints are only those for driving, and while it shows something the clock is away.</summary>
+    public (bool Plays, bool Stages) Quest
+    {
+        set
+        {
+            if (_plate.Visible == value.Stages) _plate.Visible = !value.Stages;
+            if (_questKeys.All.Visible == value.Plays) return;
+            (_questKeys.All.Visible, _keys.All.Visible, _stale) = (value.Plays, !value.Plays, true);
+        }
+    }
+    RectangleRuntime _plate = null!;                                            // of the clock
     internal string DryKey => _dryKey.Children.OfType<TextRuntime>().First().Text!;
     void NameDry() => Panels.Name(_dryKey, _buttons ? "D-pad down" : "F");
 
@@ -211,7 +227,11 @@ public sealed class Dashboard
         n.Anchor(Anchor.Center);
         North(_shownNorth);
         for (int i = 0; i < _others.Length; i++)
-            frame.AddChild(_others[i] = new CircleRuntime { Width = 16, Height = 16, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, IsFilled = true, StrokeColor = Ink, StrokeWidth = 3, Visible = false });
+            frame.AddChild(_others[i] = new SpriteRuntime
+            {
+                Texture = _white, WidthUnits = Gum.DataTypes.DimensionUnitType.Absolute, HeightUnits = Gum.DataTypes.DimensionUnitType.Absolute, Width = 28, Height = 28,
+                XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, Visible = false,
+            });
         frame.AddChild(_goal);                                              // over the N, when it lies in the north
 
         void Ring(float r, float width, Color color) => frame.AddChild(new CircleRuntime { X = Size / 2 - r, Y = Size / 2 - r, Width = r * 2, Height = r * 2, IsFilled = false, StrokeColor = color, StrokeWidth = width });
@@ -302,10 +322,13 @@ public sealed class Dashboard
 
     /// <summary>For tests: the column with the keys is on screen.</summary>
     internal bool ShowsKeys => _showsKeys;
-    internal string Hints => _keys.Seen;
+    internal string Hints => Shows.Seen;
 
     /// <summary>For tests: where the needle of the gas points, 0 to 1, and what else shows.</summary>
     internal string GasShown => FormattableString.Invariant($"{(From - _gas.Rotation) / Sweep:F2}{(_lamp.Visible ? " lamp" : "")}{(_dry.Visible ? " message" : "")}");
+
+    /// <summary>For tests: how far the arrow of each other player on the map is turned, in degrees against the clock from pointing right.</summary>
+    internal string OthersShown => string.Join(' ', _others.Where(o => o.Visible).Select(o => FormattableString.Invariant($"{(o.Rotation % 360 + 360) % 360:0}")));
 
     /// <summary>For tests: the arrow of a blinker that is lit at this moment.</summary>
     internal string SignalShown => _turns[0].Visible ? "left" : _turns[1].Visible ? "right" : "none";
@@ -315,13 +338,11 @@ public sealed class Dashboard
     /// <summary>What the needles point at, read back from their angles.</summary>
     public string Shown => $"{(From - _speed.Rotation) / Sweep * _speedTop:F1} km/h {(From - _rpm.Rotation) / Sweep * _rpmTop:F0} rpm {_gear.Text}";
 
-    /// <summary>At the beginning of a frame, before anything is drawn: draws what stands still into its picture again, if it changed or the window did.</summary>
-    public void Keep()
+    /// <summary>At the beginning of a frame, before anything is drawn: draws what stands still into its picture again, if it changed or the size did. size: of the picture that it will be shown in.</summary>
+    public void Keep(Point size)
     {
-        var size = _device.PresentationParameters;
-        var renderer = GumService.Default.SystemManagers.Renderer;
         // Gum follows a new size of the window a little later than the back buffer does, so its own numbers count too
-        var made = (size.BackBufferWidth, size.BackBufferHeight, renderer.Camera.Zoom, GraphicalUiElement.CanvasWidth, GraphicalUiElement.CanvasHeight);
+        var made = (size, GraphicalUiElement.CanvasWidth, GraphicalUiElement.CanvasHeight);
         if (_faces.Count == 0) return;
         // Gum makes sharper letters for a new size of the window a quarter of a second after it stopped changing, and only for texts that it is shown. So for two seconds after a change,
         // and three frames at least, it looks at these in every frame, and the picture is drawn again when their letters are others. All the time, that would take 0.2 ms a frame
@@ -330,34 +351,31 @@ public sealed class Dashboard
         if (looks)
         {
             _looks = Math.Max(_looks - 1, 0);
-            renderer.PreRenderRoots(_keptRoots);
+            Hud.Prepare(_keptLayer, size);
         }
         if (!_stale && made == _made && (!looks || Letters() == _letters)) return;
         _made = made;
-        if (_picture == null || _picture.Width != size.BackBufferWidth || _picture.Height != size.BackBufferHeight)
+        if (_picture == null || _picture.Width != size.X || _picture.Height != size.Y)
         {
             _picture?.Dispose();
-            _picture = new RenderTarget2D(_device, size.BackBufferWidth, size.BackBufferHeight, false, SurfaceFormat.Color, DepthFormat.None);
+            _picture = new RenderTarget2D(_device, size.X, size.Y, false, SurfaceFormat.Color, DepthFormat.None);
         }
-        _batch ??= new GumBatch();
-        _kept.UpdateLayout();
+        var renderer = GumService.Default.SystemManagers.Renderer;
         _device.SetRenderTarget(_picture);
         _device.Clear(Microsoft.Xna.Framework.Color.Transparent);
         renderer.IsDrawingToTransparentTarget = true;                       // so that what lies over each other adds up, and the picture is laid over the scene with AlphaBlend
-        _batch.Begin();
-        _batch.Draw(_kept);
-        _batch.End();
+        Hud.Draw(_keptLayer, size);
         renderer.IsDrawingToTransparentTarget = false;
         _device.SetRenderTarget(null);
         _letters = Letters();
         // in pixels, with room for what is drawn beyond a box: the rims of the caps and the outlines of the words
-        float unit = size.BackBufferHeight / 720f;
+        float unit = size.Y / 720f;
         Rectangle Around(IEnumerable<GraphicalUiElement> all)
         {
             float left = all.Min(e => e.AbsoluteLeft) - 8, top = all.Min(e => e.AbsoluteTop) - 8, right = all.Max(e => e.AbsoluteRight) + 8, bottom = all.Max(e => e.AbsoluteBottom) + 8;
-            return Rectangle.Intersect(new((int)MathF.Floor(left * unit), (int)MathF.Floor(top * unit), (int)MathF.Ceiling((right - left) * unit) + 1, (int)MathF.Ceiling((bottom - top) * unit) + 1), new(0, 0, size.BackBufferWidth, size.BackBufferHeight));
+            return Rectangle.Intersect(new((int)MathF.Floor(left * unit), (int)MathF.Floor(top * unit), (int)MathF.Ceiling((right - left) * unit) + 1, (int)MathF.Ceiling((bottom - top) * unit) + 1), new(0, 0, size.X, size.Y));
         }
-        (_hintsAt, _facesAt, _stale) = (Around([_keys.All]), Around(_faces), false);
+        (_hintsAt, _facesAt, _stale) = (Around([Shows.All]), Around(_faces), false);
     }
 
     int Letters()
@@ -382,9 +400,7 @@ public sealed class Dashboard
     {
         if (live)
         {
-            _batch!.Begin();
-            _batch.Draw(_kept);
-            _batch.End();
+            Hud.Draw(_keptLayer, new(_device.Viewport.Width, _device.Viewport.Height));
             return;
         }
         KeptShown = (hints && _picture != null && !_stale, faces && _picture != null && !_stale);
@@ -396,8 +412,8 @@ public sealed class Dashboard
     }
 
     /// <summary>step: minutes from one time on the clock to the next. look: the colors of this moment. goal: a place to mark on the map, on its rim when it is
-    /// further away. route: the way there. talking: a talk covers the dials and the map. keys: they do now what the column says. paused: the window of the pause has the mouse and the time. gas: 0 to 1, a full tank. signal: the side of the blinker that is lit now, 1 left and -1 right.</summary>
-    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, Traffic.Route? route = null, bool talking = false, bool keys = true, bool paused = false, IReadOnlyList<OnMap>? others = null, float gas = 1, int signal = 0)
+    /// further away. route: the way there. talking: a talk covers the dials and the map. keys: they do now what the column says. gas: 0 to 1, a full tank. signal: the side of the blinker that is lit now, 1 left and -1 right.</summary>
+    public void Draw(GameTime time, in CarState car, double hour, int step, MiniMap map, Look look, System.Numerics.Vector2? goal = null, Traffic.Route? route = null, bool talking = false, bool keys = true, IReadOnlyList<OnMap>? others = null, float gas = 1, int signal = 0)
     {
         var window = _device.Viewport;
         float unit = window.Height / 720f;
@@ -421,7 +437,7 @@ public sealed class Dashboard
             if (!there) continue;
             var at = map.ToDial(car, others![i].Place);
             at *= Math.Min(1, .93f / Math.Max(at.Length(), .01f)) * MapRadius;
-            (_others[i].X, _others[i].Y, _others[i].FillColor) = (Size / 2 + at.X, Size / 2 + at.Y, others[i].Color);
+            (_others[i].X, _others[i].Y, _others[i].Color, _others[i].Rotation) = (Size / 2 + at.X, Size / 2 + at.Y, others[i].Color, map.Turn(car, others[i].Heading));
         }
         ShowKept(keys, !talking);
         if (!talking)
@@ -442,7 +458,6 @@ public sealed class Dashboard
         if (car.Gear != _shownGear) _gear.Text = GearNames[Math.Max(_shownGear = car.Gear, 0)];
         int now = Minute(hour, step);
         if (now != _shownTime) _clock.Text = Times[_shownTime = now];
-        if (!paused) GumService.Default.Update(time);
-        GumService.Default.Draw();
+        Hud.Draw(Layer, new(window.Width, window.Height));
     }
 }

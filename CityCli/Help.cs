@@ -153,11 +153,13 @@ static class Help
             """,
             "citycli stage out/people/cast.txt"),
         new("talk",
-            "Check the files of talks/, or show every line of one talk or radio call as the game does",
+            "Check the files of talks/ and quests/, or show every line of one talk, radio call or quest as the game does",
             "citycli talk [<name>] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>]",
             """
             Without a name: every mistake with its file and line, or a list of all talks, radio calls and quests. A talk that can't end is a mistake.
             With a name: one picture of each page, and one after the end, with the car near the spot that starts it.
+            With the name of a quest of quests/: plays it from its first row to its last. A picture of each line and three of each move of the camera and each drive, which it drives
+            itself at 40 km/h with the real traffic, and how long the drive took. --pick and --hour are not for these. quests/README.md says how to write one.
             talks/sample.txt begins with how a talk, a quest and a spot are written.
             --pick <numbers>    Which choice to take at each question, from 1. Default: always the first.
             --hour <h:mm>       Default: the start time in daylight.txt.
@@ -171,6 +173,7 @@ static class Help
             "citycli drive \"<place>\" | --hand \"<inputs>\" [--from \"<spot>\" | --after <drive>] [--speed 40] [--for <seconds>] [--every <seconds>] [--hour 17:45] [--car van] [--plan <file>] [--land <file>]\n       citycli drive --quick \"<hub>\" | \"<spot> -> <place>\" [...] [--car van] [--plan <file>] [--land <file>]",
             """
             It drives with the pedals and the wheel only, in the real traffic: it slows down for bends, stops at red lights and lets others go first.
+            It takes the quickest way, as the line on the map does: seconds at the speed of each road, and more for every crossing. It names the roads of that way with their meters.
             Narrow roads, alleys and dead ends have no lanes: there it keeps to the middle at up to 20 km/h, and it never turns around in them.
             A place is <hub>, <hub> <landmark>, <hub>.<road> at <position>, <hub> <x,y>, or <x,y> of the whole land.
             It prints a sheet of pictures from the driving camera, each with the time of the drive, the place and the speed on it, and in words: how far,
@@ -180,7 +183,7 @@ static class Help
             ordered lot, a crossing, water within 100 m, something that "stands" in land.txt, and a building of a model that wasn't seen in the last minute. It
             counts from where it is a tenth as high as it is far away (a house from about 70 m), and not behind buildings or hills. A bend is nothing
             new, and neither are trees, fields and things far away. Each line ends with what came next.
-            --quick               Without pictures and faster than real time, for several routes at once: whether each arrives, its hits, and about the most draws and triangles
+            --quick               Without pictures and faster than real time, for several routes at once: whether each arrives, the roads of its way, its hits, and about the most draws and triangles
                                   of a frame. A route is "<spot> -> <place>", or only a town for all roads into it, each from 500 m before it. All five roads into
                                   Shinto take a minute. Exit code 1: one didn't arrive, or hit something. Each has a number for --after, too:
                                     citycli drive --quick Shinto "Sakura.Ekimae at 20 ahead -> Sakura shrine"

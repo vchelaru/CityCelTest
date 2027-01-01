@@ -362,12 +362,18 @@ sealed class NightLights : IDisposable
         _beamWay.SetValue(new Vector4(k, s, -MathF.Tan(pitch), strength));
     }
 
+    /// <summary>A quest keeps the windows dark so far around a place of the land, 0 for nowhere, and the ground floors of these houses lit.</summary>
+    public (Flat At, float Far, IReadOnlyList<Flat> Lit) Quest = (default, 0, []);
+
     /// <summary>Before the picture: the light on the ground around the eye.</summary>
     public int Prepare(double hour, Vector3 eye, Vector3 ahead, Flat origin, Haze haze)
     {
         _lamps.SetValue(Night.Lamps(hour));
         _lit.SetValue(Night.Lit(hour));
         _copyFrom.SetValue(new Vector2(origin.X % 64, origin.Y % 64));
+        Vector2 Lit(int i) => i < Quest.Lit.Count ? new(Quest.Lit[i].X - origin.X, Quest.Lit[i].Y - origin.Y) : new(1e6f);
+        _fx.Parameters["QuestDark"].SetValue(new Vector4(Quest.At.X - origin.X, Quest.At.Y - origin.Y, Quest.Far, 0));
+        _fx.Parameters["QuestLit"].SetValue(new Vector4(Lit(0), Lit(1).X, Lit(1).Y));
         // ---- how dark it is here, and the glow of the towns
         var here = new Flat(eye.X, eye.Y) + origin;
         float close = float.MaxValue;

@@ -1623,20 +1623,31 @@ public sealed partial class CityBuilder
         var s = _layout.Add("horizon");
         var b = _layout.Bounds;
         double cx = (b.X0 + b.X1) / 2, cy = (b.Y0 + b.Y1) / 2, rx = (b.X1 - b.X0) / 2, ry = (b.Y1 - b.Y0) / 2;
+        // the ring is an ellipse, and the corners of a large town reach past it: there a tower stood on a street, and another in two houses. Fields and trees are no reason to move
+        var taken = new Nearby(Corridors().Concat(_layout.Sections.SelectMany(q => q.Pieces).Where(q => Catalog.Kind(q.Name) is not ("tree" or "crown")).SelectMany(q => q.Solids())), 0);
+        (double X, double Y) Free(double a, double beyond, double half)
+        {
+            for (double far = beyond; ; far += 5)
+            {
+                var (x, y) = (cx + Math.Cos(a) * (rx + far), cy + Math.Sin(a) * (ry + far));
+                if (Untouched(taken, new Rect(x - half, y - half, x + half, y + half), 1)) return (x, y);
+            }
+        }
         s.Pieces.Add(new("mountain", cx + (_relief != null ? 420 : 10), b.Y1 + 430, 0, 0));      // beside the avenue that climbs toward it
         for (int i = 0; i < 18; i++)
         {
             double a = i * Math.PI / 9;
             var dice = Roll($"hill {i}");
-            s.Pieces.Add(new("hill", cx + Math.Cos(a) * (rx + 150 + 40 * dice.Unit("d")), cy + Math.Sin(a) * (ry + 150 + 40 * dice.Unit("d")), -4 * dice.Unit("z"), 0));
+            var (x, y) = Free(a, 150 + 40 * dice.Unit("d"), 62);
+            s.Pieces.Add(new("hill", x, y, -4 * dice.Unit("z"), 0));
         }
         for (int i = 0; i < 12 && _plan.Towers; i++)                               // a downtown to the south, east and west
         {
             double a = Math.PI * (.97 + i * 1.06 / 11);
             var dice = Roll($"tower {i}");
             string style = dice.Alternate("style", i, "bands", "grid", "fins", "bands");
-            s.Pieces.Add(new($"tower_{style}_{dice.Alternate("height", i, 28, 40, 34, 52)}", cx + Math.Cos(a) * (rx + 45 + 30 * dice.Unit("d")), cy + Math.Sin(a) * (ry + 45 + 30 * dice.Unit("d")),
-                0, 0, dice.Alternate("wall", i, "wall_gray", "wall_pink", "wall_cream", "wall_blue")));
+            var (x, y) = Free(a, 45 + 30 * dice.Unit("d"), Catalog.Solids("tower")[0].X1);
+            s.Pieces.Add(new($"tower_{style}_{dice.Alternate("height", i, 28, 40, 34, 52)}", x, y, 0, 0, dice.Alternate("wall", i, "wall_gray", "wall_pink", "wall_cream", "wall_blue")));
         }
     }
 }

@@ -132,13 +132,14 @@ public sealed class Lanes
 }
 
 /// <summary>
-/// The shortest ways to one goal, from every lane of a region at once: whoever leaves one way finds the next without a search.
+/// The quickest ways to one goal, from every lane of a region at once: whoever leaves one way finds the next without a search. They count seconds
+/// as Router.Takes does for the traffic, so that a faster road wins over a shorter one with more crossings.
 /// </summary>
 public sealed class WaysTo
 {
-    const float Change = 5, Bend = 10;                            // m that a change of lanes and a turn count for, so that a way with fewer of them wins over an equal one
+    const float Change = .5f;                                     // s that a change of lanes counts for, so that a way with fewer of them wins over an equal one
     readonly Lanes _lanes;
-    readonly float[] _start, _end, _goal;                         // m to the goal from both ends of each link; where on it the goal is, or -1
+    readonly float[] _start, _end, _goal;                         // s to the goal from both ends of each link; where on it the goal is in m, or -1
     readonly int[] _next, _onto;                                  // the link after it, and the lane beside it to change to before that, or -1
     readonly List<OnLane> _near = new(64);
 
@@ -166,24 +167,22 @@ public sealed class WaysTo
     {
         var open = new PriorityQueue<int, float>();
         _lanes.Near(goal, null, _near);
-        foreach (var g in _near) open.Enqueue(g.Link, _start[g.Link] = _goal[g.Link] = g.S);
+        foreach (var g in _near) open.Enqueue(g.Link, _start[g.Link] = (_goal[g.Link] = g.S) / _lanes.All[g.Link].Fastest);
         // backward from the goal
         for (int count = 1; open.TryDequeue(out int i, out float far); count++)
         {
             if (count % 300 == 0) yield return null;
             if (far > _start[i]) continue;
-            var turn = _lanes.All[i];
-            float on = far + (turn.Kind == LinkKind.Turn && turn.Side != 0 ? Bend : 0);
             foreach (int before in _lanes.Before[i])
             {
-                Reach(before, -1, on);
-                foreach (int other in _lanes.Others[before]) Reach(other, before, on + Change);
+                Reach(before, -1, far);
+                foreach (int other in _lanes.Others[before]) Reach(other, before, far + Change);
             }
             void Reach(int l, int onto, float rest)
             {
                 if (rest >= _end[l]) return;
                 (_end[l], _next[l], _onto[l]) = (rest, i, onto);
-                float whole = rest + _lanes.All[l].Length;
+                float whole = rest + Router.Takes(_lanes.All[l]);
                 if (whole >= _start[l]) return;
                 _start[l] = whole;
                 open.Enqueue(l, whole);
@@ -193,7 +192,7 @@ public sealed class WaysTo
 
     /// <summary>
     /// The way from a place: x and y of points close enough together for a smooth line, from the closest road on. False when no road leads there.
-    /// around: m that it may be longer before turning around is better.
+    /// around: m at the speed of its road that it may be longer before turning around is better.
     /// </summary>
     public bool From(Vector2 place, float height, float heading, List<Vector2> way, float around = 60)
     {
@@ -206,9 +205,9 @@ public sealed class WaysTo
         {
             var l = _lanes.All[n.Link];
             bool before = _goal[n.Link] >= n.S;
-            float rest = before ? _goal[n.Link] - n.S : _end[n.Link] == float.MaxValue ? float.MaxValue : _end[n.Link] + l.Length - n.S;
+            float rest = before ? (_goal[n.Link] - n.S) / l.Fastest : _end[n.Link] == float.MaxValue ? float.MaxValue : _end[n.Link] + (l.Length - n.S) / l.Fastest;
             if (rest == float.MaxValue) continue;
-            rest += Vector2.Dot(l.Way(n.S), new(cos, sin)) < 0 ? around : 0;
+            rest += Vector2.Dot(l.Way(n.S), new(cos, sin)) < 0 ? around / l.Fastest : 0;
             if (rest < least) (from, least) = (n, rest);
         }
         if (least == float.MaxValue) return false;

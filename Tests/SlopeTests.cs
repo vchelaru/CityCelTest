@@ -279,6 +279,82 @@ public class SlopeTests(ITestOutputHelper output)
         Assert.True(banked < level - .5f);
     }
 
+    /// <summary>
+    /// A player drove down a smooth road at 215 km/h and the car chattered: the road fell away faster than a wheel was allowed to drop, so the wheels lost it and
+    /// caught it again twelve times a second. The steepest road is a ramp of 1 in 8, and the fastest car does 330 km/h.
+    /// </summary>
+    [Theory]
+    [InlineData("sports", 3.1f, 59, 0)]
+    [InlineData("sports", 3.1f, 59, .004f)]                                      // the road there is made of pieces that are up to 4 mm off a line
+    [InlineData("kei", 3.1f, 27, 0)]
+    [InlineData("super", 7.1f, 91, 0)]
+    [InlineData("super", 10, 91, 0)]
+    [InlineData("offroad", 14, 30, 0)]
+    public void Its_wheels_keep_a_smooth_road_that_falls_away_at_speed(string name, float degrees, float speed, float rough)
+    {
+        // pieces of 2 m, each corner up to this far above or below the slope
+        float Pieces(float x) => rough == 0 ? 0 : float.Lerp(Corner(MathF.Floor(x / 2)), Corner(MathF.Floor(x / 2) + 1), x / 2 - MathF.Floor(x / 2));
+        float Corner(float corner) => rough * MathF.Sin(corner * 12.9898f) * MathF.Cos(corner * 4.1414f);
+        // with a bump of 5 cm on the way, which throws it off the road: it must find the road again behind it
+        float bump = float.MinValue;
+        var car = On(new Hills(p => -p.X * Tan(degrees) + Pieces(p.X) + (MathF.Abs(p.X - bump) < 1.5f ? .025f * (1 + MathF.Cos((p.X - bump) * MathF.PI / 1.5f)) : 0)), values: Cars.First(c => c.Name == name).Values);
+        for (int i = 0; i < 120 * 90 && car.Latest.Speed < speed; i++) car.Advance(new(1, 0), Frame);
+        Assert.True(car.Latest.Speed >= speed, $"only {car.Latest.Speed:0.0} m/s");
+        bump = car.Latest.Position.X + 20;
+        int thrown = 0;
+        for (int i = 0; i < 120 * 3; i++)
+        {
+            car.Advance(new(.5f, 0), Frame);
+            if (car.Contacts.ToArray().Any(c => !c.Touches)) thrown++;
+        }
+        bump = float.MinValue;
+        int steps = 120 * 4, lost = 0;
+        var (least, most) = (new float[4], new float[4]);
+        Array.Fill(least, float.MaxValue);
+        float low = float.MaxValue, high = float.MinValue;
+        for (int i = 0; i < steps; i++)
+        {
+            car.Advance(new(.5f, 0), Frame);
+            var wheels = car.Contacts;
+            bool any = false;
+            for (int w = 0; w < 4; w++)
+            {
+                any |= !wheels[w].Touches;
+                (least[w], most[w]) = (Math.Min(least[w], wheels[w].Load), Math.Max(most[w], wheels[w].Load));
+            }
+            if (any) lost++;
+            float off = Off(car, p => -p.X * Tan(degrees) + Pieces(p.X));
+            (low, high) = (Math.Min(low, off), Math.Max(high, off));
+        }
+        output.WriteLine($"{name} at {car.Latest.Speed:0.0} m/s down {degrees} degrees{(rough > 0 ? " in pieces" : "")}, the road falls {car.Latest.Speed * Sin(degrees):0.00} m/s: a wheel off the road in {100f * lost / steps:0} % of the steps, "
+            + $"loads {string.Join(" ", Enumerable.Range(0, 4).Select(w => $"{least[w]:0.00}-{most[w]:0.00}"))}, the body moves {(high - low) * 1000:0.0} mm; the bump before took a wheel off it for {thrown} steps");
+        Assert.Equal(0, lost);
+        if (rough > 0) return;
+        for (int w = 0; w < 4; w++) Assert.True(most[w] - least[w] < .15f, $"the load of wheel {w} goes from {least[w]:0.00} to {most[w]:0.00} of its rest");
+        Assert.True(high - low < .004f, $"the body moves {(high - low) * 1000:0.0} mm up and down");
+    }
+
+    /// <summary>The road keeps the wheels only as far as they hang down: over a crest into a hillside the car still flies.</summary>
+    [Fact]
+    public void Over_a_crest_at_speed_it_still_leaves_the_road()
+    {
+        Func<Vector2, float> height = p => p.X < 300 ? 0 : -(p.X - 300) * Tan(14);
+        var car = On(new Hills(height), values: Cars.First(c => c.Name == "sports").Values);
+        while (car.Latest.Position.X < 299) car.Advance(new(car.Latest.Speed < 40 ? 1 : 0, 0), Frame);
+        Assert.InRange(car.Latest.Speed, 39, 42);
+        int air = 0;
+        float highest = 0;
+        for (int i = 0; i < 120 * 2; i++)
+        {
+            car.Advance(default, Frame);
+            if (!car.Contacts.ToArray().Any(c => c.Touches)) air++;
+            highest = Math.Max(highest, Off(car, height));
+        }
+        output.WriteLine($"{air / 120f:0.00} of 2 s in the air, up to {highest:0.00} m over the hillside");
+        Assert.InRange(air, 120 * 2 - 12, 120 * 2);                               // free fall onto it takes 2 x 40 x tan 14 / 9.81 = 2.0 s
+        Assert.InRange(highest, 4.5f, 5.5f);                                       // and is (40 x tan 14)^2 / 2 / 9.81 = 5.07 m high
+    }
+
     // ------------------------------------------------------------ in the air
     /// <summary>A ramp from x = 40 with this steepness and height, and level ground after it.</summary>
     static Func<Vector2, float> Ramp(float degrees, float top) => p => p.X < 40 || p.X > 40 + top / Tan(degrees) ? 0 : (p.X - 40) * Tan(degrees);

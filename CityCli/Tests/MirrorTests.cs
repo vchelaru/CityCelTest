@@ -48,6 +48,16 @@ public class MirrorTests
         Assert.InRange(rows.Count(r => !r.Contains('1')), 0, rows.Length / 5);
     }
 
+    /// <summary>One picture for everything: a finer mirror and finer dials stand out of a coarse street.</summary>
+    [Fact]
+    public void The_mirror_and_the_dials_are_as_sharp_as_the_street_beside_them()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("mirror-sharpness");
+        Assert.True(code == 0, text);
+        Assert.Equal(["2x: 2560 x 1440, mirror 1112 x 308", "1.5x: 1920 x 1080, mirror 834 x 231", "1x: 1280 x 720, mirror 556 x 154", "0.75x: 960 x 540, mirror 417 x 116", "0.5x: 640 x 360, mirror 278 x 77", "the same picture", "dials as coarse as the scene"], text.Split('\n'));
+    }
+
     [Fact]
     public void The_time_of_day_does_not_move_them() =>
         Assert.All(Lines[0].Split(' ').Zip(Lines[4].Split(' ')), r => Assert.InRange(r.First.Zip(r.Second).Count(p => p.First != p.Second), 0, 4));

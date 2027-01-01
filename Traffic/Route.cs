@@ -4,10 +4,10 @@ using CityGen;
 namespace Traffic;
 
 /// <summary>
-/// The way from the player's car along the lanes to where a quest leads, as a line that gets shorter with every meter. What takes long is done
+/// The quickest way from the player's car along the lanes to where a quest leads, as a line that gets shorter with every meter. What takes long is done
 /// beside the game: until then there is no line. No graphics.
 /// </summary>
-/// <param name="around">m that the way may be longer before turning around on the spot is better.</param>
+/// <param name="around">m at the speed of its road that the way may be longer before turning around on the spot is better.</param>
 public sealed class Route(RoadMap map, float around = 60)
 {
     const float Off = 13, Again = 3, Seen = 80;                   // m: from here on the car has left the way; between two looks for a new one; ahead and back, where the car is looked for on it

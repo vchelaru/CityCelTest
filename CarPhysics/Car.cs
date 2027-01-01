@@ -616,11 +616,15 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
             var c = Corner(i);
             float share = (i < 2 ? h.FrontWeight : 1 - h.FrontWeight) / 2;
             float body = Body(c), bodySpeed = BodySpeed(c);
+            var sloped = _slopes[i];
             float ground = GroundUnder(i, out _grips[i]), was = _wheels[i];
             var arm = Arm(c);
             var moving = _velocity + Left(arm) * _turning;
-            // a wheel drops at most 3 m/s, or as fast as the car falls, and hangs at most WheelDrop below the body
-            float wheel = Math.Max(ground, Math.Max(was - Math.Max(3, -bodySpeed) * dt, body - h.WheelDrop));
+            // A wheel drops at most 3 m/s, or as fast as the car falls, and hangs at most WheelDrop below the body. What the slope of the road takes it down
+            // is no drop, as what it takes it up is no curb: at 215 km/h a road of 1 in 18 falls 3.1 m/s, and the wheels lost it twelve times a second.
+            // Only a wheel that carried a step ago keeps it, and only as the road sloped then: over a crest, an edge or a beam it leaves as before
+            float downhill = _loads[i] > 0 ? Math.Max(Math.Min(-Vector2.Dot(_slopes[i], moving), -Vector2.Dot(sloped, moving)), 0) : 0;
+            float wheel = Math.Max(ground, Math.Max(was - (Math.Max(3, -bodySpeed) + downhill) * dt, body - h.WheelDrop));
             float climb = Math.Max(Math.Min(wheel, ground) - was, 0);              // a wheel hanging in the air climbs nothing
             float slope = Math.Clamp(Vector2.Dot(_slopes[i], moving) * dt, 0, climb), step = climb - slope;       // of it, up a slope, and up a curb
             _wheels[i] = wheel;

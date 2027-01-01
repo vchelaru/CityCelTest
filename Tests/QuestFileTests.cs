@@ -50,6 +50,23 @@ public class QuestFileTests
         Assert.Equal(said, story.Text);
     }
 
+    /// <summary>H, in the middle of a quest.</summary>
+    [Fact]
+    public void Loaded_again_it_goes_on_at_its_point_and_without_that_point_it_is_left()
+    {
+        string Rows(string second, string line) => Head + $"a,home,start,,T\n,,say,Dad,One\n{second},,say,Dad,\"{line}\"\n,,end,,";
+        var story = new Story(Read(Rows("b", "Two")));
+        story.Play(story.Book.Played[0]);
+        story.Step(0);
+        story.Next();
+        story.Step(0);
+        story.Book = Read(Rows("b", "Two, better"));
+        story.Step(0);
+        Assert.Equal("Two, better", story.Text);
+        story.Book = Read(Rows("c", "Three"));
+        Assert.Equal((null, null), (story.Playing, story.Talk));
+    }
+
     [Fact]
     public void A_file_with_semicolons_reads_the_same()
         => Assert.Equal("Yes, it's time", Read("point;place;action;who;details\na;home;start;;Yes, it's time\n;;end;;").Quests.Single().Title);

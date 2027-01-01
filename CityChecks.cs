@@ -20,7 +20,7 @@ public static class CityChecks
         networks.Wait();
         // none needs another, so all go at once
         Task<List<Mistake>> Ask(Func<IEnumerable<Mistake>> check) => Task.Run(() => check().ToList());
-        var first = new[] { Ask(() => Dropped(region)), Ask(() => Faceless(region)), Ask(() => OffLevel(region.Plan)), Ask(() => Lifted(region.Plan)), Ask(() => Raised(region.Plan)), Ask(() => Buried(region)), Ask(() => Blocked(region, world)), Ask(() => CloseCrossings(map)),
+        var first = new[] { Ask(() => Dropped(region)), Ask(() => Faceless(region)), Ask(() => OffLevel(region.Plan)), Ask(() => Lifted(region.Plan)), Ask(() => Raised(region.Plan)), Ask(() => Buried(region)), Ask(() => Blocked(region, world)), Ask(() => Standing(region, map, world)), Ask(() => CloseCrossings(map)),
             Ask(() => CutOff(map)), Ask(() => StreetChecks.Slow(map)), Ask(() => StreetChecks.Trucks(region, map, world)), Ask(() => OnRoads(region)), Ask(() => OverNothing(region)), Ask(() => ShortRows(region)), Ask(() => Banks(region)), Ask(() => Jumps(region, map).ToList() is var jumps ? jumps.Select(j => j.What).Concat(Uneven(region, map, world, jumps.ConvertAll(j => j.At))) : []) };
         Task<List<Mistake>> unreachable = Ask(() => Unreachable(region, world)), escapes = Ask(() => Escapes(region, world)), drive = Ask(() => Drive(region, world, values, handling, driven, roads.GetAwaiter().GetResult()));
         var found = first.SelectMany(t => t.GetAwaiter().GetResult()).ToList();
@@ -43,7 +43,7 @@ public static class CityChecks
         var close = CloseCrossings(map).ToList();
         bool apart = close.Count + told.Count > 0 || crossings.Short(hub).Any();
         var cut = CutOff(map).Concat(StreetChecks.Empty(map)).Select(m => apart ? m with { Message = m.Message + ". This may only come from the streets that don't join as they should" } : m);
-        return PlanCheck.InOrder([.. StreetChecks.WithBetter(known, hub, crossings), .. Faceless(alone), .. OffLevel(alone.Plan, land), .. Blocked(alone, world), .. close, .. cut, .. jumps.Where(j => !told.Exists(t => Vector2.Distance(t, j.At) < 15)).Select(j => j.What),
+        return PlanCheck.InOrder([.. StreetChecks.WithBetter(known, hub, crossings), .. Faceless(alone), .. OffLevel(alone.Plan, land), .. Blocked(alone, world), .. Standing(alone, map, world), .. close, .. cut, .. jumps.Where(j => !told.Exists(t => Vector2.Distance(t, j.At) < 15)).Select(j => j.What),
             .. Uneven(alone, map, world, [.. told, .. jumps.ConvertAll(j => j.At)]), .. StreetChecks.Slow(map), .. StreetChecks.Trucks(alone, map, world, told)]);
     }
 
@@ -467,6 +467,49 @@ public static class CityChecks
             var there = region.All.SelectMany(l => l.Sections).Where(s => s.Pieces.Any(On))
                 .SelectMany(s => s.Pieces.Where(On).Select(p => Catalog.Kind(p.Name) + (s.Order is { } o ? $" (line {o.Line})" : ""))).Distinct().ToArray();
             return new(road.Line, FormattableString.Invariant($"{road.Name} in {hub.Name} has no room for a car from {from:0.#} to {last:0.#}{(there.Length > 0 ? $": in the way: {string.Join(", ", there)}" : "")}"));
+        }
+    }
+
+    /// <summary>
+    /// What stops a car anywhere on a carriageway, also beside the lanes and where there is still room to pass: every street of a town to .3 m from its curbs, every elevated road, and the lanes between the towns. Parked cars and what else gives way
+    /// don't count. Each is told once for each road.
+    /// </summary>
+    public static IEnumerable<Mistake> Standing(Region region, RoadMap map, World ground)
+    {
+        const double edge = .3, goods = .5, across = .5;                       // in a lane that has hardly a sidewalk the goods of a shop stand on its edge, up to .3 m in
+        var ways = new List<(string Road, Written Line, Plan? Hub, double Length, Func<double, double, (double X, double Y, double? Z)> At, double Half)>();
+        for (int h = 0; h < region.Hubs.Count; h++)
+        {
+            var (hub, rise) = (region.Plan.Hubs[h], region.Hubs[h].Rise);
+            foreach (var r in hub.Roads) ways.Add((r.Name, r.Line, hub, r.B - r.A, (s, v) => r.At(r.A + s, v) is var (x, y) ? (x + hub.X, y + hub.Y, null) : default, r.Half - (r.Walk < 1 ? goods : edge)));
+            foreach (var d in region.Hubs[h].Decks) ways.Add((d.Name, hub.Decks.Find(p => p.Name == d.Name)?.Line ?? default, hub, d.Line.Length, (s, v) => d.Line.At(s, v) is var (x, y) ? (x, y, rise + d.At(s).Z) : default, d.Half - edge));
+        }
+        foreach (var l in Networks(map).Where(n => n.Hub < 0).SelectMany(n => n.Links).Where(l => !l.Around))
+            ways.Add((l.Road, LineOf(map, l.Network, l.Road), null, l.Length, (s, v) => l.At((float)s) is var p && l.Way((float)s) is var w ? (l.X + p.X - w.Y * v, l.Y + p.Y + w.X * v, p.Z) : default, 1.5));
+        return ways.AsParallel().AsOrdered().SelectMany(Look).ToList().DistinctBy(m => m.Message);
+
+        IEnumerable<Mistake> Look((string Road, Written Line, Plan? Hub, double Length, Func<double, double, (double X, double Y, double? Z)> At, double Half) way)
+        {
+            var origin = Car.Near(way.At(0, 0) is var o ? new((float)o.X, (float)o.Y) : default);
+            var world = ground.From(origin).Fixed;
+            var hits = new List<(double S, double X, double Y)>();
+            int n = (int)Math.Ceiling(way.Half / across);
+            for (double s = 1; s < way.Length - 1; s += 1)
+                for (int i = -n; i <= n; i++)
+                {
+                    var (x, y, z) = way.At(s, way.Half * i / n);
+                    var at = new Vector2((float)(x - origin.X), (float)(y - origin.Y));
+                    if (world.PushOut(at, .05f, (float)(z ?? ground.StreetAt(new((float)x, (float)y))) + .3f) != Vector2.Zero) hits.Add((s, x, y));
+                }
+            for (int i = 0, from = 0; i < hits.Count; i++)
+            {
+                if (i + 1 < hits.Count && hits[i + 1].S - hits[i].S < 5) continue;
+                var these = hits[from..(i + 1)];
+                from = i + 1;
+                var middle = these[these.Count / 2];
+                var there = region.All.SelectMany(l => l.Sections).SelectMany(q => q.Pieces.Where(p => p.Solids().Any(r => these.Exists(t => r.Grow(.1).Contains(t.X, t.Y)))).Select(p => Catalog.Kind(p.Name) + (q.Order is { } order ? $" (line {order.Line})" : ""))).Distinct().ToList();
+                yield return new(way.Line, FormattableString.Invariant($"{(there.Count > 0 ? string.Join(", ", there) : "a wall, a fence or a pillar")} on the carriageway of {way.Road} at {middle.X - (way.Hub?.X ?? 0):0},{middle.Y - (way.Hub?.Y ?? 0):0} {(way.Hub is { } hub ? $"in {hub.Name}" : "of the land")}, where it stops a car: move it or the road"));
+            }
         }
     }
 
