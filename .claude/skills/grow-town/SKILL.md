@@ -93,3 +93,4 @@ A phase isn't done until what got in the way is written down where the next agen
 - **A quarter of one kind of home is dull to `review`, which counts only landmarks, ordered lots, crossings and models not seen for a minute.** Order something that isn't a home about every 150 m of each street before the first `review`: a school, a store, a small shrine, a mast at the end of a long street, a rented car park.
 - **An open view needs `area park ... built=0 trees=0`.** With `area houses ... built=0` a farm can still come into it.
 - **On the inner side of a bend a lot gets longer than its front,** 22 m for a front of 16 m, and a deep landmark runs into its own street. Put wide and deep buildings on the outer side or a straight part.
+- **A `citycli drive` that turns left into a `lane`, `old` or `quiet` street may stick behind a car that waits there.** That is the tool's driver, which never backs up, and not the town: route the drive another way before you change a plan.
