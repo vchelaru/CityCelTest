@@ -136,6 +136,7 @@ The marks are in `marks.txt` of the play folder; `citycli mark <number>` draws t
 
 - **104, Nishi_dori at -358 west:** a tower (`pencil`) beside a grass field. "Why does a city START with huge buildings. The reason huge buildings exist is to fill density because land is valuable. If it were so valuable, why would there be a literal grass field next to it?" The rule is in the grow-town skill.
 - **106, Chuo_dori at 142 left, seen from 28.5 m:** "wtf is this pole doing in the middle of the town?" The mark hit the road beside it, so it doesn't say what the pole is.
+- **107, the old road Furumichi_nishi at 643 toward Shinto, seen from 66 m:** "streets shouldn't unnecessarily wind like this. They would never in the real world". The rule is in the grow-town skill.
 
 The one idea: a road on columns runs through the middle of the city between the signs, from one arriving road to the other, and the radio tower stands at its end. It is a route of its own, highest above the great crossing.
 
