@@ -47,6 +47,23 @@ static class PlaceSheet
         return string.Join('\n', told);
     }
 
+    /// <summary>The buildings along a street, or those of one type in a town or section, each as a line that can be copied as it is: what stands there is behind its #.</summary>
+    public static string Buildings(CityGen.Region region, string town, string? section, string? street, string? type)
+    {
+        var (found, kinds) = PlaceFacts.Along(region, new World(region), City.Car().Values, town, section, street, type);
+        string part = street != null ? $"{town}.{street}" : section == null ? town : $"{town}/{section}";
+        if (found.Count == 0) return $"{part} has no {type ?? "buildings"}{(kinds.Count == 0 ? "" : $". It has: {string.Join(", ", kinds.Select(k => $"{k.Type} {k.Count}"))}")}";
+        var told = new List<string> { $"{part}: {found.Count} {(type == null ? "" : type + " ")}building{(found.Count == 1 ? "" : "s")}. Copy a line into the file above it and give it a name of its own" };
+        for (int i = 0; i < found.Count; i++)
+        {
+            if (i == 0 || found[i].File != found[i - 1].File) told.Add(found[i].File);
+            told.Add(Line(found[i]));
+        }
+        return string.Join('\n', told);
+    }
+
+    internal static string Line(StreetFact b) => $"  {b.Line}  # {string.Join(", ", new[] { b.Building, b.Floors == 0 ? "" : $"{b.Floors} floor{(b.Floors == 1 ? "" : "s")}", b.Sign == "" ? "" : $"sign {b.Sign}", b.Turned, b.Parked == "" ? "" : $"{b.Parked} parked", b.Blocked == null ? "" : $"BLOCKED: {b.Blocked}" }.Where(w => w != ""))}";
+
     /// <summary>All places in words, by section, each with the number of its picture, and at the end those that have no building or no free stop.</summary>
     internal static List<string> Words(string part, List<PlaceFact> places)
     {
@@ -67,5 +84,6 @@ static class PlaceSheet
     /// <summary>One place in words, with the number that its picture has.</summary>
     internal static string Line(int number, PlaceFact p) => FormattableString.Invariant($"  {number:00} {p.Place.Name}  {p.Street} at {p.At:0.#} {p.Side}  ")
         + (p.Building == null ? FormattableString.Invariant($"NO BUILDING within {PlaceFacts.Deep:0} m behind the street front") : p.Back > 3 ? FormattableString.Invariant($"{p.Building}, {p.Back:0.#} m behind the street front") : p.Building)
+        + (p.Sign == "" ? "" : $", sign {p.Sign}")
         + (p.Blocked == null ? "" : FormattableString.Invariant($"  BLOCKED: {p.Blocked}, and the game puts a car {p.Away:0} m from it"));
 }
