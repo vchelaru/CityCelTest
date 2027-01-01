@@ -1,5 +1,5 @@
 # The old road and its inns: low wooden fronts in closed rows along Hon_kaido and Uo_kaido.
-# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+# The inns came with the travelers from Sakura and Shinto, the lanes behind them filled with kitchens, shops and the people who work there, and a hotel with the railway.
 road Higashi_Izutsu street -414,2 -> -396,-108
 road Higashi_Yaoya quiet  -642,-389 -> -609,-308 -> -591,-290 -> -559,-277
 road Higashi_Masago street -614,-405 -> -594,-374 -> -570,-344
@@ -28,4 +28,40 @@ road Nishi_Yagi   old    -297,-168 -> -290,-129
 road Nishi_Komeya old    -446,-138 -> -478,-164 -> -487,-174 -> -500,-192
 road Nishi_Jizo   old    -432,-168 -> -479,-214
 
-area oldtown -610,-560 -> -235,-60 homes=old
+# the largest inn, across the end of Uo_kaido, so that everybody on it drives toward the inn, with a car park for the guests beside it
+lot on Hon_kaido centered at 291 left = bathhouse wall=wall_cream roof=roof_gray
+landmark carpark on Hon_kaido at 263 left
+# the oldest inn, where lords stayed: low, behind its wall and a pine. And inns at the corners and across the ends of lanes
+lot on Uo_kaido centered at 228 left = bukeyashiki wall=white roof=roof_gray
+lot on Uo_kaido centered at 48 left = ryokan wall=wall_cream roof=roof_brown
+lot on Uo_kaido centered at 104 left = ryokan wall=wall_mint roof=roof_gray
+lot on Uo_kaido centered at 160 left = ryokan wall=wall_pink roof=roof_blue
+lot on Uo_kaido centered at 362 left = ryokan wall=wall_cream roof=roof_blue
+lot on Uo_kaido centered at 445 right = ryokan wall=wall_mint roof=roof_brown
+lot on Higashi_Kitano centered at 186 left = ryokan wall=wall_cream roof=roof_gray
+# a hotel of the seventies, between the station and the old road
+lot on Higashi_Izutsu centered at 38 left = gridhotel
+# the small shrine of the lanes, at the end of Higashi_Jizo, and a car park at the end of Higashi_Masago for inns that have no room
+landmark shrine on Higashi_Kashiwa at 29 left
+landmark carpark on Higashi_Masago at 55 left
+gate Uo_kaido at 500 back = 渡瀬宿
+gate Hon_kaido at 462 back = 渡瀬宿
+trees Higashi_Yaoya cherry from=50 to=125
+place largest_inn on Hon_kaido at 291 left
+place oldest_inn on Uo_kaido at 228 left
+place inns_shrine on Higashi_Kashiwa at 29 left
+
+# along the old road: inns between low shops. Newer shops on the wide road, where the inns have only their signs
+area oldtown -840,-450 -> -590,-345 ryokan=.9 sangai=2 machiya=1.6 mushiko=1.6 hiraya=1.6 tsumairi=1.6 kurashop=.6 kura=.2
+area shopping -480,-145 -> -235,-60 zakkyo=4 ramen=1 sangai=1 kurashop=1 pencil=.5
+area shopping -625,-172 -> -575,-90 zakkyo=3 ramen=1.2 sangai=1 kurashop=1 pencil=0
+area shopping -575,-142 -> -480,-60 zakkyo=3 ramen=1.2 sangai=1 kurashop=1 pencil=0
+# the lanes where the guests eat in the evening
+area oldtown -345,-400 -> -235,-145 ryokan=1 sangai=2.6 tsumairi=2 hiraya=1.6 machiya=1.4 mushiko=1 kurashop=.5 kura=0
+area oldtown -450,-262 -> -345,-130 ryokan=.5 sangai=2.4 tsumairi=2.2 hiraya=2 machiya=1.6 mushiko=.6 kura=0
+# behind them, the houses of those who work in the inns
+area oldtown -600,-300 -> -450,-130 homes=old built=.8 machiya=2 mushiko=1.6 hiraya=2 tsumairi=2 sangai=.6 kura=.4
+area oldtown -610,-480 -> -430,-60 homes=old built=.9 machiya=2 mushiko=1.6 hiraya=1.8 tsumairi=1.8 sangai=1.2 kurashop=.6 ryokan=.4 kura=.3
+area oldtown -430,-405 -> -235,-60 homes=old built=.9 machiya=2 mushiko=1.6 hiraya=1.8 tsumairi=1.8 sangai=1.2 kurashop=.6 ryokan=.4 kura=.3
+# toward the station: what came with the railway
+area houses -470,-60 -> -370,20 homes=city townhouse=3 house=2 sangai=1.5 zakkyo=1 apartment=1
