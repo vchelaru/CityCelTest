@@ -1,0 +1,15 @@
+# Two long tunnels of pale film where vegetables grow, with the farmer's truck beside them. Their model is in greenhouse.py. Meters.
+land    23 28        # its own piece of land: along the road, and away from it. No other building comes here
+width   13.4         # of both tunnels, along the road
+depth   22           # away from the road
+front   4.5
+paving  pave_sand
+
+put     truck        9.6 6.5
+
+# What stops a car. It drives on the sand before and beside them.
+solid   -6.7 0  -.7 22  tall
+solid   .7 0  6.7 22  tall
+
+# It has a simpler model for the distance.
+far
