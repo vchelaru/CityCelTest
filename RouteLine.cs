@@ -87,11 +87,12 @@ sealed class RouteLine : IDisposable
     }
 
     /// <summary>On the map of the whole land.</summary>
-    public void Draw(Route route, MapView view, float wide)
+    /// <summary>window: its size, which the view counts in. What is drawn into can have another.</summary>
+    public void Draw(Route route, MapView view, float wide, Point window)
     {
         if (!route.Leads) return;
         wide *= Wider;
-        Begin();
+        Begin(window);
         _line.Add(view.ToPicture(route.Start.X, route.Start.Y));
         int end = route.Points.Count - 1;
         for (int i = route.First; i <= end; i++)
@@ -106,10 +107,10 @@ sealed class RouteLine : IDisposable
         Show(_dot);
     }
 
-    void Begin()
+    void Begin(Point? size = null)
     {
-        var window = _device.Viewport;
-        _paint.Projection = Matrix.CreateOrthographicOffCenter(0, window.Width, window.Height, 0, -1, 1);
+        var window = size ?? new Point(_device.Viewport.Width, _device.Viewport.Height);
+        _paint.Projection = Matrix.CreateOrthographicOffCenter(0, window.X, window.Y, 0, -1, 1);
         (_device.BlendState, _device.DepthStencilState, _device.RasterizerState, _device.SamplerStates[0]) = (BlendState.AlphaBlend, DepthStencilState.None, RasterizerState.CullNone, SamplerState.LinearClamp);
         _line.Clear();
         _count = 0;

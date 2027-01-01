@@ -157,10 +157,10 @@ public sealed partial class CityGame
     }
 
     /// <summary>Over the finished picture.</summary>
-    void DrawJump()
+    void DrawJump(Matrix? fromWindow = null)
     {
         if (Cover == 0) return;
-        _sprites.Begin(samplerState: SamplerState.LinearClamp);
+        _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: fromWindow);
         _sprites.Draw(_dot, new Rectangle(Point.Zero, WindowSize), WorldMap.Ink * (Cover * Cover));
         if (WaitSign is { } sign && Cover == 1)
         {

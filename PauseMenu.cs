@@ -548,7 +548,7 @@ public sealed class PauseMenu
     /// <summary>For tests: what is on the window, and what is marked.</summary>
     internal string Seen => !Open ? "closed" : _letters != null ? $"{_page} types {_typing}" : $"{_page} {(_rows[_chosen].Text?.Text ?? $"box {_chosen}")}";
 
-    /// <summary>Over the finished picture. Only this window gets the mouse, and no time passes for the rest of Gum.</summary>
+    /// <summary>Over all else, into the same picture. Only this window gets the mouse, and no time passes for the rest of Gum.</summary>
     public void Draw(GameTime time)
     {
         if (Open && _together?.WantsCode == true && _page is Page.Join or Page.Address)
@@ -557,7 +557,7 @@ public sealed class PauseMenu
             Go(Page.Code);
         }
         if (_made != Says) Make();
-        GumService.Default.Update(time, _root);
+        Hud.Update(time, _root);
         if (_waits)
         {
             _waits = false;
@@ -570,6 +570,6 @@ public sealed class PauseMenu
             _canvas = canvas;
             _root.UpdateLayout();
         }
-        SystemManagers.Default.Draw(_layer);
+        Hud.Windows(_layer);
     }
 }

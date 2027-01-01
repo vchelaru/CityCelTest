@@ -81,7 +81,8 @@ public class PictureTests
         using var f = new Folder(here: false);
         // the signs of both plans have to be there
         f.Write("city.txt", Folder.Plan.Replace("at 900,50", "at 900,300") + "\nsea 0,-3000 -> 800,-500");
-        Assert.Equal(0, f.Draw("shot", "map").Code);
+        var first = f.Draw("shot", "map");
+        Assert.True(first.Code == 0, first.Text);
         f.Write("new.txt", File.ReadAllText(Path.Combine(f.Root, "city.txt")));
         f.Write("city.txt", Folder.Plan);
         Assert.Equal(0, f.Draw("shot", "map").Code);
@@ -198,6 +199,18 @@ public class PictureTests
         Assert.True(code == 0, text);
         Assert.Equal(["before: no ring at the mouse, 0 pixels", "aiming: the ring is around the mouse", "marked: no ring at the mouse, 0 pixels", "marked: its number is at the top",
             "after its frames: the ring is around the mouse", "after its frames: its number is at the top", "mouse of the mark: 400,420"], text.Split('\n'));
+    }
+
+    /// <summary>The user, of the menu of Esc that stayed sharp at 0.5x: "Why isn't it rendering to a render target?" One sharpness is that of everything on the window: the menus, the map and the
+    /// shops' windows go into the one picture, and nothing is drawn onto the window after it. The mouse still finds them, because only the drawing is smaller.</summary>
+    [Fact]
+    public void The_menu_the_map_and_a_shop_are_as_coarse_as_the_scene()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")], here: false);
+        f.Write("talks/shops.txt", "spot mods\nplace Alpha.Side at 40\nradius 5\naction Look at mods for your car\nname Yuki's\nopens mod_shop");
+        var (text, code) = f.Draw("menus-in-picture");
+        Assert.True(code == 0, text);
+        Assert.Equal(["menu: 0 draws after the picture", "the marked row: drawn where the mouse finds it", "map: 0 draws after the picture", "the car: drawn where the mouse finds it", "shop: 0 draws after the picture"], text.Split('\n'));
     }
 
     /// <summary>

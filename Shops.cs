@@ -160,7 +160,7 @@ public sealed partial class CityGame
         float away = Math.Max(_car.Values.Length / 3.1f, 1) * Math.Max((1 - at169) / (1 - right), aspect / (16 / 9f));
         Vector3 target = new(1.25f * right / at169 * away, 0, 1.12f), eye = target + new Vector3(0, -6.6f, .83f) * away;
         r.Draw([.. scene, _onShow.Body, _onShow.Wheels, _onShow.Bare], Matrix.CreateLookAt(eye, target, Vector3.UnitZ),
-            Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(.53f / aspect), aspect, CelRenderer.Near, 6000), eye, origin: _origin);
+            Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(.53f / aspect), aspect, CelRenderer.Near, 6000), eye, origin: _origin, more: true);      // its window goes into the same picture
         (r.Clouds, r.Bolts, r.Haze, r.Rain) = (clouds, bolts, haze, rain);
         if (_shop == "paint_shop") _paintMenu.Draw(time); else if (_shop == "mod_shop") _modMenu.Draw(time); else _billMenu.Draw(time);
     }
