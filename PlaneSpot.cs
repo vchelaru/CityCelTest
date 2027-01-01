@@ -8,10 +8,12 @@ namespace CityCelTest;
 public static class PlaneSpot
 {
     const float Farthest = 60, Apart = 3;        // m
-    const float Fields = 700, FieldsApart = 20;  // m: where there is no way to take off so close, it stands on the next field
+    const float Fields = 700, FieldsApart = 30;  // m: where there is no way to take off so close, it stands on the next field
     const float Room = .4f;                      // m around it
     /// <summary>m ahead that are worth looking at: with them it gets over the trees at their end.</summary>
     public const float Runs = 400;
+    const int EnoughHere = 3000, EnoughFields = 20000;      // pieces of Far m that it looks at before it takes the best place so far
+    const float Short = 250;                     // m ahead with which it stays close to the car: it is in the air after 160
     const float Little = 60, Far = 5;            // m ahead that are better than no plane; and from one look to the next
     const float Uneven = .3f, Steep = .18f;      // m between its wheels' ground and a plane through them, and the most slope
     const float Bend = .1f, WingHigh = 2;        // the most change of slope: 3 m/s into the ground at 30 m/s; and m
@@ -20,30 +22,45 @@ public static class PlaneSpot
 
     /// <summary>The closest place to a car where the plane stands on level ground, in nothing solid, in no vehicle and under no roof. It looks along the heading, or where more of the way ahead is free.
     /// near, and all places: counted from origin. Null: no room. others: of other players, who count as vehicles.</summary>
-    public static (Vector2 Position, float Heading, float Height)? Find(IWorld near, Movables? things, Vector2 origin, Vector2 at, float heading, float height, PlaneValues plane, IReadOnlyList<Vector2>? others = null)
+    public static (Vector2 Position, float Heading, float Height)? Find(IWorld near, Movables? things, Vector2 origin, Vector2 at, float heading, float height, PlaneValues plane, IReadOnlyList<Vector2>? others = null) =>
+        Search(near, things, origin, at, heading, height, plane, others).LastOrDefault();
+
+    /// <summary>The same in short steps, because it may look at a whole town. What the last one returns counts.</summary>
+    public static IEnumerable<(Vector2 Position, float Heading, float Height)?> Search(IWorld near, Movables? things, Vector2 origin, Vector2 at, float heading, float height, PlaneValues plane, IReadOnlyList<Vector2>? others = null)
     {
         (float Runs, Vector2 Position, float Heading, float Height)? best = null;
-        foreach (var (step, from, to) in new[] { (Apart, 0f, Farthest), (FieldsApart, Farthest + FieldsApart, Fields) })
-            for (float far = from; far <= to; far += step)
+        foreach (bool fields in new[] { false, true })
+        {
+            int looks = 0;
+            float step = fields ? FieldsApart : Apart;
+            for (float far = fields ? Farthest + step : 0; far <= (fields ? Fields : Farthest) && looks < (fields ? EnoughFields : EnoughHere); far += step)
             {
-                int ways = far == 0 ? 1 : (int)Math.Clamp(far * (from == 0 ? 1.5f : MathF.Tau / FieldsApart), 8, 200);
+                int ways = far == 0 ? 1 : (int)Math.Clamp(far * (fields ? MathF.Tau / FieldsApart : 1.5f), 8, 200);
                 for (int i = 0; i < ways; i++)
                 {
                     float way = heading + i * MathF.Tau / ways;
                     var on = at + far * new Vector2(MathF.Cos(way), MathF.Sin(way));
-                    if (from == 0 && far > 0 && !near.Sees(at, on) || others?.Any(o => Vector2.Distance(o, on) < 12) == true) continue;
-                    float ground = from == 0 ? height : near.GroundAt(on, height + 200).Height;
-                    for (int k = 0; k < 16; k++)
+                    if (!fields && far > 0 && !near.Sees(at, on) || others?.Any(o => Vector2.Distance(o, on) < 12) == true) continue;
+                    float ground = fields ? near.GroundAt(on, height + 200).Height : height;
+                    // most places are ruled out by one look, whatever way it would stand
+                    if (near.PushOutFlying(on, 1.4f, ground + 1) != Vector2.Zero || near.GroundAt(on, ground + 1.5f).Slope.Length() > Steep || near.WaterAt(on) is { } wet && wet.Height > ground) continue;
+                    int turns = fields ? 8 : 16;
+                    for (int k = 0; k < turns; k++)
                     {
-                        float looks = heading + (k % 2 == 0 ? k / 2 : -(k + 1) / 2) * MathF.Tau / 16;
-                        if (from > 0 && Free(near, on, looks, ground) < Math.Max(best?.Runs * 1.3f ?? 0, Little) || Stands(near, things, origin, on, looks, ground, plane) is not { } stands) continue;
-                        float runs = Free(near, on, looks, stands);
-                        if (runs >= Runs) return (on, looks, stands);
-                        if (runs > Little && (best == null || runs > best.Value.Runs * (from == 0 ? 1 : 1.3f))) best = (runs, on, looks, stands);
+                        float looksTo = heading + (k % 2 == 0 ? k / 2 : -(k + 1) / 2) * MathF.Tau / turns;
+                        float needs = Math.Max(best is { } b ? b.Runs * (fields ? 1.3f : 1) : 0, Little);
+                        if (Free(near, on, looksTo, ground, ref looks) is var runs && runs <= needs || Stands(near, things, origin, on, looksTo, ground, plane) is not { } stands) continue;
+                        best = (runs, on, looksTo, stands);
+                        if (runs < Runs) continue;
+                        yield return (on, looksTo, stands);
+                        yield break;
                     }
+                    yield return null;
                 }
             }
-        return best is { } b ? (b.Position, b.Heading, b.Height) : null;
+            if (best is { Runs: >= Short }) break;
+        }
+        yield return best is { } found ? (found.Position, found.Heading, found.Height) : null;
     }
 
     /// <summary>The height of the ground that it stands on, or null when it can't stand there. height: about that of the ground.</summary>
@@ -80,10 +97,17 @@ public static class PlaneSpot
     /// <summary>m ahead without anything solid in the way of its body or wings, and without water, a step or a bend of the ground that is a hard hit.</summary>
     public static float Free(IWorld near, Vector2 at, float heading, float height)
     {
+        int looks = 0;
+        return Free(near, at, heading, height, ref looks);
+    }
+
+    static float Free(IWorld near, Vector2 at, float heading, float height, ref int looks)
+    {
         var way = new Vector2(MathF.Cos(heading), MathF.Sin(heading));
         float slope = 0;
         for (float m = Far; m < Runs; m += Far)
         {
+            looks++;
             var p = at + way * m;
             var g = near.GroundAt(p, height + 1.5f);
             float rises = (g.Height - height) / Far;

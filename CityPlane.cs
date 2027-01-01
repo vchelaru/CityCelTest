@@ -46,9 +46,12 @@ public sealed partial class CityGame
 
     /// <summary>The player is in the plane.</summary>
     internal bool Flies => _flight != null;
+    internal bool Searches => _planeSearch != null;
     internal Airplane? Plane => _flight?.Plane;
     /// <summary>For tests: how dark it is for a crash, and whether one is coming.</summary>
     internal (float Dark, bool Coming, string? What) PlaneFades => (_planeDark, _flight?.Darkens > 0, _flight?.Ahead.What);
+    /// <summary>For tests: ms and frames that the search for its place took, m free ahead of it, and m from the car.</summary>
+    internal (double Took, int Frames, float Free, float Away) PlaneFound;
     PlaneState PlaneNow => _flight!.Plane.At(_car.Share);
     /// <summary>m above the ground, of the wheels.</summary>
     internal float PlaneHeight => _flight is { } f ? Math.Max(PlaneNow.Height - f.Plane.Stands - f.Plane.Below.Height, 0) : 0;
@@ -60,23 +63,49 @@ public sealed partial class CityGame
         if (_flight != null) { if (_planeDark == 0) ToCar(); return; }
         if (EventOff(Online.Held.Car)) return;
         if (_story.Playing != null) { Notify("First finish this quest, or leave it with Esc", "plane quest"); return; }
-        var s = _car.Latest;
-        long began = System.Diagnostics.Stopwatch.GetTimestamp();
-        if (PlaneSpot.Find(_near, _car.Things, _origin, s.Position, s.Heading, s.Height, PlaneValues.Cessna172, OtherPlaces()) is not { } spot)
+        if (_planeSearch != null) return;
+        _planeSearch = PlaceForPlane().GetEnumerator();                 // see StepPlane
+    }
+
+    IEnumerator<object?>? _planeSearch;
+    const double SearchesEach = 6;                                      // ms in a frame
+
+    /// <summary>After L: looks for a place in the next frames, some ms in each, and then the player is in the plane.</summary>
+    IEnumerable<object?> PlaceForPlane()
+    {
+        var (s, origin, near, scene) = (_car.Latest, _origin, _near, _scene);
+        var began = _car.Latest.InWorld;
+        double took = 0;
+        int frames = 0;
+        (Flat Position, float Heading, float Height)? spot = null;
+        using (var search = PlaneSpot.Search(near, _car.Things, origin, s.Position, s.Heading, s.Height, PlaneValues.Cessna172, OtherPlaces()).GetEnumerator())
+            for (bool more = true; more;)
+            {
+                long from = System.Diagnostics.Stopwatch.GetTimestamp();
+                while ((more = search.MoveNext()) && System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds < SearchesEach) spot = search.Current;
+                if (more) spot = search.Current;
+                took += System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds;
+                frames++;
+                yield return null;
+                // another place, a quest or an event since: the player can press again
+                if (_scene != scene || _jump != null || Flat.Distance(began, _car.Latest.InWorld) > 100 || _story.Playing != null || InEvent) yield break;
+            }
+        if (spot is not { } found)
         {
             Notify("No room for the plane here", "plane no room");
-            return;
+            yield break;
         }
-        var left = (s.InWorld, s.Heading, s.Height);
+        var left = _car.Latest;
         ShowCars(false);
-        _flight = new(new(PlaneValues.Cessna172, _car.World)) { CarLeft = left };
-        StandPlane(spot);
+        _flight = new(new(PlaneValues.Cessna172, _car.World)) { CarLeft = (left.InWorld, left.Heading, left.Height) };
+        StandPlane((found.Position + (origin - _origin), found.Heading, found.Height));
         _car.Carried = Carry;
         PlaneLookOf(Own);
         _dashboard.Build(_car.Values, true);
-        if (Flat.Distance(s.InWorld, _flight.Home.Position) is > 100 and var away) Notify($"The plane stands on the next field, {away:0} m from your car");
-        double took = System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds;
-        Session?.Note(FormattableString.Invariant($"plane on took={took:F0} at={s.InWorld.X:F1},{s.InWorld.Y:F1} stands={_flight.Home.Position.X:F1},{_flight.Home.Position.Y:F1} heading={spot.Heading:F2} free={PlaneSpot.Free(_near, _flight.Plane.Latest.Position, spot.Heading, spot.Height):F0}"));
+        float away = Flat.Distance(left.InWorld, _flight.Home.Position);
+        if (away > 100) Notify($"The plane stands {away:0} m from your car");
+        PlaneFound = (took, frames, PlaneSpot.Free(_near, _flight.Home.Position - _origin, found.Heading, found.Height), away);
+        Session?.Note(FormattableString.Invariant($"plane on took={took:F0} frames={frames} at={left.InWorld.X:F1},{left.InWorld.Y:F1} stands={_flight.Home.Position.X:F1},{_flight.Home.Position.Y:F1} heading={found.Heading:F2} free={PlaneFound.Free:F0}"));
     }
 
     /// <summary>Puts it on its wheels at a place that counts from _origin.</summary>
@@ -196,6 +225,7 @@ public sealed partial class CityGame
     /// <summary>In every frame: the black after a crash, and the picture that comes back.</summary>
     void StepPlane(float seconds)
     {
+        if (_planeSearch?.MoveNext() == false) _planeSearch = null;
         if (_flight is not { } f)  { _planeDark = 0; return; }
         float step = Math.Min(seconds, 1 / 15f);
         if (!f.Gone)
