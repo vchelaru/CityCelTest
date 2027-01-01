@@ -54,6 +54,35 @@ public class CullingTests
         return hash.ToHashCode();
     }
 
+    /// <summary>
+    /// Marks 103 and 105: a hotel 500 m away came and went while the car drove. The offices in front of it were far enough away for their far model, which is that of
+    /// 16 floors for every height and had no lower shapes, so each hid what was behind it as if it were that high.
+    /// </summary>
+    [Fact]
+    public void What_is_seen_above_a_low_building_far_away_is_drawn()
+    {
+        CityFiles.FindRoot();
+        CelModel office = new(null, CityFiles.Model("office_160x16a"), Folder.Materials), far = new(null, CityFiles.Model("far_office_160x16a"), Folder.Materials);
+        CelModel house = new(null, CityFiles.Model("zakkyo_48x9"), Folder.Materials);
+        Batch offices = new(office, new Copy[2], true, moves: true) { Far = far }, high = new(house, new Copy[1], true, moves: true), low = new(house, new Copy[1], true, moves: true);
+        Batch[] batches = [offices, high, low];
+        Culling culling = new();
+        culling.MakeRoom(batches.Sum(b => b.Places.Length));
+        // a high office close by fills a part of the picture, so that the culling looks for what is hidden at all. 300 m ahead stands one of six floors,
+        // and behind its middle a house of nine and one of two, above the ground, which hides nothing in this world
+        offices.Move(0, new(new Vector4(20, 4, 0, 0)), default);
+        offices.Move(1, new(new Vector4(300, -20, 0, 0), new(1, 0, Tall.Lower("office_160x6a"), 0)), default);
+        high.Move(0, new(new Vector4(335, -12.7f, 5, MathF.PI / 2)), default);
+        low.Move(0, new(new Vector4(335, -12.7f, 5, MathF.PI / 2), new(1, 0, Tall.Lower("zakkyo_48x2"), 0)), default);
+        culling.Find(batches, Look(new(0, 0, 10), Vector3.UnitX, 14, default), null, null);
+        Assert.Equal(1, offices.ViewCount[CelRenderer.FarBand]);                          // the low one, with its far model
+        Assert.Equal(0, low.ViewCount.Sum());                                             // its walls hide what is behind them
+        Assert.Equal(1, high.ViewCount.Sum());
+        // what a mark says about the two
+        Assert.Equal(["zakkyo_48x9:3"], culling.Draws(batches, new(335, -12.7f, 5)));
+        Assert.Equal(["office_160x16a:3"], culling.Draws(batches, new(300, -20, 0)));
+    }
+
     /// <summary>A delivery truck close behind the car held the camera, and its sides hid the car and the road.</summary>
     [Fact]
     public void A_vehicle_that_the_eye_is_in_is_left_out_with_its_wheels_but_keeps_its_shadow()

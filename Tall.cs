@@ -36,8 +36,9 @@ sealed record Tall(string Kind, float Ground, float Floor, int Most)
     /// <summary>For Paint.Z of its copies, which such buildings don't need for a color: 0, or below 0 two numbers in one, in decimeters: a thousand times Top, and how much lower it is.</summary>
     public static float Lower(string piece) => Find(piece) is (var of, _, > 0 and var less) ? -(MathF.Round(of.Top * 10) * 1000 + MathF.Round(less * of.Floor * 10)) : 0;
 
-    /// <summary>For a model of the highest: how the lower ones are made, those with one floor less first.</summary>
-    public static (Tall Of, string[] Names)? Lowers(string model) => Find(model) is (var of, _, 0) ? (of, Enumerable.Range(1, of.Most - 2).Select(less => model[..(model.LastIndexOf('x') + 1)] + (of.Most - less) + model[(model.LastIndexOf('x') + 1 + of.Most.ToString(CultureInfo.InvariantCulture).Length)..]).ToArray()) : null;
+    const string Far = "far_";
+    /// <summary>For a model of the highest: how the lower ones are made, those with one floor less first. Its far model too: the culling takes the walls that hide what is behind a building from the model that is drawn, and those of the highest would hide what is seen above a lower one.</summary>
+    public static (Tall Of, string[] Names)? Lowers(string model) => Find(model.StartsWith(Far) ? model[Far.Length..] : model) is (var of, _, 0) ? (of, Enumerable.Range(1, of.Most - 2).Select(less => model[..(model.LastIndexOf('x') + 1)] + (of.Most - less) + model[(model.LastIndexOf('x') + 1 + of.Most.ToString(CultureInfo.InvariantCulture).Length)..]).ToArray()) : null;
 
     /// <summary>The red mast on the roof of an office of 12 floors and more: a model of its own, so that the offices below it stay copies of one.</summary>
     public const string Mast = "mast";

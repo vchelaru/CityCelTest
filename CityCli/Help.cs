@@ -296,7 +296,7 @@ static class Help
             "citycli show ryokan"),
         new("mark",
             "List the places marked with Z in the game, or measure how much flickers at one of them",
-            "citycli mark [<number>]",
+            "citycli mark [<number>] [--drive <meters> [--back <meters>] [--step <meters>]]",
             """
             Z in the game marks what is under the mouse, for surfaces that flicker. marks.txt keeps the marks and their state. This
             command changes nothing in it.
@@ -305,6 +305,12 @@ static class Help
             pixels within 40 of the mark change and change back, and the path of a picture of the view. 0 is a view that holds still.
             The view is drawn in the weather of the mark, which it prints: clouds, rain, haze, wind, and the lightning that glowed in
             that frame (flash), which is not drawn again. The first marks don't say it, and get the weather of clouds.txt.
+            --drive: for what comes and goes only while the car drives, which a mark can't show, since it is made standing. The
+            camera and the car drive so many meters straight ahead along the ground, from --back meters before the mark's place, a
+            --step (0.1 m) in each frame, at the sharpness of the game. It prints in which frames the model under the mark was in
+            the lists of the culling and in which level of detail, as model:level. NOTHING means that it was not drawn. frames.txt
+            in the folder it names has a line for each frame, and the sheets beside it have the pixels around the marked place.
+            As in: citycli mark 105 --drive 40 --back 12 --step 0.05
             """,
             "citycli mark 3"),
         new("flicker",
