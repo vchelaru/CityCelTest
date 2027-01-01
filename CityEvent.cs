@@ -41,7 +41,7 @@ public sealed partial class CityGame
     /// <summary>It is held: the round counts down, or the car is out.</summary>
     bool EventHolds => InEvent && (_round!.Stage == Online.Stage.Ready || _round.Out[Me]);
     Round? _roundBefore;                                                 // the last one that there was
-    readonly float[] _barsSet = [-1, -1, -1];                            // what this last said of each player's bar and wreck
+    readonly float[] _barsSet = [.. Enumerable.Repeat(-1f, Party.Players)];                         // what this last said of each player's bar and wreck
     readonly bool[] _wrecksSet = new bool[Party.Players];
     const float GateThick = 1, GateAhead = .3f;
     (Scene In, Batch Wall, float Long, float High)? _gate;               // the wall of the event that runs, in the scene that it was made for
@@ -149,6 +149,7 @@ public sealed partial class CityGame
         {
             if (!yes) return false;
             if ((_party?.There.Count() ?? 1) < _events[at].Least) Notify($"The {_events[at].Name.ToLowerInvariant()} needs {_events[at].Least} players. Esc: play together", "event refused why=alone");
+            else if (EventSix.Waits(_party?.There.Select(p => p.Number) ?? [], _events[at].Name) is { } waits) Notify(waits, "event refused why=more than three");
             else _eventAsked = true;
             return false;
         }
@@ -170,6 +171,7 @@ public sealed partial class CityGame
     void BeginRound(Online.Event e)
     {
         if (_party is not Host host || _round != null) return;
+        if (EventSix.Waits(host.There.Select(p => p.Number), e.Name) != null) { Session?.Note("event refused why=more than three"); return; }
         Span<bool> there = stackalloc bool[Party.Players];
         for (int i = 0; i < Party.Players; i++) there[i] = host[i] != null;
         if (Online.Round.Begin(e, there, ++_rounds) is not { } round) { Session?.Note("event refused why=alone"); return; }

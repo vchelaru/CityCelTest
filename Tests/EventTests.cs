@@ -19,6 +19,39 @@ public sealed class EventTests
         return r;
     }
 
+    /// <summary>A game holds six now, and a round still goes to the others whole when two or three are in it.</summary>
+    [Theory, InlineData(2), InlineData(3)]
+    public void A_round_of_two_or_three_is_read_as_it_was_written_in_a_game_for_six(int players)
+    {
+        Assert.Equal(6, Party.Players);
+        var r = On(players);
+        Hit(r, 1, new(Ahead, players == 2 ? 0 : 2, Ahead, 80));          // out, by the last of them
+        Assert.True(r.Out[1]);
+        var read = Round.Read(r.Bytes(), [Bowl])!;
+        Assert.Equal((r.Stage, r.Winner, r.Count), (read.Stage, read.Winner, read.Count));
+        Assert.Equal(r.In, read.In);
+        Assert.Equal(r.Out, read.Out);
+        Assert.Equal(r.Why, read.Why);
+        Assert.Equal(r.By, read.By);
+        Assert.Equal(r.Health, read.Health);
+    }
+
+    /// <summary>
+    /// TODO, until the race branch's event messages hold six: a round names who knocked somebody out in two bits, so with the fourth to sixth player in the game none begins, and
+    /// the player reads why. When this fails because the message holds six, delete it and EventSix.cs.
+    /// </summary>
+    [Fact]
+    public void A_round_waits_for_its_message_while_a_fourth_player_is_there()
+    {
+        Assert.Null(CityCelTest.EventSix.Waits([0, 1, 2], "Derby"));
+        Assert.Equal("The derby takes 3 players until the next update. With more in the game it can't begin.", CityCelTest.EventSix.Waits([0, 3], "Derby"));
+        var r = Round.Begin(Bowl, [true, false, false, true])!;
+        r.Step(Bowl.Counts);
+        Hit(r, 0, new(Ahead, 3, Ahead, 80));
+        Assert.True(r.Out[0]);
+        Assert.Null(Round.Read(r.Bytes(), [Bowl]));                     // this is what the refusal is for
+    }
+
     /// <summary>One computer tells what hit its car, and nobody tells the other half. Each is a crash of its own: the next comes after the time in which knocks are one crash.</summary>
     static void Hit(Round r, int player, Knock k)
     {

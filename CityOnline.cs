@@ -10,11 +10,11 @@ using Flat = System.Numerics.Vector2;
 
 namespace CityCelTest;
 
-/// <summary>Playing with others: the city belongs to whoever hosts, and up to two more join from the list of the games at home, or with that computer's address and, from outside, the code it shows. No socket is there before somebody chooses Host or Join.</summary>
+/// <summary>Playing with others: the city belongs to whoever hosts, and up to five more join from the list of the games at home, or with that computer's address and, from outside, the code it shows. No socket is there before somebody chooses Host or Join.</summary>
 public sealed partial class CityGame
 {
     const string Basic = "cars/kei.txt";                                 // what somebody drives who joins
-    static readonly string[] Paints = ["red", "teal", "yellow"];         // of that car, for each player
+    static string[] Paints => PlayerPaints.All;                          // of that car, for each player
 
     Party? _party;
     OtherCars? _otherCars;
@@ -343,7 +343,7 @@ public sealed partial class CityGame
 
     const float CarApart = 7;                                            // m from the middle of one car to the next
 
-    /// <summary>To where the car can stand near the host's, the third player farther away than the second, or else on the closest road.</summary>
+    /// <summary>To where the car can stand near the host's, each player farther away than the one before, or else on the closest road.</summary>
     IEnumerable<(Flat Position, float Heading, float? Height)?> ToHost(Pose host)
     {
         var at = new Flat((float)host.X, (float)host.Y);

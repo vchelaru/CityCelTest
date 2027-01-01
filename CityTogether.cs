@@ -12,18 +12,21 @@ using Flat = System.Numerics.Vector2;
 namespace CityCelTest;
 
 /// <summary>
-/// A game with others that plays itself, for Tests/together.py: --together DIR COPY MINUTES CODE ADDRESS, where copy 0 hosts and 1 and 2 join it at that address, on this computer or others. All real: the sockets, the
+/// A game with others that plays itself, for Tests/together.py: --together DIR COPY MINUTES CODE ADDRESS, where copy 0 hosts and 1 and 2 join it at that address, on this computer or others. --players N: copies up to N - 1 join, 3 without it.
+/// --port P: the UDP port that they play at, so that two runs on one computer never meet; 47801 without it. All real: the sockets, the
 /// physics. Every 30 s each copy writes what it needs and what it sees, all at the same moment, so that the three can be compared. --storm: they stand beside each other in changing
 /// storms instead, and take pictures at the same moments. --two: for Tests/dropout.py, there is only copy 1 to wait for, they only drive, and write every second. --derby: for Tests/derby.py, as --two, but in the bowl of the playground, where the
 /// host drives before the other one joins, and every 5 s with where the loose things lie. They begin by the clock of the traffic, which is the host's for all.
 /// </summary>
 public sealed partial class CityGame
 {
-    sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm, bool two, bool derby, bool contest, string? watch = null)
+    sealed class TogetherRun(CityGame game, string folder, int copy, double minutes, string code, string address, bool storm, bool two, bool derby, bool contest, string? watch = null, int players = 3)
     {
+        /// <summary>The port that --port names, for a run beside another one on the same computer.</summary>
+        public static int PortOf(string[] args) => Array.IndexOf(args, "--port") is >= 0 and var i && i + 1 < args.Length ? int.Parse(args[i + 1]) : Port;
         public const int Port = 47801;                                   // and not Party.Port, where somebody may want to host on the same computer. Tests/dropout.py has it too
         readonly double Each = two || contest ? 1 : 30;                            // s from one line to the next
-        static readonly string[] Names = ["Host", "Ann", "Bob"];
+        static readonly string[] Names = ["Host", "Ann", "Bob", "Cy", "Dan", "Eve"];
         static readonly double[] Pictures = [15, 35, 55, 75, 95];
         const double Asks = 105;                                         // when the host asks for lightning
         const double Starts = 20, Turns = 8;                             // s of the traffic's clock: they begin at a multiple of this, and for so long before it the host turns its wheels
@@ -92,7 +95,7 @@ public sealed partial class CityGame
                     me.Host();
                     Console.WriteLine(game._party != null ? "hosting" : $"not hosting: {string.Join(' ', me.Lines)}");
                 }
-                if (_begins == null && game._traffic is { } traffic && game._party?.There.Count(p => p.Car.Any) == (two ? 1 : 2)) _begins = Math.Ceiling((traffic.Seconds + Turns + 1) / Starts) * Starts;
+                if (_begins == null && game._traffic is { } traffic && game._party?.There.Count(p => p.Car.Any) == (two ? 1 : players - 1)) _begins = Math.Ceiling((traffic.Seconds + Turns + 1) / Starts) * Starts;
             }
             else if (!game.Together && (derby && _joins == 0 ? _joins = 12 : _joins -= seconds) <= 0)
             {
@@ -153,12 +156,14 @@ public sealed partial class CityGame
             // beside each other, with a picture of each car by all of them
             At("beside, with packages", 1, 1.6, Beside);
             At("beside, with packages", 2, 1.65, Beside);
+            if (copy > 2) At("beside", copy, 1.63 + copy * .015, Beside);
             At("stands", copy, 1.58, () => _stands = Now + 34);
-            for (int i = 0; i < 3; i++)
+            double each = .21 / players;                                 // all pictures in the time that three had
+            for (int i = 0; i < players; i++)
             {
                 int who = i;
-                At($"looks at {who}", copy, 1.9 + who * .07, () => LookAt(who));
-                At($"picture of {who}", copy, 1.94 + who * .07, () => _picture = $"car{who}_{k}");
+                At($"looks at {who}", copy, 1.9 + who * each, () => LookAt(who));
+                At($"picture of {who}", copy, 1.9 + (who + 4 / 7.0) * each, () => _picture = $"car{who}_{k}");
             }
             At("looks at the road", copy, 2.13, () => game.Look(null, default));
             At("cloudy", 0, .5, () => Sky(.9f, 8, .3f, false));
@@ -169,6 +174,7 @@ public sealed partial class CityGame
             At("fair", 0, 5.25, () => Sky(.3f, 4, 0, false));
             At("beside", 1, 6.1, Beside);
             At("beside", 2, 6.2, Beside);
+            if (copy > 2) At("beside", copy, 6.15 + copy * .03, Beside);
             At("leaves", 1, 7.1, () => { ((ITogether)game).Leave(); _joins = 4; });
             At("H", 2, 8.1, game.LoadFiles);
             At("R", 0, 8.6, () => game.Begin("R"));
@@ -207,7 +213,7 @@ public sealed partial class CityGame
         /// <summary>Puts the whole car before the end of a wall in town that only covers one side of its front, 1 for left, and drives into it.</summary>
         void Wall(int side)
         {
-            var town = game.Story.Book.Spots.First(s => s.Opens == Stories.StoryBook.Opened[copy]).Place;
+            var town = game.Story.Book.Spots.First(s => s.Opens == Stories.StoryBook.Opened[copy % Stories.StoryBook.Opened.Length]).Place;
             _rams = false;
             game.Restart(town, 0, "jump");
             var origin = game._origin;                                   // the next Restart may move it
@@ -568,7 +574,7 @@ public sealed partial class CityGame
                         all.AppendLine(F($"car {c.Number} {c.Doing} came {came & 3} by {c.By} at {c.X:F2} {c.Y:F2} {c.Height:F2} speed {c.Speed:F1} dents {game._dents.Of(c.Number, came).Count}"));
             }
             if (derby && _written % 5 == 0) Lie(all);
-            if (contest) all.AppendLine(game._round is { } r ? F($"event round {r.Serial} {r.Stage} clock {r.Clock:F0} in {string.Join("", r.In.Select(i => i ? 1 : 0))} out {string.Join("", r.Out.Select(i => i ? 1 : 0))} health {r.Health[0]:F3} {r.Health[1]:F3} {r.Health[2]:F3} winner {r.Winner} far {r.Of.Far(game._car.Latest.InWorld):F2} holds {(game.EventHolds ? 1 : 0)} bars {game.HealthShown}") : "event none");
+            if (contest) all.AppendLine(game._round is { } r ? F($"event round {r.Serial} {r.Stage} clock {r.Clock:F0} in {string.Join("", r.In.Take(3).Select(i => i ? 1 : 0))} out {string.Join("", r.Out.Take(3).Select(i => i ? 1 : 0))} health {string.Join(" ", r.Health.Take(3).Select(h => F($"{h:F3}")))} winner {r.Winner} far {r.Of.Far(game._car.Latest.InWorld):F2} holds {(game.EventHolds ? 1 : 0)} bars {game.HealthShown}") : "event none");
             _out.Write(all);
         }
 
@@ -588,5 +594,5 @@ public sealed partial class CityGame
 
     readonly TogetherRun? _robot;
 
-    TogetherRun? RobotFrom(string[] args) => Array.IndexOf(args, "--together") is >= 0 and var i ? new(this, args[i + 1], int.Parse(args[i + 2]), double.Parse(args[i + 3], CultureInfo.InvariantCulture), args[i + 4], args[i + 5], args.Contains("--storm"), args.Contains("--two"), args.Contains("--derby"), args.Contains("--event"), Array.IndexOf(args, "--watch") is >= 0 and var w ? args[w + 1] : null) : null;
+    TogetherRun? RobotFrom(string[] args) => Array.IndexOf(args, "--together") is >= 0 and var i ? new(this, args[i + 1], int.Parse(args[i + 2]), double.Parse(args[i + 3], CultureInfo.InvariantCulture), args[i + 4], args[i + 5], args.Contains("--storm"), args.Contains("--two"), args.Contains("--derby"), args.Contains("--event"), Array.IndexOf(args, "--watch") is >= 0 and var w ? args[w + 1] : null, Array.IndexOf(args, "--players") is >= 0 and var n ? int.Parse(args[n + 1]) : 3) : null;
 }

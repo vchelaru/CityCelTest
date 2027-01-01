@@ -127,7 +127,7 @@ public sealed class Round
     public readonly bool[] In = new bool[Party.Players], Out = new bool[Party.Players];
     /// <summary>Of each who is out: why, and for a hit by whom.</summary>
     public readonly Cause[] Why = new Cause[Party.Players];
-    public readonly int[] By = [Knock.Solid, Knock.Solid, Knock.Solid];
+    public readonly int[] By = [.. Enumerable.Repeat(Knock.Solid, Party.Players)];
     /// <summary>s that the host waits for the other half of a crash between two cars.</summary>
     public const float Pairs = .4f;
     readonly List<(int Player, Knock Knock, float Left)> _waits = [];
