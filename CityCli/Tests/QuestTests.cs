@@ -72,7 +72,9 @@ public class QuestTests
         const string day = "14:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock goes, lights as ever, engine on;", night = "rain 0.8, wind 26, car 2, ", ride = "at 158 70: 23:00, " + night + "damage 0, traffic normal, dark 0.0, clock stands, lights 2 lit, engine on; quest [Night / Drive to the doctor]";
         Assert.Equal($"""
             before: {day}
-            Main Story: Night
+            Main Stories
+            Stories Night
+            Stories Morning
             first: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 1 lit, engine off; talk Dad: Is it time, dear? (more)
             second: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 2 lit, engine off; talk Neighbor: Get in, "now"! (more)
             drive, {ride}
@@ -106,6 +108,33 @@ public class QuestTests
             Assert.Equal(1, told.Code);
             Assert.Contains("quests/night.csv, row 24: there is no place '100,50' on any map", told.Text);
         }
+    }
+
+    /// <summary>More than fit: the list moves along with the chosen one, which is always in view.</summary>
+    [Theory]
+    [InlineData("keys")]
+    [InlineData("pad")]
+    public void The_list_of_stories_shows_every_file_and_scrolls(string with)
+    {
+        using var f = new Folder(Plan);
+        for (int i = 1; i <= 30; i++) f.Write($"quests/s{i:00}.csv", $"point,place,action,who,details\na,home,start,,Story number {i}\n,,say,Dad,Number {i}.\n,,end,,");
+        var told = f.Draw("stories", with);
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal($"""
+            first: Story number 1, 1 to 7, {(with == "pad" ? "D-pad: choose     A: start     B: back" : "Up, Down: choose     Enter: start     Esc: back")}
+            6 down: Story number 7, 1 to 7
+            7 down: Story number 8, 2 to 8
+            29 down: Story number 30, 24 to 30
+            30 down: Back, 24 to 30
+            31 down: Story number 1, 1 to 7
+            2 up: Story number 30, 24 to 30
+            9 up: Story number 23, 23 to 29
+            the wheel: Story number 24, 24 to 30
+            back: Main Resume
+            begins: Number 8.
+            leave: Main Leave the story: Story number 8
+            left: closed, nothing plays
+            """, told.Text);
     }
 
     /// <summary>A leftover would show in the free drive after it.</summary>
