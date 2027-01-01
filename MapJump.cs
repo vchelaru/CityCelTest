@@ -103,6 +103,12 @@ public sealed partial class CityGame
     /// <summary>All places in lanes of the land there, and how far each is. Null in every turn until they are found.</summary>
     IEnumerable<((Flat Position, float Heading) Spot, bool Start, float Far)[]?> Spots(Flat land)
     {
+        foreach (var found in SpotsIn(land)) yield return found?.Spots;
+    }
+
+    /// <summary>The same, with the region that they are in.</summary>
+    IEnumerable<(((Flat Position, float Heading) Spot, bool Start, float Far)[] Spots, Region Region)?> SpotsIn(Flat land)
+    {
         int closest = Enumerable.Range(0, _source.Regions.Count).MinBy(i => Surroundings.Distance(_source.Regions[i].Land, land));
         if (_watch != null) (_watch.To, _watch.Part) = (TownAt(_source.Regions[closest].Plan, land), "town");
         var built = _source.Ask(closest);
@@ -110,7 +116,7 @@ public sealed partial class CityGame
         if (_watch != null) _watch.Part = "lanes";
         var finds = Beside.Do(LaneSpots.Around(built.GetAwaiter().GetResult().Region, _car.Values.Length, land));
         while (!finds.IsCompleted) { Beside.Step(); yield return null; }
-        yield return finds.GetAwaiter().GetResult();
+        yield return (finds.GetAwaiter().GetResult()!, built.GetAwaiter().GetResult().Region);
     }
 
     const float InTown = 1200;               // m from the middle of a town: farther out the place has no name

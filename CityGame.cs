@@ -370,7 +370,7 @@ public sealed partial class CityGame : Game, ITogether
         _modMenu ??= new PaintMenu();
         _billMenu ??= new BillMenu();
         _sleepMenu ??= new SleepMenu();
-        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, StoriesNow, _hints);
+        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, StoriesNow, _hints, EventRows);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
@@ -781,7 +781,7 @@ public sealed partial class CityGame : Game, ITogether
             return;
         }
         _search?.Step(System.Diagnostics.Stopwatch.GetElapsedTime(Began).TotalSeconds);
-        bool asked = EventKeys(keys, last);                                                               // Esc may be the answer to its question
+        bool asked = EventKeys(keys, last) | RaceKeys(keys, last);                                                               // Esc may be the answer to its question
         bool menu = IsActive && _shop == null && !asked && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
         if (menu && !Together)
         {
@@ -791,6 +791,7 @@ public sealed partial class CityGame : Game, ITogether
         }
         StepParty();
         StepEvent(seconds);
+        StepRaceSetup();
         StepDestination();
         StepQuest(seconds);
         StepSleep();
@@ -805,7 +806,9 @@ public sealed partial class CityGame : Game, ITogether
         if (IsActive && !taken)
         {
             if (Pressed(Keys.R)) BeginAgain();
-            if (Pressed(Keys.M) || Pushed(Buttons.Back) || _worldMap.Open && Pushed(Buttons.B)) _worldMap.Toggle(!Pressed(Keys.M));
+            if (asked) { }                                                                                  // Esc or B was an answer
+            else if (_raceSetup != null) PickForRace(keys, mouse, lastMouse, pad, lastPad, seconds);
+            else if (Pressed(Keys.M) || Pushed(Buttons.Back) || _worldMap.Open && Pushed(Buttons.B)) _worldMap.Toggle(!Pressed(Keys.M));
             else if (_worldMap.Open) MoveMap(keys, mouse, lastMouse, pad, lastPad, seconds);
         }
         _aiming = false;
@@ -1179,7 +1182,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_worldMap.Open)
         {
             var car = _car.State;
-            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _route, OnMaps(), Openings(), Destination, _runs.Active);
+            _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _raceSetup?.Way ?? _route, OnMaps(), Openings(), EventLeads ?? Destination, _runs.Active);
             if (_runs.Label is { } shown) Label(shown, 1.5f);
             else { DrawHud(time); DrawProblem(); }
             DrawNotice();

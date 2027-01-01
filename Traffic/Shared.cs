@@ -150,6 +150,7 @@ public sealed partial class Cars
     /// <summary>Cars around somebody who has just come here, of those that are nowhere or too many elsewhere.</summary>
     void FillFor(Around a)
     {
+        if (None) return;
         foreach (var c in _cars)
         {
             if (a.Has >= a.Wants) return;
