@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Opening](opening.md) · [Night](night.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Hail ground](hail-ground.md) · [Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Opening](opening.md) · [Night](night.md) · [Roads](roads.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Hail ground](hail-ground.md)
+
+<a href="hail-ground.md"><img src="2027-01-01-hail-ground/mark113-before-after.jpg" width="360" alt="Mark 113: hail lying in the evening, the mountains 3 to 9 km away were full of white dots (top), now only the ground near the eye has grains (bottom)"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
@@ -99,10 +103,6 @@ Click a topic to see all its pictures, newest first.
 ## [Light and shadow](light-and-shadow.md)
 
 <a href="light-and-shadow.md"><img src="2026-12-31-light-and-shadow/mark84-before-after.jpg" width="360" alt="Mark 84: woods beyond the end of the shadow maps no longer go dark in a patch that turns with the camera"></a>
-
-## [Hail ground](hail-ground.md)
-
-<a href="hail-ground.md"><img src="2026-12-31-hail-ground/on-freeway.jpg" width="360" alt="The road on top of the freeway stays white (left before, right after)"></a>
 
 ## [Flicker](flicker.md)
 
