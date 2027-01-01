@@ -41,6 +41,7 @@
 #   samurai: 3 to 5 m back behind walls and hedges, whole lots of garden, no cars. Example: area houses 0,0 -> 90,60 homes=suburb apartment=0
 #   park: large trees and no houses. plaza: paved, with trees in rows, benches and a telephone booth.
 # landmark <station|shrine|radiotower|crane|pagoda|school> on <road> at <x or y> <north|south|east|west>
+#   A larger station is a type of buildings/: landmark station on Senro_dori at 945 left = mainstation
 # lot on <road> at <x or y> <side> = <type> [wall=color] [roof=color] [floors=n] [shop=kind]
 #   types: zakkyo ramen konbini house townhouse apartment machiya kura office warehouse yard
 #
@@ -376,7 +377,7 @@ road Yaoya        old    210,245 -> 287,249 -> 301,248 -> 384,222 -> 398,220 -> 
 # off the freeway to the left and into Showa_dori beside its traffic
 ramp Iriguchi Wangan_guchi at -490 west -> Showa_higashi at 740 south
 
-landmark station on Senro_dori at 945 left
+landmark station on Senro_dori at 945 left = mainstation
 # behind the station, along the yard, and over the old road in the east
 railway -1100,40 -> -700,110 -> -330,150 -> station -> 100,165 -> 480,155 -> 560,140 -> 680,90 -> 752,45 -> 840,5 -> 960,-12 -> 1100,-40
 

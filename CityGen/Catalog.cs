@@ -28,6 +28,9 @@ public static class Catalog
     /// <summary>Pieces whose models the game makes itself, see MadeHere.cs, and that have no file.</summary>
     public static bool InCode(string name) => Kind(name) is "castle" or "culvert" || IsHomeShape(name) || name.StartsWith("far_") && Kind(name[4..]) is "home" or "rowhome";
 
+    /// <summary>The model that a home of HomeShapes.cs is made from, or null. The one for the distance, far_ and its name, is made from the far model of that one in the same way.</summary>
+    public static string? HomeFrom(string piece) => piece.StartsWith("far_") ? HomeFrom(piece[4..]) is { } near ? "far_" + near : null : Kind(piece) switch { "home" => "house" + piece[4..], "rowhome" => "townhouse", _ => null };
+
     /// <summary>The houses that streets are made of, by the hundred in a large town: each has a simpler model for the distance. A new kind of house belongs here too; FarHouseTests names those that are left out.</summary>
     public static bool IsHouse(string name) => Kind(name) is "machiya" or "trade" or "house" or "townhouse" or "kura" or "home" or "rowhome";
 
