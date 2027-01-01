@@ -106,12 +106,15 @@ export function cityNet(load = globalThis.fetch.bind(globalThis), at = globalThi
             at.setTimeout(() => { try { w.peer.close(); } catch { } }, 200);
         },
 
-        /** Asks the signaling. patience: ms. */
+        /** Asks the signaling. patience: ms. It is counted in ten turns of the page, so a page whose frames take long doesn't give up an answer that is there and only waits for its turn. */
         post(url, body, patience) {
             const id = next++, post = { done: false, text: "" };
             posts.set(id, post);
             (async () => {
-                const gives = new AbortController(), timer = at.setTimeout(() => gives.abort(), patience);
+                const gives = new AbortController();
+                let timer, turns = 0;
+                const turn = () => { if (turns++ === 10) gives.abort(); else timer = at.setTimeout(turn, patience / 10); };
+                turn();
                 try {
                     const r = await load(url, { method: "POST", body, headers: { "Content-Type": "application/json" }, mode: "cors", credentials: "omit", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer", signal: gives.signal });
                     if (r.status !== 200) return;

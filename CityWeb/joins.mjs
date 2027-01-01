@@ -17,6 +17,12 @@ export async function signaling(origin) {
     return { url: `http://127.0.0.1:${port}/citycel.php`, stop: () => python.kill() };
 }
 
+/**
+ * For a computer without a graphics card: from now on the page has ms of its own after each frame. There a frame takes 1 to 2 s and the next one follows at once, so that whatever else the browser brings, an address,
+ * an answer or a timer, waits for several frames each time: no offer had an address after 15 s (measured 2027-01-01; fewer pixels changed nothing). With a graphics card there is such a gap by itself.
+ */
+export const gaps = ms => `(() => { const own = requestAnimationFrame.bind(globalThis); globalThis.requestAnimationFrame = f => own(() => setTimeout(() => f(performance.now()), ${ms})); return 1; })()`;
+
 const codes = { Escape: 27, Enter: 13, ArrowDown: 40 };
 /** Esc, Join a game, a name, Join with a code, the code, Join: each with its key. send, ask: of the page. */
 export async function joinByCode(send, ask, name, code) {
@@ -54,7 +60,7 @@ export async function says(lines, what, seconds) {
 }
 
 /**
- * A host made of the page's own WebRTC, where no game can host (GitHub's Linux has no library for it): opens the room of this code, answers the first offer and reads the first packet,
+ * A host made of a browser's WebRTC, for a second page, where no game can host (GitHub's Linux has no library for it): opens the room of this code, answers the first offer and reads the first packet,
  * which has to be the game's question with the version and the code. It refuses it as a wrong code, which the game then has to say. Gives what it saw.
  */
 export const madeUpHost = (signal, code, version) => `(async () => {

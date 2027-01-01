@@ -5,7 +5,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { asks, joinByCode, madeUpHost, netVersion, says, signaling } from "./joins.mjs";
+import { asks, gaps, joinByCode, madeUpHost, netVersion, says, signaling } from "./joins.mjs";
 import "./net.test.mjs";
 
 const [site, picture] = process.argv.slice(2);
@@ -116,11 +116,22 @@ try {
     if (signal) {
         // the whole way of a player who joins, up to the host's answer to the game's own question. join.mjs plays with a real host
         const [began, code] = [Date.now(), "ACDEFGHJ"];
-        const room = await ask(madeUpHost(signal.url, code, netVersion));
+        await ask(gaps(150));
+        // the host is a page of its own, which no frames of the game keep waiting
+        const other = new WebSocket((await (await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(url + "net.js")}`, { method: "PUT" })).json()).webSocketDebuggerUrl);
+        await new Promise(r => other.onopen = r);
+        let asked = 0;
+        const askHost = expression => new Promise(r => {
+            const mine = ++asked;
+            other.addEventListener("message", function hear(e) { const m = JSON.parse(e.data); if (m.id === mine) { other.removeEventListener("message", hear); r(m.result?.result?.value ?? m.result?.exceptionDetails?.exception?.description); } });
+            other.send(JSON.stringify({ id: mine, method: "Runtime.evaluate", params: { expression, awaitPromise: true, returnByValue: true } }));
+        });
+        for (let n = 0; n < 100 && await askHost("location.pathname") !== "/CityCelTest/net.js"; n++) await wait(100);
+        const room = await askHost(madeUpHost(signal.url, code, netVersion));
         if (room !== "open") throw new Error(`The signaling opens no room: ${room}`);
         await joinByCode(send, ask, "ZOE", code);
-        await says(online, /join failed why=Code/, 90);
-        const saw = await ask("hostSaw");
+        try { await says(online, /join failed why=Code/, 120); } catch (e) { throw new Error(`${e.message}\nThe host saw: ${await askHost("hostSaw")}`); }
+        const saw = await askHost("hostSaw");
         if (saw !== `asked 59544943 net ${netVersion} code ${code}`) throw new Error(`The host saw: ${saw}`);
         console.log(`joined by code as far as the host's word in ${Math.round((Date.now() - began) / 1000)} s: ${online.find(l => l.includes("channel open"))}`);
         if (errors.length) throw new Error("Errors on the page while joining.");

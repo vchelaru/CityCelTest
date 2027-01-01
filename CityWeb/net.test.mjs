@@ -131,6 +131,8 @@ const tests = {
         assert.equal(await ask(() => new Response("x".repeat(Limits.Answer + 1))), "");
         assert.equal(await ask(() => { throw new TypeError("Failed to fetch"); }), "");
         assert.equal(await ask(how => new Promise((_, no) => how.signal.addEventListener("abort", () => no(new Error("aborted")))), 20), "");
+        // the page stands for longer than its patience while the answer comes
+        assert.equal(await ask(() => { setTimeout(() => { for (const t = Date.now(); Date.now() - t < 150;); }, 1); return new Promise(r => setTimeout(() => r(new Response("late")), 30)); }, 100), "late");
     },
 };
 for (const [name, test] of Object.entries(tests)) try { await test(); } catch (e) { e.message = `net.js: ${name}: ${e.message}`; throw e; }
