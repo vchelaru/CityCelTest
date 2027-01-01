@@ -1,13 +1,20 @@
 ﻿point,place,action,who,details
 begin,parents_house,start,,The road to Aunt Mari's
 ,,fade,,out
-,,hour,,"16:40, goes on"
+,,hour,,"17:00, 18:30 at arrival"
 ,,weather,,clear
 ,,traffic,,normal
 ,,car,,
-,,look,,car
+,,look,,
 ,,fade,,in 2
-to_aunts_house,aunts_house,drive,,Drive to Aunt Mari's house
+,,say,Mom (brave),"It's time, {player}. Aunt Mari is expecting you."
+,,say,Dad (relieved),Your room at her house is ready.
+,,say,Mom (calm),Say hi to her for us!
+,,say,Dad (relieved),No need to hurry. You'll be there by the time the street lights come on.
+,,say,Mom (happy),"Goodbye, {player}. Come and visit soon!"
+,,say,Dad (relieved),Off you go. Drive safely!
+to_aunts_house,aunts_house,look,,"car, in 2"
+,,drive,,Drive to Aunt Mari's house
 at_aunts_house,,wait,,0.5
 ,,look,,close
 ,,say,Aunt Mari,"You made it, {player}!"

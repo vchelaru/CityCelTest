@@ -354,4 +354,55 @@ public class QuestTests
         Assert.True(told.Code == 0, told.Text);
         Assert.Equal("all as before", told.Text);
     }
+
+    const string Dusk = """
+        point,place,action,who,details
+        leave,home,start,,Dusk
+        ,,hour,,"17:00, 18:20 at arrival"
+        ,,car,,
+        ,doctor,drive,,Drive to the doctor
+        arrive,,say,Aunt,You made it!
+        ,,end,,
+        """;
+
+    /// <summary>The hour follows the way of the drive and not the time it takes, so everybody arrives in the same light.</summary>
+    [Fact]
+    public void An_hour_at_arrival_gets_later_with_the_way_that_is_driven_and_not_with_the_time()
+    {
+        using var f = City();
+        f.Write("quests/dusk.csv", Dusk);
+        var told = f.Draw("quest-later");
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal("""
+            the drive begins: 17:00, clock stands
+            after some meters: later, and long before 18:20
+            while the car stands: the same hour
+            arrived: 18:20, clock stands
+            begun after the drive: 18:20, clock stands
+            after the end: 18:20, clock goes
+            """, told.Text);
+        Assert.Equal(.25f, CityCelTest.CityGame.ShareDriven(300, 400, 0));
+        Assert.Equal(.25f, CityCelTest.CityGame.ShareDriven(390, 400, .25f));                       // a detour doesn't turn the clock back
+        Assert.Equal(1, CityCelTest.CityGame.ShareDriven(0, 400, .9f));
+        f.Write("quests/dusk.csv", Dusk.Replace("18:20 at arrival", "16:00 at arrival"));
+        Assert.Contains("is no time", f.Run("talk").Text);
+    }
+
+    /// <summary>Out and back: the second drive begins in the frame in which the first one ends.</summary>
+    [Fact]
+    public void Talk_drives_each_of_two_drives_in_a_row_to_its_own_place()
+    {
+        using var f = City();
+        f.Write("quests/round.csv", """
+            point,place,action,who,details
+            out,home,start,,Out and back
+            ,,car,,
+            ,doctor,drive,,Drive to the doctor
+            back,home,drive,,Drive back home
+            ,,end,,
+            """);
+        var told = f.Draw("talk", "round", "--dir", Path.Combine(f.Root, "out", "round"));
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal(2, told.Text.Split('\n').Count(l => l.StartsWith("arrived after")));
+    }
 }
