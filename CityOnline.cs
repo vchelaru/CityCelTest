@@ -52,7 +52,7 @@ public sealed partial class CityGame
     /// <summary>Others play here too, or will soon: nothing stands still for a window.</summary>
     bool Together => _party != null || _looksUp != null || _offers != null || _meets != null || _finds != null;
     bool ITogether.On => Together;
-    string[] ITogether.Typed { get; } = ["", "", ""];
+    string[] ITogether.Typed { get; } = ["", "", "", ""];
     string Typed(int what) => ((ITogether)this).Typed[what];
 
     IReadOnlyList<string> ITogether.Lines
