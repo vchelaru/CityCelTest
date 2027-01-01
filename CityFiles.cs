@@ -91,7 +91,7 @@ public static class CityFiles
     public static Landscape? Land((string Name, string Text)[] texts)
     {
         if (texts.FirstOrDefault(t => t.Name == "land.txt").Text is not { } text) return null;
-        Kept.Folder = OtherLand == null ? Path.Combine(Root, "Content", "Land") : null;
+        (Kept.Folder, Kept.Only) = OtherLand == null ? (Path.Combine(Root, "Content", "Land"), text) : (null, null);
         if (_land is { } last && last.Text == text) return last.Land;
         var made = new Landscape(new Land(text));
         _land = (text, made);

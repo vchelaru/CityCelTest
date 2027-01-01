@@ -1066,6 +1066,28 @@ public class CommandTests
         Assert.NotEqual(name, Map());
     }
 
+    /// <summary>The far land is among the committed files. A plain check left it as it was, and shot --draws made one with the places of the game on it twice, so the next command changed it again.</summary>
+    [Fact]
+    public void After_a_check_no_other_command_changes_the_files_of_the_land()
+    {
+        using var f = new Folder();
+        f.FillModels();
+        f.Write("land.txt", River.Replace("900,50 32", "900,50 17"));
+        string[] Kept() => Directory.GetFiles(Path.Combine(f.Root, "Content", "Land")).Order().Select(p => $"{Path.GetFileName(p)} {Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(p)))}").ToArray();
+        var (text, code) = f.Run("check");
+        Assert.True(code == 0, text);
+        var kept = Kept();
+        Assert.Contains(kept, k => k.StartsWith("whole.bin"));
+        foreach (string[] command in new[] { new[] { "shot", "Alpha.Side at 40 east", "--draws" }, ["drive", "Link at 300 toward Beta", "--from", "Link at 250 toward Beta", "--for", "2"], ["check", "Alpha"] })
+        {
+            f.Draw(command);
+            Assert.True(kept.SequenceEqual(Kept()), string.Join(' ', command));
+        }
+        // nor another land that is made beside this one, as some tests do on the real files
+        _ = new Landscape(new Land(River.Replace("plain 3 30", "plain 4 30")));
+        Assert.Equal(kept, Kept());
+    }
+
     [Fact]
     public void Compare_takes_pictures_of_both_plans()
     {

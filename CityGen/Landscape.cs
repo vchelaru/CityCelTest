@@ -68,11 +68,13 @@ public sealed class Landscape(Land land)
 
     public Land.Town? Town(string hub) => Land.Towns.Find(t => t.Name == hub);
 
-    LandRoad Road(Land.RoadPlan plan)
+    /// <summary>The road as it is kept, the same on every computer.</summary>
+    public LandRoad Road(Land.RoadPlan plan)
     {
+        plan = plan with { Through = [.. plan.Through.Select(t => t with { At = new(Kept.Even(t.At.X), Kept.Even(t.At.Y)) })] };
         var kept = Kept.Get("road_" + plan.Name, [Land.Made, FormattableString.Invariant($"{plan.Name} {plan.Kind} {plan.Grade} "), .. plan.Through.Select(t => FormattableString.Invariant($"{t.At.X} {t.At.Y} {t.How} {t.Within}"))], () => Kept.Bytes(w =>
         {
-            foreach (var (at, z, kind) in LandRoads.Find(Land, plan).Points) { w.Write(at.X); w.Write(at.Y); w.Write(z); w.Write(kind); }
+            foreach (var (at, z, kind) in LandRoads.Find(Land, plan).Points) { w.Write(Kept.Even(at.X)); w.Write(Kept.Even(at.Y)); w.Write(Kept.Even(z)); w.Write(kind); }
         }));
         using var r = new BinaryReader(new MemoryStream(kept));
         var points = new List<(Spot, double, string)>();
@@ -90,6 +92,7 @@ public sealed class Landscape(Land land)
         var through = plan.Through[1..^1].Prepend((new Spot(a.X + aOut.X * straight, a.Y + aOut.Y * straight), "straight", 0)).Prepend((from, "", 0))
             .Append((new Spot(b.X + bOut.X * straight, b.Y + bOut.Y * straight), last.How, last.Within)).Append((to, "straight", 0)).ToArray();
         var road = Road(plan with { Through = through });
+        (road.Points[0].At, road.Points[^1].At) = (from, to);             // exactly where the streets of the towns end, as no step of .1 mm is
         var line = new Curve(road.Points.Select(p => (p.At.X, p.At.Y)).ToArray(), aOut, (-bOut.X, -bOut.Y));
         var s = new double[road.Points.Length];
         for (int i = 1; i + 1 < s.Length; i++)

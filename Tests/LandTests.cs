@@ -30,6 +30,27 @@ public class LandTests
         }
     }
 
+    /// <summary>
+    /// Sines and powers differ in their last bits from one computer to another. The files of the land are committed: each computer wrote them anew with a few other bytes,
+    /// and with another hash where a town's end lies there.
+    /// </summary>
+    [Fact]
+    public void A_road_is_the_same_on_a_computer_that_rounds_otherwise()
+    {
+        (Spot, double, string)[] Points(double bit)
+        {
+            var plan = Small.Value.Roads.Single(r => r.Name == "Over");
+            Spot a = new(1000.123456 + bit, 1500.345678 - bit), b = new(1000.765432 - bit, -1500.123456);
+            return new Landscape(Small.Value).Road(plan with { Through = [(a, "", 0), (new(a.X + 70 * Math.Cos(.6) + bit, a.Y - 70 * Math.Sin(.6)), "straight", 0), (new(b.X, b.Y + 70 - bit), "", 600), (b, "straight", 0)] }).Points;
+        }
+        var points = Points(0);
+        Assert.InRange(points.Length, 290, 400);
+        Assert.Equal(points, Points(1e-11));
+        Assert.Equal(points, Points(-1e-11));
+        // 70 m out of a town are 7 steps, though they are a little more in steps of .1 mm. 8 move all points beside it by 2 m
+        Assert.Equal(10, (points[1].Item1 - points[0].Item1).Length, .001);
+    }
+
     [Fact]
     public void ATownIsLevel()
     {
