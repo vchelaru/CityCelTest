@@ -14,7 +14,7 @@ static class NightPaint
     /// <summary>Rock, whose faces only look turned: light from a car lies on it as on a flat wall.</summary>
     public const byte Flat = 150;
     static readonly string[] Signs = ["red", "teal", "yellow", "orange", "pink", "blue", "green", "indigo", "vermilion", "sunny"];
-    static readonly HashSet<string> Shops = ["shop", "zakkyo", "ramen", "konbini", "office", "pencil", "depato", "bathhouse", "station", "mainstation", "ryokan", "sangai", "tsumairi", "hiraya", "kurashop", "trade", "gasstand", "diner", "supermarket"];
+    static readonly HashSet<string> Shops = ["shop", "zakkyo", "ramen", "konbini", "office", "pencil", "depato", "bathhouse", "station", "mainstation", "ryokan", "sangai", "tsumairi", "hiraya", "kurashop", "trade", "gasstand", "diner", "supermarket", "okeya", "kajiya", "tateguya", "somemonoya", "zaimokuya"];
     /// <summary>With lamps in what is high up on them, on every side: a canopy, a sign on a pole, an arch.</summary>
     static readonly HashSet<string> Roadside = ["gasstand", "diner", "supermarket", "arch"];
 

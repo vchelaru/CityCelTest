@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-watase/watase-craftsmen.jpg"><img src="2026-12-31-watase/watase-craftsmen.jpg" width="480" alt="Watase craftsmen: the dyer&#x27;s cloth at the end of Nishi_Nunoya, the gate on the way in from Sakura, the timber yard, a cooper with the brewery behind, and the smith, at 14:00 and 20:00"></a><br>
+Watase craftsmen: the dyer's cloth at the end of Nishi_Nunoya, the gate on the way in from Sakura, the timber yard, a cooper with the brewery behind, and the smith, at 14:00 and 20:00
+
 <a href="2026-12-31-watase/watase-east-supermarket.jpg"><img src="2026-12-31-watase/watase-east-supermarket.jpg" width="480" alt="Watase east: the supermarket on Showa_dori in place of the department store, by day and at night, from the road and from above"></a><br>
 Watase east: the supermarket on Showa_dori in place of the department store, by day and at night, from the road and from above
 
