@@ -41,7 +41,7 @@ public static class LeafSorts
         "field_green" => (.3f, "dirt"),
         "field_rice" => (0, "dirt"),
         "pave_sand" => (1, "sand"),
-        "pave_sidewalk" or "pave_stone" or "pave_concrete" or "walk" => (0, ""),
+        "pave_sidewalk" or "pave_stone" or "pave_concrete" or "pave_asphalt" or "walk" => (0, ""),
         _ => null,
     };
 }
