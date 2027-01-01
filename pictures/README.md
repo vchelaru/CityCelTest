@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Watase](watase.md)
 
-<a href="watase.md"><img src="2026-12-31-watase/watase-village.jpg" width="360" alt="Watase village: older shops on Uo_kaido, the old street Hiyoshi by day and at night, the shrine and its car park under cherries on Kobiki, the farm on Mura_michi, lanes of farmhouses"></a>
+<a href="watase.md"><img src="2026-12-31-watase/watase-craftsmen.jpg" width="360" alt="Watase craftsmen: the dyer&#x27;s cloth at the end of Nishi_Nunoya, the gate on the way in from Sakura, the timber yard, a cooper with the brewery behind, and the smith, at 14:00 and 20:00"></a>
 
 ## [Towns](towns.md)
 

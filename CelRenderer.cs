@@ -595,6 +595,7 @@ public sealed class CelRenderer : IDisposable
     public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default, SunRays? rays = null, float rayStrength = 0, SpotCircles? circles = null, SmallPicture? small = null, bool more = false)
     {
         if (!_more) DrawCalls = Triangles = 0;
+        if (!_more && Tally is { Alone: true }) Tally.Clear();
         if (!_more) _own.Count();
         _more = small != null;
         float super = small is { Inside: false } ? Math.Clamp(Super, 1, 2) : Super;
