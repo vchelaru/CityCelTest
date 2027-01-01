@@ -8,7 +8,7 @@ The night the player's character is born, so the story starts where their life s
 
 1. **At home.** Mom and Dad talk, with their faces in the dialog. Dad asks Mom if it's time. She says yes.
 2. **Next door.** Dad goes to the neighbor and asks if the neighbor will drive them to the doctor. The baby is coming.
-3. **The drive.** The player is the neighbor and drives the car through the small town to the doctor's office, 1 to 2 minutes, with the minimap. A rainy, windy night with lightning. Light traffic.
+3. **The drive.** The player drives the neighbor's car ("You do play yourself", so they aren't necessarily the neighbor) through the small town to the hospital, 1 to 2 minutes, with the minimap. A rainy, windy night with lightning. Light traffic.
 4. **The name.** At the doctor's office it goes dark, and the game asks for the player's name. Then it fades back in to the present day.
 
 The parents have no garage, and that is a critical part of the story. Their names are open.
