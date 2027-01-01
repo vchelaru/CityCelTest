@@ -48,7 +48,21 @@ static class DrawCount
         const int levels = 6;
         foreach (var b in batches)
         {
-            if (b.Full > 0) { draws += b.Shown == 0 ? 0 : (b.Round > 0 ? 1 : 0) + (b.Shown > b.Round ? 1 : 0); continue; }
+            if (b.Full > 0)
+            {
+                // the trees of all squares far away with one model are two draws, see WoodsDraws
+                if (b.Shown == 0) continue;
+                if (WoodsDraws.Apart) { draws += (b.Round > 0 ? 1 : 0) + (b.Shown > b.Round ? 1 : 0); continue; }
+                bool round = false, plain = false, first = true;
+                foreach (var o in batches)
+                {
+                    if (o.Full == 0 || o.Shown == 0 || !WoodsDraws.Same(o, b)) continue;
+                    if (first && o != b) break;
+                    (first, round, plain) = (false, round || o.Round > 0, plain || o.Shown > o.Round);
+                }
+                draws += first ? 0 : (round ? 1 : 0) + (plain ? 1 : 0);
+                continue;
+            }
             if (b.Found.Start == b.Found.End && (b.Afar == null || !Array.Exists(b.Afar, Found))) continue;
             // the solid parts, the glass, and the outlines, of cars twice more
             draws += Levels(b, b.LodTriangles, m => 1);
