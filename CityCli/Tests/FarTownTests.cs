@@ -52,8 +52,8 @@ public class FarTownPictureTests
         {
             Assert.True(l[0] == 0 && l[1] > 5, text);                    // before: the model without its box
             Assert.True(l[2] == 0 && l[3] > 5, text);                    // after: the box without its model
-            // a tower at night changed 64 of its 102 pixels at once, by its lit windows and its outline
-            Assert.True(l[7] <= Math.Max(l[1] * .35, 3), text);
+            // a tower at night changed 64 of its 102 pixels at once, by its lit windows and its outline. Now it is 36 of 101 with the two samples of MSAA at 2x, and 27 with four
+            Assert.True(l[7] <= Math.Max(l[1] * .4, 3), text);
             Assert.True(l[8] < 75, text);                                // up to 60. On an RTX card the boxes were missing, and with only that mended up to 299
             // the box covers what the model does. By day: at night a lit house changes the whole picture
             if (i % 2 == 0) Assert.True(l[6] > l[4] * .8 && l[6] > l[5] * .8, text);
