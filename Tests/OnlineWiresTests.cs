@@ -127,7 +127,8 @@ public class OnlineWiresTests
         game.Run(1);
         Assert.True(dead.Host.Disposed);
         Assert.Equal(2, game.Wires.Count);
-        Assert.Contains(game.Log, l => l.StartsWith("wire closed at=240.0.0.2:1 why=silent"));
+        // the recording tells a silence from a channel that said it is over, and how long ago the last packet came
+        Assert.Contains(game.Log, l => l.StartsWith("wire closed at=240.0.0.2:1 why=silent") && l.Contains(" by=silence heard=") && !l.Contains("heard=never"));
         Assert.Equal((Why.None, Why.None), (a.Over, back.Over));
         Assert.InRange(game.Host[2]!.Car.Newest.X, At(0, game.Net.Now - .2).X, At(0, game.Net.Now).X);
 
@@ -155,7 +156,7 @@ public class OnlineWiresTests
         line.Host.Ended = "the connection failed";
         game.Run(.1);
         Assert.True(line.Host.Disposed);
-        Assert.Contains("wire closed at=240.0.0.1:1 why=the connection failed open=yes channels=1", game.Log);
+        Assert.Contains(game.Log, l => l.StartsWith("wire closed at=240.0.0.1:1 why=the connection failed open=yes by=channel heard=") && l.EndsWith(" channels=1"));
         game.Host.Step(game.Net.Now);                                   // what it still sends there goes nowhere, and not into the UDP socket
         Assert.Equal(1, game.Wires.Count);
 
@@ -164,7 +165,7 @@ public class OnlineWiresTests
         Assert.False(never.Host.Disposed);
         game.Run(2);
         Assert.True(never.Host.Disposed);
-        Assert.Contains(game.Log, l => l.StartsWith("wire closed at=240.0.0.50:1 why=nothing came") && l.Contains("open=never"));
+        Assert.Contains(game.Log, l => l.StartsWith("wire closed at=240.0.0.50:1 why=nothing came") && l.Contains("open=never by=silence heard=never"));
         Assert.Equal(0, game.Wires.Count);
     }
 

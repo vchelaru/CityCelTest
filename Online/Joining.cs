@@ -24,6 +24,8 @@ public sealed class Joining : Party
     /// <summary>The build and the network version of a host that refused because it has another game. Null: it is from before they were sent.</summary>
     public (Build Built, ushort Version)? HostRuns { get; private set; }
     public bool Joined => _link != null;
+    /// <summary>s since the host was heard last. NaN before it let this one in.</summary>
+    public double Quiet => _link == null ? double.NaN : Now - _link.Heard;
     public override long Sent => _sent + (_link?.Sent ?? 0);
 
     /// <summary>A number for this program, by which the host knows it again after it was gone. Made up anew each time that it starts.</summary>
