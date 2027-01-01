@@ -135,7 +135,7 @@ sealed class SceneRegion
     }
 
     /// <summary>In how many shadow maps a thing is. A texel of the last one is .4 m wide, and of the third .1 m: there a flower, a hedge, a pole and a sign on a wall throw no shadow that is seen.</summary>
-    static int Shaded(string kind, float high) => kind is "flowers" or "tuft" ? 2 : kind is "blade" or "lettering" or "trade" or "pole" or "lamp" or "lantern" or "vending" || high < 1.6 && kind != "car" ? 3 : CelRenderer.CascadeCount;
+    static int Shaded(string kind, float high) => kind is "flowers" or "tuft" ? 2 : kind is "blade" or "trade" or "pole" or "lamp" or "lantern" or "vending" || high < 1.6 && kind != "car" ? 3 : CelRenderer.CascadeCount;
 
     float Step(Piece p) => _stepped.Contains(p) ? .008f : 0;
 
@@ -143,11 +143,11 @@ sealed class SceneRegion
     {
         string kind = Catalog.Kind(piece);
         var (model, far, farthest, distant) = _models[piece];
-        return new(model, copies.Select(p => ToCopy(p, Step(p), rise)).ToArray(), kind is not ("hill" or "tower" or "firm"), part: true, trees: CityFiles.IsTree(piece))
+        return new(model, copies.Select(p => ToCopy(p, Step(p), rise)).ToArray(), kind is not ("hill" or "tower" or "firm" or "lettering"), part: true, trees: CityFiles.IsTree(piece))
         {
             From = _built.Middle, Far = far, Farthest = farthest, Distant = distant, Tinted = kind is "hill" ? Tinted.Mountain : Tinted.City, GlintStrength = kind is "car" or "taxi" or "truck" ? 1 : .6f, FarShadows = CityFiles.IsTree(piece) ? 2 : CelRenderer.CascadeCount - 1,
             ShadowMaps = Shaded(kind, model.Box.Max.Z),
-            Until = _built.Tiles != null && (FarTowns.Has(piece) || Tall.IsOn(piece)) ? FarTowns.From : float.MaxValue,
+            Until = _built.Tiles != null && (FarTowns.Has(piece) || Tall.IsOn(piece) || kind == "lettering") ? FarTowns.From : float.MaxValue,
         };
     }
 

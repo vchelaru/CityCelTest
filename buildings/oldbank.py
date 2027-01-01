@@ -21,7 +21,7 @@ def build(name, width, depth):
         for i in range(n + 1):
             s.slab(wall, (i / n - .5) * (span - .8), 5.8, .8, 9.6, .4, "stone")
     s.door(front, 0, 2.4, 3.2, "wood_dark")
-    s.sign(front, "天神銀行", 0, 5.6, 5.0, 1.0, "indigo", "yellow", .16, .3)
+    s.slab(front, 0, 5.6, 5.0, 1.0, .16, "indigo", .3)      # the board for its name, which the game writes: see oldbank.txt
     m.cyl((0, .2, high + 2.0), (0, -.5, high + 2.0), 1.7, "stone", seg=20)
     m.cyl((0, -.5, high + 2.0), (0, -.56, high + 2.0), 1.4, "white", seg=20)
     s.slab(front, 0, high + 2.5, .18, 1.0, .06, "ink", .58)

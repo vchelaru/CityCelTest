@@ -23,7 +23,7 @@ def build(name, width, depth):
     for x in (-width * .22, width * .22):
         m.box((x, -2.4, 2.2), (.8, .8, 4.4), "stone")
     s.door(front, 0, 3.2, 2.8)
-    s.sign(front, "天神生命ビル", 0, 5.9, 8.6, 1.3, "indigo", "white", .2, .06)
+    s.slab(front, 0, 5.9, 8.6, 1.3, .2, "indigo", .06)      # the board for its name, which the game writes: see slittower.txt
     garden(s, -width * .43, depth * .5, 74.8, 2.4, 9, 3, 1.2)
     garden(s, width * .43, depth * .5, 74.8, 2.4, 9, 4, 1.2)
     m.box((0, depth / 2, 99.4), (6, 9, 3.2), "concrete")
