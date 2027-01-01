@@ -86,5 +86,6 @@ static class TalkCommand
         .Concat(book.Quests.Where(q => !book.Played.Exists(p => p.Quest == q)).Select(q => $"quest {q.Name}: {q.Title} ({string.Join(", ", q.Steps.Select(s => s.Name))})"))
         .Concat(Words(book, places))
         .Concat(book.Played.SelectMany(q => q.Faces.Where(f => f.Mood != "" && !(CityFiles.Portrait(f.Speaker, f.Mood)?.EndsWith($"_{f.Mood.ToLowerInvariant()}.png") ?? false)).Select(f => $"  look at this, though it is no mistake: quests/{q.Quest.Name}.csv has '{f.Speaker} ({f.Mood})', and Content/Portraits has no face of that mood")))
+        .Concat(StoryPlaces.Quests().Select(q => (q.Name, Rows: QuestDraft.Unwritten(q.Text))).Where(q => q.Rows.Length > 0).Select(q => $"  look at this, though it is no mistake: {q.Name} still has {QuestDraft.ToWrite} in row {string.Join(", ", q.Rows)}"))
         .Append("no mistakes"));
 }

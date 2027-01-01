@@ -175,7 +175,7 @@ static class QuestShow
                 driven += (float)Car.Step;
                 all = Math.Max(all, driver.Left);
                 if (next < OnTheWay.Length && all > 0 && 1 - driver.Left / all >= OnTheWay[next]) { next++; Picture(FormattableString.Invariant($"driving, {driven:0} s on the way")); }
-                if (driver.Lost || driven > 400) throw new CliError($"{quest.Title}: the way to {goal} ends at {game.Car.InWorld}: {(driver.Lost ? "no road leads there" : driver.Why)}");
+                if (driver.Lost || driven > Math.Max(400, 3 * all / Speed)) throw new CliError($"{quest.Title}: the way to {goal} ends at {game.Car.InWorld}: {(driver.Lost ? "no road leads there" : driver.Why)}");
                 story.Drive(game.Car.InWorld, game.Car.Speed);
                 game.StepQuest((float)Car.Step);
                 hardest = Math.Max(hardest, game.DamagePercent);
