@@ -4,9 +4,12 @@ morning,parents_house,start,,Your first car
 ,,hour,,"9:00, goes on"
 ,,weather,,clear
 ,,car,,
-,,look,,
+,,look,,close
 ,,fade,,in 2
-,,say,Mom (happy),"Happy birthday, {player}! 16 years old."
-,,say,Dad (relieved),Here's your new car.
-,,look,,"car, in 3"
+,,say,Mom (happy),"Happy birthday, {player}! You're sixteen!"
+,,say,Dad (relieved),We got you something. Look!
+,,look,,in 3
+,,say,Dad (relieved),Your very own car!
+,,say,Mom (happy),"Go on, take it for a drive!"
+,,look,,"car, in 2"
 ,,end,,

@@ -1054,9 +1054,11 @@ float4 LightNear;                   // centers of its two finer parts beside it,
 float3 LightShift;                  // from the point that lights count from to that of the renderer
 float LampsOn;                      // 0 to 1
 float LampLight;                    // on the ground, 1 as made
-float OwnCar;                       // 1 for the body of the driven car
+float OwnCar;                       // 1 for the body of the driven car, 2 while its lamps are off
 float LitShare;                     // of the windows, 0 to 1
 float3 Ambient;                     // on everything that no lamp lights: darker outside of the towns
+float4 QuestDark;                    // where a quest keeps the windows dark, and z: how far around it, 0 for nowhere
+float4 QuestLit;                     // two houses whose ground floor is lit there, xy and zw
 float2 CopyFrom;                    // the renderer's point in the world, modulo 64, so that each copy keeps its own windows
 float3 BeamAt;                      // between the headlights of the driven car
 float4 BeamWay;                     // ahead xy, slope, strength
@@ -1108,6 +1110,13 @@ NightOut NightVS(SolidIn i)
     o.Clip = d.Clip;
     o.World = d.World;
     float kind = floor(i.Shade.a * 255 + .5);
+    if (kind > 220 && kind < 250 && QuestDark.z > 0)
+    {
+        // 244: every room of the ground floor is lit, and warm. 248: none
+        if (min(distance(i.Place.xy, QuestLit.xy), distance(i.Place.xy, QuestLit.zw)) < 5) kind = 244;
+        else if (distance(i.Place.xy, QuestDark.xy) < QuestDark.z) kind = 248;
+    }
+    if (OwnCar > 1.5 && kind > 196 && kind < 212) kind = 0;
     o.Normal = float4(d.Normal, kind > 160 && kind < 250 ? kind : 0);
     o.Light = d.Light.rgb;
     o.Mid = d.Mid;
@@ -1126,7 +1135,7 @@ NightOut NightVS(SolidIn i)
         o.Painted.rgb = lerp(o.Painted.rgb, dot(o.Painted.rgb, float3(.299, .587, .114)) * float3(.98, .98, .70), green * .72);
     }
     float2 at = fmod(i.Place.xy + CopyFrom + 6400, 64);
-    o.Cell = float4(dot(i.Position.xy, float2(-i.Normal.y, i.Normal.x)), i.Position.z, floor(at.x * 2 + .5) + floor(at.y * 2 + .5) * 131 + floor(i.Place.z * 2 + .5) * 17, kind > 140 && kind < 160 ? -1 : OwnCar);
+    o.Cell = float4(dot(i.Position.xy, float2(-i.Normal.y, i.Normal.x)), i.Position.z, floor(at.x * 2 + .5) + floor(at.y * 2 + .5) * 131 + floor(i.Place.z * 2 + .5) * 17, kind > 140 && kind < 160 ? -1 : min(OwnCar, 1));
     return o;
 }
 
@@ -1239,6 +1248,8 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
             float3 home = b < .55 ? float3(1, .84, .50) : b < .75 ? float3(1, .68, .34) : b < .9 ? float3(.80, .96, .88) : float3(1, .60, .66);
             float3 work = b < .5 ? float3(1, .93, .66) : b < .85 ? float3(.80, .97, .90) : float3(1, .80, .46);
             float on = step(a, LitShare);
+            if (kind > 246) on = 0;
+            else if (kind > 242) { on = step(i.Cell.y, 3); home = float3(1, .84, .50); }
             if (kind > 230) color = lerp(max(color * .8, lamp * .4), kind > 238 ? home : work, on);
             else if (kind > 220) color = lerp(color, Inside(i, n), LampsOn * step(3, fmod(i.Cell.z, 10)));
             else if (kind > 212) color = lerp(color, min(i.Painted.rgb * 1.08 + .03, 1), LampsOn);
