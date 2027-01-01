@@ -25,8 +25,11 @@ public sealed partial class StoryView
     sealed record ListRow(ContainerRuntime Back, RectangleRuntime Mark, TextRuntime Text, TextRuntime Step, RectangleRuntime Badge, TextRuntime State, TextRuntime Shown);
     /// <summary>Fit: after its choices changed.</summary>
     sealed record Box(DialogBox Dialog, TextRuntime Name, TextRuntime Text, ContainerRuntime More, ContainerRuntime Answers, Row[] Rows, Face Face, Action? Fit = null);
-    /// <summary>Of who speaks. Unknown is there as long as nobody has drawn them.</summary>
-    sealed record Face(SpriteRuntime Picture, TextRuntime Unknown);
+    /// <summary>Of who speaks. Unknown is there as long as nobody has drawn them. Ring: the circles around it. Room: how far the text moves into its place when nobody speaks.</summary>
+    sealed record Face(SpriteRuntime Picture, TextRuntime Unknown, CircleRuntime[] Ring, float Room)
+    {
+        public bool Gone;
+    }
     sealed record Hint(ContainerRuntime All, ContainerRuntime Key, TextRuntime Text);
     sealed record QuestPlate(ContainerRuntime All, TextRuntime Title, TextRuntime Step);
     sealed record QuestList(ContainerRuntime All, ListRow[] Rows, TextRuntime Foot)
@@ -50,7 +53,7 @@ public sealed partial class StoryView
         all.Visible = false;
         _root.AddChild(all);
         Panel(all, 14, _palette);
-        var face = Portrait(all, 26, 25, 144);
+        var face = Portrait(all, 26, 25, 144, 162);
         var text = Text(27, Color.White);
         (text.Name, text.X, text.Y, text.Width, text.WidthUnits, text.Height, text.HeightUnits) = ("TextInstance", 200, 38, -270, DimensionUnitType.RelativeToParent, 128, DimensionUnitType.Absolute);
         text.TextOverflowVerticalMode = TextOverflowVerticalMode.TruncateLine;
@@ -78,7 +81,7 @@ public sealed partial class StoryView
         all.Visible = false;
         _root.AddChild(all);
         Panel(all, 12, _palette);
-        var face = Portrait(all, 17, 19, 74);
+        var face = Portrait(all, 17, 19, 74, 87);
         var name = Text(17, Orange);
         (name.X, name.Y) = (106, 18);
         var line = Bare();                                       // the speaker's name with what it is beside it
@@ -191,11 +194,11 @@ public sealed partial class StoryView
     }
 
     /// <summary>The place for a picture of who speaks.</summary>
-    Face Portrait(ContainerRuntime parent, float x, float y, float size)
+    Face Portrait(ContainerRuntime parent, float x, float y, float size, float room)
     {
         float thin = Math.Max(size / 144, .75f);
-        foreach (var (inside, color) in new[] { (0f, Ink), (4, Rim), (9, Ink), (11, Bright) })
-            parent.AddChild(new CircleRuntime { X = x + inside * thin, Y = y + inside * thin, Width = size - 2 * inside * thin, Height = size - 2 * inside * thin, IsFilled = true, FillColor = color, StrokeWidth = 0 });
+        var ring = new[] { (0f, Ink), (4, Rim), (9, Ink), (11, Bright) }.Select(c => new CircleRuntime { X = x + c.Item1 * thin, Y = y + c.Item1 * thin, Width = size - 2 * c.Item1 * thin, Height = size - 2 * c.Item1 * thin, IsFilled = true, FillColor = c.Item2, StrokeWidth = 0 }).ToArray();
+        foreach (var circle in ring) parent.AddChild(circle);
         var empty = Text((int)(size * .4f), Rim);
         empty.Text = "?";
         (empty.XOrigin, empty.YOrigin, empty.X, empty.Y) = (HorizontalAlignment.Center, VerticalAlignment.Center, x + size / 2, y + size / 2);
@@ -203,15 +206,23 @@ public sealed partial class StoryView
         float edge = 11 * thin;
         var picture = new SpriteRuntime { X = x + edge, Y = y + edge, WidthUnits = DimensionUnitType.Absolute, HeightUnits = DimensionUnitType.Absolute, Width = size - 2 * edge, Height = size - 2 * edge, Visible = false };
         parent.AddChild(picture);
-        return new(picture, empty);
+        return new(picture, empty, ring, room);
     }
 
-    /// <summary>The pictures are round already, see art/portraits.py.</summary>
-    static void Show(Face face, string speaker, string mood)
+    /// <summary>The pictures are round already, see art/portraits.py.
+    /// text: beside the face. A line without a speaker is a note: no face, and the text begins where the face was.</summary>
+    static void Show(Face face, TextRuntime text, string speaker, string mood)
     {
-        var file = CityFiles.Portrait(speaker, mood);
+        bool note = speaker == "";
+        if (face.Gone != note)
+        {
+            face.Gone = note;
+            foreach (var circle in face.Ring) circle.Visible = !note;
+            (text.X, text.Width) = note ? (text.X - face.Room, text.Width + face.Room) : (text.X + face.Room, text.Width - face.Room);
+        }
+        var file = note ? null : CityFiles.Portrait(speaker, mood);
         if (file != null) face.Picture.SourceFileName = file;
-        (face.Picture.Visible, face.Unknown.Visible) = (file != null, file == null);
+        (face.Picture.Visible, face.Unknown.Visible) = (file != null, file == null && !note);
     }
 
     /// <summary>small: only as wide as its text.</summary>

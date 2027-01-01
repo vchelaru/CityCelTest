@@ -20,7 +20,7 @@ Start it in the game: Esc, Stories. A quest with a row `open` is there only afte
 |---|---|---|
 | start | the quest's title | always the first row |
 | open | `after aunt and damage over 40`: the quests that are finished before it, and the car's damage `over` or `under` a percent, with `and` between them | the row below `start`. The quest lies in wait: it is in no list, and begins by itself, once, when the car stops at the row's place while all of it holds. No `car` row: the player's car stays as it is |
-| say | the line | `{player}` is the player's name. A player who has none yet is asked for it before the first line that says it; the sheet says Alex |
+| say | the line. Without `who` it is a note, in a box with no name and no face, for a point the player reaches alone: `,,say,,The farm. As quiet as Dad said.` | `{player}` is the player's name. A player who has none yet is asked for it before the first line that says it; the sheet says Alex |
 | drive | what the quest box says | until the car stops at the place |
 | wait | `1.5` | seconds |
 | fade | `out 1`, `in 2` | |

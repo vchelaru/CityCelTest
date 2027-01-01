@@ -15,7 +15,12 @@ morning,parents_house,start,,Your first car
 ,,say,Dad (relieved),Take the road out to the farm and back. It's nice and quiet.
 to_farm,village_farm,look,,"car, in 2"
 ,,drive,,Drive to the farm
-to_home,parents_house,drive,,Drive back home
+at_farm,,wait,,0.5
+,,look,,
+,,say,,The farm. As quiet as Dad said.
+,,say,,Time to head back home.
+to_home,parents_house,look,,"car, in 2"
+,,drive,,Drive back home
 back_home,,wait,,0.5
 ,,look,,
 ,,say,Dad (relieved),"Welcome back, {player}!"
