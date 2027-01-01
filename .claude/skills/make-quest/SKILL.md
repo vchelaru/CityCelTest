@@ -13,7 +13,7 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 
 | To | Use |
 |---|---|
-| begin a quest | `citycli new-quest <name> <place> <place> ...`: the file plays at once, with a drive to each place, and its answer is the file with row numbers. Only the title and the lines are `(to write)`, and `citycli talk` names the rows that still are |
+| begin a quest | `citycli new-quest <name> <place> <place> ...`: the file plays at once, with the car at the first place and a drive to each further one, and its answer is the file with row numbers. Only the title and the lines are `(to write)`, and `citycli talk` names the rows that still are |
 | know which places, faces with their moods, cars and weathers a cell can name, and the points of each quest | `citycli talk` |
 | pick a place: what is built there, on which street, and whether a car can stop | `citycli talk --places <town> --text` for the list in seconds. Without `--text` also pictures: read `out/places/<town>_<section>_places.png`, one section at a time |
 | make a new place | P in the game, with the car before it: the `place` line is on the screen and in `out/places.txt` |

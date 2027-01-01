@@ -39,6 +39,40 @@ public class QuestFileTests
         Assert.Equal((null, null, QuestState.Done), (story.Playing, story.Current, story.State("test")));
     }
 
+    /// <summary>A failure that the test sets off: who names it.</summary>
+    sealed class Fails(QuestRow row) : QuestWatch
+    {
+        public static string Now = "";
+        readonly string _name = row.Who;
+        public override bool Failed(Story story, float seconds) => Now == _name;
+        public override QuestAction[] Then { get; } = [QuestActions.Kinds["say"](row)];
+    }
+
+    [Fact]
+    public void A_failure_holds_in_its_own_point_only_and_starts_that_point_over()
+    {
+        var book = new StoryBook();
+        PlayedQuest.Read(book, [("quests/test.csv", Head + "a,home,start,,T\nfirst,doctor,fail,one,First failed\n,,drive,,To the doctor\nsecond,home,fail,two,Second failed\n,,drive,,Home\n,,end,,")],
+            QuestActions.Kinds.Append(new("fail", r => new Fails(r))).ToDictionary(k => k.Key, k => k.Value), Places);
+        var story = new Story(book);
+        Fails.Now = "";
+        story.Play(book.Played[0]);
+        story.Step(0);
+        story.Drive(new(300, 0), 1);
+        story.Step(0);
+        Assert.Equal(("Home", 1), (story.Active(story.Current!)!.Text, story.Watched));
+        Fails.Now = "one";                                                  // of the drive that is over
+        story.Step(0);
+        Assert.Null(story.Talk);
+        Fails.Now = "two";
+        story.Step(0);
+        Assert.Equal("Second failed", story.Text);
+        Fails.Now = "";
+        story.Next();
+        story.Step(0);
+        Assert.Equal(("Home", 1, null), (story.Active(story.Current!)!.Text, story.Watched, story.Talk));
+    }
+
     [Fact]
     public void The_list_of_stories_follows_the_story_and_not_the_names_of_the_files()
     {
