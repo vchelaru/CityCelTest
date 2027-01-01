@@ -600,8 +600,8 @@ public sealed partial class CityMesh
                         Quad(On(f, s0, l0, 0), On(f, s1, l1, 0), On(f, s1, l1 + wide, drop), On(f, s0, l0 + wide, drop), color, 0);
                         if (kind != "") continue;
                         // and its side, down into the ground
-                        Quad(On(f, s0, r0 - wide, drop - 1), On(f, s1, r1 - wide, drop - 1), On(f, s1, r1 - wide, drop), On(f, s0, r0 - wide, drop), "bank", 0);
-                        Quad(On(f, s1, l1 + wide, drop - 1), On(f, s0, l0 + wide, drop - 1), On(f, s0, l0 + wide, drop), On(f, s1, l1 + wide, drop), "bank", 0);
+                        Quad(On(f, s0, r0 - wide, drop - 1), On(f, s1, r1 - wide, drop - 1), On(f, s1, r1 - wide, drop), On(f, s0, r0 - wide, drop), f.Narrow ? color : "bank", 0);
+                        Quad(On(f, s1, l1 + wide, drop - 1), On(f, s0, l0 + wide, drop - 1), On(f, s0, l0 + wide, drop), On(f, s1, l1 + wide, drop), f.Narrow ? color : "bank", 0);
                     }
                 }
                 _dry = false;
