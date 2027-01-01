@@ -26,7 +26,9 @@ The fast loop, the quickest first. Go on only when a step has nothing left to sa
 | every edit of a street | `check <hub> --town-only` | all faults at once with a place that works, and whether the streets are a grid, too straight or lack T-junctions |
 | a narrow road or something beside one | `tight <hub>` | the tightest spot, and what stands there |
 | the streets are clean | `drive --quick <hub>` | whether every road in arrives, with hits, draws and triangles |
-| a section or the town is done | `review <hub>` | all of it, the boring streets, and pictures |
+| every change of a section | `review <hub>/<section> --quick` | its faults, draws and boring streets, in seconds |
+| a section is done | `review <hub>/<section>` | the same, with pictures of its streets |
+| the town is done | `review <hub>` | all of it, with the drives in |
 
 Change the streets for what `check` says about their shape before any building stands on them. The limits come from real towns (`TownShape.Limits`).
 
@@ -38,7 +40,7 @@ For an agent that gets one section of a town whose streets are settled, on any c
 2. Write the `area` lines: at least five kinds of fronts that suit it, `homes=` for streets of homes. Nothing else yet.
 3. Order the recognizable place, with room to stop beside it, and two or three more things that a driver remembers. Point a `place` line at each that a quest could use.
 4. Trees, and gaps with a reason: a rented car park, a garden, an empty plot.
-5. `check <hub>` after every edit, until it has no mistakes and the section is no longer among the worst repeats.
+5. `review <hub>/<section> --quick` after every edit, until it has no mistakes and names no boring street that you can help. `check <hub>/<section>` lists its repeats. Don't run `review` for the whole town.
 6. `drive "<hub>.<street of the section> at <place>" --from` the nearest arriving road, and look at every picture: does it show in ten seconds what the section is for? Once more at `--hour 20:00`.
 7. `compare <earlier plan> <hub>/<section>`: nothing else changed.
 
@@ -70,8 +72,8 @@ A phase isn't done until what got in the way is written down where the next agen
 - **A landmark on a hill shows only from streets that point at it**, within about 8 degrees, and only when it stands well above the houses. Place it first, turn the long streets of every section toward it, and ask `citycli check <hub> --sees <landmark>` from which streets it shows and what hides it. Trees count as open there, so take one picture from the best place.
 - **On a road in, things have to stand right beside it**, one every 100 m or so, since bends alone don't help (`MAP-LEARNINGS.md`, Roads): `stands teahouse on <road> at <m> <left|right>` in `land.txt`, also `wayside`, `farm` and the rest. It finds the place and faces the road. What is 100 m off doesn't count as new.
 - **New colors don't hide a repeated model.** Give each street its own mix of at least five kinds of fronts (`area` lines), and write `varied` on the `hub` line: then no house stands beside its like or near its twin. `walls=` and `roofs=` there name the colors that suit the town. `citycli check <hub>` names what is left. That is mostly a kura, which has no colors, on a lot too narrow for the other kinds: add tsumairi or sangai to the mix. Don't write `lot` lines against repetition, since they go wrong with the next change of a street.
-- **A landmark across the end of a street** shows whole only on the line of that street, and a row of trees beside it hides it: write `trees` twice with a gap, and look from 30 and 120 m. `area park` is open lawn where the `center` lines have a low `trees=`.
-- **Ordered lots that come into view at the same moment count as one** in `review`: for a dull street put the next one behind a bend, on its outer side.
+- **A landmark across the end of a street** shows whole only on the line of that street, and a row of trees beside it hides it: write `trees` twice with a gap, and look from 30 and 120 m. Large trees on both sides of an avenue hide its towers too. `area park` is open lawn where the `center` lines have a low `trees=`: write `trees=` on the area for a wood.
+- **Ordered lots that come into view at the same moment count as one** in `review`: for a dull street put the next one behind a bend, on its outer side. On a straight street low lots are all in view at once, so spread them out.
 - **Order lots last.** Their positions go wrong as soon as a street, a mix or a `center` changes.
 - **New models need Blender.** On Windows: `winget install BlenderFoundation.Blender`. In a new worktree all models look older than their sources, so `touch` the files in `Content/Models` before the first picture.
 - **A new kind of shop is dark at night** until its name is in `Shops` in `NightPaint.cs` and in the `Front` line of `Night.cs`.
@@ -86,8 +88,9 @@ A phase isn't done until what got in the way is written down where the next agen
 - **Shops put goods on the road where there is no sidewalk** (`old`, `quiet`), and a truck that turns out of the street opposite touches them. `check` says "where there is: shop": change the mix of that side, or order the house across from the end of the street as `zakkyo shop=book`.
 - **What stands beside a road with a ramp is seen by one direction only.** Cars join from the ramp after the place where it arrives, so put the first thing a driver should see past that place, on the left.
 - **`varied` breaks up every group of one kind.** Where a few alike belong together, such as storehouses, order them as `lot` lines in twos and threes, with another house or a garden between the groups.
-- **Where areas of two sections overlap on a shared street, the section whose name comes first wins**, so an `area` there may do nothing. Look at the street on the map before tuning its mix.
-- **A farm is ordered as a lot:** `lot on <road> centered at <m> <side> = farm` puts house, storehouse, shed and a yard open to the road there, 22 m along the road and 20 m deep. Where a street or a lot lies within those 20 m, `check` names the closest place with room. In a dense area, a small `area ... built=0` listed first keeps the land beside it open.
-- **For open country inside a town, write `built=` under .1 and order nothing but the landmarks:** farms with a yard, fields, hay racks and scarecrows come by themselves. Cover every street with an `area`, because a patch without one gets modern houses.
+- **A farm is ordered as a lot:** `lot on <road> centered at <m> <side> = farm` puts house, storehouse, shed and a yard open to the road there, 22 m along the road and 20 m deep. Where a street or a lot lies within those 20 m, `check` names the closest place with room. In a dense area, a small `area park ... built=0` listed first keeps the land beside it open.
+- **For open country inside a town, write `built=` under .1 and order nothing but the landmarks:** farms with a yard, fields, hay racks and scarecrows come by themselves. Cover every street with an `area`: `check` names those without one.
 - **`name=` on a school, bath or workshop is a model of its own, made with Blender.** On a computer without it, use a name whose `lettering_*` file is in `Content/Models/City` already, or leave the name off and say so in the log.
 - **A quarter of one kind of home is dull to `review`, which counts only landmarks, ordered lots, crossings and models not seen for a minute.** Order something that isn't a home about every 150 m of each street before the first `review`: a school, a store, a small shrine, a mast at the end of a long street, a rented car park.
+- **An open view needs `area park ... built=0 trees=0`.** With `area houses ... built=0` a farm can still come into it.
+- **On the inner side of a bend a lot gets longer than its front,** 22 m for a front of 16 m, and a deep landmark runs into its own street. Put wide and deep buildings on the outer side or a straight part.

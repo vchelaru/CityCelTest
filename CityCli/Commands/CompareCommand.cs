@@ -62,10 +62,11 @@ static class CompareCommand
         var changes = Changes.Between(was, now);
         if (land) changes.AddRange(LandChanges.Between(was, now));
         bool all = land && part == null;                       // then it is about everything
-        int outside = part == null ? 0 : changes.RemoveAll(c => !In(c, was) && !In(c, now));
+        var outside = part == null ? [] : changes.Where(c => !In(c, was) && !In(c, now)).ToList();
+        changes.RemoveAll(outside.Contains);
         bool In(string change, Region region) => region.Plan.Hubs.Find(h => h.Name == hub)!.Roads.Exists(r => r.Section == section && change.Split(' ', ':')[0] == $"{hub}.{r.Name}");
         var text = changes.Count == 0 ? $"no building, road or landmark is different{(all ? ", and no town, river or lake" : "")}" : $"{string.Join("\n", changes)}\n{changes.Count} {(changes.Count == 1 ? "change" : "changes")}{(all ? ". Nothing else changed: no other town, building, road, river or lake" : "")}";
-        if (part != null) text += $"\noutside of the streets of {part}: {outside} {(outside == 1 ? "change" : "changes")}";
+        if (part != null) text += $"\noutside of the streets of {part}: {outside.Count} {(outside.Count == 1 ? "change" : "changes")}{(outside.Count == 0 ? "" : $": {string.Join(", ", outside.GroupBy(c => c.Split(' ', ':')[0]).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"))}")}";
         return text;
     }
 

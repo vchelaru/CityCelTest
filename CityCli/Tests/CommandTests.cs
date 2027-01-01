@@ -966,7 +966,13 @@ public class CommandTests
         Assert.Equal("no building, road or landmark is different", f.Run("compare", "out/before").Text);
         f.Write("towns/Alpha/west.txt", File.ReadAllText("towns/Alpha/west.txt").Replace("= ramen", "= konbini"));
         Assert.Matches(@"^Alpha\.Back at [\d.]+ north: konbini, was ramen", f.Run("compare", "out/before", "Alpha/west").Text);
-        Assert.StartsWith("no building, road or landmark is different\noutside of the streets of Alpha/east: ", f.Run("compare", "out/before", "Alpha/east").Text);
+        // and on which streets the others changed
+        Assert.Matches(@"^no building, road or landmark is different\noutside of the streets of Alpha/east: \d+ changes?: Alpha\.Back \d+", f.Run("compare", "out/before", "Alpha/east").Text);
+
+        // a street that no area covers gets houses, and both checks say so
+        Assert.Matches(@"towns/Alpha/west\.txt:2: Ura has no area at -?\d+ to \d+ west", f.Run("check", "Alpha/west", "--town-only").Text);
+        f.Write("towns/Alpha/west.txt", File.ReadAllText("towns/Alpha/west.txt") + "\narea houses -30,-30 -> 59,110 homes=old");
+        Assert.DoesNotContain("has no area", f.Run("check", "Alpha/west").Text);
 
         // each sees its own mistakes, and how many the others have
         f.Write("towns/Alpha/west.txt", "road Back street 0,80 -> 60,80\nlot on Back at 30 north = castle");
