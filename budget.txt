@@ -4,17 +4,17 @@
 # The last number may be missing: all calls into OpenGL of a frame, for each of its draws ("--costs --gl" names them). Each takes time of the main thread, in a browser most.
 # It counts where OwnDraws draws, so not on a Mac: MonoGame alone makes 22 to 25, and made 30 to 40 while a texture stayed in three slots.
 # place,        time,  draws, M triangles, bytes the main thread allocates, times a pixel is colored, calls into OpenGL for each draw
-Sakura,         14:00,    308,      3.00,    3000,    1.58,   18.0
-Tenjin,         14:00,    459,      5.40,    3000,    1.46,   18.0
-Tenjin,         17:42,    483,      5.43,    5000,    1.46,   18.0
+Sakura,         14:00,    295,      3.00,    3000,    1.58,   18.0
+Tenjin,         14:00,    437,      5.40,    3000,    1.46,   18.0
+Tenjin,         17:42,    461,      5.43,    5000,    1.46,   18.0
 freeway,        14:00,    208,      2.56,    3000,    1.19,   18.0
 Yatsuda north,  14:00,    306,      7.08,    3000,    1.37,   18.0
 Yatsuda north,  17:42,    351,      9.73,    5000,    1.37,   18.0
 Sakura.Nishi_ura 50 ahead, 14:00,    273,      2.82,    3000,    1.70,   18.0
 # a large town from the roads that arrive, where whole kinds of buildings are far away (issue 53)
-Asahi at 8560 toward Shinto, 14:00,    460,     10.00,    3000,    1.65,   18.0
-Yunagi at 3042 toward Shinto, 21:00,    424,     10.00,    5000,    1.50,   18.0
+Asahi at 8560 toward Shinto, 14:00,    456,     10.00,    3000,    1.65,   18.0
+Yunagi at 3042 toward Shinto, 21:00,    428,     10.00,    5000,    1.50,   18.0
 # the freeway from Sakura, with the whole of the largest town ahead
 Wangan at 360 toward Watase, 14:00,    440,      5.25,    3000,    1.25,   18.0
 # the largest town, from the bypass: thousands of houses, most of them far away
-Watase.Showa_dori 1765 back, 14:00,    610,     10.00,    3000,    1.65,   18.0
+Watase.Showa_dori 1765 back, 14:00,    606,     10.00,    3000,    1.65,   18.0
