@@ -40,7 +40,7 @@ public sealed class WorldArea
     int _low = int.MaxValue;
     /// <summary>Boats and stones are about as high as a lamp. Their boxes are no more than near their shape, and the light would end in the middle of their sides.</summary>
     internal bool LightPasses(int solid) => solid >= _low;
-    internal readonly Rect[] Water;                                  // except where a road or a sidewalk leads across
+    internal readonly (Rect Area, float Level)[] Water;              // except where a road or a sidewalk leads across. The level counts from Rise
     internal Wall[] Walls { get; private set; }                                  // rails, barriers and the ends of the world
     internal readonly IRough? Rough;
     /// <summary>Ramps, hills and bridges on top of the ground.</summary>
@@ -94,7 +94,7 @@ public sealed class WorldArea
         bool land = layout == region.Land;
         (Rise, Ground) = ((float)layout.Rise, layout.Bounds);
         _ground = new GroundMap(layout);
-        Water = land ? region.Plan.Seas.ToArray() : layout.Canals.Select(c => c.Area).ToArray();
+        Water = land ? region.Plan.Seas.Select(s => (s, -.6f)).ToArray() : layout.Canals.Select(c => (c.Area, (float)c.Water)).ToArray();          // a sea as CityMesh draws it
         Terrain = terrain;
         Rough = layout.Relief == null ? rough : new HubGround(layout.Relief, new GroundMap(layout, region.Land));
         // what stands under a deck ends below it

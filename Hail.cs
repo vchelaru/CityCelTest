@@ -188,7 +188,7 @@ public sealed class Hail
             var p = new Vector3(Close(Rain.Chance(random, 0) * cube, (double)at.X + origin.X), Close(Rain.Chance(random, 1) * cube, (double)at.Y + origin.Y), 0) + middle;
             var level = new Vector2(p.X, p.Y);
             if (level.LengthSquared() > rain.Reach * rain.Reach || Vector2.Dot(level, new(ahead.X, ahead.Y)) < level.Length() * .5f - 3) return;       // before anything is looked up
-            p.Z = roofs.Top(eye.X + p.X, eye.Y + p.Y, out var slope) - eye.Z;
+            p.Z = roofs.Top(eye.X + p.X, eye.Y + p.Y, out var slope, out bool wet) - eye.Z;
             float far = p.Length(), shows = Fades(far);
             if (shows <= 0 || Vector3.Dot(p, ahead) < far * .5f - 1) return;
             var (driven, steep) = roofs.Reaches(eye + p);
@@ -196,7 +196,9 @@ public sealed class Hail
             float wide = Size(plan, rain, fell, Rain.Chance(random, 2)) * .01f * plan.Large * MathF.Sqrt(Math.Clamp(plan.Stays - s, 0, 1));
             var (sin, cos) = MathF.SinCos(Rain.Chance(random, 3) * MathF.Tau);
             var goes = new Vector2(cos, sin) * .5f + _wind * .1f;
-            var (back, up) = Jump(s, plan.Jumps * (.5f + Rain.Chance(random, 4)));
+            float jumps = plan.Jumps * (.5f + Rain.Chance(random, 4));
+            if (wet && s > 2 * jumps / Gravity) return;                                  // it jumps off the water once and is gone
+            var (back, up) = Jump(s, jumps);
             if (back > 0)
             {
                 var from = p + new Vector3(-goes * back, Vector2.Dot(-goes * back, slope));
