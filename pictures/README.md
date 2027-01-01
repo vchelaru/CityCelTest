@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Watase](watase.md)
 
-<a href="watase.md"><img src="2026-12-31-watase/watase-village.jpg" width="360" alt="Watase village: older shops on Uo_kaido, the old street Hiyoshi by day and at night, the shrine and its car park under cherries on Kobiki, the farm on Mura_michi, lanes of farmhouses"></a>
+<a href="watase.md"><img src="2026-12-31-watase/watase-east-supermarket.jpg" width="360" alt="Watase east: the supermarket on Showa_dori in place of the department store, by day and at night, from the road and from above"></a>
 
 ## [Towns](towns.md)
 
