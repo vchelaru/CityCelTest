@@ -1,0 +1,12 @@
+# The bank of the old river arm: reeds, a path and a bench, with room to stop a car at the road. Nothing above 1.5 m, so that one looks over it. Its model is in reedbank.py. Meters.
+land    46 64        # its own piece of land: along the road, and away from it. No other building comes here
+width   46
+depth   64
+front   0
+ground  pave_sand   -22 0  -9.5 7         # where cars stop
+
+# What stops a car: only the bench. It drives through the reeds.
+solid   -14.4 14  -13.8 16
+
+# It has a simpler model for the distance.
+far

@@ -2,15 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[New buildings](new-buildings.md) · [Watase](watase.md) · [Night](night.md) · [Towns](towns.md) · [Story](story.md) · [Derby](derby.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Watase](watase.md) · [New buildings](new-buildings.md) · [Night](night.md) · [Towns](towns.md) · [Story](story.md) · [Derby](derby.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Watase](watase.md)
+
+<a href="watase.md"><img src="2026-12-31-watase/watase-riverside.jpg" width="360" alt="Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00"></a>
 
 ## [New buildings](new-buildings.md)
 
 <a href="new-buildings.md"><img src="2026-12-31-new-buildings/factory.jpg" width="360" alt="The new factory, tried out on Showa_dori in the west of Watase: before and after, by day and at night. A brick weaving mill with a saw-tooth roof, a clock and a smoking chimney"></a>
-
-## [Watase](watase.md)
-
-<a href="watase.md"><img src="2026-12-31-watase/watase-sixties.jpg" width="360" alt="Watase, the quarter of the sixties: the school across the end of Edo, the food store at Kita_machi by day and at 20:00, cherry trees on Sakura, the mast at the end of Kita_machi, the small shrine at the fields of Wakaba"></a>
 
 ## [Night](night.md)
 

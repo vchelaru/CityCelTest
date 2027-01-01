@@ -1,5 +1,5 @@
-# Fields, with a few houses, that keep the shrine town and the village apart.
-# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+# Fields that were never sold, between the shrine town and the village, kept open on purpose: a few farms, their rice stores and sheds.
+# The stand of the farmers is on Nishi_Inari, opposite a car park rented by the month. From there the lanes lead west to the shrine town, and south to Yaoya.
 road Nishi_Inari  quiet  542,443 -> 581,443 -> 617,442
 road Sanno old 200,341 -> 285,394 -> 298,401 -> 331,418
 road Ume          old    260,538 -> 231,429 -> 234,404 -> 252,374
@@ -33,4 +33,33 @@ road Higashi_Otowa old    642,380 -> 609,307
 road Higashi_Wakaba old    569,387 -> 572,345 -> 570,331 -> 565,309
 road Higashi_Daiku old    629,352 -> 572,353
 
-area houses 130,200 -> 690,565 homes=suburb
+# the stand of the farmers: crates of vegetables before an open front, and room to stop opposite
+lot on Nishi_Inari centered at 40 left = hiraya wall=wood roof=roof_brown
+landmark carpark on Nishi_Inari at 40 right
+place between_stand on Nishi_Inari at 40 left
+
+# the rice stores that the farms share, two and two
+lot on Tenma centered at 70 right = kura
+lot on Tenma centered at 62 right = kura
+# where their crops are packed for the market, across the end of Sanno
+lot on Gion centered at 126 left = workshop wall=wall_cream name=渡瀬青果
+place between_packing on Gion at 126 left
+# the workshop that mends their tools, on the way into the village
+lot on Yaoya centered at 247 left = workshop wall=wall_mint name=渡瀬農機
+place between_workshop on Yaoya at 247 left
+# a field given to cherry trees
+trees Kitano cherry from=120 to=215
+
+# a few houses at the edge of the shrine town, where Miya_michi and Yamate pass
+area oldtown 176,400 -> 262,565 homes=craft built=.2 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
+area oldtown 140,500 -> 176,565 homes=craft built=.2 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
+area oldtown 160,465 -> 176,500 homes=craft built=.2 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
+# the fields, up to Mura_michi and its western side, so that the farms of the village look out over them. In steps, because Mura_michi runs at an angle
+area oldtown 196,190 -> 648,240 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
+area oldtown 196,240 -> 653,283 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
+area oldtown 196,283 -> 660,310 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
+area oldtown 196,310 -> 668,337 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
+area oldtown 196,337 -> 676,364 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
+area oldtown 196,364 -> 684,400 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
+area oldtown 262,400 -> 682,470 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
+area oldtown 262,470 -> 672,565 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
