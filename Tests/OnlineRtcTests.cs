@@ -4,9 +4,12 @@ using Online;
 using Rtc;
 using Xunit;
 
-/// <summary>Two ends of a WebRTC channel in this process, with the offer and the answer handed over here. It needs datachannel.dll, which there is for Windows only, and a network of this computer, but no internet.</summary>
+/// <summary>Two ends of a WebRTC channel in this process, with the offer and the answer handed over here. It needs libdatachannel, which is in Rtc/ for Windows and for Macs with Apple's chip, and a network of this computer, but no internet.</summary>
 public class OnlineRtcTests
 {
+    /// <summary>Where Rtc/ brings the library. There a missing one fails the tests; elsewhere they return at once.</summary>
+    public static bool Here => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() && System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64;
+
     static readonly SocketAddress Offers = new IPEndPoint(IPAddress.Parse("10.255.0.1"), 1).Serialize(), Answers = new IPEndPoint(IPAddress.Parse("10.255.0.2"), 2).Serialize();
 
     static void Until(Func<bool> done, string what)
@@ -39,7 +42,7 @@ public class OnlineRtcTests
     [Fact]
     public void Packets_of_1200_bytes_arrive_whole_both_ways_and_name_the_other_end()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!Here) return;
         var (a, b) = Pair();
         using var _ = a; using var __ = b;
         var from = new SocketAddress(System.Net.Sockets.AddressFamily.InterNetwork);
@@ -58,7 +61,7 @@ public class OnlineRtcTests
     [Fact]
     public void A_packet_that_is_too_long_is_an_empty_one_and_the_next_still_comes()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!Here) return;
         var (a, b) = Pair();
         using var _ = a; using var __ = b;
         var from = new SocketAddress(System.Net.Sockets.AddressFamily.InterNetwork);
@@ -71,7 +74,7 @@ public class OnlineRtcTests
     [Fact]
     public void Before_the_channel_is_open_nothing_is_sent_and_nothing_comes()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!Here) return;
         using var a = new RtcWire(Answers);
         a.Send(Packet(100, 1), Answers);
         Assert.Equal(-1, a.Receive(new byte[2048], new SocketAddress(System.Net.Sockets.AddressFamily.InterNetwork)));
@@ -82,7 +85,7 @@ public class OnlineRtcTests
     [Fact]
     public void When_one_end_closes_the_other_has_ended_and_takes_what_is_sent_without_a_word()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!Here) return;
         var (a, b) = Pair();
         using var _ = b;
         a.Dispose();
@@ -109,7 +112,7 @@ public class OnlineRtcTests
     [Fact]
     public void A_host_and_two_guests_play_through_channels_and_one_whose_channel_closes_comes_back_into_its_old_place()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!Here) return;
         var clock = Stopwatch.StartNew();
         var log = new List<string>();
         var wires = new Wires(new OnlineTests.Net().Wire(1)) { Log = log.Add };
@@ -154,7 +157,7 @@ public class OnlineRtcTests
     [Fact]
     public void An_offer_that_is_none_ends_the_wire()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!Here) return;
         using var b = new RtcWire(Offers, "this is no offer");
         Assert.NotNull(b.Ended);
         Assert.False(b.Open);
