@@ -336,6 +336,9 @@ public sealed partial class CityBuilder
         foreach (var f in _plan.Footbridges) foreach (int k in new[] { -1, 1 }) _open.Add((f.Road, f.At + (f.Road.Vertical ? 1 : -1) * 6.5, k));
         yield return null;
         foreach (var m in _plan.Landmarks) { PlaceLandmark(m); yield return null; }
+        if (_plan.Probe?.Landmark is { } asks)
+            for (double u = Math.Ceiling(asks.Road.A / Probe.Step) * Probe.Step; u <= asks.Road.B; u += Probe.Step)
+                _plan.Probe.Found.Add((u, NoRoom(asks with { At = u }, LandOf(asks with { At = u })), u, u));
         var orders = new HashSet<LotPlan>(_plan.Lots);
         foreach (var r in _plan.Roads.Select((r, i) => (r, i)).OrderBy(p => _plan.Sections.IndexOf(p.r.Section)).ThenBy(p => p.r.Rank).ThenBy(p => p.i).Select(p => p.r))
         {
@@ -679,25 +682,40 @@ public sealed partial class CityBuilder
     }
 
     // ------------------------------------------------------------ landmarks
+    /// <summary>The land that a landmark needs, half as wide and as deep as this, from off beside the middle of its road, and set back so far.</summary>
+    (Plot Land, double Half, double Depth, double Off, double Back) LandOf(LandmarkPlan m)
+    {
+        var (r, own) = (m.Road, Catalog.OwnType(m.Type));
+        double half = m.Type switch { _ when own != null => own.LandWidth / 2, "station" => StationHalf, "shrine" => 11, "radiotower" => 20, "crane" => 24, "pagoda" => 14, _ => 27 };
+        double depth = m.Type switch { _ when own != null => own.LandDepth, "station" => StationDepth, "shrine" => 25, "radiotower" => 38, "crane" => 24, "pagoda" => 32, _ => 30 };
+        double off = r.Half + r.Walk, back = Back(r, m.Side, m.At, half, (int)Math.Ceiling(half * 6));
+        return (Ground(r, m.Side, m.At, m.At - half, m.At + half, off, off + depth, back), half, depth, off, back);
+    }
+
+    /// <summary>Why a landmark has no room on its land, among what stands so far. Null: it has.</summary>
+    string? NoRoom(LandmarkPlan m, (Plot Land, double Half, double Depth, double Off, double Back) its)
+    {
+        var (r, land) = (m.Road, its.Land);
+        string where = $"the {m.Type} needs the land from {m.At - its.Half:0.#} to {m.At + its.Half:0.#} along {r.Name}, {its.Depth:0.#} m deep";
+        if (m.At < r.A || m.At > r.B) return $"{r.Name} runs from {r.A:0.#} to {r.B:0.#}, so the {m.Type} can't stand at {m.At:0.#}";
+        if (_plan.Roads.Find(o => (o != r || r.Course != null) && _corridors[o].Any(p => p.Overlaps(land, .001))) is { } road) return $"{where}, and {road.Name} runs through it: move one of them";
+        if (_taken.Exists(t => t.Overlaps(land, .1))) return $"{where}, and {(_railways.Exists(w => w.Line.Plots(w.Line.A, w.Line.B, -Railway.Land, Railway.Land).Any(p => p.Overlaps(land, .1))) ? "the railway runs through it" : "another landmark is there")}: move one of them";
+        if (_layout.Ramps.Find(o => o.Deck.Over(land.Around, .6)) is { } ramp) return $"{where}, and the ramp {ramp.Deck.Name} runs over it: move one of them";
+        return null;
+    }
+
     void PlaceLandmark(LandmarkPlan m)
     {
         var r = m.Road;
         var s = _layout.Add($"landmark {m.Type}");
         (s.Landmark, s.On) = (m, (r, m.Side));
         var own = Catalog.OwnType(m.Type);
-        double half = m.Type switch { _ when own != null => own.LandWidth / 2, "station" => StationHalf, "shrine" => 11, "radiotower" => 20, "crane" => 24, "pagoda" => 14, _ => 27 };
-        double depth = m.Type switch { _ when own != null => own.LandDepth, "station" => StationDepth, "shrine" => 25, "radiotower" => 38, "crane" => 24, "pagoda" => 32, _ => 30 };
-        double off = r.Half + r.Walk, back = Back(r, m.Side, m.At, half, (int)Math.Ceiling(half * 6));
+        var (land, half, depth, off, back) = LandOf(m);
         void P(string name, double lx, double ly, int turn = 0, params string[] paint) => Put(s, r, m.Side, m.At, off + back, name, lx, ly, 0, turn, paint);
         Plot Land(double u0, double u1, double v0, double v1) => Ground(r, m.Side, m.At, u0, u1, v0, v1, back);
-        var land = Land(m.At - half, m.At + half, off, off + depth);
         s.Land = land;
         if (r.Course != null) Paint(s, r, "pave_sidewalk", Math.Max(m.At - half, r.A), Math.Min(m.At + half, r.B), m.Side * off, m.Side * (off + back + .3));
-        string where = $"the {m.Type} needs the land from {m.At - half:0.#} to {m.At + half:0.#} along {r.Name}, {depth:0.#} m deep";
-        if (m.At < r.A || m.At > r.B) _mistakes.Add(new(m.Line, $"{r.Name} runs from {r.A:0.#} to {r.B:0.#}, so the {m.Type} can't stand at {m.At:0.#}"));
-        else if (_plan.Roads.Find(o => (o != r || r.Course != null) && _corridors[o].Any(p => p.Overlaps(land, .001))) is { } road) _mistakes.Add(new(m.Line, $"{where}, and {road.Name} runs through it: move one of them"));
-        else if (_taken.Exists(t => t.Overlaps(land, .1))) _mistakes.Add(new(m.Line, $"{where}, and {(_railways.Exists(w => w.Line.Plots(w.Line.A, w.Line.B, -Railway.Land, Railway.Land).Any(p => p.Overlaps(land, .1))) ? "the railway runs through it" : "another landmark is there")}: move one of them"));
-        else if (_layout.Ramps.Find(o => o.Deck.Over(land.Around, .6)) is { } ramp) _mistakes.Add(new(m.Line, $"{where}, and the ramp {ramp.Deck.Name} runs over it: move one of them"));
+        if (NoRoom(m, (land, half, depth, off, back)) is { } why) _mistakes.Add(new(m.Line, why));
         _taken.Add(land);
         _open.Add((r, m.At, m.Side));
         var dice = Roll($"landmark {m.Type}");
@@ -1083,6 +1101,7 @@ public sealed partial class CityBuilder
         var asked = _plan.Lots.Where(o => o.Road == r && o.Side == side && o.At >= a && o.At < b).ToList();
         var along = new Measure(r, side, a, b, asked.SelectMany(o => Sizes(o.Type)).Select(u => u.Depth).Append(Deepest(r, area)).Max() + 1);        // a meter for Back
         var lots = DrawStretch(r, side, a, b, along, area, row);
+        if (_plan.Probe is { Lot: { } probed } probe && probed.Road == r && probed.Side == side) ProbeLots(probe, asked, r, side, a, b, area, row);
         if (lots.Count == 0)
         {
             // too short for any building: closed with a fence and a tree, once all lots have their place (CloseShort)
@@ -1107,21 +1126,9 @@ public sealed partial class CityBuilder
             if (lot.Id == "") lot.Id = $"{row}/{Whole(along.U(lot.Start))}";
             double back = Back(r, side, lot.At, lot.Width / 2);
             var land = LotLand(r, side, lot.At, lot.Start, lot.Width, lot.Use.Depth);
-            // where a road bends around so far that it comes back, or bends more and more. The buildings on two lots don't touch yet when the lots do
-            if (r.Course != null && (Taken().Over(land.Around).Exists(t => t.Overlaps(land, .25)) || _streets.Over(land.Around).Exists(p => p.Overlaps(land, .05))))
+            if (NoLand(lot, r, side, area, land) is { } why)
             {
-                if (lot.Order is { } tight) _mistakes.Add(new(tight.Line, $"the {tight.Type} has no room at {tight.At:0.#} on the {SideName(r, side)} side of {r.Name}, where the road bends: move it along the road"));
-                continue;
-            }
-            // a straight road keeps its rows free as deep as the houses of the area, and an order can be deeper
-            if (r.Course == null && lot.Order is { } deep && lot.Use.Depth > (_plan.Sections.Count == 0 ? _deepest : Deepest(r, area)) + Eps && OnLand(land, r) is { } behind)
-            {
-                _mistakes.Add(new(deep.Line, $"the {deep.Type} at {deep.At:0.#} on the {SideName(r, side)} side of {r.Name} is {lot.Use.Depth:0.#} m deep, and {behind} lies behind it there: move it along the road"));
-                continue;
-            }
-            if (UnderDeck(land, .6))
-            {
-                if (lot.Order is { } under) _mistakes.Add(new(under.Line, $"the {under.Type} stands where {Over(land)} runs: move it along {r.Name}, or move that one"));
+                if (lot.Order != null) _mistakes.Add(new(lot.Order.Line, why));
                 continue;
             }
             _taken.Add(land);
@@ -1131,6 +1138,51 @@ public sealed partial class CityBuilder
             if (r.Class == "old" && lot.Home?.Instead != "garden") Slab(lot);
             if (lot == head) _angled.Add((lot, -1, back, _layout.Sections[^1]));
             if (lot == tail) _angled.Add((lot, 1, back, _layout.Sections[^1]));
+        }
+    }
+
+    /// <summary>Why a lot can't have its land, in the words for who ordered it. Null: it can. A lot that nobody ordered is left out then.</summary>
+    string? NoLand(Lot lot, Road r, int side, Zone area, Plot land)
+    {
+        var o = lot.Order;
+        // where a road bends around so far that it comes back, or bends more and more. The buildings on two lots don't touch yet when the lots do
+        if (r.Course != null && (Taken().Over(land.Around).Exists(t => t.Overlaps(land, .25)) || _streets.Over(land.Around).Exists(p => p.Overlaps(land, .05))))
+            return $"the {o?.Type} has no room at {o?.At:0.#} on the {SideName(r, side)} side of {r.Name}, where the road bends: move it along the road";
+        // a straight road keeps its rows free as deep as the houses of the area, and an order can be deeper
+        if (r.Course == null && o != null && lot.Use.Depth > (_plan.Sections.Count == 0 ? _deepest : Deepest(r, area)) + Eps && OnLand(land, r) is { } behind)
+            return $"the {o.Type} at {o.At:0.#} on the {SideName(r, side)} side of {r.Name} is {lot.Use.Depth:0.#} m deep, and {behind} lies behind it there: move it along the road";
+        if (UnderDeck(land, .6)) return $"the {o?.Type} stands where {Over(land)} runs: move it along {r.Name}, or move that one";
+        return null;
+    }
+
+    /// <summary>
+    /// For "check --fits": what the lot of the probe would be told at every place of this stretch, with the orders that are there, and nothing
+    /// is kept of it. It asks Center, Follow and NoLand, as the lots do. What comes after them, such as the rows of other streets, it can't know.
+    /// </summary>
+    void ProbeLots(Probe probe, List<LotPlan> asked, Road r, int side, double a, double b, Zone area, string row)
+    {
+        var along = new Measure(r, side, a, b, asked.Append(probe.Lot!).SelectMany(o => Sizes(o.Type)).Select(u => u.Depth).Append(Deepest(r, area)).Max() + 1);
+        var lots = DrawStretch(r, side, a, b, along, area, row);
+        int said = _mistakes.Count;
+        // o: the probe at a place, or null for what the orders of the plan are told without it
+        (Lot? Lot, List<Mistake> Said) Try(LotPlan? o)
+        {
+            var all = o == null ? asked : [.. asked, o];
+            var copy = lots.ConvertAll(l => new Lot { Road = l.Road, Side = l.Side, Index = l.Index, Start = l.Start, Use = l.Use, Width = l.Width, Corner = l.Corner, Order = l.Order, Id = l.Id, Home = l.Home });
+            var orders = new HashSet<LotPlan>();
+            foreach (var x in all.Where(x => x.Centered)) Center(x, copy, along.Start, along.End, along, area, orders);
+            foreach (var x in all.Where(x => !x.Centered)) Follow(x, copy, along, orders);
+            var told = _mistakes.Skip(said).ToList();
+            _mistakes.RemoveRange(said, _mistakes.Count - said);
+            return (copy.Find(l => ReferenceEquals(l.Order, o)), told);
+        }
+        var known = lots.Count > 0 ? Try(null).Said : [];
+        for (double u = Math.Ceiling(Math.Max(a, r.A) / Probe.Step) * Probe.Step; u < b && u <= r.B && lots.Count > 0; u += Probe.Step)
+        {
+            var (lot, told) = Try(probe.Lot! with { At = u });
+            string? why = told.Except(known).OrderBy(m => m.Line != probe.Lot!.Line).FirstOrDefault()?.Message ?? (lot == null ? "no lot is there" : null);
+            if (why == null) { lot!.U = along.U; why = NoLand(lot, r, side, area, LotLand(r, side, lot.At, lot.Start, lot.Width, lot.Use.Depth)); }
+            probe.Found.Add((u, why, lot == null ? u : along.U(lot.Start), lot == null ? u : along.U(lot.Start + lot.Width)));
         }
     }
 

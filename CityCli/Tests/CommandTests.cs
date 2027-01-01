@@ -637,6 +637,39 @@ public class CommandTests
     }
 
     [Fact]
+    public void Fits_names_a_place_for_a_line_before_it_is_written_and_check_accepts_it_there()
+    {
+        using var f = new Folder();
+        // 3 s: it builds the town eleven times, as each answer takes the checks of the whole town
+        // the konbini of line 5 stands at 40. Below it the corner is too close for a farm of 22 m, and above it there is room
+        var (no, code) = f.Run("check", "Alpha", "--fits", "lot on Side  centered at 40 east = farm");
+        Assert.Equal(1, code);
+        Assert.True(no.StartsWith("lot on Side centered at 40 east = farm\ndoes not fit at 40:\n  city.txt:5: the farm of line 6 already stands at 40"), no);
+        var place = System.Text.RegularExpressions.Regex.Match(no, @"\n  at ([\d.]+), [\d.]+ m away: farm on Side east, its lot runs from ([\d.]+) to ([\d.]+), middle \1\n");
+        Assert.True(place.Success, no);
+        Assert.Contains("\n  nowhere below, down to the beginning of Side at 0\n", no);
+        Assert.Equal(Folder.Plan, File.ReadAllText("city.txt"));
+
+        // there it says so itself, and so does check once the line is written
+        string line = $"lot on Side centered at {place.Groups[1].Value} east = farm";
+        var (yes, fits) = f.Run("check", "Alpha", "--fits", line);
+        Assert.Equal(0, fits);
+        Assert.StartsWith($"{line}\nfits: farm on Side east, its lot runs from {place.Groups[2].Value} to {place.Groups[3].Value}", yes);
+        f.Write("city.txt", Folder.Plan.Replace("hub Beta", line + "\nhub Beta"));
+        Assert.Contains($"line 6: Alpha.Side east, farm asked at {place.Groups[1].Value}: its lot runs from {place.Groups[2].Value} to {place.Groups[3].Value}", f.Run("check", "Alpha", "--town-only").Text);
+        Assert.Equal(0, f.Run("check", "Alpha", "--town-only").Code);
+
+        // a landmark, a line in a section, and a line that can't be read
+        f.Write("city.txt", Folder.Plan);
+        Assert.Matches(@"^landmark shrine on Main at 60 north\ndoes not fit at 60:\n  city.txt:6: the shrine needs the land from 49 to 71 along Main, 25 m deep, and Side runs through it: move one of them\n[^\n]+\n  at [\d.]+, [\d.]+ m away: the shrine stands at [\d.]+ on Main north\n  at ", f.Run("check", "Alpha", "--fits", "landmark shrine on Main at 60 north").Text);
+        f.Write("towns/Alpha/west.txt", "road Ura street 0,0 -> 0,80\nlot on Ura at 40 west = ramen");
+        Assert.StartsWith("lot on Ura at 40 west = konbini\ndoes not fit at 40:\n  towns/Alpha/west.txt:3: the ramen of line 2 of towns/Alpha/west.txt already stands at 40", f.Run("check", "Alpha/west", "--fits", "lot on Ura at 40 west = konbini").Text);
+        Assert.Contains("'konbin' is not one of", f.Run("check", "Alpha", "--fits", "lot on Side at 20 east = konbin").Text);
+        Assert.Contains("--fits needs a hub", f.Refuses("check", "--fits", "lot on Side at 20 east = konbini"));
+        Assert.Contains("--fits takes a lot or landmark line", f.Refuses("check", "Alpha", "--fits", "road Ura street 0,0 -> 0,80"));
+    }
+
+    [Fact]
     public void Check_tells_first_what_it_knows_of_the_town_itself()
     {
         using var f = new Folder();

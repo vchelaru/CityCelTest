@@ -24,6 +24,7 @@ The fast loop, the quickest first. Go on only when a step has nothing left to sa
 | After | Run | It says |
 |---|---|---|
 | every edit of a street | `check <hub> --town-only` | all faults at once with a place that works, and whether the streets are a grid, too straight or lack T-junctions |
+| before ordering a wide or deep lot, or a landmark | `check <hub>/<section> --fits "<its line>"` | whether it has room there, what is in the way, and the closest places on that side where `check` accepts it |
 | a narrow road or something beside one | `tight <hub>` | the tightest spot, and what stands there |
 | the streets are clean | `drive --quick <hub>` | whether every road in arrives, with hits, draws and triangles |
 | every change of a section | `review <hub>/<section> --quick` | its faults, draws and boring streets, in seconds |

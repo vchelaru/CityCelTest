@@ -39,10 +39,17 @@ static class City
     public static IReadOnlyList<Mistake> Town(string hub, out Region? alone, string? plan = null)
     {
         var texts = CityFiles.CityTexts();
-        var mistakes = PlanCheck.Town(hub, plan ?? texts[0].Text, CityFiles.Colors(), out alone, CityFiles.Drawn(texts), plan != null ? [] : CityFiles.Sections(texts));
-        // of the land only the lines of the towns count here, and without small rivers and ravines it is there at once
-        return alone == null ? mistakes : CityChecks.Town(alone, texts.FirstOrDefault(t => t.Name == "land.txt").Text is { } land ? new Land(land, 1) : null, mistakes);
+        return Streets(texts, Lines(hub, texts, out alone, plan), alone);
     }
+
+    /// <summary>The first half of Town: what reading and building the hub says. texts: the files of the city, which Fits changes by a line.</summary>
+    public static IReadOnlyList<Mistake> Lines(string hub, (string Name, string Text)[] texts, out Region? alone, string? plan = null, Action<Plan>? first = null) =>
+        PlanCheck.Town(hub, plan ?? texts[0].Text, CityFiles.Colors(), out alone, CityFiles.Drawn(texts), plan != null ? [] : CityFiles.Sections(texts), first);
+
+    /// <summary>The second half: with what its finished streets show.</summary>
+    public static IReadOnlyList<Mistake> Streets((string Name, string Text)[] texts, IReadOnlyList<Mistake> mistakes, Region? alone) =>
+        // of the land only the lines of the towns count here, and without small rivers and ravines it is there at once
+        alone == null ? mistakes : CityChecks.Town(alone, texts.FirstOrDefault(t => t.Name == "land.txt").Text is { } land ? new Land(land, 1) : null, mistakes);
 
     /// <summary>For commands that need a plan without mistakes. file, land: as for Check.</summary>
     public static Region Build(string? file = null, string? land = null) => Check(out var region, file, land) is { Count: > 0 } mistakes
