@@ -642,10 +642,11 @@ public sealed class CelRenderer : IDisposable
         if (_instances.VertexCount < _culling.Places.Length) MakeRoom(0);              // batches that share their outlines came, see LineKin
         _instances.SetData(_culling.Places, 0, _culling.Count, SetDataOptions.Discard);
 
-        if (_night) DrawCalls += Night!.Prepare(_hour, eye, new(-view.M13, -view.M23, -view.M33), origin, Haze);
+        if (Tally != null && small == null) foreach (var b in batches) Tally.Saw(b.Model.Name, b.Full > 0 ? b.Shown : b.Found.End - b.Found.Start);
+        if (_night) Counted("lights at night", Night!.Prepare(_hour, eye, new(-view.M13, -view.M23, -view.M33), origin, Haze));
 
         if (Clouds == null) CityCelTest.Clouds.None(_fx);
-        else DrawCalls += Clouds.Prepare(origin, _sunNow, _look, Haze, _airNow);
+        else Counted("shadows of clouds", Clouds.Prepare(origin, _sunNow, _look, Haze, _airNow));
 
         effects?.FindPuffs(eye, _culling.View, origin);
         var smoke = effects?.Smoke;
@@ -676,6 +677,7 @@ public sealed class CelRenderer : IDisposable
                         Apply(_caster);
                     }
                     var model = b.Caster(c).Model;
+                    Tally?.By(b, b.Casters);
                     if (model.Sections.Length == 0) Instanced(model.Solid, model.CasterIndex, model.CastersFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
                     else if (model.Ground)
                     {
@@ -689,7 +691,7 @@ public sealed class CelRenderer : IDisposable
                 }
             _riding.SetValue(0f);
             // the last one shows places so far away that smoke is hardly seen there
-            if (smoke is { } cloud && c < CascadeCount - 1 && Casts(Vector3.Transform(cloud.Center, _lightView), cloud.Radius, _cascades, c, _culling.SidesOf(c))) DrawCalls += effects!.DrawSmokeShadow();
+            if (smoke is { } cloud && c < CascadeCount - 1 && Casts(Vector3.Transform(cloud.Center, _lightView), cloud.Radius, _cascades, c, _culling.SidesOf(c))) Counted("smoke", effects!.DrawSmokeShadow(), 0, true);
         }
 
         SlowFrames.Did(FramePart.Shadows);
@@ -767,6 +769,7 @@ public sealed class CelRenderer : IDisposable
                     bool white = hails && lies;
                     Apply(glass ? _glass : _night && t == 0 ? (ground || white) && CityCelTest.Night.Pools && CityCelTest.Night.Beam ? white ? _nightHailGround : _nightGround : Night!.Solid : white ? _hailGround : ground ? _ground : _solid);
                 }
+                Tally?.By(b, null);
                 if (b.Full > 0 && !WoodsDraws.Apart)
                 {
                     // all squares together, when the first one with this model comes
@@ -788,6 +791,7 @@ public sealed class CelRenderer : IDisposable
                     int copies = 0;
                     for (; k < LineBands.Length && b.At(k) == b.At(first) && triangles[k] == triangles[first]; k++) copies += b.ViewCount[k];
                     var model = b.At(first);
+                    if (first >= b.FarFrom) Tally?.By(b, b.Afar);
                     if (model.Sections.Length == 0 || copies == 0) Instanced(model.Solid, model.SolidIndex, triangles[first], b.ViewStart[first], copies, glass ? model.Reflections : 0);
                     else foreach (var (from, count) in b.Runs) Instanced(model.Solid, model.SolidIndex, count, b.ViewStart[first], 1, from);
                 }
@@ -804,8 +808,8 @@ public sealed class CelRenderer : IDisposable
             _aloft.SetValue(0f);
             _air.SetValue(FarAir.Values(Haze));
             if (_night) Night!.Own(false);
-            DrawCalls += Towns.Draw(origin, eye, _culling.View, _ppm.GetValueSingle() / super / Culling.Smallest, TownColor, _night);
-            Triangles += Towns.Triangles;
+            int towns = Towns.Draw(origin, eye, _culling.View, _ppm.GetValueSingle() / super / Culling.Smallest, TownColor, _night);
+            Counted("far towns", towns, Towns.Triangles);
         }
 
         // trees that change their model, and buildings that become a box: first the one that goes, then the one that comes. The boxes are drawn already
@@ -829,6 +833,7 @@ public sealed class CelRenderer : IDisposable
                     {
                         int level = FarBand + c - (keep > 0 ? 1 : 0);
                         if (c == 1 && keep < 0 && (b.Small || !b.Trees)) continue;                         // nothing comes
+                        Tally?.By(b, b.Afar);
                         if (b.ViewCount[LineBands.Length + c] is > 0 and var n) Instanced(b.At(level).Solid, b.At(level).SolidIndex, b.LodTriangles[level], b.ViewStart[LineBands.Length + c], n);
                     }
             }
@@ -838,12 +843,12 @@ public sealed class CelRenderer : IDisposable
         _device.BlendState = BlendState.Opaque;
         _device.DepthStencilState = DepthStencilState.Default;
         SlowFrames.Did(FramePart.Solids);
-        DrawCalls += effects?.DrawMarks() ?? 0;
+        Counted("marks on the road", effects?.DrawMarks() ?? 0);
         SlowFrames.Did(FramePart.Marks);
         if (Clouds != null)
         {
-            DrawCalls += Clouds.Draw(origin, eye, _culling.View, _ppm.GetValueSingle() / super, projection.M43 / (projection.M33 + 1), small != null);
-            Triangles += Clouds.Triangles;
+            int clouds = Clouds.Draw(origin, eye, _culling.View, _ppm.GetValueSingle() / super, projection.M43 / (projection.M33 + 1), small != null);
+            Counted("clouds", clouds, Clouds.Triangles);
             _device.RasterizerState = AllFaces;
         }
         SlowFrames.Did(FramePart.Clouds);
@@ -851,15 +856,15 @@ public sealed class CelRenderer : IDisposable
         (_night ? Night!.Sky : _sky).Apply();
         _device.SetVertexBuffer(_screen);
         _device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
-        DrawCalls++;
+        Counted("sky", 1);
         if (_night)
         {
             _device.BlendState = BlendState.AlphaBlend;
-            DrawCalls += Night!.DrawStars();
+            Counted("stars", Night!.DrawStars());
             _device.BlendState = BlendState.Opaque;
         }
-        DrawCalls += Clouds?.DrawCover(origin, eye, _sunNow, _screen) ?? 0;
-        DrawCalls += Bolts?.Draw(origin, eye, projection.M22 * 360) ?? 0;
+        Counted("clouds", Clouds?.DrawCover(origin, eye, _sunNow, _screen) ?? 0);
+        Counted("lightning", Bolts?.Draw(origin, eye, projection.M22 * 360) ?? 0);
 
         _aloft.SetValue(0f);
         _air.SetValue(FarAir.Values(Haze));
@@ -867,8 +872,8 @@ public sealed class CelRenderer : IDisposable
         // puffs are solid and hide the lines behind them, so they come before them
         _tintLight.SetValue(_tints[0]);
         _tintShade.SetValue(_tints[2]);
-        DrawCalls += effects?.DrawPuffs() ?? 0;
-        DrawCalls += circles?.DrawGround(origin) ?? 0;
+        Counted("smoke", effects?.DrawPuffs() ?? 0);
+        Counted("ground circles", circles?.DrawGround(origin) ?? 0);
 
         _device.BlendState = BlendState.AlphaBlend;
         // around a car the line is thicker than on it: where there is no car behind it, and where there is one, but not this one
@@ -883,10 +888,10 @@ public sealed class CelRenderer : IDisposable
         _leaving.SetValue(1f);
         Apply(_outline);
         foreach (var b in batches)
-            if (!b.Trees && b.ViewCount[^2] > 0 && b.At(LineBands.Length - 1) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[^1] * 2, b.ViewStart[^2], b.ViewCount[^2]);
+            if (!b.Trees && b.ViewCount[^2] > 0 && b.At(LineBands.Length - 1) is { Lines: not null } model && (Tally == null || By(b, b.Afar))) Instanced(model.Lines, model.LineIndex!, b.LodEdges[^1] * 2, b.ViewStart[^2], b.ViewCount[^2]);
         _leaving.SetValue(0f);
-        DrawCalls += circles?.DrawRims(origin) ?? 0;
-        DrawCalls += effects?.DrawDust() ?? 0;
+        Counted("ground circles", circles?.DrawRims(origin) ?? 0);
+        Counted("dust", effects?.DrawDust() ?? 0);
 
         void Outlines(bool contour, DepthStencilState where, float behind)
         {
@@ -902,6 +907,7 @@ public sealed class CelRenderer : IDisposable
                 {
                     if (copies[k] == 0) { k++; continue; }
                     int n = 0, first = k, end = k + 1;
+                    Tally?.By(b, b.Outlined ?? (first >= b.FarFrom ? b.Afar : null));
                     while (end < LineBands.Length && b.At(end) == b.At(first)) end++;
                     for (end = LinesUntil(b.LodEdges, copies, first, end); k < end; k++) n += copies[k];
                     if (b.At(first) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[first] * 2, starts[first], n);
@@ -910,16 +916,16 @@ public sealed class CelRenderer : IDisposable
         }
 
         SlowFrames.Did(FramePart.Lines);
-        if (_night) DrawCalls += Night!.DrawPoints(eye, origin);
-        if (rays != null && rayStrength > 0) DrawCalls += _streaks.Draw(rays, rayStrength, _gold);
+        if (_night) Counted("lights at night", Night!.DrawPoints(eye, origin));
+        if (rays != null && rayStrength > 0) Counted("rays of the sun", _streaks.Draw(rays, rayStrength, _gold));
 
         SlowFrames.Did(FramePart.Finish);
-        if (small == null) DrawCalls += Rain?.Draw() ?? 0;
+        if (small == null) Counted("rain", Rain?.Draw() ?? 0);
         SlowFrames.Did(FramePart.Rain);
 
         if (Clouds is { Mist: > 0 })
         {
-            DrawCalls += Clouds.DrawClose();
+            Counted("clouds", Clouds.DrawClose());
             _device.RasterizerState = AllFaces;
             // evenly over everything, near or far
             _device.DepthStencilState = DepthStencilState.None;
@@ -927,7 +933,7 @@ public sealed class CelRenderer : IDisposable
             _inMist.Apply();
             _device.SetVertexBuffer(_screen);
             _device.DrawPrimitives(PrimitiveType.TriangleStrip, 0, 2);
-            DrawCalls++;
+            Counted("mist", 1);
         }
 
         if (small != null)
@@ -935,7 +941,7 @@ public sealed class CelRenderer : IDisposable
             _device.SetRenderTarget(small.Into);
             small.Finish(big);
             _device.SetRenderTarget(null);
-            DrawCalls += 2;
+            Counted("mirror to the picture", 2);
             return;
         }
 
@@ -962,7 +968,7 @@ public sealed class CelRenderer : IDisposable
             _sprites.Draw(_big, new Rectangle(0, 0, size.BackBufferWidth, size.BackBufferHeight), Color.White);
             _sprites.End();
         }
-        DrawCalls++;
+        Counted("to the window", 1);
     }
 
     /// <summary>
@@ -1088,6 +1094,20 @@ public sealed class CelRenderer : IDisposable
     /// <summary>For --costs --list: what each pass draws, by model. Null while nobody asks.</summary>
     internal static DrawTally? Tally;
     string _pass = "";
+
+    /// <summary>Draws that belong to no model: each kind of them is a row of the tally.</summary>
+    void Counted(string what, int draws, int triangles = 0, bool shadow = false)
+    {
+        DrawCalls += draws;
+        Triangles += triangles;
+        Tally?.Other(what, draws, triangles, shadow);
+    }
+
+    static bool By(Batch b, Batch[]? kin)
+    {
+        Tally!.By(b, kin);
+        return true;
+    }
 
     /// <summary>Empties the shadow map that is drawn next, and only that one. Clear empties all of the texture.</summary>
     void Empty()

@@ -90,16 +90,23 @@ public static class LaneSpots
             }
     }
 
-    static bool Free(World world, CarValues car, Vector2 at, float heading)
+    static bool Free(World world, CarValues car, Vector2 at, float heading) => Taken(world, car, at, heading) == null;
+
+    /// <summary>Kept free on every side of a car that stands.</summary>
+    internal const float Room = .2f;
+    /// <summary>What Taken says when something solid is there.</summary>
+    internal const string Solid = "has something solid in it";
+
+    /// <summary>Why a car can't stand here, as what comes after "the place", or null when it can.</summary>
+    internal static string? Taken(World world, CarValues car, Vector2 at, float heading)
     {
-        const float room = .2f;                                                    // on every side
         Vector2 ahead = new(MathF.Cos(heading), MathF.Sin(heading)), left = new(-ahead.Y, ahead.X);
-        float radius = car.Width / 2 + room, reach = car.Length / 2 - car.Width / 2;
+        float radius = car.Width / 2 + Room, reach = car.Length / 2 - car.Width / 2;
         float over = world.StreetAt(at) + 1;                                       // on a bridge and in a tunnel, not below or above
-        for (int i = -4; i <= 4; i++) if (world.PushOut(at + ahead * (reach * i / 4), radius, over) != Vector2.Zero) return false;
+        for (int i = -4; i <= 4; i++) if (world.PushOut(at + ahead * (reach * i / 4), radius, over) != Vector2.Zero) return Solid;
         foreach (int i in new[] { -1, 0, 1 })
             foreach (int k in new[] { -1, 1 })
-                if (world.GroundAt(at + ahead * (car.Length / 2 * i) + left * (car.Width / 2 * k), over).Surface != Surface.Road) return false;
-        return true;
+                if (world.GroundAt(at + ahead * (car.Length / 2 * i) + left * (car.Width / 2 * k), over).Surface != Surface.Road) return "is not all on the road";
+        return null;
     }
 }

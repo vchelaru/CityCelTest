@@ -1218,10 +1218,12 @@ public class CommandTests
         using var f = new Folder(Folder.Plan.Replace("hub Beta", "road Tip street 100,80 -> 100,98\nhub Beta"));
         f.FillModels();
         Assert.Contains("write a town", f.Refuses("drive", "--quick", "Gamma"));
-        var (text, code) = f.Draw("drive", "--quick", "Alpha", "Alpha.Tip at 88 north -> Alpha.Main at 60");
+        var (text, code) = f.Draw("drive", "--quick", "Alpha", "Alpha.Tip at 88 north -> Alpha.Main at 60", "--draws", "--kinds", "2");
         Assert.True(code == 1, text);
         const string counted = @"no hits\nmost draws: about [1-9]\d* at .*\nmost triangles: about \d+\.\d M at .*";
-        Assert.Matches(@"^in by Link, drive 1: arrived, after \d:\d\d\nthe way: Link \d+ m(, \w+ \d+ m)+\n" + counted + @"\nAlpha\.Tip at 88 north -> Alpha\.Main at 60, drive 2: NOT arrived: no road leads there .*\n" + counted + "$", text);
+        Assert.Matches(@"^in by Link, drive 1: arrived, after \d:\d\d\nthe way: Link \d+ m(, \w+ \d+ m)+\n" + counted + @"\nAlpha\.Tip at 88 north -> Alpha\.Main at 60, drive 2: NOT arrived: no road leads there .*\n" + counted + @"\n.+: (?<all>\d+) draws and .*\n(.*\n)+  \d+ other kinds .*\n(.*\n)+  all rows +\k<all> = .*--kinds all lists every kind$", text);
+        // the worst place of all routes, and two kinds of it
+        Assert.Equal(2, text.Split('\n').SkipWhile(l => !l.StartsWith("  kind ")).Skip(1).TakeWhile(l => !l.Contains(" other kinds")).Count());
         Assert.Empty(Directory.GetFiles(Path.Combine(f.Root, "out"), "*.png", SearchOption.AllDirectories));
     }
 
