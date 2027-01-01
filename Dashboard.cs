@@ -48,7 +48,7 @@ public sealed class Dashboard
     GumBatch? _batch;
     readonly SpriteBatch _sprites;
     readonly List<GraphicalUiElement> _low = new();                             // the dials and the map
-    KeyHints _keys = null!;
+    KeyHints _keys = null!, _questKeys = null!;
     ContainerRuntime _dryKey = null!;
     bool _buttons;
     CircleRuntime _goal = null!;
@@ -133,11 +133,13 @@ public sealed class Dashboard
         MapFrame();
         yield return null;
         _kept.AddChild((_keys = Keys(KeyHints.Driving, KeyHints.DrivingButtons)).All);
+        _kept.AddChild((_questKeys = Keys(KeyHints.Quest, KeyHints.QuestButtons)).All);
+        _questKeys.All.Visible = false;
         (_dry, _dryKey, _) = Panels.Prompt("F", Margin + 60, _palette, "Out of gas: fill up");
         _root.AddChild(_dry);                                               // above the hint of a circle
         NameDry();      // above the hint of a circle
 
-        var plate = new RectangleRuntime { Width = 116, Height = 50, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
+        var plate = _plate = new RectangleRuntime { Width = 116, Height = 50, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
         plate.Anchor(Anchor.TopRight);
         (plate.X, plate.Y) = (-Margin, Margin);
         _root.AddChild(plate);
@@ -157,7 +159,7 @@ public sealed class Dashboard
     {
         set
         {
-            _keys.Buttons = value;
+            _keys.Buttons = _questKeys.Buttons = value;
             if (value == _buttons) return;
             (_buttons, _stale) = (value, true);
             NameDry();
@@ -170,10 +172,22 @@ public sealed class Dashboard
         {
             if (value == _pad) return;
             (_pad, _stale) = (value, true);
-            _keys.Kind = value;
+            _keys.Kind = _questKeys.Kind = value;
         }
     }
     PadKind _pad;
+    KeyHints Shows => _questKeys.All.Visible ? _questKeys : _keys;
+    /// <summary>A quest plays: the hints are only those for driving, and while it shows something the clock is away.</summary>
+    public (bool Plays, bool Stages) Quest
+    {
+        set
+        {
+            if (_plate.Visible == value.Stages) _plate.Visible = !value.Stages;
+            if (_questKeys.All.Visible == value.Plays) return;
+            (_questKeys.All.Visible, _keys.All.Visible, _stale) = (value.Plays, !value.Plays, true);
+        }
+    }
+    RectangleRuntime _plate = null!;                                            // of the clock
     internal string DryKey => _dryKey.Children.OfType<TextRuntime>().First().Text!;
     void NameDry() => Panels.Name(_dryKey, _buttons ? "D-pad down" : "F");
 
@@ -302,7 +316,7 @@ public sealed class Dashboard
 
     /// <summary>For tests: the column with the keys is on screen.</summary>
     internal bool ShowsKeys => _showsKeys;
-    internal string Hints => _keys.Seen;
+    internal string Hints => Shows.Seen;
 
     /// <summary>For tests: where the needle of the gas points, 0 to 1, and what else shows.</summary>
     internal string GasShown => FormattableString.Invariant($"{(From - _gas.Rotation) / Sweep:F2}{(_lamp.Visible ? " lamp" : "")}{(_dry.Visible ? " message" : "")}");
@@ -357,7 +371,7 @@ public sealed class Dashboard
             float left = all.Min(e => e.AbsoluteLeft) - 8, top = all.Min(e => e.AbsoluteTop) - 8, right = all.Max(e => e.AbsoluteRight) + 8, bottom = all.Max(e => e.AbsoluteBottom) + 8;
             return Rectangle.Intersect(new((int)MathF.Floor(left * unit), (int)MathF.Floor(top * unit), (int)MathF.Ceiling((right - left) * unit) + 1, (int)MathF.Ceiling((bottom - top) * unit) + 1), new(0, 0, size.BackBufferWidth, size.BackBufferHeight));
         }
-        (_hintsAt, _facesAt, _stale) = (Around([_keys.All]), Around(_faces), false);
+        (_hintsAt, _facesAt, _stale) = (Around([Shows.All]), Around(_faces), false);
     }
 
     int Letters()

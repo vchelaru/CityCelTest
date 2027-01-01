@@ -3264,7 +3264,7 @@ static CityGame QuestGame()
 
 // What a quest can change.
 static string QuestWorld(CityGame game) => FormattableString.Invariant(
-    $"{(int)game.Day.Hour}:00, rain {game.Sky.Now.Rain:0.0}, wind {game.Sky.Now.Wind.Length():0}, car {game.Driven}, damage {game.DamagePercent}, traffic {(game.Cars!.None ? "none" : "normal")}, dark {game.Dark:0.0}, clock {(game.Day.Stands ? "stands" : "goes")}");
+    $"{(int)game.Day.Hour}:00, rain {game.Sky.Now.Rain:0.0}, wind {game.Sky.Now.Wind.Length():0}, car {game.Driven}, damage {game.DamagePercent}, traffic {(game.Cars!.None ? "none" : "normal")}, dark {game.Dark:0.0}, clock {(game.Day.Stands ? "stands" : "goes")}, lights {game.Lights}");
 
 // The quest of quests/ from the window of Esc to its end, with the real keys or the gamepad alone.
 static string Quest(bool pad)
@@ -3321,6 +3321,10 @@ static string Quest(bool pad)
     else PressKey(game, Microsoft.Xna.Framework.Input.Keys.W, 1);
     game.HandPad = default;
     lines.Add($"gas: {(System.Numerics.Vector2.Distance(game.Car.InWorld, began) > .5f ? "drives" : "stands")}");
+    string keys = $"{game.Dashboard.Hints} {game.Dashboard.ShowsKeys}";
+    for (int i = 0; i < 100 && game.Car.Speed > 1; i++) game.StepQuest(1 / 15f);
+    game.RunOneFrame();
+    lines.Add($"keys: {keys}, after some seconds {game.Dashboard.ShowsKeys}");
     Hit(7);
     for (var since = System.Diagnostics.Stopwatch.StartNew(); since.Elapsed.TotalSeconds < 1.3;) game.RunOneFrame();
     Hit(7.3f);
@@ -3382,7 +3386,7 @@ static string QuestLeft()
     var game = QuestGame();
     var (quest, before, lines) = (game.Story.Book.Played[0], QuestWorld(game), new List<string>());
     bool restart = false;
-    foreach (int row in new[] { 1, 7, 8, 9, 12, 13, 18, 20, 21, 22 })
+    foreach (int row in new[] { 1, 9, 10, 11, 15, 16, 21, 23, 24, 25 })
     {
         restart = !restart;
         game.PlayQuest(quest);

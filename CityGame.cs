@@ -1137,7 +1137,8 @@ public sealed partial class CityGame : Game, ITogether
         {
             _storyView.Show(Waits || paused ? 0 : (float)time.ElapsedGameTime.TotalSeconds);
             bool stage = _storyView.Talks || _story.Stages || _dark > 0;
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, _route, stage, !stage && !Waits && !paused, paused, OnMaps(), GasShare, _signal.Lit ? _signal.Side : 0);
+            _dashboard.Quest = (_story.Playing != null, _story.Stages);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, _route, stage, !stage && !Waits && !paused && _drove < Learned, paused, OnMaps(), GasShare, _signal.Lit ? _signal.Side : 0);
         }
         else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, _flyKeys.All, paused);
         if (Stage.Now != null) { }
@@ -1249,8 +1250,11 @@ public sealed partial class CityGame : Game, ITogether
             (_frames, _hudTime) = (0, 0);
         }
         _sprites.Begin();
-        _sprites.DrawString(_font, _hud, new Vector2(11, 9), Color.Black);
-        _sprites.DrawString(_font, _hud, new Vector2(10, 8), Color.White);
+        if (_story?.Playing == null)                                           // it isn't for players
+        {
+            _sprites.DrawString(_font, _hud, new Vector2(11, 9), Color.Black);
+            _sprites.DrawString(_font, _hud, new Vector2(10, 8), Color.White);
+        }
         if (_problem != null)
         {
             var text = Wrapped(_problem, GraphicsDevice.PresentationParameters.BackBufferWidth - 40);
