@@ -89,8 +89,8 @@ public class QuestTests
             once more, {ride}
             arrived: 23:00, {night}damage 0, traffic normal, dark 0.0, clock stands, lights 2 lit, engine on; talk Neighbor: Here we are. (more)
             asks: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands, lights 2 lit, engine on;
-            no name: Type your name first, in English letters or digits.
-            typed: {(with == "pad" ? "AB" : "WR")}, stands
+            no name: Type your name first, in English letters or digits., {(with == "pad" ? "Named types 0, A: type     X: erase     B: done" : "Named box 0, Enter: go on")}
+            typed: {(with == "pad" ? "AB" : "WR")}, stands, closed
             morning: 9:00, rain 0.0, wind 12, car 0 hidden, damage 0, traffic normal, dark 0.0, clock stands, lights as ever, engine off; talk Mom: Good morning, {(with == "pad" ? "AB" : "WR")}! (more)
             the camera goes to the car without a cut
             after: {day.Replace("14:00", "9:00")}
@@ -297,6 +297,10 @@ public class QuestTests
         Assert.Contains("night has no point 'nowhere'. It has: home, drive, arrive", f.Refuses("talk", "night", "--only", "nowhere"));
         var part = f.Draw("talk", "night", "--only", "arrive", "--dir", Path.Combine(f.Root, "out", "part"));
         Assert.Equal(["arrive, row 25: Neighbor: Here we are.", "arrive, row 27: asks the name, the scene is dark", "all 2 pictures, each with its number, point and row"], part.Text.Split('\n').Select(l => l[(l.IndexOf(".png  ") + 6)..]));
+        // a player with a gamepad gets the letters, and the morning after them: no second screen that could only be confirmed
+        var pad = f.Draw("talk", "night", "--from", "arrive", "--pad", "--dir", Path.Combine(f.Root, "out", "pad"));
+        Assert.Equal(["arrive, row 25: Neighbor: Here we are.", "arrive, row 27: asks the name with letters to choose, the scene is dark", "the quest waking begins", "morning, row 9: Mom (happy): Good morning, Alex!"],
+            pad.Text.Split('\n').Select(l => l[(l.IndexOf(".png  ") is >= 0 and var at ? at + 6 : 0)..]).Take(4));
     }
 
     /// <summary>The strings of the drive and of the arrival are those of the test that plays up to them.</summary>

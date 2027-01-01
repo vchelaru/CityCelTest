@@ -1671,9 +1671,24 @@ static string LightsInRain()
         CityGame.Take(new CityRuns([shot], "out", 21, p => n = p.Skip(1280 * below).Count(lit)) { City = region, Picture = Path.Combine("out", "lights.png") });
         return n;
     }
+    // mark 112: the windows of the houses down the street, 100 to 200 m away. Which pixels shine in dry air, and how bright the same ones are in the downpour
+    var shines = new List<int>();
+    long dry = 0, far = 0;
     int Bright(float x, float wet) => Count(new(x, 50, 30), new(160, 50, 5), wet, c => c.R > 120, 340);           // below the stars
+    int Near(float wet)
+    {
+        int at = 0;
+        return Count(new(0, 50, 30), new(160, 50, 5), wet, c =>
+        {
+            if (at % 1280 is < 480 or > 900 || at > 1280 * 220) { }
+            else if (wet == 0 && c.R > 200) { shines.Add(at); dry += c.R; }
+            else if (wet > 0 && shines.BinarySearch(at) >= 0) far += c.R;
+            at++;
+            return c.R > 120;
+        }, 340);
+    }
     int lamps = Count(new(162, 60, 4), new(161, 120, 6), 0, c => c.R > 250 && c.G is > 232 and < 246 && c.B is > 200 and < 222, 60);
-    return $"{Bright(0, 0)} {Bright(0, 1)} {Bright(-1900, 0)} {Bright(-1900, 1)} {lamps}";
+    return $"{Near(0)} {Near(1)} {Bright(-1900, 0)} {Bright(-1900, 1)} {lamps} {shines.Count} {far * 100 / Math.Max(dry, 1)}";
 }
 
 // The shadow of the driven car in the low sun, in an empty city: how often its border on the road goes back and forth from one row of pixels to the next.
@@ -4329,16 +4344,13 @@ static string Quest(bool pad)
     Until(() => game.Pause.Open, "the name");
     See("asks");
     var stood = game.Car.InWorld;
-    Push(Microsoft.Xna.Framework.Input.Buttons.Start, Microsoft.Xna.Framework.Input.Keys.Enter);
-    Push(Microsoft.Xna.Framework.Input.Buttons.A, Microsoft.Xna.Framework.Input.Keys.Enter);
-    lines.Add($"no name: {game.Pause.Message}");
+    Push(Microsoft.Xna.Framework.Input.Buttons.B, Microsoft.Xna.Framework.Input.Keys.Enter);
+    lines.Add($"no name: {game.Pause.Message}, {game.Pause.Seen}, {game.Pause.Foot}");
     if (pad)
     {
         Push(Microsoft.Xna.Framework.Input.Buttons.A, default);
-        Push(Microsoft.Xna.Framework.Input.Buttons.A, default);
         Push(Microsoft.Xna.Framework.Input.Buttons.DPadRight, default);
         Push(Microsoft.Xna.Framework.Input.Buttons.A, default);
-        Push(Microsoft.Xna.Framework.Input.Buttons.B, default);
     }
     else
     {
@@ -4347,10 +4359,10 @@ static string Quest(bool pad)
             typeof(Microsoft.Xna.Framework.GameWindow).GetMethod("OnTextInput", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(game.Window, [new Microsoft.Xna.Framework.TextInputEventArgs(c)]);
             PressKey(game, (Microsoft.Xna.Framework.Input.Keys)c, .2);
         }
-        PressKey(game, Microsoft.Xna.Framework.Input.Keys.Down);
     }
-    lines.Add($"typed: {((ITogether)game).Typed[PauseMenu.Name]}, {(game.Car.InWorld == stood ? "stands" : "moved")}");
-    On();
+    bool stands = game.Car.InWorld == stood;
+    Push(Microsoft.Xna.Framework.Input.Buttons.B, Microsoft.Xna.Framework.Input.Keys.Enter);             // one screen: with a name it goes on
+    lines.Add($"typed: {((ITogether)game).Typed[PauseMenu.Name]}, {(stands ? "stands" : "moved")}, {game.Pause.Seen}");
     Read("morning");
     var eye = game.View().Eye;
     float farthest = 0, way = 0;

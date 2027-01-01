@@ -185,6 +185,9 @@ public sealed partial class CityGame
     }
     bool _showsPlace;
 
+    /// <summary>For the sheet of a quest: the player as if they had typed this name, or "" for one who never did.</summary>
+    internal void Name(string name) => ((ITogether)this).Typed[PauseMenu.Name] = name;
+
     internal void AskName(Action done) => _pause.AskName(() =>
     {
         KeptSettings.Write(_settings, "name", Typed(PauseMenu.Name));
