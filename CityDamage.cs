@@ -47,6 +47,8 @@ public sealed partial class CityGame
         public bool Wreck => Fire != null;
         public bool[] Off = new bool[4];
         public float Down;
+        /// <summary>How far each wheel arch has moved, see CarDamage.Arch.</summary>
+        public Vector3[] Arches = new Vector3[4];
         public WreckFire.Shape? Fire;
 
         public void Dispose()
@@ -55,6 +57,17 @@ public sealed partial class CityGame
             Brakes?.Dispose();
             foreach (var lamp in Signals) lamp?.Dispose();
         }
+    }
+
+    readonly WheelWatch _wheelWatch = new();
+
+    /// <summary>Writes into the recording where the wheels of a player's car are drawn, when that is worth a line.</summary>
+    void WatchWheels(WheelWatch watch, string car, int number, CarValues v, in Copy body, BentLook? look, (Batch Body, Batch Wheels, Batch Bare) drawn)
+    {
+        if (Session is not { } session) return;
+        Span<Copy> wheels = stackalloc Copy[4];
+        for (int i = 0; i < 4; i++) wheels[i] = (look?.Bare[i] == true ? drawn.Bare : drawn.Wheels).Places[i];
+        if (watch.Seen(car, number, Hubs.Of(v), body, wheels, look?.Arches, look?.Off) is { } text) session.Note(text);
     }
 
     BentLook? Damaged => _looks.GetValueOrDefault(_cars[_driven].File);
@@ -199,6 +212,7 @@ public sealed partial class CityGame
             Signals = car.Wreck ? [null, null] : [bend.Signal(upload.Add, car, 1), bend.Signal(upload.Add, car, -1)],
             Off = [car.WheelOff(0), car.WheelOff(1), car.WheelOff(2), car.WheelOff(3)],
             Down = car.Lies.Down,
+            Arches = [car.Arch(0), car.Arch(1), car.Arch(2), car.Arch(3)],
             Fire = car.Wreck ? WreckFire.Shape.Of(car) : null,
             Took = (0, hits.Length, 0, 0, Stopwatch.GetElapsedTime(began, bent).TotalMilliseconds, Stopwatch.GetElapsedTime(bent).TotalMilliseconds)
         };

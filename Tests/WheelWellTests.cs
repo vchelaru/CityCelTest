@@ -65,6 +65,63 @@ public sealed class WheelWellTests(ITestOutputHelper output)
         Assert.InRange(along, 0, .001f);
     }
 
+    /// <summary>A road along y with a ramp under one side, and beside it a bank down to a field.</summary>
+    sealed class Bank(float steep, float high, float ramp) : IWorld
+    {
+        public Vector2 PushOut(Vector2 c, float r) => default;
+        float High(Vector2 p) => p.X > 4 ? Math.Max((4 - p.X) * steep, -high) : p.X > 0 && p.Y is > 0 and < 8 ? p.Y * ramp : 0;
+        public (float, Surface) GroundAt(Vector2 p) => (High(p), Surface.Grass);
+        public GroundPoint GroundAt(Vector2 p, float below) => new(High(p), Surface.Grass,
+            new((High(p + new Vector2(.01f, 0)) - High(p - new Vector2(.01f, 0))) / .02f, (High(p + new Vector2(0, .01f)) - High(p - new Vector2(0, .01f))) / .02f));
+    }
+
+    /// <summary>One that rolled down a bank stood on its wheels at its foot, while its body was drawn rolled over and its wheels meters beside it (issue 83).</summary>
+    [Theory]
+    [InlineData("kei")]
+    [InlineData("sports")]
+    [InlineData("offroad")]
+    [InlineData("van")]
+    [InlineData("storm")]
+    [InlineData("super")]
+    [InlineData("oldhatch")]
+    public void Down_a_bank_and_over_the_wheels_stay_in_their_wells_and_the_body_where_it_is(string name)
+    {
+        var v = Read(name);
+        float beside = 0, along = 0, up = 0, down = 0, other = 0;
+        int over = 0;
+        foreach (float steep in new[] { 2f, 4 })
+        foreach (float ramp in new[] { 0, .5f })
+        foreach (float speed in new[] { 12f, 20, 28, 36 })
+        foreach (float turn in new[] { .9f, 1.3f })
+        {
+            var car = new Car(v, new Bank(steep, 8, ramp), Rules);
+            car.Place(new Vector2(1, 0) - new Vector2(MathF.Cos(turn), MathF.Sin(turn)) * speed * 6, turn);
+            for (int i = 0; i < 120 * 14; i++)
+            {
+                car.Advance(new(Math.Clamp(speed - car.Latest.Speed, -1, 1), car.Latest.Position.Y > 0 ? 1 : 0), Car.Step);
+                var s = car.Latest;
+                var body = s.Drawn(v);
+                if (MathF.Cos(s.Pitch) * MathF.Cos(s.Roll) < .5f) over++;
+                other = Math.Max(other, Math.Max(MathF.Abs(body.Height - s.Height), Math.Max(MathF.Abs(body.Pitch - s.Pitch), MathF.Abs(body.Roll - s.Roll))));
+                var back = Matrix4x4.Transpose(Matrix4x4.CreateRotationX(body.Roll) * Matrix4x4.CreateRotationY(body.Pitch) * Matrix4x4.CreateRotationZ(s.Heading));
+                for (int w = 0; w < 4; w++)
+                {
+                    var hub = Vector3.Transform(s.Wheel(w, v).Center - new Vector3(s.Position, body.Height), back)
+                        - new Vector3((w < 2 ? v.Wheelbase : -v.Wheelbase) / 2 + v.AxlesAhead, w % 2 == 0 ? v.Track / 2 : -v.Track / 2, v.WheelRadius);
+                    (beside, along) = (Math.Max(beside, MathF.Abs(hub.Y)), Math.Max(along, MathF.Abs(hub.X)));
+                    (up, down) = (Math.Max(up, hub.Z), Math.Max(down, -hub.Z));
+                }
+            }
+        }
+        output.WriteLine($"{name}: {over} steps on a side or the roof, a wheel up to {beside:0.000} m beside its well, {along:0.000} along, {up:0.000} up, {down:0.000} down, the body drawn otherwise by {other:0.00}");
+        Assert.True(over > 100, "none tipped over");
+        Assert.InRange(other, 0, .3f);
+        Assert.InRange(beside, 0, CarState.WheelAside + .001f);
+        Assert.InRange(along, 0, .001f);
+        Assert.InRange(up, 0, CarState.WheelRoom + .001f);
+        Assert.InRange(down, 0, v.WheelDrop + .001f);
+    }
+
     [Fact]
     public void In_normal_driving_the_body_is_drawn_where_it_is()
     {

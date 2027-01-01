@@ -67,7 +67,6 @@ public sealed partial class CityGame : Game, ITogether
     SliderPanel _hazePanel = null!, _cloudPanel = null!;                                       // one of them is open at most
     KeyHints? _flyKeys;
     internal static readonly RenderingLibrary.Graphics.Layer FlyLayer = new();
-    Mirror _mirror = null!;
     Story _story = null!;
     Car _car = null!;
     Day _day = null!;
@@ -96,6 +95,7 @@ public sealed partial class CityGame : Game, ITogether
     readonly CameraRise _rise = new();
     readonly RideWatch _ride = new();
     readonly CameraSwing _swing = new();
+    readonly RearLook _rear = new();
     readonly CameraTilt _tilt = new();
     readonly CameraOrbit _orbit = new();
     KeyboardState _keys;
@@ -364,7 +364,6 @@ public sealed partial class CityGame : Game, ITogether
         yield return 130;
         _storyView.Prepare(StoryPlaces.Texts().Concat(StoryPlaces.Quests()).SelectMany(t => t.Text));
         yield return 40;
-        _mirror ??= new Mirror(GraphicsDevice, palette);
         _carMenu ??= new CarMenu();
         _carPictures ??= new CarPictures(GraphicsDevice, (car, bar) => bar ? WithBar(car) : Whole(car));
         _paintMenu ??= new PaintMenu();
@@ -476,7 +475,7 @@ public sealed partial class CityGame : Game, ITogether
         _effects.Shards.Clear();
         PutOut();
         _lost = things == null ? null : new(work => work(GraphicsDevice), things, scene) { Left = Dropped };
-        _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped, Smashed = SmashOther, Shattered = ShatterOther, Bends = KeepDent, Sheds = () => _effects.Settings.PartsAmount, Wrecks = Wrecks, Wrecked = Wrecked };
+        _hitCars = things == null ? null : new(work => work(GraphicsDevice), things, scene, _lost!) { Dropped = Dropped, Notes = t => Session?.Note(t), Smashed = SmashOther, Shattered = ShatterOther, Bends = KeepDent, Sheds = () => _effects.Settings.PartsAmount, Wrecks = Wrecks, Wrecked = Wrecked };
         PrepareDamage();
         if (_party != null) MakeOthers(false);
         _trains?.Dispose();
@@ -746,7 +745,8 @@ public sealed partial class CityGame : Game, ITogether
         _put++;
         _car.Place(position, heading, height);
         FromOthers();
-        _mirror.Away();
+        _swing.Ahead();
+        _rear.Away();
         Recenter();
         _lookYaw = heading;
         _rise.Place(_car.State.Height, Uphill());
@@ -908,7 +908,7 @@ public sealed partial class CityGame : Game, ITogether
         if (seconds > 0) _braking = Braking(input, _car.State.Speed);      // a picture run draws with a step of no time
         _car.Advance(input, seconds);
         SlowFrames.Did(FramePart.Physics);
-        _mirror.Step(_car.State, seconds);
+        LookBack(seconds);
         Recenter();
         if (seen) Follow(seconds);
     }
@@ -924,9 +924,26 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>What the arrow keys do: right and ahead from -1 to 1, seen from the car. up: what Home and End add while one is held, from -1 to 1.</summary>
     internal void LookAround(float right, float ahead, float seconds, float up = 0)
     {
-        _swing.Turn(right, ahead, seconds);
+        _swing.Turn(right, ahead, seconds, _rear.On);
         _tilt.Turn(up, seconds);
     }
+
+    /// <summary>In reverse the driving camera looks back by itself. A scene shows the car from behind, as it was written, and has the camera to itself.</summary>
+    void LookBack(float seconds)
+    {
+        bool was = _rear.On;
+        if (_storyView.Talks || _story.Stages || Watches) _rear.Away();
+        else
+        {
+            var (s, v) = (_car.State, _car.Motion.Velocity);
+            _rear.Step(s.Gear, s.Speed, v.Y * MathF.Cos(s.Heading) - v.X * MathF.Sin(s.Heading), _car.Values.ReverseSpeed / 3.6f, seconds);
+        }
+        if (_rear.On != was) Session?.Note(_rear.On ? "camera looks back" : "camera looks ahead");
+        if (_runs.Active) LookAround(0, 0, seconds);                           // a recorded drive is seen as it was
+    }
+
+    /// <summary>For tests: degrees to the left that the driving camera is turned.</summary>
+    internal float LooksAside => _swing.Angle * 180 / MathF.PI;
     /// <summary>For tests: degrees that the driving camera looks up.</summary>
     internal float LooksUp => _tilt.Angle * 180 / MathF.PI;
 
@@ -1096,6 +1113,7 @@ public sealed partial class CityGame : Game, ITogether
         Dress();
         SlowFrames.Did(FramePart.Dress);
         var body = Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(own.Body), NumberOf(own.Roof));
+        WatchWheels(_wheelWatch, "own", Me, _car.Values, body, Damaged, _scene.Cars[_driven]);
         _blinkClock += seconds;
         if (_scene.Signal is { } lamp) ShowSignal(lamp, _driven, Damaged, _signal.Lit ? _signal.Side : 0, body);
         if (_scene.Brake is { } brake)
@@ -1142,11 +1160,11 @@ public sealed partial class CityGame : Game, ITogether
         var sag = damaged?.Sag ?? default;
         var pose = s with { Pitch = s.Pitch + sag.Y, Roll = s.Roll + sag.X };
         var body = pose.Drawn(values);
-        var copy = new Copy(new Vector4(s.Position.X, s.Position.Y, body.Height - (damaged?.Down ?? 0), s.Heading), new Vector4(paint, roof ?? paint, 0, body.Pitch), body.Roll);
+        var copy = new Copy(new Vector4(s.Position.X, s.Position.Y, body.Height - (damaged?.Down ?? 0) * Damage.CarDamage.Lowers(MathF.Cos(body.Pitch) * MathF.Cos(body.Roll)), s.Heading), new Vector4(paint, roof ?? paint, 0, body.Pitch), body.Roll);
         to.Body.Move(0, copy, _origin);
         for (int i = 0; i < 4; i++)
         {
-            var w = pose.Wheel(i, values);
+            var w = pose.Wheel(i, values, damaged?.Arches[i].Y ?? 0);
             bool bare = damaged?.Bare[i] == true;
             float leans = (damaged?.Leans[i] ?? 0) * (i % 2 == 0 ? 1 : -1);
             var (on, off) = bare ? (to.Bare, to.Wheels) : (to.Wheels, to.Bare);
@@ -1274,8 +1292,6 @@ public sealed partial class CityGame : Game, ITogether
         ShowRain(_free ? _fly.Eye : eye, new(-view.M13, -view.M23, -view.M33));
         ShowWater();
         SlowFrames.Did(FramePart.Setup);
-        if (!_free && !Flies) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, far, Waits || _story.Talk != null || _story.Stages);
-        SlowFrames.Did(FramePart.Mirror);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles, more: true);
         SlowFrames.Did(FramePart.Finish);
         _hazePanel.Follow(!Waits && !_storyView.Talks);
@@ -1297,7 +1313,6 @@ public sealed partial class CityGame : Game, ITogether
             bool keys = !stage && !Waits && !paused && _drove < Learned;
             TellHints(keys);
             _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit ? _signal.Side : 0);
-            if (!Flies) _mirror.DrawGlass();
         }
         else if (_flyKeys.All.Visible) Hud.Draw(FlyLayer, picture);
         bool numbers = Stage.Now == null && _runs.Label == null && _loading == null;

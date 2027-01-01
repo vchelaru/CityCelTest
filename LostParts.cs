@@ -37,6 +37,7 @@ sealed class LostParts
     {
         List<Action<GraphicsDevice>> upload = [];
         var (model, at, size) = p >= CarDamage.Wheel ? bent.Wheel(upload.Add, p - CarDamage.Wheel) : p >= CarDamage.Cap ? bent.Cap(upload.Add, p - CarDamage.Cap) : bent.Piece(upload.Add, car, paint, p);
+        if (p >= CarDamage.Cap) at.Y += car.Arch((p - CarDamage.Cap) % (CarDamage.Wheel - CarDamage.Cap)).Y;      // the wheel stood there
         return new Part(model, upload, at, size, CarDamage.IsBox(p));
     }).ToArray();
 

@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2027-01-01
+
+<a href="2027-01-01-wrecks-and-damage/wheels-before-after.jpg"><img src="2027-01-01-wrecks-and-damage/wheels-before-after.jpg" width="480" alt="The wheels of a crushed car stay in their arches when it rolls over and lies on its side, and the body is drawn where the car is. Above before, below after"></a><br>
+The wheels of a crushed car stay in their arches when it rolls over and lies on its side, and the body is drawn where the car is. Above before, below after
+
 ## 2026-12-31
 
 <a href="2026-12-31-wrecks-and-damage/player-wreck-van.jpg"><img src="2026-12-31-wrecks-and-damage/player-wreck-van.jpg" width="480" alt="A van that is out has no hood, so it only smokes, low at a front corner"></a><br>

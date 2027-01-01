@@ -70,3 +70,9 @@ landmark carpark on Higashi_Suzuki at 85 left
 
 trees Showa_higashi ginkgo
 trees Higashi_Suzuki cherry from=120 to=200
+
+# Tomo's Tofu, see quests/tofu.csv and talks/tofu.txt: the low shop with 豆腐 on its front, on the old road
+place tofu_shop on Uo_kaido at 1175 right
+# two that the tofu shop delivers to: a noodle shop on the same road, and the diner before the freeway
+place east_noodles on Uo_kaido at 1037 right
+place east_diner on Showa_higashi at 845 north

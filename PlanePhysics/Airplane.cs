@@ -108,6 +108,8 @@ public sealed partial class Airplane(PlaneValues values, IWorld world)
         OnParts(s, dt, ref force, ref moment);
         if (input.Back > 0 && _wheels[1].Load + _wheels[2].Load > 0) force -= s.Ahead * (Math.Clamp(input.Back, 0, 1) * v.Mass * Math.Clamp(Vector3.Dot(s.Velocity, s.Ahead) + BackSpeed, 0, 1.2f));
         if (input.Help > 0) force += s.Ahead * (input.Help * v.Mass * s.Throttle);
+        else if (input.Help < 0 && _wheels[1].Load + _wheels[2].Load > 0) force += s.Ahead * (input.Help * v.Mass * Math.Clamp(Vector3.Dot(s.Velocity, s.Ahead) / 3, 0, 1));
+        else if (input.Help < 0 && _wheels[1].Load + _wheels[2].Load > 0) force += s.Ahead * (input.Help * v.Mass * Math.Clamp(Vector3.Dot(s.Velocity, s.Ahead) / 3, 0, 1));
 
         var velocity = s.Velocity + force / v.Mass * dt;
         var turning = s.Turning + (moment - Vector3.Cross(s.Turning, v.Inertia * s.Turning)) / v.Inertia * dt;

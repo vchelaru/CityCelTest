@@ -4,6 +4,21 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-quests/tofu-box-hours.jpg"><img src="2027-01-01-quests/tofu-box-hours.jpg" width="480" alt="The quest of the first job: its last line, back at the shop"></a><br>
+The quest of the first job: its last line, back at the shop
+
+<a href="2027-01-01-quests/tofu-box-customer.jpg"><img src="2027-01-01-quests/tofu-box-customer.jpg" width="480" alt="The quest of the first job: the first delivery, to Maru Noodles"></a><br>
+The quest of the first job: the first delivery, to Maru Noodles
+
+<a href="2027-01-01-quests/tofu-box-meet.jpg"><img src="2027-01-01-quests/tofu-box-meet.jpg" width="480" alt="The quest of the first job: Mrs. Tomo meets the player at her shop"></a><br>
+The quest of the first job: Mrs. Tomo meets the player at her shop
+
+<a href="2027-01-01-quests/tofu-map.jpg"><img src="2027-01-01-quests/tofu-map.jpg" width="480" alt="The map at the tofu shop: its sign on Uo kaido"></a><br>
+The map at the tofu shop: its sign on Uo kaido
+
+<a href="2027-01-01-quests/tofu-shop-street.jpg"><img src="2027-01-01-quests/tofu-shop-street.jpg" width="480" alt="Tomo&#x27;s Tofu, the tofu shop on the old road in Watase, from the street"></a><br>
+Tomo's Tofu, the tofu shop on the old road in Watase, from the street
+
 <a href="2027-01-01-quests/aunt-bed.jpg"><img src="2027-01-01-quests/aunt-bed.jpg" width="480" alt="aunt, after the quest: Enter opens the bed at the parking spot"></a><br>
 aunt, after the quest: Enter opens the bed at the parking spot
 

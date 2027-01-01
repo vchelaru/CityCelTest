@@ -6,7 +6,7 @@ A small plane that the player can fly: physics in `PlanePhysics/`, the game's si
 Arrow up sinks. Gas alone takes it off after about 150 m.
 
 - `EasyPilot` turns stick and gas into what the surfaces do: bank and climb from the stick, level and at its height without it, rudder, flaps, no stall, no steep climb, a soft touchdown. On the ground it keeps straight and
-  helps the engine with 1.5 m/s² at full gas up to 20 m, fading out at 40 m: the engine alone needs 300 m of rolling, more than most places have. `Tests/EasyPilotTests.cs`
+  helps the engine with 1.5 m/s² at full gas up to 20 m, fading out at 40 m: the engine alone needs 300 m of rolling, more than most places have. It also helps the brakes after the touchdown. `Tests/EasyPilotTests.cs`
 - `PlaneAhead` flies a copy of the plane 0.75 s ahead. If that hits something at more than 4.5 m/s, the picture goes black before the contact.
 - `PlaneSpot` finds the place where the plane stands after L: level, in nothing, with up to 400 m free ahead. Close to the car if it can, otherwise on the next field within 700 m.
 - `PlaneLook` draws it: `art/planes.py` makes the six pieces in Blender.

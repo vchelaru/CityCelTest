@@ -94,6 +94,15 @@ public sealed class CarDamage
     public float[] Wheels { get; } = new float[4];
     /// <summary>How far a wheel leans, its top toward the car, in radians.</summary>
     public float Leans(int wheel) => Math.Min(Wheels[wheel] * .06f, .16f);
+    /// <summary>How far a wheel arch has moved on the car, in m: the middle of its rim. The wheel goes along to the side, or a flank that is pushed in leaves it standing beside the car.
+    /// Ahead and up it stays, because Clear keeps the metal off it there.</summary>
+    public Vector3 Arch(int wheel)
+    {
+        var rim = Body.Arches[wheel];
+        var sum = Vector3.Zero;
+        foreach (int i in rim) sum += _shift[i];
+        return rim.Length == 0 ? sum : sum / rim.Length;
+    }
     /// <summary>In m/s: one hit that changes the car's speed by so much makes a wreck of it, and more of the smaller ones do. 0: none does, as for the driven car.</summary>
     public float GivesUp { get; set; }
     /// <summary>What a wheel of a wreck takes until it falls off, as Wheels.</summary>
@@ -135,6 +144,8 @@ public sealed class CarDamage
             return (new(-left / f.WheelSide, front * 2 / (f.FrontAxle - f.RearAxle)), down);
         }
     }
+    /// <summary>How much of Lies.Down counts for a body whose up points so far up, from 1: one that lies on its side or roof has no road below its sills to go down to, and its wheels would stay behind.</summary>
+    public static float Lowers(float up) => Math.Clamp((up - .5f) / .3f, 0, 1);
     /// <summary>How the body hangs on its bent springs, in radians. x: left side up, y: nose down.</summary>
     public Vector2 Sag { get; private set; }
     /// <summary>What is left of the hood, from the foot of the windshield, bent or as it was, to the front, as x of the car. A car without one has less than nothing.</summary>

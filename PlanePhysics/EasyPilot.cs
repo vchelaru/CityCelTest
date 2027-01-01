@@ -22,7 +22,7 @@ public struct EasyPilot
     const float MostAttack = .235f;              // radians: the wing stalls from about .29 on
     const float Lands = 10;                      // m above the ground, below which it adds no power by itself
     const float GetsTo = 20;                     // m: gas alone takes it up to here
-    const float Helps = 1.5f;                    // m/s²: on the ground with full gas, and fading out above it. With the engine alone it needs 300 m, more than most places have
+    const float Helps = 1.5f;                    // m/sÂ²: on the ground with full gas, and fading out above it. With the engine alone it needs 300 m, more than most places have
     const float Touchdown = .7f, Rounds = .35f;  // m/s that it sinks at the ground at most, and more for each m above it
 
     /// <summary>Of the engine, 0 to 1. On the ground it follows the gas, as in a car. In the air it stays where it is, and gas and brake move it.</summary>
@@ -62,7 +62,7 @@ public struct EasyPilot
         }
 
         if (!rolls) _heads = s.Heading;
-        float help = power > .5f ? Helps * Math.Clamp(2 - clear / GetsTo, 0, 1) : 0;
+        float help = power > .5f ? Helps * Math.Clamp(2 - clear / GetsTo, 0, 1) : rolls && slow > 0 && power == 0 ? -3.5f * slow : 0;      // a fast touchdown leaves little weight for the brakes
         bool leaves = speed > LiftsOff && (climb > .1f || power > .5f);
         float flaps = rolls || speed < 38 && (Lever < .7f || clear < GetsTo) ? 1 / 3f : 0;
         if (!rolls && Lever < .02f && slow > 0) flaps = 1;                                          // the brake in the air, when there is no more power to take
@@ -79,7 +79,7 @@ public struct EasyPilot
 
         // ---- up and down
         float up = MathF.Asin(Math.Clamp(through.Z / Math.Max(speed, 1), -1, 1));
-        float gains = plane.Gains(s, speed) + help * s.Throttle / Gravity;                                                        // how steep it climbs at a speed that stays
+        float gains = plane.Gains(s, speed) + Math.Max(help, 0) * s.Throttle / Gravity;                                                        // how steep it climbs at a speed that stays
         float limit = Math.Min(Steepest, gains + (speed - (power > .5f && clear < GetsTo ? LiftsOff + .5f : Slowest)) * .03f);      // away from the ground first, then faster
         float wants;
         if (MathF.Abs(climb) > .05f) (wants, _hold) = (climb * Steepest, false);
