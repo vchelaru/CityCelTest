@@ -2,6 +2,7 @@
 land    64 43
 width   42
 depth   36
+floors  35
 front   6
 paving  pave_stone
 
