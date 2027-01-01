@@ -12,7 +12,7 @@ while (Console.ReadLine() is { } line)
     Directory.SetCurrentDirectory(order[0]);
     string text;
     int code;
-    try { (text, code) = order[1] == "derby-event" ? (DerbyRun.Play(order.ElementAtOrDefault(2)), 0) : order[1] == "talk-again" ? (TalkAgain(), 0) : order[1] == "map-town" ? (MapTown(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4)), 0) : order[1] == "place-key" ? (PlaceKey(order.ElementAtOrDefault(2) ?? "home", order.ElementAtOrDefault(3)), 0) : order[1] == "health-bars" ? (HealthBars(order[2..]), 0) : order[1] == "others-on-maps" ? (OthersOnMaps(order.ElementAtOrDefault(2)), 0) : order[1] == "thrown-leaves" ? (ThrownLeaves(), 0) : order[1] == "kept-sizes" ? (KeptSizes(), 0) : order[1] == "kept-talk" ? (KeptTalk(), 0) : order[1] == "wildfire" ? (BurnsAndR(), 0) : order[1] == "wildfire-host" ? (BurnsAsHost(), 0) : order[1] == "wildfire-guest" ? (BurnsAsGuest(), 0) : order[1] == "mods" ? (ModShop(order[2..]), 0) : order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "sleep" ? (SleepAtHome(order[2..]), 0) : order[1] == "same-world" ? (SameWorlds(order.ElementAtOrDefault(2)), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-sharpness" ? (MirrorSharpness(), 0) : order[1] == "resize-sharpness" ? (ResizeSharpness(order.ElementAtOrDefault(2)), 0) : order[1] == "mouse-sharpness" ? (MouseSharpness(order.ElementAtOrDefault(2)), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "caster-end" ? (CasterEnd(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "glass-light" ? (GlassLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "train-windows" ? (TrainWindows(order.ElementAtOrDefault(2)), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "stories" ? (StoryList(order[2] == "pad", order.ElementAtOrDefault(3)), 0) : order[1] == "quest" ? (Quest(order[2] == "pad"), 0) : order[1] == "draft" ? (Draft(), 0) : order[1] == "quest-waits" ? (QuestWaits(order.ElementAtOrDefault(2)), 0) : order[1] == "quest-left" ? (QuestLeft(), 0) : order[1] == "quest-repair" ? (QuestRepair(order[2], order[3..]), 0) : order[1] == "quest-from" ? (QuestFrom(), 0) : order[1] == "quest-later" ? (QuestLater(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(order.ElementAtOrDefault(2)), 0) : order[1] == "orderers" ? (Orderers(), 0) : order[1] == "own-draws" ? (OwnDrawn(), 0) : order[1] == "kept" ? (KeptPicture(), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "signals" ? (Signals(order[2..]), 0) : order[1] == "player-wreck" ? (PlayerWreck(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : order[1] == "real-join" ? (RealJoin(int.Parse(order[2])), 0) : order[1] == "first-name" ? (FirstName(), 0) : order[1] == "join" ? (Join(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4) ?? "1280x720"), 0) : order[1] == "tall" ? (TallHouses(), 0) : order[1] == "look-up" ? (LookUp(order[2], order.ElementAtOrDefault(3)), 0) : Cli.Run(order[1..]); }
+    try { (text, code) = order[1] == "derby-event" ? (DerbyRun.Play(order.ElementAtOrDefault(2)), 0) : order[1] == "talk-again" ? (TalkAgain(), 0) : order[1] == "map-town" ? (MapTown(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4)), 0) : order[1] == "place-key" ? (PlaceKey(order.ElementAtOrDefault(2) ?? "home", order.ElementAtOrDefault(3)), 0) : order[1] == "health-bars" ? (HealthBars(order[2..]), 0) : order[1] == "others-on-maps" ? (OthersOnMaps(order.ElementAtOrDefault(2)), 0) : order[1] == "thrown-leaves" ? (ThrownLeaves(), 0) : order[1] == "kept-sizes" ? (KeptSizes(), 0) : order[1] == "kept-talk" ? (KeptTalk(), 0) : order[1] == "wildfire" ? (BurnsAndR(), 0) : order[1] == "wildfire-host" ? (BurnsAsHost(), 0) : order[1] == "wildfire-guest" ? (BurnsAsGuest(), 0) : order[1] == "mods" ? (ModShop(order[2..]), 0) : order[1] == "shops" ? (Shops(order[2..]), 0) : order[1] == "sleep" ? (SleepAtHome(order[2..]), 0) : order[1] == "same-world" ? (SameWorlds(order.ElementAtOrDefault(2)), 0) : order[1] == "press-H" ? (PressH(order[2], order[3]), 0) : order[1] == "plan" ? (OtherPlan(order[2], order[3]), 0) : order[1] == "lights-in-rain" ? (LightsInRain(), 0) : order[1] == "between" ? (Between(order[2], order[3..]), 0) : order[1] == "mirror" ? (Mirror(), 0) : order[1] == "mirror-sharpness" ? (MirrorSharpness(), 0) : order[1] == "resize-sharpness" ? (ResizeSharpness(order.ElementAtOrDefault(2)), 0) : order[1] == "mouse-sharpness" ? (MouseSharpness(order.ElementAtOrDefault(2)), 0) : order[1] == "mirror-clouds" ? (MirrorClouds(), 0) : order[1] == "smoke" ? (Smoke(), 0) : order[1] == "dust" ? (Dust(), 0) : order[1] == "tire-water" ? (TireWaterCross(), 0) : order[1] == "circle" ? (Circle(), 0) : order[1] == "hill" ? (Hill(), 0) : order[1] == "clouds" ? (UnderClouds(), 0) : order[1] == "closed-sky" ? (ClosedSky(), 0) : order[1] == "sun-sides" ? (SunSides(), 0) : order[1] == "rain-veil" ? (RainVeil(), 0) : order[1] == "cloud-mist" ? (CloudMist(), 0) : order[1] == "cloud-inside" ? (CloudInside(), 0) : order[1] == "hill-trees" ? (HillTrees(), 0) : order[1] == "far-turns" ? (FarTurns(), 0) : order[1] == "land-shade" ? (LandShade(), 0) : order[1] == "ground" ? (Ground(), 0) : order[1] == "far-air" ? (FarAirs(), 0) : order[1] == "teeth" ? (Teeth(), 0) : order[1] == "wiper" ? (Wiper(), 0) : order[1] == "crown" ? (Crown(), 0) : order[1] == "sun-rings" ? (SunRings(), 0) : order[1] == "far-shade" ? (FarShade(), 0) : order[1] == "caster-end" ? (CasterEnd(), 0) : order[1] == "far-car" ? (FarCar(), 0) : order[1] == "far-town" ? (FarTown(), 0) : order[1] == "wind" ? (Wind(), 0) : order[1] == "lightning-key" ? (LightningKey(order[2..]), 0) : order[1] == "rain-key" ? (RainKey(order[2..]), 0) : order[1] == "rain-look" ? (RainLook(order[2..]), 0) : order[1] == "rain-cost" ? (RainCost(order[2..]), 0) : order[1] == "wind-look" ? (WindLook(order[2..]), 0) : order[1] == "tree-switch" ? (TreeSwitch(), 0) : order[1] == "tree-light" ? (TreeLight(), 0) : order[1] == "rock-light" ? (RockLight(), 0) : order[1] == "glass-light" ? (GlassLight(), 0) : order[1] == "bank-shade" ? (BankShade(), 0) : order[1] == "windows" ? Windows(order[2..]) : order[1] == "train-windows" ? (TrainWindows(order.ElementAtOrDefault(2)), 0) : order[1] == "tree-shade" ? (TreeShade(), 0) : order[1] == "materials" ? (Materials(), 0) : order[1] == "blinker" ? (Blinker(), 0) : order[1] == "oncoming" ? (Oncoming(order[2]), 0) : order[1] == "open-map" ? (OpenMap(order[2]), 0) : order[1] == "playground-H" ? (PlaygroundH(), 0) : order[1] == "story" ? (Story(order[2..]), 0) : order[1] == "car-menu" ? (CarMenus(order[2], order[3..]), 0) : order[1] == "pad-talk" ? (PadTalk(), 0) : order[1] == "stories" ? (StoryList(order[2] == "pad", order.ElementAtOrDefault(3)), 0) : order[1] == "quest" ? (Quest(order[2] == "pad"), 0) : order[1] == "draft" ? (Draft(), 0) : order[1] == "quest-waits" ? (QuestWaits(order.ElementAtOrDefault(2)), 0) : order[1] == "quest-left" ? (QuestLeft(), 0) : order[1] == "quest-repair" ? (QuestRepair(order[2], order[3..]), 0) : order[1] == "quest-from" ? (QuestFrom(), 0) : order[1] == "quest-later" ? (QuestLater(), 0) : order[1] == "package" ? (Package(order[2..]), 0) : order[1] == "pause-pad" ? (PausePad(order.ElementAtOrDefault(2)), 0) : order[1] == "sharpness" ? (Sharp(order.ElementAtOrDefault(2)), 0) : order[1] == "orderers" ? (Orderers(), 0) : order[1] == "own-draws" ? (OwnDrawn(), 0) : order[1] == "kept" ? (KeptPicture(), 0) : order[1] == "host-port" ? (HostPort(order.ElementAtOrDefault(2)), 0) : order[1] == "map-pad" ? (MapPad(), 0) : order[1] == "map-ring" ? (MapRing(order[2]), 0) : order[1] == "map-times" ? (MapTimes(order[2..]), 0) : order[1] == "map-goal" ? (MapGoal(), 0) : order[1] == "pad" ? (Pad(order[2..]), 0) : order[1] == "paint-shop" ? (PaintShop(order[2..]), 0) : order[1] == "fuel" ? (Fuel(order[2..]), 0) : order[1] == "signals" ? (Signals(order[2..]), 0) : order[1] == "player-wreck" ? (PlayerWreck(order[2..]), 0) : order[1] == "loading" ? (LoadingRing(), 0) : order[1] == "play" ? (Play(), 0) : order[1] == "real-join" ? (RealJoin(int.Parse(order[2])), 0) : order[1] == "first-name" ? (FirstName(), 0) : order[1] == "join-code" ? (JoinCode(order[2], order.ElementAtOrDefault(3)), 0) : order[1] == "join" ? (Join(order[2], order.ElementAtOrDefault(3), order.ElementAtOrDefault(4) ?? "1280x720"), 0) : order[1] == "tall" ? (TallHouses(), 0) : order[1] == "look-up" ? (LookUp(order[2], order.ElementAtOrDefault(3)), 0) : Cli.Run(order[1..]); }
     catch (Exception e) { (text, code) = (e is CliError ? e.Message : e.ToString(), 2); }
     Directory.SetCurrentDirectory(AppContext.BaseDirectory);              // Windows deletes no folder that a program is in
     Console.WriteLine(JsonSerializer.Serialize(new[] { text, code.ToString() }));
@@ -2178,7 +2178,7 @@ static string PausePad(string? folder)
     Push(b);
     Say("B");
     (typed[PauseMenu.Name], typed[PauseMenu.Address]) = ("Ann", "");
-    Push(down, down, down, a, down, a);
+    Push(down, down, down, a, down, down, a);
     Say("Type an address");
     Push(a);
     Say("A");
@@ -2424,7 +2424,7 @@ static string Join(string with, string? folder, string size)
             Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.Start);
             Down(); Down(); Down(); Ok();
             lines.Add($"again: name {me.Typed[PauseMenu.Name]}");
-            Down(); Ok();
+            Down(); Down(); Ok();
             Say("Type an address");
             Type("192.168.1");
             Down(); Ok();
@@ -2448,7 +2448,7 @@ static string Join(string with, string? folder, string size)
             me.Leave();
         }
         Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.Start);
-        Down(); Down(); Down(); Ok(); Down(); Ok(); Down(); Ok();
+        Down(); Down(); Down(); Ok(); Down(); Down(); Ok(); Down(); Ok();
         Say("asks");
         Picture("asking");
         Until(() => !me.On);
@@ -2563,6 +2563,148 @@ static string Join(string with, string? folder, string size)
         using var file = new StreamReader(new FileStream(log.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
         return file.ReadToEnd();
     }
+}
+
+// Joins by a code alone, with the keys or a gamepad: a wrong code, which no game at home and none at the signaling has; the code of a game at home, which is joined over UDP; and the code of a game that is
+// only found through the signaling (Tests/signaling.py on this computer), which is joined through a WebRTC channel. Then it hosts, and reads what the host is told while the signaling is there and when it is gone.
+// folder: for a picture of each page.
+static string JoinCode(string with, string? folder)
+{
+    bool pad = with == "pad";
+    City.Open();
+    var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
+    game.Runs = new CityRuns(Array.Empty<string>());
+    (game.HostPort, game.Local) = (FreePort(), true);                                                               // not the port of somebody who plays on this computer, and no question about the firewall
+    var me = (ITogether)game;
+    var (lines, before, recordings) = (new List<string>(), game.Session, Directory.CreateTempSubdirectory("join-code").FullName);
+    Array.Fill(me.Typed, "");
+    me.Typed[PauseMenu.Name] = "ZOE";
+    void Push(params Microsoft.Xna.Framework.Input.Buttons[] all) { foreach (var b in all) HoldPad(game, 0, button: b); }
+    void Do(Microsoft.Xna.Framework.Input.Keys key, Microsoft.Xna.Framework.Input.Buttons button) { if (pad) Push(button); else PressKey(game, key); }
+    void Ok() => Do(Microsoft.Xna.Framework.Input.Keys.Enter, Microsoft.Xna.Framework.Input.Buttons.A);
+    void Down() => Do(Microsoft.Xna.Framework.Input.Keys.Down, Microsoft.Xna.Framework.Input.Buttons.DPadDown);
+    void Up() => Do(Microsoft.Xna.Framework.Input.Keys.Up, Microsoft.Xna.Framework.Input.Buttons.DPadUp);
+    void Back() => Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.B);
+    void Say(string what) => lines.Add($"{what}: {game.Pause.Seen}{(game.Pause.Message is { } said ? $", says {said}" : "")}");
+    bool Until(Func<bool> done, double seconds = 20)
+    {
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); !done() && since.Elapsed.TotalSeconds < seconds;) game.RunOneFrame();
+        return done();
+    }
+    void Type(string text)
+    {
+        if (!pad)
+        {
+            for (int i = 0; i < 16; i++) PressKey(game, Microsoft.Xna.Framework.Input.Keys.Back);
+            foreach (char c in text)
+            {
+                typeof(Microsoft.Xna.Framework.GameWindow).GetMethod("OnTextInput", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(game.Window, [new Microsoft.Xna.Framework.TextInputEventArgs(c)]);
+                game.RunOneFrame();
+            }
+            return;
+        }
+        Push(Microsoft.Xna.Framework.Input.Buttons.A);
+        for (int i = 0; i < 16; i++) Push(Microsoft.Xna.Framework.Input.Buttons.X);
+        foreach (char c in text)
+        {
+            for (int row = 0; row < 4 && game.Pause.Letter != c; row++)
+            {
+                for (int i = 0; i < 13 && game.Pause.Letter != c; i++) Push(Microsoft.Xna.Framework.Input.Buttons.DPadRight);
+                if (game.Pause.Letter != c) Push(Microsoft.Xna.Framework.Input.Buttons.DPadDown);
+            }
+            Push(Microsoft.Xna.Framework.Input.Buttons.A);
+        }
+        Push(Microsoft.Xna.Framework.Input.Buttons.B);
+        Up();
+    }
+    void Picture(string name)
+    {
+        if (folder == null) return;
+        var see = new Seen(game, () => CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"{name}.png")));
+        game.Components.Add(see);
+        game.RunOneFrame();
+        game.Components.Remove(see);
+    }
+    // to the page for the code, from the game
+    void ToCode()
+    {
+        Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.Start);
+        Down(); Down(); Down(); Ok();
+        for (int i = 0; i < 9 && !game.Pause.Seen.Contains("Join with a code"); i++) Down();
+        Ok();
+    }
+    var python = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(OperatingSystem.IsWindows() ? "python" : "python3", $"\"{Path.Combine(CityFiles.Root, "Tests", "signaling.py")}\" 0") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })!;
+    string url = $"http://127.0.0.1:{int.Parse(python.StandardOutput.ReadLine()!)}/citycel.php";
+    var (at, same, steps) = (new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, game.HostPort), game.Made(), new List<string>());
+    game.SignalUrl = url;
+    using var log = game.Session = new SessionLog(recordings);
+    try
+    {
+        using (var host = new Hosted(new(new Online.UdpWire(at), same, "Victor", "ACDEFGHJ") { Home = new([], []) }))           // at home for everybody
+        {
+            ToCode();
+            Say("Join with a code");
+            Picture("code");
+            Down(); Ok();
+            Say("none typed");
+            Type("ACDEFGHK");
+            Down(); Ok();
+            lines.Add($"looks: {me.Lines.FirstOrDefault()}");
+            Until(() => !me.On);
+            Say("wrong code");
+            Picture("no-such-game");
+            Type("acdefghj");
+            Down(); Ok();
+            lines.Add($"joined at home: {Until(() => game.Party is Online.Joining { Joined: true } && host.Names.Length == 2)}, {game.Pause.Seen}, at the host {string.Join(", ", host.Names)}");
+            me.Leave();
+        }
+        var wires = new Online.Wires(new Online.UdpWire(new(System.Net.IPAddress.Loopback, 0)));                       // at a port where nobody looks for games
+        var meets = new Online.HostMeeting(new Online.HttpSignal(url), "ACDEFGHJ", Online.Same.Version, wires, (to, offer, _) => new Rtc.RtcWire(to, offer), stun: []);
+        using (var host = new Hosted(new(wires, same, "Victor", "ACDEFGHJ"), meets.Step))
+        {
+            ToCode();
+            Down(); Ok();
+            Until(() =>
+            {
+                if (me.Lines.FirstOrDefault() is { } line && me.On && game.Party == null && !steps.Contains(line))
+                {
+                    steps.Add(line);
+                    if (line.StartsWith("Waiting")) Picture("waiting");
+                }
+                return game.Party is Online.Joining { Joined: true } && host.Names.Length == 2;
+            }, 30);
+            lines.AddRange(steps.Select(s => $"step: {s}"));
+            lines.Add($"joined over the internet: {game.Party is Online.Joining { Joined: true }}, {game.Pause.Seen}, at the host {string.Join(", ", host.Names)}");
+            me.Leave();
+            meets.Dispose();
+        }
+        Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.Start);
+        Down(); Down(); Ok(); Down(); Ok();
+        Until(() => me.Internet.Count > 1 && !me.Internet[1].EndsWith("..."));
+        Say("hosts");
+        lines.AddRange(me.Internet.Select(l => l.StartsWith("Code: ") ? $"host: Code: {l.Length - 6} letters" : $"host: {l}"));
+        Picture("host");
+        python.Kill();
+        Until(() => me.Internet.Count > 2);
+        lines.AddRange(me.Internet.Skip(1).Select(l => $"host, signaling gone: {l.Replace(game.HostPort.ToString(), "PORT")}"));
+        Picture("host-unreachable");
+        Back();
+    }
+    finally
+    {
+        me.Leave();
+        try { python.Kill(); } catch (InvalidOperationException) { }
+        python.Dispose();
+        if (game.Pause.Open) game.Pause.Show(false);
+        (game.Session, game.SignalUrl) = (before, null);
+        log.Dispose();
+    }
+    string recorded = File.ReadAllText(log.Path);
+    lines.Add($"recorded: {string.Join(", ", new[] { "find begins home=yes", "find at home games=1", "find at home not this one why=Code", "join failed by=signal step=offer_not_given why=NoGame", "joined wire=udp by=home", "find at home games=0", "signal offer made try=1", "signal answer heard try=1", "signal channel open try=1", "pair=host/host", "joined wire=rtc by=signal", "signal room open", "signal room not heard why=Unreachable" }.Where(w => !recorded.Contains(w)).DefaultIfEmpty("all"))}");
+    lines.Add($"codes in it: {new[] { "ACDEFGHJ", "ACDEFGHK", "ACDE-FGHJ" }.Count(recorded.Contains)}");
+    if (folder != null) File.Copy(log.Path, Path.Combine(folder, "recording.txt"), true);
+    Directory.Delete(recordings, true);
+    return string.Join('\n', lines);
 }
 
 // The car in a town, and M: what the signs of the map there say when the ring or the mouse is on them. folder: for a picture of the map as it opens, and one closer.
@@ -4909,7 +5051,8 @@ sealed class Hosted : IDisposable
     /// <summary>Of all who have been there.</summary>
     public string[] Names => _names;
 
-    public Hosted(Online.Host host)
+    /// <param name="also">In every step, with the time.</param>
+    public Hosted(Online.Host host, Action<double>? also = null)
     {
         _host = host;
         _runs = new Thread(() =>
@@ -4917,6 +5060,7 @@ sealed class Hosted : IDisposable
             for (var since = System.Diagnostics.Stopwatch.StartNew(); !_ends; Thread.Sleep(5))
             {
                 host.Step(since.Elapsed.TotalSeconds);
+                also?.Invoke(since.Elapsed.TotalSeconds);
                 _names = [.. _names.Union(host.There.Select(p => p.Name))];
             }
         });
