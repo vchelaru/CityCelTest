@@ -14,6 +14,7 @@ namespace CityCelTest;
 public sealed partial class CityGame
 {
     readonly bool[] _wrecks = new bool[Party.Players];                   // by the number of the player
+    bool _anyWreck;
     readonly (float Due, int Side)[] _wreckFires = new (float, int)[Party.Players];
 
     /// <summary>Is this player's car a wreck? player: the number in the party, and that of the own car is Me, 0 when alone.</summary>
@@ -27,6 +28,7 @@ public sealed partial class CityGame
     {
         if ((uint)player >= _wrecks.Length || _wrecks[player] == wreck) return;
         _wrecks[player] = wreck;
+        _anyWreck = Array.Exists(_wrecks, w => w);
         (_wreckFires[player], _wreckBalls[player]) = (default, 0);
         Session?.Note($"out player={player} is={(wreck ? 1 : 0)}");
         if (wreck) return;
@@ -75,6 +77,7 @@ public sealed partial class CityGame
     /// <summary>One step of their fires and their smoke. Each has a place of its own after those of the traffic.</summary>
     void BurnPlayers()
     {
+        if (!_anyWreck) return;                                          // nothing is made for it in a frame without one
         foreach (var w in PlayerWrecks(_effects.Origin))
         {
             int made = _effects.Puffs.Fires!.Made;
@@ -86,6 +89,7 @@ public sealed partial class CityGame
     /// <summary>The light of their fires at night, as HitCars.Shine.</summary>
     void ShinePlayers(List<Microsoft.Xna.Framework.Vector4> fires)
     {
+        if (!_anyWreck) return;
         foreach (var w in PlayerWrecks(_origin))
         {
             if (WreckFire.Flames(w.Shape, w.Velocity, w.Stands) is not { } flames) continue;
