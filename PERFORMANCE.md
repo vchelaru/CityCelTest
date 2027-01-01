@@ -128,6 +128,7 @@ A frame has 8.3 ms, which is 120 frames per second. Each side has its own limit,
 | At night: how far the headlights reach, written into a texture from the main thread in every frame | it waited 2 ms for the card | dropped: it is drawn into the texture instead (`Night.cs`) |
 | Shadow maps of 1024 instead of 2048 | nothing, measured 2026-12-30 | dropped. Their cost is vertices and draws, not texels |
 | No MSAA | nothing in three places, 0.5 ms at Yatsuda north | dropped: edges get worse for no gain |
+| 2 samples of MSAA or none at 0.5x, each against 4 (`--turns --sharpness 0.5 --wait --msaa 2` and `--no-msaa`, Sakura and Tenjin, 1280 x 720) | nothing that can be measured on this desktop: main thread and frame within 0.1 and 0.4 ms of four samples, with the two halves of the rounds on different sides *(rough: the game was played on the same PC)*. The browser's 2 ms without MSAA are not in this | not decided: pictures of 4, 2 and none at 0.5x and 2x are in `pictures/performance.md`, and the look is the user's call |
 | The farthest shadow map switched off | 0.1 to 0.4 ms | dropped: far shadows are gone |
 | Picture at 1x instead of 2x | 0.6 to 0.7 ms, 1.5 ms full screen | not done: thin far lines get rougher in stills, and motion was not checked |
 | No shadow filter, or no hill shade, for each pixel | 0.1 to 0.2 ms each | not worth it |
