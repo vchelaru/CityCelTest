@@ -174,6 +174,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - Some people are unthankful for the player's work. The player can be nice anyway, or never work with them again. With time and kindness they come to respect the player, which shows that kindness is important.
 - When things start to feel routine, a reveal shows what the work meant. Example: after many deliveries that helped an owner's business grow, he finally says how much it meant to him. He may invite the player to dinner, which they can miss, and give them a gift that has an impact on the game. The player can also buy that thing themselves.
 - No people on the sidewalks. The user decided against them (31 December 2026), so towns are planned to look right without any, and nobody asks again unless the user brings it up.
+- We choose the names ourselves: short ones that an English speaker reads easily, nothing complicated (user). The neighbor is Mr. Sato.
 
 ## How the story is told
 

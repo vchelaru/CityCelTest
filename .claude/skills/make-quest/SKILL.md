@@ -34,12 +34,12 @@ Write all lines of a quest in one go, as plain text, before any of them goes int
 4. **Answer the last line.** A question gets its answer, and a request gets a yes together with what happens now ("Get your wife, I'll start the car!"), which leads into the drive.
 5. **Use the words people use:** short forms, no "if he can", no "Here is your new car".
 6. **Titles, goals and the lines of a failure are writing too.** A failure says what went wrong and what to do. "You" means one person in the whole box.
-7. **Keep who they are open** until the user gives them personalities: no names, jokes or past of our own.
+7. **Names are ours to choose:** short ones that an English speaker reads easily (Sato, Ken, Mari, Hana). Personalities, jokes and a past still wait for the user.
 
 | Clumsy | Better | Why |
 |---|---|---|
 | Yes. It's time. | It's time. The baby is coming! | Time for what? |
-| *(the camera jumps next door)* | We need a ride! I'll run next door and ask our neighbor. | nobody said where we go |
+| *(the camera jumps next door)* | We need a ride! I'll run next door and ask Mr. Sato. | nobody said where we go |
 | I'm sorry to wake you. The baby is on the way. Will you drive us to the doctor? | Hello? Wake up, please! / The baby is coming! Can you drive us to the hospital? | too calm, and three jobs in one line |
 | Drive your neighbors to the doctor *(the goal)* | Drive to the hospital | the player plays themself and isn't necessarily the neighbor here, so they have no "neighbors" |
 | We need a car! | We need a ride! | say what they really want: they ask to be driven, nobody gets a car |

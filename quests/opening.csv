@@ -12,7 +12,7 @@ home,neighbors_house,start,,The night you were born
 ,,wait,,1
 ,,say,Dad (worried),Is it time?
 ,,say,Mom (brave),It's time. The baby is coming!
-,,say,Dad (pleading),We need a ride! I'll run next door and ask our neighbor.
+,,say,Dad (pleading),We need a ride! I'll run next door and ask Mr. Sato.
 next_door,neighbors_house,look,,in 4
 ,,say,Dad (pleading),"Hello? Wake up, please! It's me, from next door!"
 ,,lights,,on
