@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Opening](opening.md)
 
-<a href="opening.md"><img src="2027-01-01-opening/aunt-sleep.jpg" width="360" alt="Sleep at Aunt Mari&#x27;s: choose when to wake up"></a>
+<a href="opening.md"><img src="2027-01-01-opening/aunt-arrival-dusk.jpg" width="360" alt="The road to Aunt Mari&#x27;s: leaving at 17:00, arriving in the dusk at 18:30"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 

@@ -5,7 +5,7 @@ begin,parents_house,start,,The road to Aunt Mari's
 ,,weather,,clear
 ,,traffic,,normal
 ,,car,,
-,,look,,close
+,,look,,
 ,,fade,,in 2
 ,,say,Mom (brave),"It's time, {player}. Aunt Mari is expecting you."
 ,,say,Dad (relieved),Your room at her house is ready.

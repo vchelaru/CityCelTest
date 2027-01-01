@@ -17,7 +17,7 @@ to_farm,village_farm,look,,"car, in 2"
 ,,drive,,Drive to the farm
 to_home,parents_house,drive,,Drive back home
 back_home,,wait,,0.5
-,,look,,close
+,,look,,
 ,,say,Dad (relieved),"Welcome back, {player}!"
 ,,say,Mom (calm),Come in and eat something. You have a long drive to the city later today.
 ,,fade,,out 2
