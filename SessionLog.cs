@@ -75,6 +75,9 @@ public sealed class SessionLog : IDisposable
         # to compile its shader. jit, methods: ms that .NET compiled on the thread that draws, and how many methods. jitbeside, methodsbeside: on all others. pause: ms of the garbage collector.
         # cpu: ms of all threads of the game together. Much less than ms: it waited, for the card, the driver or other programs. beside: what its other threads made at that time.
         # A replay leaves these four out, too.
+        # "jump": the car was put somewhere else under the dark cover, and the picture is back. to: the town, or - in open land. seconds: from the click on. Then its parts, each as
+        # seconds/frames/ms that the jump itself worked in them: town, lanes: the road there is looked for. ground: the ground and the roads of the traffic there are made. fade: the cover
+        # closes. shown: the first frames there. work: only where one thread does everything, as in a browser: the ms of all steps by what they made. A replay leaves it out.
         # "gamepad": one was plugged in or found at the start: its name and id as SDL gives them, and kind: whose names the hints give its buttons, Xbox or Nintendo (PadNames.cs).
         # "gamepad button reported": on a Nintendo pad, the first time that MonoGame said A, B, X or Y went down. If that is not the letter printed on the button that was pressed,
         # SDL gives them by their place as on an Xbox pad, and the hints name the wrong ones. A replay leaves both out.

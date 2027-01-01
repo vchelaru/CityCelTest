@@ -57,10 +57,14 @@ public static class Beside
     /// <summary>What a thread that does everything itself is at now: a long step is remembered with it.</summary>
     [ThreadStatic] public static string? Doing;
 
+    /// <summary>While somebody wants to know where a wait goes, see JumpWatch: the milliseconds of all steps of such a thread, by what they made.</summary>
+    [ThreadStatic] public static Dictionary<string, double>? Sums;
+
     /// <summary>A step of such a thread that began then is over. The long ones are remembered for Since.</summary>
     public static void Took(string? what, long began)
     {
         double ms = Stopwatch.GetElapsedTime(began).TotalMilliseconds;
+        if (Sums is { } sums) sums[what ?? "?"] = sums.GetValueOrDefault(what ?? "?") + ms;
         if (ms < 5) return;
         lock (_works)
         {
