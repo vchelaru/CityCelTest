@@ -800,7 +800,7 @@ public sealed class CityRuns
             game.NeedRoads(new(_cross![1], 153.5f));                       // as a jump does
             game.DrawAhead();
             (_crossBegan, _lastFrame) = (now, now);
-            SlowFrames.Tells = line => _slow.Add(FormattableString.Invariant($"  x {game.Car.InWorld.X:F0} {line}"));
+            (SlowFrames.Tells, SlowFrames.TellsFrom) = (line => _slow.Add(FormattableString.Invariant($"  x {game.Car.InWorld.X:F0} {line}")), 0);
         }
         float seconds = (float)Stopwatch.GetElapsedTime(_crossBegan, now).TotalSeconds;
         if (seconds > _cross![2])

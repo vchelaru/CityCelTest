@@ -1,16 +1,18 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime;
+using System.Runtime.InteropServices;
 using CityGen;
 
 namespace CityCelTest;
 
-/// <summary>What a frame does, in this order. A part that comes twice, as in the mirror, counts together. Card: the wait for it, see FrameQueue.cs. Between: from one frame to the next.</summary>
-enum FramePart { Input, Around, Physics, Hit, Dress, Upload, Fall, Others, Move, Setup, Mirror, Find, Shadows, Solids, Marks, Clouds, Sky, Puffs, Leaves, Shards, Lines, Rain, Finish, Hud, Present, Card, Between }
+/// <summary>What a frame does, in this order. A part that comes twice, as in the mirror, counts together. Loading: a turn of it, in place of all others. Jump: its work of a frame, see MapJump.cs. Card: the wait for it, see FrameQueue.cs. Between: from one frame to the next.</summary>
+enum FramePart { Loading, Input, Jump, Around, Physics, Hit, Dress, Upload, Fall, Others, Move, Setup, Mirror, Find, Shadows, Solids, Marks, Clouds, Sky, Puffs, Leaves, Shards, Lines, Rain, Finish, Hud, Present, Card, Between }
 
 /// <summary>
 /// Writes a line into the recording for every frame that somebody sees as a stutter, with where its time went. In all other frames it only reads the clock once
-/// for each part, and a few counters of .NET. Without a recording it does nothing. No graphics.
+/// for each part, and a few counters of .NET. Without a recording it does nothing, unless somebody listens (Tells). No graphics.
+/// Which frame this is and which part of it was finished last is also kept where a page can read it (At), for a frame that never returns: see index.html.
 /// </summary>
 static class SlowFrames
 {
@@ -22,6 +24,13 @@ static class SlowFrames
     static SessionLog? _log;
     /// <summary>Gets the lines when there is no recording, as in a browser: --cross prints them.</summary>
     public static Action<string>? Tells;
+    /// <summary>Whoever listens hears only of frames that took so many ms, and nothing else: a page writes those of a second to its console.</summary>
+    public static double TellsFrom;
+    static readonly nint _at = Marshal.AllocHGlobal(2 * sizeof(int));
+    static SlowFrames() => Marshal.WriteInt64(_at, 0);
+    static int _frames;
+    /// <summary>The address of two numbers outside the memory that .NET moves: how many frames have begun, and the part of this one that was finished last, as its number plus 1. 0: none yet.</summary>
+    public static nint At => _at;
     static bool _on;
     static long _began, _last;
     static double _usual = 1000 / 60.0;
@@ -37,14 +46,16 @@ static class SlowFrames
     /// <summary>A frame begins, and the one before is over. The others: of the picture and the ride, for the line of every ten seconds.</summary>
     public static void Begin(SessionLog? log, float sharpness, int wide, int high, int drawnWide, int drawnHigh, RideWatch? ride = null)
     {
+        Marshal.WriteInt32(_at, ++_frames);
+        Marshal.WriteInt32(_at, sizeof(int), 0);
         if (log == null && Tells == null) { (_log, _on) = (null, false); return; }
         Did(FramePart.Between);
         var now = Counters.Now;
         if (_on && _log == log)
         {
             double ms = Stopwatch.GetElapsedTime(_began, _last).TotalMilliseconds;
-            if (ms > Math.Max(Least, 2 * _usual)) Note(Text(ms, now));
-            if (_times.Add(ms, _parts[(int)FramePart.Present], _parts[(int)FramePart.Card], sharpness, wide, high, drawnWide, drawnHigh) is { } line) Note(line + ride?.Line());
+            if (ms > Math.Max(Least, 2 * _usual) && (log != null || ms >= TellsFrom)) Note(Text(ms, now));
+            if (_times.Add(ms, _parts[(int)FramePart.Present], _parts[(int)FramePart.Card], sharpness, wide, high, drawnWide, drawnHigh) is { } line && (log != null || TellsFrom == 0)) Note(line + ride?.Line());
             _usual += (Math.Min(ms, 100) - _usual) * .02;
         }
         else (_times, _last) = (new(), Stopwatch.GetTimestamp());
@@ -57,6 +68,7 @@ static class SlowFrames
     /// <summary>What was done since the last call belongs to this part.</summary>
     public static void Did(FramePart part)
     {
+        if (part != FramePart.Between) Marshal.WriteInt32(_at, sizeof(int), (int)part + 1);
         if (!_on) return;
         long now = Stopwatch.GetTimestamp();
         _parts[(int)part] += Stopwatch.GetElapsedTime(_last, now).TotalMilliseconds;

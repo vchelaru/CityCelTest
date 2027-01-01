@@ -755,7 +755,13 @@ public sealed partial class CityGame : Game, ITogether
     protected override void Update(GameTime time)
     {
         if (_mapOnly) { Done = true; return; }
-        if (_loading != null) { GoOnLoading(time); return; }
+        if (_loading != null)
+        {
+            if (Web) SlowFrames.Begin(null, 0, 0, 0, 0, 0);                    // a page knows which frame never came back, and hears of one that took a second
+            GoOnLoading(time);
+            SlowFrames.Did(FramePart.Loading);
+            return;
+        }
         SlowFrames.Begin(Session, _sharpness.Now, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _renderer?.Drawn.X ?? 0, _renderer?.Drawn.Y ?? 0, _ride);
         KeyboardState keys = Keyboard.GetState(), last = _keys;
         if (_robot?.Key is { } pressed) keys = new KeyboardState([.. keys.GetPressedKeys(), pressed]);
@@ -795,7 +801,10 @@ public sealed partial class CityGame : Game, ITogether
         StepDestination();
         StepQuest(seconds);
         StepSleep();
-        bool taken = GoOnJumping(seconds) || menu || Sleeps;
+        SlowFrames.Did(FramePart.Input);
+        bool jumps = GoOnJumping(seconds);
+        SlowFrames.Did(FramePart.Jump);
+        bool taken = jumps || menu || Sleeps;
         if (taken && !Together) { base.Update(time); return; }
         var input = new DriverInput();
         var (signalLeft, signalRight) = (false, false);
