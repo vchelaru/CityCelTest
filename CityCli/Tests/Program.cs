@@ -3601,7 +3601,8 @@ static string LightningKey(string[] folder)
     var game = CityGame.Take(new CityRuns([new CityRuns.Shot("", "", 0, 0, 0, Map: true)], "out", null, size: new(1280, 720)));
     game.ShowMap(false);
     game.Runs = new CityRuns(Array.Empty<string>());
-    game.Put(StoryPlaces.Find(region.Plan, folder.Length > 1 ? folder[1] : "Alpha.Side at 10")!.Value, MathF.PI / 2);
+    void Put() => game.Put(StoryPlaces.Find(region.Plan, folder.Length > 1 ? folder[1] : "Alpha.Side at 10")!.Value, MathF.PI / 2);
+    Put();
     var key = Microsoft.Xna.Framework.Input.Keys.K;
     var lines = new List<string>();
     var real = Gum.Forms.FormsUtilities.Cursor;
@@ -3625,6 +3626,7 @@ static string LightningKey(string[] folder)
         if (folder.Length > 0) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], "button.png"));
         // with the recording on: the slider of the clouds, a little hail, and a mark in the light of a strike
         game.Record();
+        Put();                                                     // it began at the start of the real city, where the mark hit what happens to stand there
         seen.Clear();                                              // its lightning begins again, with another clock
         game.RunOneFrame();
         game.CloudPanel.Move(0, .6f);
