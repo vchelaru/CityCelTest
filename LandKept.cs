@@ -21,7 +21,7 @@ sealed class LandKept(string folder, Region region, Palette palette)
         Towns = ["Beside.cs", "BuildingType.cs", "Catalog.cs", "Curve.cs", "GroundMap.cs", "Kept.cs", "Land.cs", "LandRoads.cs", "LandWater.cs", "Landscape.cs", "Layout.cs", "Plan.cs", "Region.cs", "RegionBuilder.cs"];
     /// <summary>Constants in other files that those name, so that such a file can change otherwise.</summary>
     internal static readonly (string Name, object Value)[] Constants =
-        [("CelRenderer.Near", CelRenderer.Near), ("Countryside.Tiles", Countryside.Tiles), ("LandFar.N", LandFar.N), ("LandFar.Over", LandFar.Over), ("LandFar.Wall", LandFar.Wall), ("LandWays.PortalBefore", LandWays.PortalBefore), ("LandWays.PortalWide", LandWays.PortalWide), ("Railway.Flush", Railway.Flush), ("Railway.Half", Railway.Half), ("Railway.Top", Railway.Top), ("Things.Part", Things.Part)];
+        [("CelRenderer.Near", CelRenderer.Near), ("CityBuilder.StationDepth", CityBuilder.StationDepth), ("CityBuilder.StationWidth", CityBuilder.StationWidth), ("Countryside.Tiles", Countryside.Tiles), ("LandFar.N", LandFar.N), ("LandFar.Over", LandFar.Over), ("LandFar.Wall", LandFar.Wall), ("LandWays.PortalBefore", LandWays.PortalBefore), ("LandWays.PortalWide", LandWays.PortalWide), ("Railway.Flush", Railway.Flush), ("Railway.Half", Railway.Half), ("Railway.Top", Railway.Top), ("Things.Part", Things.Part)];
 
     readonly string _from = From(region, palette);
 

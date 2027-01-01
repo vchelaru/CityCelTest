@@ -102,6 +102,56 @@ public sealed class DriverTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    /// <summary>Three streets 7 m wide without sidewalks, as Uo_kaido, Sugi and Mura_michi of Watase meet.</summary>
+    const string Old = """
+        hub Alpha A at 0,0
+        road Uo   old 616,-4 -> 776,51 -> 789,57 -> 935,150
+        road Sugi old 635,164 -> 804,130 -> 826,114 -> 843,85
+        road Mura old 620,-4 -> 635,164
+        area oldtown 600,-20 -> 950,200
+        """;
+
+    /// <summary>
+    /// Issue 69. A left turn from one such street into another is 6 m long, tighter than the wheels turn at the speed of an ordinary bend, and the lane of
+    /// those who come out of that street lies 2.5 m beside its end. A car stands there at the line.
+    /// </summary>
+    [Theory]
+    [InlineData("Uo", "Sugi")]
+    [InlineData("Sugi", "Mura")]
+    public void It_turns_into_a_street_without_sidewalks_past_a_car_that_waits_at_its_line(string from, string into)
+    {
+        var region = CityGen.RegionBuilder.Build(CityGen.RegionPlan.Parse(Old));
+        var (map, ground) = (new RoadMap(region), new World(region));
+        var links = map.Hub(0).Links;
+        static Vector2 At(Link l, float s) => new((float)(l.X + l.At(s).X), (float)(l.Y + l.At(s).Y));
+        var turn = links.Single(l => l.Kind == LinkKind.Turn && l.From!.Road == from && l.Next[0].Road == into);
+        var (before, after) = (turn.From!, turn.Next[0]);
+        Assert.True(turn.Side > 0 && turn.Length < 7);
+        var waits = links.Where(l => l.Kind == LinkKind.Lane && l.Road == into && l != after).MinBy(l => Vector2.Distance(At(l, l.Length), At(turn, turn.Length)))!;
+        Assert.InRange(Vector2.Distance(At(waits, waits.Length), At(turn, turn.Length)), 2.3f, 2.7f);
+
+        var traffic = Regex.Replace(Recording.Read("traffic.txt"), @"(?m)^(cars|\w+_each)(\s+)\S+", m => $"{m.Groups[1]}{m.Groups[2]}{(m.Groups[1].Value == "cars" ? 1 : 0)}");
+        using var run = new DriveRun(Path.Combine(_folder, $"{++_drives}"), _ => ground);
+        var (at, way) = (At(before, before.Length - 40), before.Way(before.Length - 40));
+        run.Begin([("handling.txt", Recording.Read("handling.txt")), ("cars/kei.txt", Recording.Read("cars", "kei.txt"))], [("city.txt", Old)],
+            Things.InGame(new(5000, 5000), 0, TrafficSettings.Parse(traffic)), traffic, at, MathF.Atan2(way.Y, way.X), w => ((World)w).StreetAt(at));
+        var hits = new List<string>();
+        run.Car.Struck = b => hits.Add($"{b.Speed} m/s at {run.Car.Latest.InWorld}");
+        var driver = new Driver(map, run.Traffic, At(after, 30), null, run.Car);
+        float slowest = float.MaxValue;
+        for (int i = 0; i < 120 * 40 && !driver.Arrived; i++)
+        {
+            run.Traffic!.Put(run.Traffic.All[0], waits.Length - 1.5f, 0, waits, waits.Next[0]);
+            run.Go(driver.Next(run.Car));
+            if (Vector2.Distance(run.Car.Latest.InWorld, At(turn, turn.Length / 2)) < 5) slowest = Math.Min(slowest, run.Car.Latest.Speed);
+        }
+        output.WriteLine($"{run.Steps.Count / 120f:0.0} s, {slowest / Kmh:0.0} km/h at least in the turn");
+        Assert.True(driver.Arrived, driver.Why);
+        Assert.Empty(hits);
+        Assert.InRange(slowest / Kmh, 5, 12);
+        Assert.InRange(run.Steps.Count / 120f, 10, 20);
+    }
+
     /// <summary>The way then has its last point already, and a second one there had no direction.</summary>
     /// <summary>It drove down the middle of the whole street, toward whoever came the other way.</summary>
     [Fact]
