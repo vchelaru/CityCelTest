@@ -50,7 +50,7 @@ static class Help
             With a hub, what concerns the town itself comes first, after 2 to 10 s: mistakes in its lines, lots that don't fit, houses without a sidewalk, and all that
             makes its streets undrivable, at once: blocked streets, angles too sharp, crossings too close together, narrow roads with less than 35 cm beside a car, lanes that jump or lead nowhere, a ramp that is too steep, bends too tightly, has no room to leave or to merge or runs through a lot or a landmark of the plan, with what to write in its place, corners where
             a delivery truck has no room. Where another point for the end of a street works, it names it; it tried it on the two streets alone. Without mistakes its
-            lots and repeats follow, and warnings: a grid, long straight streets, too few T-junctions and a road overhead that follows a street (TownShape.Limits), traffic lights less than 60 m apart on one road, and what reaches into a road on columns.
+            lots and repeats follow, and warnings: a grid, long straight streets, too few T-junctions and a road overhead that follows a street (TownShape.Limits), traffic lights less than 60 m apart on one road, what reaches into a road on columns, and in a town of sections the streets that no area line covers.
             The rest follows when the whole city is built, with all mistakes once more.
             --town-only         With a hub: stop after that first part, for the many checks while you edit. Its last line says what it didn't look at, so run
                                 the whole check before you hand anything over. The exit code is only about the first part.
@@ -234,7 +234,7 @@ static class Help
             """
             The earlier plan is a copy of city.txt from before the edit, or the folder it is in. It is built with buildings/ as it is now.
             Towns with sections need towns/ beside that copy: mkdir -p out/before && cp -r city.txt towns out/before, and compare out/before.
-            With a section, as Sakura/center: only what changed along its streets, and how many changes are elsewhere.
+            With a section, as Sakura/center: only what changed along its streets, and on which streets elsewhere, with how many changes on each.
             One line for every building, road, landmark, hub and freeway that was added, removed or moved, or is another one now. A line
             for a building begins with a spot that "shot" and this command take. Buildings that only changed their color, floors or
             signs are listed too. Trees and parked cars are not.

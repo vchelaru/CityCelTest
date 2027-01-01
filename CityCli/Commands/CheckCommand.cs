@@ -128,9 +128,13 @@ static class CheckCommand
     static IEnumerable<string> Warnings(Region region, int hub, string? section, Shapes shapes)
     {
         var shape = TownShape.Of(region.Plan.Hubs[hub]);
-        var all = shape.Warnings().Concat(StreetChecks.CloseLights(region.Plan.Hubs[hub])).Concat(IntoDecks.Find(region, hub, shapes)).Where(m => section == null || m.Line.Section == section).Select(m => $"  {City.Text(m)}").Distinct().ToList();
+        var all = shape.Warnings().Concat(StreetChecks.CloseLights(region.Plan.Hubs[hub])).Concat(IntoDecks.Find(region, hub, shapes)).Concat(Bare(region, hub)).Where(m => section == null || m.Line.Section == section).Select(m => $"  {City.Text(m)}").Distinct().ToList();
         return [.. section == null && shape.Line is { } line ? new[] { line } : [], .. all.Count == 0 ? [] : all.Prepend("look at these, though they are no mistakes:")];
     }
+
+    /// <summary>Where a town of sections has houses that no area line asked for, a line for each street.</summary>
+    static IEnumerable<Mistake> Bare(Region region, int hub) => region.Plan.Hubs[hub].Sections.Count == 0 ? [] : region.Hubs[hub].Stretches.Where(t => t.Bare && t.B - t.A >= 10).GroupBy(t => t.Road)
+        .Select(r => new Mistake(r.Key.Line, $"{r.Key.Name} has no area at {string.Join(", ", r.OrderBy(t => t.A).Select(t => FormattableString.Invariant($"{(int)Math.Round(t.A)} to {(int)Math.Round(t.B)} {CityBuilder.SideName(t.Road, t.Side)}")))}: modern houses can come there"));
 
     /// <summary>Only that, since it is asked again and again while the streets are laid. A model that isn't there yet counts as flat.</summary>
     static string Look(string only, string? section, string what)
