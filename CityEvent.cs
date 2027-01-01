@@ -173,7 +173,11 @@ public sealed partial class CityGame
         (byte, Online.Stage)? now = _round is { } round ? (round.Serial, round.Stage) : null;
         if (now != _roundWas) RoundChanged(_roundWas, _round);
         _roundWas = now;
-        for (int n = 0; n < Party.Players; n++) ShowHealth(n, _round is { } shown && shown.In[n] ? shown.Health[n] : -1);
+        for (int n = 0; n < Party.Players; n++)
+        {
+            ShowHealth(n, _round is { } shown && shown.In[n] ? shown.Health[n] : -1);
+            SetWreck(n, _round is { Stage: not Online.Stage.Over } burns && burns.In[n] && burns.Out[n]);
+        }
     }
 
     void RoundChanged((byte Serial, Online.Stage Stage)? was, Round? r)

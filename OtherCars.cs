@@ -183,6 +183,8 @@ sealed class OtherCars(Party party, Car car)
         felt = Math.Max(felt, 0);                        // what pushed it the other way was another hit
         if (all - felt < Math.Max(all * .4f, Least) || !o.Shoves.May(_time, all - felt)) return;
         o.Shoved = _time;
+        var (sin, cos) = MathF.SinCos(o.Net.Heading + o.Off.Turn);
+        o.Touch = (_time, new(-way.X * cos - way.Y * sin, -way.Y * cos + way.X * sin));       // the hit that follows is by that car, though only its computer saw the two meet
         o.Took.Add((_time, way * (all - felt)));
         car.Shove(way * (all - felt), hit.At);
     }
