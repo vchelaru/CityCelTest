@@ -12,7 +12,7 @@ public class OnlineRtcCommandTests
     [Fact]
     public void Two_copies_send_each_other_packets_once_the_offer_and_the_answer_are_carried_across()
     {
-        if (!OperatingSystem.IsWindows()) return;                       // datachannel.dll
+        if (!(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() && System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64)) return;   // where Rtc/ brings libdatachannel
         BlockingCollection<string> toAnswer = [], toOffer = [];
         var answers = Task.Run(() => RtcCommand.Run(["answer", "--seconds", "0.5"], toAnswer.Take, Carries(toOffer)));
         var (text, code) = RtcCommand.Run(["offer", "--seconds", "0.5"], toOffer.Take, Carries(toAnswer));

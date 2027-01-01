@@ -4,9 +4,9 @@ No windows open on a Mac or on Windows. Build before: dotnet build -c Release. E
 --storm: they stand beside each other in storms, and FOLDER gets a picture of each copy at the same moments.
 On several computers, all with the same commit: --copies 0 --host ADDRESS on the host, whose address in the network that is, and --copies 1,2 --host ADDRESS on another one, in any order.
 They play at UDP port 47801, so that 47800 stays free for whoever plays; ADDRESS needs no port.
---rtc: the guests play through WebRTC channels (Rtc/RtcWire.cs) instead of UDP, with the offers and answers as files in FOLDER. Windows only, and on one computer.
+--rtc: the guests play through WebRTC channels (Rtc/RtcWire.cs) instead of UDP, with the offers and answers as files in FOLDER. On Windows or a Mac with Apple's chip, and on one computer.
 --lan 1,3: with --signal, these guests join over UDP as at home, and the others through the signaling: a game of both kinds.
---signal: the guests find the host by its code through Tests/signaling.py, which this starts on 127.0.0.1, and play through WebRTC channels, as over the internet. Windows only, and on one computer.
+--signal: the guests find the host by its code through Tests/signaling.py, which this starts on 127.0.0.1, and play through WebRTC channels, as over the internet. On Windows or a Mac with Apple's chip, and on one computer.
 Each writes into its own FOLDER. Afterwards, with both on one computer: FOLDER --compare --with OTHERFOLDER"""
 import argparse, hashlib, math, os, re, subprocess, sys, time
 
