@@ -33,10 +33,17 @@ public sealed partial class CityGame
         foreach (var file in new[] { "paint.txt", "shops.txt" }) _texts.Remove(file);          // no reason not to play together, see Made
         (_paintPlan, _prices) = (paint ?? _paintPlan, prices ?? _prices);
         if (_paintPlan == null || _prices == null) return false;
-        _purse ??= new(_paintPlan.Money, _settings);
-        _paintJobs ??= new(_purse, _settings, _paintPlan.Looks);
-        _mods ??= new(_purse, _settings);
+        if (_purse == null) TakePurse();
         return paint != null && prices != null;
+    }
+
+    /// <summary>What is kept of the player's money and of what they bought, in the mode that is played.</summary>
+    void TakePurse()
+    {
+        string mode = _storyMode ? "story_" : "";
+        _purse = new(_storyMode ? _paintPlan.StoryMoney : _paintPlan.Money, _settings, mode);
+        _paintJobs = new(_purse, _settings, _paintPlan.Looks, mode);
+        _mods = new(_purse, _settings, mode);
     }
 
     Spot? _entered;                                                      // whose shop is open, and what the player had then

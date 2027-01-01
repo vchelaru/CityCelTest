@@ -31,17 +31,39 @@ public sealed partial class CityGame
     /// <summary>Free Mode: no quest begins and nobody talks. The shops and the bed are there.</summary>
     bool _justDriving;
     internal bool JustDriving => _justDriving;
+    /// <summary>Story Mode was chosen on the title screen: it has its own money, mods and looks, and a repair is paid. A game that began without the title screen has those of Free Mode.</summary>
+    bool _storyMode;
+    internal bool InStoryMode => _storyMode;
 
-    /// <summary>Story Mode of the title screen: the story goes on with the first quest that wasn't played to its end, or begins again when all were.</summary>
+    /// <summary>Story Mode of the title screen: the story goes on with the first quest that wasn't played to its end. When those that begin from here are all over, the player is at home, where the others wait;
+    /// without a home the story begins again.</summary>
     internal void StoryMode()
     {
         JustDrive(false);
+        ForMode(true);
         var quests = _story.Book.InOrder.Where(q => !_story.Hides(q)).ToArray();
-        if ((quests.FirstOrDefault(q => _story.State(q.Quest.Name) != QuestState.Done) ?? quests.FirstOrDefault()) is { } next) PlayQuest(next);
+        if (quests.FirstOrDefault(q => _story.State(q.Quest.Name) != QuestState.Done) is { } next) PlayQuest(next);
+        else if (_story.Waiting.FirstOrDefault(s => s.Parks != null) is { Parks: { } home }) BeginJump(Jump(home));
+        else if (quests.Length > 0) PlayQuest(quests[0]);
     }
 
     /// <summary>Free Mode of the title screen: the same city without quests and talks.</summary>
-    internal void FreeMode() => JustDrive(true);
+    internal void FreeMode()
+    {
+        JustDrive(true);
+        ForMode(false);
+    }
+
+    /// <summary>The money of this mode and what it has bought: nothing of the one is there in the other.</summary>
+    void ForMode(bool story)
+    {
+        if (story == _storyMode) return;
+        _storyMode = story;
+        TakePurse();
+        Recolor();
+        TellPaint();
+        TellLoad();
+    }
 
     void JustDrive(bool only)
     {
