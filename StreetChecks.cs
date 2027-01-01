@@ -10,8 +10,8 @@ public static class StreetChecks
 {
     static readonly CarKind Truck = CarKind.All.Single(k => k.Wide);
 
-    /// <summary>A place where a delivery truck doesn't get through on a road that it uses. S: m along that link.</summary>
-    public readonly record struct Tight(Link Link, float S, string What)
+    /// <summary>A place where a delivery truck doesn't get through on a road that it uses. S: m along that link. Touched: the point of the truck that touches something, on the land.</summary>
+    public readonly record struct Tight(Link Link, float S, string What, Vector2? Touched = null)
     {
         public Vector2 At => Link.At(S) is var p ? new((float)(Link.X + p.X), (float)(Link.Y + p.Y)) : default;
     }
@@ -44,7 +44,7 @@ public static class StreetChecks
             for (float x = Truck.Tail; x < Truck.Nose + .1f; x += Truck.Length / 6)
                 foreach (int side in new[] { 1, -1 })
                     foreach (float z in new[] { .4f, 2.8f })
-                        if (world.PushOut(at + ahead * x + left * side * Truck.Half, .02f, middle.Z + along.Z * x + z) != default) return new(l, s, z < 1 ? "touches something" : "touches something above");
+                        if (at + ahead * x + left * side * Truck.Half is var p && world.PushOut(p, .02f, middle.Z + along.Z * x + z) != default) return new(l, s, z < 1 ? "touches something" : "touches something above", p - from + new Vector2((float)l.X, (float)l.Y));
         }
         return null;
     }
@@ -58,7 +58,6 @@ public static class StreetChecks
             open?.Wrong(t.Link.Network);
             var (at, net) = (t.At, t.Link.Network);
             if (found.Exists(f => Vector2.Distance(f.At, at) < 25) || told?.Any(p => Vector2.Distance(p, at) < 15) == true) continue;
-            var there = region.All.SelectMany(l => l.Pieces).Where(p => p.Solids().Any(r => r.Grow(3.5).Contains(at.X, at.Y))).Select(p => Catalog.Kind(p.Name)).Distinct().ToArray();
             string way = t.Link.Next.FirstOrDefault(n => n.Road != t.Link.Road)?.Road is { } next ? $" that turns from {t.Link.Road} into {next}" : $" on {t.Link.Road}";
             string? better = null;
             if (net.Hub >= 0 && map.Plan(net.Hub) is var hub)
@@ -68,9 +67,18 @@ public static class StreetChecks
                     .Select(c => (Far: Vector2.Distance(On(hub, c.Road, c.U), at), Meeting: c)).Where(c => c.Far < 30).OrderBy(c => c.Far).Select(c => c.Meeting).FirstOrDefault();
                 if (near.Road != null) better = Better(hub, near.Road, near.U, near.Other, near.V);
             }
-            found.Add((new(CityChecks.LineOf(map, net, t.Link.Road), $"a delivery truck{way} {t.What} {CityChecks.Place(map, net, at)}{(there.Length > 0 && t.What.StartsWith("touches") ? $", where there is: {string.Join(", ", there)}" : "")}{(better == null ? ": give it more room there" : $": let that end come another way, {better}")}"), at));
+            found.Add((new(CityChecks.LineOf(map, net, t.Link.Road), $"a delivery truck{way} {t.What} {CityChecks.Place(map, net, t.Touched ?? at)}{(t.Touched is { } p ? There(region, p) : "")}{(better == null ? ": give it more room there" : $": let that end come another way, {better}")}"), at));
         }
         return found.ConvertAll(f => f.What);
+    }
+
+    /// <summary>The piece whose solid part is at a point, and the lot it belongs to, as "lot" lines take it.</summary>
+    static string There(Region region, Vector2 at)
+    {
+        var (s, piece) = region.All.SelectMany(l => l.Sections).SelectMany(s => s.Pieces.Select(p => (Section: s, Piece: p))).FirstOrDefault(q => Math.Abs(q.Piece.X - at.X) < 60 && Math.Abs(q.Piece.Y - at.Y) < 60 && q.Piece.Solids().Any(r => r.Grow(.1).Contains(at.X, at.Y)));
+        if (piece == null) return "";
+        string lot = s.On is var (road, side) ? FormattableString.Invariant($" of {road.Name} at {s.Landmark?.At ?? (s.Along.From + s.Along.To) / 2:0.#} {CityBuilder.SideName(road, side)}") : "";
+        return $", the {Catalog.Kind(piece.Name)}{lot}";
     }
 
     static Vector2 On(Plan hub, Road r, double u) => r.At(u, 0) is var (x, y) ? new((float)(x + hub.X), (float)(y + hub.Y)) : default;
