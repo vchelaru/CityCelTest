@@ -22,6 +22,7 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 | see only the part that changed | the same with `--only <point>`, or `--from <point>` to play on from there |
 | wait less for the next run | nothing: the hidden game of a run stays open 10 minutes, and its first line says whether the run was in it. `--alone` runs without it |
 | let a quest wait for the player's state (a wrecked car, another quest's end) | a row `open` below `start`, see `quests/README.md`. `citycli talk` lists what it waits for, and `citycli talk <quest>` puts the car at its place with that damage |
+| let it get later during a drive (leave in daylight, arrive in the dusk) | `hour` with `17:00, 18:30 at arrival`: the hour follows the way driven, so a quick and a slow driver arrive in the same light |
 | see a free repair | the row `repair`: the sheet has the shop before, presses Enter as the player does, and has it again with the car repaired |
 | open a spot of `talks/` only after a quest of `quests/` (a bed, a shop) | `if <quest> done` below the spot |
 | try a point in the game | Page Down and Page Up while the quest plays. H loads the changed file and stays at the point |
@@ -90,6 +91,11 @@ Fix what fails before handing over. What only the user can judge, such as the to
 - **The sheet plays a player without a name,** except after a row `ask`: a line like "Oh, you're {player}!" reads "Oh, you're you!" there. Read such a line with a name in its place.
 - **The sheet wrecks the car where it stands** for a quest that waits for damage, so its hood and bumper lie before it. A player's car lost them somewhere else.
 - **The sheet puts the car in the lane of the place's side.** A player who arrives from the other end stands in the other lane, so judge a short second drive from where the first one really ends.
+
+## Traps with time
+
+- **The clock stands still while a quest plays,** also with `goes on`, which only keeps the hour after the end. A drive that should end in another light needs `at arrival`.
+- **A line about the light is checked against the hours:** the lamps come on from 17:36 to 17:54 (`Night.Lamps`), and the sun is down at 18:37 (`daylight.txt`).
 
 ## Every quest improves the process
 
