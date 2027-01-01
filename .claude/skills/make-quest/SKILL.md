@@ -44,6 +44,8 @@ Each of these was a mistake the user found by playing (1 January 2027). Check th
 5. **One thing is asked once.** After a screen where the player typed or chose something, no second screen asks them to confirm it.
 6. **What a person says about the world is true in the game.** "The middle of the night" is not 23:30. Check hours, weather, distances and sides of the street against what the player sees.
 7. **A place the player is sent to can be found.** Its name on the map is a name ("Oki's Repair Shop"), never what you do there, and the player's home is marked.
+8. **Nothing about time, distance or what will happen is guessed** (principle 8 of `game-design-principles`). Every such line, goal or hint is written after the quest was run and the hour, the lights, the minutes and the meters were read off it: `citycli talk <quest>` and `citycli drive`. Hours in the table prove nothing.
+9. **Every stop gives the player something, and two stops in a row are one** (principle 7). A quest ends where the car stays, and what it opens (a bed, a shop) is reached from there. Before handing over, list the stops in order with what each one gives; a stop with nothing of its own goes.
 
 ## Writing the lines
 
