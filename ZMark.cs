@@ -13,6 +13,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
     const string Intro = """
         # Places marked with Z, where surfaces flicker. The app adds to the end. Each begins with its number and its state:
         # open, fixed: <the cause>, or closed: <why it can't be looked at any more>. "citycli mark <number>" measures one again.
+        # frames: the 30 frames after the mark, around it, as the window showed them: which differ from the one before, and the picture of all of them.
 
         """;
     public static string List => Path.Combine(CityFiles.Root, "marks.txt");
@@ -54,6 +55,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
             if (i + 1 < lines.Length && lines[i + 1].StartsWith("  weather: "))
                 try { mark = mark with { Weather = MarkWeather.Parse(lines[++i]["  weather: ".Length..]) }; }
                 catch (FormatException e) { throw new FormatException($"marks.txt:{i + 1}: {e.Message}"); }
+            if (i + 1 < lines.Length && lines[i + 1].StartsWith("  frames: ")) i++;             // what the window showed right after, see MarkFilm
             marks.Add(mark);
         }
         return marks.ToArray();
