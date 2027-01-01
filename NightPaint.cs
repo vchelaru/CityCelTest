@@ -72,6 +72,7 @@ static class NightPaint
                 bool ground = boxes[r].Min.Z < 1.2f;
                 c.Shade.A = material == "glass" || shop && ground ? Shop : size.Z > 4 ? Glass : Math.Max(size.X, size.Y) > 3.2f ? Wide : Window;
             }
+            else if (material == "lamplight") c.Shade.A = Sign;
             else if (board) { if (MathF.Abs(n.Z) < .3f && (c.Mid.A < 4 || onBoard[of[i]])) c.Shade.A = Sign; }
             else if (Roadside.Contains(kind) && c.Position.Z > 4.6f && MathF.Abs(n.Z) < .3f && (c.Mid.A < 4 || signs[of[i]] || material == "white")) c.Shade.A = Sign;
             else if (kind == "castle") { if (material == "white") c.Shade.A = Sign; }      // floodlights
