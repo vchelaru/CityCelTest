@@ -34,10 +34,75 @@ public sealed partial class CityGame
     /// <summary>For tests and the recording.</summary>
     internal Round? Round => _round;
     internal string EventShown => _inCircle < 0 || _eventKeys == null ? "" : _eventAsked ? $"asked: {_eventKeys[_inCircle].Asked.Seen}" : $"start: {_eventKeys[_inCircle].Start.Seen}";
-    /// <summary>The own car takes part in a round that isn't over.</summary>
-    bool InEvent => _round is { Stage: not Online.Stage.Over } r && r.In[Me];
+    /// <summary>The own car takes part in a round, until that is gone and the car stands at its place afterwards.</summary>
+    bool InEvent => _round is { } r && r.In[Me];
     /// <summary>It is held: the round counts down, or the car is out.</summary>
     bool EventHolds => InEvent && (_round!.Stage == Online.Stage.Ready || _round.Out[Me]);
+    Round? _roundBefore;                                                 // the last one that there was
+    readonly float[] _barsSet = [-1, -1, -1];                            // what this last said of each player's bar and wreck
+    readonly bool[] _wrecksSet = new bool[Party.Players];
+    const float GateThick = 1;
+    (Scene In, Batch Wall, float Long, float High)? _gate;               // the wall of the event that runs, in the scene that it was made for
+    bool _gateStands;
+
+    /// <summary>The wall across the way into the arena stands while the round says so: for the cars, and to see.</summary>
+    void StandGate()
+    {
+        var gate = _round is { Closed: true } r ? r.Of.Gate : null;
+        if (gate == null && !_gateStands) return;
+        if (gate is not var (a, b, high))
+        {
+            _world.Wall = null;
+            _gateStands = false;
+            if (_gate is var (scene, wall, _, _) && scene == _scene) wall.Move(0, SceneRegion.Below(new(Vector4.Zero)), _origin);
+            Session?.Note("event wall stands=0");
+            return;
+        }
+        var middle = (a + b) / 2;
+        float foot = _world.StreetAt(middle), length = Flat.Distance(a, b);
+        // its inner side along the edge of the floor
+        var outward = Flat.Normalize(new(b.Y - a.Y, a.X - b.X)) * (GateThick / 2);
+        _world.Wall = (a + outward, b + outward, GateThick / 2, foot + high);
+        if (!_gateStands) Session?.Note(FormattableString.Invariant($"event wall stands=1 from={a.X:F1},{a.Y:F1} to={b.X:F1},{b.Y:F1} foot={foot:F2} high={high:F2}"));
+        _gateStands = true;
+        if (_gate is not var (made, batch, was, tall) || made != _scene || was != length || tall != high)
+        {
+            batch = new Batch(ShopScenes.Gate(work => work(GraphicsDevice), _scene.Palette, length, high, GateThick), [SceneRegion.Below(new(Vector4.Zero))], true, moves: true);
+            _gate = (_scene, batch, length, high);
+            _scene.Standing = [batch];
+            _scene.Areas = _scene.Areas;
+        }
+        batch.Move(0, new Copy(new Vector4(middle.X + outward.X - _origin.X, middle.Y + outward.Y - _origin.Y, foot, MathF.Atan2(b.Y - a.Y, b.X - a.X))), _origin);
+    }
+    readonly bool[] _outTold = new bool[Party.Players];
+
+    /// <summary>The recording says of everybody who is out why, and where that car was here, so that a round which ended wrongly can be read from it. At the host and at the others.</summary>
+    void TellDrops()
+    {
+        for (int n = 0; n < Party.Players; n++)
+        {
+            bool isOut = _round is { } r && r.In[n] && r.Out[n];
+            if (isOut == _outTold[n]) continue;
+            _outTold[n] = isOut;
+            if (!isOut || Session == null) continue;
+            var round = _round!;
+            (Flat At, float Height, Flat Speed, string Seen)? car = n == Me ? (_car.State.InWorld, _car.State.Height, _car.Motion.Velocity, "own")
+                : _party?[n]?.Car is { Any: true } told ? (new((float)told.Newest.X, (float)told.Newest.Y), told.Newest.Height, new(told.Newest.Velocity.X, told.Newest.Velocity.Y), "told") : null;
+            string where = car is var (at, height, speed, seen) ? FormattableString.Invariant($"at={at.X:F1},{at.Y:F1} height={height:F2} speed={speed.Length():F1} far={round.Of.Far(at):F4} car={seen}") : "car=unknown";
+            Session.Note(FormattableString.Invariant($"event drop player={n} why={round.Why[n]} by={(round.By[n] == Knock.Solid ? "-" : round.By[n].ToString())} clock={round.Clock:F1} stage={round.Stage} {where}"));
+        }
+    }
+
+    /// <summary>For tests: whether the wall of an event stands.</summary>
+    internal bool GateStands => _gateStands;
+
+    /// <summary>Something that the event which runs holds off for those in it. tried: the player just did, and is told.</summary>
+    bool EventOff(Held what, bool tried = true)
+    {
+        if (!InEvent || (_round!.Of.Holds & what) == 0) return false;
+        if (tried) Notify($"Not during the {_round.Of.Name.ToLowerInvariant()}", $"event off what={what}", 2);
+        return true;
+    }
 
     void MakeEventKeys(Palette palette)
     {
@@ -159,8 +224,8 @@ public sealed partial class CityGame
         {
             for (int n = 0; n < Party.Players; n++)
                 if (host[n] == null) r.Gone(n);
-                else if (n == Me) r.Drives(n, _car.State.InWorld, 0);
-                else if (host[n]!.Car is { Any: true } car) r.Drives(n, new((float)car.Newest.X, (float)car.Newest.Y), 0);
+                else if (n == Me) r.Drives(n, _car.State.InWorld);
+                else if (host[n]!.Car is { Any: true } car) r.Drives(n, new((float)car.Newest.X, (float)car.Newest.Y));
             var stage = r.Stage;
             if (!r.Step(seconds))
             {
@@ -170,27 +235,39 @@ public sealed partial class CityGame
             else if (r.Stage != stage || _partyTime - _roundSaid > (r.Changed ? SaysEach : SaysAnyway)) SayRound();
         }
         else _round?.Passes(seconds);
+        TellDrops();
         (byte, Online.Stage)? now = _round is { } round ? (round.Serial, round.Stage) : null;
         if (now != _roundWas) RoundChanged(_roundWas, _round);
+        else if (_round != null) _roundBefore = _round;
         _roundWas = now;
+        // only what the round says, and only when that changes: bars and wrecks may be somebody else's when no round runs
         for (int n = 0; n < Party.Players; n++)
         {
-            ShowHealth(n, _round is { } shown && shown.In[n] ? shown.Health[n] : -1);
-            SetWreck(n, _round is { Stage: not Online.Stage.Over } burns && burns.In[n] && burns.Out[n]);
+            float bar = _round?.Shown(n) ?? -1;
+            bool wreck = _round?.Wreck(n) ?? false;
+            if (bar != _barsSet[n]) ShowHealth(n, _barsSet[n] = bar);
+            if (wreck != _wrecksSet[n]) SetWreck(n, _wrecksSet[n] = wreck);
         }
+        StandGate();
     }
 
     void RoundChanged((byte Serial, Online.Stage Stage)? was, Round? r)
     {
         Session?.Note(r == null ? "event none" : FormattableString.Invariant($"event kind={r.Of.Number} round={r.Serial} stage={r.Stage} clock={r.Clock:F1} in={string.Join("", r.In.Select(i => i ? 1 : 0))} out={string.Join("", r.Out.Select(i => i ? 1 : 0))} health={string.Join(',', r.Health.Select(h => h.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)))} winner={r.Winner}"));
-        if (r == null) return;
+        if (r == null)
+        {
+            // the result has been shown: those who took part stand at their places, whole
+            if (_roundBefore is { Stage: Online.Stage.Over } over && over.In[Me] && _party != null) ToEvent(over.After(Me));
+            _roundBefore = null;
+            return;
+        }
+        _roundBefore = r;
         bool began = was?.Serial != r.Serial;
         if (began && r.Stage != Online.Stage.Over && r.In[Me]) ToEvent(r.Begins(Me));
         if (r.Stage == Online.Stage.On) Notify("Go!", "event go");
         if (r.Stage != Online.Stage.Over) return;
         string name = r.Of.Name.ToLowerInvariant();
         Notify(r.Winner == Online.Round.Tie ? $"The {name} is a tie" : r.Winner == Me ? $"You win the {name}" : $"{_party?[r.Winner]?.Name ?? "Nobody"} wins the {name}", $"event over winner={r.Winner}", r.Of.Shows);
-        if (!began && r.In[Me]) ToEvent(r.After(Me));
     }
 
     /// <summary>The car is whole and stands at a place of an event, once the ground there is ready and the picture is covered.</summary>
@@ -214,12 +291,12 @@ public sealed partial class CityGame
     /// <summary>The clock of a round at the top, and for those who take part how they stand.</summary>
     void DrawEvent(Matrix fromWindow)
     {
-        if (_round is not { Stage: not Online.Stage.Over } r) return;
+        if (_round is not { Stage: not Online.Stage.Over } r || _loading != null || Waits) return;
         int left = (int)MathF.Ceiling(r.Clock);
         string text = r.Stage == Online.Stage.Ready ? $"{r.Of.Name} in {left}" : r.In[Me] && r.Out[Me] ? $"You are out   {left / 60}:{left % 60:00}" : $"{r.Of.Name}   {left / 60}:{left % 60:00}";
         float unit = WindowSize.Y / 720f * (r.Stage == Online.Stage.Ready ? 1.8f : 1.2f);
         var size = _font.MeasureString(text) * unit;
-        var at = new Vector2((WindowSize.X - size.X) / 2, 112 * WindowSize.Y / 720f);
+        var at = new Vector2((WindowSize.X - size.X) / 2, 192 * WindowSize.Y / 720f);                 // below the rear view mirror
         _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: fromWindow);
         _sprites.Draw(_dot, new Rectangle((int)(at.X - 12 * unit), (int)(at.Y - 5 * unit), (int)(size.X + 24 * unit), (int)(size.Y + 10 * unit)), WorldMap.Ink);
         _sprites.DrawString(_font, text, at, Color.White, 0, Vector2.Zero, unit, SpriteEffects.None, 0);

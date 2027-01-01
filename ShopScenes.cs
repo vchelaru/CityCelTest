@@ -18,6 +18,18 @@ static class ShopScenes
         return [new(s.Model(graphics), [new Copy(Vector4.Zero)], true)];
     }
 
+    /// <summary>The wall across the way into the derby's bowl: along x, with its foot at 0, in the colors of the bank's rim and foot.</summary>
+    public static CelModel Gate(ToGraphics graphics, Palette palette, float length, float high, float thick)
+    {
+        const int stripes = 6;
+        const float band = .6f, foot = .25f;
+        var s = new Shape(palette);
+        s.Box(0, 0, 0, length, thick, high - band, "concrete");
+        s.Box(0, 0, 0, length + .02f, thick + .04f, foot, "yellow", false);
+        for (int i = 0; i < stripes; i++) s.Box((i + .5f - stripes / 2f) * length / stripes, 0, high - band, length / stripes, thick + .02f, band, i % 2 == 0 ? "red" : "white", false);
+        return s.Model(graphics);
+    }
+
     const float Back = 3.6f;
 
     /// <summary>The floor with its bay, the wall with a window, and lamps.</summary>
