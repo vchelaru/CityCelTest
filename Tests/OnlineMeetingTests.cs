@@ -6,7 +6,7 @@ using Xunit;
 public class OnlineMeetingTests
 {
     const string Code = "ACDE-FGHJ";
-    const int Version = 14;
+    const int Version = Same.Version;
     static string Sdp(string kinds) => "v=0\r\ns=-\r\n" + string.Concat(kinds.Split(',', StringSplitOptions.RemoveEmptyEntries).Select((k, i) => $"a=candidate:{i} 1 UDP 1 192.0.2.{i} 5000 typ {k}\r\n"));
 
     /// <summary>A channel that says what the test lets it say, and opens when the test says so.</summary>
@@ -35,6 +35,7 @@ public class OnlineMeetingTests
         public SignalWhy Fails;                                         // every call, while it isn't None
         public SignalWhy Joins;                                         // a join
         public int AnswersLost;                                         // so many answers don't get here
+        public int MostOpen = int.MaxValue;                             // joiners without an answer that it takes, as WAITING in citycel.php. The next one hears Full
         public string? Secret;                                          // null: no room
         public readonly Dictionary<string, (string Offer, string? Answer)> Waiting = [];
         int _made;
@@ -77,7 +78,11 @@ public class OnlineMeetingTests
             if (Joins != SignalWhy.None) return Task.FromResult((Joins, ""));
             if (Secret == null) return Task.FromResult((SignalWhy.NoGame, ""));
             string ticket = $"ticket-{++_made}";
-            lock (Waiting) Waiting[ticket] = (offer, null);
+            lock (Waiting)
+            {
+                if (Waiting.Count(w => w.Value.Answer == null) >= MostOpen) return Task.FromResult((SignalWhy.Full, ""));
+                Waiting[ticket] = (offer, null);
+            }
             return Task.FromResult((SignalWhy.None, ticket));
         }
         public Task<(SignalWhy Why, string? Answer)> Wait(string code, string ticket)
@@ -180,7 +185,6 @@ public class OnlineMeetingTests
     [Theory]
     [InlineData(SignalWhy.NoGame, MeetWhy.NoGame, "No game has that code. Is it typed right, and is the host still in the game?")]
     [InlineData(SignalWhy.Version, MeetWhy.Version, "That game runs another version. Both need the same one.")]
-    [InlineData(SignalWhy.Full, MeetWhy.Full, "Too many are joining that game right now. Try again in a minute.")]
     [InlineData(SignalWhy.TooMany, MeetWhy.TooMany, "Too many tries. Wait a minute.")]
     [InlineData(SignalWhy.Bad, MeetWhy.Bad, "Games over the internet don't understand this version of the game.")]
     public void What_the_signaling_refuses_fails_at_once_with_its_own_words(SignalWhy says, MeetWhy why, string text)
@@ -193,6 +197,35 @@ public class OnlineMeetingTests
         Assert.Equal(1, w.Signal.Count("join"));
         Assert.True(w.Offers[0].Disposed);
         Assert.Contains(w.Log, l => l.Contains($"try failed try=1 step=offer_not_given why={why}"));
+    }
+
+    /// <summary>The signaling takes three joiners of a game that have no answer yet (WAITING in citycel.php), and a game has six players now: five friends may type the code at the same moment.</summary>
+    [Fact]
+    public void Five_who_join_at_once_all_get_in_though_the_signaling_takes_three_at_a_time()
+    {
+        var w = new World { Made = Numbered };
+        w.Signal.MostOpen = 3;
+        w.Hosts();
+        w.Run(1);
+        var all = Enumerable.Range(0, Party.Players - 1).Select(_ => w.Joins()).ToArray();
+        w.Run(.5);
+        Assert.Equal(2, all.Count(j => j.Doing == "Others are joining that game right now. Waiting for a turn..."));
+        w.Run(2 * Meeting.FullAgain);
+        Assert.All(all, j => Assert.True(j.Open, j.Failed.ToString()));
+        Assert.InRange(w.Signal.Count("join"), Party.Players - 1, 10);   // PER_ROOM there: more in a minute are refused
+    }
+
+    [Fact]
+    public void A_signaling_that_stays_full_is_asked_a_few_times_and_then_said_so()
+    {
+        var w = new World();
+        w.Signal.Joins = SignalWhy.Full;
+        var joins = w.Joins();
+        w.Run(Meeting.FullTries * Meeting.FullAgain - 1);
+        Assert.Equal(MeetWhy.None, joins.Failed);
+        w.Run(2);
+        Assert.Equal((MeetWhy.Full, "offer_not_given", "Too many are joining that game right now. Try again in a minute."), (joins.Failed, joins.FailedAt, joins.Failed.Text()));
+        Assert.Equal(1 + Meeting.FullTries, w.Signal.Count("join"));
     }
 
     [Fact]

@@ -107,7 +107,7 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>One picture from above: of a hub, or with null of everything.</summary>
     public sealed record MapOrder(string? Hub, string Path, bool Lanes = false, bool Heights = false, BuiltRegion? Built = null, IReadOnlyList<SketchMap.Cell>? Sketches = null);
 
-    public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) => (_night, _robot, HostPort) = (Night.On && args.Contains("--night"), RobotFrom(args), args.Contains("--together") ? TogetherRun.Port : HostPort);
+    public CityGame(string[] args) : this(new CityRuns(args), args.Contains("--map"), null) => (_night, _robot, HostPort) = (Night.On && args.Contains("--night"), RobotFrom(args), args.Contains("--together") ? TogetherRun.PortOf(args) : HostPort);
 
     /// <summary>--night: it begins at 21:00 on the freeway to Tenjin, and the clock stands still. T goes on to the next time.</summary>
     readonly bool _night;
@@ -404,7 +404,7 @@ public sealed partial class CityGame : Game, ITogether
 
     internal void At(double hour) => _day.Set(hour);
     NightLights? _nightLights;
-    internal string NightCount => _nightLights == null ? "" : $"{_nightLights.Count}, light picture {_nightLights.Memory / 1048576} MB";
+    internal string NightCount => _nightLights == null ? "" : FormattableString.Invariant($"{_nightLights.Count}, light picture {_nightLights.Memory / 1048576} MB, far points {_nightLights.FarBytes / 1048576.0:0.0} MB made in {_nightLights.FarSeconds:0.00} s");
     Batch? _avenueLamps;
 
     /// <summary>What shines around the car. The avenues have no lamps in the plan yet: here they get some, only while night is on.</summary>

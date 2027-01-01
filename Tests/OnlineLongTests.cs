@@ -230,8 +230,8 @@ public class OnlineLongTests(ITestOutputHelper output)
     {
         var net = new Net(.04, .02, .02);
         var luck = new Random(seed);
-        Program host = new(1, "Host"), full = new(5, "Dan");
-        Program[] guests = [new(2, "Ann"), new(3, "Bob"), new(4, "Cy"), full], all = [host, .. guests];
+        Program host = new(1, "Host");
+        Program[] guests = [.. "Ann Bob Cy Dan Eve Fay Gus".Split(' ').Select((name, i) => new Program(2 + i, name))], all = [host, .. guests];            // one more than fit in
         int port = 10, checks = 0, three = 0;
         void Hosts() { host.Party = new Host(net.Wire(1), Files, host.Name); host.Take("van"); }
         void Go(double seconds) { for (double end = net.Now + seconds; net.Now < end; net.Now += 1 / 60.0) foreach (var p in all) p.Step(net.Now, p.Who * 10); }
@@ -257,13 +257,13 @@ public class OnlineLongTests(ITestOutputHelper output)
             Go(Party.Silence + 2);
             var there = all.Where(p => p.Party != null).ToArray();
             Assert.All(there, p => Assert.True(p.Party is Host or Joining { Joined: true }));
-            Assert.InRange(there.Length, 1, 3);
+            Assert.InRange(there.Length, 1, Party.Players);
             var truth = string.Join(", ", there.OrderBy(p => p.Party!.Number).Select(p => $"{p.Party!.Number} {p.Name} {p.Car}{p.Paint} {p.Hits}"));
             foreach (var p in there) Assert.Equal(truth, p.All);
             checks += there.Length;
-            if (there.Length == 3) three++;
+            if (there.Length == Party.Players) three++;
         }
-        output.WriteLine($"{port - 10} times somebody joined, {checks} views compared, {three} times of three");
+        output.WriteLine($"{port - 10} times somebody joined, {checks} views compared, {three} times of {Party.Players}");
         Assert.InRange(three, 20, 120);
     }
 
@@ -280,6 +280,8 @@ public class OnlineLongTests(ITestOutputHelper output)
         a.Party = Join(net, (Host)host.Party, 2, name: "Ann");
         b.Party = Join(net, (Host)host.Party, 3, name: "Bob");
         Go(1);
+        all = [.. all, .. Enumerable.Range(0, Party.Players - 3).Select(i => new Program(10 + i, $"More {i}") { Party = Join(net, (Host)host.Party, 10 + i, name: $"More {i}") })];      // the game is full
+        Go(1);
         for (int i = 0; i < 5; i++) a.Hit();
         Go(1);
         if (!says) a.Leaves(false);                                      // it takes the host 5 s to believe that
@@ -290,7 +292,7 @@ public class OnlineLongTests(ITestOutputHelper output)
         Go(says ? 1 : 3.9);
         Assert.True(((Joining)c.Party!).Joined);
         Go(1);
-        Assert.All(new[] { host, b, c }, p => Assert.Equal(["Host van 0", "Bob kei 0", "Cy kei 0"], p.All.Split(", ").Select(s => s[2..]).OrderBy(s => s == "Host van 0" ? 0 : s == "Bob kei 0" ? 1 : 2)));
+        Assert.All(new[] { host, b, c }, p => Assert.Equal(["Host van 0", "Bob kei 0", "Cy kei 0"], p.All.Split(", ").Select(s => s[2..]).Where(s => !s.StartsWith("More ")).OrderBy(s => s == "Host van 0" ? 0 : s == "Bob kei 0" ? 1 : 2)));
     }
 
     /// <summary>Lost between the host's answer and its own first word: nobody hears of it, and the place is free again.</summary>

@@ -53,6 +53,7 @@ static class FirstDraws
         new(Into.Picture, BlendState.Opaque, Boxes, "NightBoxes"),
         new(Into.Picture, BlendState.Opaque, Screen, "NightSky"),
         new(Into.Picture, BlendState.AlphaBlend, Lights, "Stars", "Dots"),
+        new(Into.Picture, BlendState.AlphaBlend, [LeafBuffers.CornerDeclaration, FarPoint.Declaration], "FarDots"),
         new(Into.LampLight, BlendState.AlphaBlend, Lights, "Pool"),
         new(Into.HeadlightShade, BlendState.Opaque, Lights, "Column"),
         new(Into.Picture, BlendState.Opaque, Solids, "NightHailGround"),

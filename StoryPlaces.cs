@@ -20,12 +20,14 @@ public static class StoryPlaces
     /// <summary>The places that a town names, see "place" in city.txt.</summary>
     public static IEnumerable<Stories.QuestPlace> Named(Plan town)
     {
-        foreach (var p in town.Places)
-        {
-            var r = p.Road;
-            Vector2 At(double u, double off) => r.At(Math.Clamp(u, r.A, r.B), off) is var (x, y) ? new((float)(town.X + x), (float)(town.Y + y)) : default;
-            yield return new(p.Name, At(p.At, p.Side * (r.Half - 1.8)), At(p.At, p.Side * (r.Front + 3)), At(p.At + 7 * p.Side, -p.Side * (r.Half + r.Walk / 2)));
-        }
+        foreach (var p in town.Places) yield return Of(town, p.Name, p.Road, p.At, p.Side);
+    }
+
+    /// <summary>The place that such a line names, whether or not a map has it.</summary>
+    internal static Stories.QuestPlace Of(Plan town, string name, Road r, double at, int side)
+    {
+        Vector2 At(double u, double off) => r.At(Math.Clamp(u, r.A, r.B), off) is var (x, y) ? new((float)(town.X + x), (float)(town.Y + y)) : default;
+        return new(name, At(at, side * (r.Half - 1.8)), At(at, side * (r.Front + 3)), At(at + 7 * side, -side * (r.Half + r.Walk / 2)));
     }
 
     /// <summary>

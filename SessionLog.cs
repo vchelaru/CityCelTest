@@ -91,7 +91,7 @@ public sealed class SessionLog : IDisposable
         # "rtc": a game through WebRTC channels (CityRtc.cs). At the host "offer read", "wire added", "answer written", "wire opens", and "wire closed" with why: the channel of one guest, whose made-up address
         # (240.0.0.1 and up) "join let in" names too. At whoever joins "join begins", "offer written", "answer read", "channel open", and "join failed by=rtc" with the step that didn't come. "joined" says the wire: rtc or udp.
         # "signal": meeting by the host's code through the signaling file (Online/Meeting.cs). At the host "room open", "room not open" or "room not heard" with why, then for each offer, by its number,
-        # "offer taken" ("offer waits": as many channels as players are there), "answer made", "answer sent", and "channel open" or "channel failed". At whoever joins, for each of two tries, "join begins",
+        # "offer taken" ("offer waits": as many channels as players are there), "answer made", "answer sent", and "channel open" or "channel failed". At whoever joins, for each of two tries, "join begins" ("join waits": the signaling has three joiners without an answer, and is asked again),
         # "offer made", "offer given", "answer heard", "channel open", or "try failed" with the step and why, and "join failed by=signal" at the end. addresses: how many of each kind the offer or answer names,
         # host (in its network), srflx (in the internet, told by the STUN server); whole=no: they took longer than 5 s. pair: the kinds that the channel goes through, here/there; prflx is one that the
         # other end only saw when it was called. No address, code, secret or ticket is written. "find": looking for the game of a typed code at home first, "not this one" for each game there that has another.
@@ -144,16 +144,30 @@ public sealed class SessionLog : IDisposable
         .Where(f => DateTime.TryParseExact(System.IO.Path.GetFileNameWithoutExtension(f.Name), Names, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
         .OrderByDescending(f => f.LastWriteTimeUtc).ToArray();
 
-    /// <summary>Deletes the recordings that nobody wrote to for ten minutes, except the last one and those that a running game still has open.</summary>
+    /// <summary>Deletes the recordings that nobody wrote to for ten minutes, except the last one, those that a running game still has open, and those of a game that crashed: a player is asked to send them.</summary>
     public static void CleanUp(string folder, DateTime now)
     {
-        foreach (var f in All(folder).Skip(1).Where(f => now - f.LastWriteTimeUtc > Kept))
+        foreach (var f in All(folder).Skip(1).Where(f => now - f.LastWriteTimeUtc > Kept && !EndsWithCrash(f)))
             try
             {
                 using (f.Open(FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }          // fails while a game has it open
                 f.Delete();
             }
             catch (IOException) { }
+    }
+
+    /// <summary>Whether its last line is the one of Crashed.</summary>
+    static bool EndsWithCrash(FileInfo recording)
+    {
+        try
+        {
+            using var file = recording.Open(FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var end = new byte[Math.Min(file.Length, 16384)];
+            file.Seek(-end.Length, SeekOrigin.End);
+            file.ReadExactly(end);
+            return Encoding.UTF8.GetString(end).TrimEnd('\n').Split('\n')[^1].Contains(" ! crash ");
+        }
+        catch (IOException) { return false; }
     }
 
     public void Step(Car car) => Add(new(SessionStep.Of(++_steps, Input, car), null));

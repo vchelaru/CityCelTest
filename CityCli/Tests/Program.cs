@@ -1551,6 +1551,7 @@ static string CarLamps(string? folder)
 }
 
 // The driven car from behind, as the camera follows it, by day and at night: how many pixels have the bright red in the middle of a lit brake lamp while it rolls, and while it brakes.
+// Counted in the lower middle of the picture only, where the car and the road are: lit windows of the houses behind it have that color too, and which of them are lit differs between graphics cards.
 // folder: for the pictures.
 static string BrakeLamps(string? folder)
 {
@@ -1567,7 +1568,7 @@ static string BrakeLamps(string? folder)
                 lines.Add($"{name} {(brakes ? "braking" : "rolling")}: lit {game.BrakesLit}, speed {game.Car.Speed:0}");
                 return true;
             }
-            CityGame.Take(new CityRuns([new("", "", 120, 49.5f, 0, Talk: Roll)], "out", hour, p => lines[^1] += $", bright {p.Count(c => c.R > 240 && c.G is > 140 and < 190 && c.B is > 100 and < 150)}") { City = region, Picture = Path.Combine(folder ?? "out", $"brakes-{name}-{(brakes ? "braking" : "rolling")}.png") });
+            CityGame.Take(new CityRuns([new("", "", 120, 49.5f, 0, Talk: Roll)], "out", hour, p => lines[^1] += $", bright {p.Where((_, i) => i >= p.Length / 2 && i % 1280 is >= 320 and < 960).Count(c => c.R > 240 && c.G is > 140 and < 190 && c.B is > 100 and < 150)}") { City = region, Picture = Path.Combine(folder ?? "out", $"brakes-{name}-{(brakes ? "braking" : "rolling")}.png") });
         }
     return string.Join('\n', lines);
 }

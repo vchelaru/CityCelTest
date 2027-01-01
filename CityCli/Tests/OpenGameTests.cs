@@ -18,6 +18,8 @@ public class OpenGameTests
     [InlineData(true, "talk", "--dir", "out/o", "opening", "--only", "arrive")]
     [InlineData(true, "talk", "--places", "Watase")]
     [InlineData(false, "talk", "--places", "Watase", "--text")]
+    [InlineData(false, "talk", "--places", "Watase.Sakae")]
+    [InlineData(false, "talk", "--places", "Watase", "--type", "clinic")]
     [InlineData(false, "talk")]
     [InlineData(false, "talk", "--dir", "out")]
     [InlineData(false, "talk", "opening", "--alone")]
