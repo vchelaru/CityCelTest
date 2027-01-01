@@ -230,13 +230,17 @@ public sealed class PauseMenu
             if (_page is Page.Host or Page.Join) Box("Your name", "", Name, Online.Party.LongestName);
             if (_page == Page.Address) Box("Address of the host", "192.168.1.20", Address, 60);
             if (_page == Page.Code) Box("Code", "on the host's screen", Code, 12);
-            if (_letters == null) Words(_missing != null ? [_missing] : _together?.Lines ?? [], _palette["yellow"].Light);
+            if (_letters == null || _missing != null) Words(_missing != null ? [_missing] : _together?.Lines ?? [], _palette["yellow"].Light);
         }
         if (_letters != null) y += _letters.Make(all, Edge, y + 4) + 8;
         else if (_page != Page.Main && on) Row("Cancel", Back);
         else if (_page != Page.Main)
         {
-            if (_page == Page.Named) Row("Done", () => With(Name, () => { Open = false; _named!(); }));
+            if (_page == Page.Named)
+            {
+                Row("Done", () => With(Name, () => { Open = false; _named!(); }));
+                _rows[0] = _rows[0] with { Do = _rows[1].Do };                  // Enter in the box goes on: nothing else is asked here
+            }
             if (_page == Page.Stories)
             {
                 int count = _stories().All.Length, rows = Math.Min(count, Stories);
@@ -366,6 +370,11 @@ public sealed class PauseMenu
         {
             if (Pressed(Key.Escape) || Pressed(Key.Enter) || push.B || push.Start)
             {
+                if (_page == Page.Named)                                        // the name is all that is asked: with one it goes on, and the box alone would only be confirmed
+                {
+                    With(Name, () => { (_letters, Open) = (null, false); _named!(); });
+                    return true;
+                }
                 _letters = null;
                 Make();
                 Choose(1);

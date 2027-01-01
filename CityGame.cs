@@ -149,7 +149,7 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>What the gamepad of a hidden game says of itself.</summary>
     internal (string? Name, string? Id) HandPadIs { get; set; }
     /// <summary>The player used the gamepad last, and not the keys: hints name its buttons.</summary>
-    internal bool ButtonsLast { get; private set; }
+    internal bool ButtonsLast { get; set; }
     const float Moved = .3f;                 // of a stick or a trigger, more than one that nobody touches
 
     /// <summary>Takes these pictures of the city in the current folder, without a window. Every call in a process uses the same game.</summary>
@@ -599,6 +599,13 @@ public sealed partial class CityGame : Game, ITogether
     void NewStory()
     {
         _storyView.Story = _story = new Story(StoryBook.Empty) { Game = this, Keep = KeepWorld, Hurry = HurryQuest, Carry = CarryTo, Player = () => Typed(PauseMenu.Name) is var name && Online.Party.IsName(name) ? Online.Party.Clean(name, 0) : "", Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height),
+            Names = () =>
+            {
+                if (_pause.Open) return false;
+                if (_story.Player() != "") return true;
+                AskName(() => { });                                             // a quest that was begun without the one that asks: from the list of stories, or where no name is kept
+                return false;
+            },
             Begins = q => { Session?.Note($"quest waited={q.Quest.Name} damage={DamagePercent}"); PlayQuest(q); } };
         _story.Remember((_kept = KeptSettings.Read(_settings, "finished") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
         _storyView.Entered = Enter;

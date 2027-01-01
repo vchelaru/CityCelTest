@@ -187,7 +187,7 @@ static class Help
             "citycli stage out/people/cast.txt"),
         new("talk",
             "Check the files of talks/ and quests/, or show every line of one talk, radio call or quest as the game does",
-            "citycli talk [<name>] [--from <point> | --only <point>] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>] [--alone]\n       citycli talk --places <town>[/<section>] [--text] [--size 1280x720] [--dir <folder>] [--alone]",
+            "citycli talk [<name>] [--from <point> | --only <point>] [--pad] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>] [--alone]\n       citycli talk --places <town>[/<section>] [--text] [--size 1280x720] [--dir <folder>] [--alone]",
             """
             Without a name: every mistake with its file and line, or a list of all talks, radio calls and quests. A talk that can't end is a mistake.
             For the quests of quests/ the list has their points with their rows, and what the cells can name: every place, who has a face in which moods, by the name on the box (faces.txt),
@@ -221,6 +221,7 @@ static class Help
                                 the traffic, the lights, the car and where it stands are as the rows above leave them; nothing of those rows is shown.
                                 In the game, Page Up and Page Down do the same while a quest plays: the point before, and the next.
             --only <point>      The same, and it stops where that point ends: the shortest way to see one changed part.
+            --pad               Of a quest: as a player with a gamepad sees it, with the buttons in the hints and the letters to choose where the name is asked.
             --alone             In a game of its own that ends with the run, as every other command.
             --pick <numbers>    Which choice to take at each question, from 1. Default: always the first.
             --hour <h:mm>       Default: the start time in daylight.txt.
