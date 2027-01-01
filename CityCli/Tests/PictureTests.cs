@@ -94,7 +94,7 @@ public class PictureTests
     }
 
     [Fact]
-    public void A_click_on_the_map_sets_a_destination_and_leaves_the_car_and_the_quest_gets_its_line_back()
+    public void A_click_on_the_map_sets_a_destination_and_leaves_the_car_and_the_quest_gets_its_line_back_and_the_dashboard_says_how_far_it_is()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0\nroad West street 30,0 -> 30,60\nroad East street 100,0 -> 100,60\nroad Back street 30,60 -> 100,60", here: false);
         f.Write("talks/one.txt", "quest far: Far away\nstep there: Drive there\n  place Alpha.Main at 60\n  radius 3\n\ntalk begin\nMika: Go there.\nstart far\n");
@@ -103,10 +103,11 @@ public class PictureTests
         Assert.Equal([
             "click: destination 198,70, line 198,70, map True, car stands",
             "on its flag: destination none, line none, map True, car stands",
-            "there: destination none, line none, map False, car is elsewhere",
-            "quest: destination none, line 160,50, map False, car stands",
-            "A: the line leads there",
-            "there, with the quest: destination none, line 160,50, map False, car is elsewhere",
+            "map closed: 100 m above the round map", "closer: 40 m above the round map",
+            "there: destination none, line none, map False, car is elsewhere", "there: none above the round map",
+            "quest: destination none, line 160,50, map False, car stands", "quest: 60 m above the round map",
+            "A: the line leads there", "A, map closed: 220 m above the round map",
+            "there, with the quest: destination none, line 160,50, map False, car is elsewhere", "there, with the quest: 70 m above the round map",
             "double click: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True",
             "X: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True"], text.Split('\n'));
     }
