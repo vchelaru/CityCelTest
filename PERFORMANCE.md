@@ -307,6 +307,13 @@ Near land in the shadow maps without the cuts for colors was on this list: 0.2 t
 
 Not broken down yet: the "rest" of 1.0 to 1.6 ms, and the mirror in reverse.
 
+### Possible wins later, not started (user, 2026-12-31: "No spike, record this as possible wins later")
+
+Both are guesses about size; nothing was built or measured.
+
+- **Vulkan or DirectX 12 on the desktop.** The game runs on OpenGL (`MonoGame.Framework.DesktopGL`). Its desktop cost is the main thread's time per draw in the GL driver (about 16 GL calls a draw), which is what these APIs cut. MonoGame has them only as previews, and `Cel.fx` and Gum's drawing must work there. A newer shader model by itself gains nothing. Measure on the Lenovo, which runs at about 30 frames a second.
+- **A fork of MonoGame's web build for WebGPU.** WGSL has compute shaders, storage buffers and uniforms bound in groups, so state isn't set call by call as in WebGL. Every shader needs a WGSL path (ShadowDusk writes GLSL today), and fewer browsers have WebGPU.
+
 ## Taking turns
 
 Built for the two far shadow maps (the table is `FarMaps.Turn`) and, in its own way, for the shade of clouds.
