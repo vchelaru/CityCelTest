@@ -64,19 +64,44 @@ sealed class MarkFilm(int number, Point at, string? model)
 
 /// <summary>
 /// What tells the player that a mark was taken. The words are there from the frame of the mark on and stay, at a place the film doesn't take,
-/// so that nothing shows, goes and comes back. The ring is around the marked spot, in the middle of the film, and waits for its end.
+/// so that nothing shows, goes and comes back. So is the button below them, which opens a box for a note on the mark. The ring is around the marked spot, in the middle of the film, and waits for its end.
 /// </summary>
 sealed class MarkNote
 {
     public const double Seconds = 4;
     double _left;
 
-    public void Start() => _left = Seconds;
+    bool _offered, _asked;
+
+    public void Start() => (_left, _offered, _asked) = (Seconds, true, false);
     public void Step(double seconds) => _left -= seconds;
     /// <summary>The words are read at full strength until they go.</summary>
     public bool Words => _left > 0;
     /// <summary>How strong the ring is, which fades in its last second.</summary>
     public float Ring(bool filming) => filming ? 0 : (float)Math.Clamp(_left, 0, 1);
+
+    /// <summary>The button that offers a note is there with the words, until it is used.</summary>
+    public bool Offers => Words && _offered;
+    /// <summary>Its key, its button of the gamepad or a click on it.</summary>
+    public void Ask()
+    {
+        if (Offers) (_offered, _asked) = (false, true);
+    }
+    /// <summary>Whether the box for the note opens now. It waits for the film: behind the box the game stands, and all its frames would be alike.</summary>
+    public bool Opens(bool filming)
+    {
+        if (!_asked || filming) return false;
+        _asked = false;
+        return true;
+    }
+
+    /// <summary>The same for the words and the button below them, each in the middle.</summary>
+    public static (Rectangle Words, Rectangle Button) Places(Point window, Point mouse, Point words, Point button)
+    {
+        const int between = 6;
+        var all = Place(window, mouse, new(Math.Max(words.X, button.X), words.Y + between + button.Y));
+        return (new(all.X + (all.Width - words.X) / 2, all.Y, words.X, words.Y), new(all.X + (all.Width - button.X) / 2, all.Bottom - button.Y, button.X, button.Y));
+    }
 
     /// <summary>Where the words of this size go in the window: in the middle under the notices at the top, or at the bottom when the film takes that.</summary>
     public static Rectangle Place(Point window, Point mouse, Point size)

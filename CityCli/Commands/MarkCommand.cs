@@ -15,7 +15,7 @@ static class MarkCommand
         var args = new Arguments("mark", argv, 0, 1, "drive", "back", "step");
         City.Open();
         var marks = ZMark.Read();
-        if (args.Positional.Count == 0) return (marks.Length == 0 ? "no marks: press Z in the game to make one" : string.Join("\n", marks.Select(m => $"{m.Number} {m.State} - {m.Under}")), 0);
+        if (args.Positional.Count == 0) return (marks.Length == 0 ? "no marks: press Z in the game to make one" : string.Join("\n", marks.Select(Line)), 0);
         var mark = marks.FirstOrDefault(m => m.Number.ToString(CultureInfo.InvariantCulture) == args.Positional[0]) ?? throw args.Wrong($"there is no mark {args.Positional[0]}. \"citycli mark\" lists them");
         var region = City.Build();
         Blender.Export(City.ToExport(region));
@@ -25,8 +25,11 @@ static class MarkCommand
         path = Path.Combine(Path.GetDirectoryName(path)!, $"{mark.Number}_again.png");
         CityGame.Take(new CityRuns(Shots(mark), Path.GetDirectoryName(path)!, mark.Hour, frames.Add, mark.Size) { Picture = path, Built = CityGame.Play(region) });
         var (count, all) = Flickering(frames, mark.Size, mark.Mouse);
-        return ($"{mark.Number} {mark.State} - {mark.Under}\n{count} of {all} pixels within {Around} of the mark flicker\n{(mark.Weather is { } w ? $"weather: {w}{(w.Flashes.Length > 0 ? "\nits lightning is not drawn again" : "")}" : "the mark doesn't say its weather: drawn with that of clouds.txt")}\n{path}", 0);
+        return ($"{Line(mark)}\n{count} of {all} pixels within {Around} of the mark flicker\n{(mark.Weather is { } w ? $"weather: {w}{(w.Flashes.Length > 0 ? "\nits lightning is not drawn again" : "")}" : "the mark doesn't say its weather: drawn with that of clouds.txt")}\n{path}", 0);
     }
+
+    /// <summary>A mark in a list, and under it what the player wrote about it.</summary>
+    static string Line(ZMark m) => $"{m.Number} {m.State} - {m.Under}{(m.Note is { } note ? $"\n  note: {note}" : "")}";
 
     static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
