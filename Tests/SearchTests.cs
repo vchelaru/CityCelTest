@@ -82,11 +82,73 @@ public class SearchTests
         old[17]--;
         wire.In.Enqueue((old, At("192.168.1.33")));
         search.Step(.1);
-        Assert.Equal(["Victor's game, 1 of 3 players: ", "Ben's game, 1 of 3 players: another version of the city", "Cleo's game, 3 of 3 players: full", "Dora's game, 1 of 3 players: another version of the game"],
+        Assert.Equal(["Victor's game, 1 of 3 players: ", "Ben's game, 1 of 3 players: another version", "Cleo's game, 3 of 3 players: full", "Dora's game, 1 of 3 players: another version"],
             search.Games.Select(g => $"{NearbyGames.Title(g)}: {NearbyGames.Reason(g)}"));
         Assert.Equal(At("192.168.1.30", 47800), search.Games.First().At);
         search.Step(20);                                                 // they are silent
         Assert.Empty(search.Games);
+    }
+
+    static readonly Build Mine = Built.Of("2026-12-31T15:58:07-07:00", "c2f2e27d4a2e73b16a4e8132c2f2e27d4a2e73b1"), Later = Built.Of("2027-01-03T09:05:00+09:00", "43f7fbc4aaaa");
+    const string MyLine = "31 Dec 2026 15:58 · c2f2e27d · net 11", LaterLine = "3 Jan 2027 09:05 · 43f7fbc4 · net 11";
+
+    /// <summary>The time of the commit decides, and never the hash.</summary>
+    [Fact]
+    public void Two_versions_that_differ_say_both_and_which_one_is_old()
+    {
+        string[] Says(Build here, Build? host, bool world = true, int net = 11) => NearbyGames.Differ(here, 11, host, net, world);
+        string Row(Build here, Build? host, Why why = Why.Files) => NearbyGames.Reason(new(1, "V", 1, 3, why, At("192.168.1.30")) { Built = host }, here)!;
+        Assert.Equal([$"Your version: {MyLine}", $"Host version: {LaterLine}", "Yours is older. Update this computer."], Says(Mine, Later));
+        Assert.Equal([$"Your version: {LaterLine}", $"Host version: {MyLine}", "The host's is older. Update the host."], Says(Later, Mine));
+        Assert.Equal([$"Your version: {MyLine}", "Host version: 31 Dec 2026 15:58 · c2f2e27d · net 10", "Yours is older. Update this computer."], Says(Mine, Mine with { Time = Mine.Time + 1 }, false, 10));
+        const string unsure = "They differ, but which is older can't be told. Update both.";
+        Assert.Equal([$"Your version: {MyLine}", "Host version: 31 Dec 2026 15:58 · 43f7fbc4 · net 11", unsure], Says(Mine, Later with { Time = Mine.Time, Zone = Mine.Zone }));
+        Assert.Equal([$"Your version: {MyLine}", "Host version: unknown · net 11", unsure], Says(Mine, default(Build)));
+        Assert.Equal(["Your version: unknown · net 11", $"Host version: {MyLine}", unsure], Says(default, Mine));
+        // a host that sends no build is from before builds were sent
+        Assert.Equal([$"Your version: {MyLine}", "Host version: not sent", "The host's is older. Update the host."], Says(Mine, null));
+        Assert.Equal(["Same version, but the city or land files differ. Make them the same on both computers."], Says(Mine, Mine));
+        Assert.Equal(3, Says(Mine, Mine, false, 12).Length);             // the same commit can't have two network versions, and if it had, both are said
+        Assert.Equal(3, Says(default, default(Build)).Length);             // two builds without git are not known to be the same
+        Assert.Equal(["yours is older", "host's is older", "another version", "another version", "host's is older", "another world", "yours is older"],
+            [Row(Mine, Later), Row(Later, Mine), Row(Mine, default(Build)), Row(default, Mine), Row(Mine, null), Row(Mine, Mine), Row(Mine, Later, Why.Version)]);
+        Assert.Equal(Mine, Built.Of("2026-12-31T22:58:07+00:00", "c2f2e27d") with { Zone = Mine.Zone });
+    }
+
+    /// <summary>These answers are for two games that differ, so each must be read by the other one. Read as the game before builds were sent did, in Search.Take and Joining.Take.</summary>
+    [Fact]
+    public void A_game_from_before_builds_were_sent_and_one_from_after_read_each_other()
+    {
+        var (search, wire, question) = Asks();
+        var hosts = new Line();
+        var host = new Host(hosts, new(1), "Victor") { Home = House, Built = Later };
+        var answer = Answer(host, hosts, question, 1);
+        var r = new Reader(answer);                                      // the old one reads the new answer
+        (r.Byte(), r.Long(), r.Long(), r.Short(), r.Long(), r.Byte(), r.Byte()).ToString();
+        Assert.Equal(("Victor", true, Build.Size), (r.Text(Party.LongestName), r.Ok, r.Left));
+        wire.In.Enqueue((answer, At("192.168.1.30")));
+        wire.In.Enqueue((Answer(new Host(hosts, new(1), "Old") { Home = House }, hosts, question, 1)[..^Build.Size], At("192.168.1.31")));       // the new one reads the old answer
+        search.Step(.1);
+        Assert.Equal([$"Victor {Later} Files", "Old  Files"], search.Games.Select(g => $"{g.Name} {g.Built} {g.Not}"));
+
+        foreach (bool old in new[] { false, true })
+        {
+            var asks = new Line();
+            var joining = new Joining(asks, At("192.168.1.20"), "", OnlineTests.Files, "Ann", 7);
+            joining.Step(1);
+            hosts.Out.Clear();
+            hosts.In.Enqueue((asks.Out[0], At("192.168.1.40")));
+            host.Step(2);
+            var refuse = hosts.Out.Single(p => p[0] == (byte)Packet.Refuse);
+            r = new Reader(refuse);                                      // the old one reads the new answer: the files when there are 8 bytes or more
+            (r.Byte(), r.Long()).ToString();
+            Assert.Equal((Why.Files, true, 1ul), ((Why)r.Byte(), r.Left >= sizeof(ulong), r.Long()));
+            asks.In.Enqueue((old ? refuse[..^(sizeof(ushort) + Build.Size)] : refuse, At("192.168.1.20")));
+            joining.Step(3);
+            Assert.Equal(Why.Files, joining.Over);
+            Assert.Equal(new Same(1), joining.HostHas);
+            Assert.Equal(old ? null : (Later, Same.Version), joining.HostRuns);
+        }
     }
 
     [Fact]
@@ -123,7 +185,7 @@ public class SearchTests
             change(bad);
             wire.In.Enqueue((bad[..^bytes], At("192.168.1.30")));
         }
-        for (int n = 1; n < good.Length; n++) Comes(_ => { }, n);          // cut off
+        for (int n = Build.Size + 1; n < good.Length; n++) Comes(_ => { }, n);              // cut off. Without the build at its end it is the answer of an older game
         Comes(b => b[1]++);                                              // not to this question
         Comes(b => b[27] = 0);                                           // nobody there
         Comes(b => b[27] = 4);                                           // more than fit in

@@ -20,6 +20,7 @@ static class Cli
         ["mark"] = MarkCommand.Run,
         ["flicker"] = FlickerCommand.Run,
         ["session"] = SessionCommand.Run,
+        ["sketch"] = SketchCommand.Run,
         ["new-building"] = NewBuildingCommand.Run,
     };
     /// <summary>Takes what a command knows long before the rest. Null: then nobody waits for it, and it only gives its whole answer.</summary>

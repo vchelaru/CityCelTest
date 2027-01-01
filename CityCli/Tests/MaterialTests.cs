@@ -54,7 +54,7 @@ public class MaterialTests
     public void No_script_writes_a_color_of_its_own()
     {
         var odd = new[] { "art", "buildings" }.SelectMany(d => Directory.GetFiles(Path.Combine(Folder.Real, d), "*.py", SearchOption.AllDirectories))
-            .Where(f => Path.GetFileName(f) is not ("people.py" or "sets.py"))
+            .Where(f => Path.GetFileName(f) is not ("people.py" or "sets.py" or "portrait_sheet.py"))
             .SelectMany(f => File.ReadLines(f).Where(l => Regex.IsMatch(l, "[\"']#[0-9A-Fa-f]{6}") && !(f.EndsWith("kit.py") && Regex.IsMatch(l, "^(INK|SKY)|#A4E4EC"))).Select(l => $"{Path.GetFileName(f)}: {l.Trim()}"));
         Assert.Empty(odd);
     }

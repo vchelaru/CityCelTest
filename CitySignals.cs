@@ -19,7 +19,7 @@ public sealed partial class CityGame
 
     void StepSignal(bool left, bool right, float steer, float seconds)
     {
-        if (_signal.Step(left, right, steer, seconds)) Session?.Note($"signal side={_signal.Side} by={_signal.By}");
+        if (_signal.Step(left, right, steer, seconds, _car.State.Heading)) Session?.Note($"signal side={_signal.Side} by={_signal.By}");
     }
 
     /// <summary>The lamps of one side of a car, bent as it is. Those of a whole car are there once it can bend, because that knows where they are.</summary>
