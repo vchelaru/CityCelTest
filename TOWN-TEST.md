@@ -9,6 +9,12 @@
 
 # Watase, the largest city
 
+## What the user said when driving it (1 January 2027). Recorded only, not worked on
+
+The marks are in `marks.txt` of the play folder; `citycli mark <number>` draws the view.
+
+- **108, Hon_kaido at 633 left, seen from 50 m:** "look at this weird road how it's straight then unnecessarily curves probably to match the city layout, not sure". The rule about bends is in the grow-town skill. Not yet known: what the bend there was drawn for.
+
 An old road from Sakura to Shinto met the old arm of the Tatsugawa here. Everything since then was added to it: 2.2 x 1.5 km, 3.5 times the area of Shinto.
 
 The ages, in order: the old road with its inns, the river and the shrine; the railway and the quarter at its station; homes planned at once in the sixties; what filled the gaps later; a village in the east that the city reached.
