@@ -46,8 +46,8 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
     /// <summary>The quest that begins when it ends, or "".</summary>
     public string Next => (Rows[^1].Action as QuestActions.End)?.Next ?? "";
 
-    /// <summary>Who speaks in it, and in which mood.</summary>
-    public IEnumerable<(string Speaker, string Mood)> Faces => Rows.SelectMany(r => r.Action is QuestWatch watch ? watch.Then : [r.Action]).OfType<QuestActions.Say>().Select(s => s.Face).Distinct();
+    /// <summary>Who speaks in it, in which mood, and in which row of the spreadsheet.</summary>
+    public IEnumerable<(int Row, string Speaker, string Mood)> Said => Rows.SelectMany((r, i) => (r.Action is QuestWatch watch ? watch.Then : [r.Action]).OfType<QuestActions.Say>().Select(s => (Lines[i], s.Face.Speaker, s.Face.Mood)));
 
     /// <summary>The row of the spreadsheet that each of Rows is, from 1.</summary>
     public int[] Lines { get; init; } = [];
