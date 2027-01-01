@@ -39,6 +39,17 @@ public class QuestFileTests
         Assert.Equal((null, null, QuestState.Done), (story.Playing, story.Current, story.State("test")));
     }
 
+    [Theory]
+    [InlineData("Alex", "Happy birthday, Alex!")]
+    [InlineData("", "Happy birthday!")]
+    public void A_line_says_the_name_of_the_player(string name, string said)
+    {
+        var story = new Story(Read(Head + "a,home,start,,T\n,,say,Mom,\"Happy birthday, {player}!\"\n,,end,,")) { Player = () => name };
+        story.Play(story.Book.Played[0]);
+        story.Step(0);
+        Assert.Equal(said, story.Text);
+    }
+
     [Fact]
     public void A_file_with_semicolons_reads_the_same()
         => Assert.Equal("Yes, it's time", Read("point;place;action;who;details\na;home;start;;Yes, it's time\n;;end;;").Quests.Single().Title);
@@ -53,6 +64,7 @@ public class QuestFileTests
     [InlineData("a,,say,Dad,Hi\n,,end,,", 2, "a quest begins with the action start")]
     [InlineData("a,,start,,T\n,,say,Dad,Hi", 3, "a quest ends with the action end")]
     [InlineData("a,,start,,T\nb,,wait,,1\na,,end,,", 4, "another point a above")]
+    [InlineData("a,,start,,T\n,,end,,tomorrow", 3, "there is no quest 'tomorrow' that could begin at the end: write test, or nothing")]
     [InlineData("a,,start,,T\n,,say,Dad,\"Hi", 3, "a cell begins with a quote")]
     public void A_mistake_is_named_with_its_row(string rows, int row, string message)
     {

@@ -8,7 +8,7 @@ namespace CityCelTest;
 public static class SceneActions
 {
     static readonly (string Word, Func<QuestRow, QuestAction> Make)[] Kinds =
-        [("weather", r => new Weather(r)), ("hour", r => new Hour(r)), ("traffic", r => new Traffic(r)), ("fade", r => new Fade(r)), ("look", r => new Look(r)), ("car", r => new Car(r)), ("fail", Fail)];
+        [("weather", r => new Weather(r)), ("hour", r => new Hour(r)), ("traffic", r => new Traffic(r)), ("fade", r => new Fade(r)), ("look", r => new Look(r)), ("car", r => new Car(r)), ("ask", r => new Ask(r)), ("fail", Fail)];
 
     /// <summary>Adds the quests of the folder quests/ to the book. The places are those that the plans of the towns name.</summary>
     public static void Read(StoryBook book, IEnumerable<CityGen.Plan> towns) =>
@@ -97,12 +97,33 @@ public static class SceneActions
         public override void Begin(Story story) => Game(story).SetWeather(_name);
     }
 
-    /// <summary>details: "23:30". The clock stands still there.</summary>
-    sealed class Hour(QuestRow row) : QuestAction
+    /// <summary>details: name. The player types it, and {player} in a line is that from then on.</summary>
+    sealed class Ask(QuestRow row) : QuestAction
     {
-        // spreadsheet programs like to add the seconds
-        readonly double _hour = Day.Clock(row.Details) ?? (TimeOnly.TryParseExact(row.Details, "H:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t.ToTimeSpan().TotalHours : throw new FormatException($"'{row.Details}' is no time: write it as 23:30"));
-        public override void Begin(Story story) => Game(story).HoldHour(_hour);
+        readonly string _what = row.Details == "name" ? row.Details : throw new FormatException($"'{row.Details}' is nothing to ask: write name");
+        bool _told;
+        public override void Begin(Story story) => _told = false;
+        public override bool Step(Story story, float seconds)
+        {
+            if (!_told && !Game(story).Pause.Open) Game(story).AskName(() => _told = true);       // again, when the window was closed without a name
+            return _told;
+        }
+    }
+
+    /// <summary>details: "23:30". The clock stands still there until the quest ends. With "9:00, goes on" it stays that hour at the end, and only a quest that is left gives the old one back.</summary>
+    sealed class Hour : QuestAction
+    {
+        readonly double _hour;
+        readonly bool _stays;
+        public Hour(QuestRow row)
+        {
+            var w = row.Details.Split(',', StringSplitOptions.TrimEntries);
+            _stays = w is [_, "goes on"];
+            // spreadsheet programs like to add the seconds
+            _hour = w.Length == (_stays ? 2 : 1) && (Day.Clock(w[0]) ?? (TimeOnly.TryParseExact(w[0], "H:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t.ToTimeSpan().TotalHours : null)) is { } hour
+                ? hour : throw new FormatException($"'{row.Details}' is no time: write it as 23:30, or as '9:00, goes on' when the day goes on from there after the quest");
+        }
+        public override void Begin(Story story) => Game(story).HoldHour(_hour, _stays);
     }
 
     /// <summary>details: none or normal.</summary>

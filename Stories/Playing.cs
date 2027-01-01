@@ -8,7 +8,7 @@ public sealed partial class Story
     public int Row => _row;
     Spot? _driveTo;                                         // where the player drives to
     bool _reached;
-    readonly List<(string What, Action Back)> _undo = new();
+    readonly List<(string What, Action Back, bool Stays)> _undo = new();
 
     public PlayedQuest? Playing { get; private set; }
     /// <summary>What happens now in it.</summary>
@@ -21,6 +21,9 @@ public sealed partial class Story
     /// <summary>A quest shows something, so the car stands and the keys aren't for driving.</summary>
     public bool Stages => Doing is { Drives: false };
     internal bool Arrived => _reached;
+    /// <summary>What a line has in place of {player}, or empty when nobody knows the name.</summary>
+    public Func<string> Player { get; init; } = () => "";
+    string Named(string text) => !text.Contains("{player}") ? text : Player() is { Length: > 0 } name ? text.Replace("{player}", name) : text.Replace(", {player}", "").Replace("{player}", "you");
     /// <summary>For the actions of the game: what they act on.</summary>
     public object? Game { get; init; }
 
@@ -47,30 +50,35 @@ public sealed partial class Story
         if (Current == quest) Current = Book.Quests.Find(q => Active(q) != null);
     }
 
-    internal void Finish()
+    /// <summary>next: another quest that begins now, or empty.</summary>
+    internal void Finish(string next)
     {
         var quest = Playing!.Quest;
-        Stop();
+        Stop(true);
         Set(quest, QuestState.Done, null);
         Over = null;                                      // its last lines were the end
+        if (next != "") Play(Book.Played.Find(q => q.Quest.Name == next)!);
     }
 
-    void Stop()
+    void Stop(bool ends = false)
     {
         (Playing, _driveTo, _reached, Inside) = (null, null, false, null);
         _failed = null;
         _watches.Clear();
         _kept.Clear();
         Shown.Clear();
-        for (int i = _undo.Count - 1; i >= 0; i--) _undo[i].Back();
+        for (int i = _undo.Count - 1; i >= 0; i--) if (!ends || !_undo[i].Stays) _undo[i].Back();
         _undo.Clear();
         Changes++;
     }
 
-    /// <summary>What gives back something that the quest changes. Only the first for each kind counts: later ones would come back to what the quest itself did.</summary>
-    public void Undo(string what, Action back)
+    /// <summary>What gives back something that the quest changes. Only the first for each kind counts: later ones would come back to what the quest itself did.
+    /// stays: only when the quest is left, and not when it ends.</summary>
+    public void Undo(string what, Action back, bool stays = false)
     {
-        if (!_undo.Exists(u => u.What == what)) _undo.Add((what, back));
+        int there = _undo.FindIndex(u => u.What == what);
+        if (there < 0) _undo.Add((what, back, stays));
+        else _undo[there] = _undo[there] with { Stays = stays };
     }
 
     /// <summary>Every frame.</summary>

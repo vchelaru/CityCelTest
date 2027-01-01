@@ -90,10 +90,11 @@ public sealed partial class CityGame
         BeginRain();
     }
 
-    internal void HoldHour(double hour)
+    internal void HoldHour(double hour, bool stays)
     {
         double before = _day.Hour;
-        _story.Undo("hour", () => { _day.Stands = false; _day.Set(before); });
+        _story.Undo("hour", () => _day.Set(before), stays);
+        _story.Undo("clock", () => _day.Stands = false);
         _day.Stands = true;
         _day.Set(hour);
     }
@@ -130,7 +131,13 @@ public sealed partial class CityGame
         (_look, _looked, _lookFor) = (place, 0, seconds);
     }
 
-    (Vector3 Eye, Vector3 Target) View()
+    internal void AskName(Action done) => _pause.AskName(() =>
+    {
+        KeptSettings.Write(_settings, "name", Typed(PauseMenu.Name));
+        done();
+    });
+
+    internal (Vector3 Eye, Vector3 Target) View()
     {
         var (eye, target, _) = Follow();
         if (_look is { } at)

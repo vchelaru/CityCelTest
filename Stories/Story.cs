@@ -118,7 +118,7 @@ public sealed partial class Story
             switch (Talk.Lines[_line])
             {
                 case Say say:
-                    (Speaker, Text, Mood) = (say.Speaker, say.Text, say.Mood);
+                    (Speaker, Text, Mood) = (say.Speaker, Named(say.Text), say.Mood);
                     foreach (var c in say.Choices) if (Holds(c.If)) { _choices.Add(c.Text); _leads.Add(c.To); }
                     return;
                 case Go go: _line = Holds(go.If) ? go.To : _line + 1; break;

@@ -33,6 +33,20 @@ public class QuestTests
         arrive,,look,,
         ,,say,Neighbor,Here we are.
         ,,fade,,out 0.2
+        ,,ask,,name
+        ,,end,,waking
+        """;
+    const string Morning = """
+        point,place,action,who,details
+        morning,home,start,,Morning
+        ,,fade,,out
+        ,,hour,,"9:00, goes on"
+        ,,weather,,clear
+        ,,car,,
+        ,,look,,
+        ,,fade,,in 0.2
+        ,,say,Mom (happy),"Good morning, {player}!"
+        ,,look,,"car, in 0.5"
         ,,end,,
         """;
 
@@ -40,6 +54,7 @@ public class QuestTests
     {
         var f = new Folder(Plan);
         f.Write("quests/night.csv", Night);
+        f.Write("quests/waking.csv", Morning);
         return f;
     }
 
@@ -51,7 +66,7 @@ public class QuestTests
         using var f = City();
         var told = f.Draw("quest", with);
         Assert.True(told.Code == 0, told.Text);
-        const string day = "14:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock goes; ", night = "rain 0.8, wind 26, car 2, ", ride = "at 158 70: 23:00, " + night + "damage 0, traffic normal, dark 0.0, clock stands; quest [Night / Drive to the doctor]";
+        const string day = "14:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock goes;", night = "rain 0.8, wind 26, car 2, ", ride = "at 158 70: 23:00, " + night + "damage 0, traffic normal, dark 0.0, clock stands; quest [Night / Drive to the doctor]";
         Assert.Equal($"""
             before: {day}
             Main Story: Night
@@ -67,8 +82,13 @@ public class QuestTests
             detour: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands; talk Mom: Let's get there quickly! (more)
             once more, {ride}
             arrived: 23:00, {night}damage 0, traffic normal, dark 0.0, clock stands; talk Neighbor: Here we are. (more)
-            after: {day}
-            """.Trim(), told.Text);
+            asks: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands;
+            no name: Type your name first, in English letters or digits.
+            typed: {(with == "pad" ? "AB" : "WR")}, stands
+            morning: 9:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock stands; talk Mom: Good morning, {(with == "pad" ? "AB" : "WR")}! (more)
+            the camera goes to the car without a cut
+            after: {day.Replace("14:00", "9:00")}
+            """, told.Text);
     }
 
     [Fact]

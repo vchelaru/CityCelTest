@@ -21,27 +21,12 @@ public sealed class Sharpness(string? file = null, float first = 2)
     public void Turn(int by)
     {
         _step = (_step + by + Steps.Length) % Steps.Length;
-        if (file == null) return;
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            System.IO.File.WriteAllText(file, FormattableString.Invariant($"sharpness {Now}\n"));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }          // it holds until the game ends
+        KeptSettings.Write(file, "sharpness", FormattableString.Invariant($"{Now}"));
     }
 
     /// <summary>As when the game started.</summary>
     public void Reset() => _step = Read(file, first);
 
     static int Read(string? file, float first)
-    {
-        try
-        {
-            if (file != null && System.IO.File.Exists(file))
-                foreach (var line in System.IO.File.ReadLines(file))
-                    if (line.Split(' ') is ["sharpness", var x] && float.TryParse(x, CultureInfo.InvariantCulture, out float now) && Array.IndexOf(Steps, now) is >= 0 and var step) return step;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        return Array.IndexOf(Steps, first);
-    }
+        => float.TryParse(KeptSettings.Read(file, "sharpness"), CultureInfo.InvariantCulture, out float now) && Array.IndexOf(Steps, now) is >= 0 and var step ? step : Array.IndexOf(Steps, first);
 }
