@@ -26,7 +26,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 | T | | on to the next time of day |
 | , and . | d-pad left and right | one hour back or on |
 | H | | load the files in `cars/`, `handling.txt`, `daylight.txt`, `materials.txt`, `effects.txt`, `clouds.txt`, `lightning.txt`, `traffic.txt`, `people.txt`, `paint.txt`, `shops.txt`, `city.txt`, `towns/`, `buildings/`, `talks/` and `quests/` again |
-| Esc | Start | pause: everything stands still, and a window has Resume, Restart and Exit (in a browser no Exit). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume. Host a game and Join a game are here too, see [Playing together](#playing-together); then nothing stands still. Sharpness, from 2x to 0.5x, is how many pixels the scene is drawn with for each one of the window, across and down: A and D or the d-pad change it at once, Enter, A or a click take the next. It begins at 0.5x, also in the browser. Lower is faster when the graphics card is the limit. It is remembered in `out/settings.txt` |
+| Esc | Start | pause: everything stands still, and a window has Resume, Restart and Exit (in a browser no Exit). W, S, the arrow keys or the d-pad, then Enter or A, or the mouse. Esc again: resume. Stories lists every story in order: Enter or A starts one, the wheel scrolls too, and while one plays this window has Leave the story. Host a game and Join a game are here too, see [Playing together](#playing-together); then nothing stands still. Sharpness, from 2x to 0.5x, is how many pixels the scene is drawn with for each one of the window, across and down: A and D or the d-pad change it at once, Enter, A or a click take the next. It begins at 0.5x, also in the browser. Lower is faster when the graphics card is the limit. It is remembered in `out/settings.txt` |
 
 A gamepad can be plugged in at any time, and the keys keep working. The hints on the screen name the buttons or the keys, whichever were used last.
 
@@ -35,7 +35,7 @@ A gamepad can be plugged in at any time, and the keys keep working. The hints on
 Up to three players drive in one city, each on their own computer. It belongs to the one who hosts; the others come and leave whenever they want.
 
 1. The host presses Esc, chooses Host a game, types a name and chooses Start.
-2. The others press Esc, choose Join a game, type a name and choose the game from the list of those on the home network. A game that can't be joined says why: it is full, or has another version of the game or other text files.
+2. The others press Esc, choose Join a game, type a name and choose the game from the list of those on the home network. A game that can't be joined says why: it is full, or has another version, and then both versions and whose is older.
 
 Each start of the game asks for the name again. With a gamepad, A on a box opens letters to choose from: A types, X erases, B is done.
 

@@ -60,6 +60,18 @@ public readonly record struct Same(ulong Files)
     public static Same? Read(ReadOnlySpan<byte> bytes) => bytes.Length == 8 ? new(BitConverter.ToUInt64(bytes)) : null;
 }
 
+/// <summary>Which build of the game a computer runs, so that two that differ can say whose is older. It is only added at the end of an answer, where a game from before it doesn't read on.</summary>
+/// <param name="Time">When its commit was made, in seconds since 1970. 0: unknown.</param>
+/// <param name="Zone">Of the clock of whoever made the commit, in quarters of an hour.</param>
+/// <param name="Commit">The first 8 hex digits. 0: unknown.</param>
+public readonly record struct Build(uint Time, sbyte Zone, uint Commit)
+{
+    public const int Size = 9;
+    public void Write(ref Writer w) { w.Int(Time); w.Byte((byte)Zone); w.Int(Commit); }
+    /// <summary>Null when the answer ends here: it is of a game from before builds were sent.</summary>
+    public static Build? Read(ref Reader r) => r.Left < Size ? null : new(r.Int(), (sbyte)r.Byte(), r.Int());
+}
+
 /// <summary>One of those in the game.</summary>
 public sealed class Player(int number, string name)
 {

@@ -11,6 +11,8 @@ public interface IRough
     GroundPoint? At(double x, double y, float below) => At(x, y);
     /// <summary>The lowest deck over a place whose underside is above this height: its top and its underside.</summary>
     (float Top, float Bottom)? Over(double x, double y, float above) => null;
+    /// <summary>The surface of the water there, also where the ground is higher.</summary>
+    (float Height, Vector2 Slope)? WaterAt(double x, double y) => null;
     /// <summary>As IWorld.PushOut.</summary>
     Vector2 PushOut(double x, double y, float radius, float height) => Vector2.Zero;
     /// <summary>At finds nothing outside of it.</summary>
@@ -19,9 +21,9 @@ public interface IRough
 
 /// <summary>
 /// Smooth uneven ground: heights at the points of a fine square grid, and between them one curved surface through all of them (Catmull-Rom),
-/// whose slope has no jumps. So a car feels bumps and no joints. All numbers count from its own 0,0, which lies at at.
+/// whose slope has no jumps. So a car feels bumps and no joints. All numbers count from its own 0,0, which lies at at. water: its surface at the same points, or far below.
 /// </summary>
-public sealed class HeightField(Vector2 at, Vector2 corner, int nx, int ny, float step, float[] heights, Surface[] surfaces) : IRough
+public sealed class HeightField(Vector2 at, Vector2 corner, int nx, int ny, float step, float[] heights, Surface[] surfaces, float[]? water = null) : IRough
 {
     public CityGen.Rect Land => new(at.X + corner.X, at.Y + corner.Y, (double)at.X + corner.X + (nx - 1) * step, (double)at.Y + corner.Y + (ny - 1) * step);
 
@@ -31,6 +33,18 @@ public sealed class HeightField(Vector2 at, Vector2 corner, int nx, int ny, floa
         if (!(u >= 0 && v >= 0 && u <= nx - 1 && v <= ny - 1)) return null;
         var (h, slope) = Here(u, v);
         return new(h, surfaces[(int)(v + .5f) * nx + (int)(u + .5f)], slope);
+    }
+
+    public (float Height, Vector2 Slope)? WaterAt(double x, double y)
+    {
+        float u = (float)(x - at.X - corner.X) / step, v = (float)(y - at.Y - corner.Y) / step;
+        if (water == null || !(u >= 0 && v >= 0 && u <= nx - 1 && v <= ny - 1)) return null;
+        int i = Math.Min((int)u, nx - 2), j = Math.Min((int)v, ny - 2);
+        float a = water[j * nx + i], b = water[j * nx + i + 1], c = water[(j + 1) * nx + i], d = water[(j + 1) * nx + i + 1];
+        if (Math.Min(Math.Min(a, b), Math.Min(c, d)) < -100) return null;
+        (u, v) = (u - i, v - j);
+        var slope = new Vector2(float.Lerp(b - a, d - c, v), float.Lerp(c - a, d - b, u));
+        return (a + (b - a) * u + slope.Y * v, slope / step);
     }
 
     /// <summary>u, v: in steps of the grid.</summary>

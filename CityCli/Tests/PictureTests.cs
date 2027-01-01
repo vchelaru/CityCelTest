@@ -94,7 +94,7 @@ public class PictureTests
     }
 
     [Fact]
-    public void A_click_on_the_map_sets_a_destination_and_leaves_the_car_and_the_quest_gets_its_line_back()
+    public void A_click_on_the_map_sets_a_destination_and_leaves_the_car_and_the_quest_gets_its_line_back_and_the_dashboard_says_how_far_it_is()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0\nroad West street 30,0 -> 30,60\nroad East street 100,0 -> 100,60\nroad Back street 30,60 -> 100,60", here: false);
         f.Write("talks/one.txt", "quest far: Far away\nstep there: Drive there\n  place Alpha.Main at 60\n  radius 3\n\ntalk begin\nMika: Go there.\nstart far\n");
@@ -103,10 +103,11 @@ public class PictureTests
         Assert.Equal([
             "click: destination 198,70, line 198,70, map True, car stands",
             "on its flag: destination none, line none, map True, car stands",
-            "there: destination none, line none, map False, car is elsewhere",
-            "quest: destination none, line 160,50, map False, car stands",
-            "A: the line leads there",
-            "there, with the quest: destination none, line 160,50, map False, car is elsewhere",
+            "map closed: 100 m above the round map", "closer: 40 m above the round map",
+            "there: destination none, line none, map False, car is elsewhere", "there: none above the round map",
+            "quest: destination none, line 160,50, map False, car stands", "quest: 60 m above the round map",
+            "A: the line leads there", "A, map closed: 220 m above the round map",
+            "there, with the quest: destination none, line 160,50, map False, car is elsewhere", "there, with the quest: 70 m above the round map",
             "double click: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True",
             "X: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True"], text.Split('\n'));
     }
@@ -149,7 +150,7 @@ public class PictureTests
         var (text, code) = f.Draw("own-draws");
         Assert.True(code == 0, text);
         // where they are the default they have to draw. Elsewhere they may switch themselves off, and the pictures are MonoGame's twice
-        if (OperatingSystem.IsWindows()) Assert.Equal(["14:00, 2 pictures: 0 pixels differ, drawn by OwnDraws", "21:00, 2 pictures: 0 pixels differ, drawn by OwnDraws"], text.Split('\n'));
+        if (OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()) Assert.Equal(["14:00, 2 pictures: 0 pixels differ, drawn by OwnDraws", "21:00, 2 pictures: 0 pixels differ, drawn by OwnDraws"], text.Split('\n'));
         else Assert.All(text.Split('\n'), line => Assert.Contains(" 2 pictures: 0 pixels differ, ", line));
     }
 
@@ -237,8 +238,10 @@ public class PictureTests
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         var (text, code) = f.Draw("same-world");
         Assert.True(code == 0, text);
-        const string says = "The host's city is not the same as yours. Get the newest version of the game on both computers, without changes in its files, and start both again.";
-        Assert.Equal(["other ends of lines, H: nothing", "changed on disk: nothing", "H: text,land", "list: Victor's game, 1 of 3 players (another version of the city)", $"chosen: {says}", $"at the address: {says}",
+        // the host there is of a commit a day later
+        string says = $"Your version: {Built.Line} | Host version: {Built.Says(Built.Here with { Time = Built.Here.Time + 86400, Commit = 0x43f7fbc4 }, Online.Same.Version)} | Yours is older. Update this computer.";
+        Assert.Contains(" · 43f7fbc4 · net ", says);
+        Assert.Equal(["other ends of lines, H: nothing", "changed on disk: nothing", "H: text,land", "list: Victor's game, 1 of 3 players (yours is older)", $"chosen: {says}", $"at the address: {says}",
             "worlds recorded: 2, the last one is this: True", "search found: True", "join failed: True"], text.Split('\n'));
     }
 
@@ -251,7 +254,7 @@ public class PictureTests
         Assert.True(code == 0, text);
         const string noName = "says Type your name first, in English letters or digits.";
         Assert.Equal(["Join a game: Join box 0", $"no name: Join box 0, {noName}",
-            "name ZOEQ, games Ben's game, 3 of 3 players (full), Christopher's game, 1 of 3 players (another version of the game), Victor's game, 1 of 3 players",
+            "name ZOEQ, games Ben's game, 3 of 3 players (full), Christopher's game, 1 of 3 players (host's is older), Victor's game, 1 of 3 players",
             "full: Join Ben's game, 3 of 3 players", "chosen: Join Ben's game, 3 of 3 players, says 3 play there already.", "joined without a code: True, closed, at the host Victor, ZOEQ",
             "again: name ZOEQ", "Type an address: Address box 0", "wrong address: Address box 0, says That is no address. It looks like 192.168.1.20 or 192.168.1.20:47800.",
             "wants a code: Code box 0", "none typed: Code box 0, says Type the code first.", "wrong code: Code box 0, says The code is wrong. The host sees it in the window of Esc.",

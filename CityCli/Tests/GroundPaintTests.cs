@@ -74,6 +74,10 @@ public class GroundPaintTests
         Assert.All(water, c => Assert.True(GroundPaint.Is(c.Mid) && c.Normal.ToVector4().W <= 0));
         Assert.Contains(water, c => c.Normal.ToVector4().W == 0);
         Assert.Contains(water, c => c.Normal.ToVector4().W < -.9f);
+        // rain falls on the surface of the lake beside it
+        var (lake, (x, y)) = (region.Plan.Land!.Land.Lakes[0], (4060, -2400));
+        var at = Enumerable.Range(0, tiles.Count).Select(i => tiles[i]).First(t => t.Land.Contains(x, y));
+        Assert.Equal(lake.Z, at.WaterAt(x, y)!.Value.Height, .001);
         Assert.DoesNotContain(corners, c => GroundPaint.Is(c.Mid) && c.Mid.PackedValue << 8 == palette["rock"].Mid.PackedValue << 8);
         var sand = Of("sand");
         Assert.NotEmpty(sand);

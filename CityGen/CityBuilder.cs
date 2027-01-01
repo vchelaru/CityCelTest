@@ -571,7 +571,7 @@ public sealed partial class CityBuilder
             bool Stands(Pier pier, double far) => !OnAsphalt(pier.Area, r => far < 34 ? r.Walk + .2 : .3) && !_walls.Exists(w => w.Overlaps(pier.Area)) && !_taken.Exists(t => t.Overlaps(pier.Area));
             for (double s = 0; s <= d.Line.Length; s += 1)
             {
-                if (Open(s) < Deck.Open || s - last < 22) continue;
+                if (Open(s) < Deck.Open || s - last < 22 || d.Left(s) < d.Half) continue;      // none under the narrowing lane of a ramp: its middle is outside it
                 var pier = One(s);
                 if (!Stands(pier, s - last))
                 {
@@ -1399,7 +1399,17 @@ public sealed partial class CityBuilder
         }
         foreach (int side in new[] { -1, 1 })
             foreach (var (a, b) in r.Flush ? [] : Runs(.6, c => Leaves(c, side)))
-                Lay("line", a, b, side * (r.Half - .34), side * (r.Half - .22));
+            {
+                // dashes where the lane of a ramp lies beside the road: the line ends there
+                double at = a;
+                foreach (var (from, to) in BesideRamps(r, side).Where(l => l.From < b && l.To > a).OrderBy(l => l.From))
+                {
+                    if (from > at) Lay("line", at, from, side * (r.Half - .34), side * (r.Half - .22));
+                    Lay("dash", Math.Max(from, a), Math.Min(to, b), side * (r.Half - .34), side * (r.Half - .22));
+                    at = Math.Min(to, b);
+                }
+                if (b > at) Lay("line", at, b, side * (r.Half - .34), side * (r.Half - .22));
+            }
 
         if (r.Flush) FlushEdges(r, s, (pad, side) => Runs(pad, c => Leaves(c, side)));
 
@@ -1424,7 +1434,15 @@ public sealed partial class CityBuilder
                 {
                     // on the far left corner, with its arm over the lanes; the road may go on there as a wider one
                     double half = _plan.Roads.Where(o => o == r || GoesOn(r, c.U, o) || o.Vertical == r.Vertical && Math.Abs(o.C - r.C) <= 1 && o.A <= c.U + 1 && o.B >= c.U - 1).Max(o => o.Half);
-                    var (x, y) = r.At(c.U - d * (c.Half + .7), left * (half + .6));
+                    double far = c.U - d * (c.Half + .7);
+                    var (x, y) = r.At(far, left * (half + .6));
+                    // where another road goes on from there at a slight angle, beside that one
+                    if ((far < r.A || far > r.B) && _plan.Roads.Find(o => o != r && GoesOn(r, c.U, o)) is { } next)
+                    {
+                        double u = Away(next.A) < Away(next.B) ? next.A + c.Half + .7 : next.B - c.Half - .7;
+                        (x, y) = new[] { next.At(u, half + .6), next.At(u, -half - .6) }.MinBy(p => (p.X - x) * (p.X - x) + (p.Y - y) * (p.Y - y));
+                        double Away(double end) => next.At(end, 0) is var e && r.At(c.U, 0) is var at ? Math.Abs(e.X - at.X) + Math.Abs(e.Y - at.Y) : 0;
+                    }
                     int turn = r.Vertical ? (d < 0 ? 0 : 180) : ((d < 0 ? 270 : 90) + r.Turn(c.U) + 360) % 360;
                     s.Pieces.Add(new($"light_{(c.NorthSouth ? "red" : "blue")}_{(r.Rank == 0 ? 36 : 24)}", x, y, 0, turn));
                 }

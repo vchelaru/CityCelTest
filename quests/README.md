@@ -1,7 +1,7 @@
 # Quests
 
 Each `.csv` file here is a quest, and its file name is the quest's name. Edit it in a spreadsheet program or as text, save, and press H in the running game.
-Start it in the game: Esc, "Story: ...". `citycli talk` finds mistakes and names the row, `citycli talk <name>` takes a picture of every line and drives the drives.
+Start it in the game: Esc, Stories. `citycli talk` finds mistakes and names the row, `citycli talk <name>` takes a picture of every line and drives the drives.
 
 | Column | What goes in |
 |---|---|

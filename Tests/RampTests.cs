@@ -97,13 +97,52 @@ public class RampTests
             deck.Line.Locate(p.X + works.At.X, p.Y + works.At.Y, out double s, out double off) && s > from && s < to && off > deck.Half - .1 && off < deck.Edge + .1 && p.Z > deck.At(s).Z - .1));
         Assert.Equal(0, Walls(387, 423));
         Assert.True(Walls(300, 350) > 10);
-        // and the road is whole from the middle of the deck to the far edge of the ramp
+        // and the road is whole from the middle of the deck to the far edge of the ramp, before its lane narrows
         for (double off = 0; off < deck.Edge + 2 * Ramp.Half - .1; off += .5)
-            Assert.Contains(works.Faces, f => f.Color == "road" && deck.Line.At(405, off) is var (x, y) && Inside(f, new((float)(x - works.At.X), (float)(y - works.At.Y))));
+            Assert.Contains(works.Faces, f => f.Color == "road" && deck.Line.At(390, off) is var (x, y) && Inside(f, new((float)(x - works.At.X), (float)(y - works.At.Y))));
         static bool Inside(Playground.Face f, Vector2 p)
         {
             Vector2[] c = [new(f.A.X, f.A.Y), new(f.B.X, f.B.Y), new(f.C.X, f.C.Y), new(f.D.X, f.D.Y)];
             return Enumerable.Range(0, 4).All(i => (c[(i + 1) % 4].X - c[i].X) * (p.Y - c[i].Y) - (c[(i + 1) % 4].Y - c[i].Y) * (p.X - c[i].X) >= -1e-3f) || Enumerable.Range(0, 4).All(i => (c[(i + 1) % 4].X - c[i].X) * (p.Y - c[i].Y) - (c[(i + 1) % 4].Y - c[i].Y) * (p.X - c[i].X) <= 1e-3f);
+        }
+    }
+
+    /// <summary>The lane doesn't begin or end as a step of the wall: over 30 m it grows out of the edge of the road, and narrows into it, and the outer wall comes along.</summary>
+    [Fact]
+    public void The_lane_of_a_ramp_narrows_to_nothing_over_30_m_where_it_begins_and_where_it_ends()
+    {
+        var (up, deck) = (Rampu.Up.Deck, Rampu.Kosoku);
+        double length = up.Line.Length;
+        // from its middle to the left edge of its road: all of it, half of it 15 m before the end, and the edge of the deck at the end
+        foreach (var (s, left) in new[] { (0, -up.Edge), (15, (up.Half - up.Edge) / 2), (Ramp.Taper, up.Half), (100, up.Half), (length - Ramp.Taper, up.Half), (length - 15, (up.Half - up.Edge) / 2), (length, -up.Edge) })
+            Assert.Equal(left, up.Left(s), 6);
+        var works = Works.In(Rampu.Region).First();
+        // how far the outer wall of the ramp stands from the edge of the deck's road, so far along the deck
+        double Wall(double at) => works.Faces.Where(f => f.Color == "concrete" && Math.Abs(f.A.Z - f.C.Z) > .5f).SelectMany(f => new[] { f.A, f.C })
+            .Select(p => deck.Line.Locate(p.X + works.At.X, p.Y + works.At.Y, out double s, out double off) && Math.Abs(s - at) < 1.1 && off > deck.Half - .1 && off < deck.Half + 6 && p.Z > deck.At(s).Z - .1 ? off - deck.Half : double.NaN)
+            .Where(off => !double.IsNaN(off)).DefaultIfEmpty(double.NaN).Min();
+        Assert.InRange(Wall(425 - Ramp.Taper - 10), 2 * Ramp.Half, 2 * Ramp.Half + Deck.Parapet + .05);
+        Assert.InRange(Wall(425 - 15), Ramp.Half - .3, Ramp.Half + .5);
+        Assert.InRange(Wall(425), -.05, .3);
+        // and the ground that a car drives on ends at that wall: 4 m out there is road 40 m before the end, and nothing 5 m before it
+        bool Carries(double at, double off) => deck.Line.At(at, off) is var (x, y) && Rampu.Ground.DeckAt(new((float)x, (float)y)) is { } road && Math.Abs(road.Top - deck.At(at).Z) < .2;
+        Assert.True(Carries(385, deck.Half + 4));
+        Assert.True(Carries(420, deck.Half - 1));
+        Assert.False(Carries(420, deck.Half + 4));
+    }
+
+    /// <summary>Beside the lane of a ramp the edge line of a road on the ground is dashes, as it is on a deck: the solid line stops there and begins again behind it.</summary>
+    [Fact]
+    public void Beside_a_ramp_the_edge_line_of_the_road_is_dashes()
+    {
+        var marks = Rampu.Hub.Sections.SelectMany(s => s.Marks).ToList();
+        // Nobori leaves the north side of Iriguchi from -230 to -170, and Kudari joins the south side of Showa from -235 to -295
+        foreach (var (y, from, to) in new[] { (6 - .28, -230.0, -170.0), (560 - 10.5 + .28, -295.0, -235.0) })
+        {
+            Assert.DoesNotContain(marks, m => m.Kind == "line" && m.Area.Y0 < y && m.Area.Y1 > y && m.Area.X0 < to - .01 && m.Area.X1 > from + .01);
+            Assert.Contains(marks, m => m.Kind == "dash" && m.Area.Y0 < y && m.Area.Y1 > y && Math.Abs(m.Area.X0 - from) < .01 && Math.Abs(m.Area.X1 - to) < .01);
+            Assert.Contains(marks, m => m.Kind == "line" && m.Area.Y0 < y && m.Area.Y1 > y && Math.Abs(m.Area.X1 - from) < .01);
+            Assert.Contains(marks, m => m.Kind == "line" && m.Area.Y0 < y && m.Area.Y1 > y && Math.Abs(m.Area.X0 - to) < .01);
         }
     }
 

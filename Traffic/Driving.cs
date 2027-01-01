@@ -465,13 +465,16 @@ public sealed partial class Cars
             if (Math.Abs(o.X - c.X) + Math.Abs(o.Y - c.Y) > reach + 30) continue;
             var other = j < _cars.Length ? _cars[j] : null;
             if (other is { Doing: not Doing.Driving }) continue;
+            // beside parked cars two lanes are so close together that one in the other lane passes this near: as much room as in Look
+            float wide = c.Kind.Half + o.Radius + .05f;
             for (float d = -2; d < reach; d += 2)
             {
                 var p = other != null ? Point(other, d, link.X, link.Y) : new((float)(o.X - link.X) + o.WayX * d, (float)(o.Y - link.Y) + o.WayY * d, o.Z);
                 for (int k = 1; k <= 4; k++)
                 {
-                    var q = link.At(link.Length * k / 4);
-                    if (MathF.Abs(p.Z - q.Z) < 2 && (p.X - q.X) * (p.X - q.X) + (p.Y - q.Y) * (p.Y - q.Y) < 3.2f) return true;
+                    var (q, way) = (link.At(link.Length * k / 4), link.Way(link.Length * k / 4));
+                    float dx = p.X - q.X, dy = p.Y - q.Y;
+                    if (MathF.Abs(p.Z - q.Z) < 2 && dx * dx + dy * dy < 3.2f && MathF.Abs(dy * way.X - dx * way.Y) < wide) return true;
                 }
             }
         }

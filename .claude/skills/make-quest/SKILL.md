@@ -22,8 +22,10 @@ Write all lines of a quest in one go, as plain text, before any of them goes int
 | Clumsy | Better | Why |
 |---|---|---|
 | Yes. It's time. | It's time. The baby is coming! | Time for what? |
-| *(the camera jumps next door)* | We need a car! I'll run next door and ask our neighbor. | nobody said where we go |
-| I'm sorry to wake you. The baby is on the way. Will you drive us to the doctor? | Hello? Wake up, please! / The baby is coming! Can you drive us to the doctor? | too calm, and three jobs in one line |
+| *(the camera jumps next door)* | We need a ride! I'll run next door and ask our neighbor. | nobody said where we go |
+| I'm sorry to wake you. The baby is on the way. Will you drive us to the doctor? | Hello? Wake up, please! / The baby is coming! Can you drive us to the hospital? | too calm, and three jobs in one line |
+| Drive your neighbors to the doctor *(the goal)* | Drive to the hospital | a goal is a short order with a place; it doesn't tell the player who they are |
+| We need a car! | We need a ride! | say what they really want: they ask to be driven, nobody gets a car |
 | Of course. Get in! | Of course! Get your wife, I'll start the car! | says what happens next |
 | Born today | What is your name? | a label of ours |
 | *(the name is asked after driving as the neighbor)* | Hello, little one. / What is your name? | whose name? |

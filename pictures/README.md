@@ -2,11 +2,19 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Story](story.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Roads](roads.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Roads](roads.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Roads](roads.md)
+
+<a href="roads.md"><img src="2026-12-31-roads/ramp-taper-3-above.jpg" width="360" alt="Ramp, test town, before and after from above: the end of the merging lane is no longer a step of the wall"></a>
 
 ## [Story](story.md)
 
-<a href="story.md"><img src="2026-12-31-story/birthday-car.jpg" width="360" alt="The birthday car stands in front of the parents&#x27; house, which the camera shows from close by before"></a>
+<a href="story.md"><img src="2026-12-31-story/stories-list.jpg" width="360" alt="All stories under one item of the window of Esc, here with 30 test files"></a>
+
+## [Multiplayer](multiplayer.md)
+
+<a href="multiplayer.md"><img src="2026-12-31-multiplayer/version-mismatch-new-message.jpg" width="360" alt="A host on another version: the list and the message say both versions and whose is older"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
@@ -15,10 +23,6 @@ Click a topic to see all its pictures, newest first.
 ## [Cars](cars.md)
 
 <a href="cars.md"><img src="2026-12-31-cars/signal-close.jpg" width="360" alt="Turn signals of the driven car: the left one lit, by day and at night (Q and E, or LB and RB)"></a>
-
-## [Roads](roads.md)
-
-<a href="roads.md"><img src="2026-12-31-roads/ramp-7-above.jpg" width="360" alt="Ramp, test town: where it joins the road overhead, from above"></a>
 
 ## [Towns](towns.md)
 
@@ -55,10 +59,6 @@ Click a topic to see all its pictures, newest first.
 ## [Flicker](flicker.md)
 
 <a href="flicker.md"><img src="2026-12-31-flicker/marks76-78-before-after.jpg" width="360" alt="Marks 76 to 78: cars that drive away from the sun flickered far away. Before and after, six frames in a row"></a>
-
-## [Multiplayer](multiplayer.md)
-
-<a href="multiplayer.md"><img src="2026-12-31-multiplayer/painted-car-of-another-player.jpg" width="360" alt="What the host sees of another player&#x27;s car: painted in the paint shop, whole, after three hits, and painted again with its dents. Parts and chips that fell off keep the color they had"></a>
 
 ## [Clouds](clouds.md)
 

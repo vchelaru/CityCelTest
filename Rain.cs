@@ -136,7 +136,7 @@ public sealed class Rain
             uint random = Mixed((uint)i * 7919u + (uint)(long)Math.Floor(turn) * 104729u);
             // a place on the land, so that it stays there while the eye moves on
             var p = new Vector3(Close((random & 0xFFFF) / 65536f * cube, (double)at.X + origin.X), Close((random >> 16) / 65536f * cube, (double)at.Y + origin.Y), 0) + middle;
-            p.Z = roofs.Top(eye.X + p.X, eye.Y + p.Y, out var slope) - eye.Z + .01f;
+            p.Z = roofs.Top(eye.X + p.X, eye.Y + p.Y, out var slope, out _) - eye.Z + .01f;
             float far = p.Length(), shows = Math.Clamp((plan.Reach - far) / (plan.Reach * .5f), 0, 1);
             if (shows <= 0 || car.Has(p + new Vector3(0, 0, .1f))) continue;
             var (driven, steep) = roofs.Reaches(eye + p);
