@@ -388,7 +388,7 @@ static class Help
               buildings/<name>.py     builds the model, in Blender
             --as landmark    A landmark: the .txt also has its own piece of land, with what stands on it and other grounds, and landmark
                              lines place it instead of lot lines. No building has a sign on the map on M: a sign is only where the player
-                             can do something, and comes from a spot in talks/ with its "action" line.
+                             can do something, and comes from a spot in talks/ with its "name" line.
             From then on lot lines can use the type. It prints what to do next.
             Building models needs Blender and the scripts in art/. Set CITY_BLENDER to Blender's program file, or CITY_ART to the scripts' folder, if they are somewhere else.
             """,

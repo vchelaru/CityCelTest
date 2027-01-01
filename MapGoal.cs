@@ -68,6 +68,6 @@ public sealed partial class CityGame
             else yield return LaneSpots.First(spots, null, _car.Values).Position;
     }
 
-    /// <summary>Where the player can do something now, for the map: the places to drive into and the talks that wait, each with what to do there.</summary>
-    IEnumerable<Sight> Openings() => _story.Waiting.Select(s => new Sight(s.Opens ?? MapSigns.Talk, s.Place.X, s.Place.Y, s.Action!));
+    /// <summary>Where the player can do something now, for the map: the places to drive into and the talks that wait, and the player's home. Each with the name of the place, never with what to do there.</summary>
+    IEnumerable<Sight> Openings() => _story.Signs.Select(s => new Sight(s.Sign ?? s.Opens ?? MapSigns.Talk, s.Place.X, s.Place.Y, s.Called ?? ""));
 }

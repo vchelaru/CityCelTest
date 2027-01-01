@@ -207,6 +207,9 @@ public sealed partial class Story
     /// <summary>The spots anywhere that wait for Enter as things are now: a place to go into, or a talk. The map has a sign for each.</summary>
     public IEnumerable<Spot> Waiting => Book.Spots.Where(s => s.Asks && Holds(s.If));
 
+    /// <summary>What the map has a sign for as things are now: the spots that wait, and those that only mark a place, such as the player's home.</summary>
+    public IEnumerable<Spot> Signs => Waiting.Concat(Book.Marks.Where(s => Holds(s.If)));
+
     /// <summary>The spots near the car that something can begin at now, except those for driving through.</summary>
     public readonly List<Spot> Shown = new();
     /// <summary>The one of them that the car is in, or about to be in, unless a talk runs.</summary>

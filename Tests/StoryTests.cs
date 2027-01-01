@@ -452,7 +452,7 @@ public class StoryTests
     [Fact]
     public void A_spot_opens_a_place_when_the_car_stands_in_it()
     {
-        var story = new Story(Book("spot shop\nplace here\nradius 6\naction Paint your car\nopens paint_shop"));
+        var story = new Story(Book("spot shop\nplace here\nradius 6\naction Paint your car\nname Yuki's\nopens paint_shop"));
         story.Drive(new(5, 0), 3);
         Assert.Null(story.Enter());                           // too fast
         story.Drive(new(5, 0), 0);
@@ -468,25 +468,57 @@ public class StoryTests
     [InlineData("talk t\nA: Hi\nspot shop\nplace here\nopens paint_shop\nstarts t", "leave one out")]
     [InlineData("spot shop\nplace here\nopens paint_shop\ndriving", "leave out driving")]
     [InlineData("spot shop\nplace here\nopens paint_shop", "spot shop opens paint_shop without saying what the player does there: write action <what to do>")]
+    [InlineData("spot shop\nplace here\naction Buy gas\nopens gas_station", "line 1: spot shop has a sign on the map and no name for it: write name <what the place is called>")]
+    [InlineData("spot shop\nplace here\naction Repair your car\nname Repair your car\nopens repair_shop", "line 4: 'Repair your car' says what to do there, which is the action")]
+    [InlineData("spot shop\nplace here\naction Look at mods\nname look at mods\nopens mod_shop", "line 4: 'look at mods' says what to do there")]
+    [InlineData("spot shop\nplace here\naction Paint your car\nname Paint Shop\nopens paint_shop", "begins with whose it is")]
+    [InlineData("spot a\nplace here\naction Buy gas\nname Kenji's\nopens gas_station\nspot b\nplace there\naction Buy gas\nname Kenji's\nopens gas_station", "line 6: spot b is called 'Kenji's' as spot a is, which opens gas_station too: two of a kind never share a name")]
+    [InlineData("talk t\n: Nobody is here.\nspot empty\nplace here\nstarts t", "line 3: spot empty has a sign on the map and no name for it")]
+    [InlineData("spot mark\nplace here\nsign house", "line 1: spot mark has a sign on the map and no name for it")]
+    [InlineData("spot mark\nplace here\nsign castle\nname Home", "line 3: there is no sign 'castle' to choose: write house")]
+    [InlineData("spot mark\nplace here\nname Home", "spot mark starts nothing")]
     public void Mistakes_in_a_spot_that_opens_a_place(string text, string says) => Assert.Contains(says, Mistakes(text));
+
+    /// <summary>The map names a place: a shop by its name line, a talk by who speaks first. A spot with only a sign marks a place, such as the player's home, while its "if" holds: it has no circle and Enter does nothing there.</summary>
+    [Fact]
+    public void A_spot_has_a_name_for_the_map_and_one_with_only_a_sign_marks_a_place_without_a_circle()
+    {
+        var story = new Story(Book("quest aunt: Aunt\nstep go: Go\ntalk move\nMari: Welcome.\nfinish aunt\nspot mari\nplace there\nradius 3\nstarts move\nif not aunt done\n"
+            + "spot shop\nplace there\nradius 3\naction Repair your car\nname Oki's Repair Shop\nopens repair_shop\nif aunt failed\n"
+            + "spot old\nplace here\nsign house\nname Home\nif not aunt done\nspot parents\nplace here\nsign house\nname Mom and Dad\nif aunt done\n"
+            + "spot home\nplace there\nradius 3\naction Sleep\nname Home\nsign house\nopens bed\nif aunt done"));
+        Assert.Equal(["mari", "shop", "home"], story.Book.Spots.Select(s => s.Name));
+        Assert.Equal(["Mari", "Oki's Repair Shop", "Home"], story.Book.Spots.Select(s => s.Called));
+        Assert.Equal("Repair your car", story.Book.Spots[1].Action);
+        (string?, string?, string?)[] Signs() => [.. story.Signs.Select(s => (s.Called, s.Sign, s.Opens))];
+        Assert.Equal([("Mari", null, null), ("Home", "house", null)], Signs());
+        // the car stands on the mark: no circle, and nothing to enter
+        story.Drive(new(0, 0), 0);
+        Assert.Empty(story.Shown);
+        Assert.Null(story.Inside);
+        story.Drive(new(1000, 5000), 0);
+        Assert.Equal("mari", story.Enter()!.Name);
+        Play(story);
+        Assert.Equal([("Home", "house", "bed"), ("Mom and Dad", "house", null)], Signs());
+    }
 
     /// <summary>A bed is a place that a spot opens, and it can name where the car stands after the night.</summary>
     [Fact]
     public void A_spot_opens_a_bed_and_says_where_the_car_parks()
     {
-        var home = Book("spot home\nplace here\naction Sleep\nopens bed\nparks there").Spots[0];
+        var home = Book("spot home\nplace here\naction Sleep\nname Yuki's\nopens bed\nparks there").Spots[0];
         Assert.Equal((StoryBook.Bed, new Vector2(1000, 5000), "Sleep"), (home.Opens, home.Parks, home.Action));
-        Assert.Null(Book("spot home\nplace here\naction Sleep\nopens bed").Spots[0].Parks);
-        Assert.Contains("line 5: there is no place 'nowhere'", Mistakes("spot home\nplace here\naction Sleep\nopens bed\nparks nowhere"));
-        Assert.Contains("parks goes with opens bed", Mistakes("spot shop\nplace here\naction Buy gas\nopens gas_station\nparks there"));
+        Assert.Null(Book("spot home\nplace here\naction Sleep\nname Yuki's\nopens bed").Spots[0].Parks);
+        Assert.Contains("line 6: there is no place 'nowhere'", Mistakes("spot home\nplace here\naction Sleep\nname Yuki's\nopens bed\nparks nowhere"));
+        Assert.Contains("parks goes with opens bed", Mistakes("spot shop\nplace here\naction Buy gas\nname Yuki's\nopens gas_station\nparks there"));
     }
 
     /// <summary>A spot can wait for a quest of quests/, which is read after the talks: the bed at the aunt's is there once she has welcomed the player.</summary>
     [Fact]
     public void A_spot_waits_for_a_quest_of_the_folder_quests()
     {
-        const string home = "spot home\nplace here\naction Sleep\nopens bed\nif aunt done";
-        Assert.Contains("line 5: there is no quest 'aunt'", Mistakes(home));
+        const string home = "spot home\nplace here\naction Sleep\nname Yuki's\nopens bed\nif aunt done";
+        Assert.Contains("line 6: there is no quest 'aunt'", Mistakes(home));
         var story = new Story(StoryBook.Parse([("talks/test.txt", home)], Place, ["aunt"]));
         Assert.Empty(story.Waiting);
         story.Remember(["aunt"]);
