@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-towns/watase-shrine.jpg"><img src="2026-12-31-towns/watase-shrine.jpg" width="480" alt="Watase, the shrine town: the way in, the gate at the end of Tomoe and the shrine, at 14:00 and 20:00"></a><br>
+Watase, the shrine town: the way in, the gate at the end of Tomoe and the shrine, at 14:00 and 20:00
+
 <a href="2026-12-31-towns/loose-bench.jpg"><img src="2026-12-31-towns/loose-bench.jpg" width="480" alt="A bench before an old house, before and after a car hit it"></a><br>
 A bench before an old house, before and after a car hit it
 

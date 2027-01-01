@@ -29,7 +29,7 @@ road Ichibancho   old    -19,326 -> -42,379
 landmark shrine on Yamate at 477 left
 landmark carpark on Yamate at 512 left
 trees Yamate camphor from=425 to=462          # a gap between the rows, so that the gate shows from Tomoe
-trees Yamate camphor from=500 to=575
+trees Yamate camphor from=500 to=558
 trees Tokiwa cherry
 trees Azuma cherry
 area park -170,508 -> -135,650 built=0
@@ -57,11 +57,19 @@ gate Tomoe at 196 back = 宮前町
 gate Matsuya at 16 ahead = 宮前町
 gate Okachi at 16 ahead = 宮前町
 lot on Yamabuki centered at 160 left = ryokan
+lot on Yamate centered at 572 left  = ryokan
 lot on Yamate centered at 634 left = sakagura
 lot on Fuji centered at 40 right = bathhouse
+# the old bank across the end of Chaya, and a store and the doctor on the way to the village: something new on the two long streets around
+lot on Yamabuki centered at 92 left = oldbank
+lot on Yamate centered at 686 left = konbini
+lot on Yamate centered at 742 left = clinic
 landmark carpark on Matsuya at 126 left
 
 place watase_shrine on Yamate at 477 left
 place shrine_inn on Yamabuki at 160 left
+place shrine_inn_wakaba on Yamate at 572 left
 place shrine_brewery on Yamate at 634 left
+place shrine_bank on Yamabuki at 92 left
+place shrine_doctor on Yamate at 742 left
 place shrine_bath on Fuji at 40 right
