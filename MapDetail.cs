@@ -25,8 +25,9 @@ sealed class MapDetail(GraphicsDevice device) : IDisposable
     public bool Sharp { get; private set; }
 
     /// <summary>Paints the picture if it is worked out, and asks for the next one if this one doesn't fit. Before anything else of a frame, as it draws into a texture.</summary>
-    public void Prepare(MapView view, Point window, bool moves, MiniMapLand[] lands, HillShade? hills, Region region, float unit)
+    public void Prepare(MapView view, Point window, bool moves, MiniMapLand[] lands, MapWater water, float unit)
     {
+        var region = water.Region;
         if (_coming is { IsCompleted: true } done)
         {
             _coming = null;
@@ -46,15 +47,15 @@ sealed class MapDetail(GraphicsDevice device) : IDisposable
         if (_coming != null || (moves ? covers && by is > .8 and < 1.25 : Sharp)) return;
         var size = new Point(window.X + 2 * margin.X, window.Y + 2 * margin.Y);
         _comingOf = region;
-        _coming = Beside.Do(Make(view.Move(new(margin.X, margin.Y)), size, lands, hills, region, unit));
+        _coming = Beside.Do(Make(view.Move(new(margin.X, margin.Y)), size, lands, water, unit));
     }
 
     /// <summary>Waits for the sharp picture, for the ones that citycli takes.</summary>
-    public void Finish(MapView view, Point window, MiniMapLand[] lands, HillShade? hills, Region region, float unit)
+    public void Finish(MapView view, Point window, MiniMapLand[] lands, MapWater water, float unit)
     {
         for (int i = 0; i < 3; i++)
         {
-            Prepare(view, window, false, lands, hills, region, unit);
+            Prepare(view, window, false, lands, water, unit);
             if (Sharp) return;
             Beside.Wait(_coming!);
         }
@@ -66,12 +67,13 @@ sealed class MapDetail(GraphicsDevice device) : IDisposable
         sprites.Draw(_picture, (Vector2)view.ToPicture(_view.X0, _view.Y1), null, Color.White, 0, Vector2.Zero, (float)(view.Scale / _view.Scale), SpriteEffects.None, 0);
     }
 
-    static IEnumerable<Made?> Make(MapView view, Point size, MiniMapLand[] lands, HillShade? hills, Region region, float unit)
+    static IEnumerable<Made?> Make(MapView view, Point size, MiniMapLand[] lands, MapWater water, float unit)
     {
+        var region = water.Region;
         // the ground is smooth: half as many pixels each way are enough
         var rough = new Point(size.X / 2, size.Y / 2);
         Color[]? relief = null;
-        if (hills != null) foreach (var step in MapRelief.Making(hills, view with { Scale = view.Scale / 2 }, rough)) { relief = step; if (step == null) yield return null; }
+        if (water.Hills is { } hills) foreach (var step in MapRelief.Making(hills, view with { Scale = view.Scale / 2 }, rough, water)) { relief = step; if (step == null) yield return null; }
         var corners = new VertexPositionColor[6 * 8192];
         int count = 0, n = 0;
         var land = view.Seen(size.X, size.Y);
@@ -93,7 +95,7 @@ sealed class MapDetail(GraphicsDevice device) : IDisposable
                     }
                 }
             }
-            if (layer == 0 && region.Plan.Land?.Land is { } on) MapRelief.Rivers(Stroke, on, view, unit);
+            if (layer == 0 && region.Plan.Land?.Land is { } on) MapRelief.Rivers(Stroke, on, view, unit, water);
         }
         foreach (var (top, _, color) in lands.SelectMany(l => l.Slabs).OrderBy(s => s.Level))
         {
