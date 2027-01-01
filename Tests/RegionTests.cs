@@ -199,6 +199,25 @@ public class RegionTests(ITestOutputHelper output)
         Assert.Contains("245,-214", Assert.Single(CityChecks.Escapes(open, new(open))).Message);
     }
 
+    /// <summary>For the rain: every river has a surface over its ground, except where a road leads across.</summary>
+    [Fact]
+    public void Rivers_are_open_to_the_sky_beside_their_bridges()
+    {
+        int under = 0, open = 0;
+        foreach (var f in Region.Freeways)
+            for (double s = 0; s < f.Line.Length; s += 4)
+            {
+                if (f.Over!.Kind(s) != "bridge") continue;
+                Vector2 At(double off) => f.Line.At(s, off) is var (x, y) ? new((float)x, (float)y) : default;
+                Assert.Null(World.WaterAt(At(0)));
+                under++;
+                if (World.WaterAt(At(f.HalfAt(s) + 6)) is not { } w) continue;
+                open++;
+                Assert.InRange(w.Height - World.GroundAt(At(f.HalfAt(s) + 6), float.MaxValue).Height, 0, LandTile.Shallow + .001f);
+            }
+        Assert.True(under > 50 && open > 20, $"{under} {open}");
+    }
+
     [Fact]
     public void Every_freeway_can_be_driven_both_ways_at_full_speed() => Assert.Empty(CityChecks.Drive(Region, World, Kei, Handling.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "handling.txt")))));
 

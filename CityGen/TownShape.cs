@@ -15,8 +15,8 @@ public sealed class TownShape
         public const double Least = 1500;                                                   // m of streets. A smaller town isn't judged
     }
 
-    /// <summary>A part of a street or of a road overhead. From and To: along it, for a road overhead from its first point. Beside: the street that it follows.</summary>
-    public sealed record Part(string Name, Written Line, double From, double To, string Beside = "") { public double Long => To - From; }
+    /// <summary>A part of a street or of a road overhead. From and To: along it, for a road overhead from its first point. Beside: the street that it follows, or the one that a straight run goes on into, on which To is then.</summary>
+    public sealed record Part(string Name, Written Line, double From, double To, string Beside = "") { public double Long { get; init; } = To - From; }
 
     const double Step = 5;                                                      // m
     const double Way = 10, Same = 23;                                           // degrees: that one direction of a grid takes in; between two roads that go the same way
@@ -66,7 +66,8 @@ public sealed class TownShape
         double Meters((Road Road, double Each, double[] Ways) s, double angle) => s.Ways.Count(w => Along(w, angle)) * s.Each;
         double best = Enumerable.Range(0, 90).MaxBy(a => streets.Sum(s => Meters(s, a)));
 
-        var runs = streets.SelectMany(s => Straights(s.Road, s.Each, s.Ways.Length).Select(p => new Part(s.Road.Name, s.Road.Line, s.Road.A + p.From * s.Each, s.Road.A + p.To * s.Each))).OrderByDescending(p => p.Long).ToList();
+        var runs = Lines(plan).SelectMany(l => Straights(l).Select(p => (A: l[p.From], B: l[p.To], Long: l[p.To].S - l[p.From].S)))
+            .Select(p => p.A.Road == p.B.Road ? new Part(p.A.Road.Name, p.A.Road.Line, Math.Min(p.A.U, p.B.U), Math.Max(p.A.U, p.B.U)) { Long = p.Long } : new(p.A.Road.Name, p.A.Road.Line, p.A.U, p.B.U, p.B.Road.Name) { Long = p.Long }).OrderByDescending(p => p.Long).ToList();
         var far = runs.Where(p => p.Long > Limits.Run).ToList();
 
         // the roads overhead, in steps, each with the street beside it
@@ -109,29 +110,85 @@ public sealed class TownShape
             .Where(s => s.Off < within && (!same || Between(Heading(s.Road, x, y), way(s.Road)) < Same)).OrderBy(s => s.Off).FirstOrDefault().Road;
     }
 
+    /// <summary>A place on a line that a driver follows. U: along its road, S: along the whole line. Front: m from its middle to the houses.</summary>
+    readonly record struct Spot(double X, double Y, double Front, Road Road, double U, double S);
+
+    /// <summary>The streets as a driver follows them. Where one ends and another goes on the same way, the view goes on too, whatever their names.</summary>
+    static List<Spot[]> Lines(Plan plan)
+    {
+        const double same = 6;                                      // m between two ends at one place
+        var roads = plan.Roads.Where(r => r.Class != "railway" && r.B > r.A).ToHashSet();
+        // Crossings.Joints leaves out streets of two sections
+        var ends = roads.SelectMany(r => new[] { true, false }.Select(a => (End: (Road: r, AtA: a), At: r.At(a ? r.A : r.B, 0), Way: Degrees(r.Way(a ? r.A : r.B)) + (a ? 0 : 180)))).ToList();
+        var on = new Dictionary<(Road Road, bool AtA), (Road Road, bool AtA)>();
+        foreach (var (a, b, _) in ends.SelectMany((a, i) => ends.Take(i).Where(b => b.End.Road != a.End.Road && Math.Abs(a.At.X - b.At.X) + Math.Abs(a.At.Y - b.At.Y) < same).Select(b => (a.End, b.End, Bend: 180 - Math.Abs(Math.IEEERemainder(a.Way - b.Way, 360)))))
+            .Where(p => p.Bend < Crossings.GoesOn).OrderBy(p => p.Bend))
+            if (!on.ContainsKey(a) && !on.ContainsKey(b)) (on[a], on[b]) = (b, a);
+        var (lines, done) = (new List<Spot[]>(), new HashSet<Road>());
+        foreach (var r in roads.Where(r => !done.Contains(r)))
+        {
+            // back to where the line begins, and from there to its end
+            var (at, back) = ((Road: r, AtA: true), new HashSet<Road> { r });
+            while (on.TryGetValue(at, out var before) && back.Add(before.Road)) at = (before.Road, !before.AtA);
+            var line = new List<Spot>();
+            for (double s = 0; done.Add(at.Road);)
+            {
+                var (road, fromA) = at;
+                int n = Math.Max((int)Math.Round((road.B - road.A) / Step), 1);
+                double each = (road.B - road.A) / n;
+                for (int i = 0; i <= n; i++)
+                    if (road.A + (fromA ? i : n - i) * each is var u && road.At(u, 0) is var (x, y)) line.Add(new(x, y, road.Front, road, u, s + i * each));
+                s += road.B - road.A;
+                if (!on.TryGetValue((road, !fromA), out at)) break;
+            }
+            lines.Add([.. line]);
+        }
+        return lines;
+    }
+
     /// <summary>
     /// As a driver sees it: the longest part whose middle stays as close to the straight line between its ends as the houses are to the middle, so that one can look along all of it.
     /// Then the same on both sides of it.
     /// </summary>
-    static IEnumerable<(int From, int To)> Straights(Road r, double each, int n)
+    static IEnumerable<(int From, int To)> Straights(Spot[] at)
     {
-        var at = Enumerable.Range(0, n + 1).Select(i => r.At(r.A + i * each, 0)).ToArray();
-        bool Clear(int a, int b)
-        {
-            double dx = at[b].X - at[a].X, dy = at[b].Y - at[a].Y, far = Math.Sqrt(dx * dx + dy * dy);
-            for (int i = a + 1; i < b; i++) if (Math.Abs((at[i].X - at[a].X) * dy - (at[i].Y - at[a].Y) * dx) > r.Front * far) return false;
-            return true;
-        }
-        var open = new Stack<(int From, int To)>([(0, n)]);
+        var open = new Stack<(int From, int To)>([(0, at.Length - 1)]);
         while (open.TryPop(out var o))
         {
             if (o.To <= o.From) continue;
-            var best = (From: o.From, To: o.From + 1);
-            for (int a = o.From; a < o.To; a++)
-                while (a + best.To - best.From < o.To && Clear(a, a + best.To - best.From + 1)) best = (a, a + best.To - best.From + 1);
+            var best = Farthest(at, o.From, o.To);
             yield return best;
             open.Push((o.From, best.From));
             open.Push((best.To, o.To));
+        }
+    }
+
+    /// <summary>Whether one can look along more than so many m somewhere on a line, for whoever tries out streets. Front: m from its middle to the houses.</summary>
+    public static bool Sees(IReadOnlyList<(double X, double Y, double Front)> line, double most)
+    {
+        for (int a = 0, b = 0; a < line.Count; a++)
+        {
+            while (b < line.Count && (line[b].X - line[a].X) * (line[b].X - line[a].X) + (line[b].Y - line[a].Y) * (line[b].Y - line[a].Y) <= most * most) b++;
+            if (b == line.Count) return false;
+            double dx = line[b].X - line[a].X, dy = line[b].Y - line[a].Y, far = Math.Sqrt(dx * dx + dy * dy);
+            bool clear = true;
+            for (int i = a + 1; i < b && clear; i++) clear = Math.Abs((line[i].X - line[a].X) * dy - (line[i].Y - line[a].Y) * dx) <= line[i].Front * far;
+            if (clear) return true;
+        }
+        return false;
+    }
+
+    static (int From, int To) Farthest(Spot[] at, int from, int to)
+    {
+        var best = (From: from, To: from + 1);
+        for (int a = from; a < to; a++)
+            while (a + best.To - best.From < to && Clear(a, a + best.To - best.From + 1)) best = (a, a + best.To - best.From + 1);
+        return best;
+        bool Clear(int a, int b)
+        {
+            double dx = at[b].X - at[a].X, dy = at[b].Y - at[a].Y, far = Math.Sqrt(dx * dx + dy * dy);
+            for (int i = a + 1; i < b; i++) if (Math.Abs((at[i].X - at[a].X) * dy - (at[i].Y - at[a].Y) * dx) > at[i].Front * far) return false;
+            return true;
         }
     }
 
@@ -155,7 +212,7 @@ public sealed class TownShape
     static string Text(FormattableString s) => FormattableString.Invariant(s);
 
     /// <summary>The measures in a line, each with what it may be, or null for a town that isn't judged.</summary>
-    public string? Line => !Judged ? null : Text($"shape: {Grid:0%} of the streets in one grid (at most {MostGrid:0%}), {Straight:0%} in straight runs over {Limits.Run:0} m (at most {Limits.Straight:0%}), the longest {Longest!.Long:0} m on {Longest.Name} (at most {Limits.Longest:0})")
+    public string? Line => !Judged ? null : Text($"shape: {Grid:0%} of the streets in one grid (at most {MostGrid:0%}), {Straight:0%} in straight runs over {Limits.Run:0} m (at most {Limits.Straight:0%}), the longest {Longest!.Long:0} m on {Longest.Name}{(Longest.Beside == "" ? "" : Text($" and {Longest.Beside}"))} (at most {Limits.Longest:0})")
         + (Forks is { } t ? Text($", {t:0%} of the crossings are T-junctions (at least {Limits.Forks:0%})") : "") + (Mirrored is { } m ? Text($", {m:0%} of the road overhead follows a street (at most {Limits.Mirrored:0%})") : "");
 
     /// <summary>What a driver would find dull or odd, with the worst streets. A town may have it, so it is no mistake.</summary>
@@ -168,7 +225,7 @@ public sealed class TownShape
         // one may be long
         if (Runs.Count > 1 || Straight > Limits.Straight || Longest!.Long > Limits.Longest)
             foreach (var (r, i) in Runs.Take(named).Select((r, i) => (r, i)))
-                yield return new(r.Line, Text($"{r.Name} runs straight for {r.Long:0} m, from {r.From:0} to {r.To:0}{(i == named - 1 && Runs.Count > named ? $", and {Runs.Count - named} more do for over {Limits.Run:0} m" : "")}. Let it bend, or end at another street"));
+                yield return new(r.Line, Text($"{r.Name} runs straight for {r.Long:0} m, from {r.From:0}{(r.Beside == "" ? "" : Text($" on into {r.Beside}"))} to {r.To:0}{(i == named - 1 && Runs.Count > named ? $", and {Runs.Count - named} more do for over {Limits.Run:0} m" : "")}. Let it bend, or end at another street"));
         if (Forks < Limits.Forks) yield return new(_plan.Line, Text($"only {Forks:0%} of the crossings in {_plan.Name} are T-junctions: let more streets end at the one that they meet"));
         if (Mirrored > Limits.Mirrored)
             foreach (var d in Mirrors.GroupBy(m => m.Name))

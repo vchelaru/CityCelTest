@@ -48,10 +48,10 @@ public interface ITogether
 public sealed class PauseMenu
 {
     const float Edge = 26, Each = 58, Line = 24;
-    const int Shown = 5;                                                        // games: as many as fit
+    const int Shown = 5, Stories = 7;                                           // games and stories: as many as fit
     public const int Name = 0, Address = 1, Code = 2;                           // in Typed
 
-    enum Page { Main, Host, Join, Address, Code, Named }
+    enum Page { Main, Stories, Host, Join, Address, Code, Named }
 
     readonly ContainerRuntime _root = Bare();
     readonly Layer _layer = new();                                              // not one of Gum's own, so that it is drawn alone: the map and the free camera show no dashboard
@@ -61,7 +61,7 @@ public sealed class PauseMenu
     readonly Action? _exit;
     readonly ITogether? _together;
     readonly Sharpness? _sharpness;
-    readonly Func<IEnumerable<(string Title, Action Do, string? But)>> _quests;
+    readonly Func<((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But)> _stories;
     readonly string[] _typed;
     Action? _named;                                                             // what a quest that asks for the name does with it
     ContainerRuntime? _all;
@@ -75,10 +75,10 @@ public sealed class PauseMenu
     string _made = "";                                                          // what the window says now
     (float, float) _canvas;
 
-    /// <summary>After the dashboard, which starts Gum. exit: null where a game can't close itself. together: null where nobody else can join. sharpness: null for a window without that row. quests: what can be played from here, and why not now.</summary>
-    public PauseMenu(Palette palette, Action restart, Action? exit, ITogether? together = null, Sharpness? sharpness = null, Func<IEnumerable<(string Title, Action Do, string? But)>>? quests = null)
+    /// <summary>After the dashboard, which starts Gum. exit: null where a game can't close itself. together: null where nobody else can join. sharpness: null for a window without that row. stories: all that can be played from here, how to leave the one that plays, and why none can begin now.</summary>
+    public PauseMenu(Palette palette, Action restart, Action? exit, ITogether? together = null, Sharpness? sharpness = null, Func<((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But)>? stories = null)
     {
-        (_quests, _typed) = (quests ?? (() => []), together?.Typed ?? ["", "", ""]);
+        (_stories, _typed) = (stories ?? (() => ([], null, null)), together?.Typed ?? ["", "", ""]);
         (_palette, _restart, _exit, _together, _sharpness) = (palette, restart, exit, together, sharpness);
         _root.Dock(Dock.Fill);
         _root.AddToManagers(SystemManagers.Default, _layer);
@@ -96,8 +96,14 @@ public sealed class PauseMenu
             _foot.Text = Foot;
         }
     }
-    internal string Foot => _letters != null ? _buttons ? "A: type     X: erase     B: done" : "Enter or Esc: done" : _page == Page.Named ? _buttons ? _chosen == 0 ? "A: type" : "A: go on" : "Enter: go on" : _rows[_chosen].Turn != null ? _buttons ? "D-pad: choose, change     A: next     B: resume" : "W, S: choose     A, D: change     Esc: resume" : _buttons ? _page != Page.Main ? _rows.Count > 1 ? "D-pad: choose     A: go on     B: back" : "A or B: cancel" : _rows.Count > 1 ? "D-pad: choose     A: do it     B: resume" : "A or B: resume"
-        : _page != Page.Main ? _rows.Count > 1 ? "Up, Down: choose     Enter: go on     Esc: back" : "Enter or Esc: cancel" : _rows.Count > 1 ? "W, S: choose     Enter: do it     Esc: resume" : "Enter or Esc: resume";
+    /// <summary>For those who write a story: the keys of CityGame that begin it again at another of its points.</summary>
+    readonly List<string> _said = new();
+    /// <summary>For tests: the lines of the window that are no rows.</summary>
+    internal IReadOnlyList<string> Said => _said;
+    internal const string TryingKeys = "Page Up, Page Down: try another point";
+    string Goes => _page == Page.Stories && _chosen < _rows.Count - 1 ? "start" : "go on";
+    internal string Foot => _letters != null ? _buttons ? "A: type     X: erase     B: done" : "Enter or Esc: done" : _page == Page.Named ? _buttons ? _chosen == 0 ? "A: type" : "A: go on" : "Enter: go on" : _rows[_chosen].Turn != null ? _buttons ? "D-pad: choose, change     A: next     B: resume" : "W, S: choose     A, D: change     Esc: resume" : _buttons ? _page != Page.Main ? _rows.Count > 1 ? $"D-pad: choose     A: {Goes}     B: back" : "A or B: cancel" : _rows.Count > 1 ? "D-pad: choose     A: do it     B: resume" : "A or B: resume"
+        : _page != Page.Main ? _rows.Count > 1 ? $"Up, Down: choose     Enter: {Goes}     Esc: back" : "Enter or Esc: cancel" : _rows.Count > 1 ? "W, S: choose     Enter: do it     Esc: resume" : "Enter or Esc: resume";
 
     /// <summary>For tests: the middle of the row with this text, or with "" of the box.</summary>
     internal (float X, float Y) Middle(string row) => (row == "" ? _rows[0].Box!.Visual : _rows.First(r => r.Text?.Text == row).Text!.Parent) is GraphicalUiElement r ? ((r.AbsoluteLeft + r.AbsoluteRight) / 2, (r.AbsoluteTop + r.AbsoluteBottom) / 2) : default;
@@ -126,7 +132,7 @@ public sealed class PauseMenu
 
     void Go(Page page)
     {
-        (_page, _letters, _missing) = (page, null, null);
+        (_page, _letters, _missing, _from) = (page, null, null, 0);
         _together?.Search(Open && page == Page.Join);
         Make();
         Choose(0);
@@ -151,7 +157,8 @@ public sealed class PauseMenu
     }
 
     string Status => NearbyGames.Says(_together!.Looking, _together.Games.Any(), OperatingSystem.IsMacOS());
-    string Says => $"{_page} {_missing} {_together?.On} {(_page == Page.Join ? $"{Status} {string.Join(' ', _together!.Games)}" : "")} {string.Join(' ', _quests().Select(q => q.Title + q.But))} {string.Join('\n', (_together?.Lines ?? []).Concat(_together?.Internet ?? []))}";
+    string Told => _stories() is var (all, leave, but) ? $"{string.Join(' ', all.Select(q => q.Title))} {leave?.Title} {but}" : "";
+    string Says => $"{_page} {_missing} {_together?.On} {(_page == Page.Join ? $"{Status} {string.Join(' ', _together!.Games)}" : "")} {Told} {string.Join('\n', (_together?.Lines ?? []).Concat(_together?.Internet ?? []))}";
 
     void Make()
     {
@@ -160,12 +167,13 @@ public sealed class PauseMenu
         var (first, caret) = _rows.Count > 0 ? (_rows[0].Key, _rows[0].Box?.CaretIndex) : (null, null);          // somebody may be typing while a game is found
         foreach (var r in _rows) if (r.Box != null) r.Box.IsFocused = false;
         _rows.Clear();
+        _said.Clear();
         if (_all != null) _all.Parent = null;
         var all = _all = Bare();
         _root.AddChild(all);
         Panel(all, 16, _palette);
         bool on = _together?.On == true;
-        if (_page != Page.Named) Tab(all, 22, -22, 24, _palette).Text = _page switch { Page.Host => "Host a game", Page.Join or Page.Address or Page.Code => "Join a game", _ => on ? "Playing together" : "Paused" };
+        if (_page != Page.Named) Tab(all, 22, -22, 24, _palette).Text = _page switch { Page.Stories => "Stories", Page.Host => "Host a game", Page.Join or Page.Address or Page.Code => "Join a game", _ => on ? "Playing together" : "Paused" };
         float y = 36;
         all.Width = _page == Page.Main && _together is not { Lines.Count: > 0 } ? 430 : 520;                     // first, because the lines wrap in it
         if (_page == Page.Main)
@@ -178,7 +186,13 @@ public sealed class PauseMenu
             }
             Row("Resume", () => Open = false);
             Row("Restart", () => { Open = false; _restart(); });
-            foreach (var (title, play, but) in _quests()) Row(title, () => { if (but == null) { Open = false; play(); } }, but: but);
+            var (stories, leave, but) = _stories();
+            if (leave is { } way)
+            {
+                Row(way.Title, () => { Open = false; way.Do(); });
+                if (!OperatingSystem.IsBrowser()) Words([TryingKeys], _palette["yellow"].Light);
+            }
+            if (stories.Length > 0) Row("Stories", () => { if (but == null) Go(Page.Stories); }, but: but);
             if (on)
             {
                 Row("Leave the game", _together!.Leave);
@@ -223,6 +237,18 @@ public sealed class PauseMenu
         else if (_page != Page.Main)
         {
             if (_page == Page.Named) Row("Done", () => With(Name, () => { Open = false; _named!(); }));
+            if (_page == Page.Stories)
+            {
+                int count = _stories().All.Length, rows = Math.Min(count, Stories);
+                _from = Math.Min(_from, count - rows);
+                for (int i = 0; i < rows; i++)
+                {
+                    int at = i;
+                    Row(_stories().All[_from + i].Title, () => { Open = false; _stories().All[_from + at].Do(); }, key: i);
+                }
+                if (count > rows) Words([Shows], Color.White);
+                _range = count > rows ? (TextRuntime)all.Children[^1] : null;
+            }
             if (_page == Page.Host) Row("Start", () => With(Name, () => { _together!.Host(); Go(Page.Main); }));
             if (_page == Page.Join)
             {
@@ -253,6 +279,7 @@ public sealed class PauseMenu
             foreach (var line in lines)
             {
                 var text = Text(17, color);
+                _said.Add(line);
                 (text.IsBbCodeEnabled, text.Text) = (false, line);              // names are in it, which others chose
                 (text.X, text.Y, text.Width, text.WidthUnits) = (Edge, y, -2 * Edge, DimensionUnitType.RelativeToParent);
                 all.AddChild(text);
@@ -361,13 +388,44 @@ public sealed class PauseMenu
         {
             bool types = _rows[_chosen].Box != null;
             int by = (Pressed(Key.S) && !types || Pressed(Key.Down) || push.Down > 0 ? 1 : 0) - (Pressed(Key.W) && !types || Pressed(Key.Up) || push.Down < 0 ? 1 : 0);
-            if (by != 0) Choose((_chosen + by + _rows.Count) % _rows.Count);
+            if (by != 0) Move(by);
             int turn = (Pressed(Key.D) || Pressed(Key.Right) || push.Right > 0 ? 1 : 0) - (Pressed(Key.A) || Pressed(Key.Left) || push.Right < 0 ? 1 : 0);
             if (turn != 0) _rows[_chosen].Turn?.Invoke(turn);
             if (push.A && types) Type((int)_rows[_chosen].Key);
             else if (Pressed(Key.Enter) || push.A) _rows[_chosen].Do();
         }
         return was || Open;
+    }
+
+    int _from;                                                                  // the first story that is shown
+    TextRuntime? _range;                                                        // which ones are, when that isn't all
+    string Shows => $"{_from + 1} to {_from + Stories} of {_stories().All.Length}";
+    /// <summary>For tests: what it says.</summary>
+    internal string? Range => _range?.Text;
+
+    /// <summary>To the next row or the one before, around the ends. A list that is longer than the window moves along.</summary>
+    void Move(int by)
+    {
+        int last = Math.Min(_rows.Count - 2, Stories - 1), to = (_chosen + by + _rows.Count) % _rows.Count;
+        if (_page == Page.Stories)
+        {
+            if (by > 0 && _chosen == last && Scroll(1) || by < 0 && _chosen == 0 && Scroll(-1)) to = _chosen;
+            else if (to == 0 && by > 0) Scroll(-_from);
+            else if (to == last && by < 0 && _chosen > last) Scroll(_stories().All.Length);
+        }
+        Choose(to);
+    }
+
+    /// <summary>The rows stay and get other words: new ones under a mouse that lies still would be chosen by it. Whether the list moved.</summary>
+    bool Scroll(int by)
+    {
+        var all = _stories().All;
+        int from = Math.Clamp(_from + by, 0, Math.Max(all.Length - Stories, 0));
+        if (from == _from) return false;
+        _from = from;
+        for (int i = 0; i < Stories; i++) _rows[i].Text!.Text = all[from + i].Title;
+        _range!.Text = Shows;
+        return true;
     }
 
     /// <summary>Only what fits into each box, which is the first row of its page.</summary>
@@ -401,6 +459,7 @@ public sealed class PauseMenu
         }
         if (_made != Says) Make();
         GumService.Default.Update(time, _root);
+        if (Open && _page == Page.Stories) Scroll(-Math.Sign((float)Gum.Forms.FormsUtilities.Cursor.ScrollWheelChange));
         var canvas = (GraphicalUiElement.CanvasWidth, GraphicalUiElement.CanvasHeight);
         if (canvas != _canvas)                                                  // Gum follows the size of the window only with what is in its own root
         {

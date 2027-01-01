@@ -3,12 +3,13 @@ morning,parents_house,start,,Your first car
 ,,fade,,out
 ,,hour,,"9:00, goes on"
 ,,weather,,clear
-,new_car,car,,
-,parents_house,look,,
+,,traffic,,none
+,,car,,
+,,look,,close
 ,,fade,,in 2
 ,,say,Mom (happy),"Happy birthday, {player}! You're sixteen!"
 ,,say,Dad (relieved),We got you something. Look!
-,new_car,look,,in 3
+,,look,,in 3
 ,,say,Dad (relieved),Your very own car!
 ,,say,Mom (happy),"Go on, take it for a drive!"
 ,,look,,"car, in 2"

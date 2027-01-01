@@ -48,7 +48,9 @@ static class Spot
             if (!on) d = (-d.X, -d.Y);
             double off = f.Lane(1, s);
             var (x, y) = f.Line.At(s, on ? off : -off);
-            return above ? Up(Above(x, y, d), f.Z(s)) : Drive(x, y, d);
+            if (!above) return Drive(x, y, d);
+            var over = Above(x, y, d);
+            return Up(over, OverLand.Above(region, f.Z(s), over.Eye!.Value, over.Target));
         }
         if (h >= 0 && w.Length == 5 && w[1] == "eye" && w[3] == "to")
         {

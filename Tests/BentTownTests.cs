@@ -234,6 +234,35 @@ public class BentTownTests
         void Put(int car, Link turn, float before, float speed) => run.Cars.Put(run.Cars.All[car], turn.From!.Length - before, speed, turn.From, turn, turn.Next[0]);
     }
 
+    /// <summary>Beside parked cars the two lanes are 1.7 m apart. One that stood there in the queue counted as one that comes, and so the first never turned around, and the queue never moved.</summary>
+    [Fact]
+    public void A_queue_beside_parking_spaces_leaves_the_first_car_its_turn_at_the_end()
+    {
+        var region = RegionBuilder.Build(RegionPlan.Parse("""
+            hub Machi 町 at 0,0
+            road Omote main 0,0 -> 130,0
+            road Eda street 65,0 -> 65,69
+            """));
+        var run = new TrafficRun(region, new World(region), TinyTown.Settings(3, 1), 65, 30);
+        var links = run.Cars.Map.Hub(0).Links;
+        var end = links.Single(l => l.Around && l.Road == "Eda");
+        Assert.Contains(links, l => l.Kind == LinkKind.In && l.Road == "Eda");
+        float[] behind = [2.5f, 13, 19];                       // m from the end of the lane to the middle of each car
+        for (int i = 0; i < behind.Length; i++)
+        {
+            var way = new List<Link> { end.From!, end, end.Next[0] };
+            float s = way[0].Length - behind[i];
+            for (; s < 0; s += way[0].Length) way.Insert(0, links.Single(l => l.Kind == LinkKind.Lane && l.Next.Contains(way[0])));
+            run.Cars.Put(run.Cars.All[i], s, 0, [.. way]);
+        }
+        var turned = new HashSet<int>();
+        run.Run(90, _ => { foreach (var c in run.Cars.All) if (c.Why == "turns around") turned.Add(c.Number); });
+        Assert.True(turned.Count == behind.Length, string.Join("; ", run.Cars.All.Select(c => $"{c.Number} at {c.X:0.0},{c.Y:0.0}: {c.Why}")));
+        Assert.Empty(run.Stands);
+        Assert.Empty(run.Touched);
+        Assert.Empty(run.Off);
+    }
+
     /// <summary>Also with others behind them: ten minutes in which nobody gets stuck.</summary>
     [Fact]
     public void Nobody_gets_stuck_at_the_open_ends()

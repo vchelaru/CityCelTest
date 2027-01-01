@@ -2,23 +2,31 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Maps and interface](maps-and-interface.md) · [Story](story.md) · [Cars](cars.md) · [Roads](roads.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Arc driver](arc-driver.md) · [Roads](roads.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Arc driver](arc-driver.md)
+
+<a href="arc-driver.md"><img src="2026-12-31-arc-driver/glint-wet-tracks-zoom.jpg" width="360" alt="Intel Arc: reflections on glass took the color of wet tracks (before), white again (after), 14:00, x4"></a>
+
+## [Roads](roads.md)
+
+<a href="roads.md"><img src="2026-12-31-roads/ramp-taper-3-above.jpg" width="360" alt="Ramp, test town, before and after from above: the end of the merging lane is no longer a step of the wall"></a>
+
+## [Story](story.md)
+
+<a href="story.md"><img src="2026-12-31-story/opening-sheet.jpg" width="360" alt="The opening and the birthday on one sheet from citycli talk opening: every line, both failures with the drive that begins again, each with its number, point and row"></a>
+
+## [Multiplayer](multiplayer.md)
+
+<a href="multiplayer.md"><img src="2026-12-31-multiplayer/version-mismatch-new-message.jpg" width="360" alt="A host on another version: the list and the message say both versions and whose is older"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
 <a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/arrows-map.jpg" width="360" alt="The map on M with another player: an arrow in their color with their name, turned the way their car points"></a>
 
-## [Story](story.md)
-
-<a href="story.md"><img src="2026-12-31-story/neighbor.jpg" width="360" alt="The neighbor&#x27;s light goes on before the answer, and only the two houses of the talk are lit"></a>
-
 ## [Cars](cars.md)
 
 <a href="cars.md"><img src="2026-12-31-cars/signal-close.jpg" width="360" alt="Turn signals of the driven car: the left one lit, by day and at night (Q and E, or LB and RB)"></a>
-
-## [Roads](roads.md)
-
-<a href="roads.md"><img src="2026-12-31-roads/ramp-7-above.jpg" width="360" alt="Ramp, test town: where it joins the road overhead, from above"></a>
 
 ## [Towns](towns.md)
 
@@ -55,10 +63,6 @@ Click a topic to see all its pictures, newest first.
 ## [Flicker](flicker.md)
 
 <a href="flicker.md"><img src="2026-12-31-flicker/marks76-78-before-after.jpg" width="360" alt="Marks 76 to 78: cars that drive away from the sun flickered far away. Before and after, six frames in a row"></a>
-
-## [Multiplayer](multiplayer.md)
-
-<a href="multiplayer.md"><img src="2026-12-31-multiplayer/painted-car-of-another-player.jpg" width="360" alt="What the host sees of another player&#x27;s car: painted in the paint shop, whole, after three hits, and painted again with its dents. Parts and chips that fell off keep the color they had"></a>
 
 ## [Clouds](clouds.md)
 

@@ -31,22 +31,20 @@ static class FlickerCommand
             lines.Add($"{count} pixels flicker - {args.Positional[lines.Count]}");
             frames.Clear();
         }
-        CityGame.Take(new CityRuns(spots.SelectMany(Shots), Path.Combine(CityFiles.Root, "out"), time, Seen, size) { Picture = Path.Combine(CityFiles.Root, "out", "flicker.png"), Built = CityGame.Play(region) });
+        var built = CityGame.Play(region);
+        var world = new World(built);
+        CityGame.Take(new CityRuns(spots.SelectMany(s => Shots(s, world)), Path.Combine(CityFiles.Root, "out"), time, Seen, size) { Picture = Path.Combine(CityFiles.Root, "out", "flicker.png"), Built = built });
         return (string.Join("\n", lines), 0);
     }
 
-    /// <summary>The view of the spot, then a slow move ahead. The car stands still, behind which the camera is where the game has it on level ground.</summary>
-    static IEnumerable<CityRuns.Shot> Shots(CityRuns.Shot spot)
+    /// <summary>The view of the spot, then a slow move ahead. The car stands still, and the camera is behind it.</summary>
+    internal static IEnumerable<CityRuns.Shot> Shots(CityRuns.Shot spot, World world)
     {
         if (spot.Eye == null)
         {
-            var car = City.Car().Values;
             var (sin, cos) = MathF.SinCos(MathHelper.ToRadians(spot.Degrees));
-            spot = spot with
-            {
-                Eye = new(spot.X - cos * car.CameraDistance, spot.Y - sin * car.CameraDistance, car.CameraHeight),
-                Target = new(spot.X + cos * car.CameraDistance / 2, spot.Y + sin * car.CameraDistance / 2, car.CameraHeight * .46f),
-            };
+            var (eye, target) = OverLand.Behind(world, new(spot.X, spot.Y), new(cos, sin), City.Car().Values);
+            spot = spot with { Eye = eye, Target = target };
         }
         var by = Vector3.Normalize(spot.Target - spot.Eye!.Value) * Step;
         return Enumerable.Range(0, Frames).Select(i => spot with { Eye = spot.Eye + by * i, Target = spot.Target + by * i });

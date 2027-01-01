@@ -46,7 +46,7 @@ public class QuestTests
         ,,hour,,"9:00, goes on"
         ,,weather,,clear
         ,,car,,
-        ,,look,,
+        ,,look,,close
         ,,fade,,in 0.2
         ,,say,Mom (happy),"Good morning, {player}!"
         ,,look,,"car, in 0.5"
@@ -69,27 +69,29 @@ public class QuestTests
         using var f = City();
         var told = f.Draw("quest", with);
         Assert.True(told.Code == 0, told.Text);
-        const string day = "14:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock goes, lights as ever;", night = "rain 0.8, wind 26, car 2, ", ride = "at 158 70: 23:00, " + night + "damage 0, traffic normal, dark 0.0, clock stands, lights 2 lit; quest [Night / Drive to the doctor]";
+        const string day = "14:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock goes, lights as ever, engine on;", night = "rain 0.8, wind 26, car 2, ", ride = "at 158 70: 23:00, " + night + "damage 0, traffic normal, dark 0.0, clock stands, lights 2 lit, engine on; quest [Night / Drive to the doctor]";
         Assert.Equal($"""
             before: {day}
-            Main Story: Night
-            first: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 1 lit; talk Dad: Is it time, dear? (more)
-            second: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 2 lit; talk Neighbor: Get in, "now"! (more)
+            Main Stories
+            Stories Night
+            Stories Morning
+            first: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 1 lit, engine off; talk Dad: Is it time, dear? (more)
+            second: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 2 lit, engine off; talk Neighbor: Get in, "now"! (more)
             drive, {ride}
             gas: drives
-            keys: {(with == "pad" ? "RT, LT, Left stick" : "W, S, A D")} True, after some seconds False
+            keys: {(with == "pad" ? "RT, LT, Left stick" : "W, S, A D")} True, the distance below the hints, after some seconds False
             hit: damage 5, goes on
             hit: damage 11, fails
-            hit: 12:00, {night}damage 11, traffic normal, dark 1.0, clock stands, lights 2 lit; talk Dad: Be sure to drive safely. (more)
+            hit: 12:00, {night}damage 11, traffic normal, dark 1.0, clock stands, lights 2 lit, engine on; talk Dad: Be sure to drive safely. (more)
             again, {ride}
             a wrong turn: goes on
-            detour: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands, lights 2 lit; talk Mom: Let's get there quickly! (more)
+            detour: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands, lights 2 lit, engine on; talk Mom: Let's get there quickly! (more)
             once more, {ride}
-            arrived: 23:00, {night}damage 0, traffic normal, dark 0.0, clock stands, lights 2 lit; talk Neighbor: Here we are. (more)
-            asks: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands, lights 2 lit;
+            arrived: 23:00, {night}damage 0, traffic normal, dark 0.0, clock stands, lights 2 lit, engine on; talk Neighbor: Here we are. (more)
+            asks: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands, lights 2 lit, engine on;
             no name: Type your name first, in English letters or digits.
             typed: {(with == "pad" ? "AB" : "WR")}, stands
-            morning: 9:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock stands, lights as ever; talk Mom: Good morning, {(with == "pad" ? "AB" : "WR")}! (more)
+            morning: 9:00, rain 0.0, wind 12, car 0 hidden, damage 0, traffic normal, dark 0.0, clock stands, lights as ever, engine off; talk Mom: Good morning, {(with == "pad" ? "AB" : "WR")}! (more)
             the camera goes to the car without a cut
             after: {day.Replace("14:00", "9:00")}
             """, told.Text);
@@ -106,6 +108,81 @@ public class QuestTests
             Assert.Equal(1, told.Code);
             Assert.Contains("quests/night.csv, row 24: there is no place '100,50' on any map", told.Text);
         }
+    }
+
+    /// <summary>More than fit: the list moves along with the chosen one, which is always in view.</summary>
+    [Theory]
+    [InlineData("keys")]
+    [InlineData("pad")]
+    public void The_list_of_stories_shows_every_file_and_scrolls(string with)
+    {
+        using var f = new Folder(Plan);
+        for (int i = 1; i <= 30; i++) f.Write($"quests/s{i:00}.csv", $"point,place,action,who,details\na,home,start,,Story number {i}\n,,say,Dad,Number {i}.\n,,end,,");
+        var told = f.Draw("stories", with);
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal($"""
+            first: Story number 1, 1 to 7, {(with == "pad" ? "D-pad: choose     A: start     B: back" : "Up, Down: choose     Enter: start     Esc: back")}
+            6 down: Story number 7, 1 to 7
+            7 down: Story number 8, 2 to 8
+            29 down: Story number 30, 24 to 30
+            30 down: Back, 24 to 30
+            31 down: Story number 1, 1 to 7
+            2 up: Story number 30, 24 to 30
+            9 up: Story number 23, 23 to 29
+            the wheel: Story number 24, 24 to 30
+            back: Main Resume
+            begins: Number 8.
+            leave: Main Leave the story: Story number 8
+            left: closed, nothing plays
+            """, told.Text);
+    }
+
+    /// <summary>Nobody has to crash or to take a detour to see what a failure says, and the quest that begins at the end is on the same sheet.</summary>
+    [Fact]
+    public void Talk_shows_a_quest_with_each_failure_and_the_quest_that_follows_on_one_sheet()
+    {
+        using var f = City();
+        var told = f.Draw("talk", "night", "--dir", Path.Combine(f.Root, "out", "seen"));
+        Assert.True(told.Code == 0, told.Text);
+        var lines = told.Text.Split('\n').Select(l => l[(l.IndexOf(".png  ") is >= 0 and var at ? at + 6 : 0)..]).ToArray();
+        Assert.Equal([
+            "home, row 12: Dad (worried): Is it time, dear?",
+            "home, row 16: Neighbor: Get in, \"now\"!",
+            "drive, row 23: the failure of row 21, made to happen: Dad: Be sure to drive safely., the scene is dark",
+            "drive, row 23: the drive begins again after the failure of row 21",
+            "drive, row 23: the failure of row 22, made to happen: Mom: Let's get there quickly!, the scene is dark",
+            "drive, row 23: the drive begins again after the failure of row 22",
+        ], lines.Where(l => !l.Contains("the camera moves")).Take(6));
+        Assert.Contains("the quest waking begins", lines);
+        Assert.Contains("morning, row 9: Mom (happy): Good morning, Alex!", lines);
+        Assert.Equal("the end: after it", lines[^2]);
+        int pictures = told.Text.Split('\n').Count(l => l.Contains(".png  ")) - 1;
+        Assert.Equal($"all {pictures} pictures, each with its number, point and row", lines[^1]);
+        Assert.True(new FileInfo(Path.Combine(f.Root, "out", "seen", "night_sheet.png")).Length > 10000);
+        Assert.Equal(pictures, Directory.GetFiles(Path.Combine(f.Root, "out", "seen"), "night_??.png").Length);
+    }
+
+    /// <summary>The strings of the drive and of the arrival are those of the test that plays up to them.</summary>
+    [Fact]
+    public void A_quest_that_begins_at_a_point_has_what_the_rows_above_it_leave_behind()
+    {
+        using var f = City();
+        var told = f.Draw("quest-from");
+        Assert.True(told.Code == 0, told.Text);
+        const string night = "23:00, rain 0.8, wind 26, car 2, damage 0, traffic normal, ", rest = "clock stands, lights 2 lit, engine on;", ride = "at 158 70: " + night + "dark 0.0, " + rest + " quest [Night / Drive to the doctor]";
+        const string arrived = "at the doctor: " + night + "dark 0.0, " + rest + " talk Neighbor: Here we are. (more)";
+        Assert.Equal($"""
+            from arrive: {arrived}
+            Esc: names the keys
+            Page Up: {ride}
+            fails: at 158 70: {night}dark 1.0, {rest} talk Mom: Let's get there quickly! (more)
+            again: {ride}
+            Page Up: at 158 70: 23:00, rain 0.8, wind 26, car 2, damage 0, traffic none, dark 0.0, clock stands, lights 1 lit, engine off; talk Dad: Is it time, dear? (more)
+            Page Up at the first point: at 158 70: 23:00, rain 0.8, wind 26, car 2, damage 0, traffic none, dark 0.0, clock stands, lights 1 lit, engine off; talk Dad: Is it time, dear? (more)
+            Page Down: {ride}
+            Page Down: {arrived}
+            left: all as before
+            """, told.Text);
     }
 
     /// <summary>A leftover would show in the free drive after it.</summary>

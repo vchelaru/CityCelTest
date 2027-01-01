@@ -4,6 +4,15 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-story/opening-sheet.jpg"><img src="2026-12-31-story/opening-sheet.jpg" width="480" alt="The opening and the birthday on one sheet from citycli talk opening: every line, both failures with the drive that begins again, each with its number, point and row"></a><br>
+The opening and the birthday on one sheet from citycli talk opening: every line, both failures with the drive that begins again, each with its number, point and row
+
+<a href="2026-12-31-story/stories-list.jpg"><img src="2026-12-31-story/stories-list.jpg" width="480" alt="All stories under one item of the window of Esc, here with 30 test files"></a><br>
+All stories under one item of the window of Esc, here with 30 test files
+
+<a href="2026-12-31-story/birthday-car.jpg"><img src="2026-12-31-story/birthday-car.jpg" width="480" alt="The birthday car stands in front of the parents&#x27; house, which the camera shows from close by before"></a><br>
+The birthday car stands in front of the parents' house, which the camera shows from close by before
+
 <a href="2026-12-31-story/neighbor.jpg"><img src="2026-12-31-story/neighbor.jpg" width="480" alt="The neighbor&#x27;s light goes on before the answer, and only the two houses of the talk are lit"></a><br>
 The neighbor's light goes on before the answer, and only the two houses of the talk are lit
 

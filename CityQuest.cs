@@ -12,20 +12,20 @@ public sealed partial class CityGame
     string? _weather;                        // of a quest
     bool _noTraffic;
     float _drove;                            // seconds of this drive that the car was moving
+    bool _off;                               // a car that a quest puts down stands there with its engine and lamps off until the player drives
     const float Learned = 6;                 // of them, and the keys of a drive aren't shown any more
     QuestPlace? _look;
+    bool _lookOver;
     (Vector3 Eye, Vector3 Target)? _lookFrom;
     float _looked, _lookFor;
 
-    /// <summary>What the window of Esc offers: a quest to play, or to leave when it plays.</summary>
-    IEnumerable<(string Title, Action Do, string? But)> Quests()
-    {
-        foreach (var q in _story?.Book.Played ?? [])
-            if (_story!.Playing == q) yield return ($"Leave the story: {q.Quest.Title}", _story.Leave, null);
-            else yield return ($"Story: {q.Quest.Title}", () => PlayQuest(q), Together ? "Only when you play alone" : null);
-    }
+    /// <summary>What the window of Esc offers: every quest, and to leave the one that plays.</summary>
+    ((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But) StoriesNow() => _story == null ? ([], null, null) :
+        (_story.Book.InOrder.Select(q => (q.Quest.Title, (Action)(() => PlayQuest(q)))).ToArray(),
+        _story.Playing is { } now ? ($"Leave the story: {now.Quest.Title}", _story.Leave) : null, Together ? "Only when you play alone" : null);
 
-    internal void PlayQuest(PlayedQuest quest)
+    /// <summary>from: a point of it to begin at, for trying it. Nothing: from its first row.</summary>
+    internal void PlayQuest(PlayedQuest quest, string? from = null)
     {
         if (Together) return;
         LeaveShop();
@@ -33,7 +33,22 @@ public sealed partial class CityGame
         _storyView.List(false);
         _free = _worldMap.Open = _hazePanel.Open = _cloudPanel.Open = false;
         (Destination, _toRoad) = (null, null);                                // the line on the map leads where the quest does
-        _story.Play(quest);
+        _story.Play(quest, from);
+    }
+
+    /// <summary>While the rows above a point are passed over: a fade and a move of the camera are over at once. True: no car is on its way to where a row puts it.</summary>
+    bool HurryQuest()
+    {
+        (_dark, _looked) = (_darkTo, _lookFor);
+        return _jump == null;
+    }
+
+    /// <summary>A drive that is passed over: the car stands where it led, with its engine on, and the picture is there as on every drive.</summary>
+    void CarryTo(Flat stop)
+    {
+        BeginJump(Jump(stop));
+        TurnOff(false);
+        if (_darkTo > 0) Darken(0, 0);
     }
 
     /// <summary>In every frame, but not in a pause.</summary>
@@ -43,6 +58,7 @@ public sealed partial class CityGame
         if (_dark != _darkTo) _dark = _darkTo > _dark ? Math.Min(_dark + _darkIn * step, _darkTo) : Math.Max(_dark - _darkIn * step, _darkTo);
         if (_looked < _lookFor) _looked = Math.Min(_looked + step, _lookFor);
         _story.Step(step);
+        if (_off && _story.Doing is { Drives: true }) TurnOff(false);
         _drove = _story.Doing is { Drives: true } ? _drove + (MathF.Abs(_car.State.Speed) > 1 ? step : 0) : 0;
         if (_darkTo > 0 && _story.Doing is { Drives: true }) Darken(0, ComesBack);          // nobody drives in the dark
         if (!_story.Stages) (_look, _lookFrom) = (null, null);
@@ -143,12 +159,17 @@ public sealed partial class CityGame
     // ------------------------------------------------------------ the camera
     /// <summary>A quest shows something from there, and not from behind the car.</summary>
     bool Watches => _look != null || _looked < _lookFor;
+    internal bool HidesCar => _look != null && _lookOver;
+    /// <summary>For tests: the car is drawn where it stands.</summary>
+    internal bool ShowsCar => _scene.Cars[_driven].Body.Places[0].Place.Z > -1000;
     /// <summary>The camera stands where it should, and all that it sees is there.</summary>
     internal bool LooksThere => _looked >= _lookFor && (_look == null || _surroundings!.Comes(new(_look.Eye, 0)));
 
-    internal void LookAt(QuestPlace? place, float seconds)
+    /// <summary>over: over the car before the place. It is hidden until the camera goes on: it stands where the box of a talk is, so nobody sees it come when the box goes.</summary>
+    internal void LookAt(QuestPlace? place, float seconds, bool over = false)
     {
         _lookFrom = seconds > 0 ? View() : null;
+        _lookOver = over;
         (_look, _looked, _lookFor) = (place, 0, seconds);
     }
 
@@ -168,7 +189,8 @@ public sealed partial class CityGame
         {
             Vector3 Over(Flat p, float ground, float high) => new(p.X - _origin.X, p.Y - _origin.Y, ground + high);
             float road = _world.StreetAt(at.Stop);
-            (eye, target) = (Over(at.Eye, road, 2.2f), Over(at.Front, road, .6f));
+            var (up, to) = _lookOver ? StoryPlaces.OverCar(at, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight, CameraAim.Lens * WindowSize.Y / WindowSize.X * (1 - 2 * StoryView.TalkCovers)) : (2.2f, .6f);
+            (eye, target) = (Over(at.Eye, road, up), Over(at.Front, road, to));
         }
         if (_lookFrom is not { } from || _looked >= _lookFor) return (eye, target);
         float share = _looked / _lookFor;
@@ -177,6 +199,13 @@ public sealed partial class CityGame
     }
 
     // ------------------------------------------------------------ the car
+    internal bool Off => _off;
+    void TurnOff(bool off)
+    {
+        _off = _effects.Off = off;
+        if (_nightLights != null) _nightLights.CarOff = off;
+    }
+
     internal bool Jumps => _jump != null;
 
     /// <summary>name: of a car, or "" for the one that is driven. It is whole, and its tank is full.</summary>
@@ -186,6 +215,7 @@ public sealed partial class CityGame
         _story.Undo("car", () =>
         {
             _jump = null;
+            TurnOff(false);
             if (_driven == before) return;
             Repair();
             Change(before);
@@ -208,6 +238,7 @@ public sealed partial class CityGame
                     }
                     Repair();
                     FillTank();
+                    TurnOff(true);
                 }
                 yield return place;
             }

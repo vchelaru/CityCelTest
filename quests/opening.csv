@@ -12,13 +12,13 @@ home,neighbors_house,start,,The night you were born
 ,,wait,,1
 ,,say,Dad (worried),Is it time?
 ,,say,Mom (brave),It's time. The baby is coming!
-,,say,Dad (pleading),We need a car! I'll run next door and ask our neighbor.
+,,say,Dad (pleading),We need a ride! I'll run next door and ask our neighbor.
 next_door,neighbors_house,look,,in 4
 ,,say,Dad (pleading),"Hello? Wake up, please! It's me, from next door!"
 ,,lights,,on
 ,,wait,,1
 ,,say,Neighbor (sleepy),What's wrong? It's the middle of the night.
-,,say,Dad (pleading),The baby is coming! Can you drive us to the doctor?
+,,say,Dad (pleading),The baby is coming! Can you drive us to the hospital?
 ,,say,Neighbor (surprised),"Of course! Get your wife, I'll start the car!"
 ,,fade,,out 1
 drive,neighbors_house,car,,oldhatch
@@ -26,7 +26,7 @@ drive,neighbors_house,car,,oldhatch
 ,,fade,,in 1
 ,,fail,Dad (worried),hit over 5: Careful! Please drive safely.
 ,,fail,Dad (pleading),"off the way over 100: Wait, this isn't the way! We have to get there quickly."
-,doctors_office,drive,,Drive your neighbors to the doctor
+,doctors_office,drive,,Drive to the hospital
 arrive,,wait,,0.5
 ,,look,,
 ,,say,Neighbor (determined),We're here! Go on in!

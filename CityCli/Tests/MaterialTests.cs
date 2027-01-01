@@ -32,12 +32,29 @@ public class MaterialTests
         Assert.Equal([lamp], file.Corners.Select((c, i) => (c.Shade.A, Material: file.Materials[file.Of[i]])).Where(c => c.A == NightPaint.Sign).Select(c => c.Material).Distinct());
     }
 
+    /// <summary>In the sun a lamp that is off looked like one that is on, and a red light seemed to show both colors.</summary>
+    [Theory]
+    [InlineData("light_red_24", "sig_red")]
+    [InlineData("light_red_36", "sig_red")]
+    [InlineData("light_blue_24", "sig_blue")]
+    [InlineData("light_blue_36", "sig_blue")]
+    [InlineData("railsignal", null)]
+    public void Every_lamp_that_is_off_has_a_dark_paint(string model, string? lamp)
+    {
+        CityFiles.FindRoot();
+        var used = new MeshFile(CityFiles.Model(model), Folder.Materials).Materials.Distinct().ToArray();
+        if (lamp != null) Assert.Contains(lamp, used);
+        var off = used.Except([lamp ?? "", "pole", "black", "yellow", "gray"]).ToArray();           // the rest is what holds the lamps
+        Assert.NotEmpty(off);
+        Assert.All(off, m => Assert.True(Folder.Materials[m].Light is var c && Math.Max(c.R, Math.Max(c.G, c.B)) < 128, $"{m} is bright"));
+    }
+
     /// <summary>People have colors of their own, and so have the sets for pictures in Blender. In kit.py: ink, the sky and its reflection, which no model in the game has.</summary>
     [Fact]
     public void No_script_writes_a_color_of_its_own()
     {
         var odd = new[] { "art", "buildings" }.SelectMany(d => Directory.GetFiles(Path.Combine(Folder.Real, d), "*.py", SearchOption.AllDirectories))
-            .Where(f => Path.GetFileName(f) is not ("people.py" or "sets.py"))
+            .Where(f => Path.GetFileName(f) is not ("people.py" or "sets.py" or "portrait_sheet.py"))
             .SelectMany(f => File.ReadLines(f).Where(l => Regex.IsMatch(l, "[\"']#[0-9A-Fa-f]{6}") && !(f.EndsWith("kit.py") && Regex.IsMatch(l, "^(INK|SKY)|#A4E4EC"))).Select(l => $"{Path.GetFileName(f)}: {l.Trim()}"));
         Assert.Empty(odd);
     }

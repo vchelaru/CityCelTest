@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-multiplayer/version-mismatch-new-message.jpg"><img src="2026-12-31-multiplayer/version-mismatch-new-message.jpg" width="480" alt="A host on another version: the list and the message say both versions and whose is older"></a><br>
+A host on another version: the list and the message say both versions and whose is older
+
 <a href="2026-12-31-multiplayer/painted-car-of-another-player.jpg"><img src="2026-12-31-multiplayer/painted-car-of-another-player.jpg" width="480" alt="What the host sees of another player&#x27;s car: painted in the paint shop, whole, after three hits, and painted again with its dents. Parts and chips that fell off keep the color they had"></a><br>
 What the host sees of another player's car: painted in the paint shop, whole, after three hits, and painted again with its dents. Parts and chips that fell off keep the color they had
 

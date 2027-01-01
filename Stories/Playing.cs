@@ -12,7 +12,16 @@ public sealed partial class Story
 
     public PlayedQuest? Playing { get; private set; }
     /// <summary>What happens now in it.</summary>
-    public QuestAction? Doing => _failed is { } f ? f.Then[f.At] : Playing?.Rows[_row].Action;
+    public QuestAction? Doing => _failed is { } f ? f.Then[f.At] : _passTo != null ? Passing : Playing?.Rows[_row].Action;
+    int? _passTo;                                           // the row of the point that it begins at, while the rows above it are passed over
+    static readonly QuestAction Passing = new Nothing();
+    sealed class Nothing : QuestAction;
+    /// <summary>It is on its way to the point that it begins at: nothing of it shows yet.</summary>
+    public bool Passes => _passTo != null;
+    /// <summary>While rows are passed over, before each: the game ends at once what takes time, such as a fade. True: all of it is there, and the car stands.</summary>
+    public Func<bool> Hurry { get; init; } = () => true;
+    /// <summary>A drive is passed over: the game puts the car where it led.</summary>
+    public Action<System.Numerics.Vector2> Carry { get; init; } = _ => { };
     (QuestAction[] Then, int At, int Back)? _failed;
     readonly List<QuestWatch> _watches = new();
     readonly Dictionary<string, Action> _kept = new();
@@ -27,16 +36,59 @@ public sealed partial class Story
     /// <summary>For the actions of the game: what they act on.</summary>
     public object? Game { get; init; }
 
-    /// <summary>From its first row, also again.</summary>
-    public void Play(PlayedQuest quest)
+    /// <summary>From its first row, also again. from: or from the first row of this point, with all that the rows above it leave behind: the hour, the weather, the car and where it stands.</summary>
+    public void Play(PlayedQuest quest, string? from = null)
     {
+        int row = from == null ? 0 : Array.FindIndex(quest.Rows, r => r.Point == from);
+        if (row < 0) throw new ArgumentException($"{quest.Quest.Name} has no point '{from}': it has {string.Join(", ", Points(quest))}");
         Leave();
         _waiting.Clear();
         End();
         _progress.Remove(quest.Quest.Name);
         if (Over == quest.Quest) Over = null;
         Playing = quest;
-        Enter(0);
+        if (row == 0) Enter(0);
+        else (_row, _passTo) = (0, row);
+        Changes++;
+    }
+
+    /// <summary>The points of a quest, in their order.</summary>
+    public static IEnumerable<string> Points(PlayedQuest quest) => quest.Rows.Select(r => r.Point).Distinct();
+
+    /// <summary>For trying a quest: it begins again at the point after the one that it is at (1), or at the one before (-1). At the last or the first point nothing happens.</summary>
+    public void Skip(int points)
+    {
+        if (Playing is not { } quest) return;
+        var all = Points(quest).ToList();
+        int to = all.IndexOf(quest.Rows[_passTo ?? _row].Point) + points;
+        if (to >= 0 && to < all.Count) Play(quest, all[to]);
+    }
+
+    /// <summary>The rows above the point that it begins at, one after the other, as far as the game is ready for the next. True: it is at the point.</summary>
+    bool Pass()
+    {
+        while (_passTo is { } to)
+        {
+            if (!Hurry()) return false;
+            if (_row == to)
+            {
+                _passTo = null;
+                Again(to);
+                break;
+            }
+            var (point, action) = Playing!.Rows[_row];
+            if (_row == 0 || Playing.Rows[_row - 1].Point != point) _kept[point] = Keep?.Invoke() ?? (() => { });
+            if (action is not QuestWatch) action.Pass(this);
+            _row++;
+        }
+        return true;
+    }
+
+    internal void Driven(QuestActions.Drive to)
+    {
+        Lead(to);
+        (_driveTo, _reached) = (null, true);
+        Carry(to.Spot.Place);
     }
 
     /// <summary>Stops the quest that plays: everything is as it was before, and it counts as never begun.</summary>
@@ -63,7 +115,7 @@ public sealed partial class Story
     void Stop(bool ends = false)
     {
         (Playing, _driveTo, _reached, Inside) = (null, null, false, null);
-        _failed = null;
+        (_failed, _passTo) = (null, null);
         _watches.Clear();
         _kept.Clear();
         Shown.Clear();
@@ -84,6 +136,7 @@ public sealed partial class Story
     /// <summary>Every frame.</summary>
     public void Step(float seconds)
     {
+        if (!Pass()) return;
         while (Doing is { } now)
         {
             if (now.Drives && _watches.Find(w => w.Failed(this, seconds)) is { } watch) Fail(watch);
@@ -119,6 +172,15 @@ public sealed partial class Story
         Then(watch.Then, 0, Array.FindIndex(Playing.Rows, r => r.Point == Playing.Rows[own].Point));
     }
 
+    /// <summary>How many rows with the action fail hold now, in the order of their rows.</summary>
+    public int Watched => _watches.Count;
+
+    /// <summary>For trying a quest: this one of them happens now, without the hit or the detour. Only on a drive.</summary>
+    public void FailNow(int which)
+    {
+        if (Doing is { Drives: true }) Fail(_watches[which]);
+    }
+
     void Then(QuestAction[] then, int at, int back)
     {
         _failed = (then, at, back);
@@ -149,6 +211,7 @@ public sealed partial class Story
     void PlayOn(StoryBook book)
     {
         if (Playing == null) return;
+        if (_passTo is { } to) (_row, _passTo) = (to, null);                  // H on the way to a point: what is there of it stays, and the point begins
         var (name, point) = (Playing.Quest.Name, Playing.Rows[_row].Point);
         (_driveTo, _failed) = (null, null);
         int row = -1;

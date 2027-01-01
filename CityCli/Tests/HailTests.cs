@@ -44,6 +44,30 @@ public class HailTests
         Assert.NotEmpty(OnRoof(hail));
     }
 
+    /// <summary>A lake, whose ground lies 35 cm below its surface.</summary>
+    sealed class Lake : IWorld
+    {
+        public Vector2 PushOut(Vector2 c, float r) => default;
+        public (float, Surface) GroundAt(Vector2 p) => (-.35f, Surface.Grass);
+        public (float Height, Vector2 Slope)? WaterAt(Vector2 p) => (0, default);
+    }
+
+    [Fact]
+    public void Hail_jumps_off_water_once_and_does_not_lie_on_it()
+    {
+        var hail = After(1, default);
+        var to = new RainLine[Hail.Most(Plan.Hail, Plan.Rain)];
+        int Lies(IWorld world)
+        {
+            var roofs = new RainRoofs();
+            roofs.Use(world, default, world);
+            var all = to[..hail.Write(to, Plan.Hail, Plan.Rain, new(-30, 0, 2), -Vector3.UnitX, default, roofs, default)].Where(g => !Flies(g)).ToArray();
+            Assert.All(all, g => Assert.True(g.From.Z > -2));
+            return all.Length;
+        }
+        Assert.InRange(Lies(new Lake()), 20, Lies(new Roofed()) * .15f);
+    }
+
     /// <summary>The ground gets white while it hails, stays so for a moment, and is as before when the grains have melted.</summary>
     [Fact]
     public void The_ground_gets_white_and_melts_with_the_grains()
