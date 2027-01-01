@@ -489,7 +489,7 @@ public sealed partial class CityGame : Game, ITogether
         _renderer.SetPaints(palette.Paints);
         _dashboard.Palette = palette;
         _circles?.Dispose();
-        _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid);
+        _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid, s => _story.IsOpen(s));
         _effectBuffers?.Dispose();
         _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects);
         foreach (var step in MakeCarMenu(palette)) yield return step;             // before the hills are there
@@ -613,7 +613,8 @@ public sealed partial class CityGame : Game, ITogether
                 AskName(() => { });                                             // a quest that was begun without the one that asks: from the list of stories, or where no name is kept
                 return false;
             },
-            Begins = q => { Session?.Note($"quest waited={q.Quest.Name} damage={DamagePercent}"); PlayQuest(q); } };
+            Hour = () => _day.Hour % 24, Pays = Earn, Way = WayOfDrive,
+            Begins = q => { if (Together && _story.Book.Spots.Exists(s => s.Plays == q.Quest.Name)) Notify("Only when you play alone"); Session?.Note($"quest waited={q.Quest.Name} damage={DamagePercent}"); PlayQuest(q); } };
         _story.Remember((_kept = KeptSettings.Read(_settings, "finished") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
         _storyView.Entered = Enter;
         _storyView.ButtonsLast = () => ButtonsLast;
@@ -876,7 +877,7 @@ public sealed partial class CityGame : Game, ITogether
         StepSignal(signalLeft, signalRight, input.Steer, seconds);
         Drive(input, seconds);
         TellPose(input);
-        if (!_free && !Flies) _story.Drive(_car.State.InWorld, _car.State.Speed);
+        if (!_free && !Flies && !Sleeps) _story.Drive(_car.State.InWorld, _car.State.Speed);
         base.Update(time);
     }
 
@@ -1313,6 +1314,7 @@ public sealed partial class CityGame : Game, ITogether
             _dashboard.Plane = Flies;
             if (Flies) _dashboard.Height = PlaneHeight;
             _dashboard.ShowHints = _hints.On;
+            _dashboard.Money = _purse.Money;
             bool keys = !stage && !Waits && !paused && _drove < Learned;
             TellHints(keys);
             _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit ? _signal.Side : 0);

@@ -6,7 +6,7 @@ using Stories;
 namespace CityCelTest;
 
 /// <summary>The circles of the spots around the car. Each is made once, over some frames, and again when the ground around the car was loaded anew.</summary>
-public sealed class SpotCircles(GraphicsDevice device, Effect fx, Color color) : IDisposable
+public sealed class SpotCircles(GraphicsDevice device, Effect fx, Color color, Func<Spot, bool> open) : IDisposable
 {
     internal static readonly VertexDeclaration Declaration = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.Position, 0));
     const double Most = .001;                             // seconds of a frame
@@ -22,6 +22,7 @@ public sealed class SpotCircles(GraphicsDevice device, Effect fx, Color color) :
         public void Clear() { Vertices?.Dispose(); Index?.Dispose(); }
     }
 
+    static readonly Vector3 Closed = new(.56f, .57f, .6f);  // gray: nothing to do there at this hour
     readonly List<Circle> _all = new();
     readonly EffectPass _pass = fx.Techniques["Spot"].Passes[0];
     readonly EffectParameter _at = fx.Parameters["SpotAt"], _radius = fx.Parameters["SpotRadius"], _color = fx.Parameters["SpotColor"];
@@ -100,7 +101,6 @@ public sealed class SpotCircles(GraphicsDevice device, Effect fx, Color color) :
         int calls = 0;
         device.BlendState = BlendState.AlphaBlend;
         device.DepthStencilState = DepthStencilState.DepthRead;
-        _color.SetValue(color.ToVector3());
         for (int i = 0; i < _all.Count; i++)
         {
             var c = _all[i];
@@ -110,6 +110,7 @@ public sealed class SpotCircles(GraphicsDevice device, Effect fx, Color color) :
             var at = c.Spot.Place - origin;
             _at.SetValue(new Vector3(at.X, at.Y, 0));
             _radius.SetValue(c.Spot.Radius);
+            _color.SetValue(open(c.Spot) ? color.ToVector3() : Closed);
             _pass.Apply();
             device.SetVertexBuffer(c.Vertices);
             device.Indices = c.Index;

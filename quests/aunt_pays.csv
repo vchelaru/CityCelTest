@@ -1,0 +1,10 @@
+﻿point,place,action,who,details
+begin,aunts_parking,start,,Aunt Mari helps
+,,open,,"after repair and damage from 40 and can't pay the repair, every time"
+,,wait,,0.5
+,,look,,
+,,say,Aunt Mari,"That car needs Mr. Oki again, {player}."
+,,say,Aunt Mari,Don't worry about the money. I'll take care of it.
+,,repair,,done
+,,say,Aunt Mari,There! As good as new. Off you go!
+,,end,,

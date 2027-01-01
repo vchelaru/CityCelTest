@@ -93,6 +93,7 @@ public sealed partial class CityGame
         float step = Math.Min(seconds, 1 / 15f);                              // after a long frame it goes on from where it was
         if (_dark != _darkTo) _dark = _darkTo > _dark ? Math.Min(_dark + _darkIn * step, _darkTo) : Math.Max(_dark - _darkIn * step, _darkTo);
         if (_looked < _lookFor) _looked = Math.Min(_looked + step, _lookFor);
+        FollowDrive();
         _story.Step(step);
         if (_questShop && _story.Doing is not SceneActions.Repair) LeaveShop();  // H began its point again
         if (_story.Changes != _keptAt && (_keptAt = _story.Changes) > 0 && _story.Book.Played.Count > 0 && string.Join(' ', _story.Finished) is var done && done != _kept) KeptSettings.Write(_settings, "finished", _kept = done);
@@ -179,6 +180,21 @@ public sealed partial class CityGame
 
     /// <summary>For a drive that nobody sees: the line on the map follows the car as it does in every picture of the game, and the hour with it.</summary>
     internal void FollowWay() => _route?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, true);
+
+    Spot? _driveWas;                                                            // the drive that _driveWay is of
+    float? _driveWay;
+    Flat _droveFrom, _droveTo;
+
+    /// <summary>Notes how long the way of a drive is when it begins: by then the line on the map may still be on its way.</summary>
+    void FollowDrive()
+    {
+        var to = _story.DrivesTo;
+        if (to != _driveWas && (_driveWas = to) != null) (_driveWay, _droveFrom, _droveTo) = (null, _car.State.InWorld, to!.Place);
+        if (to != null && _driveWay == null && _route is { Leads: true } line && line.Goal == to.Place) _driveWay = line.Left;
+    }
+
+    /// <summary>Meters of the way of this drive of a quest, or of the last one, from where it began. What a job pays by.</summary>
+    internal float WayOfDrive() => _driveWay ?? Flat.Distance(_droveFrom, _droveTo);
 
     void ArriveLater()
     {

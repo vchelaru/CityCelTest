@@ -134,6 +134,10 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
         Talk? talk = null;
         string? opens = null;
         Vector2? parks = null;
+        Hours? hours = null;
+        Talk? closedTalk = null;
+        double closedUntil = 0;
+        string? plays = null;
         Term[] terms = of is { } s ? [new(false, s.Quest, QuestState.Active, s.Step, null)] : [];
         var seen = new HashSet<string>();
         foreach (var row in rows)
@@ -176,18 +180,34 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
                     opens = row.Rest;
                     if (!StoryBook.Opened.Contains(opens)) Wrong(row, $"there is no '{opens}' to open: write {string.Join(" or ", StoryBook.Opened)}");
                     break;
+                case "hours" when of == null:
+                    hours = Hours.Parse(row.Rest);
+                    if (hours == null) Wrong(row, $"'{row.Rest}' are no hours: write hours 6:00 to 19:00");
+                    break;
+                case "closed" when of == null:
+                    if (row.Rest.Split(" until ", StringSplitOptions.TrimEntries) is not [var says, var until] || Hours.Clock(until) is not { } late) Wrong(row, "write closed <talk> until <hour>, such as: closed cleaning until 21:00");
+                    else if (!_book.Talks.TryGetValue(says, out closedTalk) || closedTalk.Radio) Wrong(row, $"there is no talk '{says}'");
+                    else closedUntil = late;
+                    break;
+                case "plays" when of == null:
+                    plays = row.Rest;
+                    if (!_played.Contains(plays)) Wrong(row, $"there is no quest '{plays}' in quests/{(_played.Count == 0 ? "" : $": write {string.Join(", ", _played.Order())}")}");
+                    break;
                 case "parks" when of == null:
                     parks = place(row.Rest);
                     if (parks == null) Wrong(row, $"there is no place '{row.Rest}': write the name of a place line, <hub> <x,y>, <hub>.<road> at <position>, or <x,y>");
                     break;
                 case "if" when of == null: terms = Terms(row, row.Rest); break;
-                default: Wrong(row, $"'{row.First}' is unknown here: use place, deck, radius, driving, action, starts{(of == null ? ", opens, parks, name, sign or if" : " or carries")}"); break;
+                default: Wrong(row, $"'{row.First}' is unknown here: use place, deck, radius, driving, action, starts{(of == null ? ", opens, plays, hours, closed, parks, name, sign or if" : " or carries")}"); break;
             }
         }
         if (!seen.Contains("place")) Wrong(head, $"{head.First} {(of == null ? name : head.Rest.Split(':')[0])} has no place");
-        bool marks = of == null && !seen.Contains("starts") && opens == null && sign != null;             // it only marks a place on the map
-        if (of == null && !seen.Contains("starts") && opens == null && sign == null) Wrong(head, $"spot {name} starts nothing: write starts <talk or radio>, or opens <{string.Join(" or ", StoryBook.Opened)}>, or sign <{string.Join(" or ", StoryBook.Signs)}> for one that only marks a place on the map");
+        bool marks = of == null && !seen.Contains("starts") && opens == null && plays == null && sign != null;             // it only marks a place on the map
+        if (of == null && !seen.Contains("starts") && opens == null && plays == null && sign == null) Wrong(head, $"spot {name} starts nothing: write starts <talk or radio>, or opens <{string.Join(" or ", StoryBook.Opened)}>, or plays <quest>, or sign <{string.Join(" or ", StoryBook.Signs)}> for one that only marks a place on the map");
         if (marks && driving) Wrong(head, $"spot {name} only marks a place on the map: leave out driving");
+        if (plays != null && (action == null || called == null)) Wrong(head, $"spot {name} plays {plays}: write action <what the player does there>, and name <what the place is called>");
+        if (plays != null && (opens != null || sign != null) || driving && (plays != null || hours != null) || marks && hours != null) Wrong(head, $"spot {name}: plays is for a spot that opens nothing, and hours with a spot where the player presses Enter");
+        if (seen.Contains("closed") && hours == null) Wrong(head, $"spot {name} has no hours that it is closed after: write hours 6:00 to 19:00");
         // whatever has a sign on the map has a name for it
         if (called == null && (opens != null || marks || of == null && !driving && talk != null && !talk.Lines.OfType<Say>().Any(s => s.Speaker != "")))
             Wrong(head, $"spot {name} has a sign on the map and no name for it: write name <what the place is called>, such as: name Oki's Repair Shop. The action stays what Enter does there");
@@ -197,7 +217,7 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
         if (seen.Contains("parks") && opens != StoryBook.Bed) Wrong(head, $"spot {name} parks the car somewhere without a bed: parks goes with opens {StoryBook.Bed}");
         if (opens != null && driving) Wrong(head, $"{opens} opens only for a car that stands: leave out driving");
         if (driving && talk is { Radio: false }) Wrong(head, $"{talk.Name} is a talk, which takes the keys: only a radio can start while driving");
-        if (at is { } p) (marks ? _book.Marks : _book.Spots).Add(new(name, p, radius, driving, talk) { If = terms, Advances = talk == null ? of?.Quest : null, OfStep = of != null, Opens = opens, Parks = parks, Deck = deck, _action = action, _called = called, Sign = sign });
+        if (at is { } p) (marks ? _book.Marks : _book.Spots).Add(new(name, p, radius, driving, talk) { If = terms, Advances = talk == null ? of?.Quest : null, OfStep = of != null, Opens = opens, Plays = plays, Hours = hours, ClosedTalk = closedTalk, ClosedUntil = closedUntil, Parks = parks, Deck = deck, _action = action, _called = called, Sign = sign });
         return at;
     }
 

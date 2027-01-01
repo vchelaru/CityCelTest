@@ -162,7 +162,7 @@ public class MapTests
     [Fact]
     public void Everything_that_a_spot_opens_and_a_talk_has_a_sign_that_looks_like_no_other_and_the_sheet_has_them_all()
     {
-        Assert.Equal(Stories.StoryBook.Opened.Concat(Stories.StoryBook.Signs).Append(MapSigns.Talk).Order(), MapSigns.Kinds.Order());
+        Assert.Equal(Stories.StoryBook.Opened.Concat(Stories.StoryBook.Signs).Append(MapSigns.Talk).Append(MapSigns.Job).Order(), MapSigns.Kinds.Order());
         Assert.False(MapSigns.Has("shrine") || MapSigns.Has("carpark") || MapSigns.Has(""));
         var signs = MapSigns.Kinds.Select(k => MapSigns.Paint(k, 32)).ToArray();
         var (sheet, wide, high) = MapSigns.Sheet(MapSigns.Kinds, 32);

@@ -1,6 +1,6 @@
 ﻿point,place,action,who,details
 begin,aunts_parking,start,,A dented car
-,,open,,after aunt and damage over 40
+,,open,,after aunt and damage from 40
 ,,wait,,0.5
 ,,look,,
 ,,say,Aunt Mari,"What happened to your car, {player}?"

@@ -237,7 +237,7 @@ static class DerbyRun
             // ---- a shop and the paint shop while it counts down, and the map's jump while it runs: for somebody in it
             lines.Add($"in it, repair shop: {Shop("repair_shop")}");
             lines.Add($"in it, paint shop: {Shop("paint_shop")}");
-            lines.Add($"in it, the repair of a quest: {(Tried(game.RepairFree) is var refused && game.BillMenu.Open ? "open" : "closed")}, says {refused}");
+            lines.Add($"in it, the repair of a quest: {(Tried(() => game.RepairShop(true)) is var refused && game.BillMenu.Open ? "open" : "closed")}, says {refused}");
             game.Put(game.Round!.Begins(0).At, game.Round.Begins(0).Heading, "place");
             Wait(() => game.Round is { Stage: Online.Stage.On }, 8);
             lines.Add($"in it, map jump: {MapJump()}, stage {Stage()}, out {game.Round?.Out[0]}");

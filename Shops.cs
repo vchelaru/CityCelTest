@@ -33,27 +33,50 @@ public sealed partial class CityGame
         foreach (var file in new[] { "paint.txt", "shops.txt" }) _texts.Remove(file);          // no reason not to play together, see Made
         (_paintPlan, _prices) = (paint ?? _paintPlan, prices ?? _prices);
         if (_paintPlan == null || _prices == null) return false;
-        _purse ??= new(_paintPlan.Money);
-        _paintJobs ??= new(_purse);
-        _mods ??= new(_purse);
+        _purse ??= new(_paintPlan.Money, _settings);
+        _paintJobs ??= new(_purse, _settings, _paintPlan.Looks);
+        _mods ??= new(_purse, _settings);
         return paint != null && prices != null;
     }
+
+    Spot? _entered;                                                      // whose shop is open, and what the player had then
+    long _hadThere;
 
     /// <summary>Enter was pressed at a spot.</summary>
     void Enter(Spot spot)
     {
         Session?.Note($"enter spot={spot.Name}");
+        (_entered, _hadThere) = (spot, _purse.Money);
         if (spot.Opens == StoryBook.Bed) { if (!EventOff(Online.Held.Shops)) GoToBed(spot); }
         else if (spot.Opens != null) Open(spot.Opens, spot.Called);
     }
 
-    /// <summary>A row of a quest: the repair shop where the car stands, and one repair there costs nothing. When the shop is left, or the quest is, that is over.</summary>
-    internal void RepairFree()
+    /// <summary>A row of a quest: the repair shop where the car stands. free: one repair there costs nothing. When the shop is left, or the quest is, that is over.</summary>
+    internal void RepairShop(bool free)
     {
         _story.Undo("repair", LeaveShop);
-        _repairFree = true;
-        _questShop = _repairFree = Open("repair_shop", _story.Book.Spots.Where(s => s.Opens == "repair_shop").MinBy(s => System.Numerics.Vector2.Distance(s.Place, _car.State.InWorld))?.Called);
-        Session?.Note($"quest repair free open={(_questShop ? 1 : 0)}");
+        _repairFree = free;
+        _questShop = Open("repair_shop", _story.Book.Spots.Where(s => s.Opens == "repair_shop").MinBy(s => System.Numerics.Vector2.Distance(s.Place, _car.State.InWorld))?.Called);
+        _repairFree &= _questShop;
+        Session?.Note($"quest repair {(free ? "free" : "paid")} open={(_questShop ? 1 : 0)}");
+    }
+
+    /// <summary>A row of a quest: somebody else has it repaired, at once and without the shop.</summary>
+    internal void RepairDone()
+    {
+        Session?.Note($"quest repair done damage={DamagePercent}");
+        Repair();
+    }
+
+    /// <summary>The player has the money for a repair of this car as it is. Never for a car that no shop repairs.</summary>
+    internal bool CanPayRepair => _prices.Repair(DrivenFile, DamagePercent) is var costs && costs <= _purse.Money && (costs > 0 || DamagePercent == 0);
+
+    /// <summary>A row of a quest pays.</summary>
+    void Earn(long yen)
+    {
+        _purse.Earn(yen);
+        _dashboard.Gain(yen);
+        Session?.Note(FormattableString.Invariant($"pay quest={_story.Playing?.Quest.Name} yen={yen} meters={WayOfDrive():F0} money={_purse.Money}"));
     }
     /// <summary>The shop that a quest opened is still open.</summary>
     internal bool QuestShop => _questShop;
@@ -103,7 +126,8 @@ public sealed partial class CityGame
     internal void LeaveShop()
     {
         if (_shop == null) return;
-        _shop = null;
+        if (_entered is { } spot && _shop != StoryBook.Bed && _purse.Money != _hadThere) _story.Use(spot);          // bought something
+        (_shop, _entered) = (null, null);
         (_questShop, _repairFree) = (false, false);
         LeavePaint();
         _modMenu.Close();
