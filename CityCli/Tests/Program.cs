@@ -1990,7 +1990,7 @@ static string Sharp(string? folder)
     var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
     game.Runs = new CityRuns(Array.Empty<string>());
     var lines = new List<string>();
-    void Say(string what) { game.RunOneFrame(); lines.Add($"{what}: {game.Pause.Seen}, {game.Renderer.Drawn.X} x {game.Renderer.Drawn.Y}"); }
+    void Say(string what) { game.RunOneFrame(); lines.Add($"{what}: {game.Pause.Seen}, {game.Renderer.Drawn.X} x {game.Renderer.Drawn.Y}, {game.Renderer.DrawnSamples} samples"); }
     void Press(params Microsoft.Xna.Framework.Input.Keys[] all) { foreach (var key in all) { PressKey(game, key); game.RunOneFrame(); } Say(string.Join(", ", all)); }
     void Push(Microsoft.Xna.Framework.Input.Buttons button) { HoldPad(game, 0, button: button); Say(button.ToString()); }
     Press(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Keys.W, Microsoft.Xna.Framework.Input.Keys.W);

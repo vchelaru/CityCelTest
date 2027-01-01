@@ -9,6 +9,9 @@ public sealed class Sharpness(string? file = null, float first = 2)
     /// <summary>What a player begins with: the fastest one, whose look the user likes.</summary>
     public const float Playing = .5f;
 
+    /// <summary>Of MSAA for each pixel that is drawn. At 2x two are enough: with the four pixels for each one of the window that makes eight. Below that, four. other: a switch asked for this many.</summary>
+    public static int Samples(float sharpness, int? other = null) => other ?? (sharpness >= 2 ? 2 : 4);
+
     /// <summary>Beside the recordings, which aren't in the repository either.</summary>
     public static string File => Path.Combine(CityFiles.Root, "out", "settings.txt");
 

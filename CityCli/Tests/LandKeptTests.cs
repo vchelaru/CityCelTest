@@ -157,6 +157,38 @@ public class LandKeptTests
         finally { Directory.Delete(folder, true); }
     }
 
+    /// <summary>A played game keeps the ground around its first place, hidden pictures that of every place they jump to. The ground is the same.</summary>
+    [Fact]
+    public void Hidden_pictures_keep_the_ground_around_every_place()
+    {
+        var folder = Directory.CreateTempSubdirectory("ground").FullName;
+        try
+        {
+            CityFiles.FindRoot();
+            // no roads between the towns: their gantries have no models
+            static string Without(string text, string word) => string.Join('\n', text.Split('\n').Where(l => !l.StartsWith(word)));
+            var region = Read(Without(Towns, "freeway "), Without(Lands, "road "));
+            var palette = new Palette(Path.Combine(Folder.Real, "materials.txt"));
+            // the files after the first and the second place, and the ground there
+            (int First, int Second, string Ground) Jump(bool all)
+            {
+                using var around = new Surroundings(new CitySource(region), palette, true, null, null, _ => { }) { KeptIn = folder, KeepsAll = all };
+                int Files() => Directory.GetFiles(folder).Length;
+                around.Need(new(0, 0, 0), new(0, 0, 0), true);
+                int first = Files();
+                around.Need(new(0, 3900, 0), new(0, 3900, 0), true);
+                using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                foreach (var b in around.Now!.Batches) hash.AppendData(MemoryMarshal.AsBytes(b.Model.Corners.AsSpan()));
+                return (first, Files(), Convert.ToHexString(hash.GetHashAndReset()));
+            }
+            var played = Jump(false);
+            Assert.True(played.First > 0 && played.First == played.Second, $"{played}");
+            var hidden = Jump(true);
+            Assert.True(hidden.First == played.First && hidden.Second > hidden.First && hidden.Ground == played.Ground, $"{hidden}");
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
     [Fact]
     public void The_ground_that_was_not_used_for_the_longest_time_goes_first()
     {
