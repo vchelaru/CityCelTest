@@ -4,6 +4,12 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-watase/watase-kimono.jpg"><img src="2026-12-31-watase/watase-kimono.jpg" width="480" alt="Watase merchants: the cloth store across the end of Renge in place of three plaster shops, before and after, and at night"></a><br>
+Watase merchants: the cloth store across the end of Renge in place of three plaster shops, before and after, and at night
+
+<a href="2026-12-31-watase/watase-factory.jpg"><img src="2026-12-31-watase/watase-factory.jpg" width="480" alt="Watase west: the factory on Showa_dori in place of a workshop, a brewery and a warehouse, before and after, and at night"></a><br>
+Watase west: the factory on Showa_dori in place of a workshop, a brewery and a warehouse, before and after, and at night
+
 <a href="2026-12-31-watase/watase-bancho-60-back.jpg"><img src="2026-12-31-watase/watase-bancho-60-back.jpg" width="480" alt="The smith of the village across the end of Bancho, with its fire and chimney"></a><br>
 The smith of the village across the end of Bancho, with its fire and chimney
 

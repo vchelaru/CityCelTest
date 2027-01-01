@@ -25,10 +25,8 @@ road Higashi_Hinode old    -80,-325 -> -160,-374
 road Higashi_Maruta old    -86,-455 -> -110,-343
 road Higashi_Sugi old    -93,-420 -> -134,-428
 
-# the recognizable place: a kimono store with a front as long as three shops, across the end of Renge, with room to stop beside it
-lot on Higashi_Ogawa centered at 119 right = kurashop wall=black roof=roof_gray
-lot on Higashi_Ogawa centered at 128.5 right = kurashop wall=black roof=roof_gray
-lot on Higashi_Ogawa centered at 138 right = kurashop wall=black roof=roof_gray
+# the recognizable place: a cloth store with one long curtain over its whole front, across the end of Renge, with room to stop beside it
+lot on Higashi_Ogawa centered at 128.5 right = kimono wall=white roof=roof_gray
 landmark carpark on Higashi_Ogawa at 98 right
 place merchants_kimono on Higashi_Ogawa at 128.5 right
 
