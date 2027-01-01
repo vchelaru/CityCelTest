@@ -790,6 +790,7 @@ public sealed partial class CityGame : Game, ITogether
         _search?.Step(System.Diagnostics.Stopwatch.GetElapsedTime(Began).TotalSeconds);
         bool asked = EventKeys(keys, last) | RaceKeys(keys, last);                                                               // Esc may be the answer to its question
         bool menu = IsActive && _shop == null && !asked && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
+        TellRow();                                                       // also while nothing else goes on for the window
         if (menu && !Together)
         {
             _aiming = false;

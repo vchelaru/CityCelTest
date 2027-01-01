@@ -30,6 +30,10 @@ public sealed partial class CityGame
     /// <summary>For the checks of the page: what is marked in the window of Esc, whenever that is something else.</summary>
     internal Action<string>? RowMarked { get; set; }
     string _rowMarked = "";
+    void TellRow()
+    {
+        if (RowMarked != null && _pause.Seen is var seen && seen != _rowMarked) RowMarked(_rowMarked = seen);
+    }
 
     /// <summary>For the recording. A browser has none, and says it in the console of the page, where a player can copy it.</summary>
     void Tell(string text) => Told()(text);
@@ -107,7 +111,6 @@ public sealed partial class CityGame
     void StepMeeting()
     {
         Page?.Step();
-        if (RowMarked != null && _pause.Seen is var seen && seen != _rowMarked) RowMarked(_rowMarked = seen);
         if (_party is Host) _hostMeets?.Step(_partyTime);
         FindOn();
         if (_meets is not { } meets) return;
