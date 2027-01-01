@@ -126,7 +126,7 @@ static class QuestShow
             else if (game.StoryView.Talks)
             {
                 game.StoryView.Finish();
-                Picture($"{(fails == null ? "" : $"{fails}, made to happen: ")}{story.Speaker}{(story.Mood == "" ? "" : $" ({story.Mood})")}: {story.Text}");
+                Picture($"{(fails == null ? "" : $"{fails}, made to happen: ")}{story.Speaker}{(story.Mood == "" ? "" : $" ({story.Mood})")}: {story.Text}{(game.BoxCutsCar ? ", THE BOX CUTS THE CAR" : "")}");
                 game.StoryView.Press();
             }
         }

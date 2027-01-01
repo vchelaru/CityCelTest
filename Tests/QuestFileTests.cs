@@ -232,6 +232,22 @@ public class QuestFileTests
         Assert.Contains(message, said);
     }
 
+    /// <summary>A car that arrives from the other end stops in the lane below the camera of the place, and the box of a talk left only its roof.</summary>
+    [Fact]
+    public void A_look_at_a_place_moves_its_eye_along_the_road_when_the_box_would_cut_the_car()
+    {
+        var place = new QuestPlace("shop", new(0, 0), new(0, 6), new(7, -6));
+        const float lens = .7f, tall = 9 / 16f, covers = .3f;
+        StoryPlaces.Shows From(QuestPlace at, Vector2 car) => StoryPlaces.Sees(new(at.Eye, 2.2f), new(at.Front, .6f), car, 0, 3.4f, 1.5f, 1.4f, lens, tall, covers);
+        QuestPlace Framed(Vector2 car) => StoryPlaces.Framed(place, 2.2f, .6f, car, 0, 3.4f, 1.5f, 1.4f, lens, tall, covers);
+        Assert.Equal((StoryPlaces.Shows.Whole, place), (From(place, new(0, 0)), Framed(new(0, 0))));           // in the stop: as ever
+        Assert.Equal((StoryPlaces.Shows.Out, place), (From(place, new(60, 0)), Framed(new(60, 0))));           // far away: as ever
+        Vector2 below = new(5, -3.6f);                                                                         // in the other lane, near the eye
+        Assert.Equal(StoryPlaces.Shows.Cut, From(place, below));
+        var moved = Framed(below);
+        Assert.Equal((StoryPlaces.Shows.Whole, -6f, place.Front), (From(moved, below), moved.Eye.Y, moved.Front));
+    }
+
     sealed class Asks(QuestRow row) : QuestAction, IAsks
     {
         public string What => row.Details;

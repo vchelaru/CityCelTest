@@ -204,6 +204,8 @@ static class Help
             mistake. Played by its name, a whole car stops at that place first, and a line says that nothing begins. Then the car stands there with the damage that it
             waits for, which it got where a new game begins, so that what it lost doesn't lie in the pictures. A spot of talks/ with "if <quest> done" has a line
             that says whether it is there before the quest, and one after it.
+            A look at a place keeps the car above the box of a talk: when the car stands in the lane below the camera, the camera stands further along the
+            road. Where no such point shows it whole, the line of the picture ends with THE BOX CUTS THE CAR.
             At a row "repair" it presses Enter as the player does: a picture of the shop before, and one after with the car repaired.
             --pick and --hour are not for these. quests/README.md says how to write one.
             A run with a name leaves its hidden game open, and the next run in the same folder is in that game and doesn't wait for one to start. It reads talks/ and
