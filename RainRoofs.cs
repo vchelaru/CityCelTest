@@ -31,7 +31,7 @@ public sealed class RainRoofs
     /// <summary>Rain blows along the land. So a hill keeps off only what it rises more than this per meter.</summary>
     const float Hills = .5f;
     const float Turns = .03f;                          // the way of the rain, 1 long, may change by so much before it is looked up again: 0.6 m in 20 m, less than Edge
-    readonly (int X, int Y, bool Known, float High, Vector2 Slope)[] _squares = new (int, int, bool, float, Vector2)[Many * Many];
+    readonly (int X, int Y, bool Known, float High, Vector2 Slope, bool Wet)[] _squares = new (int, int, bool, float, Vector2, bool)[Many * Many];
     /// <summary>Ground, Roof, Deck: the tops of the land and of the house there, and from where to where a bridge reaches. </summary>
     struct Block { public int X, Y; public float Ground, Roof, DeckTop, DeckBottom; public Dryness Driven, Steep; }
     /// <summary>For the way of the rain that has the number Way houses keep it dry below Dry, and bridges over From up to To. Below High, behind a hill, so much of the rain comes through as Share says. Open: nothing of that.</summary>
@@ -90,10 +90,13 @@ public sealed class RainRoofs
     }
 
     /// <summary>x, y: from origin.</summary>
-    public float Top(float x, float y) => Top(x, y, out _);
+    public float Top(float x, float y) => Top(x, y, out _, out _);
 
-    /// <summary>slope: how much higher it is a meter on, along x and along y.</summary>
-    public float Top(float x, float y, out Vector2 slope)
+    /// <summary>What rain falls on there: the highest ground or bridge, or the surface of open water.</summary>
+    (float High, Vector2 Slope, bool Wet) Lands(Vector2 p) => _world.WaterAt(p) is { } w ? (w.Height, w.Slope, true) : _world.GroundAt(p, float.MaxValue) is var g ? (g.Height, g.Slope, false) : default;
+
+    /// <summary>slope: how much higher it is a meter on, along x and along y. wet: it is water.</summary>
+    public float Top(float x, float y, out Vector2 slope, out bool wet)
     {
         double u = ((double)x + _origin.X) * 2, v = ((double)y + _origin.Y) * 2;
         int i = (int)Math.Floor(u), j = (int)Math.Floor(v);
@@ -102,13 +105,13 @@ public sealed class RainRoofs
         {
             if (_tops-- <= 0)
             {
-                (slope, _tops) = (default, 0);
+                (slope, wet, _tops) = (default, false, 0);
                 return float.PositiveInfinity;
             }
-            var g = _world.GroundAt(new Vector2((float)((i + .5) / 2 - _origin.X), (float)((j + .5) / 2 - _origin.Y)), float.MaxValue);
-            s = (i, j, true, g.Height, g.Slope);
+            var (high, tilts, water) = Lands(new Vector2((float)((i + .5) / 2 - _origin.X), (float)((j + .5) / 2 - _origin.Y)));
+            s = (i, j, true, high, tilts, water);
         }
-        slope = s.Slope;
+        (slope, wet) = (s.Slope, s.Wet);
         return s.High + (float)(u - i - .5) / 2 * s.Slope.X + (float)(v - j - .5) / 2 * s.Slope.Y;
     }
 
@@ -192,7 +195,7 @@ public sealed class RainRoofs
         _asks--;
         _known[at] = true;
         var middle = new Vector2((float)((i + .5) * _size - _origin.X), (float)((j + .5) * _size - _origin.Y));
-        b = new() { X = i, Y = j, Ground = _world.GroundAt(middle, float.MaxValue).Height, Roof = _houses?.Top(middle, _origin) ?? float.MinValue, DeckTop = float.MinValue };
+        b = new() { X = i, Y = j, Ground = Lands(middle).High, Roof = _houses?.Top(middle, _origin) ?? float.MinValue, DeckTop = float.MinValue };
         if (_houses?.Deck(middle, _origin) is { } d) (b.DeckTop, b.DeckBottom, b.Ground) = (d.Top, d.Bottom, _world.GroundAt(middle, d.Bottom).Height);
         return ref b;
     }
