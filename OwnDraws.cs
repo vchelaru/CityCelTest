@@ -91,14 +91,16 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
     /// <summary>first: index. start: the first copy in places. False: it didn't draw, and MonoGame has to, followed by Drew.</summary>
     public bool Draw(VertexBuffer vertices, IndexBuffer indices, VertexBuffer places, int start, int first, int triangles, int count)
     {
-        if (!On || Off != null) return false;
+        if (!On || Off != null) return Left(0);
         if (device.Metrics.DrawCount != _count) _pass = null;            // somebody else drew: which shader and which uniforms are set isn't known until the next Apply
-        if (_pass == null || !Same()) return false;
-        if (!_layouts.TryGetValue((_pass, vertices.VertexDeclaration), out var layout) || layout.Bad) return false;
+        if (_pass == null) return Left(1);
+        if (!Same()) return Left(2);
+        if (!_layouts.TryGetValue((_pass, vertices.VertexDeclaration), out var layout)) return Left(3);
+        if (layout.Bad) return Left(4);
         ref var made = ref CollectionsMarshal.GetValueRefOrNullRef(_made, (vertices, indices, places, layout.First));
         if (Unsafe.IsNullRef(ref made))
         {
-            if (!_names.TryGetValue(vertices, out uint v) || !_names.TryGetValue(indices, out uint i) || !_names.TryGetValue(places, out uint p)) return false;
+            if (!_names.TryGetValue(vertices, out uint v) || !_names.TryGetValue(indices, out uint i) || !_names.TryGetValue(places, out uint p)) return Left(5);
             uint name;
             _gen(1, &name);
             Called(_callsGen);
@@ -145,6 +147,19 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
             Called(_callsDivisor);
         }
     }
+
+    /// <summary>How often a draw was left to MonoGame, by reason, so that a run with too many calls into OpenGL says why.</summary>
+    static readonly string[] Reasons = ["switched off", "somebody else drew since the last Apply", "the first draw after an Apply or another state", "a shader and a kind of vertex seen for the first time", "attributes that it doesn't understand", "a model seen for the first time"];
+    internal static readonly long[] LeftTo = new long[Reasons.Length];
+    static bool Left(int why)
+    {
+        LeftTo[why]++;
+        return false;
+    }
+
+    /// <summary>before: a copy of LeftTo from an earlier moment. What was left to MonoGame since then, for a frame on average.</summary>
+    internal static string Told(long[] before, int frames) =>
+        $"OwnDraws: {(Off != null ? "off, " + Off : On ? "on" : "off")}; left to MonoGame in a frame: " + string.Join(", ", Reasons.Select((r, i) => (r, n: LeftTo[i] - before[i])).Where(x => x.n > 0).Select(x => FormattableString.Invariant($"{x.n / (double)frames:0.#} {x.r}")).DefaultIfEmpty("nothing"));
 
     void Bind(uint array)
     {
