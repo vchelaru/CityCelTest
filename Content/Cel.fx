@@ -1052,14 +1052,12 @@ technique Sky { pass P { VertexShader = compile vs_3_0 SkyVS(); PixelShader = co
 float4 LightView2;                  // of the picture of the lamp light: center xy, 1 / width, height that alpha 0 stands for
 float4 LightNear;                   // centers of its two finer parts beside it, a quarter and a sixteenth as wide
 float3 LightShift;                  // from the point that lights count from to that of the renderer
-float LampsOn;                      // 0 to 1
 float LampLight;                    // on the ground, 1 as made
 float OwnCar;                       // 1 for the body of the driven car, 2 while its lamps are off
-float LitShare;                     // of the windows, 0 to 1
 float3 Ambient;                     // on everything that no lamp lights: darker outside of the towns
 float4 QuestDark;                    // where a quest keeps the windows dark, and z: how far around it, 0 for nowhere
 float4 QuestLit;                     // two houses whose ground floor is lit there, xy and zw
-float2 CopyFrom;                    // the renderer's point in the world, modulo 64, so that each copy keeps its own windows
+float4 Windows;                     // xy: the renderer's point in the world, modulo 64, so that each copy keeps its own windows. z: how far the lamps are on, 0 to 1. w: the share of the windows that are lit, 0 to 1. One vector, as UniformTests counts them
 float3 BeamAt;                      // between the headlights of the driven car
 float4 BeamWay;                     // ahead xy, slope, strength
 float BeamReach;                    // meters
@@ -1134,7 +1132,7 @@ NightOut NightVS(SolidIn i)
         float green = paint > .5 && !front ? 0 : saturate((o.Painted.g - max(o.Painted.r, o.Painted.b)) * 5);
         o.Painted.rgb = lerp(o.Painted.rgb, dot(o.Painted.rgb, float3(.299, .587, .114)) * float3(.98, .98, .70), green * .72);
     }
-    float2 at = fmod(i.Place.xy + CopyFrom + 6400, 64);
+    float2 at = fmod(i.Place.xy + Windows.xy + 6400, 64);
     o.Cell = float4(dot(i.Position.xy, float2(-i.Normal.y, i.Normal.x)), i.Position.z, floor(at.x * 2 + .5) + floor(at.y * 2 + .5) * 131 + floor(i.Place.z * 2 + .5) * 17, kind > 140 && kind < 160 ? -1 : min(OwnCar, 1));
     return o;
 }
@@ -1185,7 +1183,7 @@ float3 UnderLamps(float3 world, float3 n, float3 painted, float3 color, float fl
         float up = world.z - (LightView2.w + l.a * 128);
         float f = max(l.r, max(l.g, l.b));
         float3 hue = l.rgb / max(f, .004);
-        f *= saturate(1.15 - max(up, 0) / 4.6) * step(-2.5, up) * step(-.4, n.z) * LampsOn;
+        f *= saturate(1.15 - max(up, 0) / 4.6) * step(-2.5, up) * step(-.4, n.z) * Windows.z;
         float less = (1 - LampLight) * .34;
         // some of the night stays in it: light alone, this dim, would be brown
         lamp = (paint * hue * float3(1.05, 1, .90) * (Hard(f, .12 + less) * .31 + Hard(f, .52 + less) * .27) + color * .34) * lerp(.65, 1, min(LampLight, 1.6)) * step(.12 + less, f + fwidth(f));
@@ -1242,15 +1240,15 @@ float3 NightColor(NightOut i, bool windows, bool pools, bool beam)
             float a = Chance(float2(i.Painted.w + room.x * 7, i.Cell.z + room.y * 3)), b = Chance(float2(i.Cell.z + room.y, i.Painted.w * 3 + room.x + 5));
             float3 home = b < .55 ? float3(1, .84, .50) : b < .75 ? float3(1, .68, .34) : b < .9 ? float3(.80, .96, .88) : float3(1, .60, .66);
             float3 work = b < .5 ? float3(1, .93, .66) : b < .85 ? float3(.80, .97, .90) : float3(1, .80, .46);
-            float on = step(a, LitShare);
+            float on = step(a, Windows.w);
             if (kind > 246) on = 0;
             else if (kind > 242) { on = step(i.Cell.y, 3); home = float3(1, .84, .50); }
             if (kind > 230) color = lerp(max(color * .8, lamp * .4), kind > 238 ? home : work, on);
-            else if (kind > 220) color = lerp(color, Inside(i, n), LampsOn * step(3, fmod(i.Cell.z, 10)));
-            else if (kind > 212) color = lerp(color, min(i.Painted.rgb * 1.08 + .03, 1), LampsOn);
-            else if (kind > 208.5) color = lerp(color, float3(.92, .86, .74), LampsOn);
-            else if (kind > 204) color = lerp(color, float3(1, .16, .14), LampsOn);
-            else color = lerp(color, float3(1, .97, .80), LampsOn);
+            else if (kind > 220) color = lerp(color, Inside(i, n), Windows.z * step(3, fmod(i.Cell.z, 10)));
+            else if (kind > 212) color = lerp(color, min(i.Painted.rgb * 1.08 + .03, 1), Windows.z);
+            else if (kind > 208.5) color = lerp(color, float3(.92, .86, .74), Windows.z);
+            else if (kind > 204) color = lerp(color, float3(1, .16, .14), Windows.z);
+            else color = lerp(color, float3(1, .97, .80), Windows.z);
             color = lerp(unlit, color, Through(distance(i.World.xyz, Eye), i.World.z));
         }
     }
@@ -1337,12 +1335,12 @@ DotOut DotVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : T
     float3 p = position + LightShift - Eye;
     float dist = length(p), halo = step(1.5, info.w);
     float size = info.z * PixelsPerMeter / dist, least = (halo > .5 ? 1 : lerp(.9, 1.2, saturate(dist / 2500 - .4))) * LineScale;
-    float shown = LampsOn;
+    float shown = Windows.z;
     if (halo < .5)
     {
         // each window has its own number: the lower, the farther away it is still seen
         float keep = saturate(.55 * pow(1800 / dist, 2.1)) + .004;
-        shown = saturate((dist - 350) / 500) * saturate((keep - info.w) * 12) * step(frac(info.w * 91.7), LitShare * lerp(1.3, 2, saturate(dist / 2500 - .4)));
+        shown = saturate((dist - 350) / 500) * saturate((keep - info.w) * 12) * step(frac(info.w * 91.7), Windows.w * lerp(1.3, 2, saturate(dist / 2500 - .4)));
     }
     float turn = color.a * 255 / 250 * 6.2831853;                                 // the way that a lamp of a car shines, above 1: all around
     if (color.a < .99) shown *= saturate(dot(float2(cos(turn), sin(turn)), -p.xy / dist) * 4);
@@ -1723,7 +1721,7 @@ float4 LitWindow(NightOut i, float size)
     i.Cell.z = Whole(i.Cell.z);
     float2 room = floor(i.Cell.xy / (float2(2.4, 3.6) * size) + 100);
     float a = Chance(float2(room.x * 7, i.Cell.z + room.y * 3)), b = Chance(float2(i.Cell.z + room.y, room.x + 5));
-    return float4(b < .5 ? float3(1, .93, .66) : b < .85 ? float3(.80, .97, .90) : float3(1, .80, .46), step(a, i.Painted.w / 255 * LitShare));
+    return float4(b < .5 ? float3(1, .93, .66) : b < .85 ? float3(.80, .97, .90) : float3(1, .80, .46), step(a, i.Painted.w / 255 * Windows.w));
 }
 
 // They grow with the distance, so that none is much smaller than a pixel: those of one size turn into those of twice that. The points of FarWindows are before them
