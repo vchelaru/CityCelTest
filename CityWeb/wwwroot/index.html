@@ -91,6 +91,41 @@
             }
             return load(url, options);
         };
+        // A frame that never comes back, as Firefox ends a script that runs too long: the game keeps the number of its frame and the part it finished last in its memory (SlowFrames.At),
+        // and this reads them from outside. Nothing of a page runs while a frame does, so two looks at the same unfinished frame, four seconds apart, mean that it was ended from outside:
+        // the game stands. It says where, in the console and on the screen. A frame that is over (its last part is the wait for the card) only waits for the browser to ask for the next one,
+        // which takes seconds where the pictures are drawn without a graphics card.
+        let memory, stood;
+        const find = o => { if (o instanceof WebAssembly.Memory) memory = o; };
+        for (const name of ["instantiate", "instantiateStreaming"]) {
+            const own = WebAssembly[name];
+            WebAssembly[name] = (...a) => { for (const part of Object.values(a[1] ?? {})) Object.values(part).forEach(find); return own.apply(WebAssembly, a).then(r => { Object.values((r.instance ?? r).exports).forEach(find); return r; }); };
+        }
+        const where = () => {
+            const data = document.documentElement.dataset;
+            if (!memory || !data.frameAt) return;
+            const [frame, part] = new Int32Array(memory.buffer, +data.frameAt, 2);
+            const last = part ? data.frameParts.split(",")[part - 1] : "";
+            return { frame, over: last === "card", text: `frame ${frame}, ${part ? "after " + last : "before its first part"}` };
+        };
+        globalThis.gameStands = () => where()?.text;                 // for check.mjs and for whoever has the console open
+        let seen = -1;
+        setInterval(() => {
+            const now = where();
+            if (!now || document.hidden || document.documentElement.dataset.state === "failed" && !stood) { seen = -1; return; }
+            if (now.frame > 0 && now.frame === seen && !now.over && !stood) {
+                stood = true;
+                console.error(`The game stands: a frame did not come back (${now.text}).`);
+                fail(`The game stopped: a frame did not come back (${now.text}).\nLoading the page again starts it.`);
+            } else if (now.frame !== seen && stood) {                // it goes on after all
+                stood = false;
+                loading.remove();
+                document.documentElement.dataset.state = "running";
+            }
+            seen = now.frame;
+        }, 4000);
+        for (const kind of ["error", "unhandledrejection"]) addEventListener(kind, () => { if (where()) console.error(`The game was at ${where().text}.`); });
+
         // the arrow keys and space would scroll the page
         addEventListener("keydown", e => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault(); });
         canvas.addEventListener("contextmenu", e => e.preventDefault());

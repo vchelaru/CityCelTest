@@ -37,6 +37,8 @@ sealed class SharedTraffic
         public bool Awake;
         public int Came = -1;                            // the how manieth time it was here, by the host's count; -1: it never was
         public bool Here;
+        public double Began = double.NaN, Ended = double.NaN;            // when it came here and when it went, for About
+        public string Why = "";                                          // it went
         // where it isn't the host's: moved here, since when, and since when it lies still
         public bool Mine, Had, Old;                      // Had: the host agreed. Old: it still says so about the time before
         public bool Moves;                               // it doesn't only lean against something, so the host has to know
@@ -113,6 +115,7 @@ sealed class SharedTraffic
         if (traffic == null || _car.Things is not { } things) return;
         if (Tells) _others.Players(_players); else _players.Clear();
         traffic.Move(Player.Of(_car), System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_players));
+        _silent = 0;
         foreach (var c in traffic.All)
         {
             var o = _all[c.Number];
@@ -120,13 +123,23 @@ sealed class SharedTraffic
             if (Tells) Keep(traffic, things, c, o); else Follow(traffic, things, c, o);
             if (Tells) _came[c.Number] = c.Came;
             if (Tells && o.Here && (c.Doing == Doing.Away || c.Came != o.Came)) IsGone(c.Number, o.Came);
+            if (o.Here && c.Doing == Doing.Away) o.Ended = _time;
             o.Here = c.Doing != Doing.Away;
             if (!o.Here || was && Came(c) == o.Came) continue;
             o.Came = Came(c);
+            o.Began = _time;
             _dents.Now(c.Number, o.Came);
             Renewed?.Invoke(c, _dents.Of(c.Number, o.Came), false);
         }
+        if (_silent > 0) Log?.Invoke(FormattableString.Invariant($"traffic silent cars={_silent} heard={_silentFor:0.00} nearest={_silentNear:0} delay={(_party[0]?.Car.Delay ?? 0) * 1000:0}"));
     }
+
+    /// <summary>For tests that compare two computers: s since this car came here, and s since it went with why ("silent": nothing was heard of it, "told": the host said so). NaN: never.</summary>
+    public (double Here, double Gone, string Why) About(TrafficCar c) => c.Number < _all.Length && _all[c.Number] is var o ? (_time - o.Began, _time - o.Ended, o.Why) : (double.NaN, double.NaN, "");
+    int _silent;                                         // cars that went in this step because nothing was heard of them
+    double _silentFor, _silentNear;
+    /// <summary>For the recording: a car that the host still tells about went here, because nothing was heard of it for Gone.</summary>
+    public Action<string>? Log;
 
     /// <summary>All others are told: they would see it until they have heard nothing of it for a while, and its dents could come back on a later one, because they only know the last bits of came.</summary>
     void IsGone(int number, int came)
@@ -249,6 +262,13 @@ sealed class SharedTraffic
         bool awake = things.IsAwake(c.Body);
         if (o.Net is not { Any: true } net || _time - o.Heard > Gone && !o.Mine)
         {
+            if (c.Doing != Doing.Away)
+            {
+                o.Why = o.Net == null ? "told" : "silent";
+                // one that left the Farthest m around this player is no longer told, and goes the same way: that is as it should be
+                if (o.Net != null && Math.Sqrt((c.X - _car.Latest.InWorld.X) * (c.X - _car.Latest.InWorld.X) + (c.Y - _car.Latest.InWorld.Y) * (c.Y - _car.Latest.InWorld.Y)) is var far && far < Farthest - 100)
+                    (_silent, _silentFor, _silentNear) = (_silent + 1, _time - o.Heard, _silent == 0 ? far : Math.Min(_silentNear, far));
+            }
             things.Settle(c.Body);
             traffic.Gone(c);
             (o.Net, o.Mine) = (null, false);

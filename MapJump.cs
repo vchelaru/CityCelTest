@@ -139,7 +139,7 @@ public sealed partial class CityGame
     /// <summary>Waits for them.</summary>
     internal void NeedRoads(Flat at)
     {
-        while (_traffic?.HasRoads(at.X, at.Y) == false) if (!Beside.Step()) Thread.Sleep(1);
+        while (_traffic?.HasRoads(at.X, at.Y) == false) if (!Beside.Step()) Beside.Idle("the roads of the traffic");
     }
 
     void Arrive((Flat Position, float Heading, float? Height) place)

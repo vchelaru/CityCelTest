@@ -88,6 +88,11 @@ public sealed class SessionLog : IDisposable
         # "search": what the list of "Join a game" asked, in which networks, and what came back. found: a game, with why it can't be joined. nothing: no game after some seconds. ends: how much was asked and answered.
         # At the host, "search answered", "search ignored", "join let in", "join refused": who asked, once each. home: whether that address is in the home network, whose "networks" the host has listed before.
         # "join asks", "join failed", "online over": a try to join, how the game was chosen, and why it is over. A replay leaves all of these out, and there are no names in them.
+        # "online over" of a game that was joined: why: left (the player chose to), Lost (nothing came for 8 s), Closed (the host said so). channel: what the channel of a game over the internet
+        # says then, "open" or why it ended. heard: s since the last packet of the host. "rtc channel ended": the channel said that it is over, before the game noticed. "joined ... follows= before=":
+        # why the game before this one ended, and how many s ago. At the host "wire closed" has by=channel (the library said so: the other end closed it, or the connection failed) or by=silence,
+        # heard: s since the last packet through it, lasted: s since it was added.
+        # "traffic silent": at a guest, so many cars of the traffic within 900 m went in one step because nothing was heard of them for 2.5 s, though the host never said that they are gone: the host stood still, or its packets didn't come. heard: s since the last news, nearest: m to the closest of them, delay: ms to the host.
         # "rtc": a game through WebRTC channels (CityRtc.cs). At the host "offer read", "wire added", "answer written", "wire opens", and "wire closed" with why: the channel of one guest, whose made-up address
         # (240.0.0.1 and up) "join let in" names too. At whoever joins "join begins", "offer written", "answer read", "channel open", and "join failed by=rtc" with the step that didn't come. "joined" says the wire: rtc or udp.
         # "signal": meeting by the host's code through the signaling file (Online/Meeting.cs). At the host "room open", "room not open" or "room not heard" with why, then for each offer, by its number,

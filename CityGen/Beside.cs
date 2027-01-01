@@ -102,11 +102,36 @@ public static class Beside
         return made;
     }
 
+    /// <summary>Hears of a wait of such a thread that has gone on for Long seconds: nothing else happens meanwhile, in a browser not even a frame, and Firefox offers to end a script after ten.</summary>
+    public static Action<string>? Tells;
+    /// <summary>Seconds of one wait before it is told.</summary>
+    public const double Long = 3;
+
+    /// <summary>For a wait of this thread that began then, in every turn of it: tells once when it has become long. told: whether it has.</summary>
+    public static void Waits(string what, long began, ref bool told)
+    {
+        if (told || Tells == null || !Alone || Stopwatch.GetElapsedTime(began).TotalSeconds < Long) return;
+        told = true;
+        Tells($"wait for={what.Replace(' ', '_')} seconds={Long:0} at={Doing ?? "?"} line={Line!.Count}");
+    }
+
+    /// <summary>
+    /// Nothing to do in this turn of a wait for what only another thread can bring. A thread that does everything itself has nobody who would bring it,
+    /// and would wait for ever: in a browser the page would stand. It says so instead.
+    /// </summary>
+    public static void Idle(string what)
+    {
+        if (Alone) throw new InvalidOperationException($"The wait for {what} can't end: this thread does all the work itself and has none left.");
+        Thread.Sleep(1);
+    }
+
     public static T Wait<T>(Task<T> task)
     {
         long began = Stopwatch.GetTimestamp();
-        while (!task.IsCompleted && Step()) { }
+        bool told = false;
+        while (!task.IsCompleted && Step()) Waits(typeof(T).Name, began, ref told);
         if (Alone) Took("wait for " + typeof(T).Name, began);
+        if (Alone && !task.IsCompleted) Idle(typeof(T).Name);
         return task.GetAwaiter().GetResult();
     }
 }

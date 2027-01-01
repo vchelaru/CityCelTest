@@ -788,6 +788,7 @@ public sealed class CityRuns
     readonly float[]? _cross;
     readonly List<(double Ms, double Moving, double Drawing, float X, double Paused, string Beside)> _crossed = new();
     long _crossBegan, _lastFrame;
+    Flat _crossFrom;
     double _moving;
     TimeSpan _paused;
     readonly List<string> _slow = new();
@@ -797,10 +798,13 @@ public sealed class CityRuns
         long now = Stopwatch.GetTimestamp();
         if (_crossed.Count == 0)
         {
-            game.NeedRoads(new(_cross![1], 153.5f));                       // as a jump does
+            // five numbers: the drive begins where a jump on the map to the last two has put the car, with only the ground there that a jump waits for
+            if (_cross!.Length > 4) { game.JumpTo(new(_cross[3], _cross[4])); _crossFrom = game.Car.InWorld; }
+            else _crossFrom = new(_cross[1], 153.5f);
+            game.NeedRoads(_crossFrom);                                    // as a jump does
             game.DrawAhead();
             (_crossBegan, _lastFrame) = (now, now);
-            SlowFrames.Tells = line => _slow.Add(FormattableString.Invariant($"  x {game.Car.InWorld.X:F0} {line}"));
+            (SlowFrames.Tells, SlowFrames.TellsFrom) = (line => _slow.Add(FormattableString.Invariant($"  x {game.Car.InWorld.X:F0} {line}")), 0);
         }
         float seconds = (float)Stopwatch.GetElapsedTime(_crossBegan, now).TotalSeconds;
         if (seconds > _cross![2])
@@ -812,7 +816,7 @@ public sealed class CityRuns
             return false;
         }
         float took = _crossed.Count == 0 ? 0 : (float)_crossed[^1].Ms / 1000;
-        game.Glide(new(_cross[1] + seconds * _cross[0] / 3.6f, 153.5f), took);
+        game.Glide(_crossFrom + new Flat(seconds * _cross[0] / 3.6f, 0), took);
         _moving = Stopwatch.GetElapsedTime(now).TotalMilliseconds;
         return true;
     }

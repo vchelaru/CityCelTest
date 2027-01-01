@@ -11,7 +11,8 @@
     <MSBuildEnableWorkloadResolver>false</MSBuildEnableWorkloadResolver>
     <DebugType>none</DebugType>
     <!-- as MonoGame's libraries were built, and the stack that Mono has. No -O3: the code is optimized before linking, and wasm-opt took over 20 minutes on all of it. -->
-    <EmccFlags>-fwasm-exceptions -sSUPPORT_LONGJMP=wasm</EmccFlags>
+    <!-- -g2: see KeepNames -->
+    <EmccFlags>-fwasm-exceptions -sSUPPORT_LONGJMP=wasm -g2</EmccFlags>
     <EmccStackSize>5242880</EmccStackSize>
   </PropertyGroup>
   <ItemGroup>
@@ -32,6 +33,19 @@
       <NativeLibrary Include="$(IlcFrameworkNativePath)libSystem.IO.Compression.Native.a;$(IlcFrameworkNativePath)libz.a" />
     </ItemGroup>
   </Target>
+  <!-- The names of the functions stay in the .wasm, so that a stack from a player's console names methods and not wasm-function[22983].
+       The linker is told either -g3 or to strip everything, by NativeDebugSymbols, which would also make the compilers write debug data.
+       So it is set for linking only, and the -g2 that follows in EmccFlags keeps the names alone. -->
+  <Target Name="KeepNames" BeforeTargets="LinkNativeLlvm">
+    <PropertyGroup>
+      <NativeDebugSymbols>true</NativeDebugSymbols>
+    </PropertyGroup>
+  </Target>
+  <Target Name="KeptNames" AfterTargets="LinkNativeLlvm">
+    <PropertyGroup>
+      <NativeDebugSymbols>false</NativeDebugSymbols>
+    </PropertyGroup>
+  </Target>
   <Target Name="MakeSite" AfterTargets="Publish">
     <RemoveDir Directories="site" />
     <ItemGroup>
@@ -48,6 +62,8 @@
       <_SiteContent Include="site/Content/**" />
     </ItemGroup>
     <WriteLinesToFile File="site/_monogame/content-manifest.txt" Lines="@(_SiteContent->'Content/%(RecursiveDir)%(Filename)%(Extension)')" Overwrite="true" />
+    <!-- Rtc brings its libraries for Windows and the Mac beside a desktop's exe. A page has no use for them: the site is made of the files named here, and this says so if one comes along. -->
+    <Exec Command="test -z &quot;`find . -name '*.dll' -o -name '*.dylib' -o -name '*.so'`&quot;" WorkingDirectory="site" />
     <Exec Command="$(PackContent) &amp;&amp; gzip -9 _framework/*.wasm" WorkingDirectory="site" />
   </Target>
 </Project>

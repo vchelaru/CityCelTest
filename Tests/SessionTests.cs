@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Diagnostics;
 using System.Numerics;
 using CarPhysics;
@@ -84,6 +85,33 @@ public sealed class SessionTests : IDisposable
         Assert.Contains("# \"slow\"", File.ReadAllText(path));
         Assert.Equal(steps, read.Steps);
         Assert.Equal(steps, read.Replay(_ => new Land()));
+    }
+
+    [Fact]
+    public void Without_a_recording_a_listener_hears_of_the_long_frames_only_and_the_part_of_a_frame_can_be_read_from_outside()
+    {
+        var told = new List<string>();
+        (SlowFrames.Tells, SlowFrames.TellsFrom) = (told.Add, 100);
+        try
+        {
+            void Frame(int ms)
+            {
+                SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440);
+                SlowFrames.Did(FramePart.Input);
+                Thread.Sleep(ms);
+                SlowFrames.Did(FramePart.Jump);
+            }
+            Frame(1);
+            int frame = Marshal.ReadInt32(SlowFrames.At);
+            for (int i = 0; i < 3; i++) Frame(40);                       // slow for a recording, not for this listener
+            Assert.Empty(told);
+            Frame(150);
+            Assert.Equal((frame + 4, (int)FramePart.Jump + 1), (Marshal.ReadInt32(SlowFrames.At), Marshal.ReadInt32(SlowFrames.At, sizeof(int))));
+            SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440);
+            Assert.Equal(0, Marshal.ReadInt32(SlowFrames.At, sizeof(int)));
+            Assert.Contains("jump:1", Assert.Single(told));
+        }
+        finally { (SlowFrames.Tells, SlowFrames.TellsFrom) = (null, 0); SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440); }
     }
 
     /// <summary>A turn, then a placement before the big jump, and the jump with another car file. Returns the steps as they were driven.</summary>

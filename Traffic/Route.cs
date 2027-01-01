@@ -76,7 +76,7 @@ public sealed class Route(RoadMap map, float around = 60, bool shortest = false,
         {
             if (map.There(region) is { } nets) _lanes = Beside.Do(Lanes.Steps(nets, Over(nets)));
             else if (!wait) return false;
-            else if (!Beside.Step()) Thread.Sleep(1);
+            else if (!Beside.Step()) Beside.Idle("the lanes of a region");
         }
         if (wait) Beside.Wait(_lanes);
         if (!_lanes.IsCompletedSuccessfully) return false;

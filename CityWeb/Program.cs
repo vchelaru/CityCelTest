@@ -18,5 +18,10 @@ string query = JSHost.GlobalThis.GetPropertyAsJSObject("location")?.GetPropertyA
 // for check.mjs: the city is there, how much of it is loaded, and the car shows a hit
 var page = JSHost.GlobalThis.GetPropertyAsJSObject("document")!.GetPropertyAsJSObject("documentElement")!.GetPropertyAsJSObject("dataset")!;
 var game = new CityGame(query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)) { Loaded = () => page.SetProperty("state", "running"), Loads = percent => page.SetProperty("loading", (double)percent), Dented = condition => page.SetProperty("condition", (double)condition) };
+// A frame that took a second or more says in the console where its time went. For one that never comes back, index.html reads from the game's memory which frame it is and what it had finished.
+(SlowFrames.Tells, SlowFrames.TellsFrom) = (Console.WriteLine, 1000);
+CityGen.Beside.Tells = Console.WriteLine;                            // and a wait inside one frame says after three seconds what it waits for
+page.SetProperty("frameAt", (double)SlowFrames.At);
+page.SetProperty("frameParts", string.Join(',', Enum.GetNames<FramePart>()).ToLowerInvariant());
 try { await BrowserGame.RunAsync(game); }
 catch (Exception e) { Console.Error.WriteLine(e); throw; }          // NativeAOT gives the page no message

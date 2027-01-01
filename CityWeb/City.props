@@ -33,6 +33,8 @@
     <ProjectReference Include="../Effects/Effects.csproj" />
     <ProjectReference Include="../Traffic/Traffic.csproj" />
     <ProjectReference Include="../Online/Online.csproj" />
+    <!-- A browser has no playing together, but the game's code for it (CityRtc.cs, CityMeet.cs) is compiled here as everywhere. Its library is looked for only when a channel is made, which no page does. -->
+    <ProjectReference Include="../Rtc/Rtc.csproj" />
     <ProjectReference Include="../Stories/Stories.csproj" />
   </ItemGroup>
   <ItemGroup>
