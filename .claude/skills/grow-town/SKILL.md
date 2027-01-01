@@ -30,12 +30,13 @@ A phase isn't done until what got in the way is written down where the next agen
 
 - **The tool or code is wrong, missing something or slow:** fix it if it is small and part of the task. Otherwise make a GitHub issue in this repo, after a search for duplicates, with the steps and what should happen instead, so that an agent can work from it alone.
 - **A trap or a way around it that will come up in the next town:** a line or two here, under Traps. Remove it when the issue behind it is fixed.
+- **A weakness of a map we have** (a dull stretch, repeated houses, a layout that bores) never becomes an issue and isn't mended, because these maps get replaced (user). What it teaches goes here or into `WORLD.md`, for the next map. Issues are for tools, code and real bugs.
 - **What happened in this town:** the log in `TOWN-TEST.md`, with how long the slow steps took.
 - **After each finished town:** compare its times with the table in `TOWN-TEST.md`, name the largest cost, and get the tool or rule that removes it built before the next town begins.
 
 ## Traps
 
-- **Long roads bore, bent or straight, and so do repeated buildings.** The user's verdict on Sakura is at the top of `TOWN-TEST.md`. Drive every road with `citycli drive`, which keeps to the speed of the traffic there: it lists the stretches where nothing new comes into view, and what is new.
+- **Long roads bore, bent or straight, and so do repeated buildings.** Aim for something new in view at least every 30 s, also on the roads between towns, and for the same house twice within 60 m in under 10 % of the cases; Jokamachi has none, with more kinds of houses in its mix. The user's verdict on Sakura is at the top of `TOWN-TEST.md`. Drive every road with `citycli drive`, which keeps to the speed of the traffic there: it lists the stretches where nothing new comes into view, and what is new.
 - **A town with a `center` on a land has no railings and no wall around it** (`RegionPlan.Open`), so cars can leave it anywhere. Where something drops off, write a `railing` line.
 - **A new point early in a bent street moves everything after it.** Positions are meters from the first point, so lots, landmarks and trees further on need new numbers. `map` shows them. Settle the points of a street before placing things on it. A straight street that gets a bend also gets new houses, as `drawn.txt` is only for straight ones.
 - **Two streets need 40 degrees or more between them** where they meet, or `check` refuses. Let the last 20 m of the side street turn toward the other one.
