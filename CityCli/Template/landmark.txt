@@ -4,7 +4,7 @@ width   6            # of the building, along the road
 depth   6            # away from the road
 front   11           # between the sidewalk and the front wall
 # eaves   4.5            # the height from which on parts stick out over the walls. Without this line 2.9: the camera stays below it
-paving  pave_stone     # the ground of the whole land: pave_sidewalk, pave_stone, pave_concrete or pave_sand. Without this line it is grass
+paving  pave_stone     # the ground of the whole land: pave_sidewalk, pave_stone, pave_concrete, pave_asphalt or pave_sand. Without this line it is grass
 
 # Its colors. With several, each hub draws one. The names are in materials.txt.
 wall    wall_brick

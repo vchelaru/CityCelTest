@@ -20,7 +20,7 @@ public class PavingTests
     [Fact]
     public void Paving_of_two_colors_never_lies_in_one_plane()
     {
-        string[] kinds = { "pave_sidewalk", "pave_sand", "pave_concrete", "pave_stone" };
+        string[] kinds = { "pave_sidewalk", "pave_sand", "pave_concrete", "pave_stone", "pave_asphalt" };
         var walk = new Strip("pave_sidewalk", new CityGen.Curve([(-30, 0), (30, 0)], (1, 0), (1, 0)), 0, 60, -2, 2, -2, 2);
         foreach (double turn in new[] { 0, 25 })
             foreach (var kind in kinds)

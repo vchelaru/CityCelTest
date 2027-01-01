@@ -18,9 +18,9 @@ One section is one file in `towns/Watase/`, for one agent. The streets in all of
 | | Section | What the driver finds | Recognizable place, with room to stop | Sends out | Needs | State |
 |---|---|---|---|---|---|---|
 | 1 | center | The station, towers and the avenue Ekimae | The square before the station | Parcels, letters | Lunches, goods for the stores | begun |
-| 2 | inns | Low wooden fronts in closed rows along Hon_kaido | The largest inn, where Hon_kaido meets Uo_kaido | Guests | Sake, fish | streets |
-| 3 | merchants | Storehouses and narrow lanes | A kimono store on Higashi_Ogawa | Rice, cloth | Dyed cloth | streets |
-| 4 | shrine | The shrine below its wooded hill, and its lanes | The shrine on Yamate | Charms | Offerings, flowers | streets |
+| 2 | inns | Low wooden fronts in closed rows along Hon_kaido | The largest inn, where Hon_kaido meets Uo_kaido | Guests | Sake, fish | built |
+| 3 | merchants | Storehouses and narrow lanes | A kimono store on Higashi_Ogawa | Rice, cloth | Dyed cloth | built |
+| 4 | shrine | The shrine below its wooded hill, and its lanes | The shrine on Yamate | Charms | Offerings, flowers | finished |
 | 5 | east | Shops on the way to the freeway, apartments behind | A large store with a car park on Showa_dori | Groceries | Vegetables from the village | built |
 | 6 | village | Farmhouses on bent lanes, shops on Uo_kaido | A farm with its yard on Mura_michi | Vegetables | Tools | streets |
 | 7 | sixties | Wide even streets, all of one age | The school on Yamate | People to work | Groceries | streets |
@@ -30,6 +30,20 @@ One section is one file in `towns/Watase/`, for one agent. The streets in all of
 | 11 | west | Small factories and homes between fields | A factory on Showa_dori | Goods for the freeway | Parts | streets |
 | 12 | between | Fields with a few houses between shrine and village | A farm stand on Nishi_Inari | Crops | | streets |
 
+What each should be. Nothing is above 3 floors outside center and east, except where it says so. The one building of each that people recognize may need a new type.
+
+- **inns:** An old road that stayed narrow because nobody could widen it. Closed rows of dark wood, no two alike side by side, with lamps and curtains. Place: the largest inn at the fork of Hon_kaido and Uo_kaido, straight ahead for whoever comes from Shinto, with a small car park opposite. Avoid: glass fronts, gaps, trees on the street.
+- **merchants:** They sold to the inns. Storehouses in the lanes, shop fronts on Higashi_Ogawa, the old bank on a corner. New houses between the old ones get more toward Ekimae. Place: the kimono store with its long curtain. Avoid: a row of storehouses only, they all look the same.
+- **shrine:** Lanes that lead up to the wood. The shrine stands on Yamate with the hill behind it, and tea and sweets are sold on the last 100 m before it. Place: its gate, with room for cars. Avoid: modern homes in view of the gate, and anything on the hill, which lies outside the level ground.
+- **east:** Where people with cars shop. Every front stands back behind its own car park, with a large sign at the road; 4 to 6 floors near the center, 2 at the freeway. Place: the large store, seen from the end of the ramp. Avoid: closed rows.
+- **village:** Older than the railway. Farmhouses stand across the bends, with sheds, persimmon trees and vegetable beds between them; new homes only along Uo_kaido. Place: a farm with an open yard on Mura_michi. Avoid: straight rows and equal distances.
+- **sixties:** One plan, one year. The same few homes again and again on purpose, each with another garden, and flats in rows along Yamate. Place: the school with its yard. Avoid: old houses, and more than one corner with shops.
+- **craftsmen:** Workshops with open doors, small trucks, timber and barrels in the yards. Place: the dyer at the edge of the old river arm, with cloth hanging outside. Avoid: fine fronts as in merchants, and gardens.
+- **riverside:** The first minute of the city from Sakura, so it promises more: few houses, the green strip, the towers behind it. Place: Naka_bashi, where the road crosses the strip, with room to stop. On the strip only reeds, a path and a bench. Avoid: large trees in front of the towers.
+- **south:** Where the city ends today. Homes get fewer, then an empty plot with a sign, a greenhouse, fields. Place: the last house on Kashiwa, with the whole city behind it. Avoid: a street that stops for no reason.
+- **west:** What nobody wants in the middle: a sawmill, a scrap yard, a depot, between fields and a few homes. Place: the factory with its chimney on Showa_dori, seen from the road to Shinto. Avoid: fronts as in the center.
+- **between:** Fields that were never sold, with five to ten houses, a rented car park and a farm stand. Place: the stand on Nishi_Inari, with both old quarters in view. Avoid: filling it. Its lanes need `built=` of .2 or less.
+
 Not as in the plan: one track has one station, so the second center in the east has none. The ground of a town is level, so the old arm of the river holds no water, and the hill stands just outside. One ramp leads in from Sakura; the other ways between the freeway and the city use crossings.
 
 ## Log
@@ -37,14 +51,22 @@ Not as in the plan: one track has one station, so the second center in the east 
 - The sketch tool drew the map after four rounds with remarks. Each round was 1 to 2 hours of changing the tool, and seconds of drawing.
 - From the agreed map to a city that `check` accepts took 14 runs of `check`, 10 to 48 s each. By hand: the points of 12 streets, where the sections end, which streets stay empty.
 - `check` found late, only with the land: a freeway that begins inside the level ground, a street of 7 m that no road over the land may join, a delivery truck at the end of an avenue.
+- Only tests found that the big bridge of Wangan had sunk to 2 m above the sea, and that a click on the map was slow.
 - `check` didn't find: 15 M triangles, 5 M over the limit. Row houses, homes and storehouses have no far models. The same happened in Shinto.
 - A drive said HIT without what. It names it now.
+- shrine, 32 minutes. The most went into finding room for a bath of 24 m (five tries: `check` gives the free length of a street, and a bend or the houses of a side street make it shorter), then into `review`, which takes 2 to 3 minutes each time and is the only one that names dull streets. The tools didn't tell that a tree and a house hid half of the shrine's gate from its street, or that `area park` plants no wood in a town with `trees=.15`.
+- inns, 25 minutes. Drives and looking at their sheets took the most. The tools didn't tell that on a shared street the section whose name comes first decides: Hon_kaido, Uo_kaido and Higashi_Kitano south of y -400 get their houses from craftsmen, except for ordered lots.
 
 - east, 31 December, 25 minutes: from the ramp the filling station and the family restaurant on Showa_higashi, the store with its car park on Showa_dori at 1545 left, shops under billboards along the wide road, the shopping streets Yoshino, Tokiwa and Miyuki, flats on the quiet streets with a bath on Higashi_Sakura, a small park and a rented lot on Suzuki. Places: `east_store`, `east_gasstand`, `east_bath`.
   - The store is a `depato`, because there is no supermarket. When the model `supermarket` exists, change `lot on Showa_dori centered at 1545 left = depato` in `towns/Watase/east.txt`.
   - Cost the most: a delivery truck that touched "shop" at the end of Higashi_Azuma, four runs of `check` to find that it meant the goods of the house across Uo_kaido (issue 65), and reading positions along Showa_dori off the map, 100 m wrong the first time.
   - The tools didn't tell: `check Watase/east` lists free lengths only for the section's own streets, though its store stands on a shared one. `compare out/before Watase/east` counts 405 changes outside its streets and lists none; without the section it shows them on Uo_kaido, Showa_dori, Bypass and Higashi_Kaji, and 3 each on a few streets of neighbors. Which kinds add draws in a view, no tool says: Showa_dori at 1757 looking west had 701 draws before and has 707 to 713 now, 782 at night; triangles there went from 14.0 M to 12.6 M.
   - The ramp from the freeway joins Showa_higashi at 740 heading west, so the filling station and the restaurant at 775 and 845 north are seen across the road from the ramp and then lie behind the driver. They face those who leave the city.
+- merchants, 31 December, 35 minutes: shops of black and white plaster under gray tiles, so that nobody takes it for Jokamachi. The kimono store across the end of Renge with its car park on Ogawa, the storehouses on Minato with their owner's house between them, a brewery at the end of Nishiki and one on Tomoe, a bath on Hashiba, the doctor on Fuji, the bank on the corner of Ekimae. Places: `merchants_kimono`, `merchants_brewery`, `merchants_storehouse`.
+  - The kimono store is three `kurashop` side by side, because no model has one long front with a long curtain. When there is one, it replaces the three lots at 119 to 138 on Higashi_Ogawa.
+  - Cost the most: the row of storehouses. All `kura` looked like one house copied, a mixed `area` left only single ones, since `varied` never puts two alike side by side. Groups of two and three are ordered now.
+  - Draws: at most 631 on the drives in and through. Two long views elsewhere were over 700 before and have 20 to 24 more now: Nishi_Zaimoku at 95 back 782, Showa_dori at 1690 back 765. Fewer kinds on Ekimae and Showa_dori changed nothing there.
+  - The tools didn't tell: the twins were at 6 % while that row looked bad. `review --quick` leaves out the boring streets without saying so.
 
 # Shinto, the big city
 

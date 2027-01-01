@@ -81,6 +81,7 @@ culm            #D0D080 #A8B05C #687848     # the stems of bamboo
 straw           #F8DC94 #E0BC6C #987850
 
 # ---- THINGS
+sunny           #FFD62E                     # the chick on the signs of the supermarket, as bright on a shaded side
 crate           #FFD08C #E8A85C #A06C40
 cardboard       #ECCCA0 #D4A874 #946C50
 skin            #FFDCB8 #F4BC94 #C08068

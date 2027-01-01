@@ -2,11 +2,19 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Watase](watase.md) · [Story](story.md) · [Derby](derby.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Night](night.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Towns](towns.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Watase](watase.md) · [Towns](towns.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Derby](derby.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Night](night.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
 
 ## [Watase](watase.md)
 
 <a href="watase.md"><img src="2026-12-31-watase/watase-village.jpg" width="360" alt="Watase village: older shops on Uo_kaido, the old street Hiyoshi by day and at night, the shrine and its car park under cherries on Kobiki, the farm on Mura_michi, lanes of farmhouses"></a>
+
+## [Towns](towns.md)
+
+<a href="towns.md"><img src="2026-12-31-towns/watase-shrine.jpg" width="360" alt="Watase, the shrine town: the way in, the gate at the end of Tomoe and the shrine, at 14:00 and 20:00"></a>
+
+## [New buildings](new-buildings.md)
+
+<a href="new-buildings.md"><img src="2026-12-31-new-buildings/supermarket.jpg" width="360" alt="The new supermarket by day, at night and from the road, in a made-up test town: parking in front, a chick on the mast and on the roof"></a>
 
 ## [Story](story.md)
 
@@ -55,10 +63,6 @@ Click a topic to see all its pictures, newest first.
 ## [Cars](cars.md)
 
 <a href="cars.md"><img src="2026-12-31-cars/signal-close.jpg" width="360" alt="Turn signals of the driven car: the left one lit, by day and at night (Q and E, or LB and RB)"></a>
-
-## [Towns](towns.md)
-
-<a href="towns.md"><img src="2026-12-31-towns/loose-bench.jpg" width="360" alt="A bench before an old house, before and after a car hit it"></a>
 
 ## [Smoke and steam](smoke-and-steam.md)
 
