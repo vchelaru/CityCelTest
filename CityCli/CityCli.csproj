@@ -6,6 +6,8 @@
     <RollForward>Major</RollForward>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- a command runs for seconds: compiled once and for speed it takes half the processor time of first quickly and then again -->
+    <TieredCompilation>false</TieredCompilation>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Tests/**" />
