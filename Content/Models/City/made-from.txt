@@ -7,11 +7,8 @@ carpark 5f1cefa01b83e992
 clinic dffc24685a13638f
 depato 30e49f7c1b06349c
 diner fed24eacaf3322a6
-<<<<<<< HEAD
 emptyplot 2104a0108e8f3b66
-=======
 factory 218194435eb4b4b2
->>>>>>> origin/main
 far_adhouse 3b1b1109d2cac0bb
 far_bikepark 1cf80348b3d85a0e
 far_bukeyashiki ae616b8ab6fe2b51
@@ -19,17 +16,11 @@ far_carpark 5f1cefa01b83e992
 far_clinic dffc24685a13638f
 far_depato 30e49f7c1b06349c
 far_diner fed24eacaf3322a6
-<<<<<<< HEAD
 far_emptyplot 2104a0108e8f3b66
-=======
 far_factory 218194435eb4b4b2
->>>>>>> origin/main
 far_gasstand 36d9544de42c3680
-<<<<<<< HEAD
 far_greenhouse 0c9fa544758ec298
-=======
 far_grandinn 2751ade90604dcf8
->>>>>>> origin/main
 far_gridhotel dce6ee8c40617775
 far_hiraya b75257c7021d2278
 far_kajiya d9a20defffc33b40
@@ -51,11 +42,8 @@ far_tsumairi fb89035063ba3876
 far_workshop c38dd9aaa077db30
 far_zaimokuya 57ad863eea64dfe2
 gasstand 36d9544de42c3680
-<<<<<<< HEAD
 greenhouse 0c9fa544758ec298
-=======
 grandinn 2751ade90604dcf8
->>>>>>> origin/main
 gridhotel dce6ee8c40617775
 hiraya b75257c7021d2278
 hotspring 76cf583cc0ddaa90

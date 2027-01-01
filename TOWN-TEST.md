@@ -26,7 +26,7 @@ One section is one file in `towns/Watase/`, for one agent. The streets in all of
 | 7 | sixties | Wide even streets, all of one age | The school on Yamate | People to work | Groceries | built |
 | 8 | craftsmen | Workshops with small yards | The dyer at the old arm of the river | Dyed cloth, tools | Rice | built |
 | 9 | riverside | The first houses from Sakura, and the old river arm as a green strip | The green strip at Naka_bashi | | Parcels | built |
-| 10 | south | Homes that end at the fields | The last house on Kashiwa | | Groceries | streets |
+| 10 | south | Homes that end at the fields | The last house on Kashiwa | | Groceries | built |
 | 11 | west | Small factories and homes between fields | A factory on Showa_dori | Goods for the freeway | Parts | built |
 | 12 | between | Fields with a few houses between shrine and village | A farm stand on Nishi_Inari | Crops | | built |
 
@@ -101,6 +101,11 @@ Not as in the plan: one track has one station, so the second center in the east 
   - Cost the most: `review`, 3 minutes each time and the only tool that names the dull streets, run three times. Six of the section's streets were dull for 16 to 29 s, because homes of one kind are never new to the count. Still over 20 s: the north end of Kita_machi (23 s) and Hagi (26 s, the drive keeps to 20 km/h there and I don't know why).
   - The tools didn't tell: `name=` on the school needs a lettering model, so Blender; this computer has none, and the school says only 小学校. On a computer with Blender: `landmark school on Yamate at 182 left name=渡瀬北小学校`. `review --quick` leaves the list of dull streets of the last full run in `out/review/Watase_wrong.txt`, as if they were still so. A car park ordered in the middle of Hagi didn't shorten its dull stretch, and the drive doesn't say what it counted. A farm with a `machiya` and a `kura` came by itself on Nishi_Wakaba at 160 left, where the town thins out: an old house in a quarter that should have none.
   - The mast is higher than 3 floors, which the plan allows nowhere outside center and east. It is the only thing that shows from far where the section lies.
+- south, 31 December, 55 minutes: a bath across the end of Komeya, a doctor on Teppo, workshops and old houses on Koyama and Kawara, a landowner's house and storehouse on Kaji, cherry trees on Yanagi, then greenhouses, plots for sale and fields, and the last house on Kashiwa. The four open ends have a railing. Places: `south_last_house`, `south_greenhouse`, `south_landowner`, `south_bath`, `south_doctor`. New models: `greenhouse` and `emptyplot`, whose open front leaves room to turn a car.
+  - Numbers: no mistakes, twins 1 %. At most 675 draws on the section's own routes; Nishi_Zaimoku at 105 back had 790 until a row of homes hid the city from there.
+  - Left: in from Wangan 718 draws, on Showa_dori at 1661 back. Dull for 15 to 17 s: Kaji, Koyama, Hinode, Teppo, Komeya.
+  - Left: `drive "Watase.Kashiwa at 330" --from "Watase.Showa_dori at 1500 back"` touches a car of the traffic in Kashiwa at 0:30, every time, and didn't before this section. It looks like issue 69; the cause isn't found.
+  - The tools didn't tell: ordered low lots on a straight street count as one surprise when they are all in view at once. Spread them out.
 
 # Shinto, the big city
 

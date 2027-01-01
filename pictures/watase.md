@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-watase/watase-south.jpg"><img src="2026-12-31-watase/watase-south.jpg" width="480" alt="Watase south, where the city ends: the last house on Kashiwa with the city behind it, the plot for sale at the end of the road, the greenhouse, cherry trees on Yanagi, Komeya toward the bath, the landowner on Kaji, new homes on Nishi_Zaimoku, and two at 20:00"></a><br>
+Watase south, where the city ends: the last house on Kashiwa with the city behind it, the plot for sale at the end of the road, the greenhouse, cherry trees on Yanagi, Komeya toward the bath, the landowner on Kaji, new homes on Nishi_Zaimoku, and two at 20:00
+
 <a href="2026-12-31-watase/watase-riverside.jpg"><img src="2026-12-31-watase/watase-riverside.jpg" width="480" alt="Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00"></a><br>
 Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00
 
