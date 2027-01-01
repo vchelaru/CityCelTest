@@ -174,6 +174,9 @@ public sealed partial class CityGame : Game, ITogether
             game.HandPadIs = default;
             if (game.Together) game.Over();                                    // the pictures before may have played with others, and those after them would not be alone
             game._sharpness.Reset();
+            // what the pictures before tried stays out of these: a bar stood in the middle of the next pictures, over what they looked at, and a destination behind the next map
+            for (int n = 0; n < game._barTried.Length; n++) game.TryHealth(n, -1);
+            (game.Destination, game._toRoad, game._click) = (null, null, null);
             (game._purse, game._paintJobs) = (null!, null!);
             game.LoadShops();
             game.Haze.Set(CityCelTest.Haze.Default);
