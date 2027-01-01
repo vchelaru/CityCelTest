@@ -10,6 +10,8 @@ Arrow up sinks. Gas alone takes it off after about 150 m.
 - `PlaneAhead` flies a copy of the plane 0.75 s ahead. If that hits something at more than 4.5 m/s, the picture goes black before the contact.
 - `PlaneSpot` finds the place where the plane stands after L: level, in nothing, with up to 400 m free ahead. Close to the car if it can, otherwise on the next field within 700 m.
 - `PlaneLook` draws it: `art/planes.py` makes the six pieces in Blender.
+- Playing together: a plane is a `Pose` like a car, with `Flies` set, and has its player's color. Before a crash `Away` is set while the picture here is still getting dark, so the others see the plane vanish in the air and stand
+  again at its place. To their cars it is a body of its own, `Movables.GuestPlane`. `Tests/PlaneOnlineTests.cs`, and three real copies with `python3 Tests/together.py FOLDER 1.1 --plane`.
 - While flying, the car is `Carried`: it has no physics and goes along, so loading the land, traffic, weather and map follow the plane without knowing of it.
 - `CityCli/Tests/FlyRun.cs` plays a whole flight with keys and gamepad.
 - The recording has `plane on`, `plane at` (each second), `plane crash` with what it would have hit, `plane again` and `plane off`.
@@ -70,10 +72,10 @@ The figures of the model are those that `Steady` calculates, and the runs on the
 
 - After a fade the plane stands whole where it took off last, or where the player changed to it.
 - Changing back on the ground puts the car where the plane is. In the air, the car is back where the player left it.
+- Who joins a game while flying arrives in the car, beside the host. If the host flies, on the closest road below.
 - No plane while a quest or an event plays.
 - It flies at most 4000 m high, because a place sent to other players can't be above 5000 m. Wind counts up to 8 m/s.
 
 ## Missing
 
-- **Playing together:** others can't see it yet, so it is off there and the game says so.
 - The sound of the engine, and the numbers of the 172P.

@@ -6,11 +6,15 @@ namespace Online;
 /// A car at one moment. X, Y: in the world. The angles are those of CarState, and so are Stands, WheelAngle, Spin and Held. Wheels: the height of each tire's contact, from Height.
 /// Put: another number after every time that the car was put somewhere instead of driving there.
 /// Signal: the side on which it blinks, 1 left, -1 right, 0 not at all. It travels in the byte of Brakes, in two bits that versions without it leave at 0 and don't read.
+/// Flies: it is a plane, and in the same byte too. Height is then that of its wheels when it stands level, the angles are of its body, Stands holds elevator and ailerons, WheelAngle the rudder, Held the flaps and Spin the
+/// power of its engine. Away: nobody sees it at the moment.
 /// </summary>
 public readonly record struct Pose(double X, double Y, float Height, float Heading, float Pitch, float Roll, Vector2 Stands, Vector3 Velocity, float Turning,
     float WheelAngle, float Spin, Vector4 Wheels, float Held, bool Brakes, byte Put)
 {
     public int Signal { get; init; }
+    public bool Flies { get; init; }
+    public bool Away { get; init; }
     public const int Size = 47;
     const double Millimeters = 1000;
     const float Fastest = 100, Highest = 5000;                      // m/s, m: no car is faster or higher
@@ -26,7 +30,7 @@ public readonly record struct Pose(double X, double Y, float Height, float Headi
         to.Float(Spin);
         for (int i = 0; i < 4; i++) to.Small(Wheels[i], 1000);
         to.Byte((int)(Math.Clamp(Held, 0, 1) * 255));
-        to.Byte((Brakes ? 1 : 0) | (Signal > 0 ? 2 : Signal < 0 ? 4 : 0));
+        to.Byte((Brakes ? 1 : 0) | (Signal > 0 ? 2 : Signal < 0 ? 4 : 0) | (Flies ? 8 : 0) | (Away ? 16 : 0));
         to.Byte(Put);
     }
 
@@ -39,7 +43,7 @@ public readonly record struct Pose(double X, double Y, float Height, float Headi
             Velocity: new(from.Small(100), from.Small(100), from.Small(100)), Turning: from.Small(1000), Spin: from.Float(1e9f),
             Wheels: new(from.Small(1000), from.Small(1000), from.Small(1000), from.Small(1000)), Held: from.Byte() / 255f, Brakes: false, Put: 0);
         int lamps = from.Byte();
-        pose = pose with { Brakes = (lamps & 1) != 0, Signal = (lamps >> 1 & 3) switch { 1 => 1, 2 => -1, _ => 0 }, Put = (byte)from.Byte() };
+        pose = pose with { Brakes = (lamps & 1) != 0, Signal = (lamps >> 1 & 3) switch { 1 => 1, 2 => -1, _ => 0 }, Flies = (lamps & 8) != 0, Away = (lamps & 16) != 0, Put = (byte)from.Byte() };
         if (pose.Velocity.Length() > Fastest || MathF.Abs(height) > Highest) from.Wrong();
         return pose;
     }
@@ -71,6 +75,6 @@ public readonly record struct Pose(double X, double Y, float Height, float Headi
         var (sin, cos) = MathF.SinCos(Turning * seconds / 2);
         var by = new Vector2(Velocity.X * cos - Velocity.Y * sin, Velocity.X * sin + Velocity.Y * cos) * seconds;
         float rolls = (Velocity.X * MathF.Cos(Heading) + Velocity.Y * MathF.Sin(Heading)) * seconds;
-        return this with { X = X + by.X, Y = Y + by.Y, Height = Height + Velocity.Z * seconds, Heading = Heading + Turning * seconds, Spin = Spin + rolls / radius };
+        return this with { X = X + by.X, Y = Y + by.Y, Height = Height + Velocity.Z * seconds, Heading = Heading + Turning * seconds, Spin = Flies ? Spin : Spin + rolls / radius };
     }
 }

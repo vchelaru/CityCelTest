@@ -35,6 +35,8 @@ public sealed partial class CityGame
         public CarState? Pose;
         public readonly WheelWatch Watch = new();
         public Pose Now;                                                 // the same as it came
+        public float Prop;                                               // radians that the propeller of its plane has turned
+        public double PropAt;
     }
 
     readonly SortedDictionary<int, Other> _others = [];                  // by the number of the player
@@ -79,6 +81,7 @@ public sealed partial class CityGame
     {
         if (_others.Count == 0) return;
         foreach (var o in _others.Values) Whole(o);
+        foreach (int number in _others.Keys) PlaneGone(number);
         _others.Clear();
         foreach (var model in _brakes.Values) model?.Dispose();
         _brakes.Clear();
@@ -163,25 +166,48 @@ public sealed partial class CityGame
         return (new(s.Position, s.Height), System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitZ, s.Heading) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitY, s.Pitch) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitX, s.Roll));
     }
 
+    static void PutAway(Other o)
+    {
+        var below = SceneRegion.Below(new(Vector4.Zero));
+        foreach (var b in new[] { o.Batches.Body, o.Batches.Wheels, o.Batches.Bare, o.Brakes, o.Signal }) for (int i = 0; i < b.Places.Length; i++) b.Move(i, below, b.From);
+    }
+
+    /// <summary>m from its wheels to its top.</summary>
+    float RoofOf(Other o) => o.Now.Flies ? 2.7f : _cars[o.Type].Values.RoofHeight;
+
     /// <summary>Moves all of them to where they are seen now.</summary>
     void FollowOthers()
     {
         if (_party == null) return;
         foreach (var (number, o) in _others)
         {
+            if (_otherCars!.Hides(number) && number != Me)               // it stays what it is, with its dents
+            {
+                o.Pose = null;
+                PutAway(o);
+                PlaneGone(number);
+                continue;
+            }
             if (number == Me || _party[number] == null || _otherCars!.Seen(number) is not { } p)
             {
                 if (o.Pose == null) continue;
                 o.Pose = null;                                           // who left
                 Whole(o);
-                var below = SceneRegion.Below(new(Vector4.Zero));
-                foreach (var b in new[] { o.Batches.Body, o.Batches.Wheels, o.Batches.Bare, o.Brakes, o.Signal }) for (int i = 0; i < b.Places.Length; i++) b.Move(i, below, b.From);
+                PutAway(o);
+                PlaneGone(number);
                 continue;
             }
             o.Now = p;
             var s = new CarState(new((float)(p.X - _origin.X), (float)(p.Y - _origin.Y)), p.Heading, p.Velocity.X * MathF.Cos(p.Heading) + p.Velocity.Y * MathF.Sin(p.Heading), p.WheelAngle, p.Spin, 0, 1,
                 p.Height, p.Pitch, p.Roll, p.Wheels + new System.Numerics.Vector4(p.Height), 0, p.Stands, p.WheelAngle, _origin, p.Held);
             o.Pose = s;
+            if (p.Flies)
+            {
+                PutAway(o);
+                ShowPlaneOf(number, o);
+                continue;
+            }
+            PlaneGone(number);
             Bend(number, o, s);
             if (o.Look == null && ((Shows(number, o) is var on && on != default ? Fitted(o.Type, on) : null) ?? WholeOf(o.Type)) is var whole && whole != o.Batches.Body.Model) o.Batches.Body.Become(whole);
             var paint = PaintOf(number, o);
@@ -270,7 +296,7 @@ public sealed partial class CityGame
     }
 
     /// <summary>Those with their lights on, for the night.</summary>
-    (Vector3, float, CarValues, int)[] OthersDriving() => _party == null ? [] : [.. _others.Where(o => o.Value.Pose != null && !IsWreck(o.Key)).Select(o => o.Value).Select(o => (new Vector3(o.Pose!.Value.Position.X, o.Pose.Value.Position.Y, o.Pose.Value.Height), o.Pose.Value.Heading, _cars[o.Type].Values, o.Look?.HeadOut ?? 0))];
+    (Vector3, float, CarValues, int)[] OthersDriving() => _party == null ? [] : [.. _others.Where(o => o.Value.Pose != null && !o.Value.Now.Flies && !IsWreck(o.Key)).Select(o => o.Value).Select(o => (new Vector3(o.Pose!.Value.Position.X, o.Pose.Value.Position.Y, o.Pose.Value.Height), o.Pose.Value.Heading, _cars[o.Type].Values, o.Look?.HeadOut ?? 0))];
 
     OnMap[] OnMaps() => _party == null ? [] : [.. _others.Where(o => o.Value.Pose != null && _party[o.Key] != null).Select(o => new OnMap(new((float)o.Value.Now.X, (float)o.Value.Now.Y), o.Value.Now.Heading, ColorOf(o.Key), _party[o.Key]!.Name))];
 }
