@@ -62,6 +62,8 @@
       <_SiteContent Include="site/Content/**" />
     </ItemGroup>
     <WriteLinesToFile File="site/_monogame/content-manifest.txt" Lines="@(_SiteContent->'Content/%(RecursiveDir)%(Filename)%(Extension)')" Overwrite="true" />
+    <!-- Rtc brings its library for Windows beside a desktop's exe. A page has no use for it: the site is made of the files named here, and this says so if one comes along. -->
+    <Exec Command="test -z &quot;`find . -name '*.dll'`&quot;" WorkingDirectory="site" />
     <Exec Command="$(PackContent) &amp;&amp; gzip -9 _framework/*.wasm" WorkingDirectory="site" />
   </Target>
 </Project>
