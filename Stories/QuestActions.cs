@@ -27,6 +27,7 @@ public static partial class QuestActions
     internal sealed class Say : QuestAction
     {
         readonly Talk _talk;
+        readonly bool _names;
         public readonly (string Speaker, string Mood) Face;
 
         public Say(QuestRow row)
@@ -36,12 +37,23 @@ public static partial class QuestActions
             if (speaker.Length > StoryParser.LongestSpeaker) throw new FormatException($"the speaker's name has {speaker.Length} letters, and at most {StoryParser.LongestSpeaker} fit");
             if (row.Details == "") throw new FormatException("write what they say in the column details");
             Face = (speaker, mood);
+            _names = row.Details.Contains(Story.PlayerName);
             _talk = new("", false) { Lines = [new Stories.Say(speaker, row.Details, [], mood)] };
         }
 
-        public override void Begin(Story story) => story.Tell(_talk);
+        bool _said;
+
+        public override void Begin(Story story)
+        {
+            _said = !_names || story.Names();                                  // a line with the player's name waits until the game has it
+            if (_said) story.Tell(_talk);
+        }
         public override void Pass(Story story) { }
-        public override bool Step(Story story, float seconds) => story.Talk != _talk;
+        public override bool Step(Story story, float seconds)
+        {
+            if (!_said) Begin(story);
+            return _said && story.Talk != _talk;
+        }
     }
 
     /// <summary>details: seconds.</summary>

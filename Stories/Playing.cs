@@ -32,7 +32,11 @@ public sealed partial class Story
     internal bool Arrived => _reached;
     /// <summary>What a line has in place of {player}, or empty when nobody knows the name.</summary>
     public Func<string> Player { get; init; } = () => "";
-    string Named(string text) => !text.Contains("{player}") ? text : Player() is { Length: > 0 } name ? text.Replace("{player}", name) : text.Replace(", {player}", "").Replace("{player}", "you");
+    /// <summary>In a line: the player's name.</summary>
+    public const string PlayerName = "{player}";
+    /// <summary>A line of a quest is about to say the player's name. False: nobody knows it yet, and the game asks for it; the line waits and asks again every frame. Without a game a line says "you".</summary>
+    public Func<bool> Names { get; init; } = () => true;
+    string Named(string text) => !text.Contains(PlayerName) ? text : Player() is { Length: > 0 } name ? text.Replace(PlayerName, name) : text.Replace(", " + PlayerName, "").Replace(PlayerName, "you");
     /// <summary>For the actions of the game: what they act on.</summary>
     public object? Game { get; init; }
 

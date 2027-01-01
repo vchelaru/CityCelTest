@@ -382,6 +382,40 @@ public class CommandTests
         Assert.Empty(Directory.GetDirectories(Path.Combine(f.Root, "out"), "models-*"));
     }
 
+    [Fact]
+    public void The_number_of_a_mark_is_there_at_once_and_stays_and_its_ring_comes_once_after_the_frames()
+    {
+        // 60 frames a second: the frame of the mark, the 30 that are kept, and on until all is gone
+        var note = new MarkNote();
+        note.Start();
+        var words = new List<bool>();
+        var ring = new List<float>();
+        for (int f = 0; f < 300; f++)
+        {
+            words.Add(note.Words);
+            ring.Add(note.Ring(filming: f <= MarkFilm.Frames));
+            note.Step(1 / 60.0);
+        }
+        Assert.All(words.Take(239), Assert.True);                                      // 4 seconds without a gap
+        Assert.All(words.Skip(241), Assert.False);
+        Assert.All(ring.Take(MarkFilm.Frames + 1), r => Assert.Equal(0, r));            // not in the frame of the mark either, which showed it once before
+        Assert.All(ring.Skip(MarkFilm.Frames + 1).Take(140), r => Assert.Equal(1, r));
+        Assert.All(ring.Skip(241), r => Assert.Equal(0, r));
+
+        // the words are never where the frames are taken, wherever the mouse is, and always in the window
+        var window = new Rectangle(0, 0, 1280, 720);
+        for (int x = 0; x <= 1280; x += 40)
+            for (int y = 0; y <= 720; y += 20)
+            {
+                var room = MarkNote.Place(window.Size, new(x, y), new(150, 30));
+                var film = new Rectangle(Math.Clamp(x - MarkFilm.Half, 0, 1280 - 2 * MarkFilm.Half), Math.Clamp(y - MarkFilm.Half, 0, 720 - 2 * MarkFilm.Half), 2 * MarkFilm.Half, 2 * MarkFilm.Half);
+                Assert.False(room.Intersects(film), $"mouse {x},{y}");
+                Assert.True(window.Contains(room));
+            }
+        Assert.Equal(new Rectangle(565, 100, 150, 30), MarkNote.Place(window.Size, new(100, 400), new(150, 30)));
+        Assert.Equal(new Rectangle(565, 590, 150, 30), MarkNote.Place(window.Size, new(640, 110), new(150, 30)));
+    }
+
     static readonly ZMark Example = new(0, "open", new(155.25f, 90.5f, 1.7f), Vector3.Normalize(new(1, .25f, -.05f)), 69.98f, new(1280, 720), new(700, 300), 14.25, new(150, 52, 12.5f), "konbini at 1,2,3, near = nothing");
 
     [Fact]

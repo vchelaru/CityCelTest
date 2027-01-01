@@ -174,6 +174,24 @@ public class QuestFileTests
         Assert.Equal(said, story.Text);
     }
 
+    /// <summary>A quest can begin without the one that asks the name: from the list of stories, or where no name is kept.</summary>
+    [Fact]
+    public void A_line_with_the_name_of_the_player_waits_until_the_game_has_asked_for_it()
+    {
+        var (name, asked) = ("", 0);
+        var story = new Story(Read(Head + "a,home,start,,T\n,,say,Mom,Hello!\n,,say,Mr. Oki,\"Oh, you're {player}!\"\n,,end,,")) { Player = () => name, Names = () => { asked++; return name != ""; } };
+        story.Play(story.Book.Played[0]);
+        story.Step(0);
+        Assert.Equal(("Hello!", 0), (story.Text, asked));                       // a line without the name asks nothing
+        story.Next();
+        story.Step(0);
+        story.Step(0);
+        Assert.True(story.Talk == null && asked >= 2 && story.Playing != null, "the line waits, and asks every frame");
+        name = "Alex";
+        story.Step(0);
+        Assert.Equal("Oh, you're Alex!", story.Text);
+    }
+
     /// <summary>H, in the middle of a quest.</summary>
     [Fact]
     public void Loaded_again_it_goes_on_at_its_point_and_without_that_point_it_is_left()

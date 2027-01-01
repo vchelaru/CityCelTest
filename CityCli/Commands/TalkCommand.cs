@@ -14,7 +14,7 @@ static class TalkCommand
 
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("talk", argv, 0, 1, "pick", "hour", "size", "dir", "from", "only", "places", "text?", "alone?");
+        var args = new Arguments("talk", argv, 0, 1, "pick", "hour", "size", "dir", "from", "only", "places", "text?", "alone?", "pad?");
         string? hour = args.Get("hour");
         double? time = hour == null ? null : Day.Clock(hour) ?? throw args.Wrong($"--hour needs a time such as 17:45, not '{hour}'");
         int[] Numbers(string option, char between) => args.Get(option) is not { } list ? [] : list.Split(between).Select(n => int.TryParse(n, out int v) && v > 0 ? v : throw args.Wrong($"--{option} needs numbers, not '{list}'")).ToArray();
@@ -26,7 +26,7 @@ static class TalkCommand
         StoryBook book;
         try
         {
-            book = StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region.Plan, p));
+            book = StoryBook.Parse(StoryPlaces.Texts(), p => StoryPlaces.Find(region.Plan, p), StoryPlaces.Played());
             SceneActions.Read(book, region.Plan.Hubs);
         }
         catch (FormatException e) { return (e.Message, 1); }
@@ -34,7 +34,7 @@ static class TalkCommand
             return (string.Join('\n', unclear.Select(f => $"faces.txt, line {f.Line}: '{f.Name}' is not a name and its face: write Mr. Sato = neighbor, for the files Content/Portraits/neighbor*.png")), 1);
         if (args.Get("places") is { } asked)
         {
-            if (args.Positional.Count > 0 || new[] { "from", "only", "pick", "hour" }.Any(o => args.Get(o) != null)) throw args.Wrong("--places makes the sheet of a town's places, and goes with --text, --size and --dir only");
+            if (args.Positional.Count > 0 || new[] { "from", "only", "pick", "hour", "pad" }.Any(o => args.Get(o) != null)) throw args.Wrong("--places makes the sheet of a town's places, and goes with --text, --size and --dir only");
             var (town, section, wrong) = City.Part(asked);
             if (wrong != null) throw args.Wrong(wrong);
             return (PlaceSheet.Run(region, town!, section, Path.GetFullPath(args.Get("dir") ?? Path.Combine(CityFiles.Root, "out", "places")), size, args.Get("text") != null), 0);
@@ -49,9 +49,9 @@ static class TalkCommand
             if (args.Get("from") != null && args.Get("only") != null) throw args.Wrong("--from and --only are two ways to say where it begins: give one");
             var points = Story.Points(book.Played.Find(q => q.Quest.Name == name)!);
             if ((args.Get("only") ?? args.Get("from")) is { } point && !points.Contains(point)) throw args.Wrong($"{name} has no point '{point}'. It has: {string.Join(", ", points)}");
-            return (QuestShow.Run(region, name, folder, size, args.Get("only") ?? args.Get("from"), args.Get("only") != null), 0);
+            return (QuestShow.Run(region, name, folder, size, args.Get("only") ?? args.Get("from"), args.Get("only") != null, args.Get("pad") != null), 0);
         }
-        if ((args.Get("from") ?? args.Get("only")) != null) throw args.Wrong($"--from and --only are for a quest of quests/, and {name} is none");
+        if ((args.Get("from") ?? args.Get("only") ?? args.Get("pad")) != null) throw args.Wrong($"--from, --only and --pad are for a quest of quests/, and {name} is none");
         if (!book.Talks.ContainsKey(name)) throw args.Wrong($"there is no talk or radio '{name}'. There are: {string.Join(", ", book.Talks.Keys.Concat(book.Played.Select(q => q.Quest.Name)))}");
         var at = book.Spots.Find(p => p.Talk?.Name == name)?.Place;
         var lane = at is { } place ? LaneSpots.Nearest(region, new World(region), City.Car().Values, place) : LaneSpots.Nearest(region, new World(region), City.Car().Values, new(-636.8f, 153.5f));

@@ -1479,17 +1479,18 @@ public sealed partial class CityBuilder
         bool Old(double u) { var (x, y) = r.At(u, 0); return AreaAt(x, y, r.Section) == "oldtown"; }
         var stops = cross.Select(c => (From: c.U - c.Half, To: c.U + c.Half)).ToList();
         // not over rails, where nothing is painted between the two lines at which cars stop
-        IEnumerable<(double A, double B)> Runs(double pad, Func<Meeting, bool>? which = null) => _layout.LevelCrossings.Where(c => c.Road == r).Aggregate(Painted(pad, which),
+        IEnumerable<(double A, double B)> Runs(double pad, Func<Meeting, bool>? which = null, Func<Meeting, (double From, double To)>? mouth = null) => _layout.LevelCrossings.Where(c => c.Road == r).Aggregate(Painted(pad, which, mouth),
             (runs, c) => runs.SelectMany(p => new[] { (p.A, B: Math.Min(p.B, c.U - c.Reach - Stop)), (A: Math.Max(p.A, c.U + c.Reach + Stop), p.B) }).Where(p => p.B - p.A > 1));
-        IEnumerable<(double A, double B)> Painted(double pad, Func<Meeting, bool>? which)
+        IEnumerable<(double A, double B)> Painted(double pad, Func<Meeting, bool>? which, Func<Meeting, (double From, double To)>? mouth)
         {
             double a = r.A;
             foreach (var c in cross)
             {
                 if (which != null && !which(c)) continue;
                 double p = Paved(c.Other) && r.Rank < 2 ? pad : Math.Min(pad, 1.2);
-                if (c.U - c.Half - p - a > 1) yield return (a, c.U - c.Half - p);
-                a = c.U + c.Half + p;
+                var (from, to) = mouth?.Invoke(c) ?? (c.U - c.Half, c.U + c.Half);
+                if (from - p - a > 1) yield return (a, from - p);
+                a = Math.Max(a, to + p);
             }
             if (r.B - a > 1) yield return (a, r.B);
         }
@@ -1526,7 +1527,7 @@ public sealed partial class CityBuilder
                 if (b > at) Lay("line", at, b, side * (r.Half - .34), side * (r.Half - .22));
             }
 
-        if (r.Flush) FlushEdges(r, s, (pad, side) => Runs(pad, c => Leaves(c, side)));
+        if (r.Flush) FlushEdges(r, s, (pad, side) => Runs(pad, c => Leaves(c, side)), side => Runs(0, c => Leaves(c, side), c => Mouth(r, c, side * (r.Half + r.Walk - Gutter), side * (r.Half + r.Walk))));
 
         // ---- zebra crossings, stop lines and lights where other roads meet this one
         foreach (var c in cross)
