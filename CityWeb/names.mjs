@@ -1,5 +1,5 @@
 // The names of the functions in the browser version's .wasm: node names.mjs <site folder or URL> <number or part of a name>...
-// A number gives the name of wasm-function[number], as an old stack without names has it, and the two around it; a text gives the numbers of all functions whose names contain it (40 at most).
+// A number gives the name of wasm-function[number], as an old stack without names has it, and the two around it; 100-120 all of those; a text gives the numbers of all functions whose names contain it (40 at most).
 // The names are there since CityWebNative.csproj keeps them (KeepNames). The numbers change with every build, so ask the build that the stack is from.
 import fs from "node:fs";
 import path from "node:path";
@@ -38,7 +38,8 @@ while (at < wasm.length) {
 if (!names.size) { console.error(`${file} has no names of functions.`); process.exit(1); }
 console.log(`${names.size} functions with names, ${imports} of them imported`);
 for (const one of asked) {
-    if (/^\d+$/.test(one)) for (let i = +one - 1; i <= +one + 1; i++) console.log(`${i === +one ? ">" : " "} ${i} ${names.get(i) ?? "?"}`);
+    if (/^\d+-\d+$/.test(one)) { const [from, to] = one.split("-"); for (let i = +from; i <= +to; i++) console.log(`  ${i} ${names.get(i) ?? "?"}`); }
+    else if (/^\d+$/.test(one)) for (let i = +one - 1; i <= +one + 1; i++) console.log(`${i === +one ? ">" : " "} ${i} ${names.get(i) ?? "?"}`);
     else {
         const found = [...names].filter(([, name]) => name.includes(one));
         for (const [index, name] of found.slice(0, 40)) console.log(`  ${index} ${name}`);

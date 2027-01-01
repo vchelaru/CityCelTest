@@ -81,6 +81,9 @@ public static class Beside
             return string.Join(',', _works.Where(w => Volatile.Read(ref w.Ended) >= then).GroupBy(w => w.What).Select(g => g.Sum(w => w.Ms) is > 0 and var ms ? $"{g.Key}:{ms:0}" : g.Count() > 1 ? $"{g.Key}*{g.Count()}" : g.Key).DefaultIfEmpty("-"));
     }
 
+    /// <summary>How many pieces of work stand in the line of such a thread: so many steps give each of them one turn.</summary>
+    public static int Waiting => Line?.Count ?? 0;
+
     /// <summary>Does one step, if this thread has any to do. All work goes on in turns, since one may wait for another.</summary>
     public static bool Step()
     {
