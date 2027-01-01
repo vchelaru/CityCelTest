@@ -22,6 +22,9 @@ public abstract class QuestAction
 {
     /// <summary>Its row is reached.</summary>
     public virtual void Begin(Story story) { }
+    /// <summary>Its row is passed over, because the quest begins at a later point: what it would have left behind is there, and nothing is shown or waited for.
+    /// An action that only shows something or takes time does nothing here.</summary>
+    public virtual void Pass(Story story) => Begin(story);
     /// <summary>Every frame from then on. True: the next row.</summary>
     public virtual bool Step(Story story, float seconds) => true;
     /// <summary>The player drives meanwhile. Otherwise the car stands, and the keys only go on with a talk.</summary>

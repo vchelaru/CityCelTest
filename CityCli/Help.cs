@@ -154,9 +154,11 @@ static class Help
             "citycli stage out/people/cast.txt"),
         new("talk",
             "Check the files of talks/ and quests/, or show every line of one talk, radio call or quest as the game does",
-            "citycli talk [<name>] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>]",
+            "citycli talk [<name>] [--from <point>] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>]",
             """
             Without a name: every mistake with its file and line, or a list of all talks, radio calls and quests. A talk that can't end is a mistake.
+            For the quests of quests/ the list has their points with their rows, and what the cells can name: every place, who has a face in which moods,
+            every car and every weather.
             With a name: one picture of each page, and one after the end, with the car near the spot that starts it.
             With the name of a quest of quests/: plays it from its first row to its last, and then the quests that begin at its end. A picture of each line and three of each
             move of the camera and each drive, which it drives itself at 40 km/h with the real traffic, and how long the drive took. Before each drive it makes every
@@ -165,13 +167,16 @@ static class Help
             quest, point and row, FAILS and AGAIN for a failure and the drive after it, and DARK where the scene itself is black.
             --pick and --hour are not for these. quests/README.md says how to write one.
             talks/sample.txt begins with how a talk, a quest and a spot are written.
+            --from <point>      Of a quest: begin at the first row of this point and not at the start, to see its end without its drive. The hour, the weather,
+                                the traffic, the lights, the car and where it stands are as the rows above leave them; nothing of those rows is shown.
+                                In the game, Page Up and Page Down do the same while a quest plays: the point before, and the next.
             --pick <numbers>    Which choice to take at each question, from 1. Default: always the first.
             --hour <h:mm>       Default: the start time in daylight.txt.
             --size <WxH>        Of the window. Default: 1280x720.
             --dir <folder>      Default: out/talks.
             Exit code 1: the files have mistakes.
             """,
-            "citycli talk genzo --pick 2,1 --hour 17:45"),
+            "citycli talk genzo --pick 2,1 --hour 17:45\ncitycli talk opening --from arrive --dir out/opening"),
         new("drive",
             "Drive the car of the game along the roads or by hand, and see and read what the drive was like",
             "citycli drive \"<place>\" | --hand \"<inputs>\" [--from \"<spot>\" | --after <drive>] [--speed 40] [--for <seconds>] [--every <seconds>] [--hour 17:45] [--car van] [--plan <file>] [--land <file>]\n       citycli drive --quick \"<hub>\" | \"<spot> -> <place>\" [...] [--car van] [--plan <file>] [--land <file>]",
