@@ -472,7 +472,10 @@ public class CloudPictureTests
     }
 
     /// <summary>How opaque each pixel of a PNG with 8 bits for each of red, green, blue and alpha is.</summary>
-    static List<byte> Alphas(string png)
+    static List<byte> Alphas(string png) => Bytes(png).Where((_, i) => i % 4 == 3).ToList();
+
+    /// <summary>All of them, row by row.</summary>
+    internal static List<byte> Bytes(string png)
     {
         var file = File.ReadAllBytes(png);
         int Number(int at) => System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(file.AsSpan(at));
@@ -493,7 +496,7 @@ public class CloudPictureTests
             {
                 int a = row[i - 4], b = above[i], c = above[i - 4], pa = Math.Abs(b - c), pb = Math.Abs(a - c), pc = Math.Abs(a + b - 2 * c);
                 row[i] += (byte)(filter switch { 1 => a, 2 => b, 3 => (a + b) / 2, 4 => pa <= pb && pa <= pc ? a : pb <= pc ? b : c, _ => 0 });
-                if (i % 4 == 3) all.Add(row[i]);
+                all.Add(row[i]);
             }
         }
         return all;
