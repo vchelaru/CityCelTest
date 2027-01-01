@@ -72,10 +72,7 @@ public sealed class Capture
     {
         int w = device.PresentationParameters.BackBufferWidth, h = device.PresentationParameters.BackBufferHeight;
         var data = Array.ConvertAll(Pixels(device), c => new Color(c, 255));
-        using var t = new Texture2D(device, w, h);
-        t.SetData(data);
-        using var f = File.Create(path);
-        t.SaveAsPng(f, w, h);
+        Png.Save(path, data, w, h);
     }
 
     void Measure(CelRenderer renderer, long start)
