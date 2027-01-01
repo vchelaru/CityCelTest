@@ -9,6 +9,8 @@
 
 # Watase, the largest city
 
+**Watase's layout stays as it is** (user, 1 January 2027): "Stop all work to fix watase layout from a design pov, this feedback is for the next town." The remarks below are lessons for the next town, and its rules are in the grow-town skill.
+
 **The user's verdict after driving it (1 January 2027):** "The street organization is great. It feels organic, there is variety in the buildings. It seems to have lower density on the outside, more density on the inside. I like a lot of it." What they don't like: the marks listed below, the signs on the map, and "there isn't a huge downtown high skyscraper area that would usually be in the middle of a city. This is our biggest city yet, so if any city should have it, it's this one."
 
 ## What the user said when driving it (1 January 2027). Recorded only, not worked on
