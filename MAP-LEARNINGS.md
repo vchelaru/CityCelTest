@@ -37,6 +37,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 | A sunny stripe ran between the dark bank of a road and its shadow. The land lay 1 m down the beam in the shadow maps, so its shadow began a meter behind the foot. | Move only the sides that the sun shines on. Water has its current in place of a normal, and rock a made-up one: move those too. Look from beside the road, on land and on water, as the road itself shows none of it. | `CasterVS` in `Content/Cel.fx`, `HillShadeTests.The_shadow_of_a_bank_begins_at_its_foot` |
 | A gentle bank was dark in full sun. Its normal was that of a bank that falls 2 to 1, whatever the road. | Take the normal from the same numbers as the height. | `LandGround.Falls`, `LandGroundTests.ABankIsLitAsSteepAsItIs` |
 | The sea turned as orange as the ground at sunset and looked like sand. | Judge water colors at sunset too. Orange belongs only in shallows and glints. | `Rippled` in `Content/Cel.fx` |
+| No street of the section riverside in Watase shows more than a thin line of water. The level ground of the town, at 7 m, covers the lake Hebi at 0.5 m, and the Tatsugawa runs too low and too far south to be seen from Dote. The view is from the bridge of Furumichi. | Look from the roads for the water before you name a section after it. | no test |
 
 ### Roads
 
