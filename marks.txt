@@ -426,3 +426,8 @@
   under: ground or rail at 3072.00,-2048.00,0.00 turn 0, hit 2761.878,-1718.614,5.999, 14.3 m away, Renshu at 24 toward Playground, surfaces: road of ground or rail +0 mm lift 0 mm, light: faces the sun 0.77, lies 0.77, before the sun: nothing
   view: eye=2775.8159,-1716.4639,8.3858 way=-0.992213,0.004190,-0.124479 wide=69.98 window=1512,949 mouse=587,523 hour=12.0423 car=2769.216,-1716.436,3419.758 shades=2560,-2048
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=777.172,10141.27 flash=none last=never commit=41969591ee43d80dfacc989da272efc8e8b54e40
+
+101 open
+  under: ground or rail at 2450.00,-1850.00,10.00 turn 0, hit 2582.000,-1716.518,11.378, 8.7 m away, surfaces: block of ground or rail +0 mm lift 0 mm, light: faces the sun 0.44, lies 0.44, before the sun: nothing
+  view: eye=2577.7803,-1708.9882,12.3001 way=0.080038,-0.988989,-0.124479 wide=69.98 window=1512,949 mouse=264,466 hour=13.9122 car=2578.313,-1715.567,5314.629 shades=2560,-2048
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=4826.352,11760.94 flash=none last=never commit=41969591ee43d80dfacc989da272efc8e8b54e40

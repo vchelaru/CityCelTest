@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Night](night.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Health bars](health-bars.md) · [Night](night.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Health bars](health-bars.md)
+
+<a href="health-bars.md"><img src="2026-12-31-health-bars/bars-day-0-5x.jpg" width="360" alt="A health bar over each car for events: whole, half and nearly gone. Gum progress bars, at Sharpness 0.5x"></a>
 
 ## [Night](night.md)
 
