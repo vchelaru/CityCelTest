@@ -54,7 +54,7 @@ sealed class NightLights : IDisposable
     const float FireReach = 7.5f;            // m
 
     readonly GraphicsDevice _device;
-    readonly EffectParameter _view, _nearView, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach;
+    readonly EffectParameter _view, _nearView, _shift, _windows, _ambient, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach;
     readonly HeadlightShade _shade = new(), _beamShade = new(96, .36f);              // the beams of traffic are nowhere wider than that
     readonly RenderTarget2D _free;
     readonly DynamicVertexBuffer _columns;
@@ -90,7 +90,7 @@ sealed class NightLights : IDisposable
         _freeWay = _fx.Parameters["FreeWay"];
         _freeWay.SetValue(_free);
         _nearView = p["LightNear"];
-        (_view, _shift, _lamps, _lit, _ambient, _copyFrom, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach) = (p["LightView2"], p["LightShift"], p["LampsOn"], p["LitShare"], p["Ambient"], p["CopyFrom"], p["BeamAt"], p["BeamWay"], p["CityGlow"], p["StarLight"], p["OwnCar"], p["LampLight"], p["BeamReach"]);
+        (_view, _shift, _windows, _ambient, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach) = (p["LightView2"], p["LightShift"], p["Windows"], p["Ambient"], p["BeamAt"], p["BeamWay"], p["CityGlow"], p["StarLight"], p["OwnCar"], p["LampLight"], p["BeamReach"]);
         (_pool, _dots, _sky, _stars) = (fx.Techniques["Pool"].Passes[0], fx.Techniques["Dots"].Passes[0], fx.Techniques["NightSky"].Passes[0], fx.Techniques["Stars"].Passes[0]);
         _map = new RenderTarget2D(device, Size * Parts, Size, false, SurfaceFormat.HalfVector4, DepthFormat.None, 0, RenderTargetUsage.DiscardContents);
         p["LightMap"].SetValue(_map);
@@ -387,9 +387,7 @@ sealed class NightLights : IDisposable
     /// <summary>Before the picture: the light on the ground around the eye.</summary>
     public int Prepare(double hour, Vector3 eye, Vector3 ahead, Flat origin, Haze haze)
     {
-        _lamps.SetValue(Night.Lamps(hour));
-        _lit.SetValue(Night.Lit(hour));
-        _copyFrom.SetValue(new Vector2(origin.X % 64, origin.Y % 64));
+        _windows.SetValue(new Vector4(origin.X % 64, origin.Y % 64, Night.Lamps(hour), Night.Lit(hour)));
         Vector2 Lit(int i) => i < Quest.Lit.Count ? new(Quest.Lit[i].X - origin.X, Quest.Lit[i].Y - origin.Y) : new(1e6f);
         _fx.Parameters["QuestDark"].SetValue(new Vector4(Quest.At.X - origin.X, Quest.At.Y - origin.Y, Quest.Far, 0));
         _fx.Parameters["QuestLit"].SetValue(new Vector4(Lit(0), Lit(1).X, Lit(1).Y));

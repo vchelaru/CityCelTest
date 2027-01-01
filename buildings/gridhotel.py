@@ -27,7 +27,7 @@ def build(name, width, depth):
                 s.slab(wall, (i / n - .5) * (span - 1), high / 2 + 4, .3, high - 10, .34, "white")
         for wall in ((Vector((x - w / 2, y, 0)), Vector((-1, 0, 0))), (Vector((x + w / 2, y, 0)), Vector((1, 0, 0)))):
             s.slab(wall, 0, high / 2 + 4, 1.4, high - 12, .06, "towerglass")
-    s.sign((Vector((-width * .2, 6.2 - 4.5, 0)), Vector((0, -1, 0))), "天神プラザ", 0, 83.6, 11, 2.2, "vermilion", "white", .3, .1)
+    s.slab((Vector((-width * .2, 6.2 - 4.5, 0)), Vector((0, -1, 0))), 0, 83.6, 11, 2.2, .3, "vermilion", .1)      # the board for its name, which the game writes: see gridhotel.txt
     garden(s, width * .3, 3.6, 9, width * .34, 5, 5, 1.5)
     m.box((0, -2, 4.4), (10, 5, .4), "chrome")
     s.door(front, 0, 3.6, 2.8)

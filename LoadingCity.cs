@@ -25,7 +25,19 @@ public sealed partial class CityGame
     IEnumerator<string>? _draws, _nightDraws;                        // see FirstDraws. In a browser only a few: there everybody waits for them
 
     /// <summary>Milliseconds of loading between two frames. In a browser, where nothing goes on beside it, more.</summary>
-    double Turn => _loading == null ? double.MaxValue : Web ? 30 : 10;
+    double Turn => _loading == null ? double.MaxValue : Web ? WebTurn(_between - _worked) : 10;
+
+    /// <summary>
+    /// A browser loads only inside its frames. Without a graphics card a frame of the ring takes 0.1 s, and with 30 ms of loading in each the page
+    /// stood idle for most of a start. waited: the milliseconds of the last frame that were not loading. Three times that is loaded, so at least three quarters of the time.
+    /// </summary>
+    internal static double WebTurn(double waited) => Math.Clamp(3 * waited, 30, 250);
+
+    long _turnBegan;
+    double _between, _worked;                                        // of the last frame: from its loading to this one's, and the loading in it
+    int _told = -1;
+    /// <summary>Called with the percent of the city that is loaded, when it changes: for check.mjs, which says where a start stood when it gives up.</summary>
+    public Action<int>? Loads { get; init; }
 
     /// <summary>The files of the city, and the region of the start, which stays there for the maps.</summary>
     ((string Name, string Text)[], IWorldSource, Task<BuiltRegion>) BeginCity()
@@ -74,6 +86,8 @@ public sealed partial class CityGame
         if (!_loading!.Drawn) return;                                         // first of all it is on screen
         bool all = _steps == null;                                            // and drawn once, which takes longer the first time
         long start = Stopwatch.GetTimestamp();
+        if (_turnBegan != 0) _between = Stopwatch.GetElapsedTime(_turnBegan, start).TotalMilliseconds;
+        _turnBegan = start;
         while (_steps != null && Stopwatch.GetElapsedTime(start).TotalMilliseconds < Turn)
         {
             if (!_steps.MoveNext())
@@ -85,6 +99,8 @@ public sealed partial class CityGame
             else if (_steps.Current is { } done) Counted += done;
             else if (_draws?.MoveNext() != true && _nightDraws?.MoveNext() != true) break;       // while it waits for another thread, the graphics card has nothing to do
         }
+        _worked = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        if (Loads != null && (int)(100 * Math.Min(Counted / All, 1)) is var percent && percent != _told) Loads(_told = percent);
         _loading.Made(all ? 1 : Math.Min(Counted / All, .95f));
         _loading.Step((float)time.ElapsedGameTime.TotalSeconds);
         if (!_loading.Over) return;
