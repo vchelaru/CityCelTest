@@ -28,6 +28,11 @@ public class FarModelTests
     [InlineData("office_160x16b")]
     [InlineData("office_120x16c")]
     [InlineData("machiya_64")]
+    [InlineData("sangai")]
+    [InlineData("kurashop")]
+    [InlineData("tsumairi")]
+    [InlineData("hiraya")]
+    [InlineData("apartment_120x4")]
     [InlineData("house_74")]
     [InlineData("townhouse")]
     [InlineData("home_74")]                  // made in code from the house, and so is its far model from the far house
@@ -44,7 +49,6 @@ public class FarModelTests
     /// <summary>Why a kind of building that fills streets has no far model. Every other kind has one, so a town of thousands of houses draws them in full only within 250 m.</summary>
     static readonly Dictionary<string, string> LeftOut = new()
     {
-        ["apartment"] = "its laundry is drawn by chance when the model is made, so a second model would hang it elsewhere",
         ["konbini"] = "one or two in a town",
         ["warehouse"] = "only at a harbor, some dozens",
         ["yard"] = "no model",

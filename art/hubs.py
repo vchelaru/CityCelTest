@@ -33,26 +33,19 @@ def office(name, w, floors, style):
     s.door(F_at(0, -.1), 0, 2.6, 2.6)
     s.slab(F, 0, 4.75, w * .62, .95, .2, "blue", .06)                         # the board for the firm's name. Each copy paints it: Tall.Board in the game
     sides = ((F, w), (L, d), (R, d), ((Vector((0, d, 0)), Vector((0, 1, 0))), w))
-
-    def pane(wall, u, z, w, h, t, mat, out=0.0):
-        """From afar only the face of it that looks out, where the near one has it: the place of a pane says which of its rooms are lit."""
-        if far():
-            s.flat(wall, [(u - w / 2, z - h / 2), (u + w / 2, z - h / 2), (u + w / 2, z + h / 2), (u - w / 2, z + h / 2)], mat, out + t)
-        else:
-            s.slab(wall, u, z, w, h, t, mat, out)
     for i in range(1, floors):                   # floor by floor, so that a window has the same number for the night whatever is above it
         for wall, span in sides:
             z = 4.6 + (i - 1) * f + (2.35 if i == 1 and wall is F else 1.75)
             t = 1.2 if i == 1 and wall is F else 1.9
             if style == "a":
-                pane(wall, 0, z, span - 1.3, t, .07, "towerglass")
-                pane(wall, 0, z - t / 2 - .1, span - 1.1, .16, .2, "chrome")
+                s.slab(wall, 0, z, span - 1.3, t, .07, "towerglass")
+                s.slab(wall, 0, z - t / 2 - .1, span - 1.1, .16, .1 if far() else .2, "chrome")      # from afar a flat band
             elif style == "b":
                 k = int(span / 3)
                 for j in range(k):
-                    pane(wall, (j - (k - 1) / 2) * (span - .8) / k, z, 1.9, t, .07, "towerglass")
+                    s.slab(wall, (j - (k - 1) / 2) * (span - .8) / k, z, 1.9, t, .07, "towerglass")
             else:
-                pane(wall, 0, z, span - .9, t + .5, .06, "towerglass")
+                s.slab(wall, 0, z, span - .9, t + .5, .06, "towerglass")
     for wall, span in sides if style == "c" else ():
         k = int(span / 1.9)
         for j in range(k + 1):

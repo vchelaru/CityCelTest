@@ -358,6 +358,16 @@ def far_window(self, wall, u, z, w, h, frame="chrome", *rest):
         self.m.face([at(*p) for p in q], frame)
 
 
+def far_slab(self, wall, u, z, w, h, t, mat, out=0.0):
+    """A thin board on a wall for the distance: only the face that looks out, where the near one has it. Its sides are under a pixel from 250 m, and they were five sixths of it."""
+    if t > .1:
+        return near_slab(self, wall, u, z, w, h, t, mat, out)
+    self.flat(wall, [(u - w / 2, z - h / 2), (u + w / 2, z - h / 2), (u + w / 2, z + h / 2), (u - w / 2, z + h / 2)], mat, out + t)
+
+
+near_slab = Site.slab
+
+
 def far_text(self, wall, s, u, z, w, h, mat, out, vertical=False, ball=0.0):
     """Letters for the distance: a block for each, which covers as much of the board as its strokes do. Laid out as Site.text does."""
     if ball:
@@ -393,11 +403,11 @@ def piece(name):
         Mesh.ball = lambda self, c, r, mat, squash=1.0, rings=10, seg=16: ball(self, c, r * 1.06, mat, squash, 4, 6)
         window, letters, before = Site.window, Site.text, bigcity.FAR
         bigcity.FAR = before + 1                 # far_far_: for still farther away
-        Site.window, Site.text = far_window, far_text
+        Site.window, Site.text, Site.slab = far_window, far_text, far_slab
         try:
             build = piece("_".join(a))
         finally:
-            Mesh.ball, Site.window, Site.text, bigcity.FAR = ball, window, letters, before
+            Mesh.ball, Site.window, Site.text, Site.slab, bigcity.FAR = ball, window, letters, near_slab, before
         return build
     if kind == "zakkyo":
         w, floors = a[0].split("x")
@@ -425,6 +435,7 @@ def piece(name):
         return {"wall_cream": 1, "roof_blue": 2}
     elif kind == "apartment":
         w, floors = a[0].split("x")
+        kit.random.seed(name)                    # the laundry on its balconies is drawn by chance: the same for the far model, and whenever it is made
         japan.apartment(name, O, size(w), 8, int(floors))
         return {"wall_gray": 1, "wall_pink": 2}
     elif kind == "machiya":
