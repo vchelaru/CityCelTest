@@ -114,16 +114,37 @@ public sealed partial class World : IWorld
     }
 
     /// <summary>A canal or the sea, where no road leads across on the ground.</summary>
-    public bool Wet(Vector2 p)
+    public bool Wet(Vector2 p) => Canal((double)p.X + _origin.X, (double)p.Y + _origin.Y) != null;
+
+    /// <summary>The height of the water in a canal or the sea of a plan, where no road leads across on the ground.</summary>
+    float? Canal(double x, double y)
     {
-        double x = (double)p.X + _origin.X, y = (double)p.Y + _origin.Y;
-        bool wet = false;
+        float? level = null;
         foreach (var a in Near(x, y))
         {
-            if (a.IsRoad(x, y) || a.IsWalk(x, y)) return false;
-            foreach (var w in a.Water) wet |= w.Contains(x, y);
+            if (a.IsRoad(x, y) || a.IsWalk(x, y)) return null;
+            foreach (var (area, water) in a.Water) if (area.Contains(x, y)) level = water + a.Rise;
         }
-        return wet;
+        return level;
+    }
+
+    public (float Height, Vector2 Slope)? WaterAt(Vector2 p)
+    {
+        double x = (double)p.X + _origin.X, y = (double)p.Y + _origin.Y;
+        var near = Near(x, y);
+        (float Height, Vector2 Slope)? water = null;
+        // the first that has ground there, as in Land: of a bridge over the land it is the road
+        foreach (var a in near)
+            if (a.Rough is { } rough && rough.At(x, y, float.MaxValue) is { } ground)
+            {
+                if (rough.WaterAt(x, y) is { } w && w.Height > ground.Height) water = (w.Height + a.Rise, w.Slope);
+                else if (a.Water.Length == 0) return null;
+                break;
+            }
+        water ??= Canal(x, y) is { } level ? (level, default) : null;
+        if (water is { } found)
+            foreach (var a in near) if (a.Terrain?.Under(p, float.MaxValue, _origin) is { } deck && deck.Height + a.Rise > found.Height) return null;
+        return water;
     }
 
     public Vector2 PushOut(Vector2 center, float radius, float height)

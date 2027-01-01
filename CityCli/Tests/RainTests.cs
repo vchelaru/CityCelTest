@@ -119,6 +119,28 @@ public class RainTests
         Assert.DoesNotContain(all, d => (d.From + eye).Z < -.001f);
     }
 
+    /// <summary>A canal 2.4 m below the ground, from y -10 to 10, and a road with its sidewalks over it. The ground that keeps cars out of the canal is as high as beside it.</summary>
+    static readonly World Canal = new(CityGen.RegionBuilder.Build(CityGen.RegionPlan.Parse("hub Alpha A at 0,0\nroad Main main 0,-60 -> 0,60\ncanal -60,-10 -> 60,10 -2.4\n")));
+
+    [Theory]
+    [InlineData(1), InlineData(.1f)]
+    public void Rain_splashes_on_a_canal_and_not_under_its_bridge(float falls)
+    {
+        var plan = CloudPlan.Parse(File.ReadAllText(Path.Combine(Folder.Real, "clouds.txt"))).Rain;
+        plan.Drops = 0;
+        var eye = new Vector3(14, 0, 1);
+        var all = Seen(After(falls, default), Canal, eye, -Vector3.UnitX, plan: plan).Select(l => l.From + eye).ToArray();
+        var wet = all.Where(p => p.Z < -1).ToArray();
+        Assert.InRange(wet.Length, plan.Splashes * plan.Shows(falls) * .3f, plan.Splashes * 3);
+        Assert.All(wet, p => Assert.InRange(p.Z, -2.4f, -2.4f + .011f + plan.SplashHigh));
+        float edge = Enumerable.Range(0, 200).Select(i => i * .1f).First(x => Canal.Wet(new(x, 0)));
+        Assert.InRange(edge, 4, 11);
+        Assert.All(wet, p => Assert.True(MathF.Abs(p.Y) < 10.2f && MathF.Abs(p.X) > edge - .2f, $"{p}"));
+        // on the bridge they are on its road, and none is in the air over the water
+        Assert.Contains(all, p => MathF.Abs(p.X) < 3 && MathF.Abs(p.Y) < 9 && p.Z > -.01f);
+        Assert.DoesNotContain(all, p => p.X > edge + .6f && MathF.Abs(p.Y) < 9 && p.Z > -1);
+    }
+
     /// <summary>A road that climbs along x, falls along y, and has nothing over it.</summary>
     sealed class Slope(Vector2 up) : IWorld
     {

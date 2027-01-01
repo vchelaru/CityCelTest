@@ -29,6 +29,19 @@ public class CountrysideTests(ITestOutputHelper output)
         foreach (string color in new[] { "grass", "rice", "water", "litter", "bank" }) Assert.True(Share(color) < .1f, $"{color}: {Share(color)}");
     }
 
+    /// <summary>Rain falls on the surface of the stream and the paddies where it is drawn.</summary>
+    [Fact]
+    public void Water_is_as_high_as_it_is_drawn()
+    {
+        var wet = Enumerable.Range(0, Countryside.Tiles * Countryside.Tiles).SelectMany(k => Place.Tile(k % Countryside.Tiles, k / Countryside.Tiles)).Where(s => s.Color == "water")
+            .Select(s => s.Shape.Aggregate(Vector3.Zero, (sum, c) => sum + c.At) / s.Shape.Length).ToArray();
+        var found = wet.Select(p => (p.Z, At: Place.Ground.WaterAt((double)p.X + Place.At.X, (double)p.Y + Place.At.Y))).Where(w => w.At != null).ToArray();
+        Assert.True(found.Length > wet.Length * .8f, $"{found.Length} of {wet.Length}");
+        // at the shore the drawn surface bends down to the ground
+        float same = found.Average(w => MathF.Abs(w.Z - w.At!.Value.Height) < .03f ? 1f : 0);
+        Assert.True(same > .95f, $"{same}");
+    }
+
     /// <summary>The small truck at the farm stands where no road is, and only its house is close.</summary>
     [Fact]
     public void No_tree_burns_beside_a_parked_truck()

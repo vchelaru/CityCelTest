@@ -434,11 +434,15 @@ public sealed class CelRenderer : IDisposable
     static DepthStencilState ByCars(CompareFunction where, bool writes) => new() { DepthBufferWriteEnable = writes, StencilEnable = true, StencilFunction = where, ReferenceStencil = 1 };
     const float CarLength = 3;               // m. A line that is drawn so much farther away is hidden by the car that it belongs to, and not by the car behind that
 
-    /// <summary>Lets the glass show through the reflections on it. Alpha becomes the blend factor, whatever the opacity.</summary>
+    /// <summary>
+    /// Lets the glass show through the reflections on it. Alpha isn't written: it stays what the glass below left there, MarkRoom, whatever the opacity.
+    /// No blend factor for that: Intel's Arc driver 31.0.101.5007 loses the blend color that MonoGame sets back to white while the blend state of the tire marks is on.
+    /// It reports white and blends with 0, so the reflections left 1 - opacity in alpha, and wet tracks, which read it, painted every reflection in their color.
+    /// </summary>
     static readonly BlendState Glass = new()
     {
         ColorSourceBlend = Blend.SourceAlpha, ColorDestinationBlend = Blend.InverseSourceAlpha,
-        AlphaSourceBlend = Blend.BlendFactor, AlphaDestinationBlend = Blend.InverseSourceAlpha,
+        ColorWriteChannels = ColorWriteChannels.Red | ColorWriteChannels.Green | ColorWriteChannels.Blue,
     };
 
     internal NightLights? Night;
@@ -718,7 +722,6 @@ public sealed class CelRenderer : IDisposable
         if (small == null) FarOnes();
         Fading();
         _device.BlendState = Glass;
-        _device.BlendFactor = new Color(Vector4.One * _room.GetValueSingle());
         Solids(true);
 
         void Solids(bool glass)

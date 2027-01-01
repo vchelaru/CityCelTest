@@ -4,6 +4,15 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-roads/ramp-taper-3-above.jpg"><img src="2026-12-31-roads/ramp-taper-3-above.jpg" width="480" alt="Ramp, test town, before and after from above: the end of the merging lane is no longer a step of the wall"></a><br>
+Ramp, test town, before and after from above: the end of the merging lane is no longer a step of the wall
+
+<a href="2026-12-31-roads/ramp-taper-2-ends.jpg"><img src="2026-12-31-roads/ramp-taper-2-ends.jpg" width="480" alt="Ramp, test town, before and after: where it has joined the road overhead the lane narrows to nothing, the wall with it"></a><br>
+Ramp, test town, before and after: where it has joined the road overhead the lane narrows to nothing, the wall with it
+
+<a href="2026-12-31-roads/ramp-taper-1-begins.jpg"><img src="2026-12-31-roads/ramp-taper-1-begins.jpg" width="480" alt="Ramp, test town, before and after: the lane grows out of the edge of the main road over 30 m, and the road&#x27;s solid edge line is dashes beside it"></a><br>
+Ramp, test town, before and after: the lane grows out of the edge of the main road over 30 m, and the road's solid edge line is dashes beside it
+
 <a href="2026-12-31-roads/ramp-7-above.jpg"><img src="2026-12-31-roads/ramp-7-above.jpg" width="480" alt="Ramp, test town: where it joins the road overhead, from above"></a><br>
 Ramp, test town: where it joins the road overhead, from above
 

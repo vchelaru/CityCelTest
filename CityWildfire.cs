@@ -68,6 +68,9 @@ sealed partial class CityGame
     /// <summary>Where it stands in the world, for pictures.</summary>
     internal Microsoft.Xna.Framework.Vector3 FirstTree => _effects.Wildfires[0] is var f && f.Trees![0].Fuel.At + new System.Numerics.Vector3(f.Origin, 0) is var at ? at : default;
 
+    /// <summary>For pictures: all that can burn no farther than this from a place in the world, the closest first. Their places count from there.</summary>
+    internal Fuel[] CanBurn(Flat at, float reach) => [.. CanBurn(BurntTrees.Around(_around.Batches, at, reach, at), at).OrderBy(t => (new Flat(t.At.X, t.At.Y).LengthSquared(), t.X, t.Y, t.Trunk))];
+
     /// <summary>Works out what burns, once all trees around it are there.</summary>
     void Spread(Wildfire fire)
     {
