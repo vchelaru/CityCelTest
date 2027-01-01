@@ -5,10 +5,14 @@ using Traffic;
 
 namespace CityCli.Commands;
 
-/// <summary>Plays a quest of quests/ in a hidden game from its first row to its last, and saves a picture of each line and of each drive.</summary>
+/// <summary>
+/// Plays a quest of quests/ in a hidden game, and the quests that begin at its end, and saves a picture of each line, of each drive, and of each failure with the drive that begins again after it.
+/// All of them are on one sheet too, each with its number, its point and its row in the spreadsheet.
+/// </summary>
 static class QuestShow
 {
     const float Speed = 40 / 3.6f;
+    const int Columns = 4;
     static readonly float[] OnTheWay = [.02f, .35f, .7f];                       // shares of a drive, and of a move of the camera
 
     public static string Run(string name, string folder, Microsoft.Xna.Framework.Point size)
@@ -18,11 +22,19 @@ static class QuestShow
         var game = CityGame.Take(new CityRuns([new CityRuns.Shot("", "", 0, 0, 0, Map: true)], "out", null, size: size) { Traffic = true });
         game.ShowMap(false);
         game.Runs = new CityRuns(Array.Empty<string>());
-        var (story, taken, pan, panned) = (game.Story, new List<string>(), 0, 1f);
-        game.PlayQuest(story.Book.Played.Find(q => q.Quest.Name == name)!);
-        for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Playing?.Quest.Name == name; game.RunOneFrame())
+        var (story, taken, cells, pan, panned, failed) = (game.Story, new List<string>(), new List<Microsoft.Xna.Framework.Color[]>(), 0, 1f, 0);
+        var playing = story.Book.Played.Find(q => q.Quest.Name == name)!;
+        string? fails = null;                                                   // the failure that shows now
+        game.PlayQuest(playing);
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Playing is { } now; game.RunOneFrame())
         {
-            if (since.Elapsed.TotalMinutes > 3) throw new CliError($"{name} stopped at point {story.Playing.Rows.First(r => r.Action == story.Doing).Point}");
+            if (now != playing)
+            {
+                (playing, failed) = (now, 0);
+                since.Restart();
+                taken.Add($"the quest {now.Quest.Name} begins");
+            }
+            if (since.Elapsed.TotalMinutes > 3) throw new CliError($"{now.Quest.Name} stopped at {Where()}");
             if (game.Pause.Open)
             {
                 Picture("asks the name");
@@ -34,24 +46,54 @@ static class QuestShow
                 panned = game.Panned;
                 if (pan < OnTheWay.Length && panned >= OnTheWay[pan]) Picture($"the camera moves, {OnTheWay[pan++] * 100:0} % of the way");
             }
-            else if (story.Doing!.Drives) Drive();
+            else if (story.Doing!.Drives)
+            {
+                if (game.Jumps || game.Cover > 0 || game.Darkens) continue;
+                if (fails is { } after)
+                {
+                    fails = null;
+                    Picture($"the drive begins again after {after}");
+                }
+                if (failed < story.Watched)
+                {
+                    fails = $"the failure of row {now.Lines[Enumerable.Range(0, story.Row).Where(r => now.Rows[r].Action is QuestWatch).ElementAt(failed)]}";
+                    story.FailNow(failed++);
+                }
+                else
+                {
+                    Drive();
+                    failed = 0;
+                }
+            }
             else if (game.StoryView.Talks)
             {
                 game.StoryView.Finish();
-                Picture($"{story.Speaker}{(story.Mood == "" ? "" : $" ({story.Mood})")}: {story.Text}");
+                Picture($"{(fails == null ? "" : $"{fails}, made to happen: ")}{story.Speaker}{(story.Mood == "" ? "" : $" ({story.Mood})")}: {story.Text}");
                 game.StoryView.Press();
             }
         }
         while (game.Darkens || game.Cover > 0) game.RunOneFrame();
-        if (story.Playing == null) Picture("after it");                         // or it is the first of the next quest
+        Picture("after it");
+        string sheet = Path.Combine(folder, $"{name}_sheet.png");
+        var all = new Sheet(sheet, Columns, cells.Count);
+        for (int i = 0; i < cells.Count; i++) all.Add(game.GraphicsDevice, i, cells[i]);
+        taken.Add($"{sheet}  all {cells.Count} pictures, each with its number, point and row");
         return string.Join('\n', taken);
 
+        string Where() => story.Playing is { } q ? $"{q.Rows[story.Row].Point}, row {q.Lines[story.Row]}" : "the end";
+
+        // The file is what the player sees. On the sheet it has its number and where it is in the table.
         void Picture(string what)
         {
             for (int i = 0; i < 12; i++) game.RunOneFrame();                    // the picture is that of the frame before, and rain shows only after some
-            string file = Path.Combine(folder, $"{name}_{taken.Count + 1:00}.png");
+            string file = Path.Combine(folder, $"{name}_{cells.Count + 1:00}.png");
             Capture.Save(game.GraphicsDevice, file);
-            taken.Add($"{file}  {what}");
+            string where = Where(), dark = game.Dark >= 1 ? ", the scene is dark" : "";
+            game.Caption = $"{cells.Count + 1:00} {story.Playing?.Quest.Name ?? name}: {where}{(fails != null ? ", FAILS" : what.StartsWith("the drive begins again") ? ", AGAIN" : "")}{(dark == "" ? "" : ", DARK")}";
+            for (int i = 0; i < 2; i++) game.RunOneFrame();
+            cells.Add(Capture.Pixels(game.GraphicsDevice));
+            game.Caption = null;
+            taken.Add($"{file}  {where}: {what}{dark}");
         }
 
         void Drive()

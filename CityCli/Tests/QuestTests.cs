@@ -137,6 +137,31 @@ public class QuestTests
             """, told.Text);
     }
 
+    /// <summary>Nobody has to crash or to take a detour to see what a failure says, and the quest that begins at the end is on the same sheet.</summary>
+    [Fact]
+    public void Talk_shows_a_quest_with_each_failure_and_the_quest_that_follows_on_one_sheet()
+    {
+        using var f = City();
+        var told = f.Draw("talk", "night", "--dir", Path.Combine(f.Root, "out", "seen"));
+        Assert.True(told.Code == 0, told.Text);
+        var lines = told.Text.Split('\n').Select(l => l[(l.IndexOf(".png  ") is >= 0 and var at ? at + 6 : 0)..]).ToArray();
+        Assert.Equal([
+            "home, row 12: Dad (worried): Is it time, dear?",
+            "home, row 16: Neighbor: Get in, \"now\"!",
+            "drive, row 23: the failure of row 21, made to happen: Dad: Be sure to drive safely., the scene is dark",
+            "drive, row 23: the drive begins again after the failure of row 21",
+            "drive, row 23: the failure of row 22, made to happen: Mom: Let's get there quickly!, the scene is dark",
+            "drive, row 23: the drive begins again after the failure of row 22",
+        ], lines.Where(l => !l.Contains("the camera moves")).Take(6));
+        Assert.Contains("the quest waking begins", lines);
+        Assert.Contains("morning, row 9: Mom (happy): Good morning, Alex!", lines);
+        Assert.Equal("the end: after it", lines[^2]);
+        int pictures = told.Text.Split('\n').Count(l => l.Contains(".png  ")) - 1;
+        Assert.Equal($"all {pictures} pictures, each with its number, point and row", lines[^1]);
+        Assert.True(new FileInfo(Path.Combine(f.Root, "out", "seen", "night_sheet.png")).Length > 10000);
+        Assert.Equal(pictures, Directory.GetFiles(Path.Combine(f.Root, "out", "seen"), "night_??.png").Length);
+    }
+
     /// <summary>A leftover would show in the free drive after it.</summary>
     [Fact]
     public void Left_at_any_row_it_leaves_nothing_behind()

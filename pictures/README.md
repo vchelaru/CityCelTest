@@ -10,7 +10,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Story](story.md)
 
-<a href="story.md"><img src="2026-12-31-story/stories-list.jpg" width="360" alt="All stories under one item of the window of Esc, here with 30 test files"></a>
+<a href="story.md"><img src="2026-12-31-story/opening-sheet.jpg" width="360" alt="The opening and the birthday on one sheet from citycli talk opening: every line, both failures with the drive that begins again, each with its number, point and row"></a>
 
 ## [Multiplayer](multiplayer.md)
 

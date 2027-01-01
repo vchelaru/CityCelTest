@@ -119,6 +119,15 @@ public sealed partial class Story
         Then(watch.Then, 0, Array.FindIndex(Playing.Rows, r => r.Point == Playing.Rows[own].Point));
     }
 
+    /// <summary>How many rows with the action fail hold now, in the order of their rows.</summary>
+    public int Watched => _watches.Count;
+
+    /// <summary>For trying a quest: this one of them happens now, without the hit or the detour. Only on a drive.</summary>
+    public void FailNow(int which)
+    {
+        if (Doing is { Drives: true }) Fail(_watches[which]);
+    }
+
     void Then(QuestAction[] then, int at, int back)
     {
         _failed = (then, at, back);
