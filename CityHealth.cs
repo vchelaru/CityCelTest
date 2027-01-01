@@ -55,5 +55,5 @@ public sealed partial class CityGame
     }
 
     /// <summary>For tests: the bars of the last frame, see HealthBars.Shown.</summary>
-    internal string HealthShown => _health?.Shown(_renderer.Picture) ?? "";
+    internal string HealthShown => _health is { Any: true } bars ? bars.Shown(_renderer.Picture) : "";       // without any, nothing of them is drawn or updated
 }

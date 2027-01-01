@@ -354,5 +354,6 @@ Not started, and all savings are estimates.
 - Runs use a hidden window that does not wait for the display. Measure both ways: with a wait for the card after each frame, to see what the parts cost, and without, to see the frame as played.
 - `-- --bench`, `--cross` and `--drive` are in "Checks" in `README.md`.
 - The switches and timers behind the tables above are on the branch `speed-measure`, which is never merged. There: `SPEED_VARIANTS="base|noshadow|nolines" SPEED_OUT=times.csv dotnet run -c Release -- --speed`, with `--size 1512x982` for another window and `SPEED_PLACES=Tenjin` for one place. `Prof.cs` lists the switches.
+- The derby (`CityEvent.cs`) costs nothing while no round runs but one distance to its circle a frame. In a round: the host says the round in 15 bytes when it changed, 5 times a second at most, and once a second otherwise; bars and wrecks are set only when the round's value changes, since setting a bar in every frame made Gum lay it out anew; the wall is one model of 9 boxes in one batch, and one more wall in `World.Solid`. Not measured in frame times.
 
 Not covered yet: the browser version and weaker computers, a visible window that waits for the display, frames while driving and the slowest of them, night, the mirror, and a high-DPI window.
