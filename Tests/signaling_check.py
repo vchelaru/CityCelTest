@@ -22,7 +22,7 @@ if not args or not re.match(r"https?://", args[0]): sys.exit(__doc__)
 url = args[0]
 fast = float(args[args.index("--fast") + 1]) if "--fast" in args else 0
 clock = fast or 1
-opened, counts, failed, done = {}, dict(all=0, host=0, join=0), [], 0
+opened, counts, failed, done = {}, dict(all=0, host=0, join=0, wrong=0), [], 0
 tally = threading.Lock()
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))       # straight there: asking Windows for a proxy takes longer than the request
 
@@ -42,6 +42,7 @@ def post(says):
         with tally:
             counts["all"] += 1
             if isinstance(says, dict) and says.get("do") in counts: counts[says["do"]] += 1
+            if isinstance(says, dict) and says.get("do") == "join" and r.get("error") == "none": counts["wrong"] += 1
     if headers.get("Set-Cookie") or any(h.lower().startswith("access-control") for h in headers.keys()) or "no-store" not in (headers.get("Cache-Control") or ""): r["headers"] = "wrong"
     return r
 
@@ -93,7 +94,7 @@ def together(calls):
     return answers
 
 def run():
-    junk = secrets.token_hex(16)
+    junk, began = secrets.token_hex(16), time.monotonic()
 
     # it is there, and says so to a browser
     status, headers, body = fetch()
@@ -204,8 +205,10 @@ def run():
     host(f)
     answers = [join(f).get("error") for _ in range(PerRoom + 1)]
     check(f"{PerRoom} joins a minute to one code, then 'slow'", answers == [None] * Waiting + ["full"] * (PerRoom - Waiting) + ["slow"], answers)
-    answers = [join(room()).get("error") for _ in range(PerAddress["wrong"] + 1)]
-    check(f"at most {PerAddress['wrong']} wrong codes a minute, then 'slow'", answers[-1] == "slow" and set(answers) == {"none", "slow"} and answers == sorted(answers), answers)
+    if fast: fresh()
+    left = PerAddress["wrong"] - counts["wrong"]                    # without --fast the wrong codes from above are of the same minute
+    answers = [join(room()).get("error") for _ in range(left + 1)]
+    check(f"{PerAddress['wrong']} wrong codes a minute from one address, then 'slow'", (fast or time.monotonic() - began < Window) and answers == ["none"] * left + ["slow"], answers)
     refused("the right code after too many wrong ones", join(b), "slow")
     if not fast: return
 

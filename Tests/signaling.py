@@ -109,7 +109,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try: length = int(self.headers.get("Content-Length", "0"))
         except ValueError: length = -1
-        if not 0 <= length <= Body:
+        if not self.path.split("?")[0].endswith("citycel.php"): length = -1
+        if length < 0:
+            self.close_connection = True
+            return self.send(404, "text/plain", b"")
+        if length > Body:
             self.close_connection = True                    # what it sent is not read
             return self.send(200, "application/json", b'{"ok":false,"error":"bad"}')
         r = asked(self.rfile.read(length))
