@@ -1,5 +1,5 @@
-# The shrine town under its wooded hill.
-# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+# The shrine town under its wooded hill. Tomoe is the way to the shrine: shops for pilgrims on both sides, and the gate of the shrine where it ends.
+# West of it the priests live behind walls, as around the Kamigamo shrine in Kyoto; east of it are those who make charms, rope and sweets.
 road Tomoe        old    -82,540 -> -20,433 -> 34,351
 road Asahi        old    -28,447 -> 55,477 -> 69,481 -> 147,495
 road Wakaba       old    7,564 -> 48,475
@@ -25,4 +25,51 @@ road Taiko        old    -119,385 -> -87,394
 road Zaimoku      old    -73,309 -> -81,360
 road Ichibancho   old    -19,326 -> -42,379
 
-area oldtown -165,290 -> 310,625 homes=old
+# the shrine across the end of Tomoe, in its wood, with a place to stop beside it
+landmark shrine on Yamate at 477 left
+landmark carpark on Yamate at 512 left
+trees Yamate camphor from=425 to=462          # a gap between the rows, so that the gate shows from Tomoe
+trees Yamate camphor from=500 to=558
+trees Tokiwa cherry
+trees Azuma cherry
+area park -170,508 -> -135,650 built=0
+area park -135,525 -> -100,650 built=0
+area park -100,544 -> -55,650 built=0
+area park -55,557 -> -20,650 built=0
+
+# the way to the shrine
+area oldtown -92,496 -> -48,545   kurashop=3 hiraya=3 tsumairi=2 mushiko=2 sangai=1.2 machiya=.8 kura=0 ryokan=.5 townhouse=0
+area oldtown -64,440 -> -20,496    kurashop=3 hiraya=3 tsumairi=2 mushiko=2 sangai=1.2 machiya=.8 kura=0 ryokan=.5 townhouse=0
+area oldtown -40,392 -> 12,440     kurashop=3 hiraya=3 tsumairi=2 mushiko=2 sangai=1.2 machiya=.8 kura=0 ryokan=.5 townhouse=0
+area oldtown -14,345 -> 40,392     kurashop=3 hiraya=3 tsumairi=2 mushiko=2 sangai=1.2 machiya=.8 kura=0 ryokan=.5 townhouse=0
+
+# the priests: walls, hedges and gardens
+area houses -165,312 -> -78,496 homes=samurai bukeyashiki=4 mushiko=1.2 kura=.7 tsumairi=.8 hiraya=.8 house=0 machiya=0 apartment=0 townhouse=0
+
+# those who make what the shrine sells
+area oldtown 48,385 -> 135,560 homes=craft built=.9 tsumairi=2 hiraya=2 mushiko=1.5 sangai=.8 kurashop=.8 kura=.6 machiya=.6 townhouse=0
+
+# homes between, and shops on the streets around
+area oldtown -165,290 -> 310,625 homes=old built=.93 hiraya=2 mushiko=2 tsumairi=2 sangai=1.4 machiya=1.2 kurashop=.7 kura=.5 townhouse=0
+
+# what closes the view at the end of a street: the inn of the pilgrims, the brewery of the sacred sake with its chimney, the bath
+gate Tomoe at 196 back = 宮前町
+gate Matsuya at 16 ahead = 宮前町
+gate Okachi at 16 ahead = 宮前町
+lot on Yamabuki centered at 160 left = ryokan
+lot on Yamate centered at 572 left  = ryokan
+lot on Yamate centered at 634 left = sakagura
+lot on Fuji centered at 40 right = bathhouse
+# the old bank across the end of Chaya, and a store and the doctor on the way to the village: something new on the two long streets around
+lot on Yamabuki centered at 92 left = oldbank
+lot on Yamate centered at 686 left = konbini
+lot on Yamate centered at 742 left = clinic
+landmark carpark on Matsuya at 126 left
+
+place watase_shrine on Yamate at 477 left
+place shrine_inn on Yamabuki at 160 left
+place shrine_inn_wakaba on Yamate at 572 left
+place shrine_brewery on Yamate at 634 left
+place shrine_bank on Yamabuki at 92 left
+place shrine_doctor on Yamate at 742 left
+place shrine_bath on Fuji at 40 right
