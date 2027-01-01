@@ -21,6 +21,8 @@ public sealed class Joining : Party
 
     /// <summary>What the host said that it has, when it refused because of that.</summary>
     public Same? HostHas { get; private set; }
+    /// <summary>The build and the network version of a host that refused because it has another game. Null: it is from before they were sent.</summary>
+    public (Build Built, ushort Version)? HostRuns { get; private set; }
     public bool Joined => _link != null;
     public override long Sent => _sent + (_link?.Sent ?? 0);
 
@@ -61,6 +63,7 @@ public sealed class Joining : Party
             {
                 var why = (Why)r.Byte();
                 if (why == Why.Files && r.Left >= sizeof(ulong)) HostHas = new(r.Long());
+                if (why is Why.Version or Why.Files && r.Left >= sizeof(ushort) + Build.Size && r.Short() is var version && Build.Read(ref r) is { } built) HostRuns = (built, version);
                 if (why == Why.Full) _refused = why;                    // maybe somebody there is gone, and the host only doesn't know it yet: it asks again
                 else Over = why is Why.Code or Why.Version or Why.Files ? why : Why.NoAnswer;
             }

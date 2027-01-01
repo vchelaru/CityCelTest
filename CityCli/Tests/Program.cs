@@ -77,7 +77,8 @@ static string SameWorlds(string? folder)
         var other = new Online.Same(here.Files ^ 1ul << 21);              // the first bit of the land
         var at = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, game.HostPort);
         (me.Typed[PauseMenu.Name], me.Typed[PauseMenu.Address]) = ("Ann", "127.0.0.1");
-        using (new Hosted(new(new Online.UdpWire(at), other, "Victor", "ACDEFGHJ") { Home = new([], []) }))
+        var newer = Built.Here with { Time = Built.Here.Time + 86400, Commit = 0x43f7fbc4 };              // a host that has pulled since
+        using (new Hosted(new(new Online.UdpWire(at), other, "Victor", "ACDEFGHJ") { Home = new([], []), Built = newer }))
         {
             PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
             for (int i = 0; i < 3; i++) PressKey(game, Microsoft.Xna.Framework.Input.Keys.Down);
@@ -88,11 +89,11 @@ static string SameWorlds(string? folder)
             for (int i = 0; i < 9 && !game.Pause.Seen.Contains("Victor"); i++) PressKey(game, Microsoft.Xna.Framework.Input.Keys.Down);
             PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
             game.RunOneFrame();
-            lines.Add($"chosen: {game.Pause.Message}");
+            lines.Add($"chosen: {string.Join(" | ", me.Lines)}");
             Picture("other-world");
             me.Join();
             Until(() => !me.On);
-            lines.Add($"at the address: {string.Join(' ', me.Lines)}");
+            lines.Add($"at the address: {string.Join(" | ", me.Lines)}");
         }
         game.Session = before;
         log.Dispose();
