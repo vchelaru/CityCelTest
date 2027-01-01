@@ -84,9 +84,14 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - **Many quests are closed until the player buys what opens them** (user), and some purchases, like a car or a house, are very expensive.
 - **There is far more to buy than money to buy it with** (user): dozens or hundreds of cars. The player can never have everything, so each purchase is a choice.
 - **"Do you remember when..."** (user): the player can always say this to a person and gets the list of the quests done with that person, each with what it paid and what it could have paid, and can play any of them again. A replay pays in full every time, so a player who loves a quest can keep earning from it.
+- **A quest's requirements always hold, also in a replay** (user), such as a car at full health. The player sees them when the quest is highlighted.
 - **A perfect run gets a gold star** (user). It is only for collecting and opens nothing, so that no quest feels impossible.
-- Open: whether the pay is shown dropping during the drive, and whether a car is repaired when the quest's money has paid for it.
-- **A quest pays its money minus what the damage taken in it costs to repair, and never less than 0** (user). With a quest of $300 and a repair of $500 the player gets between $300 and $0. Each car has its own cost of repair, by its value: a beater is cheap to fix.
+- **The player is never stuck** (user). Whatever the car's state and money, something that moves them on can be started. A set of open quests that all need a car above 50 % is a dead end for a player at 20 %, and must not happen.
+- **Some quests that need no repaired car are always open** (user), above all at the beginning. The first quests of the story have no requirement on the car.
+- **That holds for the world, not for each place** (user). All quests of one place may need an undamaged car, such as picking up the guests of a fancy hotel. Then the player has to leave and go somewhere else.
+- *(idea, user)* Quests that need a damaged car, such as going undercover.
+- Open: whether the pay is shown dropping during the drive.
+- **A quest's pay goes to the car's repairs first, and the player gets what is left, never less than 0** (user). It counts all damage on the car at the finish, old and new, and repairs as much as it took. With a quest of $300 and a repair of $500 the player gets $0 and a car that is $300 better. So a wrecked car never earns full pay. Each car has its own cost of repair, by its value: a beater is cheap to fix.
 - **Each quest has its own rules about damage** (user): some can't be started with a wrecked car, some allow no damage, some fix the car for free (filming a movie, the derby).
 - Most jobs pay the same however long they take, and a few have a deadline. Finishing faster only means getting the money sooner. Driving fast is fine if nothing gets damaged, but going slow is the sure way to make money.
 - Clean driving is where the player earns more. Damage may be charged for, and staying above a certain condition (like 80%) gives a boost (like +20%).
@@ -109,7 +114,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - Damage shows on the car where the wreck happened, and adds up in a way that looks realistic.
 - A repair undoes damage, and nothing else: no tape or mismatched parts. If the player can only afford a little, it undoes a little.
 - How bad it looks depends on how hard the hit was, and a hard one crushes the corner. The user has tested the damage in the game and it is where it should be.
-- Repairs are optional. The player can take a janky car to the next quest, but starts it closer to losing.
+- The player can take a janky car to the next quest, but starts it closer to losing, and that quest's pay goes to the repairs first (Quests and money).
 - Some quests require a clean car.
 
 ## Reputation and progress
@@ -169,6 +174,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - Some people are unthankful for the player's work. The player can be nice anyway, or never work with them again. With time and kindness they come to respect the player, which shows that kindness is important.
 - When things start to feel routine, a reveal shows what the work meant. Example: after many deliveries that helped an owner's business grow, he finally says how much it meant to him. He may invite the player to dinner, which they can miss, and give them a gift that has an impact on the game. The player can also buy that thing themselves.
 - No people on the sidewalks. The user decided against them (31 December 2026), so towns are planned to look right without any, and nobody asks again unless the user brings it up.
+- We choose the names ourselves: short ones that an English speaker reads easily, nothing complicated (user). The neighbor is Mr. Sato.
 
 ## How the story is told
 

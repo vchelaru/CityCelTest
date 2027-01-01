@@ -10,7 +10,7 @@ static class Help
     [
         new("check",
             "Print every mistake in city.txt, with its line and what to change, and the models that are not exported yet",
-            "citycli check [<hub>[/<section>]] [--town-only] [--sees <landmark or stands>] [--plan <file>] [--land <file>]",
+            "citycli check [<hub>[/<section>]] [--town-only] [--fits \"<lot or landmark line>\"] [--sees <landmark or stands>] [--plan <file>] [--land <file>]",
             """
             It reads the plan and builds the whole city, so it also finds what only shows then: a lot that is taken, a landmark
             without room, a freeway through a town. When the plan has none of those, it looks at the finished city: streets without
@@ -30,6 +30,13 @@ static class Help
               lot on <road> centered at <position> <side> = farm
                                                            A farm: house, storehouse and shed around a yard that is open to the road, 22 m along
                                                            the road and 20 m deep. Where a street or a lot lies behind, it names the closest place with room.
+            --fits "<line>"     Before a lot or a landmark is ordered: whether its line would stand, as in
+                                  check Watase/shrine --fits "lot on Fuji centered at 60 right = bathhouse"
+                                It reads the town with the line as the last one of the section, or of the hub in city.txt, and says what
+                                "check <hub> --town-only" would: "fits" with the lot it gets, or what is in the way there and the closest place
+                                below and above on that side of the road where the same check has nothing to say, every 0.5 m. A place where
+                                the lot has room and the finished streets complain is listed with the complaint. It writes nothing, and looks
+                                at the town alone, in the time of two to four "--town-only". Exit code 0: it fits at the position asked.
             Also with a hub, how much its buildings repeat: the share that has another one of the same model and the same colors within 60 m, the share
             that has one of the same model, and the ten worst places, those with the most in the same colors first. It also names the
             houses beside one of the same kind. The word varied at the end of the hub line gets rid of both, without lot lines:
@@ -89,9 +96,9 @@ static class Help
               compared with ...     With --before: what "compare <plan>" says, up to 15 lines.
               driven in             One drive by each road that leads there, from 500 m before the town to its middle. Each has a number, so
                                     "drive <place> --after <number>" goes on from its end.
-              boring streets        How much of a drive along every street has nothing new in view. A crossing or a house like one seen in the last minute isn't new.
-                                    Then, for each such street and the way along it that has more of it: how fast it is driven, and a line for each stretch with
-                                    what was new before and after it, all that is new at one moment counting as one, and how much came into view without being new.
+              boring streets        How much of a drive along every street has nothing new in view. A house like one seen in the last minute isn't new. A crossing of the street where the driver can turn is, and a landmark by its place.
+                                    Then, for each such street, both ways and the worse first: how fast it is driven, and a line for each stretch with
+                                    what was new before and after it, all that is new at one moment counting as one, and how much came into view without being new. A model has its lot beside it, as a "lot" line names it.
                                     What is ordered within 40 m and never counted has a line with the reason: too low, beside the car, or hidden by which house.
                                     For a section all of it, for a town 15 lines and the rest in <hub>_boring.txt. With --all every thing by name and second.
               pictures              One from each end of every street into it by day, and one of each main road and road out at 21:00, up to 16 on a sheet, each with its spot.
