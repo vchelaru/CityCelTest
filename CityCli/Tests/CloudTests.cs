@@ -447,17 +447,17 @@ public class CloudTests
 [Collection("pictures")]
 public class CloudPictureTests
 {
-    /// <summary>The user saw clouds nearly black in the mirror, once the car had left tire marks.</summary>
+    /// <summary>The user saw clouds nearly black in the mirror that the game once had, after the car had left tire marks.</summary>
     [Fact]
-    public void Clouds_are_as_light_in_the_mirror()
+    public void Clouds_are_light_in_the_view_back_over_tire_marks()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
-        var (text, code) = f.Draw("mirror-clouds");
+        var (text, code) = f.Draw("clouds-behind");
         Assert.True(code == 0, text);
         var n = text.Split(' ').Select(int.Parse).ToArray();
         Assert.True(n[0] == 0 && n[1] > 2000, text);
         // and the picture of it is opaque, though the marks leave numbers in alpha: mark 68 had a white sky at night in every viewer
-        Assert.Equal(255, Alphas(Path.Combine(f.Root, "out", "mirror-clouds.png")).Min());
+        Assert.Equal(255, Alphas(Path.Combine(f.Root, "out", "clouds-behind.png")).Min());
     }
 
     [Fact]
