@@ -56,6 +56,15 @@ public sealed class HeadlightShade
         }
     }
 
+    /// <summary>For a mark: how far ahead of the lamps a place is, and how far the light gets on its way there. Nothing for a place that the lamps don't point at.</summary>
+    public string About(Vector2 place)
+    {
+        var d = place - _at;
+        float ahead = Vector2.Dot(d, _ahead), way = (d.Y * _ahead.X - d.X * _ahead.Y) / ahead;
+        if (ahead <= Behind || MathF.Abs(way) >= _widest) return "";
+        return FormattableString.Invariant($", headlights: {ahead - Behind:F1} m ahead, they end after {Free[(int)((way / _widest + 1) / 2 * Free.Length)] - Behind:F1} m");
+    }
+
     float Column(float t) => (t / _widest + 1) / 2 * Free.Length - .5f;
     /// <summary>Sideways per meter ahead.</summary>
     public float Way(float column) => (column / Free.Length * 2 - 1) * _widest;
@@ -68,6 +77,12 @@ public sealed partial class World
     /// <summary>All that stops light at the height of a lamp and lies in its reach. Fences let it through.</summary>
     public void Shade(HeadlightShade to, Vector2 at, float height, Vector2 ahead, float reach)
     {
+        void Turned(Plot turned)
+        {
+            var (x0, x1, y0, y1) = (turned.Box.X0, turned.Box.X1, turned.Box.Y0, turned.Box.Y1);
+            var (mx, my) = turned.ToLand((x0 + x1) / 2, (y0 + y1) / 2);
+            to.Box(new WorldArea.Point(mx, my).From(_origin), new((float)turned.Cos, (float)turned.Sin), (float)(x1 - x0) / 2, (float)(y1 - y0) / 2);
+        }
         _asked.Clear();
         const float step = 8;
         for (float x = 0; x <= reach; x += step)
@@ -81,11 +96,14 @@ public sealed partial class World
                     foreach (int i in solids)
                     {
                         if (area.Misses(i, height) || area.LightPasses(i) || !_asked.Add((area, i)) || area.ParkedAs[i] is >= 0 and var car && _gone != null && _gone.Contains(area.Parked[car].Key)) continue;
+                        if (area.StopsLight(i) is { } parts)
+                        {
+                            foreach (var part in parts) Turned(part);
+                            continue;
+                        }
                         if (area.IsTurned(i, out var turned))
                         {
-                            var (x0, x1, y0, y1) = (turned.Box.X0, turned.Box.X1, turned.Box.Y0, turned.Box.Y1);
-                            var (mx, my) = turned.ToLand((x0 + x1) / 2, (y0 + y1) / 2);
-                            to.Box(new WorldArea.Point(mx, my).From(_origin), new((float)turned.Cos, (float)turned.Sin), (float)(x1 - x0) / 2, (float)(y1 - y0) / 2);
+                            Turned(turned);
                             continue;
                         }
                         var b = Near(area.Solids[i]);

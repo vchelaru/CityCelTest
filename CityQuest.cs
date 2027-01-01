@@ -9,6 +9,7 @@ public sealed partial class CityGame
 {
     const float ComesBack = 1.5f;            // seconds until the picture is there again after a quest that ended in the dark
     float _dark, _darkTo, _darkIn;           // 0 to 1, where it goes to, and how much in a second
+    DarkCover _darkCover = null!;            // what draws it
     string? _weather;                        // of a quest
     bool _noTraffic;
     float _drove;                            // seconds of this drive that the car was moving
@@ -96,15 +97,6 @@ public sealed partial class CityGame
         _story.Undo("fade", () => (_darkTo, _darkIn) = (0, 1 / ComesBack));
         (_darkTo, _darkIn) = (to, seconds > 0 ? 1 / seconds : 0);
         if (seconds <= 0) _dark = to;
-    }
-
-    /// <summary>Over the city, the mirror, the dials and the hints, and under the windows with text to read, into the picture of the scene, which has another size than the window.</summary>
-    void DrawDark(Matrix fromWindow)
-    {
-        if (_dark == 0) return;
-        _sprites.Begin(transformMatrix: fromWindow);
-        _sprites.Draw(_dot, new Rectangle(Point.Zero, WindowSize), Color.Black * Covers.Black(_dark));
-        _sprites.End();
     }
 
     // ------------------------------------------------------------ weather, clock and traffic
