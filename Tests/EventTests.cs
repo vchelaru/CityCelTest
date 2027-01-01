@@ -413,5 +413,26 @@ public sealed class EventTests
         Assert.Equal((3, Why.None, Why.None), (host.There.Count(), a.Over, b.Over));
     }
 
+    // the piles and the single boxes stay in the bowl, but a car that is put on a thing is shoved off its place
+    [Fact]
+    public void Nothing_loose_of_the_playground_stands_where_the_derby_puts_a_car()
+    {
+        var bowl = new Derby(CityCelTest.Playground.Derby, CityCelTest.Playground.DerbyWide, CityCelTest.Playground.DerbyLong);
+        var things = CityCelTest.Things.InPlayground().ToArray();
+        Assert.Equal(411, things.Count(t => Vector2.Distance(t.Position, CityCelTest.Playground.Derby) < 70));          // all of them are still in the bowl
+        var wrong = new List<string>();
+        for (int of = 2; of <= CityCelTest.Playground.DerbyCars; of++)
+            for (int slot = 0; slot < of; slot++)
+                foreach (var (name, place) in new[] { ("begins", bowl.Begins(slot, of)), ("after", bowl.After(slot, of)) })
+                    foreach (var t in things)
+                        if (Vector2.Distance(t.Position, place.At) < CityCelTest.Playground.DerbyClear)
+                            wrong.Add($"{of} players, {name} {slot} at {place.At - CityCelTest.Playground.Derby}: {t.Kind} at {t.Position - CityCelTest.Playground.Derby}, {Vector2.Distance(t.Position, place.At):F1} m");
+        Assert.True(wrong.Count == 0, $"{wrong.Count}:\n" + string.Join('\n', wrong.Distinct().Take(40)));
+        Assert.True(Online.Party.Players <= CityCelTest.Playground.DerbyCars);
+        // and the pillars, which no car moves
+        Assert.All(CityCelTest.Playground.DerbyPillars, p => Assert.All(Enumerable.Range(2, CityCelTest.Playground.DerbyCars - 1), of => Assert.All(Enumerable.Range(0, of),
+            slot => Assert.True(Math.Min(Vector2.Distance(p + CityCelTest.Playground.Derby, bowl.Begins(slot, of).At), Vector2.Distance(p + CityCelTest.Playground.Derby, bowl.After(slot, of).At)) > CityCelTest.Playground.DerbyClear + 1.2f))));
+    }
+
     static readonly IEqualityComparer<(float, float)> Close = EqualityComparer<(float, float)>.Create((x, y) => MathF.Abs(x.Item1 - y.Item1) < 1e-5f && MathF.Abs(x.Item2 - y.Item2) < 1e-5f);
 }

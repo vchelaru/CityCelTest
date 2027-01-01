@@ -364,6 +364,7 @@ public sealed partial class CityBuilder
         foreach (var _ in PlaceGreen()) yield return null;
         // what grows beside a street or behind the houses came through the ramp of an elevated road
         foreach (var section in _layout.Sections) section.Pieces.RemoveAll(p => Grows(p) is { High: > 0 } g && IntoDeck((p.X, p.Y), (p.X, p.Y), g.High, g.Room));
+        GiveWay(_layout);
         PlaceHorizon();
         if (_relief != null)
         {
@@ -371,6 +372,24 @@ public sealed partial class CityBuilder
             Stand();
         }
         yield return _layout;
+    }
+
+    /// <summary>
+    /// A parked car, a machine or a bench never stands in another one. Lots, corners, gaps and curbs each put theirs without looking at what
+    /// the others put, so the later one gives way here.
+    /// </summary>
+    public static void GiveWay(Layout layout)
+    {
+        var parked = new Nearby([], 0);
+        foreach (var section in layout.Sections)
+            section.Pieces.RemoveAll(p =>
+            {
+                if (!Catalog.GivesWay(p.Name)) return false;
+                var solids = p.Solids().ToArray();
+                if (Array.Exists(solids, s => parked.Over(s.Around).Exists(o => o.Overlaps(s)))) return true;
+                foreach (var s in solids) parked.Add(s);
+                return false;
+            });
     }
 
     void CheckRoads()

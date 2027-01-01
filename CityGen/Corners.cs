@@ -24,13 +24,15 @@ public sealed partial class CityBuilder
             double half = lot.Width / 2, deep = lot.Use.Depth;
             Plot Land(double x0, double x1, double y0, double y1) => Ground(r, side, lot.At, lot.At + end * x0, lot.At + end * x1, r.Front + y0, r.Front + y1, back);
             // how much is free beside the lot, from its front to its back
-            var room = Enumerable.Range(0, (int)(deep / step)).Select(i =>
+            double Row(int i)
             {
                 double x = 0;
                 while (x < widest && Untouched(taken, Land(half + .05, half + x + .25, i * step, (i + 1) * step), 0)) x += .25;
                 return x;
-            }).ToArray();
-            double Free(double y0, double y1) => Enumerable.Range(0, room.Length).Where(i => (i + 1) * step > y0 && i * step < y1).Select(i => room[i]).DefaultIfEmpty(0).Min();
+            }
+            var room = Enumerable.Range(0, (int)(deep / step)).Select(Row).ToArray();
+            // to: the rows that count. Those behind the back of the lot are looked at only for what is to stand there
+            double Free(double y0, double y1, int to = 0) => Enumerable.Range(0, Math.Max(to, room.Length)).Where(i => (i + 1) * step > y0 && i * step < y1).Select(i => i < room.Length ? room[i] : Row(i)).DefaultIfEmpty(0).Min();
             if (room.Max() < .75) continue;
 
             var s = _layout.Add($"corner {lot.Id}");
@@ -58,7 +60,8 @@ public sealed partial class CityBuilder
             else if (open == 0)
                 foreach (double y in new[] { 2.0, 4.0, 6.0, 8.0 })
                 {
-                    if (Free(y - .6, y + 1.8) < 1.3) continue;
+                    // the second machine of a lot that isn't deep stands behind its back, where the yard of another street can be
+                    if (Free(y - .6, y + 1.8, (int)Math.Ceiling((y + 1.8) / step)) < 1.3) continue;
                     foreach (int i in new[] { 0, 1 }) P(i == 0 ? "vending_red" : "vending_blue", half + .1, y + i * 1.2, 0, c * 90);
                     break;
                 }

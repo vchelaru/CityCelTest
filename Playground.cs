@@ -394,6 +394,9 @@ public sealed class Playground
     /// <summary>The middle of the bowl for the demolition derby, west of the start, and half the width and length of its level floor.</summary>
     public static readonly Vector2 Derby = new(-140, -60);
     public const float DerbyWide = 41, DerbyLong = 61;
+    /// <summary>For how many cars the derby has places free of loose things, and m around the middle of each place in which nothing loose stands: a car turned any way, and a meter more.</summary>
+    public const int DerbyCars = 8;
+    public const float DerbyClear = 4;
     /// <summary>Where its pillars stand, from its middle: with open lanes between them, and none in the way in.</summary>
     public static readonly Vector2[] DerbyPillars = [new(-14, 8), new(14, -8), new(24, 30), new(-24, 30), new(24, -30), new(-24, -30), new(0, 46), new(0, -46)];
 
