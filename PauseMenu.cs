@@ -537,7 +537,7 @@ public sealed class PauseMenu
             Go(Page.Code);
         }
         if (_made != Says) Make();
-        GumService.Default.Update(time, _root);
+        Hud.Update(time, _root);
         if (Open && _page == Page.Stories) Scroll(-Math.Sign((float)Gum.Forms.FormsUtilities.Cursor.ScrollWheelChange));
         var canvas = (GraphicalUiElement.CanvasWidth, GraphicalUiElement.CanvasHeight);
         if (canvas != _canvas)                                                  // Gum follows the size of the window only with what is in its own root

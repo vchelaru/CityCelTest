@@ -57,6 +57,20 @@ static class Hud
         finally { renderer.Camera.Zoom = window; }
     }
 
+    /// <summary>Lets Gum read the mouse and the keys, for all of its own root or only for this window. Gum takes the size of the window from what is drawn into at that moment, and looks for
+    /// the mouse with it; in the middle of a frame that is the picture. So it is told the window's for as long as this takes.</summary>
+    public static void Update(GameTime time, GraphicalUiElement? only = null)
+    {
+        var device = SystemManagers.Default.Renderer.GraphicsDevice;
+        var picture = device.Viewport;
+        device.Viewport = new(0, 0, device.PresentationParameters.BackBufferWidth, device.PresentationParameters.BackBufferHeight);
+        try
+        {
+            if (only == null) GumService.Default.Update(time); else GumService.Default.Update(time, only);
+        }
+        finally { device.Viewport = picture; }
+    }
+
     /// <summary>Only makes the letters for this size, which Gum does a quarter of a second after it changed.</summary>
     public static void Prepare(Layer layer, Point picture) => At(picture, layer, static (renderer, layer) => renderer.PreRenderRoots(layer.Renderables));
 

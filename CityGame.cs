@@ -1291,7 +1291,7 @@ public sealed partial class CityGame : Game, ITogether
         // the windows with text to read
         if (dials)
         {
-            if (!paused) Gum.GumService.Default.Update(time);
+            if (!paused) Hud.Update(time);
             Hud.Windows();
         }
         else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, paused);
