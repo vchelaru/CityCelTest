@@ -136,6 +136,9 @@ public sealed class DriverTests(ITestOutputHelper output) : IDisposable
         Assert.InRange(Most(_ => true), 75, 82);
         Assert.InRange(Most(p => p.X > 740 && p.Y < 8), 25, 42);
         Assert.InRange(Most(p => p.Y > 15), 20, 32);
+        // and it names the roads of its way, see "drive" of citycli
+        Assert.Equal(["Toge", "Hiro", "Soto"], driver.Roads.Select(r => r.Road));
+        Assert.InRange(driver.Roads.Sum(r => r.Meters), 600, 900);
     }
 
     /// <summary>

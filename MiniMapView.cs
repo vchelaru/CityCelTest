@@ -28,6 +28,10 @@ public readonly record struct MiniMapView(Vector2 Car, float Heading, float Ahea
         return new((d.X * sin - d.Y * cos) / Radius, Low - (d.X * cos + d.Y * sin) / Radius);
     }
 
+    /// <summary>How far to turn an arrow that points right so that it points on the dial where something with this heading points in the world,
+    /// in degrees against the clock. own: the heading of the car, which is up.</summary>
+    public static float Turn(float own, float heading) => 90 + (heading - own) * 180 / MathF.PI;
+
     /// <summary>The place on the rim that lies north of the middle.</summary>
     public static Vector2 North(float heading) => new(-MathF.Cos(heading), -MathF.Sin(heading));
 
