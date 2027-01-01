@@ -27,9 +27,11 @@ def tiles(s, q, thick, each, mat="roof_brown"):
     s.m.face(top, mat)
     s.m.face(q[::-1], mat)
     s.m.face([q[0], q[1], top[1], top[0]], mat)
+    if far():
+        return
     for a, b in ((1, 2), (3, 0)):
         s.m.face([q[a], q[b], top[b], top[a]], mat)
-    k = 0 if far() else max(1, round((q[1] - q[0]).length / each))
+    k = max(1, round((q[1] - q[0]).length / each))
     way = (q[1] - q[0]).normalized() * .09
     for i in range(k):
         f = (i + .5) / k
@@ -55,7 +57,7 @@ def eave(s, x0, x1, y0, y1, z, reach, left=True, right=True, drop=.5, lift=.4):
         runs += [(at(b, y0 - reach, low), tip, at(x1, y0, z), at(b, y0, z)), (tip, at(x1 + reach, y0 + 1.2, low), at(x1, y0 + 1.2, z), at(x1, y0, z)),
                  (at(x1 + reach, y0 + 1.2, low), at(x1 + reach, y1, low), at(x1, y1, z), at(x1, y0 + 1.2, z))]
     for q in runs:
-        tiles(s, q, .17, .9)
+        tiles(s, q, .17, 1.4)
 
 
 def roof(s, x0, x1, y0, y1, z, rise, along, over=.4):
@@ -68,12 +70,14 @@ def roof(s, x0, x1, y0, y1, z, rise, along, over=.4):
     L += over
     for k in (-1, 1):
         q = [at(-L * k, -k * S, z), at(L * k, -k * S, z), at(L * k, 0, z + rise), at(-L * k, 0, z + rise)]
-        tiles(s, q, .2, 1.0)
+        tiles(s, q, .2, 1.4)
     s.m.cyl(at(-L - .1, 0, z + rise + .3), at(L + .1, 0, z + rise + .3), .24, "roof_brown", seg=4 if far() else 6)
 
 
-def gallery(s, wall, span, z, bays, high=3.2, dark=()):
+def gallery(s, wall, span, z, bays, high=3.2, dark=(), fine=True):
     """A floor of guest rooms: paper windows with light behind them, between posts, over a railing. dark: the rooms whose guests are out."""
+    if far() and not fine:
+        bays //= 2
     step = span / bays
     pane = lambda u, w, mat, out, z0=.75, z1=2.55: s.flat(wall, [(u - w / 2, z + z0), (u + w / 2, z + z0), (u + w / 2, z + z1), (u - w / 2, z + z1)], mat, out)
     pane(0, span, "lamplight", .06)
@@ -81,7 +85,7 @@ def gallery(s, wall, span, z, bays, high=3.2, dark=()):
         u = (i + .5 - bays / 2) * step
         if i in dark:
             pane(u, step, "glassdark", .12)
-        for a in () if far() else (-.25, 0, .25):
+        for a in () if far() else (-.25, 0, .25) if fine else (0,):
             pane(u + a * step, .08, "wood", .17)
     for i in range(bays + 1):
         u = (i - bays / 2) * step
@@ -89,17 +93,36 @@ def gallery(s, wall, span, z, bays, high=3.2, dark=()):
             pane(u, .36, "wood_dark", .2)
         else:
             strip(s, wall, u, z + high / 2, .24, high, .24, "wood_dark")
+    if far():
+        pane(0, span, "wood_dark", .22, 2.55, 2.75)
+        pane(0, span + .3, "wood_dark", .84, 0, .2)
+        return pane(0, span + .3, "wood", .85, .84, 1.06)
     strip(s, wall, 0, z + .4, span, .7, .1, "wood")
     strip(s, wall, 0, z + 2.65, span, .2, .22, "wood_dark")
     # the gallery before them
     strip(s, wall, 0, z + .1, span + .3, .2, .85, "wood_dark")
-    if far():
-        return pane(0, span + .3, "wood", .85, .84, 1.06)
     strip(s, wall, 0, z + 2.05, span, .1, .2, "wood_dark")
     for h in (.55, 1.0):
         strip(s, wall, 0, z + h, span + .3, .11, .11, "wood", .74)
-    for i in range(2 * bays + 1):
+    for i in range(0, 2 * bays + 1, 1 if fine else 2):
         pane((i / 2 - bays / 2) * step, .1, "wood", .83, .2, 1.0)
+
+
+def window(s, wall, u, z, w, h):
+    """One for the sides and the back: two faces and a bar."""
+    for a, b, mat, out in ((w + .2, h + .2, "wood_dark", .07), (w, h, "glassdark", .14), (.1, h, "wood_dark", .21)):
+        s.flat(wall, [(u - a / 2, z - b / 2), (u + a / 2, z - b / 2), (u + a / 2, z + b / 2), (u - a / 2, z + b / 2)], mat, out)
+
+
+def lamp(s, c, r):
+    """A paper lantern with black rings."""
+    if far():
+        s.m.box(c, (1.7 * r, 1.7 * r, 2.5 * r), "lamplight")
+        return
+    small = r < .4
+    s.m.ball(c, r, "lamplight", 1.35, 4 if small else 5, 7 if small else 12)
+    for d in (1,) if small else (-1, 1):
+        s.m.cyl(c + UP * d * r * 1.2, c + UP * d * r * 1.5, r * .5, "black", seg=5 if small else 8)
 
 
 def build(name, width, depth):
@@ -118,7 +141,11 @@ def build(name, width, depth):
         strip(s, wall, 0, .9, span + .1, 1.0, .1, "wood")
         k = round(span / 3)
         for i in range(k + 1):
-            strip(s, wall, (i / k - .5) * span, g / 2, .26, g, .18, "wood_dark")
+            u = (i / k - .5) * span
+            if far():
+                s.flat(wall, [(u - .17, 0), (u + .17, 0), (u + .17, g), (u - .17, g)], "wood_dark", .18)
+            else:
+                strip(s, wall, u, g / 2, .26, g, .18, "wood_dark")
     for a in (-1, 1):                                           # lattice windows beside the entrance
         s.slab(front, a * 8, 2.1, 5.6, 1.7, .06, "lamplight")
         n = 7 if far() else 15
@@ -126,7 +153,7 @@ def build(name, width, depth):
             u = a * 8 + (i / n - .5) * 5.5
             s.flat(front, [(u - .08, 1.2), (u + .08, 1.2), (u + .08, 3), (u - .08, 3)], "wood_dark", .13)
         for y in (-3.5, 1.5):
-            s.window(left if a < 0 else right, y, 2.3, 1.8, 1.2, "wood_dark", 3)
+            window(s, left if a < 0 else right, y, 2.3, 1.8, 1.2)
     eave(s, -half, half, 0, depth, g + .15, 1.5)
 
     # three blocks side by side, of four, three and two floors with the one below
@@ -138,7 +165,7 @@ def build(name, width, depth):
         for i in range(floors):
             z = g + i * h
             gallery(s, (Vector((x, set_, 0)), Vector((0, -1, 0))), w, z, 4, dark=dark[i])
-            gallery(s, outer, back - set_, z, 6, dark=(1, 4) if i else (3,))
+            gallery(s, outer, back - set_, z, 6, dark=(1, 4) if i else (3,), fine=False)
             eave(s, x0, x1, set_, back, z + h + .15, 1.3, near, not near)
         roof(s, x0, x1, set_, back, g + floors * h + .2, 2.3, "x")
     for i, dark in enumerate(((), (4,), (1,))):
@@ -147,7 +174,7 @@ def build(name, width, depth):
         eave(s, -t, t, 0, back, z + h + .15, 1.5 if i == 2 else 1.1, i == 2, i > 0)
     for wall, floors in ((side(-t, back / 2, -1), (2,)), (side(t, back / 2, 1), (1, 2))):
         for i in floors:
-            gallery(s, wall, back, g + i * h, 6, dark=(2,))
+            gallery(s, wall, back, g + i * h, 6, dark=(2,), fine=False)
 
     # its gable looks down the road, with a round window in it
     top = g + 3 * h + .2
@@ -159,7 +186,7 @@ def build(name, width, depth):
     disc = lambda r, mat, out, n=12 if far() else 20: s.flat(gable, [(math.cos(i * 2 * math.pi / n) * r, top + 1.5 + math.sin(i * 2 * math.pi / n) * r) for i in range(n)], mat, out)
     disc(1.22, "wood_dark", .06)
     disc(1.02, "lamplight", .13)
-    for u in (-.36, .36):
+    for u in () if far() else (-.36, .36):
         s.slab(gable, u, top + 1.5, .1, 1.9, .05, "wood_dark", .15)
         s.slab(gable, 0, top + 1.5 + u, 1.9, .1, .05, "wood_dark", .15)
 
@@ -176,16 +203,16 @@ def build(name, width, depth):
     eave(s, -4.9, 4.9, -1.8, 0, 4.5, .9, drop=.35)
     m.box((0, -.9, 4.55), (9.8, 1.8, .2), "roof_brown")
     porch = (Vector((0, -2.05, 0)), Vector((0, -1, 0)))
+    board = (Vector((0, -2.35, 0)), Vector((0, -1, 0)))          # the name on it comes from the plan
+    s.slab(board, 0, 5.25, 5.16, 1.41, .09, "yellow")
+    s.slab(board, 0, 5.25, 5, 1.25, .13, "wood_dark")
     s.noren(porch, "ようこそ", 0, 2.8, 5.2, .95, "green", "white", .0)
     for x in (-3.8, 3.8):
-        s.lantern(porch, "宿", x, 2.65, .48, .1, "lamplight", "red")
+        lamp(s, Vector((x, -2.15, 2.65)), .48)
+        s.text(porch, "宿", x, 2.65, .46, .8, "red", .6, True, .48)
     for a in (-1, 1):                                           # smaller ones along the eave
-        for i in range(4):
-            c = Vector((a * (6.4 + i * 1.6), -1.15, 3.15))
-            m.ball(c, .27, "lamplight", 1.35, 5, 8)
-            if not far():
-                m.cyl(c + UP * .34, c + UP * .5, .14, "black", seg=6)
-                m.cyl(c - UP * .42, c - UP * .34, .14, "black", seg=6)
+        for i in () if far() else range(4):
+            lamp(s, Vector((a * (6.4 + i * 1.6), -1.15, 3.15)), .27)
         # a lamp of paper and wood on each side of the way in
         x, y = a * 6.3, -2.0
         m.box((x, y, .3), (.9, .9, .6), "stone")
@@ -196,9 +223,9 @@ def build(name, width, depth):
         m.box((x, y, 2.4), (1.15, 1.15, .22), "roof_brown")
 
     rear = (Vector((0, back, 0)), Vector((0, 1, 0)))
-    for z in (5.7, 8.9, 12.1):
+    for z in () if far() else (5.7, 8.9, 12.1):
         for u in (-3.5, 0, 3.5):
-            s.window(rear, u, z, 1.8, 1.2, "wood_dark", 2)
+            window(s, rear, u, z, 1.8, 1.2)
     s.door((Vector((0, depth, 0)), Vector((0, 1, 0))), 6, 1.4, 2.1, "wood", "glassdark")
     s.done()
 

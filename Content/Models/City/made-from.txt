@@ -1,6 +1,6 @@
 # What each model of a building of ours was made from: a hash of its .py and .txt in buildings/. citycli writes it.
 adhouse 3b1b1109d2cac0bb
-bathhouse 104d0d58c41e0f6c
+bathhouse 6a2b6bc6dda6fe55
 bikepark 1cf80348b3d85a0e
 bukeyashiki ae616b8ab6fe2b51
 carpark 5f1cefa01b83e992
@@ -15,6 +15,7 @@ far_clinic dffc24685a13638f
 far_depato 30e49f7c1b06349c
 far_diner fed24eacaf3322a6
 far_gasstand 36d9544de42c3680
+far_grandinn 2751ade90604dcf8
 far_gridhotel dce6ee8c40617775
 far_hiraya b75257c7021d2278
 far_kurashop 313295211dd3be20
@@ -27,8 +28,9 @@ far_slittower feb955fc87c40cfc
 far_supermarket f0341b0d3022086b
 far_terraces 8172e1231d081de4
 far_tsumairi fb89035063ba3876
-far_workshop 2c2bba3bc2b7ed64
+far_workshop c38dd9aaa077db30
 gasstand 36d9544de42c3680
+grandinn 2751ade90604dcf8
 gridhotel dce6ee8c40617775
 hiraya b75257c7021d2278
 hotspring 76cf583cc0ddaa90
@@ -44,4 +46,4 @@ slittower feb955fc87c40cfc
 supermarket f0341b0d3022086b
 terraces 8172e1231d081de4
 tsumairi fb89035063ba3876
-workshop 2c2bba3bc2b7ed64
+workshop c38dd9aaa077db30
