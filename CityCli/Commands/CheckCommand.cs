@@ -18,10 +18,10 @@ static class CheckCommand
             return ($"{its}\nNOT THE WHOLE CHECK: only {args.Positional[0]} by itself, {Since()}. Not looked at: the roads that lead there and driving on them, land and water around it, the models, the draws, and all other towns. \"check {args.Positional[0]}\" does", right ? 0 : 1);
         }
         var early = Early(only, section);
-        var (region, mistakes) = Mistakes();
+        var (region, mistakes, models) = Mistakes();
         var told = early.GetAwaiter().GetResult();
         if (mistakes.Count == 0 && args.Get("plan") == null && Quests(region!) is { } lost) return (lost, 1);
-        return mistakes.Count > 0 ? (Text(mistakes, only, section), 1) : Whole(region!, new(() => CityGame.Play(region!)), only, section, told) is var (text, code, _) ? (text, code) : default;
+        return mistakes.Count > 0 ? (Text(mistakes, only, section), 1) : Whole(region!, new(() => CityGame.Play(region!)), only, section, told, models) is var (text, code, _) ? (text, code) : default;
     }
 
     /// <summary>What is wrong in quests/, such as a place that no plan names any more, or null.</summary>
@@ -40,21 +40,35 @@ static class CheckCommand
         return its.Text.Split('\n').ToHashSet();
     }) : Task.FromResult(new HashSet<string>());
 
-    /// <summary>All that is wrong in the plan or shows in the finished city. region is null when it can't be built.</summary>
-    public static (Region? Region, IReadOnlyList<Mistake> Mistakes) Mistakes()
+    /// <summary>What isn't exported yet, and the lines about models that look open and stop a car.</summary>
+    public sealed record Models(string[] Missing, string[] Open)
+    {
+        public static Models Of(Region region)
+        {
+            var missing = Took.Of("models to export", () => City.ToExport(region));
+            var materials = new Palette(CityFiles.Materials);
+            return new(missing, Took.Of("looks open", () => LowGround.LooksOpen(region.All.SelectMany(l => l.Pieces).Select(p => p.Name), name => File.Exists(CityFiles.Model(name)) && !missing.Contains(name) ? new CelModel(null, CityFiles.Model(name), materials) : null).ToArray()));
+        }
+    }
+
+    /// <summary>All that is wrong in the plan or shows in the finished city. region is null when it can't be built, and so is Models, which are read beside the rest.</summary>
+    public static (Region? Region, IReadOnlyList<Mistake> Mistakes, Task<Models>? Models) Mistakes()
     {
         Region? region = null;
         var mistakes = Took.Of("region", () => City.Check(out region));
-        var driven = region == null ? null : DrivesKept.Of(region);
-        return (region, region == null ? mistakes : PlanCheck.InOrder([.. Took.Of("checks", () => CityChecks.Run(region, City.Car().Values, City.Car().Handling, driven, ChecksKept.Of(region, driven))), .. region.Plan.Hubs.Zip(region.Hubs).SelectMany(h => Tight.Town.Of(h.First, h.Second, new()).Mistakes())]));
+        if (region is not { } built) return (null, mistakes, null);
+        var models = Task.Run(() => Models.Of(built));
+        // one town after the other: side by side they only compile and read the same things at once, which took twice as long
+        var narrow = Task.Run(() => Took.Of("narrow roads", () => built.Plan.Hubs.Zip(built.Hubs).SelectMany(h => Tight.Town.Of(h.First, h.Second, new()).Mistakes()).ToList()));
+        var driven = DrivesKept.Of(built);
+        var wrong = Took.Of("checks", () => CityChecks.Run(built, City.Car().Values, City.Car().Handling, driven, ChecksKept.Of(built, driven)));
+        return (built, PlanCheck.InOrder([.. wrong, .. narrow.GetAwaiter().GetResult()]), models);
     }
 
-    /// <summary>The rest of what check says, of a city without mistakes. told: lines that are known already. Wrong: what somebody should look at.</summary>
-    public static (string Text, int Code, List<Flaw> Wrong) Whole(Region region, Lazy<BuiltRegion> built, string? only, string? section, HashSet<string> told)
+    /// <summary>The rest of what check says, of a city without mistakes. told: lines that are known already. models: when they are being read already. Wrong: what somebody should look at.</summary>
+    public static (string Text, int Code, List<Flaw> Wrong) Whole(Region region, Lazy<BuiltRegion> built, string? only, string? section, HashSet<string> told, Task<Models>? models = null)
     {
-        var missing = Took.Of("models to export", () => City.ToExport(region));
-        var materials = new Palette(CityFiles.Materials);
-        var open = Took.Of("looks open", () => LowGround.LooksOpen(region.All.SelectMany(l => l.Pieces).Select(p => p.Name), name => File.Exists(CityFiles.Model(name)) && !missing.Contains(name) ? new CelModel(null, CityFiles.Model(name), materials) : null).ToArray());
+        var (missing, open) = models?.GetAwaiter().GetResult() ?? Models.Of(region);
         if (open.Length > 0) return (string.Join("\n", open), 1, [.. open.Select(o => new Flaw(Bad.Models, o))]);
 
         var (lines, wrong) = (new List<string>(), new List<Flaw>());
