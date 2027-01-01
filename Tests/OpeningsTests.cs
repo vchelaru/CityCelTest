@@ -30,16 +30,31 @@ public class OpeningsTests(ITestOutputHelper output)
             var at = f.Openings.Select(Middle).Prepend(0).Append(f.Line.Length).ToArray();
             for (int i = 1; i < at.Length; i++)
             {
-                bool inner = i > 1 && i < at.Length - 1;
-                if (inner) Assert.True(at[i] - at[i - 1] >= Openings.Least - .01, all);
+                if (i > 1 && i < at.Length - 1) Assert.True(at[i] - at[i - 1] >= Openings.Least - .01, all);
                 if (at[i] - at[i - 1] <= Openings.Most + .01) continue;
-                // none could stand between the two, as far from both as they have to be
-                for (double s = at[i - 1] + (i > 1 ? Openings.Least : 0); s <= at[i] - (inner ? Openings.Least : 0); s += 5) Assert.False(Openings.Fits(f, s), $"{all}: one could be at {s:0}");
+                var (from, to) = Room(at, i);
+                for (double s = from; s <= to; s += 5) Assert.False(Openings.Fits(f, s), $"{all}: one could be at {s:0}");
             }
         }
         // the user asked for them on the big bridge
         var wangan = Divided.First();
         Assert.Contains(wangan.Openings, o => wangan.Over!.Kind(Middle(o)) == "bridge" && Math.Abs(wangan.Over.At(Middle(o)).Slope) < .01);
+    }
+
+    /// <summary>Where one more could stand before the place i: as far from the openings on both sides as they have to be. The two ends of the freeway are no openings and ask for no distance.</summary>
+    static (double From, double To) Room(double[] at, int i) => (at[i - 1] + (i > 1 ? Openings.Least : 0), at[i] - (i < at.Length - 1 ? Openings.Least : 0));
+
+    /// <summary>A freeway that climbs for its first kilometers has its first opening far from its beginning. One more next to that opening would be too close to it.</summary>
+    [Fact]
+    public void Room_for_one_more_keeps_its_distance_from_the_openings_and_not_from_the_ends()
+    {
+        double[] late = [0, 3610, 4255, 5004], one = [0, 2000, 5000];
+        Assert.Equal((0, 3110), Room(late, 1));
+        Assert.Equal((4110, 3755), Room(late, 2));
+        Assert.Equal((4755, 5004), Room(late, 3));
+        Assert.Equal((0, 1500), Room(one, 1));
+        Assert.Equal((2500, 5000), Room(one, 2));
+        Assert.Equal((0, 5000), Room([0, 5000], 1));
     }
 
     [Fact]

@@ -26,7 +26,7 @@ Write all lines of a quest in one go, as plain text, before any of them goes int
 
 1. **Say each line aloud as the person, to the person it is meant for.** Nobody tells their wife what she already knows, or explains the game.
 2. **Each line does one job:** it says what happened, what somebody wants, or where we go next. One with no job goes. One with two jobs becomes two short sentences.
-3. **A line comes before every change** of place, of time, and of who the player is. The camera alone doesn't explain it.
+3. **A line comes before every change** of place or time. The camera alone doesn't explain it.
 4. **Answer the last line.** A question gets its answer, and a request gets a yes together with what happens now ("Get your wife, I'll start the car!"), which leads into the drive.
 5. **Use the words people use:** short forms, no "if he can", no "Here is your new car".
 6. **Titles, goals and the lines of a failure are writing too.** A failure says what went wrong and what to do. "You" means one person in the whole box.
@@ -37,22 +37,22 @@ Write all lines of a quest in one go, as plain text, before any of them goes int
 | Yes. It's time. | It's time. The baby is coming! | Time for what? |
 | *(the camera jumps next door)* | We need a ride! I'll run next door and ask our neighbor. | nobody said where we go |
 | I'm sorry to wake you. The baby is on the way. Will you drive us to the doctor? | Hello? Wake up, please! / The baby is coming! Can you drive us to the hospital? | too calm, and three jobs in one line |
-| Drive your neighbors to the doctor *(the goal)* | Drive to the hospital | a goal is a short order with a place; it doesn't tell the player who they are |
+| Drive your neighbors to the doctor *(the goal)* | Drive to the hospital | the player plays themself and isn't necessarily the neighbor here, so they have no "neighbors" |
 | We need a car! | We need a ride! | say what they really want: they ask to be driven, nobody gets a car |
 | Of course. Get in! | Of course! Get your wife, I'll start the car! | says what happens next |
 | Born today | What is your name? | a label of ours |
 | *(the name is asked after driving as the neighbor)* | Hello, little one. / What is your name? | whose name? |
 | The night you are born | The night you were born | nobody says it that way |
 
-**Then give the lines to a new agent that knows nothing,** with one line for each picture and no explanation. It retells the story, says who the player is at each moment, where it was unsure, and which lines no person would say. That takes 15 seconds and finds what the writer can't see any more. Change the lines until the retelling is right.
+**Then give the lines to a new agent that knows nothing,** with one line for each picture and no explanation. It retells the story, says what the player does at each moment, where it was unsure, and which lines no person would say. That takes 15 seconds and finds what the writer can't see any more. Change the lines until the retelling is right.
 
 ## Nobody hands over a quest that they haven't watched
 
 Tests and the merge only show that it runs. Before the user is told about it, whoever wrote it, and then somebody who didn't, goes through every screen of the sheet in order, as a player who knows nothing, and opens the single picture where the sheet is too small to read. For each picture, answer from the picture alone:
 
 1. **Who speaks, to whom, and where are we?** The place they talk about is the one in the middle and the one that is lit.
-2. **What changed since the last screen, and does a line or the camera say so?** A change of place, time or of who the player is needs one.
-3. **Who am I, and what do I do now?** The goal says both.
+2. **What changed since the last screen, and does a line or the camera say so?** A change of place or time needs one.
+3. **What do I do now?** The goal says it with a place. The player plays themself (the user), so the goal names no role.
 4. **Read each word aloud, also titles, buttons and hints.** Would a person say it? Is it there for the player, or is it a label of ours?
 5. **Does the picture agree with the line?** Nobody is woken in a house with all its lights on, a parked car is off, and a surprise isn't in view before its line.
 6. **What is on the screen that this moment doesn't need?** Keys, clock, build line, frame rate.

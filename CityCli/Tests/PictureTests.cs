@@ -103,11 +103,11 @@ public class PictureTests
         Assert.Equal([
             "click: destination 198,70, line 198,70, map True, car stands",
             "on its flag: destination none, line none, map True, car stands",
-            "map closed: 100 m above the round map", "closer: 40 m above the round map",
+            "map closed: 100 m above the round map, below the hints", "closer: 40 m above the round map, below the hints",
             "there: destination none, line none, map False, car is elsewhere", "there: none above the round map",
-            "quest: destination none, line 160,50, map False, car stands", "quest: 60 m above the round map",
-            "A: the line leads there", "A, map closed: 220 m above the round map",
-            "there, with the quest: destination none, line 160,50, map False, car is elsewhere", "there, with the quest: 70 m above the round map",
+            "quest: destination none, line 160,50, map False, car stands", "quest: 60 m above the round map, below the hints",
+            "A: the line leads there", "A, map closed: 220 m above the round map, below the hints",
+            "there, with the quest: destination none, line 160,50, map False, car is elsewhere", "there, with the quest: 70 m above the round map, below the hints",
             "double click: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True",
             "X: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True"], text.Split('\n'));
     }

@@ -73,7 +73,11 @@ public sealed class Costs
         if (CelRenderer.Tally != null) _tally.Frame();
         if (_n != Warm + Counted - 1) return;
         renderer.Coloring = null;
+        // before the wait: each question whether the card has counted is a call into OpenGL too, thousands of them and another number in every run, and none of them is the game's
+        GlCalls.Hold();
+        long counted = GlCalls.Since();
         while (!_colored!.IsComplete) Thread.Yield();
+        if (GlCalls.Since() != counted) throw new InvalidOperationException("--costs counts its own questions to the graphics card among the game's calls into OpenGL");
         double colored = _colored.PixelCount * renderer.Colorings;
         var p = _places[_place];
         double draws = _draws / (double)Counted, triangles = _triangles / (double)Counted, bytes = _bytes / (double)Counted;
