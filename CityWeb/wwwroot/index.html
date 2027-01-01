@@ -92,7 +92,9 @@
             return load(url, options);
         };
         // A frame that never comes back, as Firefox ends a script that runs too long: the game keeps the number of its frame and the part it finished last in its memory (SlowFrames.At),
-        // and this reads them from outside. Two looks at the same frame, four seconds apart, while the page is in front: the game stands. It says where, in the console and on the screen.
+        // and this reads them from outside. Nothing of a page runs while a frame does, so two looks at the same unfinished frame, four seconds apart, mean that it was ended from outside:
+        // the game stands. It says where, in the console and on the screen. A frame that is over (its last part is the wait for the card) only waits for the browser to ask for the next one,
+        // which takes seconds where the pictures are drawn without a graphics card.
         let memory, stood;
         const find = o => { if (o instanceof WebAssembly.Memory) memory = o; };
         for (const name of ["instantiate", "instantiateStreaming"]) {
@@ -103,14 +105,15 @@
             const data = document.documentElement.dataset;
             if (!memory || !data.frameAt) return;
             const [frame, part] = new Int32Array(memory.buffer, +data.frameAt, 2);
-            return { frame, text: `frame ${frame}, ${part ? "after " + data.frameParts.split(",")[part - 1] : "before its first part"}` };
+            const last = part ? data.frameParts.split(",")[part - 1] : "";
+            return { frame, over: last === "card", text: `frame ${frame}, ${part ? "after " + last : "before its first part"}` };
         };
         globalThis.gameStands = () => where()?.text;                 // for check.mjs and for whoever has the console open
         let seen = -1;
         setInterval(() => {
             const now = where();
             if (!now || document.hidden || document.documentElement.dataset.state === "failed" && !stood) { seen = -1; return; }
-            if (now.frame > 0 && now.frame === seen && !stood) {
+            if (now.frame > 0 && now.frame === seen && !now.over && !stood) {
                 stood = true;
                 console.error(`The game stands: a frame did not come back (${now.text}).`);
                 fail(`The game stopped: a frame did not come back (${now.text}).\nLoading the page again starts it.`);

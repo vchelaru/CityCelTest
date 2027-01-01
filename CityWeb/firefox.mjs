@@ -102,7 +102,7 @@ try {
         await wait(3000);
         if (await state() !== "running") throw await stopped();
         const next = await ask("gameStands?.()");
-        if (next != null && next === frames) throw new Error(`The game stands at ${next}.`);
+        if (next != null && next === frames && !next.endsWith("after card")) throw new Error(`The game stands at ${next}.`);
         frames = next;
     }
     await key("keyUp", "w");
