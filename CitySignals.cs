@@ -13,6 +13,14 @@ public sealed partial class CityGame
     readonly Dictionary<string, CelModel?[]> _signalLamps = [];         // of whole cars, by file: on the left and on the right
     double _blinkClock;                                                 // seconds, for those of the others
 
+    bool _braking;                                                      // the driven car, in this step
+
+    /// <summary>Whether a car's brake lamps are on: the brake is held while it rolls, or the pedal asks for the way against the one that it rolls. Driving backward lights nothing.</summary>
+    internal static bool Braking(DriverInput input, float speed) => input.Stop && MathF.Abs(speed) > .3f || input.Throttle < 0 && speed > .5f || input.Throttle > 0 && speed < -.5f;
+
+    /// <summary>For tests too: the tail lamps of the driven car shine now. Those of a wreck are dark.</summary>
+    internal bool BrakesLit => _braking && !IsWreck(Me);
+
     /// <summary>For tests: the side on which the driven car blinks, 1 left and -1 right, and what the dashboard shows of it at this moment.</summary>
     internal int Signal => _signal.Side;
     internal string SignalShown => _dashboard.SignalShown;

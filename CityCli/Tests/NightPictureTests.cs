@@ -74,4 +74,40 @@ public class NightPictureTests
         Assert.True(n.Min() > 1500, text);                               // the train is in the picture, with lit windows
         Assert.True(n.Max() - n.Min() < n.Max() * .03, text);             // 12089 to 21940 with a number from where it is
     }
+
+    /// <summary>The headlamps lit the road however smashed they were. One that is out leaves its side of the road dark, both leave all of it dark, and a repair brings them back.</summary>
+    [Fact]
+    public void A_smashed_headlamp_lights_nothing_and_the_other_one_still_does()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("car-lamps", Environment.GetEnvironmentVariable("LAMP_PICTURES") ?? "out");
+        Assert.True(code == 0, text);
+        var lines = text.Split('\n');
+        (int Out, int Left, int Right) Of(string what)
+        {
+            var w = lines.Single(l => l.StartsWith(what + ":")).Split(' ', ',');
+            return (int.Parse(w[2]), int.Parse(w[6]), int.Parse(w[8]));
+        }
+        var (both, left, right, none, repaired) = (Of("both"), Of("left-out"), Of("right-out"), Of("none"), Of("repaired"));
+        Assert.True((both.Out, left.Out, right.Out, none.Out, repaired.Out) == (0, 1, 2, 3, 0), text);
+        Assert.True(none.Left + none.Right == 0, text);
+        Assert.True(both.Left > 5000 && both.Right > 5000, text);
+        Assert.True(left.Right > both.Right * .5f && left.Left < both.Left * .4f, text);
+        Assert.True(right.Left > both.Left * .5f && right.Right < both.Right * .4f, text);
+        Assert.True(Math.Abs(repaired.Left - both.Left) < 300 && Math.Abs(repaired.Right - both.Right) < 300, text);      // the hits moved the car a little
+    }
+
+    /// <summary>The tail lamps of the driven car stayed dark on its own screen while it braked. The camera is behind them all the time.</summary>
+    [Fact]
+    public void The_driven_car_shows_its_brake_lamps_by_day_and_at_night()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("brake-lamps", Environment.GetEnvironmentVariable("LAMP_PICTURES") ?? "out");
+        Assert.True(code == 0, text);
+        foreach (string line in text.Split('\n'))
+        {
+            int red = int.Parse(line.Split(' ')[^1]);
+            Assert.True(line.Contains("braking") ? red > 300 && line.Contains("lit True") : red < 20 && line.Contains("lit False"), text);
+        }
+    }
 }

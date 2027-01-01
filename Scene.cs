@@ -41,6 +41,8 @@ sealed class Scene : IDisposable
     public Batch[] Standing = [];
     /// <summary>The lit blinker of the driven car. Its model is that of the car and the side that blinks, and belongs to the game.</summary>
     public readonly Batch? Signal;
+    /// <summary>The tail lamps of the driven car as they shine while it brakes.</summary>
+    public readonly Batch? Brake;
     public Batch[] Batches { get; private set; } = [];
 
     /// <summary>For each kind of person one for each of their pictures, with room for all people of that kind.</summary>
@@ -69,7 +71,7 @@ sealed class Scene : IDisposable
         }
         Cars = Array.ConvertAll(cars, c => (Body: new Batch(new CelModel(graphics, CityFiles.Model(c.Body), palette), new Copy[1], true) { GlintStrength = 1 }, Wheels: new Batch(new CelModel(graphics, CityFiles.Model(c.Wheel), palette), new Copy[4], true),
             Bare: new Batch(BentCar.BareWheel(graphics, CityFiles.Model(c.Wheel), palette), new Copy[4], true)));
-        if (Cars.Length > 0) Signal = new Batch(Cars[0].Body.Model, [new Copy(new Vector4(0, 0, -5000, 0))], false, moves: true) { Tinted = Tinted.Lamp };
+        if (Cars.Length > 0) (Signal, Brake) = (new Batch(Cars[0].Body.Model, [new Copy(new Vector4(0, 0, -5000, 0))], false, moves: true) { Tinted = Tinted.Lamp }, new Batch(Cars[0].Body.Model, [new Copy(new Vector4(0, 0, -5000, 0))], false, moves: true) { Tinted = Tinted.Lamp });
         for (int i = 0; i < cars.Length; i++) PutAway(i);
         if (Traffic(things) is > 0 and var count)
         {
@@ -88,7 +90,7 @@ sealed class Scene : IDisposable
     public static int Traffic(Movables? things) => things == null ? 0 : Enumerable.Range(0, things.Count).Count(i => global::Traffic.CarKind.All.Any(k => k.Model == things.Begins(i).Kind));
 
     /// <summary>Draws these batches of areas from now on.</summary>
-    public Batch[] Areas { get => _areas; set => Batches = [.. _areas = value, .. Pushed?.Batches ?? [], .. Others, .. Standing, .. Signal is { } signal ? new[] { signal } : [], .. _always]; }
+    public Batch[] Areas { get => _areas; set => Batches = [.. _areas = value, .. Pushed?.Batches ?? [], .. Others, .. Standing, .. Signal is { } signal ? new[] { signal, Brake! } : [], .. _always]; }
 
     /// <summary>A car that nobody drives is deep below the ground, where nothing of it is drawn.</summary>
     public void PutAway(int car)

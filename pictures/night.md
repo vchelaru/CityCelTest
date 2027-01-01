@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-night/sheet-headlamps.jpg"><img src="2027-01-01-night/sheet-headlamps.jpg" width="480" alt="A smashed headlamp is out: both, left out, right out, none"></a><br>
+A smashed headlamp is out: both, left out, right out, none
+
 <a href="2027-01-01-night/far-lights-sheet.jpg"><img src="2027-01-01-night/far-lights-sheet.jpg" width="480" alt="Watase from the Wangan freeway at 21:00: before, a start in Yunohana left most far lights out; after, both starts give the same picture"></a><br>
 Watase from the Wangan freeway at 21:00: before, a start in Yunohana left most far lights out; after, both starts give the same picture
 
