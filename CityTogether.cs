@@ -110,7 +110,7 @@ public sealed partial class CityGame
                 }
                 _out.WriteLine(F($"joins {Now:F1} {string.Join(' ', game._why)}"));
             }
-            else if (_begins == null && game._traffic is { } traffic && game._party?[0]?.Car is { Any: true } host && host.Newest.WheelAngle > .2f) _begins = Math.Ceiling(traffic.Seconds / Starts) * Starts;
+            else if (_begins == null && game._traffic is { } traffic && game._party?[0]?.Car is { Any: true } host && host.Newest.WheelAngle > .2f && (!derby || host.Newest.Velocity.Length() < .5f)) _begins = Math.Ceiling(traffic.Seconds / Starts) * Starts;       // in the derby the host also steers while it drives, before it knows when they begin: only wheels that turn in a car that stands are the sign
             if (_goes || _begins is not { } begins || game._traffic is not { } clock) return;
             _start = DateTime.UtcNow.AddSeconds(begins - clock.Seconds);         // again in every frame until then: the clock may still have to become right
             if (Now < 0) return;
