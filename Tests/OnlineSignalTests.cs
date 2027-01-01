@@ -106,8 +106,7 @@ public class OnlineSignalTests : IClassFixture<OnlineSignalTests.Standin>
     [Fact]
     public async Task Without_an_address_or_an_answer_signaling_is_unreachable()
     {
-        Assert.Equal("", Signal.Url);                                   // until the file is uploaded. Then this line goes
-        using var nowhere = new HttpSignal();
+        using var nowhere = new HttpSignal("");
         Assert.Equal(SignalWhy.Unreachable, (await nowhere.Host(Code(), Net)).Why);
         Assert.Equal(SignalWhy.Unreachable, (await nowhere.Wait(Code(), new string('0', 32))).Why);
 

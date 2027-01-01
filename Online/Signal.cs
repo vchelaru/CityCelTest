@@ -28,8 +28,8 @@ public interface ISignal
 
 public static class Signal
 {
-    /// <summary>Where citycel.php is, as https://.../citycel.php. The one place that names it. Empty: nowhere yet, and every call answers Unreachable.</summary>
-    public const string Url = "";
+    /// <summary>Where citycel.php is. The one place that names it. Empty: nowhere, and every call answers Unreachable.</summary>
+    public const string Url = "https://flatredballstudios.com/citycel/citycel.php";
     public const double HostEvery = 2, JoinEvery = .5, Patience = 5;    // s. Patience: for one request
     internal const int Sdp = 4096;                                      // bytes of an offer or answer at most, as in citycel.php
 
