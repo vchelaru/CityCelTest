@@ -1,4 +1,5 @@
 using CityCelTest;
+using CityGen;
 using Microsoft.Xna.Framework;
 using Xunit;
 
@@ -24,6 +25,11 @@ public class FarModelTests
     [InlineData("pencil")]
     [InlineData("shop_book_56")]
     [InlineData("shop_fish_48")]
+    [InlineData("machiya_64")]
+    [InlineData("house_74")]
+    [InlineData("townhouse")]
+    [InlineData("home_74")]                  // made in code from the house, and so is its far model from the far house
+    [InlineData("rowhome")]
     public void A_window_has_the_same_room_from_afar(string model)
     {
         CityFiles.FindRoot();
@@ -31,5 +37,46 @@ public class FarModelTests
         Assert.NotEmpty(far);
         var other = far.Select(f => (Far: f, Near: near.Where(n => Vector3.Distance(n.At, f.At) < .25f).ToArray())).ToArray();
         Assert.Empty(other.Where(o => !o.Near.Any(n => n.Room == o.Far.Room && n.Kind == o.Far.Kind)).Select(o => $"{o.Far.At}: room {o.Far.Room} kind {o.Far.Kind}, near {string.Join(" ", o.Near.Select(n => $"{n.Room}/{n.Kind}"))}"));
+    }
+
+    /// <summary>Why a kind of building that fills streets has no far model. Every other kind has one, so a town of thousands of houses draws them in full only within 250 m.</summary>
+    static readonly Dictionary<string, string> LeftOut = new()
+    {
+        ["office"] = "40 models of a few copies each: a far model of each would add draws, which they cost most",
+        ["apartment"] = "its laundry is drawn by chance when the model is made, so a second model would hang it elsewhere",
+        ["konbini"] = "one or two in a town",
+        ["warehouse"] = "only at a harbor, some dozens",
+        ["yard"] = "no model",
+        ["bathhouse"] = "one or two in a town",
+        ["ryokan"] = "a few in a street of inns",
+        ["hotspring"] = "one in a town",
+    };
+
+    /// <summary>Row houses and homes had no far models, and the largest town drew 15 million triangles from the road into it.</summary>
+    [Fact]
+    public void Every_kind_of_house_that_fills_streets_has_a_far_model()
+    {
+        CityFiles.FindRoot();
+        Catalog.Use(BuildingType.Load(CityFiles.Buildings));
+        var without = Plan.LotTypes.Select(t => t.Name).Concat(["home_74", "rowhome", "trade_そば_手打そば"]).Where(t => !CityFiles.HasFar(t)).ToArray();
+        Assert.Equal(LeftOut.Keys.Order(), without.Order());
+    }
+
+    /// <summary>The homes of a street are made in code, from the files of house and townhouse: a town that has only such homes needs those files, near and far.</summary>
+    [Fact]
+    public void A_town_of_homes_alone_has_the_models_that_its_far_homes_are_made_from()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0\nroad Side street 60,0 -> 60,80\narea houses 0,0 -> 120,80 homes=suburb house=1 townhouse=1");
+        var pieces = CityFiles.Pieces(City.Build());
+        Assert.Contains(pieces, p => p.StartsWith("home_"));
+        Assert.Contains("rowhome", pieces);
+        foreach (var home in pieces.Where(p => Catalog.Kind(p) is "home" or "rowhome"))
+        {
+            Assert.Contains("far_" + home, pieces);
+            Assert.Contains(home == "rowhome" ? "far_townhouse" : "far_house" + home[4..], pieces);
+            Assert.Empty(CityFiles.ToExport(["far_" + home]));                  // no file, and none is asked for
+            var (near, far) = (new MeshFile(CityFiles.Model(home), Folder.Materials), new MeshFile(CityFiles.Model("far_" + home), Folder.Materials));
+            Assert.InRange(far.Index.Length, 300, near.Index.Length / 3);
+        }
     }
 }

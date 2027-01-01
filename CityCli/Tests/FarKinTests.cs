@@ -27,4 +27,16 @@ public class FarKinTests
         Assert.Null(all[3].Afar);
         Assert.Null(all[4].Afar);                                           // what moves may get another model at any time
     }
+
+    /// <summary>The trades of old shops differ in their words, which are blocks from afar. A home that the game makes in code has no file to compare: asking for it stopped the game.</summary>
+    [Fact]
+    public void Trades_of_one_length_are_one_draw_from_afar_and_homes_made_in_code_stay_their_own()
+    {
+        CityFiles.FindRoot();
+        Batch[] all = [Standing("trade_茶_お茶"), Standing("trade_酒_地酒"), Standing("trade_そば_手打そば"), Standing("home_74"), Standing("rowhome"), Standing("machiya_64"), Standing("machiya_74")];
+        Assert.Equal(1, FarKin.Join(all));
+        Assert.Equal(2, all[..2].Max(b => b.Afar!.Length));
+        foreach (var b in all[2..]) Assert.Null(b.Afar);
+        Assert.Equal(0ul, all[3].Far!.Look);
+    }
 }
