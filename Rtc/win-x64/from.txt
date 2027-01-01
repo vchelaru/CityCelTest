@@ -3,4 +3,5 @@ https://github.com/paullouisageneau/libdatachannel/releases/download/v0.25.1/lib
 SHA-256 of the zip: 561b77285cc2f248182611131fbeb5f7811ee881e39a80ef74e741ffc4e15d7b
 The file is bin/datachannel.dll of that zip, and licenses/ holds its LICENSE (as libdatachannel.txt) and its share/licenses.
 Its source: https://github.com/paullouisageneau/libdatachannel/tree/v0.25.1 (Mozilla Public License 2.0).
-It needs MSVCP140.dll, VCRUNTIME140.dll and VCRUNTIME140_1.dll of Microsoft's Visual C++ runtime, which are not in here.
+It needs MSVCP140.dll, VCRUNTIME140.dll and VCRUNTIME140_1.dll of Microsoft's Visual C++ runtime, which are not in here: .github/workflows/desktop.yml copies them from the
+Visual Studio of the machine that builds the download, with Microsoft-VC-runtime.txt as their notice. A build on a developer's PC uses the ones of that PC.

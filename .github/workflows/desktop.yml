@@ -55,8 +55,29 @@ jobs:
           dotnet publish CityCelTest.csproj -c Release -r win-x64 --self-contained -o "$env:RUNNER_TEMP\CityCelTest"
       # The files, and the line of the loading screen from the exe itself. The game can't go further here: without a graphics card these machines have OpenGL 1.1 only,
       # and MonoGame stops at "requires either ARB_framebuffer_object or EXT_framebuffer_object". With a picture as second argument the same script starts it, on a computer that has one.
+      # datachannel.dll needs Microsoft's Visual C++ runtime, which .NET doesn't bring and not every PC has. The files come from this machine's Visual Studio, whose licence
+      # lets programs bring them (https://aka.ms/vs/17/redistribution), and only if Microsoft signed them. Rtc/win-x64/Microsoft-VC-runtime.txt is their notice.
+      - name: Microsoft's Visual C++ runtime
+        run: |
+          $game = "$env:RUNNER_TEMP\CityCelTest"
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vs) { throw "no Visual Studio with the C++ tools on this machine" }
+          $version = (Get-Content "$vs\VC\Auxiliary\Build\Microsoft.VCRedistVersion.default.txt" -ErrorAction Stop | Select-Object -First 1).Trim()
+          $from = @(Get-ChildItem "$vs\VC\Redist\MSVC\$version\x64" -Directory -Filter "Microsoft.VC*.CRT" -ErrorAction Stop)
+          if ($from.Count -ne 1) { throw "$($from.Count) folders Microsoft.VC*.CRT in $vs\VC\Redist\MSVC\$version\x64" }
+          $said = @("", "As built into this download, from $($from[0].FullName):")
+          foreach ($name in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+            $file = Get-Item (Join-Path $from[0].FullName $name) -ErrorAction Stop
+            if (Test-Path "$game\$name") { throw "$name is in the published folder already" }
+            $signed = Get-AuthenticodeSignature $file.FullName
+            if ($signed.Status -ne "Valid" -or $signed.SignerCertificate.Subject -notmatch "^CN=Microsoft Corporation, O=Microsoft Corporation, ") { throw "$name is not signed by Microsoft: $($signed.Status), $($signed.SignerCertificate.Subject)" }
+            Copy-Item $file.FullName $game
+            $said += "$name $($file.VersionInfo.FileVersion), $($file.Length) bytes, SHA-256 $((Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLower()), signed by $($signed.SignerCertificate.Subject)"
+          }
+          $said
+          (Get-Content Rtc/win-x64/Microsoft-VC-runtime.txt) + $said | Set-Content "$game\licenses\Microsoft-VC-runtime.txt" -Encoding utf8
       - name: Check
-        run: python Tests/published.py "$env:RUNNER_TEMP\CityCelTest"
+        run: python Tests/published.py "$env:RUNNER_TEMP\CityCelTest" --runtime
       - name: Pack
         id: pack
         run: |
@@ -72,6 +93,7 @@ jobs:
 
           Download ``$zip`` below, unpack it and start ``CityCelTest.exe`` in it. Nothing else has to be installed.
 
+          - It brings Microsoft's Visual C++ runtime (``msvcp140.dll``, ``vcruntime140.dll``, ``vcruntime140_1.dll``), which games over the internet need. ``licenses/Microsoft-VC-runtime.txt`` says under which terms.
           - The exe is not signed, so Windows SmartScreen warns at the first start: choose "More info", then "Run anyway".
           - Only games with the same network version play together, and with the same city files. Two copies of this download always match. The loading screen shows the version in a corner.
 
