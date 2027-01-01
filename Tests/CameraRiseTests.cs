@@ -1,0 +1,59 @@
+using System.Numerics;
+using CarPhysics;
+using CityCelTest;
+using Xunit;
+using Xunit.Abstractions;
+
+/// <summary>The height that the driving camera looks at.</summary>
+public class CameraRiseTests(ITestOutputHelper output)
+{
+    const float Frame = 1 / 60f, Speed = 59, Degrees = 3.1f;
+    static readonly float Uphill = -MathF.Tan(Degrees * MathF.PI / 180), Falls = Speed * MathF.Sin(Degrees * MathF.PI / 180);
+
+    /// <summary>Down a hill of 3.1 degrees at 59 m/s. hop: whether no wheel touches in a frame. Returns the most that the camera moved against the car in one frame, in m.</summary>
+    static float Descent(Func<int, bool> hop, out CameraRise look)
+    {
+        look = new CameraRise();
+        look.Place(0, Uphill);
+        float height = 0, worst = 0;
+        for (int i = 0; i < 60 * 6; i++)
+        {
+            float before = look.Z - height;
+            height -= Falls * Frame;
+            look.Follow(height, Speed, hop(i) ? null : Uphill, Frame);
+            if (i > 60) worst = Math.Max(worst, MathF.Abs(look.Z - height - before));
+        }
+        return worst;
+    }
+
+    /// <summary>A player saw the picture jitter on a fast descent: in every seventh frame no wheel touched, and the camera stayed 5 cm behind the car in it.</summary>
+    [Fact]
+    public void A_frame_without_a_wheel_on_the_ground_does_not_jerk_the_camera()
+    {
+        float calm = Descent(_ => false, out _), hops = Descent(i => i % 7 == 0, out var look), pairs = Descent(i => i % 20 < 3, out _);
+        output.WriteLine($"the camera against the car in one frame: {calm * 100:0.00} cm with the wheels down, {hops * 100:0.00} cm with every seventh frame in the air, {pairs * 100:0.00} cm with three of twenty");
+        Assert.True(calm < .001f && hops < .001f && pairs < .001f);
+        Assert.Equal(Uphill, look.Slope, .002f);                                  // and it goes on looking along the hill
+    }
+
+    /// <summary>A real flight is no hop: the camera stops going down the hill, keeps within its room of the car, and looks level.</summary>
+    [Fact]
+    public void In_a_flight_the_camera_stops_following_the_hill()
+    {
+        var look = new CameraRise();
+        look.Place(0, Uphill);
+        float height = 0, rising = -Falls;
+        for (int i = 0; i < 60; i++) look.Follow(height -= Falls * Frame, Speed, Uphill, Frame);
+        float above = 0;
+        for (int i = 0; i < 90; i++)
+        {
+            rising -= 9.81f * Frame;
+            look.Follow(height += rising * Frame, Speed, null, Frame);
+            above = look.Z - height;
+            Assert.InRange(above, -.001f, CameraRise.Behind + .001f);
+        }
+        output.WriteLine($"{above:0.00} m above the car after 1.5 s of falling, slope {look.Slope:0.000}");
+        Assert.True(above > 1);                                                    // the car falls out of the picture's middle, as before
+        Assert.Equal(0, look.Slope, .002f);
+    }
+}
