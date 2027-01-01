@@ -78,4 +78,27 @@ public class FrontsTests
             Assert.True(j.Model.EdgesFrom(0) < 1900, $"{j.Model.EdgesFrom(0)} lines");
         }
     }
+
+    /// <summary>A town loads only the fronts that it has, and few of them leave fewer than three paints to the copies. The far models stopped the game then.</summary>
+    [Theory]
+    [InlineData("shop_bakery_48")]
+    [InlineData("shop_bakery_")]
+    [InlineData("shop_b")]
+    [InlineData("shop_")]
+    public void Far_fronts_are_made_of_any_fronts_that_a_town_has(string only)
+    {
+        CityFiles.FindRoot();
+        var palette = new Palette(CityFiles.Materials);
+        var own = Directory.GetFiles(CityFiles.Models, only + "*.mesh").Select(f => new CelModel(null, f, palette)).ToArray();
+        var joined = Fronts.Make(null, palette, own, m => new CelModel(null, CityFiles.Model("far_" + m.Name), palette)).OfType<Fronts.Joined>().ToArray();
+        Assert.Equal(own.Length, joined.Sum(j => j.Pieces.Length));
+        foreach (var j in joined)
+            for (int i = 0; i < j.Pieces.Length; i++)
+            {
+                var (m, of) = (new CelModel(null, CityFiles.Model("far_" + j.Pieces[i]), palette), j.Of[i]);
+                Same(m.Name + " looks", Enumerable.Range(0, m.Triangles).Select(t => string.Join(", ", Enumerable.Range(0, 3).Select(k => Look(m.Corners[m.Corner(t, k)], default, palette.Paints)))),
+                    Enumerable.Range(0, j.Far!.Triangles).Select(t => Enumerable.Range(0, 3).Select(k => j.Far.Corners[j.Far.Corner(t, k)]).ToArray()).Where(t => Unfold(t[0].Position, of) != null)
+                        .Select(t => string.Join(", ", t.Select(c => Look(c, of.Paint, palette.Paints)))), 0);
+            }
+    }
 }
