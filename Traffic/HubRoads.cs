@@ -243,7 +243,7 @@ static class HubRoads
         {
             Name = r.Name, Half = r.Half, A = r.A, B = r.B, Rank = r.Rank, Road = r, Vertical = r.Vertical,
             Lanes = r.Class switch { "avenue" => [1.9, 5.3, 8.7], "main" => [FreewayShape.Lane(0, 0), FreewayShape.Lane(1, 0)], "street" => [1.6], "quiet" or "old" => [1.25], _ => [.95] },
-            Speed = Kmh(r.Class switch { "avenue" => 50, "main" => 40, "street" => 30, "old" => 25, _ => 20 }),
+            Speed = Kmh(r.Kmh),
             At = (u, off) => r.At(u, r.Vertical ? -off : off),
         };
         if (r.Rank != 1 || r.Flush) return w;                    // where people walk on the edge of the road nobody parks

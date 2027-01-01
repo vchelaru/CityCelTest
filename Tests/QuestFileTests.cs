@@ -1,0 +1,117 @@
+using System.Numerics;
+using CityCelTest;
+using CityGen;
+using Stories;
+using Xunit;
+
+/// <summary>The files of quests/ and the places that they name, without the game.</summary>
+public class QuestFileTests
+{
+    const string Head = "point,place,action,who,details\n";
+    static readonly Dictionary<string, QuestPlace> Places = new() { ["home"] = new("home", new(1, 2), default, default), ["doctor"] = new("doctor", new(300, 0), default, default) };
+
+    static StoryBook Read(string text)
+    {
+        var book = new StoryBook();
+        PlayedQuest.Read(book, [("quests/test.csv", text)], QuestActions.Kinds, Places);
+        return book;
+    }
+
+    [Fact]
+    public void It_plays_row_by_row_with_what_a_spreadsheet_puts_in_quotes()
+    {
+        var story = new Story(Read("\uFEFF" + Head + "a,home,start,,Night\r\n,,say,Dad (worried),\"Is it \"\"time\"\", dear?\"\r\n,,say,Mom,Yes.\r\n,,wait,,2\r\nb,doctor,drive,,Drive\r\n,,end,,\r\n"));
+        story.Play(story.Book.Played[0]);
+        story.Step(0);
+        Assert.Equal(("Dad", "worried", "Is it \"time\", dear?", true), (story.Speaker, story.Mood, story.Text, story.Stages));
+        story.Next();
+        Assert.Equal(("Mom", "", "Yes."), (story.Speaker, story.Mood, story.Text));
+        story.Next();
+        story.Step(1.9f);
+        Assert.True(story.Stages && story.Current == null);
+        story.Step(.2f);
+        Assert.Equal((false, new Vector2(300, 0), "Drive"), (story.Stages, story.Active(story.Current!)!.Place, story.Active(story.Current!)!.Text));
+        story.Drive(new(300, 0), 15);
+        story.Step(0);
+        Assert.NotNull(story.Playing);                                      // too fast
+        story.Drive(new(300, 0), 1);
+        story.Step(0);
+        Assert.Equal((null, null, QuestState.Done), (story.Playing, story.Current, story.State("test")));
+    }
+
+    [Theory]
+    [InlineData("Alex", "Happy birthday, Alex!")]
+    [InlineData("", "Happy birthday!")]
+    public void A_line_says_the_name_of_the_player(string name, string said)
+    {
+        var story = new Story(Read(Head + "a,home,start,,T\n,,say,Mom,\"Happy birthday, {player}!\"\n,,end,,")) { Player = () => name };
+        story.Play(story.Book.Played[0]);
+        story.Step(0);
+        Assert.Equal(said, story.Text);
+    }
+
+    /// <summary>H, in the middle of a quest.</summary>
+    [Fact]
+    public void Loaded_again_it_goes_on_at_its_point_and_without_that_point_it_is_left()
+    {
+        string Rows(string second, string line) => Head + $"a,home,start,,T\n,,say,Dad,One\n{second},,say,Dad,\"{line}\"\n,,end,,";
+        var story = new Story(Read(Rows("b", "Two")));
+        story.Play(story.Book.Played[0]);
+        story.Step(0);
+        story.Next();
+        story.Step(0);
+        story.Book = Read(Rows("b", "Two, better"));
+        story.Step(0);
+        Assert.Equal("Two, better", story.Text);
+        story.Book = Read(Rows("c", "Three"));
+        Assert.Equal((null, null), (story.Playing, story.Talk));
+    }
+
+    [Fact]
+    public void A_file_with_semicolons_reads_the_same()
+        => Assert.Equal("Yes, it's time", Read("point;place;action;who;details\na;home;start;;Yes, it's time\n;;end;;").Quests.Single().Title);
+
+    [Theory]
+    [InlineData("a,home,start,,T\n,,dance,,\n,,end,,", 3, "'dance' is no action: write start, say, wait, drive, end")]
+    [InlineData("a,nowhere,start,,T\n,,end,,", 2, "there is no place 'nowhere' on any map")]
+    [InlineData("a,\"62,0\",start,,T\n,,end,,", 2, "there is no place '62,0' on any map")]
+    [InlineData("a,,start,,T\n,,drive,,Go\n,,end,,", 3, "this needs a place")]
+    [InlineData("a,,start,,T\n,,wait,,long\n,,end,,", 3, "'long' is no number of seconds")]
+    [InlineData("a,,start,,T\n,,say,Dad,", 3, "write what they say")]
+    [InlineData("a,,say,Dad,Hi\n,,end,,", 2, "a quest begins with the action start")]
+    [InlineData("a,,start,,T\n,,say,Dad,Hi", 3, "a quest ends with the action end")]
+    [InlineData("a,,start,,T\nb,,wait,,1\na,,end,,", 4, "another point a above")]
+    [InlineData("a,,start,,T\n,,end,,tomorrow", 3, "there is no quest 'tomorrow' that could begin at the end: write test, or nothing")]
+    [InlineData("a,,start,,T\n,,say,Dad,\"Hi", 3, "a cell begins with a quote")]
+    public void A_mistake_is_named_with_its_row(string rows, int row, string message)
+    {
+        var said = Assert.Throws<FormatException>(() => Read(Head + rows)).Message;
+        Assert.Contains($"quests/test.csv, row {row}: ", said);
+        Assert.Contains(message, said);
+    }
+
+    [Fact]
+    public void A_place_is_named_once_and_lies_in_the_lane_before_it()
+    {
+        var plan = RegionPlan.Parse("hub A a at 100,50\nroad Side street 60,0 -> 60,80\nplace home on Side at 20 west");
+        var home = StoryPlaces.Named(plan.Hubs[0]).Single();
+        Assert.Equal(("home", new Vector2(158.3f, 70)), (home.Name, home.Stop));
+        Assert.True(home.Front.X < home.Stop.X && home.Eye.X > 160);
+        var twice = Assert.Throws<PlanException>(() => RegionPlan.Parse("hub A a at 0,0\nroad Side street 60,0 -> 60,80\nplace home on Side at 20 west\nhub B b at 900,0\nroad Side street 60,0 -> 60,80\nplace home on Side at 30 east"));
+        Assert.Contains("there is another place home", twice.Message);
+        Assert.Contains("runs from 0 to 80", Assert.Throws<PlanException>(() => RegionPlan.Parse("hub A a at 0,0\nroad Side street 60,0 -> 60,80\nplace home on Side at 90 west")).Message);
+    }
+
+    [Fact]
+    public void The_clock_stands_still_only_as_long_as_it_is_told_to()
+    {
+        var day = Daylight.Day.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "daylight.txt")));
+        double hour = day.Hour;
+        day.Stands = true;
+        day.Advance(60);
+        Assert.Equal(hour, day.Hour);
+        day.Stands = false;
+        day.Advance(60);
+        Assert.NotEqual(hour, day.Hour);
+    }
+}

@@ -60,6 +60,7 @@ public sealed partial class CityGame : Game, ITogether
     StoryView _storyView = null!;
     PauseMenu _pause = null!;
     readonly Sharpness _sharpness;
+    readonly string? _settings;                                                 // the file of KeptSettings
     FrameQueue _queue = null!;
     internal FrameQueue Queue => _queue;
     SliderPanel _hazePanel = null!, _cloudPanel = null!;                                       // one of them is open at most
@@ -194,7 +195,9 @@ public sealed partial class CityGame : Game, ITogether
         Window.Title = "City cel test";
         Window.AllowUserResizing = true;
         Window.KeyUp += (_, e) => _letGoZ |= e.Key == Keys.Z;
-        _sharpness = _runs.Active || mapOnly || Hidden.Asked ? new() : new(Web ? null : Sharpness.File, Sharpness.Playing);        // pictures and measurements don't depend on what was chosen here, and stay at 2x
+        _settings = _runs.Active || mapOnly || Hidden.Asked || Web ? null : Sharpness.File;
+        ((ITogether)this).Typed[PauseMenu.Name] = KeptSettings.Read(_settings, "name") ?? "";
+        _sharpness = _runs.Active || mapOnly || Hidden.Asked ? new() : new(_settings, Sharpness.Playing);        // pictures and measurements don't depend on what was chosen here, and stay at 2x
         if (!_runs.Active && !mapOnly && !Beside.Alone)
         {
             _begun = Task.Run(BeginCity);
@@ -309,7 +312,7 @@ public sealed partial class CityGame : Game, ITogether
         yield return 20;
         _day = day;
         if (_runs.Hour is { } hour) _day.Set(hour);
-        _storyView.Story = _story = new Story(StoryBook.Empty) { Game = this, Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
+        _storyView.Story = _story = new Story(StoryBook.Empty) { Game = this, Keep = KeepWorld, Player = () => Typed(PauseMenu.Name) is var name && Online.Party.IsName(name) ? Online.Party.Clean(name, 0) : "", Reaches = s => _circles.Holds(s, _car.State.InWorld, _car.State.Height) };
         _storyView.Entered = Enter;
         _storyView.ButtonsLast = () => ButtonsLast;
         LoadTalks();

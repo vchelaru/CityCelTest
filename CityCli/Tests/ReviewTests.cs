@@ -14,11 +14,16 @@ public class ReviewTests
         f.FillModels();
         f.Write("out/before.txt", File.ReadAllText("city.txt").Replace("= konbini", "= ramen"));
         var check = f.Run("check", "Beta").Text;
-        var (text, code) = f.Run("review", "Beta", "--quick", "--before", "out/before.txt");
+        var (text, code) = f.Run("review", "Beta", "--quick", "--all", "--before", "out/before.txt");
         Assert.Equal(0, code);
         Assert.StartsWith("wrong in Beta, the worst first:\n  city.txt:", text);
         Assert.Matches(@"\n  city\.txt:7: Beta\.Gate: houses beside one of the same kind, at .*66 north", text);
         Assert.EndsWith($"\n---- check\n{check}\n---- compared with out/before.txt\n{f.Run("compare", "out/before.txt").Text}", text);
+        // the lists only on request
+        var brief = f.Run("review", "Beta", "--quick").Text;
+        Assert.StartsWith("nothing wrong was found in Beta\n---- check\ndraws, estimated", brief);
+        Assert.DoesNotContain("its lot runs", brief);
+        Assert.Matches(@"\n\d lines? about houses that repeat, with --all$", brief);
         Assert.Contains("there is no file", f.Refuses("review", "Beta", "--before", "out/nothing.txt"));
 
         // a mistake comes first, and then check has no more to say
@@ -36,15 +41,13 @@ public class ReviewTests
         f.FillModels();
         var (text, code) = f.Draw("review", "Alpha");
         Assert.True(code == 0, text);
-        // the drive is worse than the houses that repeat
-        Assert.StartsWith("wrong in Alpha, the worst first:\n  city.txt:8: ", text);
-        Assert.Matches("\n  city.txt:4: Alpha.Back: houses beside one of the same kind", text);
-        Assert.Contains("\nin by Link, drive 1: ", text);
+        Assert.Matches(@"\nin by Link, drive 1: arrived, after \d:\d\d, no hits, at most about \d+ draws and \d\.\d M triangles\n", text);
+        Assert.Contains("---- boring streets\n", text);
         Assert.True(Directory.Exists(Path.Combine(f.Root, "out", "drives", "1")));
         // three streets, of which Main is the main road. A picture is 640 by 360, with 4 between two
         Assert.Equal((4 * 644 - 4, 2 * 364 - 4), Size("Alpha_day.png"));
-        Assert.Equal((2 * 644 - 4, 360), Size("Alpha_night.png"));
-        Assert.EndsWith(Path.Combine("out", "review", "Alpha_night.png"), text);
+        Assert.Equal((640, 360), Size("Alpha_night.png"));
+        Assert.Contains(Path.Combine("out", "review", "Alpha_night.png"), text);
 
         (int, int) Size(string sheet) => File.ReadAllBytes(Path.Combine(f.Root, "out", "review", sheet)) is var all ? (BinaryPrimitives.ReadInt32BigEndian(all.AsSpan(16)), BinaryPrimitives.ReadInt32BigEndian(all.AsSpan(20))) : default;
     }

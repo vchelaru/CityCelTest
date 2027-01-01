@@ -15,7 +15,7 @@ description: "Making and changing the scenes of the city with the citycli tool. 
 2. Copy `city.txt` to `out/before/city.txt`, and `towns/` beside it when there is one, for step 5. Edit `city.txt`, then run `check` until it has no mistakes. `check <hub>` lists the lengths that are still free for lots, and `--town-only` answers in 2 to 10 s while you edit, with all that makes the streets undrivable at once, but looks at nothing outside the town. `tight <hub>` says how many cm a car has left in each narrow road and what is closest there.
 3. Run `map <hub>` and look at the picture. Fix the layout here, before any screenshot.
 4. Run `shot` with all the spots you want in one call, and look at every picture: down the main road from both ends, across the road at each lot and landmark you asked for, down one side street, and the hub from above. Repeat one of them at `--hour 17:45`.
-   `review <hub>` does steps 2 to 5 for a whole town in about a minute: what is wrong with the worst on top, drives in, and pictures from both ends of every street. Use `--quick` after an edit.
+   `review <hub>` does steps 2 to 5 for a whole town in one to two minutes, on one screen: what is wrong with the worst on top, drives in, boring streets, and pictures from both ends of every street. Use `--quick` after an edit.
 5. After a change to an existing hub, run `compare out/before`. It lists every building that is different, also those you didn't mean to change. After a change to `land.txt`, copy that one too and add `--land out/before/land.txt`: it also lists the roads, rivers and towns that moved. Name spots after the file to get before and after pictures for the user.
 
 If the user has the game open, they see your change by pressing H.

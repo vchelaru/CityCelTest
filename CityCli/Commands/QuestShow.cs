@@ -9,7 +9,7 @@ namespace CityCli.Commands;
 static class QuestShow
 {
     const float Speed = 40 / 3.6f;
-    static readonly float[] OnTheWay = [.02f, .35f, .7f];                       // shares of a drive
+    static readonly float[] OnTheWay = [.02f, .35f, .7f];                       // shares of a drive, and of a move of the camera
 
     public static string Run(string name, string folder, Microsoft.Xna.Framework.Point size)
     {
@@ -18,12 +18,23 @@ static class QuestShow
         var game = CityGame.Take(new CityRuns([new CityRuns.Shot("", "", 0, 0, 0, Map: true)], "out", null, size: size) { Traffic = true });
         game.ShowMap(false);
         game.Runs = new CityRuns(Array.Empty<string>());
-        var (story, taken) = (game.Story, new List<string>());
+        var (story, taken, pan, panned) = (game.Story, new List<string>(), 0, 1f);
         game.PlayQuest(story.Book.Played.Find(q => q.Quest.Name == name)!);
-        for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Playing != null; game.RunOneFrame())
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Playing?.Quest.Name == name; game.RunOneFrame())
         {
             if (since.Elapsed.TotalMinutes > 3) throw new CliError($"{name} stopped at point {story.Playing.Rows.First(r => r.Action == story.Doing).Point}");
-            if (story.Doing!.Drives) Drive();
+            if (game.Pause.Open)
+            {
+                Picture("asks the name");
+                game.Pause.Answer("Alex");
+            }
+            else if (game.Panned < 1)
+            {
+                pan = game.Panned < panned ? 0 : pan;
+                panned = game.Panned;
+                if (pan < OnTheWay.Length && panned >= OnTheWay[pan]) Picture($"the camera moves, {OnTheWay[pan++] * 100:0} % of the way");
+            }
+            else if (story.Doing!.Drives) Drive();
             else if (game.StoryView.Talks)
             {
                 game.StoryView.Finish();
@@ -58,7 +69,7 @@ static class QuestShow
                 if (next < OnTheWay.Length && all > 0 && 1 - driver.Left / all >= OnTheWay[next]) { next++; Picture(FormattableString.Invariant($"driving, {driven:0} s on the way")); }
                 if (driver.Lost || driven > 400) throw new CliError($"{quest.Title}: the way to {goal} ends at {game.Car.InWorld}: {(driver.Lost ? "no road leads there" : driver.Why)}");
                 story.Drive(game.Car.InWorld, game.Car.Speed);
-                story.Step(0);
+                story.Step((float)Car.Step);
                 hardest = Math.Max(hardest, game.DamagePercent);
             }
             taken.Add(FormattableString.Invariant($"arrived after {driven:0} s at 40 km/h, damage {hardest:0} %"));

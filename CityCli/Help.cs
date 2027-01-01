@@ -75,23 +75,25 @@ static class Help
             """,
             "citycli tight Jokamachi.Kaji"),
         new("review",
-            "Say everything about a town in one go: what is wrong, worst first, how the drives in are, and pictures of all its streets",
-            "citycli review <hub> [--quick] [--before <plan>] [--out <folder>] [--plan <file>] [--land <file>]",
+            "Say in one screen how a town is: what is wrong, worst first, how the drives in went, what is boring, and pictures of all its streets",
+            "citycli review <hub> [--quick] [--all] [--before <plan>] [--out <folder>] [--plan <file>] [--land <file>]",
             """
-            It builds the city once, and does with it what "check <hub>", "drive", "shot" and "compare" do. What concerns the town itself comes first, as with "check".
+            It builds the city once, and does with it what "check <hub>", "drive --quick <hub>", "shot" and "compare" do.
             On top stands what is wrong, the worst first, each with its line of the plan: mistakes, models that are missing or look open, drives
-            that don't arrive or hit something, too many draws, stretches of 20 s or more on which nothing new comes into view, and houses that repeat. Then follow:
-              check                 What "check <hub>" says, when the city has no mistakes.
-              compared with ...     With --before: what "compare <plan>" says.
-              driven in             One drive by each road that leads there, from its other end to the middle of the town, as fast as the traffic. Each has a number, so
+            that don't arrive or hit something, too many draws, the shape of the streets, and streets on which nothing new comes into view for 15 s or more. Up to 15 lines. Then follow:
+              check                 The shape of the town and its draws, when the city has no mistakes.
+              compared with ...     With --before: what "compare <plan>" says, up to 15 lines.
+              driven in             One drive by each road that leads there, from 500 m before the town to its middle. Each has a number, so
                                     "drive <place> --after <number>" goes on from its end.
-              pictures              One from each end of every street into it by day, and of the main roads and those that lead out at 21:00, up to 16 on a sheet, each with its spot.
+              boring streets        How much of a drive along every street has nothing new in view. A crossing or a house like one seen in the last minute isn't new.
+              pictures              One from each end of every street into it by day, and one of each main road and road out at 21:00, up to 16 on a sheet, each with its spot.
+            --all               Also the lots, the free lots, the tight places, the houses that repeat, and every line of the long lists.
             --quick             Without the drives and the pictures, for after an edit. "check <hub> --town-only" is faster still, and looks at the town alone.
             --before <plan>     An earlier city.txt, or the folder that it is in with its towns/ folder.
             --out <folder>      Default: out/review. The sheets are <hub>_day_1.png, <hub>_night.png and so on, and older ones are replaced.
             --plan <file>       Another file in place of city.txt, see "check".
             --land <file>       Another file in place of land.txt, see "check".
-            Exit code 0: no mistake, and all models are exported. 1: "check" has something to say. Dull stretches, repeats and draws don't count.
+            Exit code 0: no mistake, and all models are exported. 1: "check" has something to say. Boring streets, the shape, repeats and draws don't count.
             """,
             "citycli review Sakura --before out/before"),
         new("map",
@@ -151,11 +153,13 @@ static class Help
             """,
             "citycli stage out/people/cast.txt"),
         new("talk",
-            "Check the files of talks/, or show every line of one talk or radio call as the game does",
+            "Check the files of talks/ and quests/, or show every line of one talk, radio call or quest as the game does",
             "citycli talk [<name>] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>]",
             """
             Without a name: every mistake with its file and line, or a list of all talks, radio calls and quests. A talk that can't end is a mistake.
             With a name: one picture of each page, and one after the end, with the car near the spot that starts it.
+            With the name of a quest of quests/: plays it from its first row to its last. A picture of each line and three of each move of the camera and each drive, which it drives
+            itself at 40 km/h with the real traffic, and how long the drive took. --pick and --hour are not for these. quests/README.md says how to write one.
             talks/sample.txt begins with how a talk, a quest and a spot are written.
             --pick <numbers>    Which choice to take at each question, from 1. Default: always the first.
             --hour <h:mm>       Default: the start time in daylight.txt.
@@ -259,7 +263,7 @@ static class Help
             Without options: when and how long, events (start, R, map clicks, H, wind, sky and haze where their sliders
             stopped, every lightning), top speed, and the suspicious moments, worst first:
             a place, height or angle that changed more in one step than the speeds explain, a sudden gain of speed, spin or energy, a car
-            that is stuck or tipped over for seconds, and values that are not finite. It reports what the numbers do, not why.
+            that is stuck or tipped over for seconds, a car whose underside is 0.3 m or more below the ground, and values that are not finite. It reports what the numbers do, not why.
             --replay                   Drives the recorded input through the physics of the code as it is now, with the car and the city of the
                                        recording. Says that every step is exactly the same, or which one differs first, and then also
                                        lists the suspicious moments of the new drive. Exit code 1 when it differs.
