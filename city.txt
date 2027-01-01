@@ -40,9 +40,9 @@
 #   houses that don't line up, with a walled garden or a car in a gap between them. craft: less in line, with small trucks and yards with a shed.
 #   samurai: 3 to 5 m back behind walls and hedges, whole lots of garden, no cars. Example: area houses 0,0 -> 90,60 homes=suburb apartment=0
 #   park: large trees and no houses. plaza: paved, with trees in rows, benches and a telephone booth.
-# landmark <station|shrine|radiotower|crane|pagoda|school> on <road> at <x or y> <north|south|east|west>
+# landmark <station|shrine|radiotower|crane|pagoda|school> on <road> at <x or y> <north|south|east|west> [name=text]
 #   A larger station is a type of buildings/: landmark station on Senro_dori at 945 left = mainstation
-# lot on <road> at <x or y> <side> = <type> [wall=color] [roof=color] [floors=n] [shop=kind]
+# lot on <road> at <x or y> <side> = <type> [wall=color] [roof=color] [floors=n] [shop=kind] [name=text]
 #   types: zakkyo ramen konbini house townhouse apartment machiya kura office warehouse yard
 #
 # heights x <x> <x> ...
@@ -191,7 +191,7 @@ road Kaede      lane   66,40   -> 66,125
 
 area shopping  6,55 -> 26,110
 
-landmark school on Wakaba at -38 north
+landmark school on Wakaba at -38 north name=緑ヶ丘小学校
 
 lot on Sakurazaka at 20 west = konbini
 
@@ -211,7 +211,7 @@ area oldtown  -20,-40 -> 200,22
 area oldtown  -20,22  -> 135,140
 area houses   135,22  -> 200,140
 
-lot on Yunokami at 80 north = bathhouse wall=wall_cream roof=roof_blue
+lot on Yunokami at 80 north = bathhouse wall=wall_cream roof=roof_blue name=湯ノ花
 lot on Yubatake at 85 north = hotspring wall=wood roof=roof_brown
 lot on Yumoto   at 30 west  = ryokan
 lot on Yumoto   at 30 east  = ryokan

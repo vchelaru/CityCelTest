@@ -19,11 +19,11 @@ public sealed class EventTests
         return r;
     }
 
-    /// <summary>One computer tells what hit its car, and nobody tells the other half.</summary>
+    /// <summary>One computer tells what hit its car, and nobody tells the other half. Each is a crash of its own: the next comes after the time in which knocks are one crash.</summary>
     static void Hit(Round r, int player, Knock k)
     {
         r.Knocked(player, k);
-        r.Step(Round.Pairs);
+        r.Step(Round.Once);
     }
 
     /// <summary>What the car that was hit tells, and what the one that hit it tells: the push goes into this face of each.</summary>
@@ -175,6 +175,32 @@ public sealed class EventTests
         Assert.Equal(1 - Harm, alone.Health[0], 5);
     }
 
+    // a crash gives a car several knocks: the two meet again while one pushes, and a car bounces off a wall and back into it
+    [Fact]
+    public void The_knocks_of_one_crash_cost_what_the_hardest_of_them_costs_once()
+    {
+        float Cost(float speed) => (speed - Derby.Harmless) * Derby.PerSpeed;
+        var r = On(3);
+        // the user's kind of crash: a light touch first, the hard knock a moment later, and two more while the other one pushes on
+        foreach (float speed in (ReadOnlySpan<float>)[4.7f, 20, 9.6f, 6]) { r.Knocked(0, new(Left, 1, Back, speed)); r.Step(.1f); }
+        r.Step(Round.Pairs);
+        Assert.Equal(1 - Cost(20), r.Health[0], 5);
+        // another car at the same time is another crash, and so is a wall
+        r.Knocked(0, new(Left, 2, Back, 8));
+        r.Knocked(0, new(Left, Knock.Solid, default, 7));
+        // against the wall again while it bounces: once
+        r.Step(.1f);
+        r.Knocked(0, new(Left, Knock.Solid, default, 5));
+        r.Step(Round.Pairs);
+        Assert.Equal(1 - Cost(20) - Cost(8) - Cost(7), r.Health[0], 5);
+        // and the same car a second later is the next crash
+        r.Step(Round.Once);
+        Hit(r, 0, new(Left, 1, Back, 6));
+        Assert.Equal(1 - Cost(20) - Cost(8) - Cost(7) - Cost(6), r.Health[0], 5);
+        // nobody else paid for any of it
+        Assert.Equal((1, 1), (r.Health[1], r.Health[2]));
+    }
+
     [Fact]
     public void It_ends_when_all_but_one_are_out_and_that_one_wins()
     {
@@ -196,7 +222,7 @@ public sealed class EventTests
         Assert.Equal(180, Bowl.Lasts);
         var r = On(3);
         Hit(r, 0, new(Left, 1, Back, Fast));
-        r.Step(179);
+        r.Step(179 - Round.Once);
         Assert.Equal(Stage.On, r.Stage);
         r.Step(1);
         Assert.Equal((Stage.Over, Round.Tie), (r.Stage, r.Winner));
@@ -219,10 +245,13 @@ public sealed class EventTests
     public void The_way_in_is_closed_from_the_countdown_until_it_is_over_and_everybody_stands_inside()
     {
         var (a, b, high) = Bowl.Gate!.Value;
-        // both ends on the edge of the floor in the east, as far to the north as to the south, at the ends of the bank that Playground.Bowl leaves out
-        foreach (var end in new[] { a, b }) Assert.Equal(1, MathF.Pow((end.X - Bowl.Circle.X) / 41, 2) + MathF.Pow((end.Y - Bowl.Circle.Y) / 61, 2), 3);
-        Assert.True(a.X > Bowl.Circle.X + 40 && a.X == b.X && a.Y - Bowl.Circle.Y == -(b.Y - Bowl.Circle.Y) && Vector2.Distance(a, b) is > 12 and < 14, $"{a} {b}");
-        Assert.Equal(CityCelTest.Playground.OnDerby(2 * MathF.Tau / 120) + new Vector2(2310, -1910) - CityCelTest.Playground.Derby, b);
+        // both ends at the outer ends of the bank that Playground.Bowl leaves out in the east, where it is as high as the wall: 14.1 m out from the edge of the floor, as far to the north as to the south
+        var foot = CityCelTest.Playground.OnDerby(2 * MathF.Tau / 120) + new Vector2(2310, -1910) - CityCelTest.Playground.Derby;
+        var away = Vector2.Normalize(new Vector2((foot.X - 2310) / (41 * 41), (foot.Y + 1910) / (61 * 61)));
+        Assert.InRange(Vector2.Distance(b, foot + away * 14.14f), 0, .1f);
+        Assert.True(a.X == b.X && a.Y - Bowl.Circle.Y == -(b.Y - Bowl.Circle.Y) && Vector2.Distance(a, b) is > 14 and < 16, $"{a} {b}");
+        // a car that stands before it has not left the bowl
+        Assert.True(Bowl.Far(a) < .95f && Bowl.Far((a + b) / 2) < .95f);
         Assert.InRange(high, 5.8f, 5.9f);
         for (int n = 2; n <= 3; n++)
             for (int i = 0; i < n; i++) Assert.True(Bowl.Begins(i, n).At.X < a.X - 8 && Bowl.After(i, n).At.X < a.X - 8);
