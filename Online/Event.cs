@@ -137,6 +137,9 @@ public sealed class Round
         return true;
     }
 
+    /// <summary>Time passes for somebody who only shows it, until the host says it again.</summary>
+    public void Passes(float seconds) => Clock = Math.Max(Clock - seconds, 0);
+
     void End()
     {
         if (Stage == Stage.Over || Of.Ends(this) is not { } winner) return;
