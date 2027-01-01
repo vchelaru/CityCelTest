@@ -139,6 +139,26 @@ public class RouteTests(ITestOutputHelper output)
             before: () => route = To(Far, new(20, 1.6f), East)));
     }
 
+    /// <summary>For the dashboard: as long as the line from the car on, with the dots from the last road to a goal beside it.</summary>
+    [Fact]
+    public void What_is_left_of_the_way_is_the_length_of_the_line_and_gets_less_along_it()
+    {
+        var goal = Far + new Vector2(0, 40);                      // in a field beside Oku
+        var route = To(goal, new(20, 1.6f), East);
+        var way = Line(route);
+        Assert.InRange(Vector2.Distance(way[^1], goal), 30, 45);
+        Assert.InRange(Length(way), 700, 900);
+        for (int i = 0; i < way.Count; i += 7)
+        {
+            route.Follow(goal, way[i], 0, East);
+            var line = Line(route);
+            Assert.Equal(way[i], line[0]);
+            Assert.InRange(route.Left - (Length(line) + Vector2.Distance(line[^1], goal)), -.05f, .05f);
+            Assert.InRange(route.Left - (Length(way.Skip(i).ToList()) + Vector2.Distance(way[^1], goal)), -.5f, .5f);
+        }
+        Assert.Equal(0, To(null, new(20, 1.6f), East).Left);
+    }
+
     /// <summary>In the very frame, and without garbage: a driver who misses a turn sees the next way at once.</summary>
     [Fact]
     public void A_car_that_leaves_the_way_has_another_one_right_away()
