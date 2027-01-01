@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-maps-and-interface/meeting-by-code.jpg"><img src="2027-01-01-maps-and-interface/meeting-by-code.jpg" width="480" alt="Playing over the internet by the host&#x27;s code: what the host reads under its code, and the joiner&#x27;s page for the code while it connects and when no game has it"></a><br>
+Playing over the internet by the host's code: what the host reads under its code, and the joiner's page for the code while it connects and when no game has it
+
 <a href="2027-01-01-maps-and-interface/map-names-before.jpg"><img src="2027-01-01-maps-and-interface/map-names-before.jpg" width="480" alt="The map on M over Watase before: no name under the mouse, and the player&#x27;s house is not marked"></a><br>
 The map on M over Watase before: no name under the mouse, and the player's house is not marked
 

@@ -90,6 +90,11 @@ public sealed class SessionLog : IDisposable
         # "join asks", "join failed", "online over": a try to join, how the game was chosen, and why it is over. A replay leaves all of these out, and there are no names in them.
         # "rtc": a game through WebRTC channels (CityRtc.cs). At the host "offer read", "wire added", "answer written", "wire opens", and "wire closed" with why: the channel of one guest, whose made-up address
         # (240.0.0.1 and up) "join let in" names too. At whoever joins "join begins", "offer written", "answer read", "channel open", and "join failed by=rtc" with the step that didn't come. "joined" says the wire: rtc or udp.
+        # "signal": meeting by the host's code through the signaling file (Online/Meeting.cs). At the host "room open", "room not open" or "room not heard" with why, then for each offer, by its number,
+        # "offer taken" ("offer waits": as many channels as players are there), "answer made", "answer sent", and "channel open" or "channel failed". At whoever joins, for each of two tries, "join begins",
+        # "offer made", "offer given", "answer heard", "channel open", or "try failed" with the step and why, and "join failed by=signal" at the end. addresses: how many of each kind the offer or answer names,
+        # host (in its network), srflx (in the internet, told by the STUN server); whole=no: they took longer than 5 s. pair: the kinds that the channel goes through, here/there; prflx is one that the
+        # other end only saw when it was called. No address, code, secret or ticket is written. "find": looking for the game of a typed code at home first, "not this one" for each game there that has another.
         # "pushes": the car of another player, by its number, began to push the loose things of this computer, which lie a little differently on each. thing: the first one, by its number among
         # all things, kind: what it is, at: where it lay, x, y in the world, height. Once more after ten seconds without. A replay leaves it out.
         # "world": what it is made of after the start and after H, as three numbers: text (the files of the city, the cars and the weather), land (the ravines and roads as read or made then), code (what builds the
