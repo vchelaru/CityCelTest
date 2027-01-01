@@ -199,12 +199,12 @@ public sealed class LandGround(Region region)
 
     /// <summary>
     /// The land beside a road that lies on it: from the edge of its strip it comes up or goes down to its own height so gently that a car crosses the road without a bump.
-    /// Land that is over 2 m higher, as in a cutting, or over 1 m lower, as beside a bank, stays as it is. edge: how high the strip is at its edge, beside: from there.
+    /// Land that is over 2 m higher, as in a cutting, or over 1.75 m lower, as beside a bank, stays as it is. edge: how high the strip is at its edge, beside: from there.
     /// </summary>
     static double Flush(double land, double edge, double beside)
     {
         if (beside >= Meets) return land;
-        double off = land - edge, own = Smooth(off > 0 ? off - 1 : (-off - .5) * 2), run = Smooth(beside / Meets);
+        double off = land - edge, own = Smooth(off > 0 ? off - 1 : (-off - .25) / 1.5), run = Smooth(beside / Meets);
         return edge + off * (run + (1 - run) * own);
     }
 
@@ -366,7 +366,7 @@ public sealed class LandGround(Region region)
                 default:
                     near = Math.Min(near, beside + Landscape.Verge);
                     // both begin below the edge of the strip beside the road, or right at it where a car can leave the road, and the ground under the road lies well below it
-                    double free = 1 - Railed(road, s, off), strip = h - Landscape.Verge * .1, bed = h - Under + (strip - h + Under) * free;
+                    double free = 1 - Railed(road, s, off), strip = h - Landscape.Verge * .1 - .01, bed = h - Under + (strip - h + Under) * free;
                     land += (Flush(land, strip, beside) - land) * free;
                     Dig(Math.Max(bed + beside * 1.5, h - 1.8));
                     Fill(bed - Down(road, s, off, beside));
