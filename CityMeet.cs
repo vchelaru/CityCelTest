@@ -25,14 +25,13 @@ public sealed partial class CityGame
     (string Code, Queue<System.Net.SocketAddress>? Left, bool Searches)? _finds;
 
     /// <summary>What the host reads under its code.</summary>
-    internal IReadOnlyList<string> InternetLines(Host host)
+    internal IReadOnlyList<string> InternetLines()
     {
-        string code = $"Code: {host.Code}";
-        string other = $"Friends at home can still join. Others type this home's internet address, if your router passes on UDP port {HostPort}.";
-        if (_hostMeets is not { } meets) return Local ? [] : SignalAt == null ? [code, other["Friends at home can still join. ".Length..]] : [code, MeetWhy.Library.Text(), other];
-        if (!meets.Tried) return [code, "Opening the game for friends over the internet..."];
-        if (meets.Reached) return [code, "Friends anywhere join with this code: Esc, Join a game, Join with a code."];
-        return [code, meets.Why.Text(), other];
+        string other = $"Friends at home can still join. Others need UDP port {HostPort} passed on.";
+        if (_hostMeets is not { } meets) return Local ? [] : SignalAt == null ? [other["Friends at home can still join. ".Length..]] : [MeetWhy.Library.Text(), other];
+        if (!meets.Tried) return ["Opening the game for friends over the internet..."];
+        if (meets.Reached) return ["Friends anywhere join with this code: Esc, Join a game, Join with a code."];
+        return [meets.Why.Text(), other];
     }
 
     /// <summary>After the host's wire is made: opens the room at the signaling, when there is one and channels can be made here.</summary>

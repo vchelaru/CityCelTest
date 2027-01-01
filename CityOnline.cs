@@ -69,7 +69,8 @@ public sealed partial class CityGame
         }
     }
 
-    IReadOnlyList<string> ITogether.Internet => _party is Host host ? InternetLines(host) : [];
+    IReadOnlyList<string> ITogether.Internet => _party is Host ? InternetLines() : [];
+    string? ITogether.Code => _party is Host host && (!Local || _hostMeets != null) ? host.Code : null;
     IEnumerable<FoundGame> ITogether.Games => _search?.Games ?? [];
     bool ITogether.Looking => _search?.Looking == true;
     bool ITogether.WantsCode => _wantsCode;

@@ -304,9 +304,11 @@ public class PictureTests
         Assert.True(code == 0, text);
         var lines = text.Split('\n');
         Assert.Equal(["Join with a code: Code box 0", "none typed: Code box 0, says Type the code first.", "looks: Looking for a game with that code on your home network...",
-            "wrong code: Code box 0, says No game has that code. Is it typed right, and is the host still in the game?", "joined at home: True, closed, at the host Victor, ZOE",
-            "joined over the internet: True, closed, at the host Victor, ZOE", "hosts: Main Resume", "host: Code: 9 letters", "host: Friends anywhere join with this code: Esc, Join a game, Join with a code.",
-            "host, signaling gone: Games over the internet can't be reached. Is this computer online?", "host, signaling gone: Friends at home can still join. Others type this home's internet address, if your router passes on UDP port PORT.", "recorded: all", "codes in it: 0"], lines.Where(l => !l.StartsWith("step: ")));
+            "wrong code: Code box 0, says No game has that code. Is it typed right, and is the host still in the game?", .. with == "pad" ? Array.Empty<string>() : ["pasted: True, ' acde-fghj'"], "joined at home: True, closed, at the host Victor, ZOE",
+            "joined over the internet: True, closed, at the host Victor, ZOE", "hosts: Main Resume", "host: Friends anywhere join with this code: Esc, Join a game, Join with a code.",
+            $"before: says {(with == "pad" ? "A: copy it, to send it to a friend" : "Click or Enter: copy it, to send it to a friend")}", $"the row of the code: Main Code: XXXX-XXXX, in the clipboard True, says {PauseMenu.CopiedSays}",
+            .. with == "pad" ? Array.Empty<string>() : [$"a click on the code: in the clipboard True, says {PauseMenu.CopiedSays}"],
+            "host, signaling gone: Games over the internet can't be reached. Is this computer online?", "host, signaling gone: Friends at home can still join. Others need UDP port PORT passed on.", "recorded: all", "codes in it: 0"], lines.Where(l => !l.StartsWith("step: ")));
         // how long each step shows depends on the computer: the first is always there, and the host is asked every 2 s
         Assert.Equal("step: Looking for a game with that code on your home network...", lines.First(l => l.StartsWith("step: ")));
         Assert.Contains("step: Waiting for the host's answer...", lines);
