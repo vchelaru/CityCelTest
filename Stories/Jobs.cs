@@ -10,9 +10,12 @@ public static partial class QuestActions
     {
         /// <summary>Yen in any case, and for each 100 m.</summary>
         public readonly int Always, Per100;
+        /// <summary>As it is written.</summary>
+        public readonly string Text;
 
         public Pay(QuestRow row)
         {
+            Text = row.Details;
             var w = row.Details.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             static bool Yen(string word, out int yen) => int.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out yen) && yen > 0;
             if (w is [var all] && Yen(all, out Always)) return;

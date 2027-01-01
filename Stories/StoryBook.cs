@@ -53,6 +53,8 @@ public sealed class StoryBook
 public sealed record Talk(string Name, bool Radio)
 {
     internal Line[] Lines = [];
+    /// <summary>All that is said in it, whatever is answered.</summary>
+    public string Said => string.Join(" / ", Lines.OfType<Say>().Select(s => s.Speaker == "" ? s.Text : $"{s.Speaker}: {s.Text}"));
 }
 
 public sealed record Quest(string Name, string Title)

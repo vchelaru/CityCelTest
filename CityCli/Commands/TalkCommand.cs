@@ -43,18 +43,28 @@ static class TalkCommand
             if (on.Length == 2 || args.Get("type") != null) return (PlaceSheet.Buildings(region, town!, section, on.Length == 2 ? on[1] : null, args.Get("type")), 0);
             return (string.Join('\n', Missing(region).Append(PlaceSheet.Run(region, town!, section, Path.GetFullPath(args.Get("dir") ?? Path.Combine(CityFiles.Root, "out", "places")), size, args.Get("text") != null))), 0);
         }
+        bool quest = args.Positional is [var played] && book.Played.Exists(q => q.Quest.Name == played);
+        if (quest && (args.Get("text") ?? args.Get("damage")) != null)
+        {
+            if (new[] { "from", "only", "pick", "hour", "pad", "at", "size", "dir" }.Any(o => args.Get(o) != null)) throw args.Wrong("--text and --damage tell about a quest without playing it, and go with its name only");
+            return (QuestFacts.Of(region, book, args.Positional[0], args.Get("damage") is { } list ? Levels(list) : QuestFacts.Usual), 0);
+        }
+        float[] Levels(string list)
+        {
+            var levels = list.Split(',').Select(n => float.TryParse(n, System.Globalization.CultureInfo.InvariantCulture, out float v) && v is >= 0 and < 100 ? v : throw args.Wrong($"--damage needs percents from 0 to 99 in rising order, such as 10,25,40,60, not '{list}'")).ToArray();
+            return levels.Length <= 8 && levels.SequenceEqual(levels.Order().Distinct()) ? levels : throw args.Wrong($"--damage needs up to 8 percents in rising order, such as 10,25,40,60, not '{list}'");
+        }
         if (args.Get("damage") is { } damages)
         {
             if (args.Positional.Count > 0 || new[] { "from", "only", "pick", "hour", "pad", "text" }.Any(o => args.Get(o) != null)) throw args.Wrong("--damage shows the car at several damages at a place, and goes with --at, --size and --dir only");
-            var levels = damages.Split(',').Select(n => float.TryParse(n, System.Globalization.CultureInfo.InvariantCulture, out float v) && v is >= 0 and < 100 ? v : throw args.Wrong($"--damage needs percents from 0 to 99 in rising order, such as 10,25,40,60, not '{damages}'")).ToArray();
-            if (levels.Length > 8 || !levels.SequenceEqual(levels.Order().Distinct())) throw args.Wrong($"--damage needs up to 8 percents in rising order, such as 10,25,40,60, not '{damages}'");
+            var levels = Levels(damages);
             var places = region.Plan.Hubs.SelectMany(StoryPlaces.Named).ToList();
             if (places.Find(p => p.Name == args.Get("at")) is not { } where) throw args.Wrong($"--damage needs --at <place>, with a name that \"citycli talk\" lists{(args.Get("at") is { } no ? $": there is no place '{no}'" : "")}");
             return (DamageSheet.Run(region, where, levels, Path.GetFullPath(args.Get("dir") ?? Path.Combine(CityFiles.Root, "out", "talks")), size), 0);
         }
         if (args.Get("at") != null) throw args.Wrong("--at is for --damage");
         if (args.Get("type") != null) throw args.Wrong("--type is for --places");
-        if (args.Get("text") != null) throw args.Wrong("--text is for --places");
+        if (args.Get("text") != null) throw args.Wrong("--text is for --places and for a quest of quests/");
         if (args.Positional.Count == 0) return (List(book, region.Plan.Hubs.SelectMany(StoryPlaces.Named).Select(p => p.Name), Unlit(book, region)), 0);
 
         var name = args.Positional[0];
@@ -111,7 +121,7 @@ static class TalkCommand
     static IEnumerable<string> Words(StoryBook book, IEnumerable<string> places)
     {
         foreach (var q in book.InOrder)
-            yield return $"quest {q.Quest.Name} of quests/: {q.Quest.Title}. Points: {string.Join(", ", Story.Points(q).Select(p => $"{p} (row {q.Lines[Array.FindIndex(q.Rows, r => r.Point == p)]})"))}{(q.Next == "" ? "" : $". Then {q.Next}")}{(q.Opens is { } open ? $". Waits at {open.Spot.Name}{(open.Text == "" ? "" : $": {open.Text}")}" : "")}";
+            yield return $"quest {q.Quest.Name} of quests/: {q.Quest.Title}. Points: {string.Join(", ", Story.Points(q).Select(p => $"{p} (row {q.Lines[Array.FindIndex(q.Rows, r => r.Point == p)]})"))}{(q.Next == "" ? "" : $". Then {q.Next}")}{(q.Opens is { } open ? $". Waits at {open.Spot.Name}{(open.Text == "" ? "" : $": {open.Text}")}{(open.EveryTime ? ", every time" : "")}" : "")}";
         if (book.Played.Count == 0) yield break;
         string Files(string folder, string ending) => Path.Combine(CityFiles.Root, folder) is var f && Directory.Exists(f) ? string.Join(", ", Directory.GetFiles(f, "*" + ending).Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal)) : "";
         yield return $"  place: {string.Join(", ", places)}";
@@ -164,8 +174,9 @@ static class TalkCommand
             }
     }
 
-    static string List(StoryBook book, IEnumerable<string> places, IEnumerable<string> unlit) => string.Join('\n', book.Talks.Values.Select(t => $"{(t.Radio ? "radio" : "talk ")} {t.Name}{(book.Spots.Where(s => s.Talk == t).Select(s => FormattableString.Invariant($" at {s.Place.X:0},{s.Place.Y:0}")).ToArray() is { Length: > 0 } at ? string.Concat(at) : "  (no spot starts it)")}")
+    static string List(StoryBook book, IEnumerable<string> places, IEnumerable<string> unlit) => string.Join('\n', book.Talks.Values.Select(t => $"{(t.Radio ? "radio" : "talk ")} {t.Name}{(book.Spots.Where(s => s.Talk == t || s.ClosedTalk == t).Select(s => FormattableString.Invariant($" at {s.Place.X:0},{s.Place.Y:0}")).ToArray() is { Length: > 0 } at ? string.Concat(at) : "  (no spot starts it)")}")
         .Concat(book.Spots.Where(s => s.Opens != null).Select(s => FormattableString.Invariant($"spot {s.Name} opens {s.Opens} at {s.Place.X:0},{s.Place.Y:0}")))
+        .Concat(book.Spots.Where(s => s.Plays != null).Select(s => FormattableString.Invariant($"spot {s.Name} plays {s.Plays} at {s.Place.X:0},{s.Place.Y:0}{(s.Hours is { } open ? $", open {open}" : "")}")))
         .Concat(book.Quests.Where(q => !book.Played.Exists(p => p.Quest == q)).Select(q => $"quest {q.Name}: {q.Title} ({string.Join(", ", q.Steps.Select(s => s.Name))})"))
         .Concat(Words(book, places))
         .Concat(Faces(CityFiles.Faces(), Drawn(), book.Played.SelectMany(q => q.Said.Select(s => (q.Quest.Name, s.Row, s.Speaker, s.Mood)))).Skip(1))

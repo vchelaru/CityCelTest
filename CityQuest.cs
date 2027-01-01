@@ -22,8 +22,10 @@ public sealed partial class CityGame
     (Vector3 Eye, Vector3 Target)? _lookFrom;
     float _looked, _lookFor;
 
-    /// <summary>What the window of Esc offers while a quest plays: to leave it.</summary>
-    (string Title, Action Do)? LeaveStory() => _story?.Playing is { } now ? ($"Leave the story: {now.Quest.Title}", _story.Leave) : null;
+    /// <summary>What the window of Esc offers: every quest, but none in Free Mode, and to leave the one that plays.</summary>
+    ((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But) StoriesNow() => _story == null || _justDriving ? ([], null, null) :
+        (_story.Book.InOrder.Where(q => !_story.Hides(q)).Select(q => (q.Quest.Title, (Action)(() => PlayQuest(q)))).ToArray(),
+        _story.Playing is { } now ? ($"Leave the story: {now.Quest.Title}", _story.Leave) : null, Together ? "Only when you play alone" : null);
 
     /// <summary>A plain start by a player opens on the title screen. Every argument asks for something else: a run, a test, a game with others, a game without a window.</summary>
     internal static bool OpensOnTitle(string[] args) => args.Length == 0;
@@ -251,14 +253,7 @@ public sealed partial class CityGame
     float Meters(QuestPlace from, QuestPlace to)
     {
         if (_meters.TryGetValue((from, to), out float known)) return known;
-        var (way, front) = (new List<Flat>(), from.Front - from.Stop);
-        float meters = Flat.Distance(from.Stop, to.Stop);
-        if ((_measures ??= new Traffic.Route(_roadMap)).From(to.Stop, from.Stop, null, MathF.Atan2(-front.X, front.Y), way) && way.Count > 1)
-        {
-            meters = Flat.Distance(way[^1], to.Stop);
-            for (int i = 1; i < way.Count; i++) meters += Flat.Distance(way[i - 1], way[i]);
-        }
-        return _meters[(from, to)] = meters;
+        return _meters[(from, to)] = (_measures ??= new Traffic.Route(_roadMap)).Meters(from.Stop, from.Front, to.Stop);
     }
 
     void ArriveLater()

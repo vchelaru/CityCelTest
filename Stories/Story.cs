@@ -291,8 +291,11 @@ public sealed partial class Story
         }
         Inside = null;
         if (Offers(spot) is { } quest) Begin(quest);
-        else if (spot.Talk != null) Begin(spot.Talk);
-        if (spot.Opens == null) Use(spot);                // what it opens may be left without having done anything there: then it is offered again
+        else if (spot.Talk != null)
+        {
+            Begin(spot.Talk);
+            Use(spot);                                    // a shop or a job can be wanted again at once: who left it by mistake needn't drive away first
+        }
         return spot;
     }
 }

@@ -332,6 +332,33 @@ public class QuestTests
         Assert.Contains("something is missing", f.Refuses("new-quest", "short", "home"));
     }
 
+    /// <summary>More than fit: the list moves along with the chosen one, which is always in view.</summary>
+    [Theory]
+    [InlineData("keys")]
+    [InlineData("pad")]
+    public void The_list_of_stories_shows_every_file_and_scrolls(string with)
+    {
+        using var f = new Folder(Plan);
+        for (int i = 1; i <= 30; i++) f.Write($"quests/s{i:00}.csv", $"point,place,action,who,details\na,home,start,,Story number {i}\n,,say,Dad,Number {i}.\n,,end,,");
+        var told = f.Draw("stories", with);
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal($"""
+            first: Story number 1, 1 to 7, {(with == "pad" ? "D-pad: choose     A: start     B: back" : "Up, Down: choose     Enter: start     Esc: back")}
+            6 down: Story number 7, 1 to 7
+            7 down: Story number 8, 2 to 8
+            29 down: Story number 30, 24 to 30
+            30 down: Back, 24 to 30
+            31 down: Story number 1, 1 to 7
+            2 up: Story number 30, 24 to 30
+            9 up: Story number 23, 23 to 29
+            the wheel: Story number 24, 24 to 30
+            back: Main Resume
+            begins: Number 8.
+            leave: Main Leave the story: Story number 8
+            left: closed, nothing plays
+            """, told.Text);
+    }
+
     /// <summary>Every test, tool and game with others starts with arguments and goes straight into the game.</summary>
     [Fact]
     public void Only_a_start_without_arguments_opens_on_the_title_screen()
@@ -343,7 +370,7 @@ public class QuestTests
 
     /// <summary>
     /// The game opens on its name with Story Mode, Free Mode and Exit. Free Mode is the city with its shops and without quests and talks, Story Mode begins the first quest that wasn't played,
-    /// and never one that lies in wait. The window of Esc lists no stories, and its row Title screen leads back. PICTURES: a folder for pictures of it.
+    /// and never one that lies in wait. The window of Esc has the row Stories only in Story Mode, without a job that can be taken again and again, and its row Title screen leads back. PICTURES: a folder for pictures of it.
     /// </summary>
     [Theory]
     [InlineData("keys")]
@@ -353,6 +380,7 @@ public class QuestTests
     {
         using var f = City();
         f.Write("quests/a_repair.csv", Repair);
+        f.Write("quests/b_job.csv", Repair.Replace("damage over 8", "\"damage over 8, every time\"").Replace("Repair", "Job"));
         f.Write("talks/one.txt", "talk hello\nMika: Hi.\nspot mika\n  place Alpha.Main at 60\n  radius 3\n  starts hello\nspot shop\n  place Alpha.Main at 20\n  radius 4\n  action Repair your car\n  name Mori's\n  opens repair_shop\n");
         var told = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["title-screen", with, Path.Combine(pictures, with)] : ["title-screen", with]);
         Assert.True(told.Code == 0, told.Text);
@@ -362,7 +390,7 @@ public class QuestTests
             {(with == "mouse" ? "" : "rows: Story Mode, Free Mode, Exit\n")}back: Title Story Mode, {(with == "pad" ? "D-pad: choose     A: do it" : "W, S: choose     Enter: do it")}
             Free Mode: closed, just driving, 0 quests, 0 talks, 1 places, nothing plays
             {(with == "mouse" ? "" : $"Esc: Resume, Restart, {rows}\n")}Title screen: Title Story Mode
-            Story Mode: closed, the story, 3 quests, 1 talks, 1 places, plays night{(with == "keys" ? $"\nEsc in a quest: Resume, Restart, Leave the story: Night, {rows}" : "")}
+            Story Mode: closed, the story, 4 quests, 1 talks, 1 places, plays night{(with == "mouse" ? "" : $"\nEsc in a quest: Resume, Restart, Leave the story: Night, Stories, {rows}\nStories: Night, Morning, Back\nthe second one: closed, the story, 4 quests, 1 talks, 1 places, plays waking")}
             """, told.Text);
     }
 

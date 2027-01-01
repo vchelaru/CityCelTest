@@ -68,6 +68,16 @@ public sealed class Route(RoadMap map, float around = 60, bool shortest = false,
         return _ways!.Result.From(place, height, heading, way, around);
     }
 
+    /// <summary>How long that way is for a car that stands at a place, on its side of the road. front: what it stands before. Straight where no road leads there.</summary>
+    public float Meters(Vector2 from, Vector2 front, Vector2 to)
+    {
+        var way = new List<Vector2>();
+        if (!From(to, from, null, MathF.Atan2(from.X - front.X, front.Y - from.Y), way) || way.Count < 2) return Vector2.Distance(from, to);
+        float meters = Vector2.Distance(way[^1], to);
+        for (int i = 1; i < way.Count; i++) meters += Vector2.Distance(way[i - 1], way[i]);
+        return meters;
+    }
+
     bool Begin(Vector2 goal, bool wait)
     {
         int region = map.RegionAt(goal.X, goal.Y);

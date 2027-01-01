@@ -61,6 +61,9 @@ public sealed class QuestTerms
         (After, Before, States, _measures, Facts, _facts) = ([.. after], [.. before], [.. states], [.. states.Select(s => measures[s.What])], [.. holds], [.. holds.Select(h => facts[h.What])]);
     }
 
+    /// <summary>Whether what it says about the player would hold, with the quests and the hour left out. measure: how much each is. fact: what can be so or not.</summary>
+    public bool Would(Func<string, float> measure, Func<string, bool> fact) => States.All(s => !(measure(s.What) <= s.Over) && !(measure(s.What) >= s.Under)) && Facts.All(f => fact(f.What) == f.Is);
+
     static string Opposite(string fact) => fact.Replace("can ", "can't ");
 
     /// <summary>anyHour: whatever the clock says.</summary>

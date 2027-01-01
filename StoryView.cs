@@ -137,6 +137,9 @@ public sealed partial class StoryView
     /// <summary>One of the choices is marked. In a call that is only so for the gamepad: the keys drive on, and the numbers answer.</summary>
     bool Marks => Talks || ButtonsLast();
 
+    /// <summary>For tests: the wrap-up, for as long as it shows. Seen has it not, as it leaves by the clock.</summary>
+    internal string? Over => _wrap.All.Visible ? $"[{_wrap.Title.Text} / Done!{string.Concat(_wrap.Rows.Where(r => r.Row.Visible).Select(r => $" / {((TextRuntime)r.Row.Children[0]).Text} {r.Yen.Text}"))}]" : null;
+
     /// <summary>For tests: what can be read on the screen.</summary>
     internal string Seen
     {
@@ -145,7 +148,6 @@ public sealed partial class StoryView
             var all = new List<string>();
             void See(ContainerRuntime part, string text) { if (part.Visible) all.Add(text); }
             See(_hint.All, $"hint {(_press ? $"[{_hintKey}] " : "")}{_hint.Text.Text}");
-            See(_wrap.All, $"over [{_wrap.Title.Text} / Done!{string.Concat(_wrap.Rows.Where(r => r.Row.Visible).Select(r => $" / {((TextRuntime)r.Row.Children[0]).Text} {r.Yen.Text}"))}]");
             See(_quest.All, $"quest [{_quest.Title.Text} / {_quest.Step.Text}]");
             foreach (var (box, name) in new[] { (_talk, "talk"), (_radio, "radio") })
             {
