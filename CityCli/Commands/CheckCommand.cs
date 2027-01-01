@@ -83,7 +83,7 @@ static class CheckCommand
             string[] draws = missing.Length == 0 ? [.. Took.Of("draw estimate", () => DrawEstimate.Report(built.Value, i, section).ToArray())] : ["draws: not estimated, because models are not exported yet"];
             lines.AddRange(draws);
             if (draws.Length > 1) wrong.Add(new(Bad.Draws, City.Text(new(region.Plan.Hubs[i].Line, string.Join(". ", draws)))));
-            wrong.AddRange(TownShape.Of(region.Plan.Hubs[i]).Warnings().Select(m => new Flaw(Bad.Shape, City.Text(m))));
+            wrong.AddRange(TownShape.Of(region.Plan.Hubs[i]).Warnings().Where(m => section == null || m.Line.Section == section).Select(m => new Flaw(Bad.Shape, City.Text(m))));
             wrong.AddRange(Repeats.Wrong(region, i, section).Select(m => new Flaw(Bad.Repeats, City.Text(m))));
         }
         lines.Add(missing.Length > 0
