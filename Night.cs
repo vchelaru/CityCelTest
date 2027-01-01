@@ -23,6 +23,8 @@ static class Night
     public static float Lamps(double hour) => Step(Late(hour), 17.6, 17.9) * (1 - Step(Late(hour), 29, 29.3));
     /// <summary>Share of the windows that are lit: most in the evening, few after midnight.</summary>
     public static float Lit(double hour) { double h = Late(hour); return .02f + .56f * Step(h, 17.4, 20) * (1 - .8f * Step(h, 21.5, 25.5)) * (1 - Step(h, 29, 30)); }
+    /// <summary>The light of a town on the sky behind it: it falls with the windows after 21:30, to 60 %, because the street lamps stay on.</summary>
+    public static float Glow(double hour) => Lamps(hour) * (1 - .4f * Step(Late(hour), 21.5, 25.5));
     /// <summary>1 by day and until sunset, 0 in the night.</summary>
     public static float Day(double hour) => 1 - Step(Late(hour), 18, 20) + Step(Late(hour), 28.5, 30);
     public static float MoonStrength(double hour) => Moon ? Step(Late(hour), 19, 20) * (1 - Step(Late(hour), 28, 29)) : 0;
@@ -176,7 +178,11 @@ sealed class NightLights : IDisposable
                         break;
                     case "konbini": Front(c, 0, 5, Cool, 1.1f); break;
                     case "supermarket": Front(c, 15.5f, 7, Cool, 1.1f); break;
-                    case "shop" or "ramen" or "zakkyo" or "depato" or "bathhouse" or "ryokan" or "sangai" or "tsumairi" or "hiraya" or "kurashop" or "station" or "mainstation": Front(c, 0, 2.9f, Warm, 1); break;
+                    case "grandinn":                     // the lamps beside its entrance
+                        Round(new(-6.3f, -2, 1.45f), 5, Warm, .3f, c);
+                        Round(new(6.3f, -2, 1.45f), 5, Warm, .3f, c);
+                        break;
+                    case "shop" or "ramen" or "zakkyo" or "depato" or "bathhouse" or "ryokan" or "sangai" or "tsumairi" or "hiraya" or "kurashop" or "station" or "mainstation" or "okeya" or "kajiya" or "tateguya": Front(c, 0, 2.9f, Warm, 1); break;
                     case "office" or "pencil" or "gridhotel" or "slittower" or "adhouse": Front(c, 0, 2.4f, new(214, 236, 220), .7f); break;
                 }
                 void Front(in Copy c, float half, float reach, Color color, float strength)
@@ -383,7 +389,7 @@ sealed class NightLights : IDisposable
         Array.Clear(_glows);
         var all = _towns.Select(t => (t, Far: Flat.Distance(t.Middle, here))).ToArray();
         foreach (var (t, d) in all) close = Math.Min(close, Math.Max(d - t.Reach, 0));
-        float dark = Night.Moonlit(hour) ? Night.MoonStrength(hour) : 0, glow = Night.Lamps(hour) * (hour is > 12 and < 19 ? (float)Math.Clamp((hour - 18.3) / .7, 0, 1) : 1);
+        float dark = Night.Moonlit(hour) ? Night.MoonStrength(hour) : 0, glow = Night.Glow(hour) * (hour is > 12 and < 19 ? (float)Math.Clamp((hour - 18.3) / .7, 0, 1) : 1);
         _ambient.SetValue(Vector3.Lerp(Vector3.One, new Vector3(1.12f), dark) * MathHelper.Lerp(1, .42f, dark * Math.Clamp(close / 260, 0, 1)));
         int i = 0;
         if (Night.Far)

@@ -10,6 +10,11 @@ public sealed record SteamLine(double X, double Y, double Z, double Strength, do
 
 /// <summary>Something that stands around a landmark: x to the right of its middle, y back from the sidewalk. Or something loose before any other building, and then y counts from its front wall, below 0 toward the street.</summary>
 public sealed record Thing(string Piece, double X, double Y, int Turn, string Color);
+/// <summary>Where the name of a building is written: the middle of its letters, measured like its things, and the room for them. Text: what it says when the plan gives no name.</summary>
+public sealed record NameSpot(double X, double Y, double Z, double Width, double Height, string Text, string Ink)
+{
+    public string Piece(string name) => FormattableString.Invariant($"lettering_{Width * 10:0}_{Height * 10:0}_{(name == "" ? Text : name)}_{Ink}");
+}
 /// <summary>A piece of a landmark's land with another ground, measured like its things.</summary>
 public sealed record Ground(string Kind, Rect Area);
 
@@ -29,6 +34,7 @@ public sealed class BuildingType
     public readonly List<SteamLine> Steam = new();
 
     public readonly List<(double X, double Y, double Z, int Width, int Height)> Boards = new();      // billboards, their sizes in tenths of a meter
+    public NameSpot? Sign;                                                       // its name, which a line of the plan can change
     public readonly List<(double X, double Z, int Most)> Signs = new();           // columns of signs that stick out from the front wall
 
     public readonly List<(Rect Area, bool Tall)> Solids = new();                 // what stops a car. None: all of it. Tall: it also hides the car from the camera
@@ -40,7 +46,7 @@ public sealed class BuildingType
     public readonly List<Ground> Grounds = new();
     static readonly string[] Pavings = { "pave_sidewalk", "pave_stone", "pave_concrete", "pave_sand", "pave_asphalt" };
 
-    public LotType Lot => new(Name, new[] { Walls.Length > 0 ? "wall" : "", Roofs.Length > 0 ? "roof" : "" }.Where(o => o != "").ToArray());
+    public LotType Lot => new(Name, new[] { Walls.Length > 0 ? "wall" : "", Roofs.Length > 0 ? "roof" : "", Sign != null ? "name" : "" }.Where(o => o != "").ToArray());
 
     public static BuildingType Parse(string name, string text)
     {
@@ -97,6 +103,12 @@ public sealed class BuildingType
                     if (o.Length != 5 || o.Any(double.IsNaN) || o[3] < 2 || o[4] < 1) throw Bad("write it as: board <x> <y> <z> <width> <height>, from the foot of its frame");
                     type.Boards.Add((o[0], o[1], o[2], (int)Math.Round(o[3] * 10), (int)Math.Round(o[4] * 10)));
                     break;
+                case "name":
+                    var b = Numbers(1, 6);
+                    if (w.Length != 8 || b.Length != 5 || b.Any(double.IsNaN) || b[3] < .5 || b[4] < .2) throw Bad("write it as: name <x> <y> <z> <width> <height> <text> <color>, from the middle of its letters");
+                    if (!Plan.FitsSign(w[6])) throw Bad($"the text of a name {Plan.SignRule}");
+                    type.Sign = new(b[0], b[1], b[2], b[3], b[4], w[6], w[7]);
+                    break;
                 case "signs":
                     var c = Numbers(1, w.Length);
                     if (c.Length != 3 || c.Any(double.IsNaN) || c[2] < 1) throw Bad("write it as: signs <x> <z of the lowest> <how many at most>");
@@ -119,7 +131,7 @@ public sealed class BuildingType
                     if (w.Length != 3 || !Plan.AreaTypes.Contains(w[1])) throw Bad($"write it as: area <{string.Join('|', Plan.AreaTypes)}> <how often>");
                     type.Areas[w[1]] = Number(2, 0);
                     break;
-                default: throw Bad($"'{w[0]}' is not one of: width, depth, beside, front, door, eaves, paving, wall, roof, solid, steam, board, signs, far, area, put, and for a landmark: land, ground");
+                default: throw Bad($"'{w[0]}' is not one of: width, depth, beside, front, door, eaves, paving, wall, roof, solid, steam, board, name, signs, far, area, put, and for a landmark: land, ground");
             }
         }
         if (type.Width == 0 || type.Depth == 0) throw new FormatException($"buildings/{name}.txt: width and depth are missing");

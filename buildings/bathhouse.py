@@ -96,7 +96,9 @@ def build(name, width, depth):
     s.m.box((0, -1.8, .12), (8.4, 3.8, .24), "stone")
     curved_roof(s, 10.4, -4.2, .6, 4.3, 2.3, "roof_blue")
     porch = (Vector((0, -3.4, 0)), Vector((0, -1, 0)))
-    s.sign((Vector((0, -3.95, 0)), Vector((0, -1, 0))), "湯ノ花", 0, 5.05, 3.4, 1.05, "wood_dark", "yellow", .1, rim="yellow")
+    board = (Vector((0, -3.95, 0)), Vector((0, -1, 0)))                      # the name on it comes from the plan
+    s.slab(board, 0, 5.05, 3.54, 1.19, .07, "yellow")
+    s.slab(board, 0, 5.05, 3.4, 1.05, .1, "wood_dark")
     s.slab(front, 0, 1.6, 5.4, 2.8, .1, "wood_dark")
     s.slab(front, 0, 1.6, 4.8, 2.6, .05, "yellow", .1)
     for i in range(7):
