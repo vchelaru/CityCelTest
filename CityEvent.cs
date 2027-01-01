@@ -44,10 +44,11 @@ public sealed partial class CityGame
     bool KeepsRound => _party is null or Host;
     /// <summary>Who is in the game, for a round: alone, the one player.</summary>
     bool IsThere(int player) => _party is { } party ? party[player] != null : player == 0;
-    /// <summary>s of the clock that all computers share, which is that of the host's traffic. Null: there is none, and a round's clock is as it is said.</summary>
-    double? SharedNow => _shared != null && _traffic != null ? _traffic.Seconds : null;
+    /// <summary>s of the clock that all computers share, which is the host's own, as its packets tell it, see Online.Smooth.There. Null: there is none, and a round's clock is as it is said.</summary>
+    double? SharedNow => _party is Host ? _partyTime : _party is Joining ? _party[0]?.Car.There(_partyTime) : null;
     /// <summary>Where the event leads those who take part, as a quest leads somewhere: the line on the maps goes there, and a circle stands there.</summary>
     Flat? EventLeads => _round is { } r && r.In[Me] ? r.Of.Leads(r) : null;
+    double _eventStepped;                                                // when the round last went on
     Party? _roundOf;                                                     // the game that the round belongs to: it ends with it
     /// <summary>It is held: the round counts down, or the car is out.</summary>
     bool EventHolds => InEvent && (_round!.Stage == Online.Stage.Ready || _round.Out[Me]);
@@ -246,6 +247,10 @@ public sealed partial class CityGame
     void StepEvent(float seconds)
     {
         if (_party != _roundOf) _round = null;                           // the game that it was in is over, or another one began
+        // with others by the real time, as the clock that all share: a long frame here doesn't let this computer go later than the others
+        float real = (float)Math.Clamp(_partyTime - _eventStepped, 0, 5);
+        _eventStepped = _partyTime;
+        if (_party != null) seconds = real;
         if (KeepsRound && _round is { } r)
         {
             for (int n = 0; n < Party.Players; n++)

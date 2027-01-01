@@ -62,6 +62,11 @@ public sealed class RaceTests
         Assert.Null(Race.Grid(Road(Street, from: 0), first, 6));             // two rows of two, and then the road ends
         Assert.NotNull(Race.Grid(Road(Street, from: 0), first, 4));
         Assert.Null(Race.Grid([], first, 1));
+        // two who play, on a road with room for two rows of two: a grid for them and for two more who may come, though six can play
+        var few = Race.Grid(Road(Street, from: 0), first, 6, least: 2)!;
+        Assert.Equal(4, few.Length);
+        Assert.Null(Race.Grid(Road(Street, from: 0), first, 6, least: 5));
+        Assert.NotNull(Round.Begin(Race, [true, true], 1, few, Race.Setup(End)));
     }
 
     [Fact]
@@ -198,6 +203,12 @@ public sealed class RaceTests
         var read = Round.Read(r.Bytes(said), [Race], said + late)!;
         Assert.Equal(Stage.Ready, read.Stage);
         Assert.Equal(said + Race.Counts - 1, said + late + read.Clock, 3);
+        // nobody waits for the host's word that it runs: at that moment everybody is let go, and a word of the countdown that comes later changes nothing
+        read.Passes(read.Clock + .1f);
+        Assert.Equal((Stage.On, Race.Lasts), (read.Stage, read.Clock));
+        var old = Round.Read(r.Bytes(said), [Race], said + Race.Counts - 1 + .3)!;
+        Assert.Equal(Stage.On, old.Stage);
+        Assert.Equal(.3f, old.Ran, 3);
         // and while it runs, the time since "Go!" is the same everywhere
         r.Step(Race.Counts);
         r.Step(20);

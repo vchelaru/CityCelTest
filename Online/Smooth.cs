@@ -38,6 +38,18 @@ public sealed class Smooth
     /// <summary>Whether what happened there at this moment is seen here now.</summary>
     public bool Sees(uint stamp) => !Any || _poses[^1].At + (int)(stamp - _stamp) / 1000.0 <= Shown;
 
+    /// <summary>
+    /// What the clock there shows now, in seconds, by the fastest of the last packets: one that comes late after a hiccup changes nothing, and neither does a long frame on either
+    /// computer. It is behind by what the fastest packet took, some hundredths of a second. Null without any packet.
+    /// </summary>
+    public double? There(double now)
+    {
+        if (!Any) return null;
+        double least = double.MaxValue;
+        for (int i = 0; i < Math.Min(_count, _took.Length); i++) least = Math.Min(least, _took[i]);
+        return now - least;
+    }
+
     /// <summary>stamp: when it was, in milliseconds of the clock there.</summary>
     public void Take(uint stamp, in Pose pose, double now)
     {

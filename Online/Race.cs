@@ -63,9 +63,10 @@ public sealed class Race : Event
     /// <summary>
     /// Where so many cars begin: in the lanes of the road at the first place, beside each other where the road has lanes for it and row after row behind, all along the road the way that
     /// the first one looks. lanes: places in the middle of lanes with their way, a meter apart along each, clear of crossings, as LaneSpots finds them; those of the other side of the road count too,
-    /// because no traffic drives during the start. Null: the road there has no room for so many, as before a crossing.
+    /// because no traffic drives during the start. least: so many must have a place, those who are in the game; the places beyond them are for whoever joins before it begins, as far as
+    /// the road has room. Null: it has no room for the least, as before a crossing.
     /// </summary>
-    public static Place[]? Grid(IEnumerable<Place> lanes, Place first, int count)
+    public static Place[]? Grid(IEnumerable<Place> lanes, Place first, int count, int? least = null)
     {
         var (sin, cos) = MathF.SinCos(first.Heading);
         Vector2 ahead = new(cos, sin), left = new(-sin, cos);
@@ -106,6 +107,6 @@ public sealed class Race : Event
             }
             foreach (float side in taken.OrderBy(MathF.Abs)) if (places.Count < count) places.Add(new(first.At - ahead * (row * Row) + left * side, first.Heading));
         }
-        return places.Count < count ? null : [.. places];
+        return places.Count < (least ?? count) ? null : [.. places];
     }
 }
