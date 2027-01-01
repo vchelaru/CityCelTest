@@ -163,6 +163,7 @@ sealed class Folder : IDisposable
         {
             Directory.SetCurrentDirectory(Before);
             CityFiles.OtherPlan = CityFiles.OtherLand = null;        // they lie in this folder, and the next test may read the city without City.Open
+            CityFiles.FindRoot();                                    // and so did the root, for a test that reads CityFiles.Root without asking for it again
         }
         GiveBack();
         Directory.Delete(Root, true);
