@@ -158,8 +158,8 @@ public sealed record AreaPlan(Zone Zone, Rect Land, Written Line, double Built =
 public sealed record CenterPlan(double X, double Y, double Dense, double Reach, Written Line, double Trees = 1);
 /// <summary>Where the highest buildings of a town stand. From Floors there they get lower in all directions, down to 2 at Reach.</summary>
 public sealed record HighestPlan(double X, double Y, int Floors, double Reach);
-/// <summary>Building: what stands there in place of the small station, a type of buildings/.</summary>
-public sealed record LandmarkPlan(string Type, Road Road, double At, int Side, Written Line, string? Building = null);
+/// <summary>Building: what stands there in place of the small station, a type of buildings/. Name: what its sign says.</summary>
+public sealed record LandmarkPlan(string Type, Road Road, double At, int Side, Written Line, string? Building = null, string Name = "");
 public sealed record LotPlan(Road Road, double At, int Side, string Type, IReadOnlyDictionary<string, string> Options, Written Line, bool Centered = false);
 
 /// <summary>Layer 1 of one hub: what a person writes. See the comments in city.txt for the format. RegionPlan reads the whole file.</summary>
@@ -171,6 +171,9 @@ public sealed class Plan
         new("townhouse", new[] { "wall", "roof" }), new("apartment", new[] { "wall", "floors" }, 2, 7), new("machiya", new[] { "wall", "roof" }), new("kura", Array.Empty<string>()),
         new("office", new[] { "wall", "floors" }, 5, 16), new("warehouse", new[] { "wall", "roof" }), new("yard", Array.Empty<string>()),
     };
+    /// <summary>A text on a sign is a part of its model's name.</summary>
+    public static bool FitsSign(string text) => text.Length is > 0 and <= 12 && text.IndexOfAny(['_', '/']) < 0;
+    public const string SignRule = "has 12 letters at most, without _ and /";
     public static IEnumerable<LotType> LotTypes => BuiltIn.Concat(Catalog.Own.Where(t => !t.IsLandmark).Select(t => t.Lot));
     public static readonly string[] ShopKinds = { "book", "fruit", "cafe", "fish", "drug", "flower", "bakery", "bento" };
     public static readonly string[] AreaTypes = { "shopping", "houses", "oldtown", "downtown", "harbor", "park", "plaza" };
@@ -352,12 +355,16 @@ public sealed class Plan
                 break;
             case "landmark":
                 bool larger = w.Length == 8 && w[1] == "station";
-                if (!Shape((w.Length == 7 || larger) && w[2] == "on" && w[4] == "at", $"landmark <{string.Join('|', LandmarkTypes)}> on <road> at <x or y> <side>, and for a larger station = <type of buildings/>")) break;
+                string named = w.Length == 8 && w[7].StartsWith("name=") ? w[7][5..] : "";
+                larger &= named == "";
+                if (!Shape((w.Length == 7 || larger || named != "") && w[2] == "on" && w[4] == "at", $"landmark <{string.Join('|', LandmarkTypes)}> on <road> at <x or y> <side> [name=<text>], and for a larger station = <type of buildings/>")) break;
                 One(w[1], LandmarkTypes);
+                if (named != "" && Catalog.NameSpot(w[1]) == null) Bad($"a {w[1]} has no sign for a name, so leave out '{w[7]}'");
+                else if (named != "" && !FitsSign(named)) Bad($"the name of a {w[1]} {SignRule}");
                 var l = Spot(3);
                 if (larger && !(Catalog.OwnType(w[7]) is { IsLandmark: false } at && at.Width <= CityBuilder.StationWidth && at.Front + at.Depth <= CityBuilder.StationDepth))
                     Bad($"'{w[7]}' is no type of buildings/ that fits a station: up to {CityBuilder.StationWidth} m wide, and {CityBuilder.StationDepth} m from the sidewalk to its back, since the rails lie behind it");
-                if (ok) Landmarks.Add(new(w[1], l.Road, l.At, l.Side, line, larger ? w[7] : null));
+                if (ok) Landmarks.Add(new(w[1], l.Road, l.At, l.Side, line, larger ? w[7] : null, named));
                 break;
             case "lot":
                 bool centered = w.Length > 3 && w[3] == "centered";
@@ -375,6 +382,7 @@ public sealed class Plan
                     if (type == null) continue;
                     if (!type.Options.Contains(kv[0])) Bad(type.Options.Length == 0 ? $"a {type.Name} takes no options, so leave out '{o}'" : $"a {type.Name} has no option '{kv[0]}'. It has: {string.Join(", ", type.Options)}");
                     else if (kv[0] == "floors" && !(int.TryParse(kv[1], out int n) && n >= type.Least && n <= type.Most)) Bad($"floors of a {type.Name} is a number from {type.Least} to {type.Most}");
+                    else if (kv[0] == "name") { if (!FitsSign(kv[1])) Bad($"the name of a {type.Name} {SignRule}"); }
                     else if (kv[0] == "shop") { if (!ShopKinds.Contains(kv[1])) Bad($"shop is one of: {string.Join(", ", ShopKinds)}"); }
                 }
                 if (ok) Lots.Add(new(spot.Road, spot.At, spot.Side, w[6], options, line, centered));
@@ -459,7 +467,7 @@ public sealed class Plan
                 double gated = Number(w[3]);
                 if (Roads.Find(r => r.Name == w[1] && Mine(r)) is not { } entered) { Bad(Missing(w[1])); break; }
                 One(w[4], entered.Ways.Plus, entered.Ways.Minus);
-                if (w[5].Length > 12 || w[5].IndexOfAny(['_', '/']) >= 0) Bad("the text of a gate has 12 letters at most, without _ and /");
+                if (!FitsSign(w[5])) Bad($"the text of a gate {SignRule}");
                 if (gated < entered.A || gated > entered.B) Bad(FormattableString.Invariant($"{entered.Name} runs from {entered.A:0.#} to {entered.B:0.#}, so no gate can stand at {gated:0.#}"));
                 if (ok) Gates.Add(new(entered, gated, w[4] == entered.Ways.Plus ? 1 : -1, w[5], line));
                 break;

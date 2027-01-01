@@ -293,7 +293,7 @@ def school(name, w=44.0, d=9.0):
     s.slab(P, 0, 14.3, .14, 1.15, .03, "black", .2)
     s.slab(P, .38, 13.8, .8, .16, .03, "black", .2)
     s.window(P, 0, 9.6, 3.2, 2.0, "chrome", 3)
-    s.sign(P, "緑ヶ丘小学校", 0, 6.4, 6.4, 1.0, "white", "indigo", .14)
+    s.slab(P, 0, 6.4, 6.4, 1.0, .14, "white")                                # its name comes from the plan
     s.door(P, 0, 3.6, 2.8)
     s.slab(P, 0, 3.6, 5.4, .3, 1.8, "white")
     s.m.cyl((9, -14, 0), (9, -14, 9), .09, "chrome", seg=8)                   # flag pole

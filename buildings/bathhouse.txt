@@ -9,6 +9,9 @@ paving  pave_stone
 wall    wall_cream wall_gray
 roof    roof_blue roof_gray
 
+# Its name: x and y of the middle of the letters, z, the room for them, what it says when the plan has no name=, and the color
+name    0 -4.06 5.05  3.1 .97  銭湯 yellow
+
 # Moving steam, one line for each place it comes from: x to the right and y back from the middle of the front wall, z up, and how strong it is
 # (1 is a chimney). Two more numbers, a width and a depth, make low wisps over a surface such as a pool.
 steam   9.4 13.8 17.3  1

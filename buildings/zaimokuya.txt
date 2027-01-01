@@ -1,0 +1,16 @@
+# A timber yard: boards on end in an open shed, trunks before it, and room to stop. Its model is in zaimokuya.py. Meters.
+land    26 19.5      # its own piece of land: along the road, and away from it. No other building comes here
+width   23           # of the shed, along the road
+depth   8            # away from the road
+front   10           # the yard, with the trunks
+paving  pave_sand
+
+put     truck        -.6 5.6  turn=90
+
+# What stops a car. The yard it can drive on.
+solid   -11.5 0  11.5 8  tall
+solid   -11 -4.9  -4 -1
+solid   5 -3.5  10.8 -1.4
+
+# It has a simpler model for the distance.
+far

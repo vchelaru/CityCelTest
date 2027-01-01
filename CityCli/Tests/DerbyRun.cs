@@ -79,6 +79,43 @@ static class DerbyRun
             game.Components.Remove(see);
             game.Caption = null;
         }
+        // what the game says to the next thing that is tried, and not to the one before
+        var notice = typeof(CityGame).GetField("_notice", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        string Tried(Action tries)
+        {
+            notice.SetValue(game, null);
+            tries();
+            return game.Noticed ?? "nothing";
+        }
+        // Enter at the spot of a shop, as somebody who stands there
+        string Shop(string opens)
+        {
+            if (game.Story.Book.Spots.FirstOrDefault(p => p.Opens == opens) is not { } spot) return "no such shop";
+            game.Put(spot.Place, 0, "place");
+            Frames(.3);
+            string says = Tried(() => Press(Keys.Enter));
+            Frames(.2);
+            return $"{(game.PaintMenu.Open || game.BillMenu.Open ? "open" : "closed")}, says {says}";
+        }
+        // a double click on the open map, which is its jump: 100 m east of the car
+        string MapJump()
+        {
+            var before = game.Car.InWorld;
+            Press(Keys.M);
+            var at = game.OnMap(before + new Flat(100, 0));
+            string says = Tried(() =>
+            {
+                foreach (var button in new[] { ButtonState.Pressed, default, ButtonState.Pressed, default })
+                {
+                    game.Hand = new(at.X, at.Y, 0, button, default, default, default, default);
+                    Frame();
+                }
+            });
+            Frames(.3);
+            bool jumps = game.Jumps;
+            if (game.ShowsMap) Press(Keys.M);
+            return F($"{(jumps ? "jumps" : "no jump")}, moved {Flat.Distance(before, game.Car.InWorld):F1} m, says {says}");
+        }
         var side = new Knock(new(0, -1), 0, new(-1, 0), 20);             // the host's nose into the guest's left side
         var wall = new CarPhysics.Blow(new(0, .7f, .5f), new(0, -1, 0), 9, 1, 1);           // something solid into the own left side
         try
@@ -151,7 +188,7 @@ static class DerbyRun
             ann.Say(Kind.Knock, (side with { Way = new(-1, 0), Theirs = new(-1, 0) }).Bytes());        // nose to nose: a quarter
             Frames(1);
             lines.Add(F($"guest's nose: into a side {nose:F3}, into a nose {game.Round!.Health[a]:F3}"));
-            for (int i = 0; i < 3; i++) { ann.Say(Kind.Knock, side.Bytes()); Frames(.6); }
+            for (int i = 0; i < 3; i++) { Frames(Round.Once + .5); ann.Say(Kind.Knock, side.Bytes()); }          // each a crash of its own
             Wait(() => game.Round is { Stage: Online.Stage.Over }, 5);
             Frames(.2);
             lines.Add($"out: stage {Stage()}, winner {game.Round?.Winner}, why {game.Round?.Why[a]} by {game.Round?.By[a]}, says {game.Noticed}, bars {Bars()}, wall {(game.GateStands ? "stands" : "none")}");
@@ -183,6 +220,39 @@ static class DerbyRun
             Wait(() => game.Jumps, 3);
             Wait(() => !game.Jumps && game.Cover == 0, 10);
             lines.Add(F($"placed again: {Off(game.Round?.Begins(0) ?? default)}, health {game.Round?.Health[0]:F1} {game.Round?.Health[a]:F1}, {Dented()}"));
+            // ---- a shop and the paint shop while it counts down, and the map's jump while it runs: for somebody in it
+            lines.Add($"in it, repair shop: {Shop("repair_shop")}");
+            lines.Add($"in it, paint shop: {Shop("paint_shop")}");
+            game.Put(game.Round!.Begins(0).At, game.Round.Begins(0).Heading, "place");
+            Wait(() => game.Round is { Stage: Online.Stage.On }, 8);
+            lines.Add($"in it, map jump: {MapJump()}, stage {Stage()}, out {game.Round?.Out[0]}");
+            // ---- nobody gets around the wall on the ground: over the low end of the bank beside the floor in the south, and along the end of the bank into the corner in the north
+            var edge = Playground.InCity + Playground.OnDerby(Derby.GateHalf);                  // where the bank begins north of the way in
+            string Drove() => F($"{gate.A.X - game.Car.InWorld.X:F1} m before the wall, far {derby.Far(game.Car.InWorld):F2}, {(game.Round is { } r && r.Plays(0) ? "plays" : "out")}");
+            game.Put(new Flat(edge.X - 4, 2 * derby.Circle.Y - edge.Y - 1), .1f, "place");
+            Press(Keys.W, 3.5);
+            lines.Add($"over the bank's low end: {Drove()}");
+            game.Put(new Flat(gate.B.X - 12, gate.B.Y - 1.6f), .05f, "place");
+            Press(Keys.W, 3);
+            lines.Add($"into the corner: {Drove()}");
+            // ---- the own car leaves the bowl and is out: the shops and the jump stay off until the round is gone
+            game.Put(derby.Circle + new Flat(150, 0), 0, "place");
+            Wait(() => game.Round is { Stage: Online.Stage.Over }, 5);
+            annAt = (derby.After(1, 2).At, 0);                            // where the guest would stand afterwards: beside the own car's place
+            lines.Add($"left the bowl: stage {Stage()}, winner {(game.Round?.Winner == a ? "the guest" : "another")}, why {game.Round?.Why[0]}");
+            lines.Add($"out, repair shop: {Shop("repair_shop")}");
+            lines.Add($"out, paint shop: {Shop("paint_shop")}");
+            lines.Add($"out, map jump: {MapJump()}");
+            Wait(() => game.Round == null && !game.Jumps && game.Cover == 0, 15);
+            Frames(.5);
+            lines.Add(F($"after the second: round {Stage()}, {Off(derby.After(0, 2))}, {Dented()}"));
+            // ---- a third one
+            annAt = (derby.Circle, 0);
+            Frames(1.5);
+            ann.Say(Kind.Event, [derby.Number]);
+            Wait(() => game.Round != null, 4);
+            Wait(() => game.Jumps, 3);
+            Wait(() => !game.Jumps && game.Cover == 0, 10);
             // the guest leaves the game: the host has won
             Wait(() => game.Round is { Stage: Online.Stage.On }, 8);
             ann.Dispose();
