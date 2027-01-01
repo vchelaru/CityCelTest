@@ -62,6 +62,79 @@ public sealed partial class Movables
         (b.Awake, b.Fresh, b.Before, b.TurnBefore, b.LeanBefore, b.LeanSpeed) = (false, true, b.At, b.Turn, b.Lean, default);
     }
 
+    const float Seen = 150;                             // m from the car that is driven. Farther away nobody sees a thing move, and at some point this computer's world has no ground
+    const float Crawls = .3f;                           // m/s below which a guest wakes nothing: one that stands in a stack lets it lie, also when it was put there
+
+    /// <summary>How many things the guests were held against in the last step, to see what they cost.</summary>
+    public int GuestLooks { get; private set; }
+
+    /// <summary>A thing that this guest woke since the last time that somebody asked, or -1.</summary>
+    public int Woke(int i)
+    {
+        int woke = _bodies[i].Woke - 1;
+        _bodies[i].Woke = 0;
+        return woke;
+    }
+
+    /// <summary>
+    /// A guest that drives wakes the loose things in its way, as a train does, and they find it then as they find each other. They take their speed from the speed that it is told
+    /// to have, and never from how far it came since the step before: where it appears inside things, they only move out of it, as out of each other. It has its own weight in a
+    /// hit, and is back at its speed in the next step, because its computer alone says where it is. Cars are left to whoever moves the traffic.
+    /// </summary>
+    void GuestsWake(in Hitter car, float dt)
+    {
+        GuestLooks = 0;
+        Span<Solid.Touch> touches = stackalloc Solid.Touch[4];
+        foreach (int g in _guestAt)
+        {
+            ref var b = ref _bodies[g];
+            if (b.Awake || b.At.Z < Nowhere / 2) continue;
+            (b.Spin, b.Hit, b.Shoved, b.Held) = (default, default, default, default);       // what things did to it in the last step. Drive gave it its speed again
+            if (b.Passes || b.Velocity.LengthSquared() < Crawls * Crawls) continue;
+            b.At += new Vector3(b.Origin - _origin, 0);
+            b.Origin = _origin;
+            if (car.Solid != null && Vector3.DistanceSquared(b.At, car.At) > Seen * Seen) continue;
+            float pace = b.Velocity.Length() * dt;
+            for (int k = Around(b.At, b.Kind.Solid.Radius + pace) - 1; k >= 0; k--)
+                if (_kinds[_standing[k].Kind].Wheels.Length == 0 && Stands(_standing[k])) Keep(_standing[k], Into(b, _bodies[_all], dt, touches));
+            float reach = b.Kind.Solid.Radius + _widest + pace + .5f;
+            for (int x = Index(_origin.X, b.At.X - reach); x <= Index(_origin.X, b.At.X + reach); x++)
+                for (int y = Index(_origin.Y, b.At.Y - reach); y <= Index(_origin.Y, b.At.Y + reach); y++)
+                    for (int i = _cells.TryGetValue(Key(x, y), out int first) ? first : -1; i >= 0; i = _bodies[i].Next)
+                    {
+                        ref var o = ref _bodies[i];
+                        if (o.Awake || o.Passes || o.Kind.Guided || o.Kind.Wheels.Length > 0 || !Into(b, o, dt, touches)) continue;
+                        Wake(i, dt);
+                        if (b.Woke == 0) b.Woke = i + 1;
+                    }
+        }
+    }
+
+    /// <summary>Does a guest move into a thing in this step, or is it inside? What it drives over, it leaves alone.</summary>
+    bool Into(in Body guest, in Body o, float dt, Span<Solid.Touch> touches)
+    {
+        GuestLooks++;
+        int n = Touches(guest, o, dt, touches, out _);
+        for (int k = 0; k < n; k++)
+            if (touches[k].Normal.Z < Under && (touches[k].Apart < -.01f || -Vector3.Dot(guest.Velocity, touches[k].Normal) * dt > Math.Max(touches[k].Apart, .0002f))) return true;
+        return false;
+    }
+
+    /// <summary>Where a loose thing touches a guest that its player steers. The guest is to it what the driven car is: its front throws light things up, and what is below it stays there.</summary>
+    void Shoved(int a, int guest, int n, Span<Solid.Touch> touches, Vector3 to)
+    {
+        ref readonly var b = ref _bodies[a];
+        ref readonly var o = ref _bodies[guest];
+        for (int k = 0; k < n; k++)
+        {
+            var t = touches[k];
+            if (t.Normal.Z < -Under) continue;
+            if (b.Kind.Lift > 0 && MathF.Abs(t.Normal.Z) < .5f && Vector3.Dot(o.VelocityAt(t.Point - to) - b.VelocityAt(t.Point), t.Normal) > 2)
+                t = t with { Normal = Vector3.Normalize(t.Normal + new Vector3(0, 0, b.Kind.Lift)) };
+            Add(a, guest, Key(a, guest), t, t.Point - to, MathF.Min(b.Kind.Grip, .35f));
+        }
+    }
+
     /// <summary>on: it touches nothing for now, because it isn't where its player has it and is on its way there.</summary>
     public void Pass(int i, bool on) => _bodies[i].Passes = on;
 

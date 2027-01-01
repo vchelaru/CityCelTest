@@ -84,6 +84,6 @@ public class HealthBarTests
         var last = steps["Ben without, the own car at 0"];
         Assert.Equal([0], last.Keys);
         Assert.Equal(["0", "235,60,50", "window", "26,28,44"], last[0][3..]);
-        Assert.Contains("draws: 1 more with three bars", text);
+        Assert.Equal("draws: 1 more with three bars", text.Split('\n').Single(l => l.StartsWith("draws")));           // 3 if their tracks clip, as Gum makes them (Gum issue 10065)
     }
 }
