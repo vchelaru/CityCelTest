@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-maps-and-interface/sleep.jpg"><img src="2027-01-01-maps-and-interface/sleep.jpg" width="480" alt="Sleep at home: stop in the circle, Enter, choose the hour to wake up at with A D or the slider, and the morning after with the car at its parking place. With a gamepad the caps show its buttons."></a><br>
+Sleep at home: stop in the circle, Enter, choose the hour to wake up at with A D or the slider, and the morning after with the car at its parking place. With a gamepad the caps show its buttons.
+
 <a href="2027-01-01-maps-and-interface/repair-shop-watase-free.jpg"><img src="2027-01-01-maps-and-interface/repair-shop-watase-free.jpg" width="480" alt="Repair shop in Watase: its screen when a quest gives the repair away (row repair, free)"></a><br>
 Repair shop in Watase: its screen when a quest gives the repair away (row repair, free)
 

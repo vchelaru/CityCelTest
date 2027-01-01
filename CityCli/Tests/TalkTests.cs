@@ -174,6 +174,6 @@ public class TalkTests
         Assert.Equal(["Mika: Milk?", "after it"], text.Split('\n').Select(l => l.Split("  ")[1].Trim()));
         Assert.True(f.Has("out", "talks", "shop_01.png") && f.Has("out", "talks", "shop_02.png") && !f.Has("out", "talks", "shop_03.png"));
         f.Write("talks/test.txt", Talks.Replace("Alpha.Side at 40", "Alpha.Side at 400"));
-        Assert.Equal(("talks/test.txt, line 6: there is no place 'Alpha.Side at 400': write <hub> <x,y>, <hub>.<road> at <position>, or <x,y>", 1), f.Run("talk"));
+        Assert.Equal(("talks/test.txt, line 6: there is no place 'Alpha.Side at 400': write the name of a place line, <hub> <x,y>, <hub>.<road> at <position>, or <x,y>", 1), f.Run("talk"));
     }
 }

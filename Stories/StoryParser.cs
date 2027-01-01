@@ -130,6 +130,7 @@ sealed class StoryParser(Func<string, Vector2?> place)
         string? action = null;
         Talk? talk = null;
         string? opens = null;
+        Vector2? parks = null;
         Term[] terms = of is { } s ? [new(false, s.Quest, QuestState.Active, s.Step, null)] : [];
         var seen = new HashSet<string>();
         foreach (var row in rows)
@@ -139,7 +140,7 @@ sealed class StoryParser(Func<string, Vector2?> place)
             {
                 case "place":
                     at = place(row.Rest);
-                    if (at == null) Wrong(row, $"there is no place '{row.Rest}': write <hub> <x,y>, <hub>.<road> at <position>, or <x,y>");
+                    if (at == null) Wrong(row, $"there is no place '{row.Rest}': write the name of a place line, <hub> <x,y>, <hub>.<road> at <position>, or <x,y>");
                     break;
                 case "radius":
                     if (!float.TryParse(row.Rest, NumberStyles.Float, CultureInfo.InvariantCulture, out radius) || !(radius is >= 3 and <= Widest)) Wrong(row, $"a radius is a number of meters from 3 to {Widest}");
@@ -163,17 +164,22 @@ sealed class StoryParser(Func<string, Vector2?> place)
                     opens = row.Rest;
                     if (!StoryBook.Opened.Contains(opens)) Wrong(row, $"there is no '{opens}' to open: write {string.Join(" or ", StoryBook.Opened)}");
                     break;
+                case "parks" when of == null:
+                    parks = place(row.Rest);
+                    if (parks == null) Wrong(row, $"there is no place '{row.Rest}': write the name of a place line, <hub> <x,y>, <hub>.<road> at <position>, or <x,y>");
+                    break;
                 case "if" when of == null: terms = Terms(row, row.Rest); break;
-                default: Wrong(row, $"'{row.First}' is unknown here: use place, deck, radius, driving, action, starts{(of == null ? ", opens or if" : " or carries")}"); break;
+                default: Wrong(row, $"'{row.First}' is unknown here: use place, deck, radius, driving, action, starts{(of == null ? ", opens, parks or if" : " or carries")}"); break;
             }
         }
         if (!seen.Contains("place")) Wrong(head, $"{head.First} {(of == null ? name : head.Rest.Split(':')[0])} has no place");
         if (of == null && !seen.Contains("starts") && opens == null) Wrong(head, $"spot {name} starts nothing: write starts <talk or radio>, or opens <{string.Join(" or ", StoryBook.Opened)}>");
         if (opens != null && seen.Contains("starts")) Wrong(head, $"spot {name} starts a talk and opens a place: leave one out");
         if (opens != null && action == null) Wrong(head, $"spot {name} opens {opens} without saying what the player does there: write action <what to do>, such as: action Buy gas. The map shows it on the sign of the place");
+        if (seen.Contains("parks") && opens != StoryBook.Bed) Wrong(head, $"spot {name} parks the car somewhere without a bed: parks goes with opens {StoryBook.Bed}");
         if (opens != null && driving) Wrong(head, $"{opens} opens only for a car that stands: leave out driving");
         if (driving && talk is { Radio: false }) Wrong(head, $"{talk.Name} is a talk, which takes the keys: only a radio can start while driving");
-        if (at is { } p) _book.Spots.Add(new(name, p, radius, driving, talk) { If = terms, Advances = talk == null ? of?.Quest : null, OfStep = of != null, Opens = opens, Deck = deck, _action = action });
+        if (at is { } p) _book.Spots.Add(new(name, p, radius, driving, talk) { If = terms, Advances = talk == null ? of?.Quest : null, OfStep = of != null, Opens = opens, Parks = parks, Deck = deck, _action = action });
         return at;
     }
 

@@ -43,7 +43,8 @@ public sealed partial class CityGame
     void Enter(Spot spot)
     {
         Session?.Note($"enter spot={spot.Name}");
-        if (spot.Opens != null) Open(spot.Opens);
+        if (spot.Opens == StoryBook.Bed) { if (!EventOff(Online.Held.Shops)) GoToBed(spot); }
+        else if (spot.Opens != null) Open(spot.Opens);
     }
 
     /// <summary>A row of a quest: the repair shop where the car stands, and one repair there costs nothing. When the shop is left, or the quest is, that is over.</summary>
@@ -107,6 +108,7 @@ public sealed partial class CityGame
         LeavePaint();
         _modMenu.Close();
         _billMenu.Close();
+        _sleepMenu.Close();
         _renderer.Hills.Hills = _around.Hills;
     }
 
@@ -116,6 +118,7 @@ public sealed partial class CityGame
         if (_shop == null) return false;
         if (_shop == "paint_shop") return InPaintShop(keys, last);
         if (_shop == "mod_shop") return InModShop(keys, last);
+        if (_shop == StoryBook.Bed) return InBed(keys, last);
         var order = _billMenu.Press(keys, last, _push);
         if (order == BillMenu.Order.Leave) LeaveShop();
         else if (order == BillMenu.Order.Pay)

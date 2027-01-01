@@ -366,6 +366,7 @@ public sealed partial class CityGame : Game, ITogether
         _paintMenu ??= new PaintMenu();
         _modMenu ??= new PaintMenu();
         _billMenu ??= new BillMenu();
+        _sleepMenu ??= new SleepMenu();
         _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, StoriesNow);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
@@ -782,7 +783,8 @@ public sealed partial class CityGame : Game, ITogether
         StepEvent(seconds);
         StepDestination();
         StepQuest(seconds);
-        bool taken = GoOnJumping(seconds) || menu;
+        StepSleep();
+        bool taken = GoOnJumping(seconds) || menu || Sleeps;
         if (taken && !Together) { base.Update(time); return; }
         var input = new DriverInput();
         var (signalLeft, signalRight) = (false, false);
@@ -1160,7 +1162,7 @@ public sealed partial class CityGame : Game, ITogether
             base.Draw(time);
             return;
         }
-        if (_shop != null)
+        if (_shop != null && _shop != StoryBook.Bed)                            // the bed has no room of its own: its panel is over the street
         {
             DrawShop(time);
             if (_runs.Label is { } inside) Label(inside, 1.5f);

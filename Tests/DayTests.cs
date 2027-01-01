@@ -126,6 +126,53 @@ public class DayTests
         Assert.Equal(new Vector3(.2f, .5f, .7f), Look.Apply(now.Light, new(.2f, .5f, .7f)));
     }
 
+    /// <summary>Somebody who goes to sleep chooses one of the next 24 full hours, and midnight in between makes it tomorrow.</summary>
+    [Fact]
+    public void The_hours_to_wake_up_at_are_the_next_24_full_ones()
+    {
+        double now = 14 + 20 / 60.0;
+        Assert.Equal((15, false, 40), (Sleep.Hour(now, 1), Sleep.NextDay(now, 1), (int)Math.Round(Sleep.Lasts(now, 1) * 60)));
+        Assert.Equal((23, false), (Sleep.Hour(now, 9), Sleep.NextDay(now, 9)));
+        Assert.Equal((0, true), (Sleep.Hour(now, 10), Sleep.NextDay(now, 10)));
+        Assert.Equal((7, true, 16 * 60 + 40), (Sleep.Hour(now, 17), Sleep.NextDay(now, 17), (int)Math.Round(Sleep.Lasts(now, 17) * 60)));
+        Assert.Equal((14, true, 24.0), (Sleep.Hour(14, Sleep.Choices), Sleep.NextDay(14, Sleep.Choices), Sleep.Lasts(14, Sleep.Choices)));
+        for (int hour = 0; hour < 24; hour++)
+        {
+            int choice = Sleep.Choice(now, hour);
+            Assert.InRange(choice, 1, Sleep.Choices);
+            Assert.Equal(hour, Sleep.Hour(now, choice));
+        }
+    }
+
+    /// <summary>The weather of a night that was slept through goes on for as long as the clock would have taken to get there by itself, with or without a drawn night.</summary>
+    [Theory]
+    [InlineData(false, 14.33, 16.67)]
+    [InlineData(true, 14.33, 16.67)]
+    [InlineData(true, 23.5, 2.5)]
+    [InlineData(false, 3, 24)]
+    public void The_time_that_a_sleep_takes_is_what_the_clock_needs_for_those_hours(bool night, double from, double hours)
+    {
+        var day = At(from);
+        day.Whole = night;
+        double seconds = day.SecondsFor(hours);
+        Assert.InRange(seconds, 1, day.Minutes * 60 + .001);
+        day.Advance(seconds);
+        Assert.Equal(0, Math.IEEERemainder(day.Hour - from - hours, 24), 6);
+        Assert.Equal(day.Minutes * 60, At(from).SecondsFor(24), 6);
+        Assert.Equal(0, Day.Parse(System.Text.RegularExpressions.Regex.Replace(Text, @"(?m)^minutes\s+\S+", "minutes 0")).SecondsFor(8));
+    }
+
+    [Fact]
+    public void Waking_up_is_at_the_hour_at_once_also_in_the_middle_of_a_glide()
+    {
+        var day = At(22.4);
+        day.Shift(1);
+        day.Advance(.1);
+        day.Jump(7);
+        Wait(day);
+        Assert.InRange(day.Hour, 7, 7.2);
+    }
+
     static void Wait(Day day)
     {
         for (int i = 0; i < 60; i++) day.Advance(1 / 60.0);

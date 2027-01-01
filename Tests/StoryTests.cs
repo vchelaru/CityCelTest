@@ -469,4 +469,15 @@ public class StoryTests
     [InlineData("spot shop\nplace here\nopens paint_shop\ndriving", "leave out driving")]
     [InlineData("spot shop\nplace here\nopens paint_shop", "spot shop opens paint_shop without saying what the player does there: write action <what to do>")]
     public void Mistakes_in_a_spot_that_opens_a_place(string text, string says) => Assert.Contains(says, Mistakes(text));
+
+    /// <summary>A bed is a place that a spot opens, and it can name where the car stands after the night.</summary>
+    [Fact]
+    public void A_spot_opens_a_bed_and_says_where_the_car_parks()
+    {
+        var home = Book("spot home\nplace here\naction Sleep\nopens bed\nparks there").Spots[0];
+        Assert.Equal((StoryBook.Bed, new Vector2(1000, 5000), "Sleep"), (home.Opens, home.Parks, home.Action));
+        Assert.Null(Book("spot home\nplace here\naction Sleep\nopens bed").Spots[0].Parks);
+        Assert.Contains("line 5: there is no place 'nowhere'", Mistakes("spot home\nplace here\naction Sleep\nopens bed\nparks nowhere"));
+        Assert.Contains("parks goes with opens bed", Mistakes("spot shop\nplace here\naction Buy gas\nopens gas_station\nparks there"));
+    }
 }
