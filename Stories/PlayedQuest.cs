@@ -71,8 +71,8 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
             var head = table[0].Cells.Select(c => c.ToLowerInvariant()).ToArray();
             if (Columns.FirstOrDefault(c => !head.Contains(c)) is { } missing) { Wrong(1, $"there is no column {missing}: the first row is {string.Join(",", Columns)}"); continue; }
 
-            QuestPlace Find(string name) => places.TryGetValue(name, out var p) ? p : throw new FormatException(
-                $"there is no place '{name}' on any map: write a name, which a line 'place <name> on <road> at <position> <side>' in the plan of a town gives. There are: {string.Join(", ", places.Keys)}");
+            QuestPlace Find(string name) => places.TryGetValue(name, out var p) ? p : throw new FormatException($"{NoPlace} '{name}' on any map");
+            var nowhere = new List<(string Name, int Row)>();                  // places that no map has: one line for each, whatever the number of rows that name them or stand below them
             var name = Path.GetFileNameWithoutExtension(file);
             var rows = new List<(string Point, QuestAction Action)>();
             var lines = new List<int>();
@@ -88,7 +88,11 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
                 if (point == "") { Wrong(number, "the first point needs a name"); point = "?"; }
                 try
                 {
-                    if (Cell("place") is { Length: > 0 } where) at = Find(where);
+                    if (Cell("place") is { Length: > 0 } where && (at = places.GetValueOrDefault(where)) == null)
+                    {
+                        nowhere.Add((where, number));
+                        at = new(where, default, default, default);             // the rows below it are read as if it were there
+                    }
                     var word = Cell("action");
                     if (!kinds.TryGetValue(word, out var kind)) throw new FormatException($"'{word}' is no action: write {string.Join(", ", kinds.Keys)}");
                     var action = kind(new(at, Cell("who"), Cell("details"), Find));
@@ -101,6 +105,8 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
                 }
                 catch (FormatException e) { Wrong(number, e.Message); }
             }
+            foreach (var gone in nowhere.GroupBy(n => n.Name))
+                mistakes.Add($"{file}, row {string.Join(", ", gone.Select(n => n.Row))}: {NoPlace} '{gone.Key}' on any map");
             if (rows.Count == 0) { Wrong(2, "nothing happens in this quest"); continue; }
             if (rows[0].Action is not QuestActions.Start start) { Wrong(first, "a quest begins with the action start"); continue; }
             if (rows[^1].Action is QuestActions.End { Next.Length: > 0 } end) ends.Add((file, last, end.Next));
@@ -121,6 +127,10 @@ public sealed record PlayedQuest(Quest Quest, (string Point, QuestAction Action)
         while (waits.Find(q => !can.Contains(q.Quest.Name) && q.Opens!.After.All(can.Contains)) is { } next) can.Add(next.Quest.Name);
         foreach (var q in waits.Where(q => !can.Contains(q.Quest.Name) && q.Opens!.After.All(names.Contains)))
             mistakes.Add($"{Row(q)}: this quest can never open: it comes after {string.Join(" and ", q.Opens!.After.Where(a => !can.Contains(a)))}, which can't be finished before it");
+        if (mistakes.Exists(m => m.Contains(NoPlace))) mistakes.Add("  a place is a name that a line 'place <name> on <road> at <position> <side>' in the plan of a town gives. \"citycli talk --places <town> --text\" lists those of a town");
         if (mistakes.Count > 0) throw new FormatException(string.Join('\n', mistakes));
     }
+
+    /// <summary>How the line of a place that no map has begins, after its file and rows.</summary>
+    public const string NoPlace = "there is no place";
 }

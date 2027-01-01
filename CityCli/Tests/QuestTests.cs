@@ -133,11 +133,14 @@ public class QuestTests
         Assert.Contains("quests/repair.csv, row 3: 'money over 8' is no condition: write 'after <quest>', 'damage over <percent>', 'damage under <percent>', with 'and' between several", wrong.Text);
         f.Write("quests/repair.csv", Repair);
         Assert.Contains("quest repair of quests/: Repair. Points: wait (row 2). Waits at doctor: damage over 8", f.Run("talk").Text);
+        f.Write("quests/repair.csv", Repair.Replace("over 8", "over 40"));           // so much that it loses parts
         var told = f.Draw("talk", "repair", "--dir", Path.Combine(f.Root, "out", "seen"));
         Assert.True(told.Code == 0, told.Text);
         var lines = told.Text.Split('\n').Select(l => l[(l.IndexOf(".png  ") is >= 0 and var at ? at + 6 : 0)..]).ToArray();
-        Assert.Matches(@"^the car stands at doctor, where repair waits for: damage over 8, with damage (9|1\d) %$", lines[0]);
-        Assert.Equal("wait, row 4: Aunt: Oh dear, your car!", lines[1]);
+        Assert.Equal("a whole car stops at doctor with no quest finished: nothing begins, as repair waits for: damage over 40", lines[0]);
+        // it was wrecked elsewhere: a line would say so if what it lost lay around it, as it never does for a player who drove there
+        Assert.Matches(@"^the car stands at doctor, where repair waits for: damage over 40, with damage (4[1-9]|5\d) %$", lines[1]);
+        Assert.Equal("wait, row 4: Aunt: Oh dear, your car!", lines[2]);
     }
 
     /// <summary>A spot that opens a place gets a sign on the map, and the sign says what the player does there.</summary>
@@ -167,6 +170,19 @@ public class QuestTests
             Assert.Equal(1, told.Code);
             Assert.Contains("quests/night.csv, row 24: there is no place '100,50' on any map", told.Text);
         }
+    }
+
+    /// <summary>The sheet of places is what somebody needs who moves a quest, so a quest that names a place that is gone doesn't stop it.</summary>
+    [Fact]
+    public void The_places_are_listed_while_a_quest_names_one_that_is_gone_with_one_line_for_it()
+    {
+        using var f = City();
+        f.Write("quests/night.csv", Night.Replace(",doctor,", ",clinic,"));
+        f.Write("talks/bed.txt", "spot bed\n  place clinic\n  action Sleep\n  opens bed\n  if night done\nspot gas\n  place Alpha.Main at 40\n  opens gas_station\n");
+        var told = f.Run("talk", "--places", "Alpha", "--text");
+        Assert.Equal(0, told.Code);
+        Assert.Equal(["MISSING: talks/bed.txt, line 2: there is no place 'clinic'", "MISSING: quests/night.csv, row 13, 23: there is no place 'clinic' on any map", "and 1 other mistake in talks/ and quests/, which \"citycli talk\" names", "Alpha: 2 places"], told.Text.Split('\n').Take(4));
+        Assert.Equal(1, f.Run("talk").Code);
     }
 
     /// <summary>Nobody copies another quest to begin one: the new file has every row that the game needs, and only its lines are missing.</summary>
@@ -298,9 +314,12 @@ public class QuestTests
         var part = f.Draw("talk", "night", "--only", "arrive", "--dir", Path.Combine(f.Root, "out", "part"));
         Assert.Equal(["arrive, row 25: Neighbor: Here we are.", "arrive, row 27: asks the name, the scene is dark", "all 2 pictures, each with its number, point and row"], part.Text.Split('\n').Select(l => l[(l.IndexOf(".png  ") + 6)..]));
         // a player with a gamepad gets the letters, and the morning after them: no second screen that could only be confirmed
+        // and a spot of talks/ that is there only after the quest: one line says that it isn't before, and one that it is after
+        f.Write("talks/bed.txt", "spot bed\n  place home\n  action Sleep\n  opens bed\n  if night done\n");
         var pad = f.Draw("talk", "night", "--from", "arrive", "--pad", "--dir", Path.Combine(f.Root, "out", "pad"));
-        Assert.Equal(["arrive, row 25: Neighbor: Here we are.", "arrive, row 27: asks the name with letters to choose, the scene is dark", "the quest waking begins", "morning, row 9: Mom (happy): Good morning, Alex!"],
-            pad.Text.Split('\n').Select(l => l[(l.IndexOf(".png  ") is >= 0 and var at ? at + 6 : 0)..]).Take(4));
+        Assert.Contains("spot bed (opens bed): there after it", pad.Text.Split('\n'));
+        Assert.Equal(["spot bed (opens bed) waits for night: not there before it", "arrive, row 25: Neighbor: Here we are.", "arrive, row 27: asks the name with letters to choose, the scene is dark", "the quest waking begins", "morning, row 9: Mom (happy): Good morning, Alex!"],
+            pad.Text.Split('\n').Where(l => l != "spot bed (opens bed): there after it").Select(l => l[(l.IndexOf(".png  ") is >= 0 and var at ? at + 6 : 0)..]).Take(5));
     }
 
     /// <summary>The strings of the drive and of the arrival are those of the test that plays up to them.</summary>

@@ -85,6 +85,7 @@ public sealed class Costs
         double calls = GlCalls.On ? GlCalls.Since() / (double)Counted / Math.Max(draws, 1) : 0;
         Console.WriteLine(FormattableString.Invariant($"{p.Name + ",",-15} {p.Time}, {draws,6:0}, {triangles / 1e6,9:0.00}, {bytes,7:0}, {colored,7:0.00}, {calls,6:0.0}"));
         if (List) foreach (string line in _tally.Lines(Most)) Console.WriteLine(line);
+        if (List && renderer.Night is { } lights && Night.At(Day.Clock(_places[_place].Time)!.Value)) Console.WriteLine(FormattableString.Invariant($"  lights of far towns: {lights.FarQuads * 2 / 1e6:0.000} M triangles"));
         // a place over its budget of calls says by itself what was called and why OwnDraws left draws to MonoGame: it happens on one computer and not on the next
         bool many = p.Calls > 0 && OwnDraws.On && calls > p.Calls;
         if (Gl || many) foreach (string line in GlCalls.Lines(Counted, draws, many ? 24 : 14)) Console.WriteLine(line);
