@@ -6,4 +6,5 @@
 - **With the player:** she welcomes them to stay, and shows them where to park their car.
 - **Said so far:** nothing yet. Her first quest is the drive to her house: she greets the player, welcomes them to stay and tells them where to park.
 - **At her house:** the player has a parking spot of their own, and can go to sleep there and choose the hour to wake up.
-- **Open:** whose sister she is, where her house stands, her face. The name Mari is ours and can change.
+- **Where:** in the city. The player drives there from the small town of their parents, at sunset.
+- **Open:** whose sister she is, which street her house is on, her face. The name Mari is ours and can change.

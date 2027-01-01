@@ -75,7 +75,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 
 ## Quests and money
 
-- **The game starts in Watase, and the quests play there** (user, after driving it). New quests are written for Watase's places.
+- **The city of the story is Watase** (user, after driving it). New quests are written for its places. Where the parents live is under Story.
 - **A quest is a list of any number of points, each at a place with a name,** such as "the neighbor's house" or "the doctor's office" (user). A point does any mix of things: dialog, starting or ending the quest, a change of weather, fading in and out, moving the camera, and more kinds later. Nothing is built for just a start and an end. Maps can change, and as long as the names exist, no quest breaks: the names stand in the map itself, and never coordinates in a quest.
 - **Making quests gets easier with each one, like making maps** (user), with tools and apps that help. It grows step by step: a tool is built when a real quest needs it.
 - **Quests are content and not code** (user): plain tables like CSV, easy to view and edit, one row for each thing that happens at a point.
@@ -188,6 +188,8 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 
 ## Story (an idea so far)
 
+- **In the final story the player starts in a small town and drives down to the city** (user). The parents and the neighbor live out there, a little remote. The drive to the doctor on the night of the storm stays short all the same.
+- **The drive to the aunt's house is longer, into the city, and very sentimental** (user): at sunset, as the street lights come on. The quest sets the hour.
 - **After the 16th birthday the player leaves home and lives with their aunt** (user). She introduces them to the people of the town.
 - **The quest after the birthday is the drive to the aunt's house** (user). There she welcomes the player to stay and tells them where to park, so the house has a parking spot for the player.
 - **At the aunt's house the player can go to sleep and chooses the hour to wake up** (user).
