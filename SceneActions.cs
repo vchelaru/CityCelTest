@@ -101,7 +101,7 @@ public static class SceneActions
     }
 
     /// <summary>details: name. The player types it, and {player} in a line is that from then on.</summary>
-    sealed class Ask(QuestRow row) : QuestAction
+    internal sealed class Ask(QuestRow row) : QuestAction
     {
         readonly string _what = row.Details == "name" ? row.Details : throw new FormatException($"'{row.Details}' is nothing to ask: write name");
         bool _told;

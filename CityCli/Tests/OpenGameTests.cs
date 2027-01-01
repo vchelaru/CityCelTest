@@ -65,10 +65,10 @@ public class OpenGameTests
         var told = f.Draw("talk-again");
         Assert.True(told.Code == 0, told.Text);
         Assert.Equal([
-            "waking: morning, row 9: Mom (happy): Good morning!",
+            "waking: morning, row 9: Mom (happy): Good morning, Alex!",
             "night: arrive, row 25: Neighbor: Here we are.",
             "night: arrive, row 27: asks the name, the scene is dark",
-            "waking: morning, row 9: Mom (happy): Good day!",
+            "waking: morning, row 9: Mom (happy): Good day, Alex!",
             "plain: b, row 4: Dad: Two.",
             "the car is at its start",
             "the city was loaded 0 times since the first run",

@@ -4302,16 +4302,13 @@ static string Quest(bool pad)
     Until(() => game.Pause.Open, "the name");
     See("asks");
     var stood = game.Car.InWorld;
-    Push(Microsoft.Xna.Framework.Input.Buttons.Start, Microsoft.Xna.Framework.Input.Keys.Enter);
-    Push(Microsoft.Xna.Framework.Input.Buttons.A, Microsoft.Xna.Framework.Input.Keys.Enter);
-    lines.Add($"no name: {game.Pause.Message}");
+    Push(Microsoft.Xna.Framework.Input.Buttons.B, Microsoft.Xna.Framework.Input.Keys.Enter);
+    lines.Add($"no name: {game.Pause.Message}, {game.Pause.Seen}, {game.Pause.Foot}");
     if (pad)
     {
         Push(Microsoft.Xna.Framework.Input.Buttons.A, default);
-        Push(Microsoft.Xna.Framework.Input.Buttons.A, default);
         Push(Microsoft.Xna.Framework.Input.Buttons.DPadRight, default);
         Push(Microsoft.Xna.Framework.Input.Buttons.A, default);
-        Push(Microsoft.Xna.Framework.Input.Buttons.B, default);
     }
     else
     {
@@ -4320,10 +4317,10 @@ static string Quest(bool pad)
             typeof(Microsoft.Xna.Framework.GameWindow).GetMethod("OnTextInput", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(game.Window, [new Microsoft.Xna.Framework.TextInputEventArgs(c)]);
             PressKey(game, (Microsoft.Xna.Framework.Input.Keys)c, .2);
         }
-        PressKey(game, Microsoft.Xna.Framework.Input.Keys.Down);
     }
-    lines.Add($"typed: {((ITogether)game).Typed[PauseMenu.Name]}, {(game.Car.InWorld == stood ? "stands" : "moved")}");
-    On();
+    bool stands = game.Car.InWorld == stood;
+    Push(Microsoft.Xna.Framework.Input.Buttons.B, Microsoft.Xna.Framework.Input.Keys.Enter);             // one screen: with a name it goes on
+    lines.Add($"typed: {((ITogether)game).Typed[PauseMenu.Name]}, {(stands ? "stands" : "moved")}, {game.Pause.Seen}");
     Read("morning");
     var eye = game.View().Eye;
     float farthest = 0, way = 0;
