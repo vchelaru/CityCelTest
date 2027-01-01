@@ -333,7 +333,13 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     {
         foreach (var (plan, _) in source.Regions) if (plan.Land is { } on) at.Eye.Z -= (float)Math.Max(on.Land.Height(at.Eye.X, at.Eye.Y), 0);
         long start = Stopwatch.GetTimestamp();
-        bool Time() => Stopwatch.GetElapsedTime(start).TotalMilliseconds < ms;
+        bool told = false;
+        bool Time()
+        {
+            double took = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            if (took >= 1000 * Beside.Long) Beside.Waits("the ground around the car", start, ref told);          // Need gives it all the time there is
+            return took < ms;
+        }
         Waited = Math.Max(Waited, _work.Count);
         while (_work.TryDequeue(out var work))
         {
