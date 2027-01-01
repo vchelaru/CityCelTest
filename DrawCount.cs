@@ -63,17 +63,19 @@ static class DrawCount
                 draws += first ? 0 : (round ? 1 : 0) + (plain ? 1 : 0);
                 continue;
             }
-            if (b.Found.Start == b.Found.End && (b.Afar == null || !Array.Exists(b.Afar, Found))) continue;
+            if (b.Found.Start == b.Found.End && (b.Afar == null || !Array.Exists(b.Afar, Found)) && (b.Outlined == null || !Array.Exists(b.Outlined, Found))) continue;
             // the solid parts, the glass, and the outlines, of cars twice more
             draws += Levels(b, b.LodTriangles, m => 1);
             if (b.Model.Reflections != b.Model.Triangles) draws += Levels(b, b.LodReflections, m => 1);
             // one draw for the levels of a model whose edges CelRenderer.LinesUntil joins
-            for (int k = 0; k < levels;)
+            // and of its kin, see LineKin
+            var copies = b.Outlined == null ? b.ViewCount : b.LineCount;
+            for (int k = 0; k < levels && b.Outlined is not { Length: 0 };)
             {
-                if (b.ViewCount[k] == 0) { k++; continue; }
+                if (copies[k] == 0) { k++; continue; }
                 int first = k, end = k + 1;
                 while (end < levels && b.At(end) == b.At(first)) end++;
-                k = CelRenderer.LinesUntil(b.LodEdges, b.ViewCount, first, end);
+                k = CelRenderer.LinesUntil(b.LodEdges, copies, first, end);
                 if (b.At(first).Outlines > 0 && b.LodEdges[first] > 0) draws += b.Model.Car ? 3 : 1;
             }
             // what changes to a simpler model: the one that goes and the one that comes

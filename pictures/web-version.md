@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2026-12-31
+
+<a href="2026-12-31-web-version/web-jump-wait.jpg"><img src="2026-12-31-web-version/web-jump-wait.jpg" width="480" alt="A jump to a far town says where the car goes, with dots that turn, while the browser makes the ground there"></a><br>
+A jump to a far town says where the car goes, with dots that turn, while the browser makes the ground there
+
 ## 2026-12-29
 
 <a href="2026-12-29-web-version/japanese-text.jpg"><img src="2026-12-29-web-version/japanese-text.jpg" width="480" alt="Japanese words in a talk, in a browser"></a><br>

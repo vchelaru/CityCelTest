@@ -2782,6 +2782,32 @@ static string MapGoal()
         }
         HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.X);
         Fast("X");
+        // a jump that is over at once says nothing. One that takes a second, as to a far town in a browser, says where it goes on every covered frame after half a second
+        int soon = game.WaitSigns, frames = 0, signed = 0, early = 0;
+        string said = "";
+        game.JumpAtLeast = 1;
+        game.Put(start, 0);
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+        var far = game.OnMap(new(190, 70));
+        foreach (var button in new[] { Microsoft.Xna.Framework.Input.ButtonState.Pressed, default, Microsoft.Xna.Framework.Input.ButtonState.Pressed, default })
+        {
+            game.Hand = new(far.X, far.Y, 0, button, default, default, default, default);
+            game.RunOneFrame();
+        }
+        for (var all = System.Diagnostics.Stopwatch.StartNew(); (game.Jumps || game.Cover > 0) && all.Elapsed.TotalSeconds < 10; )
+        {
+            int before = game.WaitSigns;
+            game.RunOneFrame();
+            if (game.WaitSign is { } sign)
+            {
+                (said, frames) = (sign, frames + 1);
+                if (game.WaitSigns == before + 1) signed++;
+            }
+            else if (game.WaitSigns != before) early++;
+        }
+        lines.Add($"jumps that were over at once: {soon} signs");
+        lines.Add($"a jump of a second: \"{said}\" on {(frames > 5 && signed == frames ? "every frame" : $"{signed} of {frames} frames")} from half a second on, {early} without it, {(game.WaitSign == null ? "gone" : "still there")} after it");
+        lines.Add($"recorded: {string.Join(' ', (game.JumpTold ?? "nothing").Split(' ').Take(2))}, {(game.JumpTold?.Contains(" ground=") == true ? "with its parts" : "without parts")}");
     }
     finally { game.Hand = default; }
     return string.Join('\n', lines);

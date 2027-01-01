@@ -4,6 +4,15 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-towns/gap-watase-field-corner.jpg"><img src="2026-12-31-towns/gap-watase-field-corner.jpg" width="480" alt="Before and after: the machines alone at the corner of a field in Watase&#x27;s west are gone, and no wall stands there"></a><br>
+Before and after: the machines alone at the corner of a field in Watase's west are gone, and no wall stands there
+
+<a href="2026-12-31-towns/gap-watase-sugi-bench.jpg"><img src="2026-12-31-towns/gap-watase-sugi-bench.jpg" width="480" alt="Before and after: a long stretch between houses can hold a bench and two pots before a wall that stands back"></a><br>
+Before and after: a long stretch between houses can hold a bench and two pots before a wall that stands back
+
+<a href="2026-12-31-towns/gap-shinto-tonya-ura.jpg"><img src="2026-12-31-towns/gap-shinto-tonya-ura.jpg" width="480" alt="Before and after: a stretch too short for a house had a row of vending machines. Now a hedge, a tree and one machine beside the house"></a><br>
+Before and after: a stretch too short for a house had a row of vending machines. Now a hedge, a tree and one machine beside the house
+
 <a href="2026-12-31-towns/watase-shrine.jpg"><img src="2026-12-31-towns/watase-shrine.jpg" width="480" alt="Watase, the shrine town: the way in, the gate at the end of Tomoe and the shrine, at 14:00 and 20:00"></a><br>
 Watase, the shrine town: the way in, the gate at the end of Tomoe and the shrine, at 14:00 and 20:00
 

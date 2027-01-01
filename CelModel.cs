@@ -75,6 +75,18 @@ public sealed class CelModel : IDisposable
     internal readonly record struct Section(int First, int Count, Vector3 Center, float Radius);
     internal Section[] Sections { get; private set; } = Array.Empty<Section>();
     public int Outlines => _sizes.Length;
+    /// <summary>The same number for models with the same outlines, edge by edge in the same order, see LineKin. 1: it has none. 0: too many to compare, so it is like no other.</summary>
+    internal ulong LineShape { get; private set; }
+    const int MostKinEdges = 4096;
+    static ulong Shape(Edge[] edges)
+    {
+        var bytes = System.Runtime.InteropServices.MemoryMarshal.AsBytes(edges.AsSpan());
+        HashCode low = new(), high = new();
+        low.AddBytes(bytes);
+        high.Add(edges.Length);
+        high.AddBytes(bytes);
+        return (ulong)(uint)low.ToHashCode() | (ulong)(uint)high.ToHashCode() << 32 | 2;
+    }
     /// <summary>A car, a wheel or a part of one: its lines have no width in the model, see CarInside in Cel.fx.</summary>
     public bool Car { get; private set; }
     Vector3[] _corners = Array.Empty<Vector3>();
@@ -698,6 +710,7 @@ public sealed class CelModel : IDisposable
         }
         _wholes = Array.ConvertAll(_parts.Chunk(Many).ToArray(), some => some.Aggregate(BoundingBox.CreateMerged));
         _sizes = Array.ConvertAll(edges, e => e.Size);
+        LineShape = edges.Length == 0 ? 1 : edges.Length > MostKinEdges ? 0 : Shape(edges);
         Car = Array.Exists(edges, e => e.Width == 0);
         if (graphics == null) yield break;
         HandOver(v, edges);

@@ -127,7 +127,7 @@ public class CullingTests
         PlainCulling plain = new();
         var hub = source.Ask(0).Result.Region.Plan.Hubs.Find(h => h.Name == "Tenjin")!;
         var avenue = new Flat((float)hub.X - 5.3f, (float)hub.Y - 190);
-        int frame = 0, copies = 0, fronts = 0, hidden = 0, fading = 0, worlds = 0;
+        int frame = 0, copies = 0, fronts = 0, hidden = 0, fading = 0, worlds = 0, lines = 0;
         Batch[]? last = null;
 
         void Frame(Flat at, float height, Vector3 ahead, double hour)
@@ -171,7 +171,11 @@ public class CullingTests
                 for (int k = 0; k < b.Near.Length; k++) if (b.ViewCount[k] > 0) Assert.Equal(b.Sources.Min(s => s.Near[k]), b.Near[k]);
             foreach (var (e, f) in expected.Zip(found)) Assert.True(e == f, $"picture {frame}: {f}, and it should be {e}");
             Assert.Equal(expected.Count, found.Count);
-            Assert.Equal(plain.Count - plain.LeftOver, culling.Count);
+            // the batches that share their outlines have those copies once more, level by level, see LineKin
+            foreach (var b in batches.Where(b => b.Outlined is { Length: > 0 }))
+                for (int k = 0; k < b.LineCount.Length; k++) Assert.Equal(b.Outlined!.Sum(o => o.ViewCount[k]), b.LineCount[k]);
+            lines += culling.Lines;
+            Assert.Equal(plain.Count - plain.LeftOver, culling.Count - culling.Lines);
             frame++;
         }
 
@@ -185,5 +189,6 @@ public class CullingTests
         Assert.True(fronts > 100, $"{fronts} shop fronts");
         Assert.True(hidden > 10000, $"{hidden} copies behind walls");
         Assert.True(copies > 100000 && fading > 100, $"{copies} copies, {fading} that change");
+        Assert.True(lines > 500, $"{lines} copies whose outlines another batch draws");
     }
 }
