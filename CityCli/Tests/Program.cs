@@ -2641,7 +2641,9 @@ static string HealthBars(string[] order)
         foreach (var bar in shown.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
             var n = bar.Split(' ')[1..4].Select(t => float.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-            var c = pixels[(int)((n[1] + 1) / super) * size[0] + (int)((n[0] - n[2] * 3 / 8) / super)];
+            int x = (int)((n[0] - n[2] * 3 / 8) / super), y = (int)((n[1] + 1) / super);
+            if ((uint)x >= (uint)size[0] || (uint)y >= (uint)size[1]) { lines.Add($"{bar} outside"); continue; }
+            var c = pixels[y * size[0] + x];
             lines.Add($"{bar} window {c.R},{c.G},{c.B}");
         }
     }
@@ -2668,6 +2670,24 @@ static string HealthBars(string[] order)
         game.ShowHealth(b, .15f);
         See("three bars");
         lines.Add($"draws: {Draws() - without} more with three bars");
+        if (folder != null)
+        {
+            // the camera swings with the arrows, and C lets it fly
+            var down = (List<Microsoft.Xna.Framework.Input.Keys>)typeof(Microsoft.Xna.Framework.Input.Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+            foreach (var key in new[] { Microsoft.Xna.Framework.Input.Keys.Right, Microsoft.Xna.Framework.Input.Keys.Up, Microsoft.Xna.Framework.Input.Keys.Down })
+            {
+                down.Add(key);
+                See($"camera {key}");
+                down.Remove(key);
+            }
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.C);
+            down.Add(Microsoft.Xna.Framework.Input.Keys.S);
+            See("camera flies back");
+            down.Remove(Microsoft.Xna.Framework.Input.Keys.S);
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.C);
+            lines.RemoveAll(l => l.Contains("camera"));
+            for (int i = lines.Count - 1; i >= 0 && !lines[i].StartsWith("draws"); i--) lines.RemoveAt(i);
+        }
         places[0] = new(34, 5);
         See("Ann farther ahead");
         places[0] = new(-60, 0);

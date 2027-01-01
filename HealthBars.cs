@@ -44,6 +44,7 @@ sealed class HealthBars
     readonly ProgressBar[] _bars;
     readonly float[] _health;
     readonly Vector2?[] _at;
+    readonly bool[] _above;
     readonly (int X, int Y, int Filled)[] _placed;
     static readonly (int, int, int) Nowhere = (int.MinValue, 0, -1);
     int _height;                                                                // of the picture that they have their size for
@@ -52,7 +53,7 @@ sealed class HealthBars
     {
         _root.Dock(Gum.Wireframe.Dock.Fill);
         Hud.Add(_root, Layer);
-        (_bars, _health, _at, _placed) = (new ProgressBar[cars], new float[cars], new Vector2?[cars], new (int, int, int)[cars]);
+        (_bars, _health, _at, _above, _placed) = (new ProgressBar[cars], new float[cars], new Vector2?[cars], new bool[cars], new (int, int, int)[cars]);
         for (int i = 0; i < cars; i++)
         {
             (_health[i], _placed[i]) = (-1, Nowhere);
@@ -77,8 +78,8 @@ sealed class HealthBars
     public bool Shows(int car) => (uint)car < (uint)_bars.Length && _health[car] >= 0;
     public bool Any => Array.Exists(_health, h => h >= 0);
 
-    /// <summary>at: where the middle of its upper edge is, in shares of the picture from the upper left. Null: the car is not in sight.</summary>
-    public void Place(int car, Vector2? at) => _at[car] = at;
+    /// <summary>at: a point in shares of the picture from the upper left, which it stands right below, as under a name, or with above on. Null: the car is not in sight.</summary>
+    public void Place(int car, Vector2? at, bool above = false) => (_at[car], _above[car]) = (at, above);
 
     /// <summary>Into what is drawn into now, a picture of this size.</summary>
     public void Draw(Point picture)
@@ -105,7 +106,7 @@ sealed class HealthBars
             if (bar.IsVisible != there) bar.IsVisible = there;
             if (!there) continue;
             any = true;
-            var now = ((int)MathF.Round(_at[i]!.Value.X * picture.X) - width / 2, (int)MathF.Round(_at[i]!.Value.Y * picture.Y) + 2 * frame, HealthLook.Filled(_health[i], width));
+            var now = ((int)MathF.Round(_at[i]!.Value.X * picture.X) - width / 2, (int)MathF.Round(_at[i]!.Value.Y * picture.Y) + (_above[i] ? -height - frame : 2 * frame), HealthLook.Filled(_health[i], width));
             if (now == _placed[i]) continue;                                    // it stands where it stood: Gum has nothing to lay out
             if (now.Item3 != _placed[i].Filled) bar.Value = now.Item3 / (double)width;
             var look = (ProgressBarVisual)bar.Visual;
