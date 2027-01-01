@@ -301,11 +301,21 @@ static class Help
             "citycli sketch <file> [--seed <n>] [--count <n>] [--beside <hub>] [--out <file.png>] | citycli sketch <file> --seed <n> --to <plan>",
             """
             The file says what is known of the town, one thing in a line, in meters, in the town's own coordinates. # begins a comment.
-              town <name> <city|oldtown|station|suburb> <x,y> -> <x,y>     What it is, and two corners of its land.
+              town <name> <city|oldtown|station|suburb|grown> <x,y> -> <x,y>     What it is, and two corners of its land.
               arrives <street> <x,y> <north|south|east|west>               A road into it: its name there, where it begins, and the side it comes from. Two or more.
               old <x,y> -> <x,y> [-> ...]                                  A road that was there first.
               river <x,y> -> <x,y> [-> ...]                                Only the roads that arrive cross it. Also slope, for the foot of one.
               station <x,y>                                                The middle of the town, which the first roads lead to. Also shrine.
+            A grown city has parts of several ages, and its first roads are yours. In place of arrives and old:
+              way <name> <avenue|main|street|quiet|old> <x,y> -> ...       One of its first roads, the oldest first. Where an older one runs, it ends there or crosses it. Two or more.
+                                                                           => in place of -> where the view along it may be long.
+              rim <name> <type> <x,y> -> ...                               A lane at the edge, of which only parts stay.
+              quarter <planned|old|station|offices|amusement|market|homes|village> <x,y> [turned=<degrees>]
+                                                                           What the part around this place is, and how its streets lie.
+              center <x,y> <m to the fields> [top=<0 to 1>]                Where it is densest, and how tall it gets there. One or more.
+              gap <what it is> <x,y> -> <x,y> -> <x,y> [-> ...]            Land that only the first roads enter, by its corners.
+              rail <x,y> -> <x,y> [-> ...]                                 The railway. Only the first roads cross it.
+              also <line of city.txt>                                      Goes into the plan as it is, such as railway or ramp.
             Every sketch passes "check --town-only", and its numbers lie within those of real Japanese towns, see WORLD.md 28 and 29.
             The same file and number give the same sketch. In the picture: red avenue, orange main, blue street, green quiet, purple lane.
             --seed <n>          The number of the first sketch. Default: 1. For others than those you saw, take a higher one.
