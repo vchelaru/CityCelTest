@@ -267,7 +267,7 @@ public sealed class ThingsTests(ITestOutputHelper output) : IDisposable
     // the derby is for hitting each other: what lies in it may be driven through at any speed
     [Theory]
     [InlineData(12, 18, 90)]            // into a wall of crates
-    [InlineData(-12, 28, 0)]            // into a pyramid of crates
+    [InlineData(-29, -24, 0)]           // into a pyramid of crates
     [InlineData(22, 0, 180)]            // into barrels
     public void Nothing_that_lies_in_the_derby_harms_the_car(float x, float y, float degrees)
     {
