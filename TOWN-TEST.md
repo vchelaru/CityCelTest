@@ -23,7 +23,7 @@ One section is one file in `towns/Watase/`, for one agent. The streets in all of
 | 4 | shrine | The shrine below its wooded hill, and its lanes | The shrine on Yamate | Charms | Offerings, flowers | finished |
 | 5 | east | Shops on the way to the freeway, apartments behind | A large store with a car park on Showa_dori | Groceries | Vegetables from the village | built |
 | 6 | village | Farmhouses on bent lanes, shops on Uo_kaido | A farm with its yard on Mura_michi | Vegetables | Tools | built |
-| 7 | sixties | Wide even streets, all of one age | The school on Yamate | People to work | Groceries | streets |
+| 7 | sixties | Wide even streets, all of one age | The school on Yamate | People to work | Groceries | built |
 | 8 | craftsmen | Workshops with small yards | The dyer at the old arm of the river | Dyed cloth, tools | Rice | built |
 | 9 | riverside | The first houses from Sakura, and the old river arm as a green strip | The green strip at Naka_bashi | | Parcels | streets |
 | 10 | south | Homes that end at the fields | The last house on Kashiwa | | Groceries | streets |
@@ -57,6 +57,8 @@ Not as in the plan: one track has one station, so the second center in the east 
 - Center: 10 runs of `check`, 4 drives, and a station of its own. The plan left no room behind the sidewalk, since the rails run 11 m from it, so the car park went into the square. Rows of large trees on the avenue hid all its towers, and only the drive showed it: trees on both sides suit low streets.
 - shrine, 32 minutes. The most went into finding room for a bath of 24 m (five tries: `check` gives the free length of a street, and a bend or the houses of a side street make it shorter), then into `review`, which takes 2 to 3 minutes each time and is the only one that names dull streets. The tools didn't tell that a tree and a house hid half of the shrine's gate from its street, or that `area park` plants no wood in a town with `trees=.15`.
 - inns, 25 minutes. Drives and looking at their sheets took the most. The tools didn't tell that on a shared street the section whose name comes first decides: Hon_kaido, Uo_kaido and Higashi_Kitano south of y -400 get their houses from craftsmen, except for ordered lots.
+  - The largest inn is the landmark `grandinn`, set back behind a court, so that its gable is in view from 45 m. Uo_kaido bends, so it first shows about 60 m before the end.
+  - Models name no town: `name=` at the end of a lot or landmark line writes the sign of an inn, bath, workshop or school (`name` in `buildings/<type>.txt`).
 
 - east, 31 December, 25 minutes: from the ramp the filling station and the family restaurant on Showa_higashi, the supermarket with its car park on Showa_dori at 1560 left, shops under billboards along the wide road, the shopping streets Yoshino, Tokiwa and Miyuki, flats on the quiet streets with a bath on Higashi_Sakura, a small park and a rented lot on Suzuki. Places: `east_store`, `east_gasstand`, `east_bath`.
   - The store is the `supermarket` now, `landmark supermarket on Showa_dori at 1560 left`, in place of a `depato` and a separate car park. Its windows are lit at night and no pole stands in its way in. It adds 44 draws where the view was over the limit already: Higashi_Hon at 24 back had about 735 with the `depato` and has 779 now, 7.6 M triangles; on Showa_dori past the store 435.
@@ -78,6 +80,12 @@ Not as in the plan: one track has one station, so the second center in the east 
   - Whatever closes a street is seen from all of it, so each street inside ends at what its people make.
   - Two rows of cloth at two heights looked like colored squares. Long strips of one color, all from one height, read as cloth.
   - The area's deepest kind decides how much room a corner has: `okeya` near Higashi_Kitano left the inn there 40 cm short. `check Watase/craftsmen` only said "1 outside of it"; `check Watase` names it.
+
+- sixties, 31 December, 35 minutes: the school with its yard on Yamate at 182 left, across the end of Edo, with a car park beside it; flats in rows along Yamate; the food store of the quarter (`supermarket`) on Hachiman at the corner of Kita_machi, with the one corner of shops around that crossing; cherry trees and a small park on Sakura; a mast at the end of Kita_machi that the whole street drives toward; a small shrine at the fields of Wakaba; rented car parks on Edo, Kiku and Hagi. Homes are `homes=suburb`, with larger plots in Wakaba and narrow homes along Kita_machi. Places: `sixties_school`, `sixties_store`.
+  - Numbers: no mistakes, no hit on 9 drives, 3 % twins (95 % have the same model near, which is the idea here). Draws as `check` estimates them for the section: 488 before, 580 now, at Nishi_Wakaba 413; the drives had at most 562 draws and 5.5 M triangles.
+  - Cost the most: `review`, 3 minutes each time and the only tool that names the dull streets, run three times. Six of the section's streets were dull for 16 to 29 s, because homes of one kind are never new to the count. Still over 20 s: the north end of Kita_machi (23 s) and Hagi (26 s, the drive keeps to 20 km/h there and I don't know why).
+  - The tools didn't tell: `name=` on the school needs a lettering model, so Blender; this computer has none, and the school says only 小学校. On a computer with Blender: `landmark school on Yamate at 182 left name=渡瀬北小学校`. `review --quick` leaves the list of dull streets of the last full run in `out/review/Watase_wrong.txt`, as if they were still so. A car park ordered in the middle of Hagi didn't shorten its dull stretch, and the drive doesn't say what it counted. A farm with a `machiya` and a `kura` came by itself on Nishi_Wakaba at 160 left, where the town thins out: an old house in a quarter that should have none.
+  - The mast is higher than 3 floors, which the plan allows nowhere outside center and east. It is the only thing that shows from far where the section lies.
 
 # Shinto, the big city
 
