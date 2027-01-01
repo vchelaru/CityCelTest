@@ -29,6 +29,37 @@ public class TallTests
             Assert.Equal(own.Walls.Length, lower.Walls.Length);
         }
     }
+
+    /// <summary>Each office of a town was a model of its own, 40 and more of a few copies each: 138 draws in the largest town. Now all heights of a width and a style are the one with 16 floors.</summary>
+    [Theory, InlineData("office_120", "a"), InlineData("office_120", "b"), InlineData("office_120", "c"), InlineData("office_160", "a"), InlineData("office_160", "b"), InlineData("office_160", "c")]
+    public void Offices_of_each_height_have_the_shape_the_colors_and_the_windows_of_their_own_model(string width, string style)
+    {
+        CityFiles.FindRoot();
+        Assert.Equal($"{width}x16{style}", Tall.Model($"{width}x5{style}"));
+        var tall = new CelModel(null, CityFiles.Model($"{width}x16{style}"), Folder.Materials);
+        var names = Enumerable.Range(2, 14).Select(floors => $"{width}x{floors}{style}").Where(n => File.Exists(CityFiles.Model(n))).ToArray();
+        Assert.NotEmpty(names);
+        foreach (string name in names)
+        {
+            var own = new CelModel(null, CityFiles.Model(name), Folder.Materials);
+            var lower = tall.Of(new Copy(default, new(1, 0, Tall.Lower(name), 0)));
+            Assert.Equal(name, lower.Name);
+            Assert.True(Vector3.Distance(own.Box.Min, lower.Box.Min) + Vector3.Distance(own.Box.Max, lower.Box.Max) < .001f, name);
+            Assert.Equal(Triangles(own), Triangles(lower));
+        }
+    }
+
+    /// <summary>The board over an office's door is painted for each copy, in a color that its name draws, so that a street of them still differs.</summary>
+    [Fact]
+    public void Offices_of_one_model_have_boards_of_different_colors()
+    {
+        CityFiles.FindRoot();
+        Assert.True(Enumerable.Range(5, 12).Select(floors => Tall.Board($"office_120x{floors}a")).Distinct().Count() >= 3);
+        Assert.Null(Tall.Board("zakkyo_56x5"));
+        var model = new MeshFile(CityFiles.Model("office_120x16a"), Folder.Materials);
+        bool[] blue = model.Are("blue");
+        Assert.Contains(model.Corners.Where((c, i) => blue[model.Of[i]]), c => c.Mid.A == 2);                // the second paint of a copy takes its place
+    }
 }
 
 [Collection("pictures")]

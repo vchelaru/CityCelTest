@@ -4,7 +4,7 @@ import random
 
 from mathutils import Vector
 
-from japan import UP, Site, gable, gable_end, walls
+from japan import UP, Site, far, gable, gable_end, walls
 from kit import Mesh, slash
 
 
@@ -30,30 +30,37 @@ def office(name, w, floors, style):
     m.box((0, -.7, 3.95), (w * .5, 1.8, .3), "chrome")                        # canopy
     F, L, R = walls(w, d)
     s.door(F_at(0, -.1), 0, 2.6, 2.6)
-    n = sum(map(ord, name))
-    s.sign(F, FIRMS[n % len(FIRMS)], 0, 4.75, w * .62, .95, ("indigo", "white", "blue", "vermilion")[n % 4], ("white", "indigo", "white", "white")[n % 4], .2, .06)
-    for wall, span in ((F, w), (L, d), (R, d), ((Vector((0, d, 0)), Vector((0, 1, 0))), w)):
-        for i in range(1, floors):
+    n = int(w * 10) // 40 + ord(style)           # not by the floors: all heights of a width and a style are copies of one model, see Tall.cs in the game
+    # the board is blue in the model, and each copy paints it in a color that its name draws: Tall.Board
+    s.sign(F, FIRMS[n % len(FIRMS)], 0, 4.75, w * .62, .95, "blue", "white", .2, .06)
+    sides = ((F, w), (L, d), (R, d), ((Vector((0, d, 0)), Vector((0, 1, 0))), w))
+
+    def pane(wall, u, z, w, h, t, mat, out=0.0):
+        """From afar only the face of it that looks out, where the near one has it: the place of a pane says which of its rooms are lit."""
+        if far():
+            s.flat(wall, [(u - w / 2, z - h / 2), (u + w / 2, z - h / 2), (u + w / 2, z + h / 2), (u - w / 2, z + h / 2)], mat, out + t)
+        else:
+            s.slab(wall, u, z, w, h, t, mat, out)
+    for i in range(1, floors):                   # floor by floor, so that a window has the same number for the night whatever is above it
+        for wall, span in sides:
             z = 4.6 + (i - 1) * f + (2.35 if i == 1 and wall is F else 1.75)
             t = 1.2 if i == 1 and wall is F else 1.9
             if style == "a":
-                s.slab(wall, 0, z, span - 1.3, t, .07, "towerglass")
-                s.slab(wall, 0, z - t / 2 - .1, span - 1.1, .16, .2, "chrome")
+                pane(wall, 0, z, span - 1.3, t, .07, "towerglass")
+                pane(wall, 0, z - t / 2 - .1, span - 1.1, .16, .2, "chrome")
             elif style == "b":
                 k = int(span / 3)
                 for j in range(k):
-                    s.slab(wall, (j - (k - 1) / 2) * (span - .8) / k, z, 1.9, t, .07, "towerglass")
+                    pane(wall, (j - (k - 1) / 2) * (span - .8) / k, z, 1.9, t, .07, "towerglass")
             else:
-                s.slab(wall, 0, z, span - .9, t + .5, .06, "towerglass")
-        if style == "c":
-            k = int(span / 1.9)
-            for j in range(k + 1):
-                s.slab(wall, -span / 2 + .35 + j * (span - .7) / k, (h + 5.4) / 2, .3, h - 5.4, .42, "wall_gray")
+                pane(wall, 0, z, span - .9, t + .5, .06, "towerglass")
+    for wall, span in sides if style == "c" else ():
+        k = int(span / 1.9)
+        for j in range(k + 1):
+            s.slab(wall, -span / 2 + .35 + j * (span - .7) / k, (h + 5.4) / 2, .3, h - 5.4, .42, "wall_gray")
     m.box((w * .14, d * .55, h + 2.1), (w * .4, d * .4, 2.6), "concrete")
     for x in (-w * .32, -w * .18):
         m.box((x, d * .4, h + 1.4), (1.5, 2.4, 1.2), "chrome")
-    if floors >= 12:
-        m.cyl((w * .14, d * .55, h + 3.4), (w * .14, d * .55, h + 8.5), .12, "vermilion", seg=8)
     s.done()
 
 
