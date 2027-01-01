@@ -1,0 +1,15 @@
+# Homes that end at the fields.
+# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+road Kashiwa street 370,-209 -> 384,-269 -> 385,-290 -> 377,-341 -> 377,-354 -> 383,-411 -> 385,-425 -> 398,-481 -> 399,-501 -> 398,-545
+road Yanagi       street 93,-538 -> 122,-461 -> 146,-388 -> 152,-375 -> 200,-301 -> 208,-284 -> 226,-212
+road Teppo        quiet  166,-352 -> 137,-333 -> 113,-328 -> 38,-342 -> -68,-363
+road Komeya       quiet  38,-342 -> 44,-244 -> 47,-156
+road Izumi        street 87,-330 -> 81,-293 -> 74,-256
+road Kaji         quiet  398,-481 -> 363,-486 -> 340,-481 -> 272,-435 -> 205,-390 -> 195,-381 -> 166,-352
+road Koyama       quiet  197,-592 -> 255,-527 -> 263,-516 -> 297,-455
+road Hinode       quiet  297,-455 -> 313,-417 -> 317,-404 -> 325,-331 -> 325,-317 -> 318,-211
+road Kasuga       street 323,-473 -> 340,-443 -> 358,-413
+road Nishi_Zaimoku street 381,-317 -> 433,-324 -> 448,-328 -> 487,-345
+road Nishi_Ogawa  street 325,-331 -> 301,-336 -> 271,-334 -> 196,-308
+
+area houses -75,-600 -> 500,-150 homes=suburb

@@ -43,11 +43,14 @@ public static class LaneSpots
                 yield return ((new((float)s.X, (float)s.Y), (float)s.Heading), true, Vector2.DistanceSquared(to, Vector2.Clamp(to, new((float)hub.Bounds.X0, (float)hub.Bounds.Y0), new((float)hub.Bounds.X1, (float)hub.Bounds.Y1))));
     }
 
+    // those of a large town take longer to find than all its places
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Plan, Crossings> _crossings = new();
+
     static IEnumerable<(Vector2 Position, float Heading)> Streets(Region region, float length)
     {
         foreach (var hub in region.Plan.Hubs)
         {
-            var crossings = new Crossings(hub);
+            var crossings = _crossings.GetValue(hub, h => new(h));
             foreach (var road in hub.Roads)
             {
                 var crossing = hub.Roads.Where(o => road.Course == null && o.Course == null && o.Vertical != road.Vertical && road.C >= o.A - 1 && road.C <= o.B + 1).Select(o => (U: o.C, o.Half))
