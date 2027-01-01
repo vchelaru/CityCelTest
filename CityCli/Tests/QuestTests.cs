@@ -97,6 +97,49 @@ public class QuestTests
             """, told.Text);
     }
 
+    const string Repair = """
+        point,place,action,who,details
+        wait,doctor,start,,Repair
+        ,,open,,damage over 8
+        ,,say,Aunt,"Oh dear, your car!"
+        ,,end,,
+        """;
+
+    /// <summary>Nothing shows a quest that lies in wait, and no key starts it: the car stops at its place in the state that it names.</summary>
+    [Fact]
+    public void A_quest_that_lies_in_wait_is_in_no_list_and_begins_once_when_a_damaged_car_stops_at_its_place()
+    {
+        using var f = City();
+        f.Write("quests/repair.csv", Repair);
+        var told = f.Draw("quest-waits");
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal("""
+            list: Night, Morning, Back
+            a whole car stops at the doctor: damage 0, 0 circles, nothing plays
+            a damaged car stops there: damage 12, 0 circles, plays repair; talk Aunt: Oh dear, your car! (more)
+            read: nothing plays, Done
+            list: Night, Morning, Repair, Back
+            it stops there again: damage 12, 0 circles, nothing plays
+            """, told.Text);
+    }
+
+    [Fact]
+    public void Talk_lists_what_a_quest_waits_for_names_a_condition_that_nobody_knows_and_plays_it_with_a_car_in_that_state()
+    {
+        using var f = City();
+        f.Write("quests/repair.csv", Repair.Replace("damage over 8", "after night and money over 8"));
+        var wrong = f.Run("talk");
+        Assert.Equal(1, wrong.Code);
+        Assert.Contains("quests/repair.csv, row 3: 'money over 8' is no condition: write 'after <quest>', 'damage over <percent>', 'damage under <percent>', with 'and' between several", wrong.Text);
+        f.Write("quests/repair.csv", Repair);
+        Assert.Contains("quest repair of quests/: Repair. Points: wait (row 2). Waits at doctor: damage over 8", f.Run("talk").Text);
+        var told = f.Draw("talk", "repair", "--dir", Path.Combine(f.Root, "out", "seen"));
+        Assert.True(told.Code == 0, told.Text);
+        var lines = told.Text.Split('\n').Select(l => l[(l.IndexOf(".png  ") is >= 0 and var at ? at + 6 : 0)..]).ToArray();
+        Assert.Matches(@"^the car stands at doctor, where repair waits for: damage over 8, with damage (9|1\d) %$", lines[0]);
+        Assert.Equal("wait, row 4: Aunt: Oh dear, your car!", lines[1]);
+    }
+
     [Fact]
     public void Check_and_talk_refuse_a_quest_with_a_name_that_is_on_no_map()
     {

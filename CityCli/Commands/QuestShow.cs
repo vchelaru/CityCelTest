@@ -38,11 +38,12 @@ static class QuestShow
         var playing = story.Book.Played.Find(q => q.Quest.Name == name)!;
         string? fails = null;                                                   // the failure that shows now
         if (again && from == null) game.ToStart();                              // where a new game has the car
+        if (playing.Opens is { } open) Fit(open);
         int jumped = game.Jumped;
         game.PlayQuest(playing, from);
         for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Passes; game.RunOneFrame())
             if (since.Elapsed.TotalMinutes > 3) throw new CliError($"{name} stopped in the rows above {from}");
-        if (again && from != null && game.Jumped == jumped)                     // no row above put the car anywhere: it stands where the run before left it
+        if (again && from != null && game.Jumped == jumped && playing.Opens == null)                     // no row above put the car anywhere: it stands where the run before left it
         {
             game.ToStart();
             for (int i = 0; i < 30; i++) game.RunOneFrame();
@@ -102,11 +103,29 @@ static class QuestShow
         story.Leave();                                                          // after one point alone: the tests share a game, and what a quest hides would stay hidden
         for (int i = 0; i < 3 || game.Darkens || game.Cover > 0; i++) game.RunOneFrame();
         if (ended) Picture("after it");
+        if (playing.Opens != null || story.Book.Played.Find(q => q.Quest.Name == name)!.Opens != null) game.Repair();        // the damage that it waited for: the tests share a game
         string sheet = Path.Combine(folder, $"{name}_sheet.png");
         var all = new Sheet(sheet, Columns, cells.Count);
         for (int i = 0; i < cells.Count; i++) all.Add(game.GraphicsDevice, i, cells[i]);
         taken.Add($"{sheet}  all {cells.Count} pictures, each with its number, point and row");
         return string.Join('\n', taken);
+
+        // A quest that lies in wait begins where the player's own car stopped, in the state that it waits for.
+        void Fit(QuestActions.Open open)
+        {
+            game.CarryTo(open.Spot.Place);
+            for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Jumps || game.Cover > 0; game.RunOneFrame())
+                if (since.Elapsed.TotalMinutes > 1) throw new CliError($"{name}: the car never came to {open.Spot.Name}, where it waits");
+            foreach (var (what, over, _) in open.States)
+                for (int hits = 0; what == "damage" && game.DamagePercent <= over; hits++)
+                {
+                    float was = game.Condition;
+                    game.Struck(new(new(1.5f, .3f, .6f), new(-1, 0, 0), 7, 9, 9));
+                    for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Condition == was && since.Elapsed.TotalSeconds < 20;) game.RunOneFrame();
+                    if (game.Condition == was || hits > 60) throw new CliError($"{name}: the car never got {what} over {over}, which it waits for");
+                }
+            taken.Add($"the car stands at {open.Spot.Name}{(open.Text == "" ? "" : $", where {name} waits for: {open.Text}")}, with damage {game.DamagePercent} %");
+        }
 
         string Where() => story.Playing is { } q ? $"{q.Rows[story.Row].Point}, row {q.Lines[story.Row]}" : "the end";
 
