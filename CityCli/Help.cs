@@ -158,8 +158,12 @@ static class Help
             """
             Without a name: every mistake with its file and line, or a list of all talks, radio calls and quests. A talk that can't end is a mistake.
             With a name: one picture of each page, and one after the end, with the car near the spot that starts it.
-            With the name of a quest of quests/: plays it from its first row to its last. A picture of each line and three of each move of the camera and each drive, which it drives
-            itself at 40 km/h with the real traffic, and how long the drive took. --pick and --hour are not for these. quests/README.md says how to write one.
+            With the name of a quest of quests/: plays it from its first row to its last, and then the quests that begin at its end. A picture of each line and three of each
+            move of the camera and each drive, which it drives itself at 40 km/h with the real traffic, and how long the drive took. Before each drive it makes every
+            failure of the rows "fail" above it happen once, without a hit or a detour: a picture of what is said, and one of the drive that begins again.
+            Each line of the answer has the point and the row of the spreadsheet. <name>_sheet.png in the folder has all pictures in one, each with its number,
+            quest, point and row, FAILS and AGAIN for a failure and the drive after it, and DARK where the scene itself is black.
+            --pick and --hour are not for these. quests/README.md says how to write one.
             talks/sample.txt begins with how a talk, a quest and a spot are written.
             --pick <numbers>    Which choice to take at each question, from 1. Default: always the first.
             --hour <h:mm>       Default: the start time in daylight.txt.
