@@ -219,6 +219,14 @@ public sealed class Driver
         for (int i = 0; i < n - 1; i++)
             if (_roads.Count > 0 && (on[i] == null || on[i] == _roads[^1].Road)) _roads[^1] = (_roads[^1].Road, _roads[^1].Meters + 1);
             else if (on[i] != null) _roads.Add((on[i]!, 1));
+        // a road overhead that only crosses above the way is not one of its roads
+        for (int i = _roads.Count - 2; i > 0; i--)
+            if (_roads[i].Meters < 20 && _roads[i - 1].Road == _roads[i + 1].Road)
+            {
+                _roads[i - 1] = (_roads[i - 1].Road, _roads[i - 1].Meters + _roads[i].Meters + _roads[i + 1].Meters);
+                _roads.RemoveRange(i, 2);
+                i--;
+            }
         if (_speed is { } held) Array.Fill(_fast, held);
         else
         {
