@@ -367,6 +367,19 @@ static class Help
             Building models needs Blender and the scripts in art/. Set CITY_BLENDER to Blender's program file, or CITY_ART to the scripts' folder, if they are somewhere else.
             """,
             "citycli new-building bathhouse"),
+        new("new-quest",
+            "Start a new quest as a file that already plays, with a drive from place to place and a mark where every line belongs",
+            "citycli new-quest <name> <place> <place> [<place> ...]",
+            """
+            Writes quests/<name>.csv and touches nothing else: the start with the player's car at the first place, then for each further place in turn
+            the two usual failures (a hit over 5 percent, off the way over 100 m), the drive there with the goal "Drive to <place>", and a line on
+            arrival, then the end. Two places make one drive. The title and every line are (to write), and nobody speaks them yet: it writes no story.
+            The answer is the file with its row numbers, so nothing else has to be read to go on. "citycli talk" has no mistake in it, and names every
+            row that is still (to write), in any quest.
+            The name is at most 20 small letters, digits and _. A quest that is there is never replaced. A place is a name of a place line in
+            city.txt or towns/: "citycli talk --places <town> --text" lists them.
+            """,
+            "citycli new-quest first_delivery village_farm east_store"),
     ];
 
     public static CommandHelp Find(string name) => Commands.First(c => c.Name == name);

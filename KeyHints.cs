@@ -22,6 +22,7 @@ sealed class KeyHints
         ("R", "Restart"),
         ("T", "Time"),
         ("C", "Camera"),
+        ("Arrow + Home End", "Look up, down"),
         ("V", "Haze"),
         ("K", "Clouds, rain, hail"),
         .. OperatingSystem.IsBrowser() ? Array.Empty<(string, string)>() : [("P", "Place for a quest")],       // it writes a file
@@ -61,6 +62,7 @@ sealed class KeyHints
         ("D-pad down", "Repair, fill up"),
         ("LB RB", "Turn signals"),
         ("Y", "Camera"),
+        ("Right stick + left stick", "Look up, down"),
         ("Start", Menu),
     };
 

@@ -75,6 +75,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 
 ## Quests and money
 
+- **The game starts in Watase, and the quests play there** (user, after driving it). New quests are written for Watase's places.
 - **A quest is a list of any number of points, each at a place with a name,** such as "the neighbor's house" or "the doctor's office" (user). A point does any mix of things: dialog, starting or ending the quest, a change of weather, fading in and out, moving the camera, and more kinds later. Nothing is built for just a start and an end. Maps can change, and as long as the names exist, no quest breaks: the names stand in the map itself, and never coordinates in a quest.
 - **Making quests gets easier with each one, like making maps** (user), with tools and apps that help. It grows step by step: a tool is built when a real quest needs it.
 - **Quests are content and not code** (user): plain tables like CSV, easy to view and edit, one row for each thing that happens at a point.

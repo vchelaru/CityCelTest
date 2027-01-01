@@ -9,6 +9,16 @@
 
 # Watase, the largest city
 
+**Watase's layout stays as it is** (user, 1 January 2027): "Stop all work to fix watase layout from a design pov, this feedback is for the next town." The remarks below are lessons for the next town, and its rules are in the grow-town skill.
+
+**The user's verdict after driving it (1 January 2027):** "The street organization is great. It feels organic, there is variety in the buildings. It seems to have lower density on the outside, more density on the inside. I like a lot of it." What they don't like: the marks listed below, the signs on the map, and "there isn't a huge downtown high skyscraper area that would usually be in the middle of a city. This is our biggest city yet, so if any city should have it, it's this one."
+
+## What the user said when driving it (1 January 2027). Recorded only, not worked on
+
+The marks are in `marks.txt` of the play folder; `citycli mark <number>` draws the view.
+
+- **108, Hon_kaido at 633 left, seen from 50 m:** "look at this weird road how it's straight then unnecessarily curves probably to match the city layout, not sure". The rule about bends is in the grow-town skill. Not yet known: what the bend there was drawn for.
+
 An old road from Sakura to Shinto met the old arm of the Tatsugawa here. Everything since then was added to it: 2.2 x 1.5 km, 3.5 times the area of Shinto.
 
 The ages, in order: the old road with its inns, the river and the shrine; the railway and the quarter at its station; homes planned at once in the sixties; what filled the gaps later; a village in the east that the city reached.
@@ -129,6 +139,14 @@ Minutes are from the log below, unless it says otherwise.
   - The tools didn't tell: ordered low lots on a straight street count as one surprise when they are all in view at once. Spread them out.
 
 # Shinto, the big city
+
+## What the user said when driving it (1 January 2027). Recorded only, not worked on
+
+The marks are in `marks.txt` of the play folder; `citycli mark <number>` draws the view.
+
+- **104, Nishi_dori at -358 west:** a tower (`pencil`) beside a grass field. "Why does a city START with huge buildings. The reason huge buildings exist is to fill density because land is valuable. If it were so valuable, why would there be a literal grass field next to it?" The rule is in the grow-town skill.
+- **106, Chuo_dori at 142 left, seen from 28.5 m:** "wtf is this pole doing in the middle of the town?" The mark hit the road beside it, so it doesn't say what the pole is.
+- **107, the old road Furumichi_nishi at 643 toward Shinto, seen from 66 m:** "streets shouldn't unnecessarily wind like this. They would never in the real world". The rule is in the grow-town skill.
 
 The one idea: a road on columns runs through the middle of the city between the signs, from one arriving road to the other, and the radio tower stands at its end. It is a route of its own, highest above the great crossing.
 

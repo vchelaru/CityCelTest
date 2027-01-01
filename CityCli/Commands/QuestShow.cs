@@ -81,7 +81,7 @@ static class QuestShow
                 }
                 if (failed < story.Watched)
                 {
-                    fails = $"the failure of row {now.Lines[Enumerable.Range(0, story.Row).Where(r => now.Rows[r].Action is QuestWatch).ElementAt(failed)]}";
+                    fails = $"the failure of row {now.Lines[Enumerable.Range(0, story.Row).Where(r => now.Rows[r].Point == now.Rows[story.Row].Point && now.Rows[r].Action is QuestWatch).ElementAt(failed)]}";
                     story.FailNow(failed++);
                 }
                 else
@@ -175,10 +175,12 @@ static class QuestShow
                 driven += (float)Car.Step;
                 all = Math.Max(all, driver.Left);
                 if (next < OnTheWay.Length && all > 0 && 1 - driver.Left / all >= OnTheWay[next]) { next++; Picture(FormattableString.Invariant($"driving, {driven:0} s on the way")); }
-                if (driver.Lost || driven > 400) throw new CliError($"{quest.Title}: the way to {goal} ends at {game.Car.InWorld}: {(driver.Lost ? "no road leads there" : driver.Why)}");
+                if (driver.Lost || driven > Math.Max(400, 3 * all / Speed)) throw new CliError($"{quest.Title}: the way to {goal} ends at {game.Car.InWorld}: {(driver.Lost ? "no road leads there" : driver.Why)}{(driver.Arrived ? "the car stands there, and the quest doesn't go on" : "")}");
+                if (driver.Arrived) game.RunOneFrame();                       // after a long way the circle of the place is still on the ground that was loaded at the last picture
                 story.Drive(game.Car.InWorld, game.Car.Speed);
                 game.StepQuest((float)Car.Step);
                 hardest = Math.Max(hardest, game.DamagePercent);
+                if (story.Talk != null && story.Doing is { Drives: true }) throw new CliError(FormattableString.Invariant($"{quest.Title}: on the way to {goal} the drive failed by itself at {game.Car.InWorld} after {driven:0} s, with {hardest:0} % of damage: {story.Speaker}: {story.Text}"));
             }
             taken.Add(FormattableString.Invariant($"arrived after {driven:0} s at 40 km/h, damage {hardest:0} %"));
         }
