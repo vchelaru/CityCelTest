@@ -77,6 +77,7 @@ A phase isn't done until what got in the way is written down where the next agen
 - **A new kind of shop is dark at night** until its name is in `Shops` in `NightPaint.cs` and in the `Front` line of `Night.cs`.
 - **The road in must begin level.** Where a town lies a few meters above its land and `slope=` is short, the road drops within its first 10 m, and `check` says so. Let the level ground of the `town` line reach at least 10 m past the end of the street, or keep the default slope.
 - **The level ground of a town dries out a lake that reaches into its box.** For water beside a street, end the box at the street, put the town 1 m or more above the water, and keep houses and sheds off the shore with `area park ... built=0`.
+- **Before naming a section after water, look where the water shows from its roads**, with `citycli shot`.
 - **Triangles come from the houses that fill a large town, seen from the road outside.** A kind that stands there by the hundred needs a far model (`CityFiles.HasFar`). `--costs --list 300` names the kinds.
 - **A freeway or road over the land begins at the edge of the level ground**, not inside it: lead the last street there. That street is `main` for a freeway and `street` or `main` for a road with one lane each way, never `old`.
 - **An avenue that goes on as a narrower street needs a crossing where it ends**, or trucks can't turn there. A bend of both in one line isn't enough.
