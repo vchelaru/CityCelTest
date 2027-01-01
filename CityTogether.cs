@@ -434,27 +434,36 @@ public sealed partial class CityGame
         }
         /// <summary>
         /// --ram, with --two: the host stands at its place, and the other one drives from its own place straight into the host's side, at 15 m/s, again and again from there, until the host
-        /// is out. Each crash is alone, so that what it costs can be read on both computers: by the rules (15 - 2) * 0.018 of the health each.
+        /// is out. Before each the host is put back. Each crash is alone, so that what it costs can be read on both computers: by the rules (15 - 2) * 0.018 of the health each.
         /// </summary>
         DriverInput Ram(Round r)
         {
-            if (copy == 0) return new(0, 0, Stop: true);
             var car = game._car.Latest;
+            if (copy == 0)
+            {
+                // a crash pushes it away and turns it: back to its place while the other one is far, or the next crash meets its front or the pillar behind it
+                var mine = r.Begins(0);
+                if (Flat.Distance(car.InWorld, mine.At) > .5f && game._party?[1]?.Car is { Any: true } guest && Flat.Distance(new((float)guest.Newest.X, (float)guest.Newest.Y), mine.At) > 50)
+                    game.Restart(mine.At, mine.Heading, "jump");
+                return new(0, 0, Stop: true);
+            }
             double step = game.TargetElapsedTime.TotalSeconds;
             if (Flat.Distance(car.InWorld, _was) > 1) (_was, _stuck) = (car.InWorld, Math.Min(_stuck, 0));
             else _stuck += step;
-            if (_stuck > 1.2)
+            if (game._party?[0]?.Car is not { Any: true } host) return new(0, 0, Stop: true);
+            var to = new Flat((float)host.Newest.X, (float)host.Newest.Y);
+            _pushed = Flat.Distance(to, r.Begins(0).At) > .5f ? _pushed + step : 0;                // it has hit the host: back before it pushes that around, or chases it between the pillars
+            if (_stuck > 1.2 || _pushed > 1)
             {
                 var from = r.Begins(copy);
                 game.Restart(_was = from.At, from.Heading, "jump");
-                _stuck = -1.5;
+                (_stuck, _pushed) = (-1.5, 0);
                 _out.WriteLine(F($"does {Now:F1} rams again, health {r.Health[0]:F3} {r.Health[1]:F3}"));
             }
-            if (game._party?[0]?.Car is not { Any: true } host) return new(0, 0, Stop: true);
-            var to = new Flat((float)host.Newest.X, (float)host.Newest.Y);
             float off = MathF.IEEERemainder(MathF.Atan2(to.Y - car.InWorld.Y, to.X - car.InWorld.X) - car.Heading, MathF.Tau);
             return new(car.Speed < 15 ? .9f : 0, Math.Clamp(off * 2, -1, 1));
         }
+        double _pushed;                                                  // s that the host has not stood at its place
         static readonly bool Rams = Environment.GetCommandLineArgs().Contains("--ram");
         double? _ran, _idle;                                             // when the round let them drive, and since when none runs
         int _overs;                                                      // rounds that ended
