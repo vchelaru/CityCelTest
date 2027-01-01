@@ -135,6 +135,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 |---|---|---|
 | A sign or name that has room beside a town on the whole land covers something once the map can be zoomed: a temple under the name of its town, icons in the middle of a street. | Place names and signs anew for each zoom, and close by put a landmark's sign on its own building. Look at a town, a road and the whole land. | `MapTests.Every_landmark_and_town_is_on_the_map_and_nothing_covers_another_name_or_sign` for the whole land; close by only pictures |
 | Watase's landmarks were missing from the map of the whole land in some windows, and elsewhere their signs ran far out over the sea. All signs of a town stood in one row, and a row without room was left out. | From afar a town shows one sign of each kind, in as many rows as it takes to stay beside it, and nothing for what has no sign of its own. Close by, every landmark has its sign where it stands. | `MapTests.A_town_with_many_landmarks_of_every_kind_has_one_sign_of_each_beside_it_and_all_of_them_from_close_by` |
+| The map showed `lake Hebi` of `land.txt` in the middle of Watase, where one drives over grass: the map asked only where a lake is, and a town brings its own level ground over it. | Ask whether the ground of a town lies over the water before painting it (`MapWater.cs`). To have a lake in a town, leave it outside of its bounds or give the plan a canal. | `MapWaterTests` in `CityCli/Tests` |
 
 ### Performance
 

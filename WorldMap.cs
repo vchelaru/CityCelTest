@@ -32,6 +32,7 @@ sealed class WorldMap
     Texture2D? _arrow, _white;
     RouteLine? _route;
     Region[]? _drawn;                                // what is on the picture in full. Of the others, only the roads of their plans
+    MapWater? _water;                                // of the first of them
     MapView _view;                                   // of the picture
     Point _size, _window;                            // of the window that the picture and the view were made for
 
@@ -70,6 +71,7 @@ sealed class WorldMap
         float unit = MapLabels.Unit(window.X, window.Y);
         Look(source, around, window, car);
         var now = Now;
+        if (there.Length > 0 && (_water?.Region != there[0] || _water.Hills != around.Hills)) _water = new(there[0], around.Hills);
         bool other = _drawn == null || !there.SequenceEqual(_drawn) || _size != window;
         if (other)
         {
@@ -81,7 +83,7 @@ sealed class WorldMap
             using var land = Land(device, source, around, window);
             CityMap.Paint(device, sprites, dot, source.Regions.Select((r, i) => (r, i)).Where(r => around.Regions.All(b => b.Index != r.i)).SelectMany(r => CityMap.Shapes(r.r.Plan)).Concat(there.SelectMany(CityMap.Shapes)), _picture, view, land);
             sprites.Begin();
-            if (land != null) MapRelief.Rivers(Stroke, there[0].Plan.Land!.Land, view, unit * fine);
+            if (land != null) MapRelief.Rivers(Stroke, there[0].Plan.Land!.Land, view, unit * fine, _water!);
             Roads(Stroke, there.SelectMany(r => r.Freeways).ToArray(), view, unit * fine, new(_picture.Width, _picture.Height));
             sprites.End();
             device.SetRenderTarget(null);
@@ -93,8 +95,8 @@ sealed class WorldMap
         if (close)
         {
             _detail ??= new MapDetail(device);
-            if (wait) _detail.Finish(now, window, around.Maps, around.Hills, there[0], unit);
-            else _detail.Prepare(now, window, Hand.Moves, around.Maps, around.Hills, there[0], unit);
+            if (wait) _detail.Finish(now, window, around.Maps, _water!, unit);
+            else _detail.Prepare(now, window, Hand.Moves, around.Maps, _water!, unit);
         }
         var spots = places?.ToArray() ?? [];
         // the names keep their places while the map moves a little, and find new ones when it has moved more or stands still
@@ -215,7 +217,7 @@ sealed class WorldMap
         if (source.Regions.Count > 1 || around.Hills is not { } hills) return null;
         var size = MapRelief.Size(window);
         var land = new Texture2D(device, size.X, size.Y);
-        land.SetData(MapRelief.Paint(hills, _view with { Scale = _view.Scale * size.Y / window.Y }, size));
+        land.SetData(MapRelief.Paint(hills, _view with { Scale = _view.Scale * size.Y / window.Y }, size, _water));
         return land;
     }
 
