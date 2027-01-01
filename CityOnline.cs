@@ -95,7 +95,7 @@ public sealed partial class CityGame
     void ITogether.Host()
     {
         if (Opens("start") is not { } wire) return;
-        Begin(new Host(_robot != null ? new HomeWire(wire, () => (_party as Host)?.Home ?? Home.Nobody) : wire, Made(), Typed(PauseMenu.Name), _robot?.Code) { Log = t => Session?.Note(t) });
+        Begin(new Host(_robot != null ? new HomeWire(wire, () => (_party as Host)?.Home ?? Home.Nobody) : wire, Made(), Typed(PauseMenu.Name), _robot?.Code) { Built = Built.Here, Log = t => Session?.Note(t) });
         (_reads, _readsAt, _networks) = (null, 0, "");
     }
 
@@ -131,7 +131,7 @@ public sealed partial class CityGame
     {
         ((ITogether)this).Forget();
         if (game.Not == Why.None) Ask(game.At, "list");
-        else _why.Add(Say(game.Not));
+        else _why.AddRange(Says(game.Not, game.Built, game.Version));
     }
 
     void ITogether.JoinWithCode()
@@ -184,11 +184,12 @@ public sealed partial class CityGame
         if (painted) Repaint(_scene.Palette);
     }
 
+    /// <summary>host, net: the build and the network version of the host, for a game of another version or another world. See NearbyGames.Differ.</summary>
+    static string[] Says(Why why, Build? host, int net) => why is Why.Version or Why.Files ? NearbyGames.Differ(Built.Here, Same.Version, host, net, why == Why.Files) : [Say(why)];
+
     static string Say(Why why) => why switch
     {
         Why.Code => "The code is wrong. The host sees it in the window of Esc.",
-        Why.Version => "The host has another version of the game. Get the newest one on both computers, then try again.",
-        Why.Files => "The host's city is not the same as yours. Get the newest version of the game on both computers, without changes in its files, and start both again.",
         Why.Full => $"{Party.Players} play there already.",
         Why.NoAnswer => "Nobody answers there. Is the address right, does somebody host, and does that computer's firewall let the game through?",
         Why.Closed => "The host has ended the game.",
@@ -279,9 +280,10 @@ public sealed partial class CityGame
         if (party.Over != Why.None)
         {
             bool wants = party.Over == Why.Code && _asks is { Code: false };
-            Session?.Note($"{(joined ? "online over" : "join failed")} why={(wants ? "wants a code" : party.Over)}{(party is Joining { HostHas: { } has } && Made() is var here ? $" differs={here.Differs(has)} here={here} there={has}" : "")}");
-            if (!_pause.Open) Notify(Say(party.Over));                   // that window says it too
-            Over(wants ? [] : [!joined && party.Over == Why.NoAnswer && _asks is { By: "list" } ? "That game doesn't answer any more." : Say(party.Over)]);
+            Session?.Note($"{(joined ? "online over" : "join failed")} why={(wants ? "wants a code" : party.Over)}{(party is Joining { HostHas: { } has } && Made() is var here ? $" differs={here.Differs(has)} here={here} there={has}" : "")}{(party is Joining { HostRuns: var (build, net) } ? $" hostbuild={build.Commit:x8}@{build.Time} hostversion={net}" : "")}");
+            var says = Says(party.Over, (party as Joining)?.HostRuns?.Built, (party as Joining)?.HostRuns?.Version ?? 0);
+            if (!_pause.Open) Notify(says[^1]);                          // that window says it too
+            Over(wants ? [] : !joined && party.Over == Why.NoAnswer && _asks is { By: "list" } ? ["That game doesn't answer any more."] : says);
             _wantsCode = wants;
             return;
         }

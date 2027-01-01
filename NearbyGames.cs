@@ -8,13 +8,34 @@ public static class NearbyGames
     public static string Title(FoundGame g) => $"{g.Name}'s game, {g.Players} of {g.Most} players";
 
     /// <summary>Null when one can join.</summary>
-    public static string? Reason(FoundGame g) => g.Not switch
+    public static string? Reason(FoundGame g) => Reason(g, Built.Here);
+
+    /// <summary>here: the build of this game.</summary>
+    public static string? Reason(FoundGame g, Build here) => g.Not switch
     {
         Why.None => null,
         Why.Full => "full",
-        Why.Version => "another version of the game",
-        _ => "another version of the city",
+        _ when Alike(here, Same.Version, g.Built, g.Version, g.Not == Why.Files) => "another world",
+        _ => Older(here, g.Built) switch { < 0 => "yours is older", > 0 => "host's is older", _ => "another version" },
     };
+
+    /// <summary>
+    /// Why this game and a host's don't play together, when it is the version or the world: both versions as the line of Built, then which one is old and what to do.
+    /// The time of the commit decides that, and a host that sends no build is from before builds were sent. host: null for such a one. world: the files of the world differ, and not the network version.
+    /// </summary>
+    public static string[] Differ(Build here, int net, Build? host, int hostNet, bool world) =>
+        Alike(here, net, host, hostNet, world) ? ["Same version, but the city or land files differ. Make them the same on both computers."] :
+        [$"Your version: {Built.Says(here, net)}", $"Host version: {Built.Says(host, hostNet)}", Older(here, host) switch
+        {
+            < 0 => "Yours is older. Update this computer.",
+            > 0 => "The host's is older. Update the host.",
+            _ => "They differ, but which is older can't be told. Update both.",
+        }];
+
+    static bool Alike(Build here, int net, Build? host, int hostNet, bool world) => world && host == here && hostNet == net && here.Commit != 0;
+
+    /// <summary>Below 0: this game is the older one. Above: the host's. 0: it can't be told.</summary>
+    static int Older(Build here, Build? host) => host is not { } h ? 1 : here.Time == 0 || h.Time == 0 ? 0 : here.Time.CompareTo(h.Time);
 
     /// <summary>Over the list.</summary>
     public static string Says(bool looking, bool any, bool mac) => any ? "Games on your home network:" : looking ? "Looking for games on your home network..."

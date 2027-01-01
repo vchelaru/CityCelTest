@@ -6,11 +6,17 @@ using System.Security.Cryptography;
 namespace Online;
 
 /// <summary>A game that somebody hosts at home. Id: made up by its host. Not: why this computer can't join it, or None.</summary>
-public sealed record FoundGame(ulong Id, string Name, int Players, int Most, Why Not, SocketAddress At);
+public sealed record FoundGame(ulong Id, string Name, int Players, int Most, Why Not, SocketAddress At)
+{
+    /// <summary>The network version of its host.</summary>
+    public ushort Version { get; init; } = Same.Version;
+    /// <summary>Of its host. Null: a game from before builds were sent.</summary>
+    public Build? Built { get; init; }
+}
 
 /// <summary>
 /// Looks for games at home: asks everybody in each network of this computer, several times in the first seconds and then now and then, because packets get lost and somebody may only begin to host.
-/// The question and the answer must look the same in every version of the game, or another version could not be told.
+/// The question and the answer must look the same in every version of the game, or another version could not be told. What is new goes to the end of the answer, where older games don't read on.
 /// </summary>
 public sealed class Search : IDisposable
 {
@@ -113,6 +119,7 @@ public sealed class Search : IDisposable
         ulong files = r.Long();
         int players = r.Byte(), most = r.Byte();
         string name = r.Text(Party.LongestName);
+        var built = r.Ok ? Build.Read(ref r) : null;
         if (!answers || !r.Ok || players < 1 || players > most)
         {
             if (_bad++ == 0) _log?.Invoke($"search refused from={Home.Text(_from)} why={(!answers ? "no answer to this question" : "bad data")} bytes={packet.Length}");
@@ -125,8 +132,8 @@ public sealed class Search : IDisposable
         // it answers in each network that both are in, and stays at the first of its addresses
         var at = i < 0 ? new SocketAddress(_from.Family, _from.Size) : _found[i].Game.At;
         if (i < 0) _from.Buffer.Span[.._from.Size].CopyTo(at.Buffer.Span);
-        var game = new FoundGame(id, Party.Clean(name, 0), players, most, not, at);
-        if (i < 0 || _found[i].Game != game) _log?.Invoke($"search found at={Home.Text(at)} players={players}/{most} version={version} joinable={(not == Why.None ? "yes" : $"no why={not}{(not == Why.Files ? $" differs={_here.Differs(new(files))} here={_here} there={new Same(files)}" : "")}")}");
+        var game = new FoundGame(id, Party.Clean(name, 0), players, most, not, at) { Version = version, Built = built };
+        if (i < 0 || _found[i].Game != game) _log?.Invoke($"search found at={Home.Text(at)} players={players}/{most} version={version} build={(built is { } b ? $"{b.Commit:x8}@{b.Time}" : "none")} joinable={(not == Why.None ? "yes" : $"no why={not}{(not == Why.Files ? $" differs={_here.Differs(new(files))} here={_here} there={new Same(files)}" : "")}")}");
         if (i < 0) _found.Add((game, _now)); else _found[i] = (game, _now);
     }
 
