@@ -29,7 +29,7 @@ public sealed class Shelter
     Spot[]? _spots;
     int _next;
 
-    /// <summary>For the tests and PERFORMANCE.md: how many squares were found out so far.</summary>
+    /// <summary>For the tests and PERFORMANCE-TRIED.md: how many squares were found out so far.</summary>
     public int Found { get; private set; }
 
     /// <summary>The world has other houses now.</summary>

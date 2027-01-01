@@ -1,0 +1,172 @@
+# Sakura as a grown town: plan and log
+
+A test on one town. The other towns stay exactly as they are. Each phase ends with something the user looks at, and what we learn goes into the log below. Rules that hold for every map go to `MAP-LEARNINGS.md`.
+
+## The goal
+
+Towns stop being square grids. Sakura gets larger, with streets that bend, a dense center that thins out along the roads, and more roads that lead out. Each section can be changed without touching the others.
+
+## Phases
+
+1. **Map from above.** A sketch to agree on. Draft 1: `pictures/`, topic towns.
+2. **One bent street**, on made-up ground: an angled crossing, turned houses, a car that hits them where they are, and traffic that follows. This is the risky part.
+3. **Sections in files of their own.** The streets between sections are shared, and everything else belongs to one section.
+4. **The center.** Drive it before going on.
+5. **The other sections**, one at a time.
+6. **The roads out**, with houses that thin out into fields.
+7. **Judge it** with `citycli drive` at 40 km/h, by day and at night, and decide whether other towns follow.
+
+## What each section is for
+
+The user wants every section to have its own purpose, and test deliveries between them. Only deliveries for now. The purposes below are a first proposal.
+
+| Section | Purpose | Sends out | Needs |
+|---|---|---|---|
+| 1 Center | Station and shopping street | Parcels from the train, flowers | Food for the shops |
+| 2 Shrine side | Shrine, old houses, craftspeople | Handmade things | Flowers, tea |
+| 3 North side | Farms toward the river | Vegetables, rice | Tools, parts |
+| 4 West side | School and family homes | Children's forgotten things | Lunches, books |
+| 5 South side | Workshops, garage, sawmill | Repaired things, wood | Parts from the train |
+| 6 East side | Roadside shops, on the way to the coast | Fish | Vegetables, wood |
+
+First test deliveries, which together cross every section:
+
+1. Vegetables from the farms (3) to the shopping street (1), past the shrine side.
+2. Parts from the station (1) to the garage (5).
+3. Wood from the sawmill (5) to the shrine (2), past the east side.
+4. Lunches from the shopping street (1) to the school (4).
+
+So every section gets one place that people recognize from the road and that shows its purpose, with room to stop a car beside it. Phase 7 also drives these deliveries.
+
+## Streets of draft 1
+
+The sketch, in coordinates of the whole land. The streets as they are now stand in `city.txt` and `towns/Sakura/`; a smooth line runs through the points.
+
+```
+main   Ekimae      2900,-1003 3050,-1012 3180,-995 3300,-985 3400,-990 3490,-975 3600,-935 3700,-905 3800,-860
+street Old_road    3270,-30 3285,-150 3300,-270 3325,-400 3300,-520 3335,-640 3390,-740 3385,-850 3400,-990 3440,-1100 3510,-1210 3590,-1330 3700,-1450 3850,-1560 4080,-1650
+street Shotengai   3240,-990 3255,-900 3310,-820 3390,-740
+street River_road  2980,-490 3120,-410 3325,-400 3480,-370 3620,-385 3720,-460
+street East_loop   3385,-850 3480,-830 3570,-850 3600,-935
+lane   Shrine_lane 3335,-640 3430,-620 3510,-660 3480,-740 3480,-830
+lane   -           3510,-660 3620,-610 3680,-530 3720,-460
+street West_side   3310,-820 3200,-780 3110,-700 3090,-590 3120,-410
+lane   -           3200,-780 3130,-860 3110,-1005
+street South_road  3180,-995 3170,-1110 3090,-1230 3000,-1380 2900,-1520 2780,-1690
+street South_arc   3170,-1110 3290,-1130 3440,-1100 3560,-1090 3640,-1010 3600,-935
+lane   -           3290,-1130 3310,-1240 3400,-1290 3510,-1210
+lane   -           3255,-900 3320,-905 3388,-900
+lane   -           3310,-820 3385,-850
+lane   -           3320,-905 3300,-985
+```
+
+## The user's verdict after playing it
+
+Not good enough, and probably nowhere near final. Sakura stays as it is for now, as a test to learn from.
+
+- Long curved roads are boring.
+- The long ways into town are boring too, and just straight.
+- The same buildings come again and again.
+
+So a bend by itself doesn't make a road interesting. We judged the town from above and by single pictures, which hide how long nothing new happens. The next version has to solve these three before it grows.
+
+Why buildings repeat, counted in the finished town of 1103 buildings:
+
+- Few models: 299 houses share 2, 165 townhouses share 1, 162 old wooden houses share 3. In all, 43 models, or 184 with their colors.
+- Half of the buildings have a twin of the same model and color within 60 m, and 92 % have one of the same model.
+- Each lot is drawn at random by itself. Nothing looks at the other side of the street or at what is in view (`Fill` and `Mixed` in `CityGen/CityBuilder.cs`).
+- Every model in view costs a draw of its own, and the town is already at the limit of 700. So more variety first needs a cheaper way to draw it.
+
+## Log
+
+### What works
+
+- A new straight street is one line in `city.txt`. Four edited lines gave Sakura a new block; `check` took 12 s and `map` 3 s.
+- Buildings, parked cars, poles and crossings follow by themselves.
+- In that trial, new buildings appeared along the new streets and otherwise only those on the street they joined changed.
+- Sakura has room: level plain on all sides, and a river 700 m to the north.
+
+### What doesn't
+
+- Slopes, decks and canals need streets straight along x or y. `check` says so.
+- Two crossings on a main road about 25 m apart leave part of the town without traffic, and `check` doesn't say so (issue 13). Look at `map <hub> --lanes`.
+- Positions along a bent street shift when an earlier point of it changes.
+- Cars parked on both sides of a narrow street leave a squeeze to drive through. Towns that thin out park on one side at a time.
+- Freeways begin at the ends of main roads, so a longer main road means moving the freeway's end too.
+
+### Phase 2, the bent street
+
+- A bent street is one line: `road Magari street 50,0 -> 52,45 -> 80,95 -> 135,120`. `Tests/bent_town.txt` has bends both ways, T crossings and full crossings at an angle.
+- `Curve` and `Strip` from the freeways carry the surface and the lines. Lots, crossings, curbs, collision, lanes and walkways each needed work, since all of them counted on straight streets.
+- On the inside of a bend the backs of the lots come together, so lots are measured where they are closest (`Measure` in `CityBuilder.cs`).
+- Turns at a crossing were the hardest part: cars cut the curb until the turn began at the crossing instead of the stop line.
+- 60 random bent towns found no overlaps and no lane off the road. `check` refused 19 of them, mostly for streets that met at under 40 degrees.
+- Times: `check` 1 s, `map` 2 s, six pictures 7 s, a drive with 18 pictures 10 s, the tests of the bent town 1 s.
+
+### Phase 2, the freeway on a bent road
+
+- The end of a bent or angled road is `ahead` (its last point) or `back` (its first): `freeway Wangan 湾岸線 Sakura.Ekimae ahead -> Minato.Kaigan south`. In `land.txt` nothing changes.
+- `Tests/bent_freeway.txt` has two towns joined in a loop, with one end of a main road where a street crosses at an angle.
+- `FreewayEnd.Place` in `CityGen/Region.cs` says where a freeway begins and which way. The surface, railings, lanes and maps all follow it.
+- The freeway leaves in the direction of the road's last meters, and needs a radius of 250 m from there. Turn the end of the main road toward where the freeway goes before laying it.
+- Tried with the real town and not kept: Ekimae as `0,0 -> 60,-6 -> 130,-6 -> 190,8`, both freeways on it (`ahead` and `back`). Shotengai and Higashi have to end on the new line, and the station's side becomes `right`. `check` then writes `road_Wangan.bin` and `road_Yunagi.bin` in `Content/Land` again, which belong in the commit.
+- On a land, the sky showed through a strip up to half a meter wide around a town with bent streets. The flat pictures didn't show it, so look at a town on its land too.
+
+### Phase 3, sections
+
+- A section is a file, `towns/<hub>/<section>.txt`. The top of `city.txt` explains it.
+- Most shops of the center stand on shared streets, so work on the center also changes those.
+- `drawn.txt` still knows the old streets, so a straight new street with an old name gets the old lengths.
+- Times for the whole draft with 1627 buildings: `check` 4 s, `map` 9 s, four pictures 17 s, a drive of 90 s 14 s.
+
+### The station
+
+- It stands on Ekimae at 625, just east of Old_road. One line, `railway`, leads its rails over South_road, Ekiminami, Old_road and South_arc, and `Tests/RailwayTests.cs` guards the rules.
+- The rails run on behind houses and trees at both ends. No end can be seen from the outer crossings, so there are no buffer stops.
+- The rails lie as low as the road, so a car feels nothing: 0.6 cm on its springs at 40 km/h.
+- Slow: the points of the railway took several tries, because the first ones bent too tightly beside the station.
+- Old_road's crossing is 27 m from the middle of Ekimae, so cars that wait at the light can stand on the rails.
+
+### Density and the insides of blocks
+
+- One line thins out the whole town: `center 45,110 dense=130 reach=820`. The hamlet in the north and the shrine side have a small one of their own. 1627 buildings became 1046, the station included.
+- Gaps, fields, farms, yards and the end of the sidewalk come from code (`CityGen/Density.cs`). The eight lanes with a second row are written in the sections.
+- Single missing houses looked like mistakes. A side of a street is now built or left open in lengths of about 34 m.
+- Fields in a grid looked laid out. Groups of them now lie at different angles, in uneven rows.
+- People still walk beside the road where the sidewalk has ended (issue 20).
+- Times: `check` 4.3 s of processor time, 3.6 s before; `map` 7 s, as before; a drive with 25 pictures about 25 s.
+
+### On the real land
+
+- The town stands in `city.txt` in place of the old one. Other towns, their roads and the rivers came out byte for byte the same. Only the freeways to Minato (its first 1300 m) and to Shinto (its first 450 m) run differently.
+- Height 6, between the natural 9 in the south-west and 0.6 in the north-east. The level ground ends before the river, with a slope of 80 m.
+- Ekimae got longer at both ends, up to the edge of the level ground, so the freeways begin outside the houses. Everything on it moved by 161 m, because the new first point comes before the old one.
+- Old_road ends 100 m before the river in the north. The sketch went on beyond it.
+- What pointed at the old streets: 63 places and the bench route in `CityRuns.cs`, examples in the help and the skill, four tests that knew only straight streets. The player's start, the quests and `marks.txt` had nothing there.
+- Slow: finding that the land walled off two streets, and finding why traffic crawled.
+- Dull: the hamlet in the north, where many houses look alike.
+- Lanes of two sections end 4 m apart on East_loop. A car that waited there and one that crossed in front of it stopped each other for over a minute. A car now waits farther back where that happens (`Crossing.Clears`).
+
+### Arrival, heights, the south and the corners
+
+Made before the user played it, so the verdict above counts for this too.
+
+- The way in from Shinto has a gate (`gate`), a filling station, a restaurant with parking, shops and 126 m of cherry trees. Trees along the whole way hid everything else.
+- `highest 62,25 floors=9 reach=300` gathers the tall houses around the station. Offices and lit signs that were ordered there show from every road.
+- Two lanes along the rails and one through the eastern lawn, with workshops, bicycle and car parking.
+- Angled corners get a shop on the side wall, and paving, machines, a tree or a small shrine in the triangle (`CityGen/Corners.cs`).
+- The limits cost variety: to stay under 700 draws, shop signs use 6 words of 16 and shops 6 heights of 8. Every other word or height is one more model to draw, and from the end of Ekimae most of the town is in view.
+- Of 1103 buildings, 49 % have one with the same model and colors within 60 m, and 92 % one with the same model.
+- Slow: finding what goes over the limits, since only a recorded drive says it.
+
+### Phase 6, the roads out
+
+- Three roads with one lane each way: `Renshu` to the playground, `Kojima` along the lagoon to the shrine island, `Furumichi` past two lakes to Shinto. A road over the land can now begin at the end of a `street`.
+- Works: the bent bridge with the island coming into view, the torii in a grove ahead of a bend, the cherry row, and the stream beside the road.
+- Dull: `Furumichi` from 400 to 1350 m, where only the lake and one grove show. A bend alone gives the driver nothing.
+- A dead end on the island made cars wait over a minute to turn around. A small loop of streets fixed it.
+- Old lakes lay 8 m above the plain behind dykes, so no road could look at them. Two were lowered.
+
+### Can be reused
+
+- `Curve` and `Strip`, which carry the freeways, already draw roads and lines along a bend.

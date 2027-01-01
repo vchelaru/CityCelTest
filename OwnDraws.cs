@@ -45,7 +45,7 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
 
     /// <summary>
     /// Off: MonoGame draws everything, also with --monogame-draws. On where it was tried: in a browser, on Windows and on a Mac. --own-draws switches it on elsewhere; on Linux nobody has run
-    /// PictureTests.Own_draws_give_the_same_pixels_as_MonoGames_and_are_really_used yet. See PERFORMANCE.md.
+    /// PictureTests.Own_draws_give_the_same_pixels_as_MonoGames_and_are_really_used yet. See PERFORMANCE-TRIED.md.
     /// </summary>
     internal static bool On = OperatingSystem.IsBrowser() || OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
     /// <summary>What was drawn here since the last Count, which MonoGame's Metrics don't have.</summary>

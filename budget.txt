@@ -1,5 +1,5 @@
 # What a frame may cost at each place, a little over what it costs now. CostTests fails above it, and "dotnet run -c Release -- --costs" shows the numbers in this form.
-# A change that needs more: first look for a cheaper way (README.md, Speed). Then raise the number here in the same commit, and say in PERFORMANCE.md what it buys.
+# A change that needs more: first look for a cheaper way (README.md, Speed). Then raise the number here in the same commit, and say in PERFORMANCE-TRIED.md what it buys.
 # Something got cheaper: lower it, so that the gain isn't lost again unseen.
 # The last number may be missing: all calls into OpenGL of a frame, for each of its draws ("--costs --gl" names them). Each takes time of the main thread, in a browser most.
 # It counts where OwnDraws draws, so not on a Mac: MonoGame alone makes 22 to 25, and made 30 to 40 while a texture stayed in three slots.

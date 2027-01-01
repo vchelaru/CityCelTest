@@ -365,7 +365,9 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             _steps = null;
             return false;
         }
-        while (Beside.Step()) if (!Time()) return false;             // the roads of the traffic
+        // The roads of the traffic and whatever else stands in the line, while there is time. Need has all the time there is and waits for the ground only:
+        // it gives each of them one turn. A piece of that work that can't end in this frame would keep it here for ever, and in a browser the page with it.
+        for (int turns = ms == double.MaxValue ? Beside.Waiting : int.MaxValue; turns > 0 && Beside.Step(); turns--) if (!Time()) return false;
         if (_thread != null)
         {
             if (!_thread.IsCompleted) return false;
