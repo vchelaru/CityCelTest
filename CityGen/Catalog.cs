@@ -31,6 +31,8 @@ public static class Catalog
     static readonly string[] Firms = ["日の出銀行", "東西商事", "青空保険", "大和電機", "みらい証券", "朝日新報", "中央ビル", "星野製薬"];
     /// <summary>The name on the board of an office, as art/hubs.py draws it: one for each width and style, since all heights are copies of one model. Null for any other piece.</summary>
     public static string? Firm(string name) => Kind(name) == "office" ? Firms[((int)Math.Round(Width(name) * 10) / 40 + name[^1]) % Firms.Length] : null;
+    /// <summary>The model that a home of HomeShapes.cs is made from, or null. The one for the distance, far_ and its name, is made from the far model of that one in the same way.</summary>
+    public static string? HomeFrom(string piece) => piece.StartsWith("far_") ? HomeFrom(piece[4..]) is { } near ? "far_" + near : null : Kind(piece) switch { "home" => "house" + piece[4..], "rowhome" => "townhouse", _ => null };
 
     /// <summary>The houses that streets are made of, by the hundred in a large town: each has a simpler model for the distance. A new kind of house belongs here too; FarHouseTests names those that are left out.</summary>
     public static bool IsHouse(string name) => Kind(name) is "machiya" or "trade" or "house" or "townhouse" or "kura" or "home" or "rowhome";
