@@ -1,5 +1,5 @@
-# The far end: small factories and homes between fields, on the way to Shinto.
-# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+# What nobody wants in the middle: a factory, a depot, a sawmill and a scrap yard, between fields and the homes of those who work there.
+# Their trucks take Showa_dori to the freeway, so the large ones stand on it. Homes came later, on lanes between the fields, a few at a time.
 road Nishi_Iwai   quiet  -778,-111 -> -780,-87 -> -786,-24 -> -791,26
 road Midori       quiet  -633,6 -> -604,-149
 road Maruta       quiet  -617,-79 -> -707,-74 -> -721,-74 -> -781,-80
@@ -11,7 +11,7 @@ road Higashi_Sumiyoshi street -597,-189 -> -633,-201 -> -669,-211
 road Higashi_Yamabuki quiet  -879,-259 -> -850,-281 -> -829,-287 -> -749,-282 -> -735,-280 -> -695,-270
 road Higashi_Ota  street -694,-235 -> -732,-232 -> -769,-232
 road Higashi_Shiro quiet  -807,-368 -> -806,-289
-road Higashi_Shimizu street -847,-282 -> -863,-316 -> -873,-352
+road Higashi_Shimizu street -847,-282 -> -856,-316 -> -863,-352
 road Nishi_Kogane street -746,-364 -> -759,-426 -> -760,-440 -> -763,-530
 road Nishi_Kasuga street -762,-471 -> -725,-469 -> -712,-466 -> -667,-453
 road Nishi_Maruta street -708,-465 -> -696,-498 -> -690,-511 -> -670,-551
@@ -19,4 +19,72 @@ road Nishi_Yoshino street -684,-524 -> -756,-587 -> -807,-626
 road Nishi_Kashiwa street -768,-596 -> -727,-641 -> -675,-701
 road Nishi_Naniwa street -696,-677 -> -747,-699 -> -760,-705 -> -830,-746
 
-area houses -1110,-760 -> -500,60 homes=suburb
+# the homes at the crossing with Inari, and the newest ones on Masago: small hamlets of their own
+center -695,-235 dense=40 reach=190
+center -735,-95 dense=30 reach=110
+
+# the recognizable place: the factory with its chimney, seen over the field from the road to Shinto, with room to stop across from it.
+landmark factory on Showa_dori at 64 right name=渡瀬工業
+landmark carpark on Showa_dori at 66 left
+place west_factory on Showa_dori at 64 right
+
+# on the way in from Shinto: a teahouse that is left from the old road, and a filling station. Both stand south, so that the factory stays in view
+lot on Kaido_nishi centered at 222 left = hiraya wall=wood roof=roof_brown
+lot on Kaido_nishi centered at 229 left = kura
+landmark gasstand on Kaido_nishi at 140 left
+place west_gasstand on Kaido_nishi at 140 left
+
+# the depot, where goods wait for the freeway, and across from it the restaurant of the truck drivers
+lot on Showa_dori centered at 222 left = warehouse wall=wall_blue roof=roof_gray
+lot on Showa_dori centered at 239 left = yard
+lot on Showa_dori centered at 256 left = warehouse wall=wall_mint roof=roof_brown
+landmark diner on Showa_dori at 262 right
+place west_depot on Showa_dori at 222 left
+place west_diner on Showa_dori at 262 right
+
+# the sawmill at the end of Higashi_Ota: the timber yard, the shop where they plane, and a shed across from them
+landmark zaimokuya on Higashi_Ota at 58 left
+lot on Higashi_Ota centered at 37 left = workshop wall=wall_cream name=西田製材
+lot on Higashi_Ota centered at 62 right = warehouse wall=wood_dark roof=roof_gray
+place west_sawmill on Higashi_Ota at 58 left
+
+# the scrap yard, where Nishi_Maruta ends
+lot on Nishi_Maruta centered at 80 left = yard
+lot on Nishi_Maruta centered at 83 right = workshop wall=wall_gray name=大木金属
+place west_scrapyard on Nishi_Maruta at 80 left
+
+# the flats that the factory built for its workers, alone in the fields
+lot on Nishi_Kashiwa centered at 62 left = apartment floors=3 wall=wall_cream
+lot on Nishi_Kashiwa centered at 80 left = apartment floors=3 wall=wall_cream
+place west_flats on Nishi_Kashiwa at 62 left
+
+# a haulier and his trucks on Hama, and what stands along Senro_dori where the city ends
+lot on Hama centered at 62 right = warehouse wall=wall_gray roof=roof_blue
+lot on Hama centered at 44 right = yard
+lot on Senro_dori centered at 206 right = konbini
+lot on Senro_dori centered at 300 right = workshop wall=wall_mint name=村上鉄工所
+lot on Senro_dori centered at 120 left = hiraya
+lot on Senro_dori centered at 127 left = kura
+
+# the fields' own small shrine, across the end of Maruta, and the doctor between there and Showa_dori
+landmark shrine on Midori at 86 left
+lot on Midori centered at 122 right = clinic
+place west_shrine on Midori at 86 left
+place west_doctor on Midori at 122 right
+
+trees Showa_dori ginkgo from=300 to=440
+trees Nishi_Yoshino cherry from=20 to=90
+
+# Showa_dori: workshops and shops for those who drive, each with room beside it
+area shopping -960,-400 -> -875,-270 built=.6 workshop=3 warehouse=1 adhouse=1 ramen=1 house=1.5 zakkyo=0 pencil=0
+area shopping -875,-290 -> -765,-165 built=.6 workshop=3 warehouse=1 adhouse=1 ramen=1 house=1.5 zakkyo=0 pencil=0
+area shopping -765,-200 -> -612,-135 built=.75 workshop=2 adhouse=1.5 ramen=1.2 konbini=.7 house=2 townhouse=1.5 apartment=1 zakkyo=0 pencil=0
+# the lanes of the south: craftsmen and their small trucks between the homes
+area houses -770,-760 -> -640,-500 homes=craft built=.7 workshop=1.5 kajiya=1 tateguya=1 house=3 townhouse=1.5 hiraya=1 tsumairi=1 apartment=0
+area houses -780,-500 -> -640,-380 homes=suburb built=.85 workshop=1 house=4 townhouse=2 hiraya=.8 apartment=.3
+# homes, with an older house or a workshop now and then
+area houses -900,-380 -> -560,-180 homes=suburb built=.82 workshop=1 house=4 townhouse=2 hiraya=.6 mushiko=.5 tsumairi=.4 apartment=.6
+area houses -800,-125 -> -690,-60 homes=suburb built=.8 workshop=.4 house=4 townhouse=2 hiraya=.6 mushiko=.5 tsumairi=.4 apartment=0
+area houses -1110,-760 -> -545,60 homes=suburb built=.85 workshop=1 house=4 townhouse=2 hiraya=.6 mushiko=.5 tsumairi=.4 apartment=.3
+# between Midori and the quarter of the sixties
+area houses -545,-180 -> -500,60 homes=suburb

@@ -55,10 +55,11 @@ sealed class OffLanes
 
         void Follow(Road r, double from, int way, List<Vector2> before, Road[] past)
         {
-            if (to != null && to._hub == _hub && to._road == r && (to._u - from) * way >= 0) { found.Add(new([.. before, .. Along(r, from, to._u)], null)); return; }
-            // on straight to where its own lanes begin
-            for (double u = from; u > r.A && u < r.B; u += way)
+            // on straight to the place, or to where its own lanes begin, if those come first: a crossing has none, and a street may end in one
+            bool there = to != null && to._hub == _hub && to._road == r && (to._u - from) * way >= 0;
+            for (double u = from; u > r.A && u < r.B && (!there || (to!._u - u) * way > 0); u += way)
                 if (Laned(_net, _hub, r, u)) { End(r, u, way, [.. before, .. Along(r, from, u)]); return; }
+            if (there) { found.Add(new([.. before, .. Along(r, from, to!._u)], null)); return; }
             foreach (var c in _crossings[r].Where(c => (c.U - from) * way > 0))
                 foreach (int side in new[] { 1, -1 })
                 {

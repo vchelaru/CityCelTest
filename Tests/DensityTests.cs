@@ -54,6 +54,41 @@ public class DensityTests
         Assert.All(farms, f => Assert.Contains(f.Pieces, p => p.Name == "kura"));
     }
 
+    /// <summary>Issue 68: a lot line orders the farm of the gaps, and a place that has no room 20 m deep gets the closest one that has.</summary>
+    [Fact]
+    public void A_lot_line_orders_a_farm_and_check_names_the_closest_place_with_room_behind()
+    {
+        // Rear runs 24 m behind Main from 0 to 100: houses fit before it, a farm doesn't
+        const string town = "hub Alpha A at 0,0 seed=3\nroad Main street 0,0 -> 300,0\nroad Cross street 150,0 -> 150,120\nroad Rear street 0,24 -> 100,24\n";
+        IReadOnlyList<Mistake> Farm(string line, out Layout.Section? farm)
+        {
+            var all = PlanCheck.Run(town + line, null, out var region);
+            farm = region?.Hubs[0].Sections.SingleOrDefault(s => s.Order?.Type == "farm");
+            return all.Where(m => m.Message.Contains("farm")).ToList();
+        }
+        foreach (string side in new[] { "north", "south" })
+        {
+            Assert.Empty(Farm($"lot on Main centered at 220 {side} = farm", out var farm));
+            Assert.Equal((209, 231), (Math.Round(farm!.Along.From), Math.Round(farm.Along.To)));
+            foreach (string part in new[] { "kura", "shed" }) Assert.Contains(farm.Pieces, p => p.Name == part);
+            Assert.Contains(farm.Pieces, p => Catalog.IsHouse(p.Name) && p.Name != "kura");
+            Assert.Contains(farm.Marks, m => m.Kind == "pave_sand");
+            Assert.All(farm.Pieces, p => Assert.InRange(Math.Abs(p.Y), 3, 27));
+            Assert.All(farm.Pieces, p => Assert.InRange(p.X, 209, 231));
+        }
+        var mistake = Assert.Single(Farm("lot on Main centered at 60 north = farm", out var none));
+        Assert.Null(none);
+        Assert.Matches(@"is 20 m deep, and Rear lies behind it there: the closest place for its middle is [\d.]+", mistake.Message);
+        double near = double.Parse(System.Text.RegularExpressions.Regex.Match(mistake.Message, @"middle is ([\d.]+)").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(near, 100, 125);
+        Assert.Empty(Farm(FormattableString.Invariant($"lot on Main centered at {near} north = farm"), out var moved));
+        Assert.NotNull(moved);
+        // the other way of ordering takes the lots that are there, and says it too
+        Assert.Contains("is 20 m deep, and Rear lies behind it", Assert.Single(Farm("lot on Main at 60 north = farm", out _)).Message);
+        Assert.Empty(Farm("lot on Main at 220 north = farm", out var taken));
+        Assert.InRange(taken!.Along.To - taken.Along.From, 22, 30);
+    }
+
     /// <summary>Fields, gardens, sheds and houses lie beside each other, and none on a road or a sidewalk.</summary>
     [Fact]
     public void Nothing_lies_over_anything_else()

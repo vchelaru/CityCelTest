@@ -182,6 +182,12 @@ sealed class NightLights : IDisposable
                         Round(new(-6.3f, -2, 1.45f), 5, Warm, .3f, c);
                         Round(new(6.3f, -2, 1.45f), 5, Warm, .3f, c);
                         break;
+                    case "factory":                      // the lamps on its gate, the open hall, and two at the top of its chimney
+                        Round(new(-5, -14.4f, 3.1f), 5, Warm, .3f, c);
+                        Round(new(5, -14.4f, 3.1f), 5, Warm, .3f, c);
+                        Round(new(-1, -2, 3.6f), 4.5f, Warm, 0, c);
+                        foreach (int side in new[] { -1, 1 }) Round(new(-13.2f + side * 1.05f, 9.4f, 25.6f), 0, new(255, 70, 60), .5f, c);
+                        break;
                     case "shop" or "ramen" or "zakkyo" or "depato" or "bathhouse" or "ryokan" or "sangai" or "tsumairi" or "hiraya" or "kurashop" or "station" or "mainstation" or "okeya" or "kajiya" or "tateguya": Front(c, 0, 2.9f, Warm, 1); break;
                     case "office" or "pencil" or "gridhotel" or "slittower" or "adhouse": Front(c, 0, 2.4f, new(214, 236, 220), .7f); break;
                 }
