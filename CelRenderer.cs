@@ -119,6 +119,10 @@ public sealed class Batch
     public int FarFrom = CelRenderer.FarBand;
     /// <summary>The batches whose copies it draws from FarFrom on, with its own far model: all whose far models are the same, see FarKin. None: one of those draws its copies there. Null: only its own.</summary>
     internal Batch[]? Afar;
+    /// <summary>The batches whose outlines it draws, with its own models: all whose outlines are the same, see LineKin. None: one of those draws them. Null: only its own.</summary>
+    internal Batch[]? Outlined;
+    /// <summary>For one that draws the outlines of others: the copies of all of them in view, level by level, as ViewStart and ViewCount are for its own.</summary>
+    internal readonly int[] LineStart = new int[CelRenderer.LineBands.Length], LineCount = new int[CelRenderer.LineBands.Length];
     internal CelModel At(int band) => band >= DistantBand && Distant != null ? Distant : band > FarFrom && Farthest != null ? Farthest : band >= FarFrom && Far != null ? Far : Model;
     /// <summary>An upright box around a tree, which holds it at any size and turn. Its middle counts from the place.</summary>
     internal (Vector3 Middle, Vector3 Half) Around(in Copy tree)
@@ -463,7 +467,7 @@ public sealed class CelRenderer : IDisposable
     [MemberNotNull(nameof(_instances))]
     public void MakeRoom(int copies)
     {
-        if (!_culling.MakeRoom(copies) && _instances != null) return;
+        if (!_culling.MakeRoom(copies) && _instances != null && _instances.VertexCount >= _culling.Places.Length) return;
         _instances?.Dispose();
         _instances = new DynamicVertexBuffer(_device, PlaceDeclaration, _culling.Places.Length, BufferUsage.WriteOnly);
     }
@@ -635,6 +639,7 @@ public sealed class CelRenderer : IDisposable
         _culling.Find(batches, new(viewProjection, eye, projection.M22 * _size.Y / 2, (float)_size.X / _size.Y, _origin, _lightView, _sunNow, _cascades, _maps, _night, _old, Sway.Most), Hills, small);
         if (WoodsDraws.Apart) { foreach (var b in batches) if (b.Full > 0 && b.Shown > 0) Fix(b); }
         else if (small == null) _woods.Fit(batches, _origin);
+        if (_instances.VertexCount < _culling.Places.Length) MakeRoom(0);              // batches that share their outlines came, see LineKin
         _instances.SetData(_culling.Places, 0, _culling.Count, SetDataOptions.Discard);
 
         if (_night) DrawCalls += Night!.Prepare(_hour, eye, new(-view.M13, -view.M23, -view.M33), origin, Haze);
@@ -890,14 +895,18 @@ public sealed class CelRenderer : IDisposable
             _behind.SetValue(behind);
             Apply(_outline);
             foreach (var b in batches)
+            {
+                if (b.Outlined is { Length: 0 }) continue;                        // another one draws them, see LineKin
+                var (starts, copies) = b.Outlined == null ? (b.ViewStart, b.ViewCount) : (b.LineStart, b.LineCount);
                 for (int k = 0; k < LineBands.Length && b.Full == 0 && (b.Model.Car || !contour);)
                 {
-                    if (b.ViewCount[k] == 0) { k++; continue; }
+                    if (copies[k] == 0) { k++; continue; }
                     int n = 0, first = k, end = k + 1;
                     while (end < LineBands.Length && b.At(end) == b.At(first)) end++;
-                    for (end = LinesUntil(b.LodEdges, b.ViewCount, first, end); k < end; k++) n += b.ViewCount[k];
-                    if (b.At(first) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[first] * 2, b.ViewStart[first], n);
+                    for (end = LinesUntil(b.LodEdges, copies, first, end); k < end; k++) n += copies[k];
+                    if (b.At(first) is { Lines: not null } model) Instanced(model.Lines, model.LineIndex!, b.LodEdges[first] * 2, starts[first], n);
                 }
+            }
         }
 
         SlowFrames.Did(FramePart.Lines);

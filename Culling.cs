@@ -54,6 +54,7 @@ sealed class Culling
     {
         if (Places.Length > 0 && _found.Length >= copies) return false;
         Places = new Copy[copies * (1 + CelRenderer.CascadeCount)];
+        _roomFor = null;
         (_found, _band) = (new int[copies], new byte[copies]);
         return true;
     }
@@ -65,10 +66,18 @@ sealed class Culling
     public void Find(Batch[] batches, in Sights now, HillMap? hills, SmallPicture? small)
     {
         _now = now;
+        if (!ReferenceEquals(batches, _roomFor))
+        {
+            // the lists of outlines that batches share, see LineKin
+            _roomFor = batches;
+            int room = _found.Length * (1 + CelRenderer.CascadeCount) + LineKin.Room(batches);
+            if (Places.Length < room) Places = new Copy[room];
+        }
         var (viewProjection, eye, pixelsPerMeter) = (now.ViewProjection, now.Eye, now.PixelsPerMeter);
         View.Matrix = viewProjection;
         var view = new Planes(View);
         int at = 0;
+        Lines = 0;
         _looked = false;
         Closest = CelRenderer.DepthStart;                                          // more makes no difference
         float wide = CelRenderer.Corner(viewProjection);
@@ -162,6 +171,7 @@ sealed class Culling
                 at = TakeView(b, at);
                 if (b.Model.Sections.Length > 0) b.FindRuns(View, eye, shift, pixelsPerMeter, Smallest);
             }
+            if (b.Outlined is { Length: > 0 }) at = TakeLines(b, at);
             if (!b.CastsShadow) continue;
             if (b.AtNight && !_now.Night) { Array.Clear(b.ShadowCount); continue; }
             for (int c = 0; c < Math.Min(_now.Maps, b.ShadowMaps); c++)
@@ -258,6 +268,35 @@ sealed class Culling
         }
         foreach (var s in b.Sources) Take(s, next, 0, far);
         foreach (var s in b.Afar ?? []) Take(s, next, far, int.MaxValue);
+        return at;
+    }
+
+    Batch[]? _roomFor;
+    /// <summary>So many of Count are in the lists of outlines: copies that are in the view's list too.</summary>
+    internal int Lines { get; private set; }
+
+    /// <summary>For one that draws the outlines of its kin, see LineKin: the copies in view of all of them, level by level. The levels where a model fades come without outlines.</summary>
+    [MethodImpl(Fast)]
+    int TakeLines(Batch b, int at)
+    {
+        int levels = CelRenderer.LineBands.Length;
+        b.FindLevels(_now.PixelsPerMeter);
+        Span<int> next = stackalloc int[levels];
+        next.Clear();
+        foreach (var s in b.Outlined!)
+            for (int n = s.Found.Start; n < s.Found.End; n++) if (_band[n] < levels) next[_band[n]]++;
+        for (int k = 0; k < levels; k++)
+        {
+            (b.LineStart[k], b.LineCount[k]) = (at, next[k]);
+            at += next[k];
+            next[k] = b.LineStart[k];
+            Lines += b.LineCount[k];
+        }
+        foreach (var s in b.Outlined)
+        {
+            var shift = new Vector3(s.From.X - _now.Origin.X, s.From.Y - _now.Origin.Y, 0);
+            for (int n = s.Found.Start; n < s.Found.End; n++) if (_band[n] < levels) Places[next[_band[n]]++] = s.Shared(s.Places[_found[n]].By(shift));
+        }
         return at;
     }
 
