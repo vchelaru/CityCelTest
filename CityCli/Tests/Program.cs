@@ -239,7 +239,16 @@ static string MouseSharpness(string? folder)
         down.Remove(Microsoft.Xna.Framework.Input.Keys.Z);
         typeof(CityGame).GetField("_letGoZ", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.SetValue(game, true);
         game.RunOneFrame();
-        Ring("marked", See("marked"));
+        // the number is there right away, under the notices at the top, where the frames that are kept around the mouse don't take it. The ring waits for them
+        void Number(string what, Microsoft.Xna.Framework.Color[] p) =>
+            lines.Add($"{what}: {((from y in Enumerable.Range(95, 50) from x in Enumerable.Range(540, 200) let c = p[y * 1280 + x] where c.R > 170 && c.G > 170 && c.B < 110 select 1).Count() > 60 ? "its number is at the top" : "no number at the top")}");
+        var marked = See("marked");
+        Ring("marked", marked);
+        Number("marked", marked);
+        for (int i = 0; i < MarkFilm.Frames; i++) game.RunOneFrame();
+        var after = See("after-frames");
+        Ring("after its frames", after);
+        Number("after its frames", after);
         lines.Add($"mouse of the mark: {ZMark.Read().Single().Mouse.X},{ZMark.Read().Single().Mouse.Y}");
         if (folder != null)
         {
