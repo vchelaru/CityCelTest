@@ -1,0 +1,27 @@
+# A village that the city swallowed: narrow bent streets, farmhouses, and the second station's shops on Uo_kaido.
+# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+road Nishi_Benten quiet  691,419 -> 720,407 -> 746,397
+road Nishi_Yoko   quiet  803,381 -> 825,373 -> 845,361
+road Hiyoshi      old    935,191 -> 840,211 -> 827,215 -> 744,255 -> 731,259 -> 653,271
+road Sugi         old    635,164 -> 804,130 -> 826,114 -> 843,85
+road Nishiki      old    816,219 -> 775,144
+road Iwai         old    823,117 -> 889,199
+road Sasaya       old    852,153 -> 801,192
+road Tamachi      old    897,121 -> 852,153
+road Bancho       old    706,164 -> 727,260
+road Tsukiji      old    719,225 -> 643,212
+road Yoshino      old    782,237 -> 734,159
+road Kobiki street 816,219 -> 872,332
+road Naka street 889,199 -> 903,217 -> 911,229 -> 930,266
+road Jizo         old    909,226 -> 848,283
+road Miyuki       old    747,397 -> 727,260
+road Shiro        old    740,350 -> 807,319 -> 818,311 -> 848,283
+road Takeya       old    805,381 -> 790,329
+road Ogawa        old    844,361 -> 815,313
+road Kawabata     old    755,251 -> 777,291 -> 783,304 -> 790,329
+road Shimizu      old    775,288 -> 832,251
+road Ota          old    736,319 -> 671,329
+road Hashiba      old    688,268 -> 705,324
+road Murasaki     old    684,367 -> 740,350
+
+area oldtown 620,80 -> 1110,500 homes=old

@@ -1,0 +1,16 @@
+# Where the road from Sakura comes in: the old arm of the river, dry now and a green strip, and houses on its banks.
+# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+road Higashi_Bancho street 98,-709 -> 56,-673 -> 46,-663 -> 10,-623 -> 1,-612 -> -37,-562 -> -45,-551 -> -70,-511 -> -78,-492 -> -86,-455
+road Higashi_Tsukiji quiet  125,-555 -> 17,-632
+road Higashi_Gion street 46,-663 -> 75,-639 -> 100,-611
+road Higashi_Naniwa street -23,-581 -> 7,-559 -> 37,-536
+road Nishi_Nagai  old    -185,-641 -> -291,-679 -> -354,-704 -> -374,-725 -> -383,-756
+road Nishi_Ebisu  old    -307,-684 -> -245,-756
+road Nishi_Chaya  old    -182,-677 -> -268,-729
+road Nishi_Aoi    old    -225,-703 -> -258,-668
+road Nishi_Hashiba old    -333,-693 -> -328,-770
+road Nishi_Teppo  street 151,-683 -> 160,-719 -> 167,-733 -> 191,-773
+road Nishi_Minato street -121,-761 -> -108,-727 -> -103,-714 -> -96,-686
+road Nishi_Kamiya street -11,-751 -> -2,-797 -> 7,-836
+
+area houses -390,-850 -> 200,-440 homes=suburb

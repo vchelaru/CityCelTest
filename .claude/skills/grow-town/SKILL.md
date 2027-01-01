@@ -30,6 +30,20 @@ The fast loop, the quickest first. Go on only when a step has nothing left to sa
 
 Change the streets for what `check` says about their shape before any building stands on them. The limits come from real towns (`TownShape.Limits`).
 
+## One section
+
+For an agent that gets one section of a town whose streets are settled, on any computer. Edit only `towns/<hub>/<section>.txt`; what has to change in `city.txt` goes into the report.
+
+1. Read the town in `TOWN-TEST.md`: what the section is for, its recognizable place, what it sends out and needs. Look at `map <hub>`, and at `WORLD-LOOK.md` for that kind of place.
+2. Write the `area` lines: at least five kinds of fronts that suit it, `homes=` for streets of homes. Nothing else yet.
+3. Order the recognizable place, with room to stop beside it, and two or three more things that a driver remembers. Point a `place` line at each that a quest could use.
+4. Trees, and gaps with a reason: a rented car park, a garden, an empty plot.
+5. `check <hub>` after every edit, until it has no mistakes and the section is no longer among the worst repeats.
+6. `drive "<hub>.<street of the section> at <place>" --from` the nearest arriving road, and look at every picture: does it show in ten seconds what the section is for? Once more at `--hour 20:00`.
+7. `compare <earlier plan> <hub>/<section>`: nothing else changed.
+
+Done: no mistakes, no hit, nothing dull for 20 s in the section, twins under 10 %, draws and triangles within the limits, and a line in the log of the town with the minutes it took. Then merge and push.
+
 ## Every phase improves the process
 
 A phase isn't done until what got in the way is written down where the next agent will meet it:
@@ -60,4 +74,7 @@ A phase isn't done until what got in the way is written down where the next agen
 - **A new kind of shop is dark at night** until its name is in `Shops` in `NightPaint.cs` and in the `Front` line of `Night.cs`.
 - **The road in must begin level.** Where a town lies a few meters above its land and `slope=` is short, the road drops within its first 10 m, and `check` says so. Let the level ground of the `town` line reach at least 10 m past the end of the street, or keep the default slope.
 - **The level ground of a town dries out a lake that reaches into its box.** For water beside a street, end the box at the street, put the town 1 m or more above the water, and keep houses and sheds off the shore with `area park ... built=0`.
+- **Triangles come from the houses that fill a large town, seen from the road outside.** A kind that stands there by the hundred needs a far model (`CityFiles.HasFar`). `--costs --list 300` names the kinds.
+- **A freeway or road over the land begins at the edge of the level ground**, not inside it: lead the last street there. That street is `main` for a freeway and `street` or `main` for a road with one lane each way, never `old`.
+- **An avenue that goes on as a narrower street needs a crossing where it ends**, or trucks can't turn there. A bend of both in one line isn't enough.
 - **A freeway needs a level stretch near each town**, or nobody can turn around on it for kilometers: an opening wants under 2.5 %, bends over 400 m, and 150 m to the next tunnel. Keep one when you place a town or move the start of a freeway.

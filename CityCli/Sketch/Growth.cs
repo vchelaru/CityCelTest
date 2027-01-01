@@ -9,7 +9,7 @@ namespace CityCli.Sketch;
 /// A street around ties them together near the edge. They cut the land into large pieces: those are its quarters, each with an age and an angle of its own. Then every piece is cut
 /// in two by a street from one side to another, and the parts again, until the blocks are as small as that quarter has them. So each street ends at two others, most of them in a T.
 /// </summary>
-sealed class Growth
+sealed partial class Growth
 {
     /// <summary>
     /// Axis: its angle. Block: how large its blocks are, in m². Grid: how much its streets keep to the axis. Kink: m to the side at a corner. Across: how often a street goes on over another one.
@@ -29,7 +29,7 @@ sealed class Growth
     readonly Random _dice;
     Queue<string> _names = new();
     readonly Point _middle;
-    bool City => _brief.Kind == "city";
+    bool City => _brief.Kind is "city" or "grown";
     public readonly List<Street> Streets = new();
 
     /// <summary>One try, or null when it leaves a side of the town open or a hole in it, or its numbers are none of a real town. The same seed and number give the same plan.</summary>
@@ -44,8 +44,8 @@ sealed class Growth
 
     bool Grow()
     {
-        // a large town needs more than there are: then there is an eastern one and so on
-        _names = new(new[] { "", "Higashi_", "Nishi_", "Kita_", "Minami_" }.SelectMany(part => Names.OrderBy(_ => _dice.Next()).Select(n => part + n)).Except(_brief.Arrivals.Select(a => a.Name)));
+        NewNames();
+        if (_brief.Kind == "grown") return Ages();
         if (FirstRoads() is not { } through) return false;
         int t = 0;
         while (!Around()) if (++t == 16) return false;
@@ -69,6 +69,9 @@ sealed class Growth
         return false;
     }
 
+    /// <summary>A large town needs more than there are: then there is an eastern one and so on.</summary>
+    void NewNames() => _names = new(new[] { "", "Higashi_", "Nishi_", "Kita_", "Minami_" }.SelectMany(part => Names.OrderBy(_ => _dice.Next()).Select(n => part + n)).Except(_brief.Arrivals.Select(a => a.Name).Concat(Streets.Select(s => s.Name))));
+
     /// <summary>Whether its numbers are like those of real districts, see WORLD-NOTES.md.</summary>
     bool Real()
     {
@@ -77,7 +80,7 @@ sealed class Growth
     }
 
     /// <summary>As lines of city.txt.</summary>
-    public string Lines() => string.Join("\n", Streets.GroupBy(s => s.Quarter).OrderBy(q => q.Key != "").Select(q => $"# {(q.Key == "" ? "the roads that arrive, the street around, and those between the quarters" : q.Key)}\n{string.Join("\n", q.Select(s => s.Text))}"));
+    public string Lines() => string.Join("\n", Streets.GroupBy(s => s.Quarter).OrderBy(q => q.Key != "").Select(q => $"# {(q.Key == "" ? "the roads that arrive, the street around, and those between the quarters" : q.Key)}\n{string.Join("\n", q.Select(s => s.Text))}").Concat(_brief.Also));
 
     /// <summary>From -most to most.</summary>
     double Some(double most) => (_dice.NextDouble() * 2 - 1) * most;
@@ -91,6 +94,7 @@ sealed class Growth
 
     bool Crosses(Street s)
     {
+        if (_brief.Kind == "grown" && Blocked(s)) return true;
         for (int k = 1; k < s.Line.Length; k++) if (Cut((s.Line[k - 1].X, s.Line[k - 1].Y), (s.Line[k].X, s.Line[k].Y))) return true;
         return false;
     }
@@ -141,9 +145,18 @@ sealed class Growth
     }
 
     /// <summary>Whether it keeps away from all roads there are, except where it joins them, and meets those squarely enough.</summary>
-    bool Free(Street s, double room, params Join[] joins)
+    bool Free(Street s, double room, params Join[] joins) => Apart(s, room, 58, joins);
+    string _close = "";                                         // what it kept no room from, for a message
+    bool Apart(Street s, double room, double squarely, Join[] joins)
     {
-        foreach (var j in joins) if (Between(s.WayAt(j.U), j.On.WayAt(j.V)) < 58) return false;
+        foreach (var j in joins)
+        {
+            // where one goes on from the end of another, neither may turn back beside it
+            bool goesOn = (j.U < 1 || j.U > s.Length - 1) && (j.V < 1 || j.V > j.On.Length - 1);
+            Point mine = j.U < 1 ? s.Start : (-s.End.X, -s.End.Y), its = j.V < 1 ? j.On.Start : (-j.On.End.X, -j.On.End.Y);
+            double flat = Between(goesOn ? mine : s.WayAt(j.U), goesOn ? its : j.On.WayAt(j.V));
+            if (flat < squarely && !(goesOn && Dot(mine, its) < 0 && flat < Crossings.GoesOn - 3)) { _close = $"{j.On.Name} at too flat an angle"; return false; }
+        }
         foreach (var o in Streets)
         {
             var at = joins.Where(j => j.On == o).Select(j => j.U).ToArray();
@@ -152,7 +165,7 @@ sealed class Growth
                 var (x, y, u) = s.Line[i];
                 double least = at.Length == 0 ? room : Math.Min(room, at.Min(a => Math.Abs(a - u)) * .7 - 4);
                 if (least <= 0) continue;
-                for (int k = 0; k < o.Line.Length; k += 2) if ((o.Line[k].X - x) * (o.Line[k].X - x) + (o.Line[k].Y - y) * (o.Line[k].Y - y) < least * least) return false;
+                for (int k = 0; k < o.Line.Length; k += 2) if ((o.Line[k].X - x) * (o.Line[k].X - x) + (o.Line[k].Y - y) * (o.Line[k].Y - y) < least * least) { _close = FormattableString.Invariant($"{o.Name} near {x:0},{y:0}"); return false; }
             }
         }
         return true;
@@ -426,7 +439,7 @@ sealed class Growth
             {
                 bool gone = i > 0 && !stays[i - 1], twice = gone && (i == 1 || stays[i - 2]);
                 // the two parts beside a street that is left alone go both
-                if (twice && !alone && Chance(.25) && s.Meets.Find(m => m.U == at[i]).Other.Length > 60) alone = true;
+                if (twice && !alone && Chance(_brief.Kind == "grown" ? .7 : .25) && s.Meets.Find(m => m.U == at[i]).Other.Length > 60) alone = true;
                 else stays[i] = gone || i == 0 && Kept(0) || i == parts - 1 && Kept(s.Length) || Chance(.35);
             }
             if (!stays.Contains(false)) continue;
@@ -445,7 +458,7 @@ sealed class Growth
             Streets.AddRange(left!);
             for (int i = 0; i < parts; i++)
             {
-                if (i > 0 && !stays[i] && !stays[i - 1] && s.Meets.Find(m => m.U == at[i]).Other is { Class: "quiet" or "lane" } open) open.Class = "street";
+                if (i > 0 && !stays[i] && !stays[i - 1] && s.Meets.Find(m => m.U == at[i]).Other is { Class: "quiet" or "lane" or "old" } open) open.Class = "street";
             }
         }
     }
@@ -460,7 +473,7 @@ sealed class Growth
         int n = rims.Count;
         (Street S, Rim A, Rim B, Piece[] Parts)? best = null;
         double least = double.MaxValue;
-        var starts = Enumerable.Range(0, n).Select(i => (I: i, Start: Start(rims, i, type))).Where(s => s.Start != null).Select(s => (s.I, Start: s.Start!.Value)).ToList();
+        var starts = Enumerable.Range(0, n).Select(i => (I: i, Start: Start(rims, i, type))).Where(s => s.Start != null && !BesideRail(s.Start.Value.At.P)).Select(s => (s.I, Start: s.Start!.Value)).ToList();
         if (starts.Count < 2) return null;
         for (int t = 0, found = 0; t < 4000 && found < 14; t++)
         {
@@ -479,8 +492,8 @@ sealed class Growth
             List<Rim> Arc(int from, int to) { var l = new List<Rim>(); for (int k = from; ; k = (k + 1) % n) { l.Add(rims[k]); if (k == to) return l; } }
             List<Rim> one = [.. Arc(i, j), .. Enumerable.Reverse(line)], two = [.. Arc(j, i), .. line];
             var (area1, area2) = (Area(one), Area(two));
-            if (area1 < 0 || area2 < 0 || Math.Min(area1, area2) < Math.Max(land.Area * .24, 1500)) continue;
-            if (Tight(line, rims, s.Length, q.Block < 4000 && type == "quiet" ? 26 : 32)) continue;
+            if (area1 < 0 || area2 < 0 || Math.Min(area1, area2) < Math.Max(land.Area * .24, Math.Min(q.Block * .5, 1500))) continue;
+            if (Tight(line, rims, s.Length, q.Block < 4000 && type is "quiet" or "old" ? 26 : 32)) continue;
             if (TownShape.Sees(s.Seen, View) || onA && TownShape.Sees(Chain(s, a, true), View) || onB && TownShape.Sees(Chain(s, b, false), View)) continue;
 
             found++;

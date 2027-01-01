@@ -136,7 +136,9 @@ public class RoadMapTests(ITestOutputHelper output)
                 }
                 else
                 {
-                    var line = City.Hubs[hub.Hub].Decks.First(d => d.Name == l.Road).Line;
+                    var deck = City.Hubs[hub.Hub].Decks.First(d => d.Name == l.Road);
+                    if (deck.OneWay) continue;                     // a ramp is a single lane, and its middle moves to the road where it narrows
+                    var line = deck.Line;
                     Assert.True(line.Locate(l.X + p.X, l.Y + p.Y, out double s, out double o));
                     var d = line.Way(s);
                     off = (float)o * MathF.Sign(Vector2.Dot(w, new((float)d.X, (float)d.Y)));

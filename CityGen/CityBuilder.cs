@@ -518,7 +518,7 @@ public sealed partial class CityBuilder
             foreach (int side in new[] { left, -left })
             {
                 if (side != left && r.Rank == 2) continue;          // a lane has one barrier for its whole width
-                double off = side * (r.Half + (side == left && r.Walk > 1 ? .95 : .4)), u = Edge(off, d) + d * .7;
+                double off = side * (r.Half + (side == left && r.Walk > 1 ? .95 : r.Flush ? .75 : .4)), u = Edge(off, d) + d * .7;
                 var (x, y) = r.At(u, off);
                 int turn = r.Vertical ? (d < 0 ? 0 : 180) : ((d < 0 ? 270 : 90) + r.Turn(u) + 360) % 360;
                 var post = new Piece(side == left ? "railsignal" : "railgate", x, y, 0, turn);

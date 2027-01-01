@@ -1,0 +1,16 @@
+# Craftsmen at the old arm of the river: workshops, small yards, a dyer who needs the water.
+# Not built yet: these are its streets, and houses stand there by themselves. TOWN-TEST.md, Watase, says what it gets and how to begin.
+road Nishi_Hiyoshi old    -529,-654 -> -450,-592 -> -440,-582 -> -389,-527 -> -379,-518 -> -294,-453
+road Nishi_Nunoya old    -406,-544 -> -471,-470
+road Nishi_Asahi  old    -510,-505 -> -440,-582
+road Nishi_Sumiyoshi old    -479,-539 -> -432,-514
+road Nishi_Fukagawa old    -566,-566 -> -517,-557 -> -504,-552 -> -479,-539
+road Nishi_Tsukiji old    -532,-561 -> -541,-512
+road Nishi_Gion   old    -500,-634 -> -523,-597 -> -528,-584 -> -532,-561
+road Nishi_Takeya old    -520,-604 -> -552,-616
+road Nishi_Izutsu old    -504,-552 -> -476,-615
+road Nishi_Nando  old    -323,-473 -> -385,-432 -> -397,-426 -> -436,-412
+road Nishi_Motomachi old    -450,-437 -> -364,-505
+road Nishi_Yanagi old    -410,-469 -> -371,-440
+
+area oldtown -580,-670 -> -290,-400 homes=craft
