@@ -43,7 +43,7 @@ def build(name, width, depth):
     m.box((0, -1.2, 4.3), (middle - .6, 2.6, .35), "concrete")                  # a roof over the doors
     for x in (-4.6, 4.6):
         m.cyl((x, -2.1, 0), (x, -2.1, 4.2), .16, "chrome", seg=5 if bigcity.FAR else 10)
-    s.sign(front, "渡瀬駅", 0, 5.35, 7.0, 1.5, "white", "ink", .2, .3, rim="green")
+    s.sign(front, "渡瀬駅", 0, 5.35, 7.0, 1.5, "teal", "white", .2, .3, rim="white")
     # the clock, high enough to be read from the avenue
     m.cyl((0, .1, 17.6), (0, -.35, 17.6), 1.75, "wood_dark", seg=12 if bigcity.FAR else 28)
     m.cyl((0, .1, 17.6), (0, -.42, 17.6), 1.5, "white", seg=12 if bigcity.FAR else 28)
