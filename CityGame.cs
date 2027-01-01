@@ -90,6 +90,7 @@ public sealed partial class CityGame : Game, ITogether
     ZMark? _marked;                          // the last one, on screen for a moment
     Vector3 _markedAt;
     double _markedFor;
+    MarkFilm? _film;                         // the frames after the last mark, while they are taken
     float _lookYaw;
     readonly CameraRise _rise = new();
     readonly RideWatch _ride = new();
@@ -1225,7 +1226,7 @@ public sealed partial class CityGame : Game, ITogether
         bool numbers = Stage.Now == null && _runs.Label == null && _loading == null;
         if (numbers) DrawHud(time, fromWindow);
         if (_marking) Mark(_free ? _fly.Eye : eye, view, projection, MathHelper.ToDegrees(2 * MathF.Atan(halfWidth)));
-        if (_markedFor > 0) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds, fromWindow);
+        if (_markedFor > 0 && (_film == null || _marking)) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds, fromWindow);
         if (_aiming)
         {
             _sprites.Begin(transformMatrix: fromWindow);
@@ -1252,6 +1253,7 @@ public sealed partial class CityGame : Game, ITogether
         if (Caption is { } caption) Label(caption, 3, true);
         if (numbers) DrawProblem();
         if (_marking) Capture.Save(GraphicsDevice, ZMark.Picture(_marked!.Number));
+        else if (_film?.Grab(GraphicsDevice, _scene.Batches) == true) _film = null;
         _marking = false;
         if (Waits) DrawNotice();
         DrawJump();
@@ -1310,6 +1312,7 @@ public sealed partial class CityGame : Game, ITogether
             new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Back(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)) + AboutTraffic(hit), Weather, _renderer.ShadesAround).Add();
         Directory.CreateDirectory(Path.GetDirectoryName(ZMark.Picture(_marked.Number))!);
         (_markedAt, _markedFor) = (eye + way * (hit?.Distance ?? 1000), 4);
+        _film = new(_marked.Number, _marked.Mouse, hit?.Name);
     }
 
     /// <summary>A ring around the marked spot, and its number, that fade.</summary>

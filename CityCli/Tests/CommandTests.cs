@@ -385,6 +385,26 @@ public class CommandTests
     static readonly ZMark Example = new(0, "open", new(155.25f, 90.5f, 1.7f), Vector3.Normalize(new(1, .25f, -.05f)), 69.98f, new(1280, 720), new(700, 300), 14.25, new(150, 52, 12.5f), "konbini at 1,2,3, near = nothing");
 
     [Fact]
+    public void The_frames_after_a_mark_say_which_of_them_differ_and_the_list_reads_on_after_their_line()
+    {
+        // what comes and goes: there in the first two frames, gone in the third, back in the fourth
+        Color[] With(bool there) => Enumerable.Range(0, 16 * 16).Select(i => there && i % 16 < 4 ? Color.Red : Color.SkyBlue).ToArray();
+        var frames = new[] { With(true), With(true), With(false), With(true) };
+        string line = MarkFilm.Text(frames, [2, 2, 1, 2], "board", "out/marks/1_frames.png");
+        Assert.Equal("  frames: 4 after the mark, 16 pixels around it. 2 differ from the one before in over 2 % of the pixels: 3 (25 %), 4 (25 %). copies of board in view: 2 in 3, 1 in 1. out/marks/1_frames.png", line);
+        Assert.Equal("  frames: 2 after the mark, 16 pixels around it. None differs from the one before in over 2 % of the pixels. out/marks/1_frames.png", MarkFilm.Text(frames[..2], [0, 0], null, "out/marks/1_frames.png"));
+        var sheet = MarkFilm.Sheet(frames, 16, 3);
+        Assert.Equal((3 * 16 * 2 * 16, Color.Red, Color.SkyBlue, Color.Red, default(Color)), (sheet.Length, sheet[0], sheet[2 * 16], sheet[16 * 3 * 16], sheet[16 * 3 * 16 + 16]));
+
+        using var f = new Folder();
+        City.Open();
+        Example.Add();
+        File.AppendAllText(ZMark.List, line + "\n");
+        Assert.Equal(2, Example.Add().Number);
+        Assert.Equal(new[] { 1, 2 }, ZMark.Read().Select(m => m.Number));
+    }
+
+    [Fact]
     public void Marks_keep_what_they_saw_and_never_share_a_number()
     {
         using var f = new Folder();
