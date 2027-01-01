@@ -11,7 +11,7 @@ road Higashi_Sumiyoshi street -597,-189 -> -633,-201 -> -669,-211
 road Higashi_Yamabuki quiet  -879,-259 -> -850,-281 -> -829,-287 -> -749,-282 -> -735,-280 -> -695,-270
 road Higashi_Ota  street -694,-235 -> -732,-232 -> -769,-232
 road Higashi_Shiro quiet  -807,-368 -> -806,-289
-road Higashi_Shimizu street -847,-282 -> -863,-316 -> -873,-352
+road Higashi_Shimizu street -847,-282 -> -856,-316 -> -863,-352
 road Nishi_Kogane street -746,-364 -> -759,-426 -> -760,-440 -> -763,-530
 road Nishi_Kasuga street -762,-471 -> -725,-469 -> -712,-466 -> -667,-453
 road Nishi_Maruta street -708,-465 -> -696,-498 -> -690,-511 -> -670,-551
@@ -24,11 +24,7 @@ center -695,-235 dense=40 reach=190
 center -735,-95 dense=30 reach=110
 
 # the recognizable place: the factory with its chimney, seen over the field from the road to Shinto, with room to stop across from it.
-# When there is a model of a factory, it takes the place of these four lots, 35 to 110 right
-lot on Showa_dori centered at 43 right = workshop wall=wall_cream name=渡瀬工業
-lot on Showa_dori centered at 64 right = sakagura wall=wall_cream roof=roof_gray
-lot on Showa_dori centered at 84 right = warehouse wall=wall_brick roof=roof_gray
-lot on Showa_dori centered at 103.5 right = yard
+landmark factory on Showa_dori at 64 right name=渡瀬工業
 landmark carpark on Showa_dori at 66 left
 place west_factory on Showa_dori at 64 right
 
