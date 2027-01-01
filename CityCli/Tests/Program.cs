@@ -4898,10 +4898,17 @@ static string QuestWaits(string? picture)
         game.Put(StoryPlaces.Find(game.Region.Plan, "Alpha.Main at 80")!.Value, 0, by);            // "run": the car is whole. "test": it keeps its damage
         for (int i = 0; i < 5; i++) game.RunOneFrame();
     }
-    void Stop(string name)
+    void Stop(string name, bool accept = true)
     {
         game.Put(doctor, 0, "test");
         for (int i = 0; i < 30; i++) game.RunOneFrame();
+        if (game.Pause.Open)
+        {
+            lines.Add($"{name}: asks {game.Pause.Words}");
+            if (!accept) { PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape); lines.Add($"not now: {(game.Pause.Open ? "STILL OPEN" : "closed")}, {game.Story.State("repair")}"); return; }
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
+            for (int i = 0; i < 5; i++) game.RunOneFrame();
+        }
         game.StoryView.Finish();
         lines.Add($"{name}: damage {game.DamagePercent}, {game.Story.Shown.Count} circles, {(game.Story.Playing is { } q ? $"plays {q.Quest.Name}" : "nothing plays")}; {game.StoryView.Seen}".TrimEnd(' ', ';'));
     }
@@ -4916,7 +4923,9 @@ static string QuestWaits(string? picture)
         for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Condition == was && since.Elapsed.TotalSeconds < 20;) game.RunOneFrame();
         for (var since = System.Diagnostics.Stopwatch.StartNew(); since.Elapsed.TotalSeconds < 1.3;) game.RunOneFrame();
     }
-    Stop("a damaged car stops there");
+    Stop("a damaged car stops there", accept: false);
+    Away("test");
+    Stop("it comes back");
     if (picture != null)
     {
         game.Caption = $"WAITED QUEST BEGINS, damage {game.DamagePercent} %";
@@ -4926,7 +4935,7 @@ static string QuestWaits(string? picture)
     }
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
     for (int i = 0; i < 30; i++) game.RunOneFrame();
-    lines.Add($"read: {(game.Story.Playing == null ? "nothing plays" : "plays")}, {game.Story.State("repair")}");
+    lines.Add($"read: {(game.Story.Playing == null ? "nothing plays" : "plays")}, {game.Story.State("repair")}; {game.StoryView.Seen}");
     Away("test");
     Stop("it stops there again");
     return string.Join('\n', lines);

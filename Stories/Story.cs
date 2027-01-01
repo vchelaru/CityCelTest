@@ -118,7 +118,7 @@ public sealed partial class Story
             switch (Talk.Lines[_line])
             {
                 case Say say:
-                    (Speaker, Text, Mood) = (say.Speaker, Named(say.Text), say.Mood);
+                    (Speaker, Text, Mood) = (say.Speaker, Yen(Named(say.Text)), say.Mood);
                     foreach (var c in say.Choices) if (Holds(c.If)) { _choices.Add(c.Text); _leads.Add(c.To); }
                     return;
                 case Go go: _line = Holds(go.If) ? go.To : _line + 1; break;
@@ -290,10 +290,7 @@ public sealed partial class Story
             return null;
         }
         Inside = null;
-        if (Offers(spot) is { } quest)
-        {
-            if (Begins != null) Begins(quest); else Play(quest);
-        }
+        if (Offers(spot) is { } quest) Begin(quest);
         else if (spot.Talk != null) Begin(spot.Talk);
         if (spot.Opens == null) Use(spot);                // what it opens may be left without having done anything there: then it is offered again
         return spot;

@@ -89,8 +89,50 @@ public sealed partial class CityGame
         ShowCars(false);
         _storyView.List(false);
         _free = _worldMap.Open = _hazePanel.Open = _cloudPanel.Open = false;
+        (_earned, _repaired) = (0, 0);
         (Destination, _toRoad) = (null, null);                                // the line on the map leads where the quest does
         _story.Play(quest, from);
+    }
+
+    /// <summary>A quest that waits could begin: a page says what it is, what it pays and what it needs, and asks. One that refuses says why instead.</summary>
+    internal void Offer(PlayedQuest quest)
+    {
+        if (Together)
+        {
+            if (_story.Book.Spots.Exists(s => s.Plays == quest.Quest.Name)) Notify("Only when you play alone");
+            return;
+        }
+        bool refuses = _story.Refuses(quest);
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        var lines = refuses ? [] : OfferLines(quest);
+        Session?.Note(FormattableString.Invariant($"quest offered={quest.Quest.Name} damage={DamagePercent} refuses={(refuses ? 1 : 0)} ms={System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds:F0}"));
+        if (refuses) { PlayQuest(quest); return; }
+        _pause.Ask(quest.Quest.Title, lines, [("Accept", () => PlayQuest(quest))], () =>
+        {
+            Session?.Note($"quest declined={quest.Quest.Name}");
+            _story.Decline(quest);
+        }, "Not now");
+    }
+
+    List<string> OfferLines(PlayedQuest quest)
+    {
+        var lines = new List<string>();
+        if (quest.Said.FirstOrDefault(s => s.Speaker != "") is { Speaker: { } who }) lines.Add($"From {who}");
+        if (quest.Quest.Steps is [var first, ..]) lines.Add(first.Text);
+        if (_story.PaysOf(quest).Sum(p => p.Yen) is > 0 and var yen) lines.Add($"Pays {Stories.Story.Money(yen)}");
+        if (quest.Rows.Select(r => r.Action).OfType<QuestActions.Refuse>().SelectMany(r => r.Terms.States).Where(s => s is { What: "damage", Over: not null }).Select(s => s.Over!.Value).DefaultIfEmpty(101).Min() is < 100 and var most)
+            lines.Add(FormattableString.Invariant($"Needs a car with less than {MathF.Ceiling(most):0} % damage"));
+        lines.Add("Not now? Stop here again when you want it.");
+        return lines;
+    }
+
+    long _earned, _repaired;                                                    // in the quest that plays
+
+    /// <summary>A quest is over: for some seconds the screen says what came of it, while the player drives on.</summary>
+    void WrapUp(PlayedQuest quest)
+    {
+        _storyView.WrapUp(quest.Quest.Title, _earned, _repaired, _purse.Money);
+        (_earned, _repaired) = (0, 0);
     }
 
     /// <summary>While the rows above a point are passed over: a fade and a move of the camera are over at once. True: no car is on its way to where a row puts it.</summary>
@@ -115,7 +157,6 @@ public sealed partial class CityGame
         float step = Math.Min(seconds, 1 / 15f);                              // after a long frame it goes on from where it was
         if (_dark != _darkTo) _dark = _darkTo > _dark ? Math.Min(_dark + _darkIn * step, _darkTo) : Math.Max(_dark - _darkIn * step, _darkTo);
         if (_looked < _lookFor) _looked = Math.Min(_looked + step, _lookFor);
-        FollowDrive();
         _story.Step(step);
         if (_questShop && _story.Doing is not SceneActions.Repair) LeaveShop();  // H began its point again
         if (_story.Changes != _keptAt && (_keptAt = _story.Changes) > 0 && _story.Book.Played.Count > 0 && string.Join(' ', _story.Finished) is var done && done != _kept) KeptSettings.Write(_settings, "finished", _kept = done);
@@ -203,20 +244,22 @@ public sealed partial class CityGame
     /// <summary>For a drive that nobody sees: the line on the map follows the car as it does in every picture of the game, and the hour with it.</summary>
     internal void FollowWay() => _route?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, true);
 
-    Spot? _driveWas;                                                            // the drive that _driveWay is of
-    float? _driveWay;
-    Flat _droveFrom, _droveTo;
+    Traffic.Route? _measures;                                                           // for the ways that a quest pays by
+    readonly Dictionary<(QuestPlace, QuestPlace), float> _meters = [];
 
-    /// <summary>Notes how long the way of a drive is when it begins: by then the line on the map may still be on its way.</summary>
-    void FollowDrive()
+    /// <summary>The way from one place of a quest to another, as a car drives that stands before the first one on its side of the road.</summary>
+    float Meters(QuestPlace from, QuestPlace to)
     {
-        var to = _story.DrivesTo;
-        if (to != _driveWas && (_driveWas = to) != null) (_driveWay, _droveFrom, _droveTo) = (null, _car.State.InWorld, to!.Place);
-        if (to != null && _driveWay == null && _route is { Leads: true } line && line.Goal == to.Place) _driveWay = line.Left;
+        if (_meters.TryGetValue((from, to), out float known)) return known;
+        var (way, front) = (new List<Flat>(), from.Front - from.Stop);
+        float meters = Flat.Distance(from.Stop, to.Stop);
+        if ((_measures ??= new Traffic.Route(_roadMap)).From(to.Stop, from.Stop, null, MathF.Atan2(-front.X, front.Y), way) && way.Count > 1)
+        {
+            meters = Flat.Distance(way[^1], to.Stop);
+            for (int i = 1; i < way.Count; i++) meters += Flat.Distance(way[i - 1], way[i]);
+        }
+        return _meters[(from, to)] = meters;
     }
-
-    /// <summary>Meters of the way of this drive of a quest, or of the last one, from where it began. What a job pays by.</summary>
-    internal float WayOfDrive() => _driveWay ?? Flat.Distance(_droveFrom, _droveTo);
 
     void ArriveLater()
     {

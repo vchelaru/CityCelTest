@@ -60,7 +60,7 @@ public class JobTests
 
     Story New(StoryBook? book = null, bool first = true)
     {
-        var story = new Story(book ?? Book()) { Hour = () => _hour, Pays = _purse.Earn, Way = () => _way };
+        var story = new Story(book ?? Book()) { Hour = () => _hour, Pays = _purse.Earn, Way = (from, to) => { Assert.Equal("shop", from.Name); Assert.Contains(to.Name, new[] { "mill", "inn" }); return _way; } };
         if (first) story.Remember(["first"]);
         return story;
     }

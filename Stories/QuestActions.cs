@@ -13,6 +13,7 @@ public static partial class QuestActions
     /// <summary>The first row. details: the title.</summary>
     internal sealed class Start(QuestRow row) : QuestAction
     {
+        public override QuestPlace? CarAt => row.At;
         public readonly string Title = Short(row.Details, StoryParser.LongestTitle, "the title of the quest");
     }
 
@@ -72,6 +73,7 @@ public static partial class QuestActions
         public readonly string Text = Short(row.Details, StoryParser.LongestStep, "what the player has to do");
         public readonly Spot Spot = new(row.Place.Name, row.Place.Stop, 8, false, null) { OfStep = true };
         public override bool Drives => true;
+        public override QuestPlace? CarAt => row.Place;
         public override void Begin(Story story) => story.Lead(this);
         public override void Pass(Story story) => story.Driven(this);
         public override bool Step(Story story, float seconds) => story.Arrived;

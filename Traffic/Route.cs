@@ -60,7 +60,7 @@ public sealed class Route(RoadMap map, float around = 60, bool shortest = false,
     }
 
     /// <summary>The whole way from a place where the car isn't yet, without following it.</summary>
-    internal bool From(Vector2 goal, Vector2 place, float height, float heading, List<Vector2> way)
+    public bool From(Vector2 goal, Vector2 place, float? height, float heading, List<Vector2> way)
     {
         if (goal != _goal) (_goal, _ways) = (goal, null);
         if (_ways == null) Begin(goal, true);

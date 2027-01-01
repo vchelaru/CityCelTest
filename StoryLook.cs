@@ -32,6 +32,8 @@ public sealed partial class StoryView
     }
     sealed record Hint(ContainerRuntime All, ContainerRuntime Key, TextRuntime Text);
     sealed record QuestPlate(ContainerRuntime All, TextRuntime Title, TextRuntime Step);
+    /// <summary>At the end of a quest. Rows: what it paid, what repairs cost, and the money now.</summary>
+    sealed record Wrap(ContainerRuntime All, TextRuntime Title, (ContainerRuntime Row, TextRuntime Yen)[] Rows);
     sealed record QuestList(ContainerRuntime All, ListRow[] Rows, TextRuntime Foot)
     {
         public readonly List<Quest> Quests = new();
@@ -124,6 +126,37 @@ public sealed partial class StoryView
         }
         stack.StackSpacing = 3;
         return new(all, title, step);
+    }
+
+    Wrap MakeWrap()
+    {
+        // beside the keys, over the sky and not over the road
+        var all = Bare();
+        (all.X, all.Y, all.Width, all.Height, all.HeightUnits) = (338, Edge, 312, 17, DimensionUnitType.RelativeToChildren);
+        all.Visible = false;
+        _driving.AddChild(all);
+        Panel(all, 12, _palette);
+        var stack = Stack(all, 16);
+        stack.StackSpacing = 5;
+        var title = Text(19, Yellow);
+        (title.X, title.Width, title.WidthUnits) = (8, -16, DimensionUnitType.RelativeToParent);
+        stack.AddChild(title);
+        var done = Text(17, Done, "Done!");
+        done.X = 8;
+        stack.AddChild(done);
+        return new(all, title, [Line("Paid to you", Done), Line("Repairs", Failed), Line("Your money", Color.White)]);
+
+        (ContainerRuntime, TextRuntime) Line(string what, Color color)
+        {
+            var line = Bare();
+            (line.X, line.Width, line.WidthUnits, line.Height, line.HeightUnits) = (8, -16, DimensionUnitType.RelativeToParent, 0, DimensionUnitType.RelativeToChildren);
+            stack.AddChild(line);
+            line.AddChild(Text(17, Color.White, what));
+            var yen = Text(19, color);
+            yen.Anchor(Anchor.TopRight);
+            line.AddChild(yen);
+            return (line, yen);
+        }
     }
 
     QuestList MakeList()

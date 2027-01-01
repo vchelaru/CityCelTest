@@ -44,6 +44,8 @@ public sealed partial class CityGame
         var source = _source;
         var roads = _roadMap = new RoadMap(source.Regions, source.AskRegion);
         _route = new Route(roads);
+        _measures = null;
+        _meters.Clear();
         _shortRoute = new Route(roads, shortest: true, reach: EventReach);
         if (_car.Things is not { } things) return;
         Session?.Uses("things", new[] { ("things.txt", Things.ToText(Enumerable.Range(0, things.Count).Select(things.Begins))) });
