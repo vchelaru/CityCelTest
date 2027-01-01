@@ -31,9 +31,9 @@ export async function joinByCode(send, ask, name, code) {
     const press = async key => {
         const letter = key.length === 1, what = { key, code: letter ? (/\d/.test(key) ? "Digit" : "Key") + key : key, windowsVirtualKeyCode: letter ? key.charCodeAt(0) : codes[key] };
         await send("Input.dispatchKeyEvent", { type: "keyDown", ...what, ...letter ? { text: key } : {} });
-        await frames(2);
+        if (!letter) await frames(2);
         await send("Input.dispatchKeyEvent", { type: "keyUp", ...what });
-        await frames(2);
+        if (!letter) await frames(2);
     };
     const to = async row => {
         for (let i = 0; i < 20; i++) {
@@ -44,7 +44,7 @@ export async function joinByCode(send, ask, name, code) {
         }
         throw new Error(`There is no row "${row}", it stands at "${await marked()}".`);
     };
-    const type = async text => { for (const letter of text) await press(letter); };
+    const type = async text => { for (const letter of text) await press(letter); await frames(2); };            // as fast as somebody types: a frame for each would take 2 s without a graphics card
     await press("Escape");
     await to("Main Join a game");
     await type(name);
