@@ -20,7 +20,7 @@ public class StartPlaceTests
         var (ax, ay) = line.Road.At(line.At, 0);
         var (bx, by) = line.Road.At(line.At + line.Side, 0);                 // the lane on the side of the house drives this way
         float heading = MathF.Atan2((float)(by - ay), (float)(bx - ax));
-        Assert.True(Vector2.Distance(home.Stop, CityGame.Start.Position) < .5f, $"parents_house stops at {home.Stop.X:0.0}, {home.Stop.Y:0.0}");
+        Assert.True(Vector2.Distance(home.Stop, CityGame.Start.Position) < .5f, $"parents_house stops at {home.Stop.X:0.0}, {home.Stop.Y:0.0}, and its lane heads {heading:0.000}");
         Assert.True(MathF.Abs(MathF.IEEERemainder(heading - CityGame.Start.Heading, MathF.Tau)) < .02f, $"its lane heads {heading:0.000}");
     }
 }

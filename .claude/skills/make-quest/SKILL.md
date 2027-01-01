@@ -66,6 +66,13 @@ Tests and the merge only show that it runs. Before the user is told about it, wh
 
 Fix what fails before handing over. What only the user can judge, such as the tone, is said with it in one line.
 
+## Traps with places
+
+- **A drive ends when the car stops within 8 m of the place** (`Drive` in `Stories/QuestActions.cs`). Two places that follow each other need more than 17 m between them, or the second drive is over before it begins.
+- **Two positions 6 m apart can be one building.** `talk --places` names only the type, so find a pair of houses on `citycli map <town>` before writing their lines.
+- **`{player}` becomes "you" for a player without a name** (`Named` in `Stories/Playing.cs`), and ", {player}" is left out. Write "You made it, {player}!", never "{player}! You made it!".
+- **The sheet puts the car in the lane of the place's side.** A player who arrives from the other end stands in the other lane, so judge a short second drive from where the first one really ends.
+
 ## Every quest improves the process
 
 A quest isn't done until what got in the way is a line here, a check in the tool, or an issue. When the user finds something that the questions above should have caught, sharpen the question.
