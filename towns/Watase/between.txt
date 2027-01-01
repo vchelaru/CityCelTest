@@ -55,7 +55,8 @@ area oldtown 176,400 -> 262,565 homes=craft built=.2 tsumairi=2 hiraya=2 mushiko
 area oldtown 140,500 -> 176,565 homes=craft built=.2 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
 area oldtown 160,465 -> 176,500 homes=craft built=.2 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
 # the fields, up to Mura_michi and its western side, so that the farms of the village look out over them. In steps, because Mura_michi runs at an angle
-area oldtown 196,190 -> 648,240 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
+area oldtown 196,190 -> 641,215 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
+area oldtown 196,215 -> 648,240 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
 area oldtown 196,240 -> 653,283 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
 area oldtown 196,283 -> 660,310 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
 area oldtown 196,310 -> 668,337 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0

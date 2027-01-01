@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Watase](watase.md)
 
-<a href="watase.md"><img src="2026-12-31-watase/watase-riverside.jpg" width="360" alt="Watase riverside: the way in from Sakura, the strip of the old river arm at Naka_bashi with the towers behind it, the river shrine and the inn under cherries on Dote, Nishi_Nagai, and two at 20:00"></a>
+<a href="watase.md"><img src="2026-12-31-watase/watase-bancho-60-back.jpg" width="360" alt="The smith of the village across the end of Bancho, with its fire and chimney"></a>
 
 ## [New buildings](new-buildings.md)
 
