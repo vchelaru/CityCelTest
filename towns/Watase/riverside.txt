@@ -52,10 +52,14 @@ lot on Nishi_Minato centered at 68 right = hiraya
 lot on Higashi_Gion centered at 66 right = tsumairi
 lot on Higashi_Naniwa centered at 66 left = hiraya
 place riverside_last_house on Nishi_Teppo at 88 left
-# a boat builder who makes furniture now, and a shop, on the way to the wide road
+# what one passes on the longer streets: workshops, a garden behind its wall, shops
 lot on Higashi_Bancho centered at 140 right = workshop
+lot on Nishi_Nagai centered at 178 right = workshop
+lot on Nishi_Nagai centered at 205 left = bukeyashiki
+lot on Dote centered at 40 right = kurashop
 lot on Higashi_Bancho centered at 85 left = ramen
-lot on Higashi_Tsukiji centered at 70 left = tsumairi
+lot on Higashi_Tsukiji centered at 100 left = tsumairi
+lot on Higashi_Tsukiji centered at 50 right = workshop
 
 area houses -440,-900 -> -230,-760 homes=suburb built=.6 house=4 hiraya=2 tsumairi=2 townhouse=1 apartment=0 mushiko=1
 area houses -440,-780 -> -180,-600 homes=suburb house=4 townhouse=2.5 hiraya=2 tsumairi=1.5 sangai=1 apartment=.4
