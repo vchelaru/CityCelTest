@@ -18,11 +18,11 @@ road Nishi_Kamiya street -11,-751 -> -2,-797 -> 7,-836
 landmark reedbank on Naka_bashi at 326 left
 landmark reedbank on Naka_bashi at 323 right
 landmark reedbank on Higashi_Bancho at 208 left
-area park -178,-760 -> -125,-650 built=0
-area park -191,-650 -> -60,-590 built=0
-area park -206,-590 -> -62,-555 built=0
-area park -222,-555 -> -62,-530 built=0
-area park -240,-530 -> -62,-490 built=0
+area park -178,-760 -> -125,-650 built=0 trees=0
+area park -191,-650 -> -60,-590 built=0 trees=0
+area park -206,-590 -> -62,-555 built=0 trees=0
+area park -222,-555 -> -62,-530 built=0 trees=0
+area park -240,-530 -> -62,-490 built=0 trees=0
 place riverside_strip on Naka_bashi at 326 left
 
 # the edge of the city: what people need who come in from Sakura
