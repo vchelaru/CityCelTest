@@ -130,11 +130,11 @@ public class PictureTests
     public void The_map_that_M_opens_has_a_sign_where_a_place_opens_or_a_talk_waits_and_none_for_a_landmark()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0\nlandmark shrine on Main at 30 north\nlandmark school on Main at 90 north", here: false);
-        f.Write("talks/one.txt", "spot mods\n  place Alpha.Main at 20\n  radius 5\n  action Look at mods for your car\n  opens mod_shop\n\nspot first\n  place Alpha.Main at 60\n  radius 6\n  starts begin\n\n"
+        f.Write("talks/one.txt", "spot mods\n  place Alpha.Main at 20\n  radius 5\n  action Look at mods for your car\n  name Yuki's\n  opens mod_shop\n\nspot first\n  place Alpha.Main at 60\n  radius 6\n  starts begin\n\n"
             + "spot later\n  place Alpha.Main at 100\n  radius 6\n  starts begin\n  if met\n\ntalk begin\nMika: Hello.\nset met\n");
         var (text, code) = f.Draw("map-town", "Alpha");
         Assert.True(code == 0, text);
-        Assert.Equal("signs: Look at mods for your car, Talk to Mika", text);
+        Assert.Equal("signs: Mika, Yuki's", text);
     }
 
     [Fact]

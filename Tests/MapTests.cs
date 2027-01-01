@@ -96,7 +96,7 @@ public class MapTests
         var b = region.Hubs[index].Bounds;
         double x = (b.X0 + b.X1) / 2, y = (b.Y0 + b.Y1) / 2;
         // three at one door, the least important first, and one alone
-        Sight[] places = [new("paint_shop", x, y, "Paint your car"), new("gas_station", x + 1, y, "Buy gas"), new(MapSigns.Talk, x + 2, y, "Talk to Mika"), new("mod_shop", b.X0 + 5, b.Y0 + 5, "Look at mods for your car")];
+        Sight[] places = [new("paint_shop", x, y, "Hana's Paint Shop"), new("gas_station", x + 1, y, "Kenji's Gas Station"), new(MapSigns.Talk, x + 2, y, "Mika"), new("mod_shop", b.X0 + 5, b.Y0 + 5, "Miko's Mods")];
         foreach (var (width, height) in Windows)
         {
             var whole = MapLabels.View(region, width, height);
@@ -162,7 +162,7 @@ public class MapTests
     [Fact]
     public void Everything_that_a_spot_opens_and_a_talk_has_a_sign_that_looks_like_no_other_and_the_sheet_has_them_all()
     {
-        Assert.Equal(Stories.StoryBook.Opened.Append(MapSigns.Talk).Order(), MapSigns.Kinds.Order());
+        Assert.Equal(Stories.StoryBook.Opened.Concat(Stories.StoryBook.Signs).Append(MapSigns.Talk).Order(), MapSigns.Kinds.Order());
         Assert.False(MapSigns.Has("shrine") || MapSigns.Has("carpark") || MapSigns.Has(""));
         var signs = MapSigns.Kinds.Select(k => MapSigns.Paint(k, 32)).ToArray();
         var (sheet, wide, high) = MapSigns.Sheet(MapSigns.Kinds, 32);

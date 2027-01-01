@@ -9,7 +9,7 @@ public class ShopTests
     public void Gas_and_a_repair_are_paid_for_and_a_damaged_car_is_not_painted()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")]);
-        f.Write("talks/shops.txt", string.Join("\n", new[] { ("paint_shop", 40), ("repair_shop", 25), ("gas_station", 10) }.Select((s, i) => $"spot shop{i}\nplace Alpha.Side at {s.Item2}\nradius 5\naction Go in\nopens {s.Item1}")));
+        f.Write("talks/shops.txt", string.Join("\n", new[] { ("paint_shop", 40), ("repair_shop", 25), ("gas_station", 10) }.Select((s, i) => $"spot shop{i}\nplace Alpha.Side at {s.Item2}\nradius 5\naction Go in\nname Yuki's\nopens {s.Item1}")));
         var told = f.Draw("shops");
         Assert.True(told.Code == 0, told.Text);
         var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
@@ -39,7 +39,7 @@ public class ShopTests
     public void A_quest_opens_the_repair_shop_where_one_repair_is_free()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")] + "place garage on Side at 25 west\n");
-        f.Write("talks/shops.txt", "spot shop\nplace Alpha.Side at 25\nradius 5\naction Repair your car\nopens repair_shop");
+        f.Write("talks/shops.txt", "spot shop\nplace Alpha.Side at 25\nradius 5\naction Repair your car\nname Yuki's\nopens repair_shop");
         f.Write("quests/mend.csv", "point,place,action,who,details\nshop,garage,start,,Mend\n,,car,,\n,,say,Mechanic,This one is on me.\n,,repair,,free\n,,say,Mechanic,Drive safely.\n,,end,,\n");
         var told = f.Draw("quest-repair", "mend");
         Assert.True(told.Code == 0, told.Text);

@@ -13,10 +13,10 @@ public sealed partial class CityGame
     /// <summary>For tests: the car in the room.</summary>
     internal CelModel OnShow => _onShow.Body.Model;
 
-    void ShowMods(string name)
+    void ShowMods(string title, string name)
     {
         PictureWithBar();
-        _modMenu.Show("Mods", name, ModCards(), _purse.Money, null, _scene.Palette);
+        _modMenu.Show(title, name, ModCards(), _purse.Money, null, _scene.Palette);
         TakeHits();                                                      // and it wears the bar
     }
 

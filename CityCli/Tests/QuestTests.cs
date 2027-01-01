@@ -155,7 +155,25 @@ public class QuestTests
             Assert.Equal(1, told.Code);
             Assert.Contains("talks/shop.txt, line 1: spot gas opens gas_station without saying what the player does there: write action <what to do>", told.Text);
         }
-        f.Write("talks/shop.txt", "spot gas\n  place Alpha.Main at 40\n  action Buy gas\n  opens gas_station\n");
+        f.Write("talks/shop.txt", "spot gas\n  place Alpha.Main at 40\n  action Buy gas\n  name Yuki's\n  opens gas_station\n");
+        Assert.DoesNotContain("spot gas", f.Run("check").Text);
+    }
+
+    /// <summary>The sign on the map shows what the place is called, never what the player does there.</summary>
+    [Theory]
+    [InlineData("  action Buy gas\n", "talks/shop.txt, line 1: spot gas has a sign on the map and no name for it: write name <what the place is called>, such as: name Oki's Repair Shop")]
+    [InlineData("  action Buy gas\n  name Buy gas\n", "talks/shop.txt, line 4: 'Buy gas' says what to do there, which is the action. A name is what the place is called")]
+    public void Check_and_talk_refuse_a_spot_with_a_sign_and_no_name_and_a_name_that_is_an_action(string lines, string says)
+    {
+        using var f = City();
+        f.Write("talks/shop.txt", $"spot gas\n  place Alpha.Main at 40\n{lines}  opens gas_station\n");
+        foreach (var command in new[] { "check", "talk" })
+        {
+            var told = f.Run(command);
+            Assert.Equal(1, told.Code);
+            Assert.Contains(says, told.Text);
+        }
+        f.Write("talks/shop.txt", "spot gas\n  place Alpha.Main at 40\n  action Buy gas\n  name Kenji's Gas Station\n  opens gas_station\n");
         Assert.DoesNotContain("spot gas", f.Run("check").Text);
     }
 
@@ -215,7 +233,7 @@ public class QuestTests
     {
         using var f = City();
         f.Write("quests/night.csv", Night.Replace(",doctor,", ",clinic,"));
-        f.Write("talks/bed.txt", "spot bed\n  place clinic\n  action Sleep\n  opens bed\n  if night done\nspot gas\n  place Alpha.Main at 40\n  opens gas_station\n");
+        f.Write("talks/bed.txt", "spot bed\n  place clinic\n  action Sleep\n  name Yuki's\n  opens bed\n  if night done\nspot gas\n  place Alpha.Main at 40\n  name Yuki's\n  opens gas_station\n");
         var told = f.Run("talk", "--places", "Alpha", "--text");
         Assert.Equal(0, told.Code);
         Assert.Equal(["MISSING: talks/bed.txt, line 2: there is no place 'clinic'", "MISSING: quests/night.csv, row 13, 23: there is no place 'clinic' on any map", "and 1 other mistake in talks/ and quests/, which \"citycli talk\" names", "Alpha: 2 places"], told.Text.Split('\n').Take(4));
@@ -352,7 +370,7 @@ public class QuestTests
         Assert.Equal(["arrive, row 25: Neighbor: Here we are.", "arrive, row 27: asks the name, the scene is dark", "all 2 pictures, each with its number, point and row"], part.Text.Split('\n').Select(l => l[(l.IndexOf(".png  ") + 6)..]));
         // a player with a gamepad gets the letters, and the morning after them: no second screen that could only be confirmed
         // and a spot of talks/ that is there only after the quest: one line says that it isn't before, and one that it is after
-        f.Write("talks/bed.txt", "spot bed\n  place home\n  action Sleep\n  opens bed\n  if night done\n");
+        f.Write("talks/bed.txt", "spot bed\n  place home\n  action Sleep\n  name Yuki's\n  opens bed\n  if night done\n");
         var pad = f.Draw("talk", "night", "--from", "arrive", "--pad", "--dir", Path.Combine(f.Root, "out", "pad"));
         Assert.Contains("spot bed (opens bed): there after it", pad.Text.Split('\n'));
         Assert.Equal(["spot bed (opens bed) waits for night: not there before it", "arrive, row 25: Neighbor: Here we are.", "arrive, row 27: asks the name with letters to choose, the scene is dark", "the quest waking begins", "morning, row 9: Mom (happy): Good morning, Alex!"],

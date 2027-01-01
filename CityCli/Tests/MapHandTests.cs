@@ -147,4 +147,16 @@ public class MapHandTests
         Assert.Equal(sign.At, Pad(hand, button: Buttons.A, targets: sign));
         Assert.Equal(sign.Place, hand.Under(sign.At + new Flat(5, 5), [sign])?.Place);
     }
+
+    /// <summary>Without a gamepad there is no ring, so the sign that the mouse lies on is the one whose name the map shows.</summary>
+    [Fact]
+    public void The_mouse_on_a_sign_is_on_it_and_beside_it_on_nothing()
+    {
+        var hand = Open();
+        var sign = new MapTarget(new(400, 300), new(77, 88), "Oki's Repair Shop");
+        MapTarget? On(float x, float y) { var last = _mouse; hand.Step(default, _mouse = At(x, y), last, default, default, .15f, [sign], Car, 1 / 60f); return hand.On; }
+        Assert.Equal(sign, On(405, 296));
+        Assert.Null(On(440, 300));
+        Assert.False(hand.Pad);
+    }
 }

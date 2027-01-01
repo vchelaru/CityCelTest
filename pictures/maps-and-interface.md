@@ -4,6 +4,12 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-maps-and-interface/map-names-before.jpg"><img src="2027-01-01-maps-and-interface/map-names-before.jpg" width="480" alt="The map on M over Watase before: no name under the mouse, and the player&#x27;s house is not marked"></a><br>
+The map on M over Watase before: no name under the mouse, and the player's house is not marked
+
+<a href="2027-01-01-maps-and-interface/map-names-after.jpg"><img src="2027-01-01-maps-and-interface/map-names-after.jpg" width="480" alt="The map on M over Watase: the sign under the mouse says the name of the place, Miko&#x27;s Mods, and the house marks Home"></a><br>
+The map on M over Watase: the sign under the mouse says the name of the place, Miko's Mods, and the house marks Home
+
 <a href="2027-01-01-maps-and-interface/hints-toggle.jpg"><img src="2027-01-01-maps-and-interface/hints-toggle.jpg" width="480" alt="Key hints on, and off after pressing I (or the right stick, or Key hints in the window of Esc): the screen says for 5 seconds how they come back, and what asks to do something now stays"></a><br>
 Key hints on, and off after pressing I (or the right stick, or Key hints in the window of Esc): the screen says for 5 seconds how they come back, and what asks to do something now stays
 
