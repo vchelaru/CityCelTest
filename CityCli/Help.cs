@@ -213,7 +213,7 @@ static class Help
                                 it and how far away the game puts the car. Both come from the plan as it is built, not from a picture, and the last lines name
                                 all such places. <town>_places.png has a picture of each, and <town>_<section>_places.png those of one section, which is small
                                 enough to read at once; the answer names the files with their sizes. A picture is what "look" shows of the place in a quest,
-                                with the car where the game puts it, and has its number, section, name, street and building on it. All 52 of Watase take 100 s.
+                                with the car where the game puts it, and has its number, section, name, street and building on it. All 53 of Watase take 100 s.
                                 Default of --dir: out/places.
             --text              With --places: the list only, without a game and without pictures, in seconds.
             --from <point>      Of a quest: begin at the first row of this point and not at the start, to see its end without its drive. The hour, the weather,
