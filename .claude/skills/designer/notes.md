@@ -176,6 +176,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - When things start to feel routine, a reveal shows what the work meant. Example: after many deliveries that helped an owner's business grow, he finally says how much it meant to him. He may invite the player to dinner, which they can miss, and give them a gift that has an impact on the game. The player can also buy that thing themselves.
 - No people on the sidewalks. The user decided against them (31 December 2026), so towns are planned to look right without any, and nobody asks again unless the user brings it up.
 - We choose the names ourselves: short ones that an English speaker reads easily, nothing complicated (user). The neighbor is Mr. Sato.
+- **Places have names of their own, like "Miko's Car Modding Shop"** (user). The map shows that name, never what the player does there, and the player's home is marked on it.
 - **Each person has a file in `characters/`** (user), where their personality and way of speaking are built up. Read it before writing a line for them.
 
 ## How the story is told

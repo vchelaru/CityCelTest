@@ -6,13 +6,24 @@ public sealed partial class CityBuilder
     /// <summary>m from the outer edge of an old street: the gutter with a stone edge on each side of it.</summary>
     const double Gutter = .44, GutterEdge = .1;
 
-    /// <summary>runs: where nothing comes out on that side of the road, so far from the next crossing.</summary>
-    static void FlushEdges(Road r, Layout.Section s, Func<double, int, IEnumerable<(double A, double B)>> runs)
+    /// <summary>
+    /// From where to where along a road the asphalt of another one lies in a strip beside it, between two offsets. A crossing's Half says that for the carriageways and
+    /// for the farthest of their corners; a strip at the edge meets the other road elsewhere, and on each side at another place when the two meet at an angle.
+    /// </summary>
+    internal static (double From, double To) Mouth(Road r, Meeting c, double off0, double off1)
+    {
+        double its = c.Other.Flush ? c.Other.Half + c.Other.Walk : c.Other.Half;
+        var met = (from off in new[] { off0, off1 } from k in new[] { -1, 1 } select Crossings.Where(r, off, c.Other, k * its, c.U, c.V).U).ToList();
+        return (met.Min(), met.Max());
+    }
+
+    /// <summary>runs: where nothing comes out on that side of the road, so far from the next crossing. gutters: the same for the gutter of that side, up to the asphalt of what comes out.</summary>
+    static void FlushEdges(Road r, Layout.Section s, Func<double, int, IEnumerable<(double A, double B)>> runs, Func<int, IEnumerable<(double A, double B)>> gutters)
     {
         if (r.Class == "narrow") return;
         double outer = r.Half + r.Walk;
         foreach (int side in new[] { -1, 1 })
-            foreach (var (a, b) in runs(r.Class == "old" ? 0 : .6, side))
+            foreach (var (a, b) in r.Class == "old" ? gutters(side) : runs(.6, side))
             {
                 void Lay(string kind, double off0, double off1) => Paint(s, r, kind, a, b, side * off0, side * off1);
                 if (r.Class == "quiet") { Lay("line", r.Half - .06, r.Half + .06); continue; }

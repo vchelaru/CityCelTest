@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Night](night.md) · [Opening](opening.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Quests](quests.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Roads](roads.md) · [Night](night.md) · [Opening](opening.md) · [Maps and interface](maps-and-interface.md) · [Towns](towns.md) · [Quests](quests.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Roads](roads.md)
+
+<a href="roads.md"><img src="2027-01-01-roads/mark110-before-after.jpg" width="360" alt="Marks 110 and 111: the gutters of two old streets ran on past the corner of the block and through each other (before), and now end at the asphalt of the street they meet (after)"></a>
 
 ## [Night](night.md)
 
@@ -79,10 +83,6 @@ Click a topic to see all its pictures, newest first.
 ## [Arc driver](arc-driver.md)
 
 <a href="arc-driver.md"><img src="2026-12-31-arc-driver/glint-wet-tracks-zoom.jpg" width="360" alt="Intel Arc: reflections on glass took the color of wet tracks (before), white again (after), 14:00, x4"></a>
-
-## [Roads](roads.md)
-
-<a href="roads.md"><img src="2026-12-31-roads/ramp-taper-3-above.jpg" width="360" alt="Ramp, test town, before and after from above: the end of the merging lane is no longer a step of the wall"></a>
 
 ## [Cars](cars.md)
 
