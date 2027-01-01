@@ -78,7 +78,7 @@ spot parents
 # in front of the tofu shop on the old road, east of the station. For quests: the place tofu_shop. What she says there, and the job: talks/tofu.txt
 spot tofu_shop
   place tofu_shop
-  radius 6
+  radius 10
   action Take a load of tofu
   name Tomo's Tofu
   hours 6:00 to 19:00

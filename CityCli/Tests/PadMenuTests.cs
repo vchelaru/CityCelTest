@@ -89,7 +89,7 @@ public class PadMenuTests
 
         Has("nintendo", "outside, -, D-pad up, X, B, D-pad down, L R, Y, Right stick + left stick, Press right stick, +;");               // the names that are printed on it
         Has("xbox_again", "outside, Back, D-pad up, X, B, D-pad down, LB RB, Y, Right stick + left stick, Press right stick, Start;");
-        Assert.Equal("gamepad name=\"Nintendo Switch Pro Controller\" id=00000003-057e-0000-0920-000000000000 type=made up kind=Nintendo / gamepad button reported=B / gamepad button reported=A"
+        Assert.Equal("gamepad name=\"Nintendo Switch Pro Controller\" id=00000003-057e-0000-0920-000000000000 type=made up kind=Nintendo / gamepad button reported=Y / gamepad button reported=A"
             + " / gamepad name=\"Xbox One Controller\" id=00000003-045e-0000-ea02-000000000000 type=made up kind=Xbox", said["recorded"]);
     }
 }

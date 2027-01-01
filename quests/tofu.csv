@@ -15,7 +15,7 @@ at_tofu_shop,,wait,,0.5
 ,,say,Mrs. Tomo,You must be {player}! Mari said you'd come by.
 ,,say,Mrs. Tomo,I make tofu for the inns and restaurants in town. It has to get there fresh.
 ,,say,Mrs. Tomo,"Here's your first load. It goes to Maru Noodles, just down the road."
-,,say,Mrs. Tomo,They pay you at the door.
+,,say,Mrs. Tomo,They pay you {pay} at the door.
 to_east_noodles,east_noodles,look,,car
 ,,carries,,medium
 ,,drive,,Deliver to Maru Noodles

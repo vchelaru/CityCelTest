@@ -50,6 +50,11 @@ static class JobRun
             Frames(60);
             lines.Add(F($"the night took {night.Elapsed.TotalSeconds:0} s"));
             See("awake");
+            if (!game.Pause.Open) return;
+            lines.Add($"asks: {game.Pause.Words}");
+            Press(Keys.Enter);
+            Frames(30);
+            See("accepted");
         }
         var aunt = game.Story.Book.Played.Find(q => q.Quest.Name == "aunt")!;
         game.PlayQuest(aunt, Stories.Story.Points(aunt).Last());
@@ -92,19 +97,25 @@ static class JobRun
                 if (game.BillMenu.Open) { See($"{what}: {game.BillMenu.Seen}"); Press(Keys.Enter); See($"{what}: {game.BillMenu.Seen}"); Press(Keys.Escape); }
                 else if (game.StoryView.Talks) { game.StoryView.Finish(); See($"{what}, damage {game.DamagePercent}"); Press(Keys.Enter); }
                 else if (game.Story.DrivesTo is { } to) { Frames(30); See($"{what}, the drive"); game.Put(to.Place, 0, "test"); Frames(60); }
+            See($"{what}, over");
             lines.Add($"{what} is over: damage {game.DamagePercent}, money {game.Purse.Money}");
         }
         Dent();
         Press(Keys.F);
         lines.Add($"F in Story Mode: damage {game.DamagePercent}, hints {game.Dashboard.Hints}");
-        Until(() => game.Story.Playing != null, "Aunt Mari");
+        Until(() => game.Pause.Open, "Aunt Mari");
+        See("Aunt Mari asks");
+        lines.Add(game.Pause.Words);
+        Press(Keys.Enter);
         Rows("she pays");
         game.Put(game.Car.InWorld + new Flat(60, 0), 0, "test");
         Frames(60);
         game.Purse.Earn(100000);
         Dent();
         game.Put(game.Story.Book.Spots.Single(s => s.Opens == StoryBook.Bed).Place, 0, "test");
-        Until(() => game.Story.Playing != null, "Aunt Mari again");
+        Until(() => game.Pause.Open, "Aunt Mari again");
+        lines.Add(game.Pause.Words);
+        Press(Keys.Enter);
         Rows("she sends");
         game.FreeMode();
         Dent();
@@ -147,7 +158,7 @@ static class JobRun
         void See(string what)
         {
             Frames(3);
-            lines.Add($"{what}: {(game.BillMenu.Open ? game.BillMenu.Seen : game.StoryView.Seen)}; shows {game.Dashboard.MoneyShown}, has {game.Purse.Money}{(story.Carries is { } load ? $", carries {load}" : "")}");
+            lines.Add($"{what}: {(game.BillMenu.Open ? game.BillMenu.Seen : game.Pause.Open ? game.Pause.Words : game.StoryView.Seen)}; shows {game.Dashboard.MoneyShown}, has {game.Purse.Money}{(story.Carries is { } load ? $", carries {load}" : "")}");
             if (folder == null) return;
             Directory.CreateDirectory(folder);
             Frames(12);
@@ -165,6 +176,13 @@ static class JobRun
         {
             string with = pad ? "A" : "Enter";
             void Go() { if (pad) Push(Buttons.A); else Press(Keys.Enter); }
+            var since = System.Diagnostics.Stopwatch.StartNew();
+            Go();
+            Until(() => game.Pause.Open, "the offer");
+            lines.Add(F($"the offer took {since.ElapsedMilliseconds} ms"));
+            See($"{with} the offer");
+            string asks = game.Pause.Words;
+            lines.Add(asks);
             Go();
             Until(() => game.StoryView.Talks, "the load");
             game.StoryView.Finish();
@@ -172,7 +190,6 @@ static class JobRun
             Go();
             Until(() => story.Doing is { Drives: true } && game.WayOfQuest() != null, "the drive");
             Frames(5);
-            float way = game.WayOfDrive();
             See($"{with} the drive");
             if (!pad && story.Book.Spots.Find(s => s.Opens == "repair_shop") is { } repair)
             {
@@ -190,7 +207,7 @@ static class JobRun
             Go();
             Until(() => story.Playing == null, "the end");
             See($"{with} paid");
-            lines.Add(F($"{with}: {game.Purse.Money - before} yen for {way:0} m, as the row says: {game.Purse.Money - before == job.Rows.Select(r => r.Action).OfType<QuestActions.Pay>().Single().Yen(way)}"));
+            lines.Add($"{with}: paid {game.Purse.Money - before}, as the offer said: {asks.Contains($"Pays {Stories.Story.Money(game.Purse.Money - before)} |")}");
             Stand(shop.Place);
         }
         void Again() { Stand(shop.Place + new Flat(40, 0)); Stand(shop.Place); }

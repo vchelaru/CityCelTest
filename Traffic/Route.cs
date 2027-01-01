@@ -60,12 +60,22 @@ public sealed class Route(RoadMap map, float around = 60, bool shortest = false,
     }
 
     /// <summary>The whole way from a place where the car isn't yet, without following it.</summary>
-    internal bool From(Vector2 goal, Vector2 place, float height, float heading, List<Vector2> way)
+    public bool From(Vector2 goal, Vector2 place, float? height, float heading, List<Vector2> way)
     {
         if (goal != _goal) (_goal, _ways) = (goal, null);
         if (_ways == null) Begin(goal, true);
         Beside.Wait(_ways!);
         return _ways!.Result.From(place, height, heading, way, around);
+    }
+
+    /// <summary>How long that way is for a car that stands at a place, on its side of the road. front: what it stands before. Straight where no road leads there.</summary>
+    public float Meters(Vector2 from, Vector2 front, Vector2 to)
+    {
+        var way = new List<Vector2>();
+        if (!From(to, from, null, MathF.Atan2(from.X - front.X, front.Y - from.Y), way) || way.Count < 2) return Vector2.Distance(from, to);
+        float meters = Vector2.Distance(way[^1], to);
+        for (int i = 1; i < way.Count; i++) meters += Vector2.Distance(way[i - 1], way[i]);
+        return meters;
     }
 
     bool Begin(Vector2 goal, bool wait)

@@ -27,6 +27,8 @@ public abstract class QuestAction
     public virtual void Pass(Story story) => Begin(story);
     /// <summary>Every frame from then on. True: the next row.</summary>
     public virtual bool Step(Story story, float seconds) => true;
+    /// <summary>Where the player's car is once its row is over, when the row says so.</summary>
+    public virtual QuestPlace? CarAt => null;
     /// <summary>The player drives meanwhile. Otherwise the car stands, and the keys only go on with a talk.</summary>
     public virtual bool Drives => false;
 }
@@ -85,6 +87,7 @@ public sealed partial record PlayedQuest(Quest Quest, (string Point, QuestAction
             var lines = new List<int>();
             var makes = new List<Func<(QuestPlace At, string Name), QuestAction>?>();
             var customers = new List<(QuestPlace At, string Name)>();
+            int namesPay = 0;
             bool toCustomer = false;                                           // the place of the rows from here on
             var points = new HashSet<string>();
             QuestPlace? at = null;
@@ -107,6 +110,7 @@ public sealed partial record PlayedQuest(Quest Quest, (string Point, QuestAction
                     var word = Cell("action");
                     if (!kinds.TryGetValue(word, out var kind)) throw new FormatException($"'{word}' is no action: write {string.Join(", ", kinds.Keys)}");
                     string who = Cell("who"), details = Cell("details");
+                    if (details.Contains(Story.PayName)) namesPay = number;
                     Func<(QuestPlace At, string Name), QuestAction>? make = null;
                     if (toCustomer || who.Contains(CustomerName) || details.Contains(CustomerName))
                     {
@@ -135,6 +139,7 @@ public sealed partial record PlayedQuest(Quest Quest, (string Point, QuestAction
             }
             foreach (var gone in nowhere.GroupBy(n => n.Name))
                 mistakes.Add($"{file}, row {string.Join(", ", gone.Select(n => n.Row))}: {NoPlace} '{gone.Key}' on any map");
+            if (namesPay > 0 && !rows.Exists(r => r.Action is QuestActions.Pay)) Wrong(namesPay, $"{Story.PayName} is nothing here: the quest has no row with the action pay");
             for (int i = 0; i < rows.Count; i++)
                 if (rows[i].Action is QuestBeside && !rows.Skip(i + 1).TakeWhile(r => r.Point == rows[i].Point).Any(r => r.Action is QuestActions.Drive))
                     Wrong(lines[i], "no drive comes below it in its point: it stands above the drive that it is said on, as fail does");

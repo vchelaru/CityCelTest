@@ -24,6 +24,8 @@ public sealed partial class StoryView
     readonly ContainerRuntime _root = Bare(), _driving = Bare();                // the second: what is on screen while driving, with the dials
     readonly Box _talk, _radio;
     readonly QuestPlate _quest;
+    readonly Wrap _wrap;
+    float _wraps;                                                               // seconds that it still shows
     readonly QuestList _list;
     readonly Hint _hint;
     Spot? _hinted;
@@ -48,6 +50,7 @@ public sealed partial class StoryView
         Hud.Add(_driving, Dashboard.Layer);
         _hint = MakeHint();
         _quest = MakeQuest();
+        _wrap = MakeWrap();
         _radio = MakeRadio();
         _talk = MakeTalk();
         _list = MakeList();
@@ -134,6 +137,9 @@ public sealed partial class StoryView
     /// <summary>One of the choices is marked. In a call that is only so for the gamepad: the keys drive on, and the numbers answer.</summary>
     bool Marks => Talks || ButtonsLast();
 
+    /// <summary>For tests: the wrap-up, for as long as it shows. Seen has it not, as it leaves by the clock.</summary>
+    internal string? Over => _wrap.All.Visible ? $"[{_wrap.Title.Text} / Done!{string.Concat(_wrap.Rows.Where(r => r.Row.Visible).Select(r => $" / {((TextRuntime)r.Row.Children[0]).Text} {r.Yen.Text}"))}]" : null;
+
     /// <summary>For tests: what can be read on the screen.</summary>
     internal string Seen
     {
@@ -186,7 +192,10 @@ public sealed partial class StoryView
         if (_tell > 0 && (_tell -= seconds) <= 0) ShowQuest();
         if (_asking && _marked != (Marks ? _chosen : -1)) Mark();
         ShowHint();
-        bool any = _story.Talk != null || Lists, drives = _quest.All.Visible || _hint.All.Visible;       // Gum makes garbage for every part that it goes through
+        _wraps = _quest.All.Visible ? 0 : Math.Max(_wraps - seconds, 0);       // the next quest says what to do there
+        bool wraps = _wraps > 0 && !Lists;
+        if (_wrap.All.Visible != wraps) _wrap.All.Visible = wraps;
+        bool any = _story.Talk != null || Lists, drives = _wrap.All.Visible || _quest.All.Visible || _hint.All.Visible;       // Gum makes garbage for every part that it goes through
         if (_root.Visible != any) _root.Visible = any;
         if (_driving.Visible != drives) _driving.Visible = drives;
     }
@@ -294,6 +303,18 @@ public sealed partial class StoryView
             row.Mark.Visible = _list.First + i == _list.Chosen;
         }
         _list.Foot.Text = count == 0 ? "No quests yet     J: close" : $"{(count > _list.Rows.Length ? $"{_list.First + 1} to {Math.Min(_list.First + _list.Rows.Length, count)} of {count}     " : "")}W, S: choose     Enter: show this one while driving     J: close";
+    }
+
+    /// <summary>A quest is over: what it paid, what the player paid for repairs in it, and what they have now. It goes by itself, takes no key, and the next one takes its place.</summary>
+    internal void WrapUp(string title, long paid, long repairs, long money)
+    {
+        _wraps = TellFor + 1;
+        Write(_wrap.Title, title);
+        foreach (var ((row, yen), (sum, sign)) in _wrap.Rows.Zip([(paid, "+"), (repairs, "-"), (money, "")]))
+        {
+            row.Visible = sign == "" ? paid + repairs > 0 : sum > 0;            // a quest without money only says that it is done
+            yen.Text = sign + Story.Money(sum);
+        }
     }
 
     // ------------------------------------------------------------ what to do in a circle

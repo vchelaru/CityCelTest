@@ -13,6 +13,8 @@ public sealed partial class Story
     readonly List<(string What, Action Back, bool Stays)> _undo = new();
 
     public PlayedQuest? Playing { get; private set; }
+    /// <summary>One was played to its end.</summary>
+    public Action<PlayedQuest> Ends { get; init; } = _ => { };
     bool _wasDone;                                          // it was played to its end before
     /// <summary>What happens now in it.</summary>
     public QuestAction? Doing => _failed is { } f ? f.Then[f.At] : _passTo != null ? Passing : Playing?.Rows[_row].Action;
@@ -116,10 +118,11 @@ public sealed partial class Story
     /// <summary>next: another quest that begins now, or empty.</summary>
     internal void Finish(string next)
     {
-        var quest = Playing!.Quest;
+        var (quest, played) = (Playing!.Quest, Playing);
         Stop(true);
         Set(quest, QuestState.Done, null);
         Over = null;                                      // its last lines were the end
+        Ends(played);
         if (next != "") Play(Book.Played.Find(q => q.Quest.Name == next)!);
     }
 
