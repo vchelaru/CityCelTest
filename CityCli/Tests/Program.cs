@@ -2566,23 +2566,34 @@ static string MapGoal()
         Say("on its flag");
         Click(new(190, 70));
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+        Wait(.5);
+        void Far(string what) => lines.Add($"{what}: {game.Dashboard.FarShown} above the round map");
+        Far("map closed");
+        game.Put(new(170, 50), 0);
+        Wait(.5);
+        Far("closer");
         game.Put(game.Destination ?? default, 0);
         Wait(.1);
         Say("there");
+        Far("there");
         game.Put(start, 0);
         game.Story.Start("begin");
         for (var all = System.Diagnostics.Stopwatch.StartNew(); (game.StoryView.Talks || all.Elapsed.TotalSeconds < .2) && all.Elapsed.TotalSeconds < 5; ) PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
         Wait(.5);
         Say("quest");
+        Far("quest");
         HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.Back);
         HoldPad(game, .7, x: 1);
         HoldPad(game, .5, button: Microsoft.Xna.Framework.Input.Buttons.A);
         lines.Add($"A: {(game.Destination != null && game.LineTo == game.Destination ? "the line leads there" : "wrong")}");
         var own = game.Destination ?? default;
         HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.B);
+        Wait(.5);
+        Far("A, map closed");
         game.Put(own, 0);
         Wait(.5);
         Say("there, with the quest");
+        Far("there, with the quest");
         void Fast(string what)
         {
             for (var all = System.Diagnostics.Stopwatch.StartNew(); (game.ShowsMap || game.Cover > 0) && all.Elapsed.TotalSeconds < 10; ) game.RunOneFrame();
