@@ -14,6 +14,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.*" />
     <ProjectReference Include="../CityGen/CityGen.csproj" />
     <ProjectReference Include="../CarPhysics/CarPhysics.csproj" />
+    <ProjectReference Include="../PlanePhysics/PlanePhysics.csproj" />
     <ProjectReference Include="../Daylight/Daylight.csproj" />
     <ProjectReference Include="../Damage/Damage.csproj" />
     <ProjectReference Include="../Effects/Effects.csproj" />
