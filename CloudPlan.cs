@@ -12,6 +12,9 @@ public sealed class CloudPlan
     public sealed record Size(string Name, int Count, (float From, float To) Half, (float From, float To) Foot, float Room, float Apart, float Quiet, float In, (float From, float To) From, float Beside, int[] Models);
 
     public CloudSky Sky;
+    /// <summary>What a quest can name: how many clouds, how hard it rains and how fast the wind is, all by the sky of the start.</summary>
+    public readonly Dictionary<string, (float Much, float Rain, float Wind)> Weathers = new();
+    public CloudSky Under(string weather) => Weathers[weather] is var (much, rain, wind) ? (Sky with { Much = much, Rain = rain, Hail = false }).Blowing(wind) : Sky;
     /// <summary>The share of the wind that blows at the ground, while the clouds are no faster than Storm.From. From there it grows, to all of it at Storm.To.</summary>
     public float Ground;
     public (float From, float To) Storm;
@@ -71,6 +74,7 @@ public sealed class CloudPlan
                 Sway = (N(w[1]), N(w[2]), N(w[3]), N(w[4]));
                 break;
             case "wires": Wires = (N(w[1]), N(w[2])); break;
+            case "weather": Weathers[w[1]] = (N(w[2]), Math.Clamp(N(w[3]), 0, 1), N(w[4])); break;
             case "rain": Sky = Sky with { Rain = Math.Clamp(N(w[1]), 0, 1) }; break;
             case "drops":
                 (Rain.Drops, Rain.Reach, Rain.Fall, Rain.Long, Rain.Wide, Rain.Color, Rain.Strength) = ((int)N(w[1]), N(w[2]), Range(w[3]), Range(w[4]), N(w[5]), Hex(w[6]), N(w[7]));

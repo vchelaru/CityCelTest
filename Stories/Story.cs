@@ -6,7 +6,7 @@ namespace Stories;
 /// The talk that runs now, what talks have changed so far, and the quests. Everything else in the game goes through here: Start or Ask begins a talk,
 /// State says how a quest stands. No graphics: what shows a talk calls Next when its line was read, or Pick when a choice was made.
 /// </summary>
-public sealed class Story
+public sealed partial class Story
 {
     internal const float Cell = 64;                       // meters; no spot reaches further, so the squares around the car have all that matter
     const float Stopped = .5f;                            // m/s
@@ -44,6 +44,7 @@ public sealed class Story
             if (name != null && value.Talks.TryGetValue(name, out var again)) Begin(again);
             Quest? Now(Quest? old) => value.Quests.Find(q => q.Name == old?.Name);
             (Current, Over) = (Now(Current), Now(Over));
+            PlayOn(value);
             Changes++;
         }
     }
@@ -57,6 +58,8 @@ public sealed class Story
     /// <summary>Empty when nobody in particular speaks.</summary>
     public string Speaker { get; private set; } = "";
     public string Text { get; private set; } = "";
+    /// <summary>How the speaker looks, in a word such as worried, or empty.</summary>
+    public string Mood { get; private set; } = "";
     /// <summary>What can be answered to this line, or nothing.</summary>
     public IReadOnlyList<string> Choices => _choices;
     readonly List<string> _choices = new();
@@ -115,7 +118,7 @@ public sealed class Story
             switch (Talk.Lines[_line])
             {
                 case Say say:
-                    (Speaker, Text) = (say.Speaker, say.Text);
+                    (Speaker, Text, Mood) = (say.Speaker, Named(say.Text), say.Mood);
                     foreach (var c in say.Choices) if (Holds(c.If)) { _choices.Add(c.Text); _leads.Add(c.To); }
                     return;
                 case Go go: _line = Holds(go.If) ? go.To : _line + 1; break;
@@ -130,11 +133,12 @@ public sealed class Story
             }
         End();
         if (_waiting.TryDequeue(out var next)) Begin(next);
+        else Step(0);                                      // at once, so that the box stays there between two lines of a quest
     }
 
     void End()
     {
-        (Talk, Speaker, Text, _picked) = (null, "", "", null);
+        (Talk, Speaker, Text, Mood, _picked) = (null, "", "", "", null);
         _choices.Clear();
         _leads.Clear();
     }
@@ -165,6 +169,7 @@ public sealed class Story
         get
         {
             LoadSize? most = null;
+            if (Playing != null) return null;             // the car belongs to somebody else
             foreach (var quest in Book.Quests) if (Active(quest)?.Carries is { } size && !(size <= most)) most = size;
             return most;
         }
@@ -215,37 +220,41 @@ public sealed class Story
         Shown.Clear();
         speed = MathF.Abs(speed);
         for (int i = _used.Count - 1; i >= 0; i--) if (Vector2.Distance(_used[i].Place, car) > _used[i].Radius + 2 * Around) _used.RemoveAt(i);
-        if (_spots.Count == 0) return;
+        if (_spots.Count == 0 && _driveTo == null) return;
         Spot? begins = null;
         float least = float.MaxValue;
         var (x, y) = At(car);
         const int seen = 2;                               // squares: a circle can be seen from two streets away
-        for (int i = x - seen; i <= x + seen; i++)
+        if (Playing != null) { if (_driveTo != null) Look(_driveTo); }          // nothing else can begin meanwhile
+        else for (int i = x - seen; i <= x + seen; i++)
             for (int j = y - seen; j <= y + seen; j++)
             {
                 if (!_spots.TryGetValue((i, j), out var list)) continue;
-                foreach (var spot in list)
-                {
-                    if (_used.Contains(spot) || !Holds(spot.If)) continue;
-                    if (!spot.Driving) Shown.Add(spot);
-                    if (Talk != null) continue;
-                    float far = Vector2.Distance(spot.Place, car) - spot.Radius;
-                    if (spot.Driving)
-                    {
-                        if (far <= 0) begins ??= spot;
-                        continue;
-                    }
-                    bool slow = speed < (spot.Asks ? Stopped : Slow), there = far <= (spot.Asks ? 0 : Around);
-                    if (there && !Reaches(spot)) continue;
-                    if (there && slow && !spot.Asks) begins ??= spot;
-                    else if (far < least && (there || !slow && !spot.Asks && far <= Around + speed * Ahead)) (least, Inside, SlowEnough) = (far, spot, slow);
-                }
+                foreach (var spot in list) Look(spot);
             }
         if (begins == null) return;
         Inside = null;
         _used.Add(begins);
-        if (begins.Talk != null) Begin(begins.Talk);
+        if (begins == _driveTo) (_driveTo, _reached) = (null, true);
+        else if (begins.Talk != null) Begin(begins.Talk);
         else if (begins.Advances != null) Set(begins.Advances, QuestState.Active, -1);
+
+        void Look(Spot spot)
+        {
+            if (_used.Contains(spot) || !Holds(spot.If)) return;
+            if (!spot.Driving) Shown.Add(spot);
+            if (Talk != null) return;
+            float far = Vector2.Distance(spot.Place, car) - spot.Radius;
+            if (spot.Driving)
+            {
+                if (far <= 0) begins ??= spot;
+                return;
+            }
+            bool slow = speed < (spot.Asks ? Stopped : Slow), there = far <= (spot.Asks ? 0 : Around);
+            if (there && !Reaches(spot)) return;
+            if (there && slow && !spot.Asks) begins ??= spot;
+            else if (far < least && (there || !slow && !spot.Asks && far <= Around + speed * Ahead)) (least, Inside, SlowEnough) = (far, spot, slow);
+        }
     }
 
     /// <summary>The driver wants what begins where the car stands. The spot, whose talk runs now or whose place is to be opened, or null when there is nothing.</summary>

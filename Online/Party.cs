@@ -222,7 +222,7 @@ public abstract partial class Party : IDisposable
     }
 
     /// <summary>In letters that everybody can read, none that Gum takes for a command, and not too long.</summary>
-    internal static string Clean(string name, int number)
+    public static string Clean(string name, int number)
     {
         var clean = new StringBuilder();
         foreach (char c in name.Trim()) if (clean.Length < LongestName && IsLetter(c)) clean.Append(c);

@@ -43,6 +43,7 @@ public sealed class Clouds : IDisposable
     static readonly BlendState Nothing = new() { ColorWriteChannels = ColorWriteChannels.None };
     readonly int[] _kinds, _counts;                                 // model and level of each place, and how many there are of each
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
+    OwnDraws _own => OwnDraws.Of(_device);
     readonly EffectPass _solid, _line, _map, _nearSolid, _nearLine, _layer, _layerShade;
     readonly CloudCover _cover;
     readonly Texture2D _coverMap;
@@ -445,7 +446,9 @@ public sealed class Clouds : IDisposable
                 {
                     if (line && (_small || _close[i].Kind % CloudShape.Count == 2)) continue;
                     _device.RasterizerState = line ? Back : Front;
-                    (line ? _nearLine : _nearSolid).Apply();
+                    var pass = line ? _nearLine : _nearSolid;
+                    pass.Apply();
+                    _own.Applied(pass);
                     One(_close[i].Kind, _closeFrom + i, 1);
                 }
             }
@@ -467,6 +470,7 @@ public sealed class Clouds : IDisposable
     void Kinds(EffectPass pass, bool lines)
     {
         pass.Apply();
+        _own.Applied(pass);
         for (int i = 0, from = 0; i < _counts.Length; from = _counts[i++])
         {
             int count = _counts[i] - from;
@@ -477,10 +481,7 @@ public sealed class Clouds : IDisposable
     void One(int kind, int from, int count)
     {
         int triangles = _indices[kind].IndexCount / 3;
-        (_bind[0], _bind[1]) = (new(_corners[kind]), new(_places, from, 1));
-        _device.SetVertexBuffers(_bind);
-        _device.Indices = _indices[kind];
-        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, triangles, count);
+        _own.Instanced(_corners[kind], _indices[kind], _places, from, 0, triangles, count);       // up to 34 draws with two changes of state: see OwnDraws
         Draws++;
         Triangles += triangles * count;
     }

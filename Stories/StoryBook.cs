@@ -12,6 +12,8 @@ public sealed class StoryBook
     public readonly Dictionary<string, Talk> Talks = new();
     public readonly List<Quest> Quests = new();
     public readonly List<Spot> Spots = new();             // also those of quest steps
+    /// <summary>The files of quests/. Their quests are among Quests too.</summary>
+    public readonly List<PlayedQuest> Played = new();
 
     /// <summary>The places that a spot can open. The game shows them, see CityGame.Enter.</summary>
     public static readonly string[] Opened = ["paint_shop", "repair_shop", "gas_station"];
@@ -58,7 +60,7 @@ public sealed record Spot(string Name, Vector2 Place, float Radius, bool Driving
 
 // ---- what a talk is made of. To: the number of a line, and the number of lines means the end
 abstract record Line;
-sealed record Say(string Speaker, string Text, Choice[] Choices) : Line;
+sealed record Say(string Speaker, string Text, Choice[] Choices, string Mood = "") : Line;
 sealed record Go(int To, Term[] If) : Line;
 sealed record Change(Quest Quest, QuestState To, int? Step) : Line;     // Step: of an active quest; -1 is the next one
 sealed record Mark(string Flag, bool On) : Line;

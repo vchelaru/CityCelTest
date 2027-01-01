@@ -384,7 +384,6 @@ public sealed class CelRenderer : IDisposable
     DynamicVertexBuffer _instances;
     readonly VertexBuffer _screen;
     readonly Culling _culling = new();
-    readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
     readonly Vector4[] _cascades = new Vector4[CascadeCount];
     Matrix _lightView, _paintedView, _paintedWorld;
     Vector3 _sunNow, _around;                // the shadow maps reach DepthRange / 2 from here
@@ -457,7 +456,7 @@ public sealed class CelRenderer : IDisposable
     public CelRenderer(GraphicsDevice device, Effect fx, int maxCopies, float sharp = 13)
     {
         _splits = _mainSplits = new[] { Near, sharp, 42, 130, 420 };
-        (_device, _fx, _own) = (device, fx, new(device));
+        (_device, _fx, _own) = (device, fx, OwnDraws.Of(device));
         _shadow = new RenderTarget2D(device, ShadowSize * CascadeCount, ShadowSize, false, SurfaceFormat.Single, DepthFormat.Depth24, 0, RenderTargetUsage.PreserveContents);
         _sprites = new SpriteBatch(device);
         (_white = new Texture2D(device, 1, 1)).SetData(new[] { Color.White });
@@ -1015,16 +1014,7 @@ public sealed class CelRenderer : IDisposable
     {
         if (count == 0 || triangles == 0) return;
         places ??= _instances;
-        bool theirs = !_own.Draw(vertices, indices, places, start, from * 3, triangles, count);
-        if (theirs)
-        {
-            _bind[0] = new VertexBufferBinding(vertices);
-            _bind[1] = new VertexBufferBinding(places, start, 1);
-            _device.SetVertexBuffers(_bind);
-            _device.Indices = indices;
-            _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, from * 3, triangles, count);
-            _own.Drew(vertices, indices, places, start);
-        }
+        bool theirs = !_own.Instanced(vertices, indices, places, start, from * 3, triangles, count);
         DrawCalls++;
         Triangles += triangles * count;
         Tally?.Add(_pass, vertices.Name ?? "?", triangles, count, theirs);

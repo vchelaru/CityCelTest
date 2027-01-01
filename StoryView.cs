@@ -205,6 +205,7 @@ public sealed partial class StoryView
         if (_story.Talk == null) return;
         Now.Name.Parent!.Visible = _story.Speaker != "";
         Write(Now.Name, _story.Speaker);
+        Show(Now.Face, _story.Speaker, _story.Mood);
         Now.Dialog.TakingInput = true;
         SetFont(Now.Text, _story.Text);
         _typing = true;
@@ -236,7 +237,7 @@ public sealed partial class StoryView
     void ShowQuest()
     {
         var quest = _tell > 0 ? _over : _story.Current;
-        _quest.All.Visible = quest != null && !Lists;
+        _quest.All.Visible = quest != null && !Lists && !_story.Stages;
         if (quest == null) return;
         Write(_quest.Title, quest.Title);
         bool failed = _story.State(quest.Name) == QuestState.Failed;
