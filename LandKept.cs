@@ -9,7 +9,7 @@ namespace CityCelTest;
 /// <summary>
 /// The ground around the car as it was made for the last start, in files that are not committed: reading a square takes milliseconds, and making it a second or two of a processor.
 /// Each file has a hash of all that the ground follows from: the land, the outlines and heights of the towns, the roads with their rails, the colors, and the source files that make it.
-/// What stands in a town is no part of it. Only the squares that the game waits for before anybody drives are kept, and those that were not used for the longest time go when there are more than Most.
+/// What stands in a town is no part of it. Of a played game only the squares that it waits for before anybody drives are kept, of hidden pictures all. Those that were not used for the longest time go when there are more than Most.
 /// </summary>
 sealed class LandKept(string folder, Region region, Palette palette)
 {
