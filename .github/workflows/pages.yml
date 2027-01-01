@@ -32,7 +32,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,6 +59,9 @@ jobs:
         run: dotnet publish -c Release
       - name: Drive in it
         run: node CityWeb/check.mjs CityWebNative/site "$RUNNER_TEMP/before.png"
+      # Chrome waits for a frame for ever, Firefox offers to end the script after ten seconds and the game is dead then. The runner brings Firefox.
+      - name: Jump and drive in Firefox
+        run: node CityWeb/firefox.mjs CityWebNative/site "$RUNNER_TEMP/firefox.png"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: CityWebNative/site
