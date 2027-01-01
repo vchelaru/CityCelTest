@@ -2126,6 +2126,7 @@ static string Sharp(string? folder)
     }
     finally { Gum.Forms.FormsUtilities.SetCursor(real!); }
     Push(Microsoft.Xna.Framework.Input.Buttons.B);
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.I);                   // without the key hints: small letters are never the same at a quarter of the pixels, and this is about the scene
     var low = Picture();
     game.Runs = new CityRuns(Array.Empty<string>()) { Super = 2 };
     game.RunOneFrame();
@@ -3748,6 +3749,48 @@ static string Pad(string[] folder)
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.J);
         See("quests_keys");
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.J);
+
+        // the key hints go and come back with I, with the right stick and in the window of Esc. What asks to do something now stays: the tank is empty
+        var keyI = Microsoft.Xna.Framework.Input.Keys.I;
+        double gas = game.GasLiters;
+        game.TakeGas(0);
+        string Row() { PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape); for (int i = 0; i < 12 && !game.Pause.Seen.Contains("Key hints"); i++) PressKey(game, Microsoft.Xna.Framework.Input.Keys.S); return game.Pause.Seen; }
+        string Hinted()
+        {
+            Frames(2);
+            string now = $"hints '{game.Hints}', on screen {game.ShowsKeys}, says {game.Noticed}, out of gas {game.Dashboard.GasShown.Split(' ')[^1]}";
+            string row = Row();
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+            return $"{now}, menu {row}";
+        }
+        void Shot(string name) { if (folder.Length > 0) { Frames(2); CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], name + ".png")); } }
+        Shot("hints_on");
+        PressKey(game, keyI);
+        Shot("hints_off");
+        lines.Add("hints_key: " + Hinted());
+        PressKey(game, keyI);
+        lines.Add("hints_key_again: " + Hinted());
+        foreach (string name in new[] { "hints_stick", "hints_stick_again" })
+        {
+            game.HandPad = new(default, default, 0, 0, Microsoft.Xna.Framework.Input.Buttons.RightStick);
+            Frames(1);
+            game.HandPad = default;
+            Frames(2);
+            string now = $"hints '{game.Hints}', on screen {game.ShowsKeys}, says {game.Noticed}, out of gas {game.Dashboard.GasShown.Split(' ')[^1]}";
+            lines.Add($"{name}: {now}, menu {Row()}");
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+        }
+        Row();
+        PressKey(game, enter);
+        string off = $"{game.Pause.Seen}, {game.Pause.Foot}";
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+        lines.Add($"hints_menu: {off}; closed: {Hinted()}");
+        Row();
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.D);
+        off = game.Pause.Seen;
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+        lines.Add($"hints_menu_D: {off}; closed: {Hinted()}");
+        game.TakeGas(gas);
 
         // a gamepad of Nintendo is plugged in while the game runs, and then one of Microsoft again
         using (var log = game.Session = new SessionLog(recordings))

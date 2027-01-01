@@ -11,6 +11,7 @@ namespace CityCelTest;
 sealed class KeyHints
 {
     static readonly string Menu = OperatingSystem.IsBrowser() ? "Menu" : "Menu, play together";
+    const string Hide = "Hide these hints";
 
     public static readonly (string Key, string Text)[] Driving =
     [
@@ -25,6 +26,7 @@ sealed class KeyHints
         ("Arrow + Home End", "Look up, down"),
         ("V", "Haze"),
         ("K", "Clouds, rain, hail"),
+        (HintsShown.Key, Hide),
         .. OperatingSystem.IsBrowser() ? Array.Empty<(string, string)>() : [("P", "Place for a quest")],       // it writes a file
         ("Esc", Menu),
     ];
@@ -50,6 +52,7 @@ sealed class KeyHints
         ("T", "Time"),
         ("V", "Haze"),
         ("K", "Clouds, rain, hail"),
+        (HintsShown.Key, Hide),
         ("Esc", Menu),
     };
 
@@ -63,6 +66,7 @@ sealed class KeyHints
         ("LB RB", "Turn signals"),
         ("Y", "Camera"),
         ("Right stick + left stick", "Look up, down"),
+        (HintsShown.Button, Hide),
         ("Start", Menu),
     };
 
@@ -77,6 +81,7 @@ sealed class KeyHints
         ("Back", "Map"),
         ("X", "Car"),
         ("D-pad down", "Repair, fill up"),
+        (HintsShown.Button, Hide),
         ("Start", Menu),
     };
 

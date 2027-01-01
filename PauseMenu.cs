@@ -61,6 +61,7 @@ public sealed class PauseMenu
     readonly Action? _exit;
     readonly ITogether? _together;
     readonly Sharpness? _sharpness;
+    readonly HintsShown? _hints;
     readonly Func<((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But)> _stories;
     readonly string[] _typed;
     Action? _named;                                                             // what a quest that asks for the name does with it
@@ -75,9 +76,10 @@ public sealed class PauseMenu
     string _made = "";                                                          // what the window says now
     (float, float) _canvas;
 
-    /// <summary>After the dashboard, which starts Gum. exit: null where a game can't close itself. together: null where nobody else can join. sharpness: null for a window without that row. stories: all that can be played from here, how to leave the one that plays, and why none can begin now.</summary>
-    public PauseMenu(Palette palette, Action restart, Action? exit, ITogether? together = null, Sharpness? sharpness = null, Func<((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But)>? stories = null)
+    /// <summary>After the dashboard, which starts Gum. exit: null where a game can't close itself. together: null where nobody else can join. sharpness: null for a window without that row. hints: the same for the row of the key hints. stories: all that can be played from here, how to leave the one that plays, and why none can begin now.</summary>
+    public PauseMenu(Palette palette, Action restart, Action? exit, ITogether? together = null, Sharpness? sharpness = null, Func<((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But)>? stories = null, HintsShown? hints = null)
     {
+        _hints = hints;
         (_stories, _typed) = (stories ?? (() => ([], null, null)), together?.Typed ?? ["", "", ""]);
         (_palette, _restart, _exit, _together, _sharpness) = (palette, restart, exit, together, sharpness);
         _root.Dock(Dock.Fill);
@@ -201,6 +203,16 @@ public sealed class PauseMenu
             {
                 Row("Host a game", () => { if (_together.CanHost()) Go(Page.Host); });
                 Row("Join a game", () => Go(Page.Join));
+            }
+            if (_hints != null)
+            {
+                int number = _rows.Count;
+                Row(_hints.Text, Turn, _ => Turn(), _hints);
+                void Turn()
+                {
+                    _hints.Turn();
+                    _rows[number].Text!.Text = _hints.Text;
+                }
             }
             if (_sharpness != null)
             {

@@ -32,7 +32,7 @@ public class DerbyEventTests
         Assert.Equal("round Ready, in 110, wall stands", said["A A"]);
         // at its place along the oval, whole, and held while it counts down
         Assert.StartsWith("0.0 m and 0 degrees off, the guest 67 m away, whole, stage Ready, with W 0.0 m/s", said["placed"]);
-        Assert.Equal("stage On, hints M, J, Q E, T, C, Arrow + Home End, V, K, P, Esc", said["go"]);
+        Assert.Equal("stage On, hints M, J, Q E, T, C, Arrow + Home End, V, K, I, P, Esc", said["go"]);
         // something solid into the side takes health, and nothing mends the car or takes it away
         Assert.Equal("health 0.874, dented", said["wall"]);
         foreach (string key in new[] { "F", "R", "G", "H" }) Assert.Equal("dented, moved 0.0 m, cars closed, says Not during the demolition derby", said[key]);
@@ -50,7 +50,7 @@ public class DerbyEventTests
         Assert.Equal("stage Over, winner 0, why Hit by 0, says You win the demolition derby, bars 0, wall none", said["out"]);
         Assert.Equal("the guest is a wreck that burns ahead of the windshield, the own car whole", said["wreck"]);
         // afterwards in the middle, whole, with all keys again
-        Assert.Equal("round none, 0.0 m and 0 degrees off, whole, the guest is whole, hints M, J, G, F, Q E, R, T, C, Arrow + Home End, V, K, P, Esc", said["after"]);
+        Assert.Equal("round none, 0.0 m and 0 degrees off, whole, the guest is whole, hints M, J, G, F, Q E, R, T, C, Arrow + Home End, V, K, I, P, Esc", said["after"]);
         Assert.Equal("whole", said["F afterwards"]);
         // a guest starts one from the circle only, and everybody is whole at their places again; who leaves the game has lost
         Assert.Equal("round none", said["the guest asks from afar"]);
