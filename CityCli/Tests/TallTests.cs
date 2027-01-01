@@ -50,29 +50,34 @@ public class TallTests
         }
     }
 
-    /// <summary>All heights of a width and a style carry one firm's name, so two of them side by side read the same: check says where.</summary>
+    /// <summary>An office keeps the name and the colors of its board and its red mast, though all heights are copies of one model: the name and the mast stand on it as models of their own.</summary>
     [Fact]
-    public void Offices_with_the_same_name_close_to_each_other_are_told()
-    {
-        Repeats.House At(string model, double x) => new(model, "", x, 0, model + " at " + x);
-        Assert.NotEqual(Catalog.Firm("office_120x9a"), Catalog.Firm("office_120x9b"));
-        Assert.Equal(Catalog.Firm("office_120x9a"), Catalog.Firm("office_120x14a"));
-        Assert.Null(Catalog.Firm("zakkyo_56x5"));
-        var pairs = Repeats.SameFirm([At("office_120x9a", 0), At("office_120x14a", 13), At("office_120x9b", 26), At("office_120x5a", 100), At("zakkyo_56x5", 20)]);
-        var (a, b, firm) = Assert.Single(pairs);
-        Assert.Equal(("office_120x9a at 0", "office_120x14a at 13", Catalog.Firm("office_120x9a")), (a.Spot, b.Spot, firm));
-    }
-
-    /// <summary>The board over an office's door is painted for each copy, in a color that its name draws, so that a street of them still differs.</summary>
-    [Fact]
-    public void Offices_of_one_model_have_boards_of_different_colors()
+    public void An_office_has_its_name_and_its_mast_as_models_of_their_own()
     {
         CityFiles.FindRoot();
-        Assert.True(Enumerable.Range(5, 12).Select(floors => Tall.Board($"office_120x{floors}a")).Distinct().Count() >= 3);
+        Piece[] town = [new("office_120x9a", 10, 20, 0, 90, "wall_gray"), new("office_160x14b", 50, 20, 0, 0, "wall_gray"), new("zakkyo_56x5", 80, 20, 0, 0)];
+        var on = Tall.On(town, _ => 7).ToArray();
+        Assert.Equal(["firm", "firm", "mast"], on.Select(p => Catalog.Kind(p.Name)).Order());
+        var mast = on.Single(p => p.Name == Tall.Mast);
+        Assert.Equal((50 + 16 * .14, 20 + 14.6 * .55, 4.6 + 13 * 3.3 + 3.4, 7.0), (mast.X, mast.Y, mast.Z, mast.Base!.Value), new Close());
+        var name = on.First(p => Catalog.Kind(p.Name) == "firm");
+        Assert.Equal((10.0, 20.0, 0.0, 90, 7.0), (name.X, name.Y, name.Z, name.Turn, name.Base!.Value));
+        Assert.Single(name.Paint);                                          // its letters, which the copy paints
+        // streets of offices differ in their names and colors, as when each had a model
+        var many = Enumerable.Range(5, 12).SelectMany(f => new[] { "a", "b", "c" }.Select(s => $"office_120x{f}{s}")).ToArray();
+        Assert.True(many.Select(p => Tall.NameOn(p)!.Value.Model).Distinct().Count() >= 6 && many.Select(Tall.Board).Distinct().Count() == 4);
         Assert.Null(Tall.Board("zakkyo_56x5"));
-        var model = new MeshFile(CityFiles.Model("office_120x16a"), Folder.Materials);
-        bool[] blue = model.Are("blue");
-        Assert.Contains(model.Corners.Where((c, i) => blue[model.Of[i]]), c => c.Mid.A == 2);                // the second paint of a copy takes its place
+        Assert.True(CityFiles.HasFar(name.Name));
+        Assert.Equal([1], new MeshFile(CityFiles.Model(name.Name), Folder.Materials).Corners.Select(c => (int)c.Mid.A).Distinct());
+        var office = new MeshFile(CityFiles.Model("office_120x16a"), Folder.Materials);
+        bool[] blue = office.Are("blue");
+        Assert.Contains(office.Corners.Where((c, i) => blue[office.Of[i]]), c => c.Mid.A == 2);                // the board: the second paint of a copy takes its place
+    }
+
+    sealed class Close : IEqualityComparer<(double, double, double, double)>
+    {
+        public bool Equals((double, double, double, double) a, (double, double, double, double) b) => Math.Abs(a.Item1 - b.Item1) + Math.Abs(a.Item2 - b.Item2) + Math.Abs(a.Item3 - b.Item3) + Math.Abs(a.Item4 - b.Item4) < 1e-6;
+        public int GetHashCode((double, double, double, double) a) => 0;
     }
 }
 

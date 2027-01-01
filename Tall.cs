@@ -46,13 +46,29 @@ sealed record Tall(string Kind, float Ground, float Floor, int Most)
     public static (double X, double Y, double Z)? MastOn(string piece) =>
         Find(piece) is ({ Kind: "office" } of, _, var less) && of.Most - less >= 12 && CityGen.Catalog.Width(piece) is var w ? (w * .14, (w > 14 ? 14.6 : 12.6) * .55, of.Top - less * of.Floor + 3.4) : null;
 
-    /// <summary>The masts of these pieces, as pieces.</summary>
-    public static IEnumerable<CityGen.Piece> Masts(IEnumerable<CityGen.Piece> pieces, Func<CityGen.Piece, double> ground) => pieces.Select(p => MastOn(p.Name) is var (x, y, z) && CityGen.Piece.Rotate(x, y, p.Turn) is var (dx, dy)
-        ? new CityGen.Piece(Mast, p.X + dx, p.Y + dy, p.Z + z, p.Turn) { Base = p.Base ?? ground(p) } : null).OfType<CityGen.Piece>();
+    static readonly (string Board, string Ink)[] Boards = [("indigo", "white"), ("white", "indigo"), ("blue", "white"), ("vermilion", "white")];
 
-    static readonly string[] Boards = ["indigo", "teal", "blue", "vermilion"];
-    /// <summary>The color of the board over the door of an office, which its name draws: the one model of all heights has it as its second paint. Null for any other piece.</summary>
-    public static string? Board(string piece) => piece.StartsWith("office_") ? Boards[piece.Sum(c => c) % Boards.Length] : null;
+    /// <summary>The color of the board over the door of an office, which its name draws: the second paint of its copy. Null for any other piece.</summary>
+    public static string? Board(string piece) => Find(piece) is ({ Kind: "office" }, _, _) ? Boards[piece.Sum(c => c) % 4].Board : null;
+
+    /// <summary>The name of a firm on that board, a model of its own: firm_ and the number of the name. Its copy paints the letters. The same letters fit every width. Null: the piece has none.</summary>
+    public static (string Model, string Ink)? NameOn(string piece) => Board(piece) != null && piece.Sum(c => c) is var n ? ($"firm_{n % 8}", Boards[n % 4].Ink) : null;
+
+    /// <summary>Whether this is a model that stands on an office.</summary>
+    public static bool IsOn(string piece) => piece == Mast || piece.StartsWith("firm_");
+
+    /// <summary>The models that stand on this piece.</summary>
+    public static IEnumerable<string> On(string piece) => (NameOn(piece) is var (name, _) ? new[] { name } : []).Concat(MastOn(piece) != null ? [Mast] : []);
+
+    /// <summary>What stands on these pieces, as pieces: the names of firms where their offices are, masts on the roofs. ground: how high one stands that doesn't say it.</summary>
+    public static IEnumerable<CityGen.Piece> On(IEnumerable<CityGen.Piece> pieces, Func<CityGen.Piece, double> ground)
+    {
+        foreach (var p in pieces)
+        {
+            if (NameOn(p.Name) is var (model, ink)) yield return new(model, p.X, p.Y, p.Z, p.Turn, ink) { Base = p.Base ?? ground(p) };
+            if (MastOn(p.Name) is var (x, y, z) && CityGen.Piece.Rotate(x, y, p.Turn) is var (dx, dy)) yield return new(Mast, p.X + dx, p.Y + dy, p.Z + z, p.Turn) { Base = p.Base ?? ground(p) };
+        }
+    }
 
     /// <summary>The number of its shape in CelModel.Lower, for a Paint.Z below 0.</summary>
     public int Less(float paint) => (int)MathF.Round(-paint % 1000 / 10 / Floor);

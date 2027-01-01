@@ -46,7 +46,7 @@ public static class CityFiles
     public static HashSet<string> Colors() => File.ReadLines(Materials).Select(l => l.Split(' ')[0]).Where(w => w is not ("" or "#")).Take(Paintable).ToHashSet();
 
     /// <summary>Every model that this city and these cars are drawn with.</summary>
-    public static string[] Pieces(Region region, params CarValues[] cars) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Concat(region.Hubs.Any(h => h.Railways.Count > 0) ? Railway.Moving : []).Concat(Countryside.Models).Concat(region.Plan.Land is { } land ? LandTrees.Models(land.Land).Concat(LandThings.Models) : []).SelectMany(n => new[] { n, Tall.Model(n) }).SelectMany(n => Catalog.HomeFrom(n) is { } whole ? new[] { n, whole } : Tall.MastOn(n) != null ? [n, Tall.Mast] : [n]).Distinct()
+    public static string[] Pieces(Region region, params CarValues[] cars) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Concat(region.Hubs.Any(h => h.Railways.Count > 0) ? Railway.Moving : []).Concat(Countryside.Models).Concat(region.Plan.Land is { } land ? LandTrees.Models(land.Land).Concat(LandThings.Models) : []).SelectMany(n => new[] { n, Tall.Model(n) }).SelectMany(n => Catalog.HomeFrom(n) is { } whole ? new[] { n, whole } : [n, .. Tall.On(n)]).Distinct()
         .SelectMany(n => HasFarthest(n) ? new[] { n, "far_" + n, "far_far_" + n } : HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Concat(Things.Kinds.Values.Where(k => k.Name != Things.Part && !k.Fixed).Select(k => k.Name)).Concat(Things.Wrecks).Concat(cars.SelectMany(c => new[] { c.Body, c.Wheel }.Concat(Enum.GetValues<LoadSize>().SelectMany(s => new[] { Body(c, s), Load(c, s) }).OfType<string>()))).Distinct().Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>The files of all cars to choose from, as cars/kei.txt.</summary>
@@ -141,7 +141,7 @@ public static class CityFiles
     public static bool HasFarthest(string piece) => Catalog.Kind(piece) is "woods" or "cedars";
     public static bool IsTree(string piece) => Catalog.Kind(piece) is "tree" or "grove" or "woods" or "cedars" or "bamboo" or "crown";
     /// <summary>A simpler model from 250 m on, far_ and its name: trees, things on open ground, our own buildings that say "far", and the kinds that a large town has hundreds of.</summary>
-    public static bool HasFar(string piece) => IsTree(piece) || LandThings.Is(piece) || Catalog.OwnType(piece) is { Far: true } || Catalog.Kind(piece) is "zakkyo" or "ramen" or "blade" or "shop" or "office" || Catalog.IsHouse(piece);
+    public static bool HasFar(string piece) => IsTree(piece) || LandThings.Is(piece) || Catalog.OwnType(piece) is { Far: true } || Catalog.Kind(piece) is "zakkyo" or "ramen" or "blade" or "shop" or "office" or "firm" || Catalog.IsHouse(piece);
 
     /// <summary>Those without a model, and those of the buildings folder whose files are others than the model was made from. Never by the times of the files: git gives them new ones.</summary>
     public static string[] ToExport(IEnumerable<string> pieces)

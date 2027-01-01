@@ -17,7 +17,8 @@ FIRMS = ("日の出銀行", "東西商事", "青空保険", "大和電機", "み
 
 
 def office(name, w, floors, style):
-    """Office block: glass lobby under a canopy, floors of glass in one of three patterns, plant and a sign on the roof."""
+    """Office block: glass lobby under a canopy, floors of glass in one of three patterns, plant on the roof. Nothing of it depends on its name or on how many floors
+    it has but the floors themselves: the game draws every height as a copy of the one with 16 floors (Tall.cs). So the name on its board and the red mast are models of their own."""
     s = Site(name, (0, 0, 0), "towers")
     d, f = (14.6, 3.3) if w > 14 else (12.6, 3.3)
     h = 4.6 + (floors - 1) * f
@@ -30,9 +31,7 @@ def office(name, w, floors, style):
     m.box((0, -.7, 3.95), (w * .5, 1.8, .3), "chrome")                        # canopy
     F, L, R = walls(w, d)
     s.door(F_at(0, -.1), 0, 2.6, 2.6)
-    n = int(w * 10) // 40 + ord(style)           # not by the floors: all heights of a width and a style are copies of one model, see Tall.cs in the game
-    # the board is blue in the model, and each copy paints it in a color that its name draws: Tall.Board
-    s.sign(F, FIRMS[n % len(FIRMS)], 0, 4.75, w * .62, .95, "blue", "white", .2, .06)
+    s.slab(F, 0, 4.75, w * .62, .95, .2, "blue", .06)                         # the board for the firm's name. Each copy paints it: Tall.Board in the game
     sides = ((F, w), (L, d), (R, d), ((Vector((0, d, 0)), Vector((0, 1, 0))), w))
 
     def pane(wall, u, z, w, h, t, mat, out=0.0):
@@ -61,6 +60,13 @@ def office(name, w, floors, style):
     m.box((w * .14, d * .55, h + 2.1), (w * .4, d * .4, 2.6), "concrete")
     for x in (-w * .32, -w * .18):
         m.box((x, d * .4, h + 1.4), (1.5, 2.4, 1.2), "chrome")
+    s.done()
+
+
+def firm(name, k):
+    """The name of a firm on the board of an office: the same letters fit the boards of all widths. Each copy paints them: see Tall.NameOn in the game."""
+    s = Site(name, (0, 0, 0), "towers")
+    s.text(F_at(0, 0), FIRMS[k], 0, 4.75, 12 * .62 * .92, .95 * .92, "white", .06 + .2 + .012)
     s.done()
 
 
