@@ -10,26 +10,56 @@ public static class CityChecks
 {
     const float Fast = 110 / 3.6f;
 
-    public static List<Mistake> Run(Region region, CarValues values, Handling handling, IDriven? driven = null)
+    /// <summary>driven: roads that need no drive. known: parts of the city in which nothing was wrong, as they are now. What is said is the same with them and without.</summary>
+    public static List<Mistake> Run(Region region, CarValues values, Handling handling, IDriven? driven = null, IKnown? known = null)
     {
-        var world = new World(region);
+        var world = Took.Of("world", () => new World(region));
         var map = new RoadMap(region);
-        var roads = Task.Run(() => Open(region, driven));                        // needs no ground, so it begins at once
-        var networks = Task.Run(() => Networks(map).Count());                    // makes them, before several checks ask for them at once
-        world.Make(Middles(region));
-        networks.Wait();
+        var roads = Task.Run(() => Took.Of("roads known", () => Open(region, driven)));                        // needs no ground, so it begins at once
+        Took.Of("networks", () => Networks(map).Count());                         // makes them, before several checks ask for them at once
+        var open = Took.Of("parts known", () => known?.Open(map)) ?? new Parts(region);
+        Took.Of("land made", () => world.Make(Middles(region.Freeways.Where((f, i) => open.Roads[i] || roads.GetAwaiter().GetResult().Contains(f)))));
         // none needs another, so all go at once
-        Task<List<Mistake>> Ask(Func<IEnumerable<Mistake>> check) => Task.Run(() => check().ToList());
-        var first = new[] { Ask(() => Dropped(region)), Ask(() => Faceless(region)), Ask(() => OffLevel(region.Plan)), Ask(() => Lifted(region.Plan)), Ask(() => Raised(region.Plan)), Ask(() => Buried(region)), Ask(() => Blocked(region, world)), Ask(() => Standing(region, map, world)), Ask(() => CloseCrossings(map)),
-            Ask(() => CutOff(map)), Ask(() => StreetChecks.Slow(map)), Ask(() => StreetChecks.Trucks(region, map, world)), Ask(() => OnRoads(region)), Ask(() => OverNothing(region)), Ask(() => ShortRows(region)), Ask(() => Banks(region)), Ask(() => Jumps(region, map).ToList() is var jumps ? jumps.Select(j => j.What).Concat(Uneven(region, map, world, jumps.ConvertAll(j => j.At))) : []) };
-        Task<List<Mistake>> unreachable = Ask(() => Unreachable(region, world)), escapes = Ask(() => Escapes(region, world)), drive = Ask(() => Drive(region, world, values, handling, driven, roads.GetAwaiter().GetResult()));
+        Task<List<Mistake>> Ask(Func<IEnumerable<Mistake>> check, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(check))] string what = "") => Task.Run(() => Took.Of(what[6..].Split('(')[0], () => check().ToList()));
+        IEnumerable<Mistake> OfLand(Func<IEnumerable<Mistake>> check)
+        {
+            var wrong = open.Land ? check().ToList() : [];
+            if (wrong.Count > 0) open.LandWrong();
+            return wrong;
+        }
+        var first = new[] { Ask(() => Dropped(region)), Ask(() => Faceless(region, open)), Ask(() => OffLevel(region.Plan)), Ask(() => Lifted(region.Plan)), Ask(() => Raised(region.Plan)), Ask(() => Buried(region)), Ask(() => Blocked(region, world, open)), Ask(() => Standing(region, map, world, open)), Ask(() => CloseCrossings(map)),
+            Ask(() => CutOff(map)), Ask(() => StreetChecks.Slow(map)), Ask(() => StreetChecks.Trucks(region, map, world, null, open)), Ask(() => OnRoads(region)), Ask(() => OfLand(() => OverNothing(region))), Ask(() => OfLand(() => ShortRows(region))), Ask(() => OfLand(() => Banks(region))), Ask(() => Jumps(region, map, open).ToList() is var jumps ? jumps.Select(j => j.What).Concat(Uneven(region, map, world, jumps.ConvertAll(j => j.At), open)) : []) };
+        Task<List<Mistake>> unreachable = Ask(() => Joined(region, world, open) ? [] : Unreachable(region, world)), escapes = Ask(() => Escapes(region, world, open)), drive = Ask(() => Drive(region, world, values, handling, driven, roads.GetAwaiter().GetResult()));
         var found = first.SelectMany(t => t.GetAwaiter().GetResult()).ToList();
         // a road that is closed off is most often one that is blocked, and that says more
-        if (found.Count == 0) found.AddRange(unreachable.GetAwaiter().GetResult());
-        found.AddRange(StreetChecks.Empty(map));
+        var closed = unreachable.GetAwaiter().GetResult();
+        if (found.Count == 0) found.AddRange(closed);
+        found.AddRange(Took.Of("Empty", () => StreetChecks.Empty(map).ToList()));
         found.AddRange(escapes.GetAwaiter().GetResult());
+        known?.Keep(open);
         found.AddRange(drive.GetAwaiter().GetResult());
         return found.OrderBy(m => m.Line).ToList();
+    }
+
+    /// <summary>Which parts of the city were without a mistake when they were as they are now.</summary>
+    public interface IKnown
+    {
+        Parts Open(RoadMap map);
+        /// <summary>Notes those that were looked at now and had nothing wrong.</summary>
+        void Keep(Parts looked);
+    }
+
+    /// <summary>The parts of a city that are looked at: its towns and the roads between them, each with its lanes, and the land. What was wrong in one is noted before anything that says the same twice is left out.</summary>
+    public sealed class Parts(bool land, bool[] hubs, bool[] roads)
+    {
+        public Parts(Region region) : this(true, [.. region.Hubs.Select(_ => true)], [.. region.Freeways.Select(_ => true)]) { }
+        public readonly bool Land = land;
+        public readonly bool[] Hubs = hubs, Roads = roads, WrongHubs = new bool[hubs.Length], WrongRoads = new bool[roads.Length];
+        public bool WrongLand { get; private set; }
+        public void LandWrong() => WrongLand = true;
+        internal bool Has(Network n) => n.Hub >= 0 ? Hubs[n.Hub] : Roads[n.Freeway];
+        internal void Wrong(Network n) => (n.Hub >= 0 ? WrongHubs : WrongRoads)[n.Hub >= 0 ? n.Hub : n.Freeway] = true;
+        internal void Wrong(Plan hub, Region region) => WrongHubs[region.Plan.Hubs.IndexOf(hub)] = true;
     }
 
     /// <summary>What shows when a town is looked at by itself, see PlanCheck.Town. Run finds all of it too. land: that of the whole plan, of which only the town lines count. known: what is wrong in its lines, to which this adds what would work.</summary>
@@ -48,16 +78,17 @@ public static class CityChecks
     }
 
     /// <summary>Places along all roads between the towns.</summary>
-    static IEnumerable<Vector2> Middles(Region region) => region.Freeways.SelectMany(f => Enumerable.Range(0, (int)(f.Line.Length / 8) + 1).Select(i => f.Line.At(i * 8) is var (x, y) ? new Vector2((float)x, (float)y) : default));
+    static IEnumerable<Vector2> Middles(IEnumerable<Freeway> roads) => roads.SelectMany(f => Enumerable.Range(0, (int)(f.Line.Length / 8) + 1).Select(i => f.Line.At(i * 8) is var (x, y) ? new Vector2((float)x, (float)y) : default));
 
     /// <summary>What the plan asks for on a road over the land. The city loads without it.</summary>
     public static IEnumerable<Mistake> Dropped(Region region) => region.Dropped;
 
     /// <summary>Buildings whose front is not on a sidewalk.</summary>
-    public static IEnumerable<Mistake> Faceless(Region region)
+    public static IEnumerable<Mistake> Faceless(Region region, Parts? open = null)
     {
         for (int h = 0; h < region.Hubs.Count; h++)
         {
+            if (open?.Hubs[h] == false) continue;
             var hub = region.Plan.Hubs[h];
             var walks = region.Hubs[h].Lands("walk").ToList();
             var roads = region.Hubs[h].Lands("road").ToList();
@@ -73,6 +104,7 @@ public static class CityChecks
                         || Catalog.Kind(p.Name) == "home" && new[] { -1, 1 }.Any(k => Piece.Rotate(k * (Catalog.Width(p.Name) / 2 + off), 3.5, p.Turn) is var (hx, hy) && ways.Exists(w => w.Contains(p.X + hx, p.Y + hy)));
                     if (!OnWalk(reach) && !Enumerable.Range(4, (int)reach * 4 - 3).Any(i => OnWalk(i / 4.0))) bad.Add((Catalog.Kind(p.Name), s.Order?.Line ?? s.Landmark?.Line ?? hub.Line, p));     // an alley is narrower than that
                 }
+            if (bad.Count > 0) open?.Wrong(hub, region);
             foreach (var g in bad.GroupBy(b => b.Type))
             {
                 var (_, line, p) = g.First();
@@ -211,10 +243,10 @@ public static class CityChecks
         : map.Plan(net.Hub) is var hub ? FormattableString.Invariant($"at {at.X - hub.X:0},{at.Y - hub.Y:0} in {hub.Name}") : "";
 
     /// <summary>Where a lane jumps or turns sharply on its way into the next one: a car twitches there. Most often a road over the land that begins lower or higher than its town. Each two roads are told once.</summary>
-    public static IEnumerable<(Mistake What, Vector2 At)> Jumps(Region region, RoadMap map)
+    public static IEnumerable<(Mistake What, Vector2 At)> Jumps(Region region, RoadMap map, Parts? open = null)
     {
         var told = new HashSet<(Written, Written)>();
-        foreach (var l in Networks(map).SelectMany(n => n.Links))
+        foreach (var l in Networks(map).Where(n => open?.Has(n) != false).SelectMany(n => n.Links))
             foreach (var o in l.Leaves is not { } gate ? l.Next : map.Joined(gate.Freeway) ? [map.Over(l)] : [])
             {
                 Vector3 a = l.At(l.Length), b = o.At(0);
@@ -224,6 +256,7 @@ public static class CityChecks
                 bool bends = l.Network.Freeway >= 0 ? region.Freeways[l.Network.Freeway].Narrow : new[] { l, o }.Any(x => x.Network.Hub >= 0 && map.Plan(x.Network.Hub).Roads.Exists(r => r.Course != null));
                 bool turns = !l.Around && !o.Around && turn > (bends ? 9 : 6);
                 if (aside + step <= .05 && !turns) continue;
+                open?.Wrong(l.Network);
                 // the road over the land is what a change of land.txt moves
                 var (road, other) = o.Network.Freeway >= 0 ? (o, l) : (l, o);
                 var (line, second) = (LineOf(map, road.Network, road.Road), LineOf(map, other.Network, other.Road));
@@ -239,9 +272,9 @@ public static class CityChecks
     }
 
     /// <summary>Lanes on which a car doesn't stand on the asphalt, at the height where the player's car would, or where something solid is in its way. Trucks are the widest. Each road is told once. told: places that need no other word.</summary>
-    public static List<Mistake> Uneven(Region region, RoadMap map, World ground, IReadOnlyList<Vector2>? told = null)
+    public static List<Mistake> Uneven(Region region, RoadMap map, World ground, IReadOnlyList<Vector2>? told = null, Parts? open = null)
     {
-        return Networks(map).Where(n => n.Links.Count > 0).ToList().AsParallel().AsOrdered().SelectMany(Look).ToList();
+        return Networks(map).Where(n => n.Links.Count > 0 && open?.Has(n) != false).ToList().AsParallel().AsOrdered().SelectMany(Look).ToList();
 
         IEnumerable<Mistake> Look(Network net)
         {
@@ -262,6 +295,7 @@ public static class CityChecks
                     bool hits = world.PushOut(at, .82f, p.Z + .3f) != Vector2.Zero && !ends.Exists(e => Vector2.Distance(new(e.X, e.Y), at) < 1);
                     bool off = g.Surface != Surface.Road, step = Math.Abs(g.Height - p.Z) > .06f;
                     if (!off && !step && !hits) continue;
+                    open?.Wrong(net);
                     var (x, y) = (l.X + p.X, l.Y + p.Y);
                     var here = new Vector2((float)x, (float)y);
                     if (told?.Any(t => Vector2.Distance(t, here) < 15) == true) continue;
@@ -447,7 +481,12 @@ public static class CityChecks
     }
 
     /// <summary>Lengths of road with no room for a car. Cars may be parked on one side.</summary>
-    public static IEnumerable<Mistake> Blocked(Region region, World world) => region.Plan.Hubs.SelectMany(h => h.Roads.Select(r => (Hub: h, Road: r))).AsParallel().AsOrdered().SelectMany(r => Blocked(region, world, r.Hub, r.Road));
+    public static IEnumerable<Mistake> Blocked(Region region, World world, Parts? open = null) => region.Plan.Hubs.Where((_, i) => open?.Hubs[i] != false).SelectMany(h => h.Roads.Select(r => (Hub: h, Road: r))).AsParallel().AsOrdered().SelectMany(r =>
+    {
+        var wrong = Blocked(region, world, r.Hub, r.Road).ToList();
+        if (wrong.Count > 0) open?.Wrong(r.Hub, region);
+        return wrong;
+    });
 
     static IEnumerable<Mistake> Blocked(Region region, World world, Plan hub, Road road)
     {
@@ -474,21 +513,22 @@ public static class CityChecks
     /// What stops a car anywhere on a carriageway, also beside the lanes and where there is still room to pass: every street of a town to .3 m from its curbs, every elevated road, and the lanes between the towns. Parked cars and what else gives way
     /// don't count. Each is told once for each road.
     /// </summary>
-    public static IEnumerable<Mistake> Standing(Region region, RoadMap map, World ground)
+    public static IEnumerable<Mistake> Standing(Region region, RoadMap map, World ground, Parts? open = null)
     {
         const double edge = .3, goods = .5, across = .5;                       // in a lane that has hardly a sidewalk the goods of a shop stand on its edge, up to .3 m in
-        var ways = new List<(string Road, Written Line, Plan? Hub, double Length, Func<double, double, (double X, double Y, double? Z)> At, double Half)>();
+        var ways = new List<(string Road, Written Line, Plan? Hub, double Length, Func<double, double, (double X, double Y, double? Z)> At, double Half, Network? On)>();
         for (int h = 0; h < region.Hubs.Count; h++)
         {
+            if (open?.Hubs[h] == false) continue;
             var (hub, rise) = (region.Plan.Hubs[h], region.Hubs[h].Rise);
-            foreach (var r in hub.Roads) ways.Add((r.Name, r.Line, hub, r.B - r.A, (s, v) => r.At(r.A + s, v) is var (x, y) ? (x + hub.X, y + hub.Y, null) : default, r.Half - (r.Walk < 1 ? goods : edge)));
-            foreach (var d in region.Hubs[h].Decks) ways.Add((d.Name, hub.Decks.Find(p => p.Name == d.Name)?.Line ?? default, hub, d.Line.Length, (s, v) => d.Line.At(s, Math.Min(v, d.Left(s) - edge)) is var (x, y) ? (x, y, rise + d.At(s).Z) : default, d.Half - edge));
+            foreach (var r in hub.Roads) ways.Add((r.Name, r.Line, hub, r.B - r.A, (s, v) => r.At(r.A + s, v) is var (x, y) ? (x + hub.X, y + hub.Y, null) : default, r.Half - (r.Walk < 1 ? goods : edge), null));
+            foreach (var d in region.Hubs[h].Decks) ways.Add((d.Name, hub.Decks.Find(p => p.Name == d.Name)?.Line ?? default, hub, d.Line.Length, (s, v) => d.Line.At(s, Math.Min(v, d.Left(s) - edge)) is var (x, y) ? (x, y, rise + d.At(s).Z) : default, d.Half - edge, null));
         }
-        foreach (var l in Networks(map).Where(n => n.Hub < 0).SelectMany(n => n.Links).Where(l => !l.Around))
-            ways.Add((l.Road, LineOf(map, l.Network, l.Road), null, l.Length, (s, v) => l.At((float)s) is var p && l.Way((float)s) is var w ? (l.X + p.X - w.Y * v, l.Y + p.Y + w.X * v, p.Z) : default, 1.5));
+        foreach (var l in Networks(map).Where(n => n.Hub < 0 && open?.Has(n) != false).SelectMany(n => n.Links).Where(l => !l.Around))
+            ways.Add((l.Road, LineOf(map, l.Network, l.Road), null, l.Length, (s, v) => l.At((float)s) is var p && l.Way((float)s) is var w ? (l.X + p.X - w.Y * v, l.Y + p.Y + w.X * v, p.Z) : default, 1.5, l.Network));
         return ways.AsParallel().AsOrdered().SelectMany(Look).ToList().DistinctBy(m => m.Message);
 
-        IEnumerable<Mistake> Look((string Road, Written Line, Plan? Hub, double Length, Func<double, double, (double X, double Y, double? Z)> At, double Half) way)
+        IEnumerable<Mistake> Look((string Road, Written Line, Plan? Hub, double Length, Func<double, double, (double X, double Y, double? Z)> At, double Half, Network? On) way)
         {
             var origin = Car.Near(way.At(0, 0) is var o ? new((float)o.X, (float)o.Y) : default);
             var world = ground.From(origin).Fixed;
@@ -501,6 +541,8 @@ public static class CityChecks
                     var at = new Vector2((float)(x - origin.X), (float)(y - origin.Y));
                     if (world.PushOut(at, .05f, (float)(z ?? ground.StreetAt(new((float)x, (float)y))) + .3f) != Vector2.Zero) hits.Add((s, x, y));
                 }
+            if (hits.Count > 0 && way.On is { } net) open?.Wrong(net);
+            else if (hits.Count > 0) open?.Wrong(way.Hub!, region);
             for (int i = 0, from = 0; i < hits.Count; i++)
             {
                 if (i + 1 < hits.Count && hits[i + 1].S - hits[i].S < 5) continue;
@@ -516,46 +558,98 @@ public static class CityChecks
     static Vector2 At(Plan hub, Road road, double u, double v) { var (x, y) = road.At(u, v); return new((float)(x + hub.X), (float)(y + hub.Y)); }
     static bool Free(World world, Vector2 p) => world.GroundAt(p).Surface == Surface.Road && world.PushOut(p, .85f) == Vector2.Zero;
 
+    /// <summary>The squares of a meter across a road at a place.</summary>
+    static IEnumerable<(int, int)> Across(Plan hub, Road road, double u) => Enumerable.Range(-4, 9).Select(i => At(hub, road, u, i / 4.0 * (road.Half - 1))).Select(p => ((int)MathF.Round(p.X), (int)MathF.Round(p.Y)));
+    static IEnumerable<(int, int)> Along(Plan hub) => hub.Roads.SelectMany(r => Enumerable.Range(0, Math.Max((int)Math.Ceiling(r.B - r.A), 0)).SelectMany(i => Across(hub, r, r.A + i + .5).Concat(Across(hub, r, r.A + 1 + i))));
+    static IEnumerable<(int, int)> Along(IEnumerable<Freeway> roads) => Middles(roads).Select(p => ((int)MathF.Round(p.X), (int)MathF.Round(p.Y)));
+    /// <summary>Half a car's width is free there, on a road.</summary>
+    static bool Drivable(World world, Vector2 p)
+    {
+        float over = world.StreetAt(p) + 1;                                              // in a tunnel, not on the hill
+        return world.GroundAt(p, over).Surface == Surface.Road && world.PushOut(p, .8f, over) == Vector2.Zero;
+    }
+    /// <summary>What hangs together with the first free place of its first road.</summary>
+    static int First(Spread ground, Plan hub)
+    {
+        int from = -1;
+        var start = hub.Roads[0];
+        for (double u = start.A + 1; u < start.B && from < 0; u++) from = Across(hub, start, u).Select(ground.Part).FirstOrDefault(p => p >= 0, -1);
+        return from;
+    }
+    static List<Road> Lost(Spread ground, Plan hub, int from) => hub.Roads.Where(r => !Enumerable.Range(0, (int)(r.B - r.A)).Any(i => Across(hub, r, r.A + i + .5).Any(c => from >= 0 && ground.Part(c) == from))).ToList();
+
     /// <summary>Roads that a car can't get to from the first one.</summary>
     public static IEnumerable<Mistake> Unreachable(Region region, World world)
     {
-        IEnumerable<(int, int)> Across(Plan hub, Road road, double u) => Enumerable.Range(-4, 9).Select(i => At(hub, road, u, i / 4.0 * (road.Half - 1))).Select(p => ((int)MathF.Round(p.X), (int)MathF.Round(p.Y)));
         // spread over the road, wherever half a car's width is free. It begins everywhere at once, so that all processors have something to do
         var (first, start) = (region.Plan.Hubs[0], region.Plan.Hubs[0].Roads[0]);
-        var ground = new Spread(p =>
-        {
-            float over = world.StreetAt(p) + 1;                                          // in a tunnel, not on the hill
-            return world.GroundAt(p, over).Surface == Surface.Road && world.PushOut(p, .8f, over) == Vector2.Zero;
-        }, region.Plan.Hubs.SelectMany(h => h.Roads.SelectMany(r => Enumerable.Range(0, Math.Max((int)Math.Ceiling(r.B - r.A), 0)).SelectMany(i => Across(h, r, r.A + i + .5).Concat(Across(h, r, r.A + 1 + i)))))
-            .Concat(Middles(region).Select(p => ((int)MathF.Round(p.X), (int)MathF.Round(p.Y)))));
-        int from = -1;
-        for (double u = start.A + 1; u < start.B && from < 0; u++) from = Across(first, start, u).Select(ground.Part).FirstOrDefault(p => p >= 0, -1);
+        var ground = new Spread(p => Drivable(world, p), region.Plan.Hubs.SelectMany(Along).Concat(Along(region.Freeways)));
+        int from = First(ground, first);
         foreach (var hub in region.Plan.Hubs)
         {
-            var lost = hub.Roads.Where(r => !Enumerable.Range(0, (int)(r.B - r.A)).Any(i => Across(hub, r, r.A + i + .5).Any(c => from >= 0 && ground.Part(c) == from))).ToList();
+            var lost = Lost(ground, hub, from);
             if (lost.Count == hub.Roads.Count) yield return new(hub.Line, $"no road leads from {first.Name} to {hub.Name}");
             else foreach (var r in lost) yield return new(r.Line, $"{r.Name} in {hub.Name} joins no road that leads to {first.Name}'s {start.Name}");
         }
     }
 
     /// <summary>
+    /// Whether Unreachable has nothing to say, found part by part: in each town all roads hang together with the beginnings of the roads that lead out, each of those from one end to the other, and they join all towns.
+    /// It looks at the same squares as Unreachable and at no others, so what hangs together here does there too. False: nobody knows, and Unreachable has to look.
+    /// </summary>
+    internal static bool Joined(Region region, World world, Parts open)
+    {
+        const double past = 16;                                                          // m from the end of a road, behind its mouth
+        static (int, int) Square(Freeway f, bool first) => (int)(past / 8) * 8 is var s && f.Line.At(first ? s : Math.Floor((f.Line.Length - past) / 8) * 8) is var (x, y) ? ((int)MathF.Round((float)x), (int)MathF.Round((float)y)) : default;
+        var hubs = Enumerable.Range(0, region.Hubs.Count).Where(h => open.Hubs[h]).AsParallel().Select(h =>
+        {
+            var hub = region.Plan.Hubs[h];
+            if (hub.Roads.Count == 0) return (h, false);
+            var ends = region.Freeways.Where(f => f.Plan.From.Hub == hub || f.Plan.To.Hub == hub).Select(f => Square(f, f.Plan.From.Hub == hub)).ToArray();
+            var starts = Along(hub).Concat(ends).Distinct().ToArray();
+            int x0 = starts.Min(s => s.Item1) - 2, x1 = starts.Max(s => s.Item1) + 2, y0 = starts.Min(s => s.Item2) - 2, y1 = starts.Max(s => s.Item2) + 2;
+            var ground = new Spread(p => p.X >= x0 && p.X <= x1 && p.Y >= y0 && p.Y <= y1 && Drivable(world, p), starts);
+            int from = First(ground, hub);
+            return (h, from >= 0 && Array.TrueForAll(ends, e => ground.Part(e) == from) && Lost(ground, hub, from).Count == 0);
+        }).ToArray();
+        var roads = Enumerable.Range(0, region.Freeways.Count).Where(i => open.Roads[i]).AsParallel().Select(i =>
+        {
+            var f = region.Freeways[i];
+            if (f.Line.Length < 4 * past) return (i, false);
+            var ground = new Spread(p => f.Line.Locate(p.X, p.Y, out _, out double off) && Math.Abs(off) < f.Half + 2 && Drivable(world, p), Along([f]));
+            return (i, ground.Part(Square(f, true)) is >= 0 and var from && ground.Part(Square(f, false)) == from);
+        }).ToArray();
+        foreach (var (h, joined) in hubs) if (!joined) open.WrongHubs[h] = true;
+        foreach (var (i, joined) in roads) if (!joined) open.WrongRoads[i] = true;
+        if (hubs.Concat(roads).Any(p => !p.Item2)) return false;
+        var seen = new HashSet<Plan> { region.Plan.Hubs[0] };
+        for (bool more = true; more;)
+        {
+            more = false;
+            foreach (var f in region.Freeways) if (seen.Contains(f.Plan.From.Hub) != seen.Contains(f.Plan.To.Hub)) more = seen.Add(f.Plan.From.Hub) | seen.Add(f.Plan.To.Hub);
+        }
+        return seen.Count == region.Hubs.Count;
+    }
+
+    /// <summary>
     /// Gaps through which a car gets out of a town or off a freeway. Out of a town means that it reaches the invisible wall behind the last trees. Every spot that a car can get to from the roads
     /// is tried, over grass too, so this finds a gap wherever it is. Each is told once, where the car leaves the town's sidewalks.
     /// </summary>
-    public static IEnumerable<Mistake> Escapes(Region region, World world)
+    public static IEnumerable<Mistake> Escapes(Region region, World world, Parts? open = null)
     {
         const float half = .7f;                                                          // of a small car
         foreach (var f in region.Freeways.Where(f => f.Over == null))                   // on a land a car may leave the road
             for (double s = .5; s < f.Line.Length; s++)
                 if (new[] { -1, 1 }.Any(side => f.Line.At(s, side * (f.RailAt(s) - .2)) is var (x, y) && world.PushOut(new((float)x, (float)y), half) == Vector2.Zero))
                 {
+                    if (open != null) open.WrongRoads[region.Freeways.IndexOf(f)] = true;
                     yield return new(f.Plan.Line, $"a car can leave {f.Plan.Name} through its rail, {s:0} m from {f.Plan.From.Hub.Name}");
                     break;
                 }
         for (int h = 0; h < region.Plan.Hubs.Count; h++)
         {
             var hub = region.Plan.Hubs[h];
-            if (region.Plan.Open(hub) || !region.Plan.Freeways.Exists(f => f.From.Hub == hub || f.To.Hub == hub)) continue;
+            if (open?.Hubs[h] == false || region.Plan.Open(hub) || !region.Plan.Freeways.Exists(f => f.From.Hub == hub || f.To.Hub == hub)) continue;
             var end = TownEdge.End(region.Hubs[h]);
             int x0 = (int)Math.Ceiling(end.X0), y0 = (int)Math.Ceiling(end.Y0), nx = (int)end.X1 - x0 + 1, ny = (int)end.Y1 - y0 + 1;
             var from = new int[nx * ny];                                                 // where a car came from, plus 2. 0: not seen, 1: a road
@@ -586,6 +680,7 @@ public static class CityChecks
                 foreach (int k in new[] { i - 1, i + 1, i - nx, i + nx })
                     if (from[k] == 0 && world.PushOut(Spot(k), half) == Vector2.Zero) { from[k] = i + 2; next.Enqueue(k); }
             }
+            if (gaps.Count > 0) open?.Wrong(hub, region);
             if (gaps.Count > 0) yield return new(hub.Line, $"a car can leave {hub.Name} over open ground, from {string.Join(" and ", gaps.Select(g => FormattableString.Invariant($"{g.X - hub.X:0},{g.Y - hub.Y:0}")))}");
         }
     }

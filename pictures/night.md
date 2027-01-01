@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2026-12-31
+
+<a href="2026-12-31-night/night-horizon-mark99.jpg"><img src="2026-12-31-night/night-horizon-mark99.jpg" width="480" alt="The horizon at 2:45 before and after: the dawn&#x27;s lighter violet band no longer comes in from 20:15 on (mark 99)"></a><br>
+The horizon at 2:45 before and after: the dawn's lighter violet band no longer comes in from 20:15 on (mark 99)
+
 ## 2026-12-30
 
 <a href="2026-12-30-night/red-traffic-light.jpg"><img src="2026-12-30-night/red-traffic-light.jpg" width="480" alt="Before and after: a red traffic light glows at night, as the blue one did (issue #3)"></a><br>

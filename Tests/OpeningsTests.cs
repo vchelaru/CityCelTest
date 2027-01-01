@@ -19,7 +19,7 @@ public class OpeningsTests(ITestOutputHelper output)
     [Fact]
     public void Every_freeway_has_openings_no_farther_apart_than_its_bends_slopes_and_tunnels_ask_for()
     {
-        Assert.Equal(["Wangan", "Aozora", "Yunagi"], Divided.Select(f => f.Plan.Name));
+        Assert.Equal(["Wangan", "Aozora", "Yunagi", "Wangan_kita"], Divided.Select(f => f.Plan.Name));
         Assert.All(Real.Freeways.Where(f => f.Narrow), f => Assert.Empty(f.Openings));
         foreach (var f in Divided.Concat(Level.Freeways))
         {

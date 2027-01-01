@@ -64,6 +64,22 @@ public class NightTests
     }
 
     [Fact]
+    public void The_night_holds_its_look_until_the_dawn_is_near()
+    {
+        string Read(string file) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, file));
+        var day = Day.Parse(Read("daylight.txt")).With(Day.Parse(Read("night.txt")));
+        day.Set(21);
+        var (sky, land, far) = (day.Look.Sky.ToArray(), day.Look.Light, day.Look.Mountain);
+        foreach (double hour in new[] { 0, 2.75, 3.5 })                                // a time far away must not pull the whole night toward the dawn
+        {
+            day.Set(hour);
+            Assert.Equal(sky, day.Look.Sky);
+            Assert.Equal(land, day.Look.Light);
+            Assert.Equal(far, day.Look.Mountain);
+        }
+    }
+
+    [Fact]
     public void A_drawn_night_takes_a_third_of_the_day()
     {
         string text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "daylight.txt"));

@@ -12,7 +12,7 @@ static class TalkCommand
 
     public static (string, int) Run(string[] argv)
     {
-        var args = new Arguments("talk", argv, 0, 1, "pick", "hour", "size", "dir", "from");
+        var args = new Arguments("talk", argv, 0, 1, "pick", "hour", "size", "dir", "from", "only");
         string? hour = args.Get("hour");
         double? time = hour == null ? null : Day.Clock(hour) ?? throw args.Wrong($"--hour needs a time such as 17:45, not '{hour}'");
         int[] Numbers(string option, char between) => args.Get(option) is not { } list ? [] : list.Split(between).Select(n => int.TryParse(n, out int v) && v > 0 ? v : throw args.Wrong($"--{option} needs numbers, not '{list}'")).ToArray();
@@ -32,8 +32,14 @@ static class TalkCommand
 
         var name = args.Positional[0];
         var folder = Path.GetFullPath(args.Get("dir") ?? Path.Combine(CityFiles.Root, "out", "talks"));
-        if (book.Played.Exists(q => q.Quest.Name == name)) return (QuestShow.Run(name, folder, size, args.Get("from")), 0);
-        if (args.Get("from") != null) throw args.Wrong($"--from is for a quest of quests/, and {name} is none");
+        if (book.Played.Exists(q => q.Quest.Name == name)) 
+        {
+            if (args.Get("from") != null && args.Get("only") != null) throw args.Wrong("--from and --only are two ways to say where it begins: give one");
+            var points = Story.Points(book.Played.Find(q => q.Quest.Name == name)!);
+            if ((args.Get("only") ?? args.Get("from")) is { } point && !points.Contains(point)) throw args.Wrong($"{name} has no point '{point}'. It has: {string.Join(", ", points)}");
+            return (QuestShow.Run(region, name, folder, size, args.Get("only") ?? args.Get("from"), args.Get("only") != null), 0);
+        }
+        if ((args.Get("from") ?? args.Get("only")) != null) throw args.Wrong($"--from and --only are for a quest of quests/, and {name} is none");
         if (!book.Talks.ContainsKey(name)) throw args.Wrong($"there is no talk or radio '{name}'. There are: {string.Join(", ", book.Talks.Keys.Concat(book.Played.Select(q => q.Quest.Name)))}");
         var at = book.Spots.Find(p => p.Talk?.Name == name)?.Place;
         var lane = at is { } place ? LaneSpots.Nearest(region, new World(region), City.Car().Values, place) : LaneSpots.Nearest(region, new World(region), City.Car().Values, new(-636.8f, 153.5f));

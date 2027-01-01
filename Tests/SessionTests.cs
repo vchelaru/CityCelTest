@@ -55,7 +55,7 @@ public sealed class SessionTests : IDisposable
             log.Input = new(1, .1f);
             void Frame(int ms)
             {
-                SlowFrames.Begin(log, 2, 1280, 720);
+                SlowFrames.Begin(log, 2, 1280, 720, 2560, 1440);
                 car.Advance(log.Input, Car.Step);
                 SlowFrames.Did(FramePart.Physics);
                 Thread.Sleep(ms);
@@ -70,7 +70,7 @@ public sealed class SessionTests : IDisposable
             work.Wait();
             Frame(1);
             longest = Stopwatch.GetElapsedTime(before).TotalMilliseconds;                 // it ends where the next one begins
-            SlowFrames.Begin(null, 2, 1280, 720);
+            SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440);
             IEnumerable<string?> Wait() { made.Wait(); yield return "done"; }
         }
         var read = Session.Read(path);
