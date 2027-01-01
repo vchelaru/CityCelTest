@@ -4,6 +4,9 @@
 
 ## 2026-12-31
 
+<a href="2026-12-31-maps-and-interface/distance-above-map.jpg"><img src="2026-12-31-maps-and-interface/distance-above-map.jpg" width="480" alt="With a destination set, a line above the round map says how far it still is along the magenta way: metres in tens below a kilometre, kilometres with one decimal above. The key hints move up by a line while it shows."></a><br>
+With a destination set, a line above the round map says how far it still is along the magenta way: metres in tens below a kilometre, kilometres with one decimal above. The key hints move up by a line while it shows.
+
 <a href="2026-12-31-maps-and-interface/signal-dashboard.jpg"><img src="2026-12-31-maps-and-interface/signal-dashboard.jpg" width="480" alt="A green arrow above the speedometer blinks with the turn signal"></a><br>
 A green arrow above the speedometer blinks with the turn signal
 

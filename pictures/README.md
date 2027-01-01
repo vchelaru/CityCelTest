@@ -2,15 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Story](story.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Roads](roads.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Maps and interface](maps-and-interface.md) · [Story](story.md) · [Cars](cars.md) · [Roads](roads.md) · [Towns](towns.md) · [Playground](playground.md) · [Performance](performance.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Wrecks and damage](wrecks-and-damage.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Multiplayer](multiplayer.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Night](night.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Web version](web-version.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Maps and interface](maps-and-interface.md)
+
+<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/distance-above-map.jpg" width="360" alt="With a destination set, a line above the round map says how far it still is along the magenta way: metres in tens below a kilometre, kilometres with one decimal above. The key hints move up by a line while it shows."></a>
 
 ## [Story](story.md)
 
 <a href="story.md"><img src="2026-12-31-story/birthday.jpg" width="360" alt="The 16th birthday, which begins when the opening ends"></a>
-
-## [Maps and interface](maps-and-interface.md)
-
-<a href="maps-and-interface.md"><img src="2026-12-31-maps-and-interface/signal-dashboard.jpg" width="360" alt="A green arrow above the speedometer blinks with the turn signal"></a>
 
 ## [Cars](cars.md)
 
