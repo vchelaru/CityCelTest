@@ -12,7 +12,7 @@ Start it in the game: Esc, Stories. A quest with a row `open` is there only afte
 | point | Starts a new part of the quest. Empty: the same as above |
 | place | A name from a `place` line in `city.txt` or `towns/`. Empty: that of the point. For a new one, stop the car before it in the game and press P: the line is on the screen and in `out/places.txt` |
 | action | One of the words below |
-| who | For `say` and `fail`: who speaks, with a mood: `Dad (worried)`. The faces are in `Content/Portraits` |
+| who | For `say` and `fail`: who speaks, with a mood: `Dad (worried)`. That is the name on the box. The faces are in `Content/Portraits`, and `faces.txt` gives a name the face of a file that is called otherwise: `Mr. Sato = neighbor`. Without a face yet, the box has the name and a `?`, and `citycli talk` lists who |
 | details | See below |
 
 | Action | Details | |

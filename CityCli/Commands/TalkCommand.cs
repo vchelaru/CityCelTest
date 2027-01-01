@@ -30,6 +30,8 @@ static class TalkCommand
             SceneActions.Read(book, region.Plan.Hubs);
         }
         catch (FormatException e) { return (e.Message, 1); }
+        if (CityFiles.Faces().Where(f => f.Face == "").ToArray() is { Length: > 0 } unclear)
+            return (string.Join('\n', unclear.Select(f => $"faces.txt, line {f.Line}: '{f.Name}' is not a name and its face: write Mr. Sato = neighbor, for the files Content/Portraits/neighbor*.png")), 1);
         if (args.Get("places") is { } asked)
         {
             if (args.Positional.Count > 0 || new[] { "from", "only", "pick", "hour" }.Any(o => args.Get(o) != null)) throw args.Wrong("--places makes the sheet of a town's places, and goes with --text, --size and --dir only");
@@ -84,16 +86,45 @@ static class TalkCommand
         yield return $"  place: {string.Join(", ", places)}";
         yield return $"  a new place: stop the car before it in the game and press P. Its line for city.txt or towns/ is on the screen and in {Path.GetRelativePath(CityFiles.Root, PlaceLine.List).Replace('\\', '/')}";
         foreach (var line in PlaceLine.Newest(3)) yield return $"    {line}";
-        yield return $"  who: {string.Join("; ", Files("Content/Portraits", ".png").Split(", ", StringSplitOptions.RemoveEmptyEntries).GroupBy(n => n!.Split('_')[0]).Select(g => $"{char.ToUpperInvariant(g.Key[0])}{g.Key[1..]}{(g.Count(n => n.Contains('_')) == 0 ? "" : $" ({string.Join(", ", g.Where(n => n.Contains('_')).Select(n => n[(n.IndexOf('_') + 1)..]))})")}"))}. Anybody else speaks without a face";
+        yield return Faces(CityFiles.Faces(), Drawn(), []).First();
         yield return $"  car: {Files("cars", ".txt")}";
         yield return $"  weather: {string.Join(", ", CloudPlan.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "clouds.txt"))).Weathers.Keys)}";
+    }
+
+    /// <summary>The files of Content/Portraits, without their ending.</summary>
+    static string[] Drawn() => Path.Combine(CityFiles.Root, "Content", "Portraits") is var f && Directory.Exists(f) ? [.. Directory.GetFiles(f, "*.png").Select(p => Path.GetFileNameWithoutExtension(p)).Order(StringComparer.Ordinal)] : [];
+
+    /// <summary>
+    /// What talk says about faces: first who a cell can name, by the name on the box, and then a line for everybody whose face, or whose mood, nobody has drawn.
+    /// names: of faces.txt. drawn: the files of Content/Portraits. said: who speaks in which row of which quest.
+    /// </summary>
+    internal static IEnumerable<string> Faces((int Line, string Name, string Face)[] names, string[] drawn, IEnumerable<(string Quest, int Row, string Speaker, string Mood)> said)
+    {
+        const string look = "  look at this, though it is no mistake: ";
+        names = [.. names.Where(n => n.Face != "")];
+        var moods = drawn.GroupBy(n => n.Split('_')[0]).ToDictionary(g => g.Key, g => g.Where(n => n.Contains('_')).Select(n => n[(n.IndexOf('_') + 1)..]).ToArray());
+        string Shown(string face) => names.Where(n => n.Face == face).Select(n => n.Name).ToArray() is { Length: > 0 } called ? string.Join(" or ", called) : $"{char.ToUpperInvariant(face[0])}{face[1..]}";
+        yield return $"  who: {string.Join("; ", moods.Select(m => $"{Shown(m.Key)}{(m.Value.Length == 0 ? "" : $" ({string.Join(", ", m.Value)})")}"))}. Anybody else speaks without a face. faces.txt gives a name the face of a file that is called otherwise";
+        foreach (var n in names.Where(n => !moods.ContainsKey(n.Face)))
+            yield return $"{look}{n.Name} has no face yet: there is no Content/Portraits/{n.Face}.png";
+        foreach (var who in said.Where(s => s.Speaker != "").GroupBy(s => (s.Quest, s.Speaker)))
+        {
+            string face = names.FirstOrDefault(n => n.Name.Equals(who.Key.Speaker, StringComparison.OrdinalIgnoreCase)).Face ?? who.Key.Speaker.ToLowerInvariant();
+            string Rows(IEnumerable<(string Quest, int Row, string Speaker, string Mood)> rows) => $"quests/{who.Key.Quest}.csv, row {string.Join(", ", rows.Select(r => r.Row))}";
+            if (!moods.TryGetValue(face, out var has))
+            {
+                if (!names.Any(n => n.Face == face)) yield return $"{look}{Rows(who)}: {who.Key.Speaker} has no face yet: there is no Content/Portraits/{face}.png";
+            }
+            else foreach (var mood in who.Where(s => s.Mood != "" && !has.Contains(s.Mood.ToLowerInvariant())).GroupBy(s => s.Mood))
+                yield return $"{look}{Rows(mood)}: '{who.Key.Speaker} ({mood.Key})', and Content/Portraits has no face of that mood";
+        }
     }
 
     static string List(StoryBook book, IEnumerable<string> places) => string.Join('\n', book.Talks.Values.Select(t => $"{(t.Radio ? "radio" : "talk ")} {t.Name}{(book.Spots.Where(s => s.Talk == t).Select(s => FormattableString.Invariant($" at {s.Place.X:0},{s.Place.Y:0}")).ToArray() is { Length: > 0 } at ? string.Concat(at) : "  (no spot starts it)")}")
         .Concat(book.Spots.Where(s => s.Opens != null).Select(s => FormattableString.Invariant($"spot {s.Name} opens {s.Opens} at {s.Place.X:0},{s.Place.Y:0}")))
         .Concat(book.Quests.Where(q => !book.Played.Exists(p => p.Quest == q)).Select(q => $"quest {q.Name}: {q.Title} ({string.Join(", ", q.Steps.Select(s => s.Name))})"))
         .Concat(Words(book, places))
-        .Concat(book.Played.SelectMany(q => q.Faces.Where(f => f.Mood != "" && !(CityFiles.Portrait(f.Speaker, f.Mood)?.EndsWith($"_{f.Mood.ToLowerInvariant()}.png") ?? false)).Select(f => $"  look at this, though it is no mistake: quests/{q.Quest.Name}.csv has '{f.Speaker} ({f.Mood})', and Content/Portraits has no face of that mood")))
+        .Concat(Faces(CityFiles.Faces(), Drawn(), book.Played.SelectMany(q => q.Said.Select(s => (q.Quest.Name, s.Row, s.Speaker, s.Mood)))).Skip(1))
         .Concat(StoryPlaces.Quests().Select(q => (q.Name, Rows: QuestDraft.Unwritten(q.Text))).Where(q => q.Rows.Length > 0).Select(q => $"  look at this, though it is no mistake: {q.Name} still has {QuestDraft.ToWrite} in row {string.Join(", ", q.Rows)}"))
         .Append("no mistakes"));
 }

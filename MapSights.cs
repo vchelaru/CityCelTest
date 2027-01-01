@@ -3,8 +3,11 @@ using CityGen;
 
 namespace CityCelTest;
 
-/// <summary>Something to steer toward: a landmark of a town, a place of the land, or a long bridge. Kind: which sign it gets. Town: the hub it stands in, or -1.</summary>
-public readonly record struct Sight(string Kind, double X, double Y, string Name = "", int Town = -1);
+/// <summary>
+/// What the map marks at a place. With a kind it is a sign of MapSigns, for a place where the player can do something, and the name says what: "Buy gas".
+/// Without a kind it is only a name of the land, such as a pass.
+/// </summary>
+public readonly record struct Sight(string Kind, double X, double Y, string Name = "");
 
 /// <summary>What the map that M opens marks. All of it follows from city.txt, land.txt and the roads as they are built. No graphics.</summary>
 public static class MapSights
@@ -43,29 +46,12 @@ public static class MapSights
     /// <summary>A town with its landmarks, which may stand outside of its streets.</summary>
     public static Rect Around(Layout town, Plan plan) => plan.Landmarks.Select(m => Stands(town, m)).OfType<Rect>().Aggregate(town.Bounds, Both);
 
+    /// <summary>The names of the land: its places, passes and volcanoes. No landmark of a town and no bridge is among them: nothing can be done there, so the map has no sign for it.</summary>
     public static IEnumerable<Sight> In(Region region)
     {
-        for (int i = 0; i < region.Plan.Hubs.Count; i++)
-        {
-            var hub = region.Plan.Hubs[i];
-            foreach (var m in hub.Landmarks.OrderBy(m => m.Road.At(m.At, 0).X))
-            {
-                var (x, y) = m.Road.At(m.At, 0);
-                (x, y) = Stands(region.Hubs[i], m) is { } on ? ((on.X0 + on.X1) / 2, (on.Y0 + on.Y1) / 2) : (x + hub.X, y + hub.Y);
-                yield return new(m.Type, x, y, "", i);
-            }
-        }
-        foreach (var f in region.Freeways)
-            foreach (var (a, b) in LongBridges(f))
-                if (f.Line.At((a + b) / 2) is var (x, y)) yield return new("bridge", x, y);
         if (region.Plan.Land?.Land is not { } land) yield break;
         foreach (var m in land.Marks)
-        {
-            string name = m.Name.Replace('_', ' ');
-            if (m.Kind == "place") yield return new(MapSigns.Has(name.ToLowerInvariant()) ? name.ToLowerInvariant() : "place", m.At.X, m.At.Y, name);
-            else if (m.Kind == "pass") yield return new("pass", m.At.X, m.At.Y, name);
-            else if (m.Kind == "peak" && land.Ranges.Exists(r => r.Power > 2 && (r.Nodes[0].At - m.At).Length < 50)) yield return new("volcano", m.At.X, m.At.Y, name);
-        }
+            if (m.Kind is "place" or "pass" || m.Kind == "peak" && land.Ranges.Exists(r => r.Power > 2 && (r.Nodes[0].At - m.At).Length < 50)) yield return new("", m.At.X, m.At.Y, m.Name.Replace('_', ' '));
     }
 
     /// <summary>The land that the map has to show of a region.</summary>
@@ -153,35 +139,27 @@ public sealed class MapLabels
                 else s += Math.Max(Math.Max(Math.Max(seen.X0 - x, x - seen.X1), Math.Max(seen.Y0 - y, y - seen.Y1)) - step, 0);      // it can't be back in view sooner
             }
 
-        var towns = new List<(string Name, Box At, Sight[] Sights)>();
-        var alone = new List<Sight>();
+        var towns = new List<(string Name, Box At)>();
         foreach (var region in regions)
-        {
-            // what the player can drive into has a sign of its own, and its building needs no other
-            var sights = MapSights.In(region).Where(s => s.Town < 0 || places?.Any(p => Math.Abs(p.X - s.X) + Math.Abs(p.Y - s.Y) < 35) != true).ToArray();
             for (int i = 0; i < region.Hubs.Count; i++)
             {
                 var b = region.Hubs[i].Bounds;
                 var (a, c) = (On((b.X0, b.Y1)), On((b.X1, b.Y0)));
                 var box = new Box(a.X, a.Y, c.X, c.Y);
                 if (!_free.Overlaps(box)) continue;
-                // from close by its landmarks stand where they are, and its name has to lie on it
-                var own = sights.Where(s => s.Town == i).ToArray();
+                // from close by its name has to lie on it
                 if (Near(box))
                 {
-                    alone.AddRange(own);
                     var all = MapSights.Around(region.Hubs[i], region.Plan.Hubs[i]);
                     var (p, q) = (On((all.X0, all.Y1)), On((all.X1, all.Y0)));
                     box = new(p.X, p.Y, q.X, q.Y);
                 }
-                towns.Add((region.Plan.Hubs[i].Name, box, Near(box) ? [] : MapSigns.FromAfar(own).ToArray()));
+                towns.Add((region.Plan.Hubs[i].Name, box));
             }
-            alone.AddRange(sights.Where(s => s.Town < 0));
-        }
-        alone.RemoveAll(s => !_free.Holds(On((s.X, s.Y))));
         foreach (var t in towns) if (!Near(t.At)) _taken.Add(t.At);
         if (goal is { } g) _taken.Add(Box.At(On((g.Place.X, g.Place.Y)), new(32 * _unit)));
-        foreach (var s in places ?? [])
+        // a sign only where the player can do something. Never two that overlap: the more important one first, and one without room beside its place goes
+        foreach (var s in (places ?? []).OrderBy(s => Array.IndexOf(MapSigns.Kinds, s.Kind)))
         {
             var at = On((s.X, s.Y));
             if (!_free.Holds(at)) continue;
@@ -189,56 +167,15 @@ public sealed class MapLabels
             if ((Fits(there) ? there : Beside(Box.At(at, new(6 * _unit)), there.Size, false, 60)) is { } free) Signs.Add((s, Take(free)));
         }
 
-        // what stands at a place of its own, then the names of the towns, which are the most important ones, then what can stand beside a town
-        var sign = new Vector2(28 * _unit);
-        var named = new List<(Box Sign, string Name)>();
-        foreach (var s in alone)
-        {
-            var at = On((s.X, s.Y));
-            var there = Box.At(at, sign);
-            if (!Fits(there) || _roads.Exists(there.Holds)) there = Beside(Box.At(at, new(6 * _unit)), sign, false, 60) ?? there;      // the road stays in sight
-            Signs.Add((s, Take(there)));
-            if (s.Name != "") named.Add((there, s.Name));
-        }
-        var plates = towns.Select(t => Near(t.At) ? Over(t.Name, t.At) : Put(t.Name, t.At, 1.3f, Style.Town, 60)).ToArray();
+        // the names of the towns, which are the most important ones, then those of the land
+        foreach (var t in towns)
+            if (Near(t.At)) Over(t.Name, t.At); else Put(t.Name, t.At, 1.3f, Style.Town, 60);
         if (goal is { } to && _free.Holds(On((to.Place.X, to.Place.Y)))) Put(to.Name, Box.At(On((to.Place.X, to.Place.Y)), new(32 * _unit)), 1.1f, Style.Goal, 60);
-        foreach (var (t, plate) in towns.Zip(plates))
-        {
-            if (t.Sights.Length == 0) continue;
-            var others = towns.Zip(plates).Where(o => o.First != t).SelectMany(o => new[] { o.First.At, o.Second ?? o.First.At }).ToArray();
-            Group(t.Sights, t.At, plate ?? t.At, others);
-        }
-        foreach (var (at, name) in named) Put(name, at, 1, Style.Sight, 0);
+        foreach (var s in regions.SelectMany(MapSights.In))
+            if (On((s.X, s.Y)) is var at && _free.Holds(at)) Put(s.Name, Box.At(at, new(6 * _unit)), 1, Style.Sight, 60);
         if (car is { } driver) _taken.Add(Box.At(On((driver.X, driver.Y)), new(30 * _unit)));
         foreach (var s in streets ?? []) if (s.Half * 2 * view.Scale > 5.5f * _unit) Along(s);
 
-        // the signs of a town together, in one row or several: a large town has more than fit into one
-        void Group(Sight[] signs, Box town, Box plate, Box[] others)
-        {
-            // close to the town or to its name, so that nobody takes it for one of the next town
-            if ((Shaped(10, town, plate) ?? Shaped(90, town)) is not var (at, across)) return;
-            Take(at);
-            for (int i = 0; i < signs.Length; i++)
-            {
-                int x = i % across, y = i / across;
-                Signs.Add((signs[i], new(at.X0 + x * sign.X, at.Y0 + y * sign.Y, at.X0 + (x + 1) * sign.X, at.Y0 + (y + 1) * sign.Y)));
-            }
-
-            (Box At, int Across)? Shaped(float most, params Box[] beside)
-            {
-                (float Cost, Box At, int Across)? best = null;
-                for (int rows = 1, last = 0; rows <= signs.Length; rows++)
-                {
-                    int across = (signs.Length + rows - 1) / rows;
-                    if (across == last) continue;                                // only an empty row more
-                    last = across;
-                    float far = Math.Max(Math.Max(across, rows) - 4, 0);         // the end of a long row is far from its town
-                    foreach (var b in beside)
-                        if (Closest(b, sign * new Vector2(across, rows), false, most, others) is var (cost, free) && (best == null || cost + far < best.Value.Cost)) best = (cost + far, free, across);
-                }
-                return best is { } found ? (found.At, found.Across) : null;
-            }
-        }
         bool Near(Box town) => Math.Max(town.Size.X, town.Size.Y) > 240 * _unit;
         // at the upper edge of what is in view of the town
         Box? Over(string text, Box town)
