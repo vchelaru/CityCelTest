@@ -90,7 +90,9 @@ public sealed partial class CityGame : Game, ITogether
     ZMark? _marked;                          // the last one, on screen for a moment
     Vector3 _markedAt;
     double _markedFor;
-    float _lookYaw, _lookZ, _lookSlope;
+    float _lookYaw;
+    readonly CameraRise _rise = new();
+    readonly RideWatch _ride = new();
     readonly CameraSwing _swing = new();
     readonly CameraOrbit _orbit = new();
     KeyboardState _keys;
@@ -681,8 +683,8 @@ public sealed partial class CityGame : Game, ITogether
         _mirror.Away();
         Recenter();
         _lookYaw = heading;
-        _lookZ = _car.State.Height;
-        _lookSlope = Uphill() ?? 0;
+        _rise.Place(_car.State.Height, Uphill());
+        _ride.Placed();
         Orbit(float.PositiveInfinity);
         _rays.Jump();
     }
@@ -691,7 +693,7 @@ public sealed partial class CityGame : Game, ITogether
     {
         if (_mapOnly) { Done = true; return; }
         if (_loading != null) { GoOnLoading(time); return; }
-        SlowFrames.Begin(Session, _sharpness.Now, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
+        SlowFrames.Begin(Session, _sharpness.Now, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _ride);
         KeyboardState keys = Keyboard.GetState(), last = _keys;
         bool letGoZ = _letGoZ;
         _letGoZ = false;
@@ -847,6 +849,7 @@ public sealed partial class CityGame : Game, ITogether
         _otherCars?.Move();
         LogWeather();
         Session?.Step(car);
+        _ride.Step(car.Contacts);
         Sky.Step((float)CarPhysics.Car.Step, _car.Wind);                                              // with the car, so that a recorded drive has the same clouds
         Blow();
         StepRain();
@@ -962,7 +965,6 @@ public sealed partial class CityGame : Game, ITogether
     internal string Status => $"{_car.State.Speed * 3.6f:F1} km/h, {_car.State.Rpm:F0} rpm, gear {_car.State.Gear}, needles {_dashboard.Shown}, at {_car.State.InWorld.X:F1}, {_car.State.InWorld.Y:F1}";
 
     bool _onLand;                            // not on level ground: hills of its own instead of the drawn mountain
-    const float Behind = 1.5f;               // m that the camera is at most lower or higher than usual
 
     /// <summary>Moves the drawn car to where the physics has it, and swings the camera behind it.</summary>
     void Follow(float seconds)
@@ -999,11 +1001,8 @@ public sealed partial class CityGame : Game, ITogether
         DrawTraffic();
         _trains!.Follow(Math.Max(Clock - CarPhysics.Car.Step * (1 - _car.Share), 0), _origin);
         DrawPeople();
-        float? uphill = Uphill();
-        _lookSlope += ((uphill ?? 0) - _lookSlope) * (1 - MathF.Exp(-3 * seconds));
-        _lookZ += (uphill ?? 0) * s.Speed * MathF.Cos(s.Stands.X) * seconds;          // up and down a hill with the car, without delay
-        _lookZ += (s.Height - _lookZ) * (1 - MathF.Exp(-4 * seconds));                // slow, so that a curb kicks the car and not the picture
-        _lookZ = Math.Clamp(_lookZ, s.Height - Behind, s.Height + Behind);             // but a fast car that jumps stays in it
+        _rise.Follow(s.Height, s.Speed, Uphill(), seconds);
+        _ride.Looks(_rise.Z - s.Height, _car.Contacts);
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
         Orbit(seconds);
     }
@@ -1041,7 +1040,11 @@ public sealed partial class CityGame : Game, ITogether
     }
 
     /// <summary>How steep the ground rises ahead of the car, or null in the air.</summary>
-    float? Uphill() => _car.Contacts.ToArray().Any(c => c.Touches) ? -MathF.Tan(_car.State.Stands.X) : null;
+    float? Uphill()
+    {
+        foreach (var c in _car.Contacts) if (c.Touches) return -MathF.Tan(_car.State.Stands.X);
+        return null;
+    }
 
     /// <summary>The way from the car to where the eye wants to be.</summary>
     Flat Back => new(-MathF.Cos(_lookYaw + _swing.Angle), -MathF.Sin(_lookYaw + _swing.Angle));
@@ -1052,12 +1055,13 @@ public sealed partial class CityGame : Game, ITogether
     {
         float distance = _car.Values.CameraDistance, up = _car.Values.CameraHeight;
         var s = _car.State;
-        float slope = _lookSlope * MathF.Cos(_swing.Angle);       // to the side of a hill it is level, and behind it falls
+        float slope = _rise.Slope * MathF.Cos(_swing.Angle);       // to the side of a hill it is level, and behind it falls
         var back = Back;
         var ahead = s.Position - back * (distance / 2);
-        var (eye, moved) = _near.Eye(s.Position, _lookZ, s.Heading, back, distance, up, slope, _orbit.Angle, _orbit.Below, _orbit.Late);
+        var (eye, moved) = _near.Eye(s.Position, _rise.Z, s.Heading, back, distance, up, slope, _orbit.Angle, _orbit.Below, _orbit.Late);
+        _ride.Eye(new(eye.X - s.Position.X, eye.Y - s.Position.Y, eye.Z - s.Height));
         var size = GraphicsDevice.PresentationParameters;
-        var (target, lens) = CameraAim.At(eye, new(ahead, _lookZ + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight, (float)size.BackBufferWidth / size.BackBufferHeight);
+        var (target, lens) = CameraAim.At(eye, new(ahead, _rise.Z + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight, (float)size.BackBufferWidth / size.BackBufferHeight);
         return (eye, target, lens);
     }
 
