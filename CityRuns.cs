@@ -799,7 +799,7 @@ public sealed class CityRuns
         if (_crossed.Count == 0)
         {
             // five numbers: the drive begins where a jump on the map to the last two has put the car, with only the ground there that a jump waits for
-            if (_cross!.Length > 4) { game.JumpTo(new(_cross[3], _cross[4])); _crossFrom = game.Car.InWorld; }
+            if (_cross!.Length > 4) { game.JumpTo(new(_cross[3], _cross[4])); (_crossFrom, now) = (game.Car.InWorld, Stopwatch.GetTimestamp()); }
             else _crossFrom = new(_cross[1], 153.5f);
             game.NeedRoads(_crossFrom);                                    // as a jump does
             game.DrawAhead();
