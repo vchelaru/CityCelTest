@@ -367,8 +367,8 @@ public sealed partial class CityGame
     /// <summary>What it is painted in, and not what is only tried in the shop.</summary>
     void TellPaint() => _party?.Say(Kind.Paint, Encoding.UTF8.GetBytes(_paintJobs.On(DrivenFile)?.Name ?? ""));
 
-    /// <summary>What can be seen on it: nothing for what is inside.</summary>
-    void TellLoad() => _party?.Say(Kind.Load, Carries(_driven) is { } size ? [(byte)(size + 1)] : []);
+    /// <summary>What can be seen on it: nothing for what is inside, and of a ram bar only one that is bought. That of an event the others know from the round.</summary>
+    void TellLoad() => _party?.Say(Kind.Load, new Extras(Carries(_driven), Barred(_driven)).Bytes());
 
     void TellHit(in Hit h) => _party?.Say(Kind.Hit, new Bump(h.At, h.Way, h.Speed, h.Wide, h.High, h.Slides).Bytes());
 

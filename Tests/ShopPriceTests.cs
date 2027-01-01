@@ -5,7 +5,7 @@ using Xunit;
 public class ShopPriceTests
 {
     static readonly string[] Cars = ["cars/kei.txt", "cars/super.txt"];
-    static readonly ShopPrices Prices = ShopPrices.Parse("gas 170\nrepair kei 800  # yen\nrepair super 9000");
+    static readonly ShopPrices Prices = ShopPrices.Parse("gas 170\nrepair kei 800  # yen\nrepair super 9000\nmod ram_bar 5000");
 
     [Fact]
     public void A_repair_costs_more_with_more_damage_and_for_a_better_car() =>
@@ -23,6 +23,8 @@ public class ShopPriceTests
     [InlineData("gas -5", "line 1: a price")]
     [InlineData("gas 170\nrepair kei", "line 2: write gas")]
     [InlineData("repair kei 800", "no price of gas")]
+    [InlineData("gas 170\nmod wings 5", "line 2: ")]
+    [InlineData("gas 170", "ram_bar")]
     public void A_mistake_in_the_file_is_named(string text, string says) => Assert.Contains(says, Assert.Throws<FormatException>(() => ShopPrices.Parse(text)).Message);
 
     [Fact]

@@ -28,8 +28,8 @@ public sealed partial class CityGame
     void ShowPaint(string name)
     {
         _forSale = _paintPlan.Cars.ContainsKey(DrivenFile) ? [null, .. _paintPlan.Looks] : [];
-        foreach (var look in _forSale) _carPictures.Draw(_renderer, _scene, _driven, _car.Values, OwnPaint(_driven, look));
-        _paintMenu.Show(name, Looks(), _purse.Money, TooDamaged(), _scene.Palette);
+        foreach (var look in _forSale) _carPictures.Draw(_renderer, _scene, _driven, _car.Values, OwnPaint(_driven, look), Barred(_driven));
+        _paintMenu.Show("Paint shop", name, Looks(), _purse.Money, TooDamaged(), _scene.Palette);
     }
 
     /// <summary>Why the car isn't painted now, or null.</summary>
@@ -42,7 +42,7 @@ public sealed partial class CityGame
     }
 
     PaintMenu.Look[] Looks() => Array.ConvertAll(_forSale, l => new PaintMenu.Look(l?.Name ?? FirstName(_driven, Me), _paintJobs.Costs(DrivenFile, l), _paintJobs.Owns(DrivenFile, l),
-        _paintJobs.On(DrivenFile)?.Name == l?.Name, _carPictures[_car.Values, OwnPaint(_driven, l)]));
+        _paintJobs.On(DrivenFile)?.Name == l?.Name, _carPictures[_car.Values, OwnPaint(_driven, l), Barred(_driven)]));
 
     void LeavePaint()
     {

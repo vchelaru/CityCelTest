@@ -21,6 +21,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 import kit
+import bars
 import bigcity
 import cars
 import countryside
@@ -590,6 +591,8 @@ def piece(name):
     elif kind == "load":                         # what the car you drive carries on a delivery
         piece("_".join(["carbody", *a[:-1]]))
         return loads.build(name, a[0] if len(a) > 1 else "kei", a[-1])
+    elif kind == "bar":                          # the ram bar on the nose of a car you can drive
+        bars.build(name, a[0] if a else "kei")
     elif kind in ("taxibody", "truckbody"):      # of the traffic: with copies of "wheel" too
         keep, kit.wheels = kit.wheels, lambda *a: None
         if kind == "truckbody":

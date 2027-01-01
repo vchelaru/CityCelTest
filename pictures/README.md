@@ -2,7 +2,7 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Towns](towns.md) · [Web version](web-version.md) · [Derby](derby.md) · [Watase](watase.md) · [Ram bars](ram-bars.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Night](night.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Towns](towns.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Night](night.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Wrecks and damage](wrecks-and-damage.md) · [Health bars](health-bars.md) · [Multiplayer](multiplayer.md) · [Arc driver](arc-driver.md) · [Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Cars](cars.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Hail ground](hail-ground.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
 
 ## [Towns](towns.md)
 
@@ -16,13 +16,13 @@ Click a topic to see all its pictures, newest first.
 
 <a href="derby.md"><img src="2026-12-31-derby/derby-bowl-clear.jpg" width="360" alt="Derby bowl from above: nothing loose on a starting place. The oval where a round begins and the middle where the cars stand afterwards are free of boxes and barrels, for up to 8 cars"></a>
 
+## [Ram bars](ram-bars.md)
+
+<a href="ram-bars.md"><img src="2026-12-31-ram-bars/mod-shop.jpg" width="360" alt="The shop for mods in Watase and in Sakura, its circle, its screen with the ram bar, and its sign on the map"></a>
+
 ## [Watase](watase.md)
 
 <a href="watase.md"><img src="2026-12-31-watase/tower-names.jpg" width="360" alt="Names on the department store, hotel, tower and bank in Watase, before and after, 14:00 and 20:00; the tower in Tenjin keeps its own"></a>
-
-## [Ram bars](ram-bars.md)
-
-<a href="ram-bars.md"><img src="2026-12-31-ram-bars/ram-bars-mock.jpg" width="360" alt="Mock: ram bars on every car to drive, style A (round pipes), and style B (yellow plate) on the small car"></a>
 
 ## [Far models](far-models.md)
 

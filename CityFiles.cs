@@ -6,6 +6,22 @@ using Stories;
 
 namespace CityCelTest;
 
+/// <summary>What is on a car besides what it is made of: a package of a quest, and the ram bar. Their models become a part of the car's own, so that it stays one draw and they bend with it.</summary>
+public readonly record struct Extras(LoadSize? Load, bool Bar)
+{
+    /// <summary>On the wire, see Kind.Load: one byte, or nothing when nothing is on it.</summary>
+    public byte[] Bytes() => this == default ? [] : [(byte)((Load is { } size ? (int)size + 1 : 0) | (Bar ? Barred : 0))];
+    const int Barred = 4;
+
+    /// <summary>What another player's computer says about this car there. Anything may be in it.</summary>
+    public static Extras Read(ReadOnlySpan<byte> bytes, CarValues car)
+    {
+        if (bytes.Length != 1 || bytes[0] > (Barred | 3)) return default;
+        var size = (bytes[0] & 3) is > 0 and var s ? (LoadSize)(s - 1) : (LoadSize?)null;
+        return new(size is { } l && CityFiles.Load(car, l) != null ? size : null, (bytes[0] & Barred) != 0);
+    }
+}
+
 /// <summary>Where the city's files are, and which models it needs.</summary>
 public static class CityFiles
 {
@@ -30,6 +46,12 @@ public static class CityFiles
     /// <summary>The model of this car while it carries something: the van's doors stand open for a large one.</summary>
     public static string Body(CarValues car, LoadSize? load) => car.Body == "carbody_van" && load == LoadSize.Large ? "carbody_vanopen" : car.Body;
 
+    /// <summary>The model of the ram bar on this car.</summary>
+    public static string Bar(CarValues car) => car.Body.Replace("carbody", "bar");
+
+    /// <summary>The files of the models that are on this car.</summary>
+    public static string[] On(CarValues car, Extras extras) => [.. new[] { extras.Load is { } size ? Load(car, size) : null, extras.Bar ? Bar(car) : null }.OfType<string>().Select(Model)];
+
     /// <summary>The picture of somebody who speaks: in this mood, or else as they usually look. Null: there is none of them.</summary>
     public static string? Portrait(string speaker, string mood, string? root = null)
     {
@@ -47,7 +69,7 @@ public static class CityFiles
 
     /// <summary>Every model that this city and these cars are drawn with.</summary>
     public static string[] Pieces(Region region, params CarValues[] cars) => region.All.SelectMany(l => l.Pieces).Select(p => p.Name).Concat(region.Hubs.Any(h => h.Railways.Count > 0) ? Railway.Moving : []).Concat(Countryside.Models).Concat(region.Plan.Land is { } land ? LandTrees.Models(land.Land).Concat(LandThings.Models) : []).SelectMany(n => new[] { n, Tall.Model(n) }).SelectMany(n => Catalog.HomeFrom(n) is { } whole ? new[] { n, whole } : [n, .. Tall.On(n)]).Distinct()
-        .SelectMany(n => HasFarthest(n) ? new[] { n, "far_" + n, "far_far_" + n } : HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Concat(Things.Kinds.Values.Where(k => k.Name != Things.Part && !k.Fixed).Select(k => k.Name)).Concat(Things.Wrecks).Concat(cars.SelectMany(c => new[] { c.Body, c.Wheel }.Concat(Enum.GetValues<LoadSize>().SelectMany(s => new[] { Body(c, s), Load(c, s) }).OfType<string>()))).Distinct().Order(StringComparer.Ordinal).ToArray();
+        .SelectMany(n => HasFarthest(n) ? new[] { n, "far_" + n, "far_far_" + n } : HasFar(n) ? new[] { n, "far_" + n } : new[] { n }).Append("mountain").Concat(Things.Kinds.Values.Where(k => k.Name != Things.Part && !k.Fixed).Select(k => k.Name)).Concat(Things.Wrecks).Concat(cars.SelectMany(c => new[] { c.Body, c.Wheel, Bar(c) }.Concat(Enum.GetValues<LoadSize>().SelectMany(s => new[] { Body(c, s), Load(c, s) }).OfType<string>()))).Distinct().Order(StringComparer.Ordinal).ToArray();
 
     /// <summary>The files of all cars to choose from, as cars/kei.txt.</summary>
     public static string[] Cars(string? root = null) => Directory.GetFiles(Path.Combine(root ?? Root, "cars"), "*.txt").Select(f => "cars/" + Path.GetFileName(f)).Order(StringComparer.Ordinal).ToArray();

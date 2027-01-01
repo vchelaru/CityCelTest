@@ -525,6 +525,9 @@ public sealed partial class Movables
 
     internal Vector2 Middle(int i, Vector2 origin) => new Vector2(_bodies[i].At.X, _bodies[i].At.Y) + _bodies[i].Origin - origin;
 
+    /// <summary>The way of a push into it, in its own directions ahead and left.</summary>
+    internal Vector2 Pushed(int i, Vector2 push) => _bodies[i].Axes.In(new(push, 0)) is var own ? new(own.X, own.Y) : default;
+
     /// <summary>How far it reaches from its middle along this way, and how high it is.</summary>
     internal (float From, float To, float High) Across(int i, Vector2 way)
     {

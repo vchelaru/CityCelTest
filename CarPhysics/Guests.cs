@@ -192,13 +192,13 @@ public sealed partial class Movables
 
 public sealed partial class Car
 {
-    /// <summary>A hit that another computer saw and this one didn't: the speed that it gives, and where, from the middle of the car in its own directions.</summary>
-    public void Shove(Vector2 change, Vector2 at)
+    /// <summary>A hit that another computer saw and this one didn't: the speed that it gives, and where, from the middle of the car in its own directions. met: see Blow.</summary>
+    public void Shove(Vector2 change, Vector2 at, Vector2? met = null)
     {
         const float fastest = 6;                        // rad/s
         var ahead = Direction(_heading);
         var arm = ahead * (at.X - Ahead) + Left(ahead) * at.Y;
-        Strikes(arm, change, -.7f, .7f, Bumper);
+        Strikes(arm, change, -.7f, .7f, Bumper, met);
         Kick(change);
         _velocity += change;
         _turning = Math.Clamp(_turning + Cross(arm, change) / Inertia, Math.Min(-fastest, _turning), Math.Max(fastest, _turning));

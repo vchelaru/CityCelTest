@@ -27,6 +27,7 @@ far_kajiya d9a20defffc33b40
 far_kimono 5ec6b7211dc2aab9
 far_kurashop 313295211dd3be20
 far_mainstation cc9eee0a8fc846f3
+far_modshop 4859c175fdf1c45d
 far_mushiko 6b5e53024720d2d4
 far_okeya 930b84c4e21a6005
 far_oldbank 43043a9b7b843135
@@ -52,6 +53,7 @@ kajiya d9a20defffc33b40
 kimono 5ec6b7211dc2aab9
 kurashop 313295211dd3be20
 mainstation cc9eee0a8fc846f3
+modshop 4859c175fdf1c45d
 mushiko 6b5e53024720d2d4
 okeya 930b84c4e21a6005
 oldbank 43043a9b7b843135

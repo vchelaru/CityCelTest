@@ -13,12 +13,12 @@ using Key = Microsoft.Xna.Framework.Input.Keys;
 
 namespace CityCelTest;
 
-/// <summary>What the paint shop shows over its room: a card with a picture for every look, what the marked one costs, and the player's money. Drawn with Gum, in the units and colors of the dashboard.</summary>
+/// <summary>What the paint shop and the shop for mods show over their rooms: a card with a picture for every look or mod, what the marked one costs, and the player's money. Drawn with Gum, in the units and colors of the dashboard.</summary>
 public sealed class PaintMenu : ShopPanel
 {
     public enum Order { None, Paint, Leave }
-    /// <summary>For one look: what a card shows. Costs: 0 when it is the player's. On: the car has it now.</summary>
-    public readonly record struct Look(string Name, int Costs, bool Owned, bool On, Texture2D? Picture);
+    /// <summary>For one look: what a card shows. Costs: 0 when it is the player's. On: the car has it now. About: what it does, in a line of its own.</summary>
+    public readonly record struct Look(string Name, int Costs, bool Owned, bool On, Texture2D? Picture, string About = "");
 
     const int Across = 2;
     const float Each = 212, High = 142, Between = 10;
@@ -26,7 +26,7 @@ public sealed class PaintMenu : ShopPanel
     sealed record Card(RectangleRuntime Mark, TextRuntime Name, TextRuntime Price, ContainerRuntime Tag);
     readonly List<Card> _cards = [];
     Look[] _looks = [];
-    TextRuntime _name = null!, _costs = null!, _left = null!, _rest = null!, _enter = null!;
+    TextRuntime _name = null!, _costs = null!, _left = null!, _rest = null!, _about = null!, _enter = null!;
     long _has;
     string? _damaged;
     bool _clicked;                                                              // on the look that is marked
@@ -35,12 +35,13 @@ public sealed class PaintMenu : ShopPanel
     public int Marked { get; private set; }
 
     /// <summary>looks: none for a car that can't be painted. damaged: why it isn't painted now. The one that the car has now is marked.</summary>
-    public void Show(string car, Look[] looks, long money, string? damaged, Palette palette)
+    public void Show(string title, string car, Look[] looks, long money, string? damaged, Palette palette)
     {
         (_looks, _has, _clicked, _damaged) = (looks, money, false, damaged);
         _cards.Clear();
         int rows = (looks.Length + Across - 1) / Across;
-        var all = Begin("Paint shop", looks.Length == 0 ? 170 : 34 + rows * (High + Between) + 107, money, palette);
+        float about = looks.Any(l => l.About != "") ? 24 : 0;
+        var all = Begin(title, looks.Length == 0 ? 170 : 34 + rows * (High + Between) + 107 + about, money, palette);
         if (looks.Length == 0)
         {
             Say(all, 30, 40, 22, Color.White, car);
@@ -51,9 +52,12 @@ public sealed class PaintMenu : ShopPanel
         for (int i = 0; i < looks.Length; i++) _cards.Add(Make(all, i));
         float y = 34 + rows * (High + Between) + 2;
         (_name, _costs) = (Say(all, 30, y, 25, Color.White), Say(all, -30, y, 25, Color.White, right: true));
+        _about = Say(all, 30, y + 32, 15, Color.White);
+        y += about;
         (_left, _rest) = (Say(all, 30, y + 32, 15, palette["chrome"].Mid), Say(all, -30, y + 32, 15, palette["chrome"].Mid, right: true));
-        _enter = Keys(all, ("W A S D", "D-pad", "Choose"), ("Enter", "A", "Buy"), ("Esc", "B", "Leave"))[1];
-        Mark(Array.FindIndex(looks, l => l.On));
+        (string, string, string)[] keys = [("Enter", "A", "Buy"), ("Esc", "B", "Leave")];
+        _enter = looks.Length > 1 ? Keys(all, [("W A S D", "D-pad", "Choose"), .. keys])[1] : Keys(all, keys)[0];
+        Mark(Math.Max(Array.FindIndex(looks, l => l.On), 0));
     }
 
     /// <summary>After a look was bought or put on, or the car was hit.</summary>
@@ -99,7 +103,7 @@ public sealed class PaintMenu : ShopPanel
         }
         var now = _looks[look];
         bool enough = now.Costs <= _has;
-        _name.Text = now.Name;
+        (_name.Text, _about.Text) = (now.Name, now.About);
         _costs.Text = now.Owned ? "Owned" : Yen(now.Costs);
         _costs.Color = now.Owned ? Green : enough ? Colors["yellow"].Mid : Red;
         _left.Color = _damaged != null && !now.On ? Red : Colors["chrome"].Mid;

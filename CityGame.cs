@@ -177,7 +177,7 @@ public sealed partial class CityGame : Game, ITogether
             // what the pictures before tried stays out of these: a bar stood in the middle of the next pictures, over what they looked at, and a destination behind the next map
             for (int n = 0; n < game._barTried.Length; n++) game.TryHealth(n, -1);
             (game.Destination, game._toRoad, game._click) = (null, null, null);
-            (game._purse, game._paintJobs) = (null!, null!);
+            (game._purse, game._paintJobs, game._mods) = (null!, null!, null!);
             game.LoadShops();
             game.Haze.Set(CityCelTest.Haze.Default);
             Finish(game.LoadCity());
@@ -360,8 +360,9 @@ public sealed partial class CityGame : Game, ITogether
         yield return 40;
         _mirror ??= new Mirror(GraphicsDevice, palette);
         _carMenu ??= new CarMenu();
-        _carPictures ??= new CarPictures(GraphicsDevice, Whole);
+        _carPictures ??= new CarPictures(GraphicsDevice, (car, bar) => bar ? WithBar(car) : Whole(car));
         _paintMenu ??= new PaintMenu();
+        _modMenu ??= new PaintMenu();
         _billMenu ??= new BillMenu();
         _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, StoriesNow);
         _hazePanel ??= SliderPanel.Of(palette, Haze);

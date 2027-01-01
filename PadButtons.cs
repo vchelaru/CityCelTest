@@ -69,6 +69,6 @@ public sealed partial class CityGame
         _dashboard.Pad = _flyKeys!.Kind = _worldMap.Kind = PadKind;
         _push = _buttons.Read(pad, last);
         _storyView.NameButtons(ButtonsLast);
-        _dashboard.Buttons = _flyKeys!.Buttons = _carMenu.Buttons = _pause.Buttons = _paintMenu.Buttons = _billMenu.Buttons = ButtonsLast;
+        _dashboard.Buttons = _flyKeys!.Buttons = _carMenu.Buttons = _pause.Buttons = _paintMenu.Buttons = _modMenu.Buttons = _billMenu.Buttons = ButtonsLast;
     }
 }

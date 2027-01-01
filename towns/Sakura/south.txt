@@ -27,7 +27,8 @@ lot on Senro_ura at 112 left = workshop name=桜町製作所
 lot on Fumikiri at 50 right = workshop name=桜町製作所
 lot on Fumikiri at 100 left = workshop name=桜町製作所
 lot on South_arc at 205 left = workshop name=桜町製作所
-lot on South_arc at 330 left = workshop name=桜町製作所
+# the garage that fits parts to cars, see talks/places.txt
+landmark modshop on South_arc at 330 left
 
 area houses -100,-85 -> 108,-15 built=.75
 area harbor -220,-200 -> 370,-40 house=3 townhouse=2

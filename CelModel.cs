@@ -111,20 +111,23 @@ public sealed class CelModel : IDisposable
     public CelModel(ToGraphics? graphics, string path, Palette palette, float scale = 1) : this(Path.GetFileNameWithoutExtension(path)) { foreach (var _ in Read(graphics, path, palette, scale)) { } }
     CelModel(string name) => Name = name;
 
-    /// <summary>The same in short steps, see Beside. load: the model of what lies on it.</summary>
-    public static IEnumerable<CelModel?> Steps(ToGraphics? graphics, string path, Palette palette, string? load = null)
+    /// <summary>With the models of what is on it.</summary>
+    public CelModel(ToGraphics? graphics, string path, Palette palette, string[] extras) : this(Path.GetFileNameWithoutExtension(path)) { foreach (var _ in Read(graphics, path, palette, 1, extras)) { } }
+
+    /// <summary>The same in short steps, see Beside. extras: the models of what is on it.</summary>
+    public static IEnumerable<CelModel?> Steps(ToGraphics? graphics, string path, Palette palette, params string[] extras)
     {
         var made = new CelModel(Path.GetFileNameWithoutExtension(path));
-        foreach (var _ in made.Read(graphics, path, palette, 1, load)) yield return null;
+        foreach (var _ in made.Read(graphics, path, palette, 1, extras)) yield return null;
         yield return made;
     }
 
     const int Some = 1 << 14;                              // corners or triangles in one step
 
-    IEnumerable<object?> Read(ToGraphics? graphics, string path, Palette palette, float scale, string? load = null)
+    IEnumerable<object?> Read(ToGraphics? graphics, string path, Palette palette, float scale, params string[] extras)
     {
-        var file = new MeshFile(path, palette, load);
-        if (scale == 1 && load == null && !CityGen.Catalog.InCode(Path.GetFileNameWithoutExtension(path))) _file = path;
+        var file = new MeshFile(path, palette, extras);
+        if (scale == 1 && extras.Length == 0 && !CityGen.Catalog.InCode(Path.GetFileNameWithoutExtension(path))) _file = path;
         var (v, ix, e) = (file.Corners, file.Index, file.Edges);
         Box = new BoundingBox(file.Box.Min * scale, file.Box.Max * scale);
         Triangles = ix.Length / 3;

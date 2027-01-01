@@ -16,14 +16,15 @@ public sealed class Purse(long money)
     }
 }
 
-/// <summary>shops.txt: what gas costs for a liter, and a repair for each percent of damage, by the file of the car.</summary>
-public sealed record ShopPrices(int Gas, Dictionary<string, int> Repairs)
+/// <summary>shops.txt: what gas costs for a liter, a repair for each percent of damage, by the file of the car, and each of the mods, by its name there.</summary>
+public sealed record ShopPrices(int Gas, Dictionary<string, int> Repairs, Dictionary<string, int> Mods)
 {
     /// <summary>Throws a FormatException that names the line.</summary>
     public static ShopPrices Parse(string text)
     {
         int? gas = null;
         var repairs = new Dictionary<string, int>();
+        var mods = new Dictionary<string, int>();
         int number = 0;
         foreach (var raw in text.Split('\n'))
         {
@@ -33,10 +34,12 @@ public sealed record ShopPrices(int Gas, Dictionary<string, int> Repairs)
             int Yen(string word) => int.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out int yen) && yen > 0 ? yen : throw new FormatException($"shops.txt, line {number}: a price is a whole number of yen above 0, not '{word}'");
             if (words is ["gas", var liter]) gas = Yen(liter);
             else if (words is ["repair", var car, var percent]) repairs[$"cars/{car}.txt"] = Yen(percent);
-            else throw new FormatException($"shops.txt, line {number}: write gas <yen>, or repair <car> <yen>");
+            else if (words is ["mod", var mod, var price]) mods[CityCelTest.Mods.All.Any(m => m.Id == mod) ? mod : throw new FormatException($"shops.txt, line {number}: there is no mod '{mod}'")] = Yen(price);
+            else throw new FormatException($"shops.txt, line {number}: write gas <yen>, repair <car> <yen>, or mod <name> <yen>");
         }
         if (gas == null) throw new FormatException("shops.txt has no price of gas");
-        return new(gas.Value, repairs);
+        foreach (var (id, _, _) in CityCelTest.Mods.All) if (!mods.ContainsKey(id)) throw new FormatException($"shops.txt has no price of the mod {id}");
+        return new(gas.Value, repairs, mods);
     }
 
     /// <summary>For all of the damage, in whole percent. 0 for a car without a price, which can't be repaired there.</summary>
