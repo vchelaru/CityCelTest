@@ -101,8 +101,9 @@ public static class SceneActions
     }
 
     /// <summary>details: name. The player types it, and {player} in a line is that from then on.</summary>
-    internal sealed class Ask(QuestRow row) : QuestAction
+    internal sealed class Ask(QuestRow row) : QuestAction, IAsks
     {
+        public string What => _what;
         readonly string _what = row.Details == "name" ? row.Details : throw new FormatException($"'{row.Details}' is nothing to ask: write name");
         bool _told;
         public override void Begin(Story story) => _told = false;
@@ -123,20 +124,26 @@ public static class SceneActions
         public override bool Step(Story story, float seconds) => !Game(story).QuestShop;
     }
 
-    /// <summary>details: "23:30". The clock stands still there until the quest ends. With "9:00, goes on" it stays that hour at the end, and only a quest that is left gives the old one back.</summary>
+    /// <summary>details: "23:30". The clock stands still there until the quest ends. With "9:00, goes on" it stays that hour at the end, and only a quest that is left gives the old one back.
+    /// With "17:00, 18:20 at arrival" the hour moves with the way of the next drive, whatever time the player takes: 17:00 where it begins, 18:20 where it ends, and it stays that afterwards.</summary>
     sealed class Hour : QuestAction
     {
         readonly double _hour;
+        readonly double? _arrives;
         readonly bool _stays;
         public Hour(QuestRow row)
         {
+            const string arrival = " at arrival";
             var w = row.Details.Split(',', StringSplitOptions.TrimEntries);
-            _stays = w is [_, "goes on"];
-            // spreadsheet programs like to add the seconds
-            _hour = w.Length == (_stays ? 2 : 1) && (Day.Clock(w[0]) ?? (TimeOnly.TryParseExact(w[0], "H:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t.ToTimeSpan().TotalHours : null)) is { } hour
-                ? hour : throw new FormatException($"'{row.Details}' is no time: write it as 23:30, or as '9:00, goes on' when the day goes on from there after the quest");
+            var bad = new FormatException($"'{row.Details}' is no time: write it as 23:30, as '9:00, goes on' when the day goes on from there after the quest, or as '17:00, 18:20 at arrival' when it gets later along the next drive");
+            _hour = w.Length is 1 or 2 && Clock(w[0]) is { } hour ? hour : throw bad;
+            if (w is [_, var then] && then.EndsWith(arrival)) _arrives = Clock(then[..^arrival.Length].Trim()) is { } later && later > _hour ? later : throw bad;
+            else if (w.Length == 2 && w[1] != "goes on") throw bad;
+            _stays = w.Length == 2;
         }
-        public override void Begin(Story story) => Game(story).HoldHour(_hour, _stays);
+        // spreadsheet programs like to add the seconds
+        static double? Clock(string text) => Day.Clock(text) ?? (TimeOnly.TryParseExact(text, "H:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t.ToTimeSpan().TotalHours : null);
+        public override void Begin(Story story) => Game(story).HoldHour(_hour, _stays, _arrives);
     }
 
     /// <summary>details: none or normal.</summary>

@@ -75,6 +75,11 @@ public sealed class SpotCircles(GraphicsDevice device, Effect fx, Color color) :
     /// <summary>Whether a car at a place is on the same ground as the circle, and not on a deck above it or a street below.</summary>
     public bool Holds(Spot spot, System.Numerics.Vector2 car, float height) => Find(spot)?.Mesh?.Floor(car - spot.Place) is { } z && MathF.Abs(z - height) < 1.5f;
 
+    /// <summary>For who writes a quest: why a car that stands at a place doesn't count as there.</summary>
+    public string WhyNot(Spot spot, System.Numerics.Vector2 car, float height) => Find(spot) is not { } c ? "the place has no circle" : c.Mesh is not { } mesh ? "its circle isn't made yet"
+        : mesh.Floor(car - spot.Place) is not { } z ? System.FormattableString.Invariant($"the ground of its circle doesn't reach the car: water, a step or a wall lies between the place and {car - spot.Place} from it, and the circle has {mesh.Index.Count / 3} triangles")
+        : System.FormattableString.Invariant($"the circle lies at {z:0.0} m there and the car at {height:0.0} m");
+
     public bool HasRims
     {
         get

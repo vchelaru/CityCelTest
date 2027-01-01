@@ -61,6 +61,7 @@ public sealed class PauseMenu
     readonly Action? _exit;
     readonly ITogether? _together;
     readonly Sharpness? _sharpness;
+    readonly HintsShown? _hints;
     readonly Func<((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But)> _stories;
     readonly string[] _typed;
     Action? _named;                                                             // what a quest that asks for the name does with it
@@ -75,9 +76,10 @@ public sealed class PauseMenu
     string _made = "";                                                          // what the window says now
     (float, float) _canvas;
 
-    /// <summary>After the dashboard, which starts Gum. exit: null where a game can't close itself. together: null where nobody else can join. sharpness: null for a window without that row. stories: all that can be played from here, how to leave the one that plays, and why none can begin now.</summary>
-    public PauseMenu(Palette palette, Action restart, Action? exit, ITogether? together = null, Sharpness? sharpness = null, Func<((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But)>? stories = null)
+    /// <summary>After the dashboard, which starts Gum. exit: null where a game can't close itself. together: null where nobody else can join. sharpness: null for a window without that row. hints: the same for the row of the key hints. stories: all that can be played from here, how to leave the one that plays, and why none can begin now.</summary>
+    public PauseMenu(Palette palette, Action restart, Action? exit, ITogether? together = null, Sharpness? sharpness = null, Func<((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But)>? stories = null, HintsShown? hints = null)
     {
+        _hints = hints;
         (_stories, _typed) = (stories ?? (() => ([], null, null)), together?.Typed ?? ["", "", ""]);
         (_palette, _restart, _exit, _together, _sharpness) = (palette, restart, exit, together, sharpness);
         _root.Dock(Dock.Fill);
@@ -160,9 +162,16 @@ public sealed class PauseMenu
     string Told => _stories() is var (all, leave, but) ? $"{string.Join(' ', all.Select(q => q.Title))} {leave?.Title} {but}" : "";
     string Says => $"{_page} {_missing} {_together?.On} {(_page == Page.Join ? $"{Status} {string.Join(' ', _together!.Games)}" : "")} {Told} {string.Join('\n', (_together?.Lines ?? []).Concat(_together?.Internet ?? []))}";
 
+    /// <summary>The rows have just been made and the mouse still lies where it was then: what it clicks now was meant for a row that stood there before, as the second half of a double click is.</summary>
+    bool Stale => Gum.Forms.FormsUtilities.Cursor is { } mouse && (mouse.X, mouse.Y) == _mouseWas && System.Diagnostics.Stopwatch.GetElapsedTime(_madeAt).TotalSeconds < Settles;
+    const double Settles = .5;                                                  // seconds: longer than between the clicks of a double click
+    (int, int) _mouseWas;
+    long _madeAt;
+
     void Make()
     {
         _made = Says;
+        (_mouseWas, _madeAt) = (Gum.Forms.FormsUtilities.Cursor is { } mouse ? (mouse.X, mouse.Y) : default, System.Diagnostics.Stopwatch.GetTimestamp());
         object? chosen = _chosen < _rows.Count ? _rows[_chosen].Key : null;
         var (first, caret) = _rows.Count > 0 ? (_rows[0].Key, _rows[0].Box?.CaretIndex) : (null, null);          // somebody may be typing while a game is found
         foreach (var r in _rows) if (r.Box != null) r.Box.IsFocused = false;
@@ -201,6 +210,16 @@ public sealed class PauseMenu
             {
                 Row("Host a game", () => { if (_together.CanHost()) Go(Page.Host); });
                 Row("Join a game", () => Go(Page.Join));
+            }
+            if (_hints != null)
+            {
+                int number = _rows.Count;
+                Row(_hints.Text, Turn, _ => Turn(), _hints);
+                void Turn()
+                {
+                    _hints.Turn();
+                    _rows[number].Text!.Text = _hints.Text;
+                }
             }
             if (_sharpness != null)
             {
@@ -316,7 +335,7 @@ public sealed class PauseMenu
                 why.Anchor(Anchor.Center);
                 why.Y = 11;
             }
-            row.Click += (_, _) => action();
+            row.Click += (_, _) => { if (!Stale) action(); };
             row.RollOn += (_, _) => { if (_rows[_chosen].Box == null) Choose(number); };          // not while somebody types
             _rows.Add((key ?? name, mark, text, null, action, turn));
         }

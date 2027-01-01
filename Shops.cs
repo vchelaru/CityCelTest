@@ -44,7 +44,7 @@ public sealed partial class CityGame
     {
         Session?.Note($"enter spot={spot.Name}");
         if (spot.Opens == StoryBook.Bed) { if (!EventOff(Online.Held.Shops)) GoToBed(spot); }
-        else if (spot.Opens != null) Open(spot.Opens);
+        else if (spot.Opens != null) Open(spot.Opens, spot.Called);
     }
 
     /// <summary>A row of a quest: the repair shop where the car stands, and one repair there costs nothing. When the shop is left, or the quest is, that is over.</summary>
@@ -52,14 +52,14 @@ public sealed partial class CityGame
     {
         _story.Undo("repair", LeaveShop);
         _repairFree = true;
-        _questShop = _repairFree = Open("repair_shop");
+        _questShop = _repairFree = Open("repair_shop", _story.Book.Spots.Where(s => s.Opens == "repair_shop").MinBy(s => System.Numerics.Vector2.Distance(s.Place, _car.State.InWorld))?.Called);
         Session?.Note($"quest repair free open={(_questShop ? 1 : 0)}");
     }
     /// <summary>The shop that a quest opened is still open.</summary>
     internal bool QuestShop => _questShop;
 
-    /// <summary>False: not during the event that runs.</summary>
-    bool Open(string shop)
+    /// <summary>False: not during the event that runs. called: the name of this one, for its screen.</summary>
+    bool Open(string shop, string? called = null)
     {
         if (EventOff(Online.Held.Shops)) return false;
         TakeHits();
@@ -77,9 +77,9 @@ public sealed partial class CityGame
         car.Place(default, -.62f);
         _shown = car.State;
         string name = _car.Values.Name.Replace('_', ' ');
-        if (_shop == "paint_shop") ShowPaint(name);
-        else if (_shop == "mod_shop") ShowMods(name);
-        else _billMenu.Show(_shop == "gas_station" ? "Gas station" : "Repair shop", name, TheBill(), _purse.Money, _scene.Palette);
+        if (_shop == "paint_shop") ShowPaint(called ?? "Paint shop", name);
+        else if (_shop == "mod_shop") ShowMods(called ?? "Mods", name);
+        else _billMenu.Show(called ?? (_shop == "gas_station" ? "Gas station" : "Repair shop"), name, TheBill(), _purse.Money, _scene.Palette);
         return true;
     }
 

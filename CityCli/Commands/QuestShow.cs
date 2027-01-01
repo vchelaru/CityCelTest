@@ -16,16 +16,16 @@ static class QuestShow
     const int Columns = 4;
     /// <summary>The player's name on the sheet: a line says it as it does for somebody who typed one.</summary>
     internal const string Example = "Alex";
+    const float Near = 40;                                                      // m around the car that a picture of it can show
     /// <summary>The game of the run before, in a game that stays open, while it is still in the same city.</summary>
     internal static CityGame? _game;
     static readonly float[] OnTheWay = [.02f, .35f, .7f];                       // shares of a drive
     static readonly float[] OfAMove = [0, 1 / 3f, 2 / 3f];                      // shares of a move of the camera; its end comes last
 
-    /// <summary>from: the point that it begins at, or null for its first row. only: it ends where that point does. pad: as a player with a gamepad sees it, and not one with keys.</summary>
-    public static string Run(CityGen.Region region, string name, string folder, Microsoft.Xna.Framework.Point size, string? from = null, bool only = false, bool pad = false)
+    /// <summary>A hidden game of this city as a new game has it. again: it is the one of the run before, in a game that stays open, and no city was loaded.</summary>
+    internal static (CityGame Game, bool Again) Game(CityGen.Region region, Microsoft.Xna.Framework.Point size)
     {
-        Directory.CreateDirectory(folder);
-        bool again = OpenGame.Same && _game != null && _game.AsNew();        // in a game that stays open: the one of the run before, in the same city
+        bool again = OpenGame.Same && _game != null && _game.AsNew();
         var game = _game!;
         if (!again)
         {
@@ -35,6 +35,14 @@ static class QuestShow
             game.Runs = new CityRuns(Array.Empty<string>());
         }
         _game = OpenGame.Serves ? game : null;
+        return (game, again);
+    }
+
+    /// <summary>from: the point that it begins at, or null for its first row. only: it ends where that point does. pad: as a player with a gamepad sees it, and not one with keys.</summary>
+    public static string Run(CityGen.Region region, string name, string folder, Microsoft.Xna.Framework.Point size, string? from = null, bool only = false, bool pad = false)
+    {
+        Directory.CreateDirectory(folder);
+        var (game, again) = Game(region, size);
         var (story, taken, cells, panned, failed) = (game.Story, new List<string>(), new List<Microsoft.Xna.Framework.Color[]>(), 1f, 0);
         var (moved, movedAt) = (new List<Microsoft.Xna.Framework.Color[]>(), "");    // the move of the camera that is on its way: what it showed so far, and its row
         var playing = story.Book.Played.Find(q => q.Quest.Name == name)!;
@@ -44,6 +52,9 @@ static class QuestShow
         bool asks = playing.Rows.Any(r => r.Action is SceneActions.Ask);        // it asks the name itself: the player has none until then, as at the first start
         if (!asks) game.Name(Example);
         if (playing.Opens is { } open) Fit(open);
+        var later = story.Book.Spots.Where(s => s.Asks && s.After.Contains(name)).ToList();    // spots of talks/ that are there only after it
+        string Of(Stories.Spot s) => $"spot {s.Name}{(s.Opens == null ? "" : $" (opens {s.Opens})")}";
+        foreach (var s in later) taken.Add($"{Of(s)} waits for {name}: {(story.Waiting.Contains(s) ? "it is THERE before it" : "not there before it")}");
         int jumped = game.Jumped;
         game.PlayQuest(playing, from);
         for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Passes; game.RunOneFrame())
@@ -115,7 +126,7 @@ static class QuestShow
             else if (game.StoryView.Talks)
             {
                 game.StoryView.Finish();
-                Picture($"{(fails == null ? "" : $"{fails}, made to happen: ")}{story.Speaker}{(story.Mood == "" ? "" : $" ({story.Mood})")}: {story.Text}");
+                Picture($"{(fails == null ? "" : $"{fails}, made to happen: ")}{story.Speaker}{(story.Mood == "" ? "" : $" ({story.Mood})")}: {story.Text}{(game.BoxCutsCar ? ", THE BOX CUTS THE CAR" : "")}");
                 game.StoryView.Press();
             }
         }
@@ -123,6 +134,7 @@ static class QuestShow
         bool ended = story.Playing == null;
         story.Leave();                                                          // after one point alone: the tests share a game, and what a quest hides would stay hidden
         for (int i = 0; i < 3 || game.Darkens || game.Cover > 0; i++) game.RunOneFrame();
+        if (ended) foreach (var s in later) taken.Add($"{Of(s)}: {(story.Waiting.Contains(s) ? "there after it" : "NOT there after it: what else does it wait for?")}");
         if (ended) Picture("after it");
         game.Name("");
         game.ButtonsLast = false;
@@ -133,12 +145,24 @@ static class QuestShow
         taken.Add($"{sheet}  all {cells.Count} pictures, each with its number, point and row");
         return string.Join('\n', taken);
 
-        // A quest that lies in wait begins where the player's own car stopped, in the state that it waits for.
+        // A quest that lies in wait begins where the player's own car stopped, in the state that it waits for. First the car stops there as a new game has it, and nothing may begin.
+        // It is wrecked where a new game begins and carried to the place then: what it lost lies there, as a player's car lost it on the way.
         void Fit(QuestActions.Open open)
         {
-            game.CarryTo(open.Spot.Place);
-            for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Jumps || game.Cover > 0; game.RunOneFrame())
-                if (since.Elapsed.TotalMinutes > 1) throw new CliError($"{name}: the car never came to {open.Spot.Name}, where it waits");
+            void Carry()
+            {
+                game.CarryTo(open.Spot.Place);
+                for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Jumps || game.Cover > 0; game.RunOneFrame())
+                    if (since.Elapsed.TotalMinutes > 1) throw new CliError($"{name}: the car never came to {open.Spot.Name}, where it waits");
+            }
+            if (open.Text != "")
+            {
+                Carry();
+                for (int i = 0; i < 30; i++) game.RunOneFrame();
+                taken.Add($"a whole car stops at {open.Spot.Name} with no quest finished: {(story.Playing is { } began ? $"{began.Quest.Name} BEGINS, though {name} waits for: {open.Text}" : $"nothing begins, as {name} waits for: {open.Text}")}");
+                story.Leave();
+                game.ToStart();
+            }
             foreach (var (what, over, _) in open.States)
                 for (int hits = 0; what == "damage" && game.DamagePercent <= over; hits++)
                 {
@@ -147,7 +171,8 @@ static class QuestShow
                     for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Condition == was && since.Elapsed.TotalSeconds < 20;) game.RunOneFrame();
                     if (game.Condition == was || hits > 60) throw new CliError($"{name}: the car never got {what} over {over}, which it waits for");
                 }
-            taken.Add($"the car stands at {open.Spot.Name}{(open.Text == "" ? "" : $", where {name} waits for: {open.Text}")}, with damage {game.DamagePercent} %");
+            Carry();
+            taken.Add($"the car stands at {open.Spot.Name}{(open.Text == "" ? "" : $", where {name} waits for: {open.Text}")}, with damage {game.DamagePercent} %{(game.LostNear < Near ? FormattableString.Invariant($", and a part that it lost lies {game.LostNear:0} m from it, in the pictures") : "")}");
         }
 
         string Where() => story.Playing is { } q ? $"{q.Rows[story.Row].Point}, row {q.Lines[story.Row]}" : "the end";
@@ -209,15 +234,17 @@ static class QuestShow
             var (quest, goal) = (story.Current!, story.Active(story.Current!)!.Place);
             var driver = new Driver(new RoadMap(game.Region), game.Cars, goal, Speed, game.CarNow);
             for (int i = 0; i < 120; i++) game.RunOneFrame();
-            float all = 0, driven = 0, hardest = 0;
+            float all = 0, driven = 0, hardest = 0, stood = 0;
             int next = 0;
-            while (story.Doing is { Drives: true })
+            var to = story.DrivesTo;                                          // the next row can be a drive too, to another place
+            while (story.Doing is { Drives: true } && story.DrivesTo == to)
             {
                 game.Drive(driver.Next(game.CarNow), (float)Car.Step);
                 driven += (float)Car.Step;
                 all = Math.Max(all, driver.Left);
                 if (next < OnTheWay.Length && all > 0 && 1 - driver.Left / all >= OnTheWay[next]) { next++; Picture(FormattableString.Invariant($"driving, {driven:0} s on the way")); }
                 if (driver.Lost || driven > Math.Max(400, 3 * all / Speed)) throw new CliError($"{quest.Title}: the way to {goal} ends at {game.Car.InWorld}: {(driver.Lost ? "no road leads there" : driver.Why)}{(driver.Arrived ? "the car stands there, and the quest doesn't go on" : "")}");
+                if (driver.Arrived && (stood += (float)Car.Step) > 20) throw new CliError($"{quest.Title}: the car stands at {goal} and the quest doesn't go on: {game.WhyNotThere()}");
                 if (driver.Arrived) game.RunOneFrame();                       // after a long way the circle of the place is still on the ground that was loaded at the last picture
                 story.Drive(game.Car.InWorld, game.Car.Speed);
                 game.StepQuest((float)Car.Step);

@@ -60,6 +60,7 @@ public sealed partial class CityGame : Game, ITogether
     StoryView _storyView = null!;
     PauseMenu _pause = null!;
     readonly Sharpness _sharpness;
+    readonly HintsShown _hints;
     readonly string? _settings;                                                 // the file of KeptSettings
     FrameQueue _queue = null!;
     internal FrameQueue Queue => _queue;
@@ -176,6 +177,7 @@ public sealed partial class CityGame : Game, ITogether
             game.HandPadIs = default;
             if (game.Together) game.Over();                                    // the pictures before may have played with others, and those after them would not be alone
             game._sharpness.Reset();
+            game._hints.Reset();
             // what the pictures before tried stays out of these: a bar stood in the middle of the next pictures, over what they looked at, and a destination behind the next map
             for (int n = 0; n < game._barTried.Length; n++) game.TryHealth(n, -1);
             (game.Destination, game._toRoad, game._click) = (null, null, null);
@@ -207,6 +209,7 @@ public sealed partial class CityGame : Game, ITogether
         _settings = _runs.Active || mapOnly || Hidden.Asked || Web ? null : Sharpness.File;
         ((ITogether)this).Typed[PauseMenu.Name] = KeptSettings.Read(_settings, "name") ?? "";
         _sharpness = _runs.Active || mapOnly || Hidden.Asked ? new() : new(_settings, Sharpness.Playing);        // pictures and measurements don't depend on what was chosen here, and stay at 2x
+        _hints = new(_runs.Active || mapOnly || Hidden.Asked ? null : _settings);
         if (!_runs.Active && !mapOnly && !Beside.Alone)
         {
             _begun = Task.Run(BeginCity);
@@ -367,7 +370,7 @@ public sealed partial class CityGame : Game, ITogether
         _modMenu ??= new PaintMenu();
         _billMenu ??= new BillMenu();
         _sleepMenu ??= new SleepMenu();
-        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, StoriesNow);
+        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, StoriesNow, _hints);
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
@@ -409,7 +412,7 @@ public sealed partial class CityGame : Game, ITogether
     {
         if (!Night.On) return around.Batches;
         _nightLights ??= _renderer.Night = new NightLights(GraphicsDevice, _fx);
-        foreach (var r in around.Regions) _nightLights.Add(r.Built);
+        foreach (var r in around.Regions) _nightLights.Add(r.Built, _scene.Palette);
         var lamps = new List<Copy>();
         foreach (var hub in around.Regions.SelectMany(r => r.Built.Region.Plan.Hubs.Zip(r.Built.Region.Hubs)))
             foreach (var road in hub.First.Roads.Where(r => r.Class == "avenue"))
@@ -819,6 +822,7 @@ public sealed partial class CityGame : Game, ITogether
             if (OwnSky && Pressed(Keys.T)) _day.Next();
             if (OwnSky && (Pressed(Keys.OemPeriod) || Pushed(Buttons.DPadRight))) _day.Shift(1);
             if (OwnSky && (Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft))) _day.Shift(-1);
+            if (Pressed(Keys.I) || Pushed(Buttons.RightStick)) _hints.Turn();
             if (Pressed(Keys.C) || Pushed(Buttons.Y))
             {
                 _free = !_free;
@@ -1033,6 +1037,21 @@ public sealed partial class CityGame : Game, ITogether
     internal bool ShowsKeys => _dashboard.ShowsKeys;
     internal Dashboard Dashboard => _dashboard;
     internal string Hints => _dashboard.Hints;
+    internal HintsShown HintsShown => _hints;
+    string? _hintsTold;                                                         // what the screen said about the hints that are off
+
+    /// <summary>The hints are off and would be on screen now: the first time after each start and each switching off, the screen says for some seconds how they come back.</summary>
+    void TellHints(bool wanted)
+    {
+        if (_hints.On)
+        {
+            if (_hintsTold == null) return;
+            if (_notice?.Text == _hintsTold) _notice = null;
+            _hintsTold = null;
+            Session?.Note("hints on");
+        }
+        else if (wanted && _hintsTold == null) Notify(_hintsTold = HintsShown.Off(ButtonsLast ? PadNames.Of(HintsShown.Button, PadKind) : null), "hints off");
+    }
     internal string DryKey => _dashboard.DryKey;
     internal bool ShowsFlyKeys => _flyKeys!.All.Visible;
     internal FlyCamera Fly => _fly;
@@ -1218,7 +1237,9 @@ public sealed partial class CityGame : Game, ITogether
         SlowFrames.Did(FramePart.Finish);
         _hazePanel.Follow(!Waits && !_storyView.Talks);
         _cloudPanel.Follow(!Waits && !_storyView.Talks);
-        _flyKeys!.All.Visible = _free && !_runs.Active && Stage.Now == null && !Waits && !_storyView.Talks && !paused;
+        bool flyKeys = _free && !_runs.Active && Stage.Now == null && !Waits && !_storyView.Talks && !paused;
+        _flyKeys!.All.Visible = _hints.On && flyKeys;
+        TellHints(flyKeys);
         // into the same picture as the scene
         var picture = _renderer.Picture;
         var fromWindow = Matrix.CreateScale((float)picture.X / WindowSize.X, (float)picture.Y / WindowSize.Y, 1);
@@ -1230,7 +1251,10 @@ public sealed partial class CityGame : Game, ITogether
             bool stage = _storyView.Talks || _story.Stages || _dark > 0;
             _dashboard.Quest = (_story.Playing != null, _story.Stages);
             _dashboard.Event = InEvent;
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, _route, stage, !stage && !Waits && !paused && _drove < Learned, OnMaps(), GasShare, _signal.Lit ? _signal.Side : 0);
+            _dashboard.ShowHints = _hints.On;
+            bool keys = !stage && !Waits && !paused && _drove < Learned;
+            TellHints(keys);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, _route, stage, keys, OnMaps(), GasShare, _signal.Lit ? _signal.Side : 0);
             _mirror.DrawGlass();
         }
         else if (_flyKeys.All.Visible) Hud.Draw(FlyLayer, picture);

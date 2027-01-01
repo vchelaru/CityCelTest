@@ -9,7 +9,7 @@ public class SleepTests(Xunit.Abstractions.ITestOutputHelper output)
     public void The_player_chooses_the_hour_sleeps_and_wakes_up_where_the_car_parks()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")].Replace("hub Beta", "place home on Side at 40 east\nplace parking on Back at 30 north\nhub Beta"));
-        f.Write("talks/home.txt", "spot home\nplace home\nradius 5\naction Sleep\nopens bed\nparks parking");
+        f.Write("talks/home.txt", "spot home\nplace home\nradius 5\naction Sleep\nname Yuki's\nopens bed\nparks parking");
         var told = f.Draw("sleep");
         Assert.True(told.Code == 0, told.Text);
         output.WriteLine(told.Text);

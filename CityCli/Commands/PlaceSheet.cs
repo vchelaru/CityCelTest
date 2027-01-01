@@ -18,16 +18,7 @@ static class PlaceSheet
         if (places.Count == 0) return $"{part} has no places. A place is a line \"place <name> on <road> at <x or y> <side>\" in city.txt or towns/, which P writes in the game";
         if (text) return string.Join('\n', Words(part, places));
         Directory.CreateDirectory(folder);
-        bool again = OpenGame.Same && QuestShow._game != null && QuestShow._game.AsNew();
-        var game = QuestShow._game!;
-        if (!again)
-        {
-            Blender.Export(City.ToExport(region));
-            game = CityGame.Take(new CityRuns([new CityRuns.Shot("", "", 0, 0, 0, Map: true)], "out", null, size: size) { Traffic = true });
-            game.ShowMap(false);
-            game.Runs = new CityRuns(Array.Empty<string>());
-        }
-        QuestShow._game = OpenGame.Serves ? game : null;
+        var game = QuestShow.Game(region, size).Game;
 
         string File(string? of) => Path.Combine(folder, $"{town}{(of == null ? "" : "_" + (of == "" ? "city" : of))}_places.png");
         var whole = new Sheet(File(section), Math.Min(Columns, places.Count), places.Count);

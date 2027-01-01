@@ -4,7 +4,7 @@ using CityGen;
 namespace CityCelTest;
 
 /// <summary>
-/// What the map marks at a place. With a kind it is a sign of MapSigns, for a place where the player can do something, and the name says what: "Buy gas".
+/// What the map marks at a place. With a kind it is a sign of MapSigns, for a place where the player can do something, and the name is what the place is called: "Oki's Repair Shop".
 /// Without a kind it is only a name of the land, such as a pass.
 /// </summary>
 public readonly record struct Sight(string Kind, double X, double Y, string Name = "");

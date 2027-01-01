@@ -49,6 +49,7 @@ public sealed partial class CityGame
     internal void CarryTo(Flat stop)
     {
         BeginJump(Jump(stop));
+        ArriveLater();
         TurnOff(false);
         if (_darkTo > 0) Darken(0, 0);
     }
@@ -63,6 +64,7 @@ public sealed partial class CityGame
         if (_questShop && _story.Doing is not SceneActions.Repair) LeaveShop();  // H began its point again
         if (_story.Changes != _keptAt && (_keptAt = _story.Changes) > 0 && _story.Book.Played.Count > 0 && string.Join(' ', _story.Finished) is var done && done != _kept) KeptSettings.Write(_settings, "finished", _kept = done);
         if (_off && _story.Doing is { Drives: true }) TurnOff(false);
+        StepLater();
         _drove = _story.Doing is { Drives: true } ? _drove + (MathF.Abs(_car.State.Speed) > 1 ? step : 0) : 0;
         if (_darkTo > 0 && _story.Doing is { Drives: true }) Darken(0, ComesBack);          // nobody drives in the dark
         if (!_story.Stages && !_showsPlace) (_look, _lookFrom) = (null, null);
@@ -79,6 +81,9 @@ public sealed partial class CityGame
             _day.Set(hour);
         };
     }
+
+    /// <summary>For the sheet of a quest: why the car isn't at the place that the quest leads to, though it stands there.</summary>
+    internal string WhyNotThere() => _story.DrivesTo is { } spot ? _circles.WhyNot(spot, _car.State.InWorld, _car.State.Height) : "no quest leads anywhere";
 
     /// <summary>The line on the map to where the quest leads, once it is there.</summary>
     internal Flat[]? WayOfQuest() => _route is { Leads: true } line && line.Goal == Goal ? [.. line.Points] : null;
@@ -113,13 +118,42 @@ public sealed partial class CityGame
         BeginRain();
     }
 
-    internal void HoldHour(double hour, bool stays)
+    internal void HoldHour(double hour, bool stays, double? atArrival = null)
     {
         double before = _day.Hour;
         _story.Undo("hour", () => _day.Set(before), stays);
-        _story.Undo("clock", () => _day.Stands = false);
+        _story.Undo("clock", () => { _day.Stands = false; _later = null; });
         _day.Stands = true;
         _day.Set(hour);
+        _later = atArrival is { } to ? (hour, to, 0, 0, false) : null;
+    }
+
+    /// <summary>The hour that gets later along the next drive of the quest: at its start and at its end, the longest way that was left, the largest share of it that is driven, and whether that drive has begun.</summary>
+    (double From, double To, float Far, float Share, bool Drives)? _later;
+
+    /// <summary>The share of a way that is driven, when so much of it is left. It never gets smaller: a detour doesn't turn the clock back.</summary>
+    internal static float ShareDriven(float left, float far, float before) => far <= 0 ? before : Math.Clamp(Math.Max(before, 1 - left / far), 0, 1);
+
+    /// <summary>The clock follows the way and not the time, so that a quick driver and a slow one arrive in the same light.</summary>
+    void StepLater()
+    {
+        if (_later is not var (from, to, far, share, drives)) return;
+        if (_story.Doing is { Drives: true } && Goal is { } goal)
+        {
+            float left = _route is { Leads: true } line && line.Goal == goal ? line.Left : Flat.Distance(_car.State.InWorld, goal);
+            far = Math.Max(far, left);
+            share = ShareDriven(left, far, share);
+            _later = (from, to, far, share, true);
+            _day.Set(from + (to - from) * share);
+        }
+        else if (drives) ArriveLater();
+    }
+
+    void ArriveLater()
+    {
+        if (_later is not { } later) return;
+        _day.Set(later.To);
+        _later = null;
     }
 
     /// <summary>The houses whose windows a quest lights, among others that it keeps dark. Two at most: another one takes the place of the first.</summary>
@@ -174,8 +208,14 @@ public sealed partial class CityGame
     {
         _lookFrom = seconds > 0 ? View() : null;
         _lookOver = over;
+        if (place != null && !over) place = StoryPlaces.Framed(place, LookHigh, LookTo, _car.State.InWorld, _car.State.Heading, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight, CameraAim.Lens, (float)WindowSize.Y / WindowSize.X, StoryView.TalkCovers);
         (_look, _looked, _lookFor) = (place, 0, seconds);
     }
+    const float LookHigh = 2.2f, LookTo = .6f;                                  // m over the road: the eye of a look at a place, and what it looks at
+
+    /// <summary>For the sheet of a quest: the camera looks at a place, and the box of a talk would cut the car there.</summary>
+    internal bool BoxCutsCar => _look is { } at && !_lookOver && StoryPlaces.Sees(new(at.Eye, LookHigh), new(at.Front, LookTo), _car.State.InWorld, _car.State.Heading, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight,
+        CameraAim.Lens, (float)WindowSize.Y / WindowSize.X, StoryView.TalkCovers) == StoryPlaces.Shows.Cut;
 
     /// <summary>For the sheet of places (citycli talk --places): the camera stands where "look" puts it for this place, without a quest, until it gets null.</summary>
     internal void ShowPlace(QuestPlace? place)
@@ -184,6 +224,9 @@ public sealed partial class CityGame
         LookAt(place, 0);
     }
     bool _showsPlace;
+
+    /// <summary>For the sheet of a quest: how far from the car the closest part lies that a car has lost, in m.</summary>
+    internal float LostNear => _lost?.Nearest ?? float.PositiveInfinity;
 
     /// <summary>For the sheet of a quest: the player as if they had typed this name, or "" for one who never did.</summary>
     internal void Name(string name) => ((ITogether)this).Typed[PauseMenu.Name] = name;
@@ -204,7 +247,7 @@ public sealed partial class CityGame
         {
             Vector3 Over(Flat p, float ground, float high) => new(p.X - _origin.X, p.Y - _origin.Y, ground + high);
             float road = _world.StreetAt(at.Stop);
-            var (up, to) = _lookOver ? StoryPlaces.OverCar(at, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight, CameraAim.Lens * WindowSize.Y / WindowSize.X * (1 - 2 * StoryView.TalkCovers)) : (2.2f, .6f);
+            var (up, to) = _lookOver ? StoryPlaces.OverCar(at, _car.Values.Length, _car.Values.Width, _car.Values.RoofHeight, CameraAim.Lens * WindowSize.Y / WindowSize.X * (1 - 2 * StoryView.TalkCovers)) : (LookHigh, LookTo);
             (eye, target) = (Over(at.Eye, road, up), Over(at.Front, road, to));
         }
         if (_lookFrom is not { } from || _looked >= _lookFor) return (eye, target);

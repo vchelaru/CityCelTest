@@ -7,7 +7,7 @@ namespace CityCelTest;
 public readonly record struct MapTarget(Flat At, Flat Place, string Name);
 
 /// <summary>
-/// Moves and zooms the open map, with the mouse, the keys or a gamepad, and says what was chosen. With a gamepad there is a ring, which stands for the mouse.
+/// Moves and zooms the open map, with the mouse, the keys or a gamepad, and says what was chosen. With a gamepad there is a ring, which stands for the mouse. A sign under either says its name.
 /// Pixels are those of the window. No graphics.
 /// </summary>
 public sealed class MapHand
@@ -32,7 +32,7 @@ public sealed class MapHand
     public bool Pad { get; private set; }
     /// <summary>The middle of the ring, once there was one.</summary>
     public Flat Ring => _ring ?? default;
-    /// <summary>What the ring lies on.</summary>
+    /// <summary>What the ring lies on, or the mouse without one: the map says its name.</summary>
     public MapTarget? On { get; private set; }
     /// <summary>What the last step chose is a place to go to at once: the second click of a double click, or X.</summary>
     public bool Fast { get; private set; }
@@ -81,6 +81,7 @@ public sealed class MapHand
             Zoom(_wheelAt, Math.Exp(part));
         }
         chosen = Gamepad(pad, lastPad, deadZone, targets, car, seconds) ?? chosen;
+        if (!Pad) On = Under(new(mouse.X, mouse.Y), targets);
         Moves = View != before || _wheel != 0;
         return chosen;
     }

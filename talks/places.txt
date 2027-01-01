@@ -1,10 +1,12 @@
 # The places that the player can drive into: stop in the circle and press Enter. How to write a spot is at the top of sample.txt.
+# Each has a name for its sign on the map on M and for its screen: whose it is and what it is. The action is what Enter does there.
 
 # in front of the white storehouse
 spot paint_shop
   place Yunohana 39.5,48
   radius 6
   action Paint your car
+  name Hana's Paint Shop
   opens paint_shop
 
 # in front of the workshop on the main road
@@ -12,6 +14,7 @@ spot repair_shop
   place Yunohana 105.9,-3.6
   radius 5
   action Repair your car
+  name Mori's Repair Shop
   opens repair_shop
 
 # in front of the metal workshop across from the scrap yard, in the west. For quests: the place repair_shop_watase
@@ -19,6 +22,7 @@ spot repair_shop_watase
   place Watase -676.7,-541.9
   radius 5
   action Repair your car
+  name Oki's Repair Shop
   opens repair_shop
 
 # between the road and the pumps
@@ -26,6 +30,7 @@ spot gas_station
   place Yunohana 148,-12.5
   radius 5
   action Buy gas
+  name Kenji's Gas Station
   opens gas_station
 
 # in front of the garage across the field from the factory
@@ -33,6 +38,7 @@ spot mod_shop_watase
   place Watase -880.1,-283.7
   radius 4.5
   action Look at mods for your car
+  name Miko's Mods
   opens mod_shop
 
 # the same one in the south of Sakura
@@ -40,6 +46,7 @@ spot mod_shop_sakura
   place Sakura 194.3,-89.6
   radius 4.5
   action Look at mods for your car
+  name Taro's Mods
   opens mod_shop
 
 # in front of Aunt Mari's house, once she has welcomed the player. After waking the car stands in the player's own spot across the street
@@ -47,6 +54,22 @@ spot home
   place aunts_house
   radius 5
   action Sleep
+  name Home
+  sign house
   opens bed
   parks aunts_parking
+  if aunt done
+
+# where the player lives, on the map only: no circle, nothing to do there. The parents' house from the start,
+# and once the player lives with Aunt Mari the spot home above is "Home", and this one stays as "Mom and Dad"
+spot parents_home
+  place parents_house
+  sign house
+  name Home
+  if not aunt done
+
+spot parents
+  place parents_house
+  sign house
+  name Mom and Dad
   if aunt done

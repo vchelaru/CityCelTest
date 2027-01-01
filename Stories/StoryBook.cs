@@ -12,6 +12,8 @@ public sealed class StoryBook
     public readonly Dictionary<string, Talk> Talks = new();
     public readonly List<Quest> Quests = new();
     public readonly List<Spot> Spots = new();             // also those of quest steps
+    /// <summary>The spots that only mark a place on the map: no circle, and nothing to do there.</summary>
+    public readonly List<Spot> Marks = new();
     /// <summary>The files of quests/. Their quests are among Quests too.</summary>
     public readonly List<PlayedQuest> Played = new();
     /// <summary>As the story goes: each one is followed by the one that begins at its end. Those that lead on come first, and apart from that they are in the order of their files.</summary>
@@ -28,6 +30,9 @@ public sealed class StoryBook
 
     /// <summary>The places that a spot can open. The game shows them, see CityGame.Enter.</summary>
     public static readonly string[] Opened = ["paint_shop", "repair_shop", "gas_station", "mod_shop", Bed];
+    /// <summary>The signs that a spot can choose for the map with a "sign" line.</summary>
+    public static readonly string[] Signs = [House];
+    public const string House = "house";
     /// <summary>Where the player sleeps, and chooses the hour to wake up at.</summary>
     public const string Bed = "bed";
 
@@ -58,6 +63,8 @@ public enum LoadSize { Small, Medium, Large }
 public sealed record Spot(string Name, Vector2 Place, float Radius, bool Driving, Talk? Talk)
 {
     internal Term[] If = [];
+    /// <summary>The quests that are done before it is there: "if aunt done".</summary>
+    public IEnumerable<string> After => If.Where(t => t is { Not: false, Quest: not null, State: QuestState.Done, Step: null }).Select(t => t.Quest!.Name);
     internal Quest? Advances;                            // when it has no talk
     internal bool OfStep;
     /// <summary>The place that Enter opens there, one of StoryBook.Opened, or null.</summary>
@@ -67,8 +74,13 @@ public sealed record Spot(string Name, Vector2 Place, float Radius, bool Driving
     /// <summary>On the highest deck there, and not on the road below it.</summary>
     public bool Deck { get; internal set; }
     /// <summary>What to do there, in a few words that begin with a verb, or null.</summary>
-    public string? Action => _action ??= OfStep ? null : Talk!.Lines.OfType<Say>().FirstOrDefault(s => s.Speaker != "") is { } first ? $"Talk to {first.Speaker}" : "Start";
+    public string? Action => _action ??= OfStep || Talk == null ? null : Talk.Lines.OfType<Say>().FirstOrDefault(s => s.Speaker != "") is { } first ? $"Talk to {first.Speaker}" : "Start";
     internal string? _action;
+    /// <summary>What the place is called, on the map and on its screen: "Oki's Repair Shop". Without a "name" line: who speaks first in its talk. Null: it has no sign.</summary>
+    public string? Called => _called ?? Talk?.Lines.OfType<Say>().FirstOrDefault(s => s.Speaker != "")?.Speaker;
+    internal string? _called;
+    /// <summary>The sign that its "sign" line chooses for the map, one of StoryBook.Signs, or null: that of what it opens, or of a talk.</summary>
+    public string? Sign { get; internal set; }
     /// <summary>It waits for Enter. Nothing new begins by itself, but a quest goes on by itself.</summary>
     public bool Asks => !Driving && !OfStep;
 }

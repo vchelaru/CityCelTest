@@ -4,6 +4,15 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-opening/aunt-arrival-dusk.jpg"><img src="2027-01-01-opening/aunt-arrival-dusk.jpg" width="480" alt="The road to Aunt Mari&#x27;s: leaving at 17:00, arriving in the dusk at 18:30"></a><br>
+The road to Aunt Mari's: leaving at 17:00, arriving in the dusk at 18:30
+
+<a href="2027-01-01-opening/birthday-goodbye.jpg"><img src="2027-01-01-opening/birthday-goodbye.jpg" width="480" alt="Birthday: the parents send you to Aunt Mari"></a><br>
+Birthday: the parents send you to Aunt Mari
+
+<a href="2027-01-01-opening/birthday-drive.jpg"><img src="2027-01-01-opening/birthday-drive.jpg" width="480" alt="Birthday: the first drive"></a><br>
+Birthday: the first drive
+
 <a href="2027-01-01-opening/aunt-sleep.jpg"><img src="2027-01-01-opening/aunt-sleep.jpg" width="480" alt="Sleep at Aunt Mari&#x27;s: choose when to wake up"></a><br>
 Sleep at Aunt Mari's: choose when to wake up
 

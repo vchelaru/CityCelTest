@@ -130,11 +130,11 @@ public class PictureTests
     public void The_map_that_M_opens_has_a_sign_where_a_place_opens_or_a_talk_waits_and_none_for_a_landmark()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0\nlandmark shrine on Main at 30 north\nlandmark school on Main at 90 north", here: false);
-        f.Write("talks/one.txt", "spot mods\n  place Alpha.Main at 20\n  radius 5\n  action Look at mods for your car\n  opens mod_shop\n\nspot first\n  place Alpha.Main at 60\n  radius 6\n  starts begin\n\n"
+        f.Write("talks/one.txt", "spot mods\n  place Alpha.Main at 20\n  radius 5\n  action Look at mods for your car\n  name Yuki's\n  opens mod_shop\n\nspot first\n  place Alpha.Main at 60\n  radius 6\n  starts begin\n\n"
             + "spot later\n  place Alpha.Main at 100\n  radius 6\n  starts begin\n  if met\n\ntalk begin\nMika: Hello.\nset met\n");
         var (text, code) = f.Draw("map-town", "Alpha");
         Assert.True(code == 0, text);
-        Assert.Equal("signs: Look at mods for your car, Talk to Mika", text);
+        Assert.Equal("signs: Mika, Yuki's", text);
     }
 
     [Fact]
@@ -302,8 +302,8 @@ public class PictureTests
         Assert.True(code == 0, text);
         const string noName = "says Type your name first, in English letters or digits.";
         Assert.Equal([$"a game without a name: Join box 0, {noName}", "full: Join box 0, says 3 play there already.", "the box again: Join box 0, says 3 play there already.",
-            "Back, name 4 letters: Main Resume", "joined: True, closed", "no address: Address box 0, says That is no address. It looks like 192.168.1.20 or 192.168.1.20:47800.", "Back: Join box 0",
-            "joined with the code: True, closed", $"Start without a name: Host box 0, {noName}", "Start: Main Resume, hosts True"], text.Split('\n'));
+            "Back, name 4 letters: Main Exit", "a second click at once after Back: Main Exit, hosts False, the game goes on True", "joined: True, closed", "no address: Address box 0, says That is no address. It looks like 192.168.1.20 or 192.168.1.20:47800.", "Back: Join box 0",
+            "joined with the code: True, closed", $"Start without a name: Host box 0, {noName}", "Start: Main Leave the game, hosts True", "a second click at once after Start: Main Leave the game, hosts True, the game goes on True"], text.Split('\n'));
     }
 
     /// <summary>Before the name is asked for, and again at Start, because it can be taken in between. The check itself leaves the port free.</summary>
