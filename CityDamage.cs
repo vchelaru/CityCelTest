@@ -41,6 +41,11 @@ public sealed partial class CityGame
         public CelModel? Brakes;
         /// <summary>The lamps that blink on the left and on the right, see BentCar.Signal.</summary>
         public CelModel?[] Signals = [null, null];
+        /// <summary>It is a wreck, see CityWrecks: the wheels that are off, how far its middle is down because of them, and where it burns.</summary>
+        public bool Wreck => Fire != null;
+        public bool[] Off = new bool[4];
+        public float Down;
+        public WreckFire.Shape? Fire;
 
         public void Dispose()
         {
@@ -157,13 +162,19 @@ public sealed partial class CityGame
     }
 
     /// <summary>In short steps, see Beside.</summary>
-    internal static IEnumerable<BentLook?> Bend(string file, BentCar bend, CarDamage car, Hit[] hits, Coat? paint = null, bool brakes = false)
+    /// <param name="wreck">It is out, see CarDamage.MakeWreck.</param>
+    internal static IEnumerable<BentLook?> Bend(string file, BentCar bend, CarDamage car, Hit[] hits, Coat? paint = null, bool brakes = false, (float GivesUp, float Holds)? wreck = null)
     {
         long began = Stopwatch.GetTimestamp();
         HashSet<int> before = [.. car.Off], broken = car.Broken;
         foreach (var h in hits)
         {
             car.Take(h);
+            yield return null;
+        }
+        if (wreck is { } w)
+        {
+            car.MakeWreck(w.GivesUp, w.Holds);
             yield return null;
         }
         long bent = Stopwatch.GetTimestamp();
@@ -174,10 +185,14 @@ public sealed partial class CityGame
             model = m;
             yield return null;
         }
-        yield return new(file, model!, upload, car.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, paint), car.Shatters(broken))
+        yield return new(file, model!, upload, car.Sag + car.Lies.Sag, Array.ConvertAll(car.Wheels, w => w >= 1), [car.Leans(0), car.Leans(1), car.Leans(2), car.Leans(3)], car.Condition, bend.Outlets(car), LostParts.Of(bend, car, before, paint), car.Shatters(broken))
         {
-            Brakes = brakes ? bend.Brakes(upload.Add, car) : null,
-            Signals = [bend.Signal(upload.Add, car, 1), bend.Signal(upload.Add, car, -1)],
+            // the lamps of a wreck are dark
+            Brakes = brakes && !car.Wreck ? bend.Brakes(upload.Add, car) : null,
+            Signals = car.Wreck ? [null, null] : [bend.Signal(upload.Add, car, 1), bend.Signal(upload.Add, car, -1)],
+            Off = [car.WheelOff(0), car.WheelOff(1), car.WheelOff(2), car.WheelOff(3)],
+            Down = car.Lies.Down,
+            Fire = car.Wreck ? WreckFire.Shape.Of(car) : null,
             Took = (0, hits.Length, 0, 0, Stopwatch.GetElapsedTime(began, bent).TotalMilliseconds, Stopwatch.GetElapsedTime(bent).TotalMilliseconds)
         };
     }
@@ -238,7 +253,8 @@ public sealed partial class CityGame
             TellLoad();
         }
         PrepareDamage(_driven, _load);
-        if (_bending == null && (_hits.Count > 0 || Damaged is { } now && now.Load != _load))
+        var wreck = OwnWreck;
+        if (_bending == null && (_hits.Count > 0 || Damaged is { } now && now.Load != _load || wreck != null && Damaged is not { Wreck: true }))
         {
             Hit[] hits = [.. _hits];
             _hits.Clear();
@@ -254,7 +270,7 @@ public sealed partial class CityGame
                 // with something else on it, it is another body that had the same hits
                 if (!_damage.TryGetValue(file, out var car) || car.Body != bent.Body) _damage[file] = car = new(bent.Body, car?.Events, _effects.Settings.PartsAmount);
                 car.Sheds = _effects.Settings.PartsAmount;
-                foreach (var look in Bend(file, bent, car, hits, paint))
+                foreach (var look in Bend(file, bent, car, hits, paint, wreck: wreck))
                 {
                     if (look?.Took is { } took) look.Took = took with { Struck = struck, Waited = Stopwatch.GetElapsedTime(struck, began).TotalMilliseconds, Prepared = prepared };
                     if (look != null) look.Load = load;
@@ -320,5 +336,6 @@ public sealed partial class CityGame
         _effects.Step(car);
         if (Condition < from) _effects.Fume(car, 1 - Condition / from);
         _hitCars?.Burn(_effects);
+        BurnPlayers();
     }
 }

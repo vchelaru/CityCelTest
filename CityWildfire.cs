@@ -131,6 +131,7 @@ sealed partial class CityGame
     void Shine(NightLights lights)
     {
         _hitCars?.Shine(lights.Fires, _origin, _effects);
+        ShinePlayers(lights.Fires);
         _shines.Clear();
         foreach (var fire in _effects.Wildfires) fire.Shine(_shines, _origin, _effects.Settings);
         foreach (var f in _shines) lights.Fires.Add(f);
