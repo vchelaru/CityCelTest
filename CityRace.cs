@@ -177,7 +177,7 @@ public sealed partial class CityGame
             return;
         }
         if (Flat.Distance(found.Spot.At, s.Start.At) < Race.Shortest) { Refuse($"The end must be at least {Race.Shortest:0} m from the start", "short", RaceStep.End); return; }
-        (s.End, s.To, s.Way, s.Since) = (found.Spot.At, found.Name, new Route(_roadMap!), _partyTime);
+        (s.End, s.To, s.Way, s.Since) = (found.Spot.At, found.Name, new Route(_roadMap!, shortest: true), _partyTime);
         RaceTo(RaceStep.Way);
     }
 
@@ -199,7 +199,7 @@ public sealed partial class CityGame
         (s.Grid, s.Meters) = (grid, s.Way.Left);
         RaceTo(RaceStep.Sure);
         Session?.Note(FormattableString.Invariant($"race made from={grid[0].At.X:F1},{grid[0].At.Y:F1} heading={grid[0].Heading:F2} to={s.End.X:F1},{s.End.Y:F1} meters={s.Meters:F0}"));
-        _pause.Ask("Create a race", [$"From {s.From} to {s.To}, {DistanceText.Of(s.Meters)}.", "All players are put on the road at the start. The first at the end wins, by any way."], [("Start", StartRace)], RaceBack);
+        _pause.Ask("Create a race", [$"From {s.From} to {s.To}, {DistanceText.Of(s.Meters)}.", "All players are put on the road at the start. The first at the end wins, by any way: the line shows the shortest."], [("Start", StartRace)], RaceBack);
     }
 
     void StartRace()
