@@ -52,7 +52,7 @@
     <TrimmerRootAssembly Include="Effects" />
     <TrimmerRootAssembly Include="Traffic" />
   </ItemGroup>
-  <!-- MonoGame's host downloads all of Content before Main runs. Content/City stands for the folder with city.txt. -->
+  <!-- MonoGame's host downloads all of Content before Main runs. Content/City stands for the folder with city.txt. A new file here also belongs into PlayersFiles of ../CityCelTest.csproj. -->
   <ItemGroup>
     <MonoGameContentReference Include="../Content/Content.mgcb" ContentFolder="Content" />
     <SiteFile Include="../Content/Cel.mgfx" Link="wwwroot/Content/Cel.mgfx" />
