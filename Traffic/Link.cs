@@ -3,7 +3,7 @@ using CityGen;
 
 namespace Traffic;
 
-/// <summary>Lane: along a road. Turn: through a crossing. Shift: from one lane of a freeway to the other. In, Out: from a lane to a parking space at the curb, and back.</summary>
+/// <summary>Lane: along a road. Turn: through a crossing. Shift: from one lane of a freeway to the other, or from the lane of a ramp into the road beside it. In, Out: from a lane to a parking space at the curb, and back.</summary>
 public enum LinkKind { Lane, Turn, Shift, In, Out }
 
 /// <summary>
