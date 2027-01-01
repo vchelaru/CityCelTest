@@ -200,6 +200,8 @@ static class Help
             failure of the rows "fail" above it happen once, without a hit or a detour: a picture of what is said, and one of the drive that begins again.
             Each line of the answer has the point and the row of the spreadsheet. <name>_sheet.png in the folder has all pictures in one, each with its number,
             quest, point and row, FAILS and AGAIN for a failure and the drive after it, and DARK where the scene itself is black.
+            A quest with a row "open" lies in wait: the list has its place and what it waits for, and a condition that nobody knows, or that can never hold, is a
+            mistake. Played by its name, the car stands at that place first, with the damage that it waits for.
             --pick and --hour are not for these. quests/README.md says how to write one.
             A run with a name leaves its hidden game open, and the next run in the same folder is in that game and doesn't wait for one to start. It reads talks/ and
             quests/ again in every run. When the code or another file of the city has changed, a new game starts. The first line, on stderr, says which it was, why a

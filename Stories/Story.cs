@@ -223,6 +223,7 @@ public sealed partial class Story
         Shown.Clear();
         speed = MathF.Abs(speed);
         for (int i = _used.Count - 1; i >= 0; i--) if (Vector2.Distance(_used[i].Place, car) > _used[i].Radius + 2 * Around) _used.RemoveAt(i);
+        Wait(car, speed);
         if (_spots.Count == 0 && _driveTo == null) return;
         Spot? begins = null;
         float least = float.MaxValue;

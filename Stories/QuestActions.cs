@@ -1,7 +1,7 @@
 namespace Stories;
 
 /// <summary>What can happen in a quest without the rest of the game: the words of the column action, and a class for each.</summary>
-public static class QuestActions
+public static partial class QuestActions
 {
     public static readonly IReadOnlyDictionary<string, Func<QuestRow, QuestAction>> Kinds = new Dictionary<string, Func<QuestRow, QuestAction>>
     {
