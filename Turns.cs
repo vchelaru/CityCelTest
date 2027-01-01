@@ -35,7 +35,7 @@ public sealed class Turns(string[] places, int rounds, bool wait, bool own, int?
         }
         Way = _n / Block % 2;
         if (own) OwnDraws.On = Way == 0;               // --own-draws: against MonoGame's draws
-        if (samples is { } other) game.Renderer.Samples = Way == 0 ? other : 4;          // --no-msaa, --msaa 2: against four samples
+        if (samples is { } other) game.Renderer.OtherSamples = Way == 0 ? other : 4;          // --no-msaa, --msaa 2: against four samples
         game.Drive(default, 1 / 60f);
         return true;
     }
