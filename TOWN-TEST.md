@@ -24,7 +24,7 @@ One section is one file in `towns/Watase/`, for one agent. The streets in all of
 | 5 | east | Shops on the way to the freeway, apartments behind | A large store with a car park on Showa_dori | Groceries | Vegetables from the village | built |
 | 6 | village | Farmhouses on bent lanes, shops on Uo_kaido | A farm with its yard on Mura_michi | Vegetables | Tools | built |
 | 7 | sixties | Wide even streets, all of one age | The school on Yamate | People to work | Groceries | streets |
-| 8 | craftsmen | Workshops with small yards | The dyer at the old arm of the river | Dyed cloth, tools | Rice | streets |
+| 8 | craftsmen | Workshops with small yards | The dyer at the old arm of the river | Dyed cloth, tools | Rice | built |
 | 9 | riverside | The first houses from Sakura, and the old river arm as a green strip | The green strip at Naka_bashi | | Parcels | streets |
 | 10 | south | Homes that end at the fields | The last house on Kashiwa | | Groceries | streets |
 | 11 | west | Small factories and homes between fields | A factory on Showa_dori | Goods for the freeway | Parts | streets |
@@ -74,6 +74,10 @@ Not as in the plan: one track has one station, so the second center in the east 
   - Cost the most: reading (about 15 minutes), then the farm, three maps to learn that no line makes one.
   - The tools didn't tell: which buildings carry a name of another town. The `workshop` says 桜町製作所 on its front, so the village has none. `drive` from Uo_kaido into Sugi touches a car of the traffic that waits at the line, every time, and `check` has no mistake there (issue 69). `compare out/before Watase/village` counts 108 changes outside its streets: on Uo_kaido, Mura_michi and the Bypass beside it, and 4 at the end of Yaoya. `drive --plan out/before/city.txt` printed nothing in 8 minutes, so the triangles before are not measured.
   - Not as the table says: the village needs tools but has no smith; nothing in it shows that yet.
+- craftsmen, 31 December, 25 minutes, half of it on five new models: the gate at the edge of the city, the timber yard `zaimokuya` straight ahead in the bend of Hon_kaido, the dyer `somemonoya` across the end of Nishi_Nunoya, a brewery and a smith at the ends of Nishi_Motomachi and Nishi_Nando. `okeya`, `kajiya` and `tateguya` are one open workshop in three variants, for any `homes=craft`. Places: `craftsmen_timber`, `craftsmen_dyer`, `craftsmen_brewer`, `craftsmen_smith`.
+  - Whatever closes a street is seen from all of it, so each street inside ends at what its people make.
+  - Two rows of cloth at two heights looked like colored squares. Long strips of one color, all from one height, read as cloth.
+  - The area's deepest kind decides how much room a corner has: `okeya` near Higashi_Kitano left the inn there 40 cm short. `check Watase/craftsmen` only said "1 outside of it"; `check Watase` names it.
 
 # Shinto, the big city
 

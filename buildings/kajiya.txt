@@ -1,0 +1,21 @@
+# An open workshop, the variant of a smith: with its fire and a chimney. Its model is in kajiya.py. Meters.
+width   7.6
+depth   9
+beside  0.35
+front   1.6
+paving  pave_concrete
+
+# The names of the colors are in materials.txt.
+wall    stone wall_gray wall_cream wood
+roof    roof_gray black roof_brown
+
+# Steam: x to the right and y back from the middle of the front wall, z up, and how strong it is
+steam   3.05 6.5 8.8  .45
+
+# What stops a car.
+solid   -3.8 0  3.8 9  tall
+solid   -3.7 -.9  -2.8 -.1
+solid   .1 -1.1  1.1 -.4
+
+# It has a simpler model for the distance.
+far
