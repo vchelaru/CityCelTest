@@ -116,7 +116,7 @@ public class BentFreewayPlaceTests
             {
                 double beside = m.Area.Beside(x, y);
                 if (m.On.Line.Locate(x, y, out double s, out double off)) beside = Math.Min(beside, Math.Abs(off) - m.On.HalfAt(s));
-                if (beside < 1.1 || beside > 4) continue;
+                if (beside < (m.On.Narrow ? Landscape.Verge + .3 : 1.1) || beside > 4) continue;             // the strip beside a narrow road climbs to the town
                 double town = m.Z + GroundMap.Curb, low = Enumerable.Range(0, tiles.Count).Where(i => tiles.At(i).Contains(x + ox, y + oy)).Select(i => (double)tiles[i].At(x + ox, y + oy)!.Value.Height).First();
                 if (low > town - .02) continue;
                 found++;
@@ -124,7 +124,7 @@ public class BentFreewayPlaceTests
                 Assert.True(here.Any(c => c.Z > town - .01) && here.Any(c => c.Z < low), $"{m.On.Plan.Name}: open from {low:0.00} to {town:0.00} at {x:0.0},{y:0.0}");
             }
         }
-        Assert.True(found > 8, $"{found}");
+        Assert.True(found >= 8, $"{found}");
 
         // each with the way out of the town
         static IEnumerable<(double, double, double, double)> Edge(Rect b)

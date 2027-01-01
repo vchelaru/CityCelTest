@@ -54,10 +54,15 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
     public int Capacity => _all.Length + _still.Length + (Others?.Capacity ?? 0) + (Fires?.Capacity ?? 0);
     /// <summary>How many there have been so far.</summary>
     public int Made => _made;
+    /// <summary>How many balls of this wreck's fire stay where it burns now, see Stay: two while it burns, none while it only smokes.</summary>
+    public int Stays(int wreck) { int n = 0; foreach (var s in _still.AsSpan(0, _stills)) if (s.Wreck == wreck) n++; return n; }
 
-    /// <summary>What blows on the puffs from now on, in m/s: Car.Wind. One keeps the wind that it was made in, since it lives for a second or so.</summary>
+    /// <summary>What blows on the puffs from now on, in m/s: Car.WindHere. One keeps the wind that it was made in, since it lives for a second or so.</summary>
     public Vector2 Wind { get => _wind; set { _wind = value; if (Others != null) Others.Wind = value; if (Fires != null) Fires.Wind = value; } }
     Vector2 _wind;
+    /// <summary>Each new puff asks it for the wind at its own place, which counts from the origin of its Latest. Null: all have Wind.</summary>
+    public CarPhysics.Car? Car { get => _car; set { _car = value; if (Others != null) Others.Car = value; if (Fires != null) Fires.Car = value; } }
+    CarPhysics.Car? _car;
 
     public void Clear()
     {
@@ -84,7 +89,7 @@ public sealed class Puffs(int capacity, int others = 0, int fires = 0, int wreck
         float a = Vary(.618f), b = Vary(.755f), c = Vary(.570f);
         _all[_made++ % _all.Length] = new()
         {
-            At = kind == PuffKind.Smoke ? at + new Vector3(b, c, 0) * radius : at, Velocity = velocity * (1 + (kind == PuffKind.Wisp ? .06f : .4f) * c) + new Vector3(a, b, 0) * (kind == PuffKind.Fire ? .2f : .35f), Kind = kind, Born = time, Life = life * (1 + .25f * b), Radius = radius * (1 + (kind == PuffKind.Fire ? .2f : .35f) * a), Wind = _wind, Light = light, Shade = shade, From = from, Wreck = wreck,
+            At = kind == PuffKind.Smoke ? at + new Vector3(b, c, 0) * radius : at, Velocity = velocity * (1 + (kind == PuffKind.Wisp ? .06f : .4f) * c) + new Vector3(a, b, 0) * (kind == PuffKind.Fire ? .2f : .35f), Kind = kind, Born = time, Life = life * (1 + .25f * b), Radius = radius * (1 + (kind == PuffKind.Fire ? .2f : .35f) * a), Wind = _car?.WindAt(new(at.X, at.Y)) ?? _wind, Light = light, Shade = shade, From = from, Wreck = wreck,
         };
         float Vary(float pace) => _made * pace % 1 * 2 - 1;
     }

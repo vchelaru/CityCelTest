@@ -412,7 +412,7 @@
   view: eye=-4141.0112,3356.8149,221.3001 way=0.987991,0.004634,-0.154440 wide=69.98 window=1512,949 mouse=718,181 hour=15.3638 car=-4133.411,3356.851,-359.731 shades=-4096,3072
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=2952.649,1181.06 flash=none last=never commit=246db5e27b3ff65ac453e4a6f4d3fd808644f3a6
 
-98 open
+98 fixed: beside a road on open land the ground began 25 cm below the road and rose as steeply as the side of a cutting, also where the land was hardly higher. It comes to the edge of the road over 10 m now
   under: ground or rail at 2048.00,-2048.00,0.00 turn 0, hit 2020.912,-1753.501,15.645, 16.1 m away, Shiromi at 862 toward Jokamachi, surfaces: road of ground or rail +0 mm lift 0 mm, light: faces the sun 0.65, lies 0.65, before the sun: nothing
   view: eye=2008.2921,-1743.8228,18.4255 way=0.897074,-0.417804,-0.143866 wide=69.98 window=1512,949 mouse=992,510 hour=9.6388 car=2014.275,-1746.609,-24.972 shades=2048,-1536
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=7918.607,3167.443 flash=none last=never commit=41969591ee43d80dfacc989da272efc8e8b54e40
@@ -421,3 +421,19 @@
   under: sky
   view: eye=2465.4417,-1757.0277,12.3000 way=-0.409553,-0.903754,-0.124479 wide=69.98 window=1512,949 mouse=823,292 hour=2.7656 car=2462.717,-1763.039,-183.765 shades=2560,-1536
   weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=9742.692,3897.077 flash=none last=never commit=41969591ee43d80dfacc989da272efc8e8b54e40
+
+100 fixed: as 98, and the ground of a town is a curb higher than its roads: along the border of the town and beside the road in it an edge of up to 30 cm was left. The strip beside a road climbs to that ground now
+  under: ground or rail at 3072.00,-2048.00,0.00 turn 0, hit 2761.878,-1718.614,5.999, 14.3 m away, Renshu at 24 toward Playground, surfaces: road of ground or rail +0 mm lift 0 mm, light: faces the sun 0.77, lies 0.77, before the sun: nothing
+  view: eye=2775.8159,-1716.4639,8.3858 way=-0.992213,0.004190,-0.124479 wide=69.98 window=1512,949 mouse=587,523 hour=12.0423 car=2769.216,-1716.436,3419.758 shades=2560,-2048
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=777.172,10141.27 flash=none last=never commit=41969591ee43d80dfacc989da272efc8e8b54e40
+
+101 fixed: the kick at the end of the high road is gone, and the ramp behind it is taller (9.4 m), 25 degrees at its top and 4.5 m from the road, so a car gets up from it
+  under: ground or rail at 2450.00,-1850.00,10.00 turn 0, hit 2582.000,-1716.518,11.378, 8.7 m away, surfaces: block of ground or rail +0 mm lift 0 mm, light: faces the sun 0.44, lies 0.44, before the sun: nothing
+  view: eye=2577.7803,-1708.9882,12.3001 way=0.080038,-0.988989,-0.124479 wide=69.98 window=1512,949 mouse=264,466 hour=13.9122 car=2578.313,-1715.567,5314.629 shades=2560,-2048
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=4826.352,11760.94 flash=none last=never commit=41969591ee43d80dfacc989da272efc8e8b54e40
+
+
+102 open
+  under: ground or rail at 2048.00,-2048.00,10.00 turn 0, hit 2358.626,-1910.958,10.000, 20.8 m away, surfaces: road of ground or rail +0 mm lift 0 mm, light: faces the sun 0.62, lies 0.62, before the sun: nothing
+  view: eye=2338.9438,-1916.9666,13.3000 way=0.871357,0.465708,-0.154440 wide=69.98 window=1512,949 mouse=966,482 hour=14.6752 car=2345.646,-1913.384,28.123 shades=2560,-2048
+  weather: cloudy=0.4 foot=680 wind=11.142,4.457 rain=0 kind=rain falls=0 hail=0 most=0.45 begins=0 deep=550 damp=0,0 ground=3.343,1.337 drifted=1461.422,584.569 flash=none last=never commit=04eb196f6804002f19f26b0b312d294b1675ab1d

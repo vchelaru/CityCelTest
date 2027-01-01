@@ -129,6 +129,10 @@ public sealed class RegionBuilder
         foreach (var l in _region.All) { SetOut(l); yield return null; }
     }
 
+    LandGround? _ground;
+    /// <summary>How high something stands on the land. Beside a road the land can be lower than it is without the road. Asked only once the roads have their rails.</summary>
+    double Foot(double x, double y) => Math.Min(_plan.Land!.Land.Height(x, y) + GroundMap.Curb, (_ground ??= new(_region)).At(x, y).Z);
+
     /// <summary>Puts the loose things before their buildings, once those stand where they stay. Each on the ground at its own place.</summary>
     void SetOut(Layout layout)
     {
@@ -142,7 +146,7 @@ public sealed class RegionBuilder
                     var (dx, dy) = Piece.Rotate(t.X, t.Y, house.Turn);
                     double x = house.X + dx, y = house.Y + dy;
                     bool open = _plan.Land != null && (layout == _region.Land || !layout.Bounds.Contains(x, y));
-                    s.Pieces.Add(new Piece(t.Piece, x, y, 0, (house.Turn + t.Turn) % 360) { Base = open ? _plan.Land!.Land.Height(x, y) + GroundMap.Curb - layout.Rise : null });
+                    s.Pieces.Add(new Piece(t.Piece, x, y, 0, (house.Turn + t.Turn) % 360) { Base = open ? Foot(x, y) - layout.Rise : null });
                 }
             }
     }
@@ -215,7 +219,7 @@ public sealed class RegionBuilder
         {
             s.Pieces.RemoveAll(p => Catalog.Kind(p.Name) == "hill" || !hub.Bounds.Contains(p.X, p.Y) && land.Shore(p.X, p.Y) < 5);
             for (int i = 0; i < s.Pieces.Count; i++)
-                if (s.Pieces[i] is { Base: null } p && !hub.Bounds.Contains(p.X, p.Y)) s.Pieces[i] = p with { Base = land.Height(p.X, p.Y) + GroundMap.Curb - hub.Rise };
+                if (s.Pieces[i] is { Base: null } p && !hub.Bounds.Contains(p.X, p.Y)) s.Pieces[i] = p with { Base = Foot(p.X, p.Y) - hub.Rise };
         }
     }
 
@@ -282,8 +286,8 @@ public sealed class RegionBuilder
             var (dx, dy) = Piece.Rotate(x, y, turn);
             var (px, py) = (at.X + dx, at.Y + dy);
             // on the lowest ground under it, and in the sea on the water: the rest of its foot is under it
-            double low = new[] { (0.0, 0.0), (-wide, -wide), (wide, -wide), (-wide, wide), (wide, wide) }.Min(o => land.Height(px + o.Item1, py + o.Item2));
-            s.Pieces.Add(new Piece(name, px, py, 0, (turn + more + 360) % 360, paint) { Base = Math.Max(low, -.8) + GroundMap.Curb });
+            double low = new[] { (0.0, 0.0), (-wide, -wide), (wide, -wide), (-wide, wide), (wide, wide) }.Min(o => Foot(px + o.Item1, py + o.Item2));
+            s.Pieces.Add(new Piece(name, px, py, 0, (turn + more + 360) % 360, paint) { Base = Math.Max(low, GroundMap.Curb - .8) });
         }
         switch (what)
         {

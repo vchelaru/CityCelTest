@@ -99,7 +99,26 @@ public sealed class CarDamage
     /// <summary>What a wheel of a wreck takes until it falls off, as Wheels.</summary>
     public float Holds { get; set; } = float.MaxValue;
     /// <summary>It can't drive any more.</summary>
-    public bool Wreck => Breaks(Strain, GivesUp);
+    public bool Wreck => Wrecked || Breaks(Strain, GivesUp);
+    /// <summary>It is one whatever it took, see MakeWreck.</summary>
+    public bool Wrecked { get; private set; }
+
+    /// <summary>
+    /// A car that somebody drives is out: it looks as a car of the traffic that can't drive any more. If its hits so far wouldn't have been enough for one of those,
+    /// it gets hard ones in front and behind until they are. givesUp, holds: as GivesUp and Holds of the traffic.
+    /// </summary>
+    public void MakeWreck(float givesUp, float holds)
+    {
+        const float speed = 18;                         // m/s of each
+        var f = Body.Form;
+        (Wrecked, Holds) = (true, holds);
+        for (int i = 0; i < 24 && !Breaks(Strain, givesUp); i++)
+        {
+            bool front = i % 3 < 2;
+            float side = (i % 2 == 0 ? .3f : -.3f) * f.Width;
+            Take(new(new(front ? f.Length / 2 : -f.Length / 2, side, .5f), new(front ? -1 : 1, 0, 0), speed, i < 2 ? .2f : 1.4f, i < 2 ? 9 : .75f));
+        }
+    }
     /// <summary>What all hits together did to it, see Strains. Condition is at 0 long before one hit is hard enough.</summary>
     public float Strain { get; private set; }
     public bool WheelOff(int wheel) => Wreck && Wheels[wheel] >= Holds;

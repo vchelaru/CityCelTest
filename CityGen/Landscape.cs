@@ -185,14 +185,35 @@ public sealed class LandGround(Region region)
         return Math.Min(beside, Eased) * slope + Math.Max(beside - Eased, 0) * beyond;
     }
 
+    /// <summary>1 behind a rail, and 0 from 8 m before and after it on, where a car can leave the road. A freeway has rails all along.</summary>
+    double Railed(int road, double s, double off)
+    {
+        var held = _held[road];
+        if (held.Length == 0) return 1;
+        int i = Math.Min((int)s, held.GetLength(0) - 2), side = off > 0 ? 1 : 0;
+        return Math.Min(held[i, side], held[i + 1, side]);
+    }
+
+    /// <summary>How far from the strip of a road that lies on the land the ground is as high as the land again.</summary>
+    public const double Meets = 10;
+
+    /// <summary>
+    /// The land beside a road that lies on it: from the edge of its strip it comes up or goes down to its own height so gently that a car crosses the road without a bump.
+    /// Land that is over 2 m higher, as in a cutting, or over 1.75 m lower, as beside a bank, stays as it is. edge: how high the strip is at its edge, beside: from there.
+    /// </summary>
+    static double Flush(double land, double edge, double beside)
+    {
+        if (beside >= Meets) return land;
+        double off = land - edge, own = Smooth(off > 0 ? off - 1 : (-off - .25) / 1.5), run = Smooth(beside / Meets);
+        return edge + off * (run + (1 - run) * own);
+    }
+
     /// <summary>How steeply the bank of a road falls: right beside the strip, and from Eased on.</summary>
     (double Near, double Beyond) Slopes(int road, double s, double off)
     {
         const double steep = 4, eased = 1 / 3.0;
-        var held = _held[road];
-        if (held.Length == 0) return (.75, .75);                       // a freeway, with rails all along
-        int i = Math.Min((int)s, held.GetLength(0) - 2), side = off > 0 ? 1 : 0;
-        double rail = Math.Min(held[i, side], held[i + 1, side]);
+        if (_held[road].Length == 0) return (.75, .75);
+        double rail = Railed(road, s, off);
         return (eased + (steep - eased) * rail, Gentle + (steep - Gentle) * rail);
     }
 
@@ -267,6 +288,12 @@ public sealed class LandGround(Region region)
     public Sheets At(double x, double y)
     {
         var (land, water, bank) = Natural(x, y);
+        return At(x, y, land, water, bank);
+    }
+
+    /// <summary>The same, where the land without roads is known.</summary>
+    public Sheets At(double x, double y, double land, double water, double bank)
+    {
         var (low, high, beside) = Roadside(x, y, ref land);
         return new(land, low, high, water, Dry(bank, water, high), beside);
     }
@@ -302,7 +329,7 @@ public sealed class LandGround(Region region)
         return (-way.Y * side, way.X * side, way.X * up, way.Y * up);
     }
 
-    /// <summary>What the roads make of the ground: the lowest and the highest that it can be there. land: raised over a tunnel.</summary>
+    /// <summary>What the roads make of the ground: the lowest and the highest that it can be there. land: as Natural has it. It is raised over a tunnel, and comes to the edge of a road that lies on it.</summary>
     public (double Low, double High, double Beside) Roadside(double x, double y, ref double land)
     {
         double low = -Nothing, high = Nothing, near = 1e3;
@@ -338,8 +365,9 @@ public sealed class LandGround(Region region)
                     break;
                 default:
                     near = Math.Min(near, beside + Landscape.Verge);
-                    // both begin below the edge of the strip beside the road, and the ground under the road lies well below it
-                    double bed = h - Under;
+                    // both begin below the edge of the strip beside the road, or right at it where a car can leave the road, and the ground under the road lies well below it
+                    double free = 1 - Railed(road, s, off), strip = h + (beside < Meets ? region.Edge(f, s, off) : 0) - .01, bed = h - Under + (strip - h + Under) * free;
+                    land += (Flush(land, strip, beside) - land) * free;
                     Dig(Math.Max(bed + beside * 1.5, h - 1.8));
                     Fill(bed - Down(road, s, off, beside));
                     break;
@@ -348,7 +376,8 @@ public sealed class LandGround(Region region)
         foreach (var (r, h) in Mouths)
         {
             double beside = Math.Max(Math.Max(r.X0 - x, x - r.X1), Math.Max(r.Y0 - y, y - r.Y1)) - Landscape.Verge;
-            if (beside < 4) (high, near) = (Math.Min(high, h - Under + beside * 1.5), Math.Min(near, beside + Landscape.Verge));
+            if (beside < 4) (high, near) = (Math.Min(high, h + beside * 1.5), Math.Min(near, beside + Landscape.Verge));
+            if (beside < Meets) land = Flush(land, h + region.AtTown(x, y, h, 0), beside);
         }
         return (low, high, near);
     }

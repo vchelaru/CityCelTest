@@ -31,6 +31,8 @@ public sealed class CarEffects
     const float SmokeRate = 24, IdleRate = 6, FullRate = 17;        // per second: clusters of a tire at its hottest, and puffs of the exhaust
     /// <summary>How many wrecks can burn at a time.</summary>
     public const int Wrecks = 24;
+    /// <summary>And how many cars of players on top of those, whose numbers come after them.</summary>
+    public const int PlayerWrecks = 8;
     const float FireRate = 5;                                // per second, of one wreck
     const float FireWide = .48f;                            // m, half the width of the fire of a small car. Larger ones have larger balls
     const int Cluster = 3;
@@ -57,7 +59,7 @@ public sealed class CarEffects
     const float Settled = 1.5f;                             // the most load that counts: a hit throws a car onto two wheels for a moment
 
     public readonly Marks Marks = new(4096, 4 + 4 * Most);
-    public readonly Puffs Puffs = new(512, 256, 768, Wrecks);
+    public readonly Puffs Puffs = new(512, 256, 768, Wrecks + PlayerWrecks);
     public readonly Leaves Leaves = new(2500);
     public readonly TireWater Water = new();
     /// <summary>They go on when the car jumps somewhere else, so Clear leaves them.</summary>
@@ -297,7 +299,7 @@ public sealed class CarEffects
     public void Step(Car car)
     {
         Follow(car.Latest.Origin);
-        Puffs.Wind = car.Wind;
+        (Puffs.Car, Puffs.Wind) = (car, car.WindHere);
         _steps++;
         const float dt = (float)Car.Step;
         var wheels = car.Contacts;
@@ -348,7 +350,7 @@ public sealed class CarEffects
     /// </summary>
     /// <param name="wide">Half the width of the smoke in the end.</param>
     /// <param name="burns">False: it only smokes.</param>
-    /// <param name="wreck">Its number, below Wrecks. Its fire stays in front of its cabin, see Puffs.Guard.</param>
+    /// <param name="wreck">Its number, below Wrecks + PlayerWrecks. Its fire stays in front of its cabin, see Puffs.Guard.</param>
     /// <param name="due">Share of the next ball.</param>
     public void Burn(int wreck, Vector3 at, Vector3 along, Vector3 across, float wide, Vector3 velocity, bool burns, ref float due)
     {

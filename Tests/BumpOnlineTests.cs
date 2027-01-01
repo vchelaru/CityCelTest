@@ -26,10 +26,10 @@ public class BumpOnlineTests(ITestOutputHelper output)
         public Func<double, DriverInput> Drives = _ => default;
         double _time;
 
-        public Computer(Party party, Vector2 at, float heading, float speed)
+        public Computer(Party party, Vector2 at, float heading, float speed, IEnumerable<Placed>? placed = null)
         {
             Party = party;
-            Car = new(Kei, new Flat(), World) { Things = new Movables([], Things.Kinds), Struck = Blows.Add, Stepped = _ => Others!.Move() };
+            Car = new(Kei, new Flat(), World) { Things = new Movables(placed ?? [], Things.Kinds), Struck = Blows.Add, Stepped = _ => Others!.Move() };
             Car.Place(at, heading);
             if (speed != 0) Car.Shove(speed * new Vector2(MathF.Cos(heading), MathF.Sin(heading)), new(0, 0));
             Blows.Clear();

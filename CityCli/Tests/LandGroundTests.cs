@@ -191,12 +191,12 @@ public class LandGroundTests
                 {
                     var (x, y) = f.Line.At(s, off);
                     int i = Enumerable.Range(0, tiles.Count).First(i => tiles.At(i).Contains(x, y));
-                    double road = f.Z(s) - Math.Max(Math.Abs(off) - half, 0) * .1;
+                    double road = f.Z(s) + Math.Max(Math.Abs(off) - half, 0) / Landscape.Verge * region.Edge(f, s, off);
                     if (tiles[i].At(x, y) is { } g && g.Height > road - .05) wrong.Add($"{f.Plan.Name} at {s:0}, {off:0.0} from its middle: {g.Height - road:0.00} m over it");
                 }
             }
         });
-        Assert.Empty(wrong);
+        Assert.True(wrong.IsEmpty, string.Join("\n", wrong.Order()));
     }
 
     /// <summary>
@@ -306,7 +306,7 @@ public class LandGroundTests
         var tiles = Tiles.Value;
         var mesh = new CityMesh(Real.Value, Folder.Materials);
         var seen = new List<string>();
-        foreach (var (road, from, side) in new[] { ("Furumichi", 507, -1), ("Aozora", 805, 1) })
+        foreach (var (road, from, side) in new[] { ("Kita", 1190, -1), ("Aozora", 805, 1) })
         {
             var f = Real.Value.Freeways.First(f => f.Plan.Name == road);
             var (px, py) = f.Line.At(from);

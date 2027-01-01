@@ -194,26 +194,28 @@ public sealed partial class CityMesh
     }
 
     /// <summary>
-    /// The side of a town's ground where a road leaves it at an angle. The land is dug out under a road, and there the sky would show below the flat ground of the town.
-    /// A straight road leaves at the very edge, and the strip beside it covers that place.
+    /// The side of a town's ground where a road leaves it. The land is dug out under a road and comes up to the strip beside it, and there the sky would show below the flat ground of the town.
     /// </summary>
     void TownSide(TownMouth m)
     {
-        var b = _region.Hubs.Select(h => h.Bounds).First(b => b.Grow(1).Contains(m.Area.X, m.Area.Y));
+        var hub = _region.Hubs.First(h => m.Line != null ? h.Bounds.Grow(1).Contains(m.Area.X, m.Area.Y) : h.Bounds.Overlaps(m.Area.Box));
+        var b = hub.Bounds;
+        float ground = (float)hub.Rise + Curb, road = (float)m.Z;
         void Along(double x0, double y0, double x1, double y1)                     // from outside, the first point is on the left
         {
             int n = (int)Math.Round((Math.Abs(x1 - x0) + Math.Abs(y1 - y0)) * 2);
             for (int i = 0; i < n; i++)
             {
                 (double X, double Y) p = (x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n), q = (x0 + (x1 - x0) * (i + 1) / n, y0 + (y1 - y0) * (i + 1) / n);
-                double beside = m.Area.Beside(p.X, p.Y);
-                if (m.On.Line.Locate(p.X, p.Y, out double s, out double off)) beside = Math.Min(beside, Math.Abs(off) - m.On.HalfAt(s));
-                if (beside > Landscape.Verge + 4) continue;
-                float top = (float)m.Z + (beside < 1 ? -.1f : Curb);               // under the road and its edge
+                double a = Beside(p), b = Beside(q);
+                if (Math.Min(a, b) > Landscape.Verge + LandGround.Meets) continue;
                 Vector3 At((double X, double Y) o, float z) => new((float)o.X, (float)o.Y, z);
-                Quad(At(p, (float)m.Z - 2), At(q, (float)m.Z - 2), At(q, top), At(p, top), "grass", 0);
+                Quad(At(p, (float)m.Z - 2), At(q, (float)m.Z - 2), At(q, Top(b)), At(p, Top(a)), "grass", 0);
             }
         }
+        double Beside((double X, double Y) p) => m.On.Line.Locate(p.X, p.Y, out double s, out double off) ? Math.Min(m.Area.Beside(p.X, p.Y), Math.Abs(off) - m.On.HalfAt(s)) : m.Area.Beside(p.X, p.Y);
+        // under the road and its edge
+        float Top(double beside) => beside < (m.On.Narrow ? 0 : 1) ? road - .1f : m.On.Narrow && beside < Landscape.Verge ? road + (ground - road) * (float)(beside / Landscape.Verge) - .02f : ground;
         Along(b.X0, b.Y0, b.X1, b.Y0); Along(b.X1, b.Y0, b.X1, b.Y1); Along(b.X1, b.Y1, b.X0, b.Y1); Along(b.X0, b.Y1, b.X0, b.Y0);
     }
 
@@ -594,14 +596,20 @@ public sealed partial class CityMesh
                         // the strip beside it
                         string kind = f.Over!.Kind(s0);
                         double wide = kind == "" ? Landscape.Verge : Landscape.Aside;
-                        float drop = kind == "" ? -(float)wide * .1f : 0;
+                        float Edge(double s, int side) => kind == "" ? (float)_region.Edge(f, s, side) : 0;
+                        float right0 = Edge(s0, -1), right1 = Edge(s1, -1), left0 = Edge(s0, 1), left1 = Edge(s1, 1);
                         string color = kind == "" ? f.Narrow ? "verge" : "concrete" : "concrete";
-                        Quad(On(f, s0, r0 - wide, drop), On(f, s1, r1 - wide, drop), On(f, s1, r1, 0), On(f, s0, r0, 0), color, 0);
-                        Quad(On(f, s0, l0, 0), On(f, s1, l1, 0), On(f, s1, l1 + wide, drop), On(f, s0, l0 + wide, drop), color, 0);
+                        Quad(On(f, s0, r0 - wide, right0), On(f, s1, r1 - wide, right1), On(f, s1, r1, 0), On(f, s0, r0, 0), color, 0);
+                        Quad(On(f, s0, l0, 0), On(f, s1, l1, 0), On(f, s1, l1 + wide, left1), On(f, s0, l0 + wide, left0), color, 0);
                         if (kind != "") continue;
+                        // in a town the strip ends at the edge of its ground, which is higher
+                        if (right0 > 0 && s0 == 0) Both(On(f, s0, r0 - wide, -.1f), On(f, s0, r0, -.1f), On(f, s0, r0, right0), On(f, s0, r0 - wide, right0), "grass");
+                        if (left0 > 0 && s0 == 0) Both(On(f, s0, l0, -.1f), On(f, s0, l0 + wide, -.1f), On(f, s0, l0 + wide, left0), On(f, s0, l0, left0), "grass");
+                        if (right1 > 0 && s1 >= f.Line.Length - .001) Both(On(f, s1, r1 - wide, -.1f), On(f, s1, r1, -.1f), On(f, s1, r1, right1), On(f, s1, r1 - wide, right1), "grass");
+                        if (left1 > 0 && s1 >= f.Line.Length - .001) Both(On(f, s1, l1, -.1f), On(f, s1, l1 + wide, -.1f), On(f, s1, l1 + wide, left1), On(f, s1, l1, left1), "grass");
                         // and its side, down into the ground
-                        Quad(On(f, s0, r0 - wide, drop - 1), On(f, s1, r1 - wide, drop - 1), On(f, s1, r1 - wide, drop), On(f, s0, r0 - wide, drop), "bank", 0);
-                        Quad(On(f, s1, l1 + wide, drop - 1), On(f, s0, l0 + wide, drop - 1), On(f, s0, l0 + wide, drop), On(f, s1, l1 + wide, drop), "bank", 0);
+                        Quad(On(f, s0, r0 - wide, right0 - 1), On(f, s1, r1 - wide, right1 - 1), On(f, s1, r1 - wide, right1), On(f, s0, r0 - wide, right0), f.Narrow ? color : "bank", 0);
+                        Quad(On(f, s1, l1 + wide, left1 - 1), On(f, s0, l0 + wide, left0 - 1), On(f, s0, l0 + wide, left0), On(f, s1, l1 + wide, left1), f.Narrow ? color : "bank", 0);
                     }
                 }
                 _dry = false;
@@ -615,11 +623,11 @@ public sealed partial class CityMesh
         foreach (var m in _region.Mouths)
         {
             float z = (float)m.Z;
+            if (m.Line != null || _region.Hubs.Exists(h => h.Bounds.Overlaps(m.Area.Box))) TownSide(m);
             if (m.Line != null)
             {
                 foreach (var t in _region.Land.Strips.Where(t => t.Line == m.Line)) Lie(t.Right0, t.Left0, t.S0, t.S1, t.Kind == "road" ? 0 : .012f, t.Kind == "road" ? "road" : "paint");
                 foreach (int side in new[] { -1, 1 }) Lie(side > 0 ? m.Area.Box.Y1 : m.Area.Box.Y0 - Landscape.Verge, side > 0 ? m.Area.Box.Y1 + Landscape.Verge : m.Area.Box.Y0, 0, m.Line.Length, 0, "concrete");
-                TownSide(m);
                 continue;
                 void Lie(double right, double left, double s0, double s1, float up, string color)
                 {
