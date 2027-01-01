@@ -28,8 +28,11 @@ if (Array.IndexOf(args, "--damage") is >= 0 and var at)      // pictures of dama
 if (Array.IndexOf(args, "--plan") is >= 0 and var p) CityFiles.OtherPlan = Path.GetFullPath(args[p + 1]);      // another file in place of city.txt, as in citycli
 bool pair = args.Contains("--pair"), hidden = args.Contains("--shots") || args.Contains("--bench") || args.Contains("--costs") || args.Contains("--turns") || args.Contains("--memory") || args.Contains("--night-bench") || args.Contains("--sharpness-bench") || args.Contains("--night-drive") || args.Contains("--drive") || args.Contains("--cross") || args.Contains("--map") || args.Contains("--follow") || Hidden.Asked;
 if (hidden) Hidden.Prepare();
+else Crash.Tell = CrashBox.Show;                // a run without a window never shows one
+Crash.OnPurpose = args.Contains("--crash");
 Game? made = null;
 SessionLog? Recording() => (made as CityGame)?.Session;
+CrashBox.Window = () => made?.Window?.Handle ?? 0;
 Crash.Watch(Recording);
 try
 {
@@ -37,4 +40,4 @@ try
     if (hidden) Hidden.Run(game, () => game is CelGame { Done: true } or CityGame { Done: true });
     else game.Run();
 }
-catch (Exception e) when (Crash.Write(e, Recording())) { }
+catch (Exception e) when (Crash.Write(e, Recording())) { Environment.Exit(1); }        // the player has been told, so the system has nothing to add
