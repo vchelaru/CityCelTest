@@ -75,11 +75,10 @@ static class QuestShow
                 game.StoryView.Press();
             }
         }
-        if (story.Playing == null)
-        {
-            while (game.Darkens || game.Cover > 0) game.RunOneFrame();
-            Picture("after it");
-        }
+        bool ended = story.Playing == null;
+        story.Leave();                                                          // after one point alone: the tests share a game, and what a quest hides would stay hidden
+        for (int i = 0; i < 3 || game.Darkens || game.Cover > 0; i++) game.RunOneFrame();
+        if (ended) Picture("after it");
         string sheet = Path.Combine(folder, $"{name}_sheet.png");
         var all = new Sheet(sheet, Columns, cells.Count);
         for (int i = 0; i < cells.Count; i++) all.Add(game.GraphicsDevice, i, cells[i]);
