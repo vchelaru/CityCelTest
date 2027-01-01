@@ -21,10 +21,11 @@ Start it in the game: Esc, "Story: ...". `citycli talk` finds mistakes and names
 | look | nothing for the row's place, or `car`. `in 3` or `car, in 3`: the camera moves there in 3 seconds | |
 | weather | a `weather` of `clouds.txt` | |
 | hour | `23:30`. `9:00, goes on`: the day goes on from there afterwards | |
+| lights | `off`: the windows around the place are dark. `on`: the house at the place has light in its ground floor | two lit houses at most |
 | traffic | `none`, `normal` | |
 | car | a file of `cars/`. Nothing: the player's own car | it stands at the place |
 | ask | `name` | |
-| fail | `hit over 5: Be sure to drive safely!` (percent of damage) or `off the way over 100: ...` (meters) | stands above the `drive`. Its point starts over |
+| fail | `hit over 5: Careful! Please drive safely.` (percent of damage) or `off the way over 100: ...` (meters) | stands above the `drive`. Its point starts over |
 | end | nothing, or the quest that starts next | always the last row |
 
 When a quest ends or is left, everything it changed is as before.

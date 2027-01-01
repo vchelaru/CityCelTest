@@ -10,7 +10,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Story](story.md)
 
-<a href="story.md"><img src="2026-12-31-story/birthday.jpg" width="360" alt="The 16th birthday, which begins when the opening ends"></a>
+<a href="story.md"><img src="2026-12-31-story/neighbor.jpg" width="360" alt="The neighbor&#x27;s light goes on before the answer, and only the two houses of the talk are lit"></a>
 
 ## [Cars](cars.md)
 

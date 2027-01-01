@@ -17,11 +17,14 @@ public class QuestTests
         ,,weather,,storm
         ,,traffic,,none
         ,,car,,oldhatch
+        ,,lights,,off
+        ,,lights,,on
         ,,look,,
         ,,fade,,in 0.2
         ,,say,Dad (worried),"Is it time, dear?"
         ,doctor,look,,home 0.2
         ,,wait,,0.1
+        ,,lights,,on
         ,,say,Neighbor,"Get in, ""now""!"
         ,,fade,,out 0.2
         drive,home,car,,oldhatch
@@ -66,26 +69,27 @@ public class QuestTests
         using var f = City();
         var told = f.Draw("quest", with);
         Assert.True(told.Code == 0, told.Text);
-        const string day = "14:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock goes;", night = "rain 0.8, wind 26, car 2, ", ride = "at 158 70: 23:00, " + night + "damage 0, traffic normal, dark 0.0, clock stands; quest [Night / Drive to the doctor]";
+        const string day = "14:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock goes, lights as ever;", night = "rain 0.8, wind 26, car 2, ", ride = "at 158 70: 23:00, " + night + "damage 0, traffic normal, dark 0.0, clock stands, lights 2 lit; quest [Night / Drive to the doctor]";
         Assert.Equal($"""
             before: {day}
             Main Story: Night
-            first: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands; talk Dad: Is it time, dear? (more)
-            second: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands; talk Neighbor: Get in, "now"! (more)
+            first: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 1 lit; talk Dad: Is it time, dear? (more)
+            second: 23:00, {night}damage 0, traffic none, dark 0.0, clock stands, lights 2 lit; talk Neighbor: Get in, "now"! (more)
             drive, {ride}
             gas: drives
+            keys: {(with == "pad" ? "RT, LT, Left stick" : "W, S, A D")} True, after some seconds False
             hit: damage 5, goes on
             hit: damage 11, fails
-            hit: 12:00, {night}damage 11, traffic normal, dark 1.0, clock stands; talk Dad: Be sure to drive safely. (more)
+            hit: 12:00, {night}damage 11, traffic normal, dark 1.0, clock stands, lights 2 lit; talk Dad: Be sure to drive safely. (more)
             again, {ride}
             a wrong turn: goes on
-            detour: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands; talk Mom: Let's get there quickly! (more)
+            detour: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands, lights 2 lit; talk Mom: Let's get there quickly! (more)
             once more, {ride}
-            arrived: 23:00, {night}damage 0, traffic normal, dark 0.0, clock stands; talk Neighbor: Here we are. (more)
-            asks: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands;
+            arrived: 23:00, {night}damage 0, traffic normal, dark 0.0, clock stands, lights 2 lit; talk Neighbor: Here we are. (more)
+            asks: 23:00, {night}damage 0, traffic normal, dark 1.0, clock stands, lights 2 lit;
             no name: Type your name first, in English letters or digits.
             typed: {(with == "pad" ? "AB" : "WR")}, stands
-            morning: 9:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock stands; talk Mom: Good morning, {(with == "pad" ? "AB" : "WR")}! (more)
+            morning: 9:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock stands, lights as ever; talk Mom: Good morning, {(with == "pad" ? "AB" : "WR")}! (more)
             the camera goes to the car without a cut
             after: {day.Replace("14:00", "9:00")}
             """, told.Text);
@@ -100,7 +104,7 @@ public class QuestTests
         {
             var told = f.Run(command);
             Assert.Equal(1, told.Code);
-            Assert.Contains("quests/night.csv, row 21: there is no place '100,50' on any map", told.Text);
+            Assert.Contains("quests/night.csv, row 24: there is no place '100,50' on any map", told.Text);
         }
     }
 

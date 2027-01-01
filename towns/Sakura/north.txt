@@ -5,5 +5,7 @@ center 25,600 dense=20 reach=190
 area houses -340,470 -> 450,980 built=.8 apartment=0 townhouse=0 machiya=.6 kura=.8
 
 # where the opening scene begins, see quests/opening.csv
-place parents_house on Old_road at 112 left
-place neighbors_house on Old_road at 124 left
+place parents_house on Old_road at 114 left
+place neighbors_house on Old_road at 125 left
+# far enough from the house that it is not in its picture
+place new_car on Old_road at 127 left
