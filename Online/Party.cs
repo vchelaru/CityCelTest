@@ -45,7 +45,7 @@ public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool O
 public readonly record struct Same(ulong Files)
 {
     /// <summary>Another number whenever a packet or a message changes.</summary>
-    public const ushort Version = 15;
+    public const ushort Version = 16;
 
     const int Bits = 21;
     static readonly string[] Parts = ["text", "land", "code"];
@@ -90,7 +90,7 @@ public sealed class Player(int number, string name)
 public abstract partial class Party : IDisposable
 {
     /// <summary>How many can play, with the host.</summary>
-    public const int Players = 3;
+    public const int Players = 6;
     public const int Port = 47800, LongestName = 16, LongestData = Link.LongestMessage - Head;
     /// <summary>Seconds without a word until somebody is gone.</summary>
     public const double Silence = 8;
@@ -219,17 +219,21 @@ public abstract partial class Party : IDisposable
         return true;
     }
 
-    /// <summary>The poses of all but one, and the traffic for that one, as sections.</summary>
-    private protected ReadOnlySpan<byte> Poses(Func<int, (uint Stamp, Pose Pose)?> of, int but)
+    /// <summary>s in one step of the byte that tells how long a guest's packets take to the host. It holds a second.</summary>
+    internal const double WayStep = .004;
+
+    /// <summary>The poses of all but one, and the traffic for that one, as sections. way: s that the packets of a player take to the host, which only the host knows.</summary>
+    private protected ReadOnlySpan<byte> Poses(Func<int, (uint Stamp, Pose Pose)?> of, int but, Func<int, double>? way = null)
     {
         var w = new Writer(_loose);
-        Span<byte> one = stackalloc byte[Pose.Size + 5];
+        Span<byte> one = stackalloc byte[Pose.Size + 6];
         for (int i = 0; i < Players; i++)
         {
             if (i == but || of(i) is not var (stamp, pose)) continue;
             var o = new Writer(one);
             o.Byte(i);
             o.Int(stamp);
+            o.Byte((int)Math.Clamp(Math.Round((way?.Invoke(i) ?? 0) / WayStep), 0, 255));
             pose.Write(ref o);
             Link.Put(ref w, Section.Pose, o.Written);
         }

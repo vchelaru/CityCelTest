@@ -95,9 +95,10 @@ public sealed class Joining : Party
         var r = new Reader(bytes);
         int who = r.Byte();
         uint stamp = r.Int();
+        double way = r.Byte() * WayStep;                                // of the other one to the host, as the host measured it: one at home and one far away are in one game
         var pose = Pose.Read(ref r);
         if (!r.Ok || !OnLand(pose) || who == Number || this[who] is not { } p) return;
-        p.Car.Delay = who == 0 ? _link!.Delay : 2 * _link!.Delay + Every / 2;                       // of the other one's way to the host nothing is known, so as long as the own
+        p.Car.Delay = who == 0 ? _link!.Delay : way + _link!.Delay + Every / 2;                     // and half of the time that it waits at the host for the next packet
         p.Car.Take(stamp, pose, Now);
     }
 
