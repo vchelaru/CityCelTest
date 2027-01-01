@@ -85,8 +85,9 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 - **There is far more to buy than money to buy it with** (user): dozens or hundreds of cars. The player can never have everything, so each purchase is a choice.
 - **"Do you remember when..."** (user): the player can always say this to a person and gets the list of the quests done with that person, each with what it paid and what it could have paid, and can play any of them again. A replay pays in full every time, so a player who loves a quest can keep earning from it.
 - **A perfect run gets a gold star** (user). It is only for collecting and opens nothing, so that no quest feels impossible.
-- A player who wrecks can finish a quest and get nothing for it (user). Open: whether the pay itself drops or the repairs eat it, and whether the pay is shown dropping during the drive.
-- Finishing a quest pays its money whatever the damage. Repairs are paid for separately.
+- Open: whether the pay is shown dropping during the drive, and whether a car is repaired when the quest's money has paid for it.
+- **A quest pays its money minus what the damage taken in it costs to repair, and never less than 0** (user). With a quest of $300 and a repair of $500 the player gets between $300 and $0. Each car has its own cost of repair, by its value: a beater is cheap to fix.
+- **Each quest has its own rules about damage** (user): some can't be started with a wrecked car, some allow no damage, some fix the car for free (filming a movie, the derby).
 - Most jobs pay the same however long they take, and a few have a deadline. Finishing faster only means getting the money sooner. Driving fast is fine if nothing gets damaged, but going slow is the sure way to make money.
 - Clean driving is where the player earns more. Damage may be charged for, and staying above a certain condition (like 80%) gives a boost (like +20%).
 - Every system has a time and place, also the wild ones. Driving fast belongs to the night racing clubs. Wrecking things belongs to a movie studio, with many scenes: a fast course where hitting objects makes the chase exciting, wrecking into another car to stop it, and a cliff or a big jump as the finale.
