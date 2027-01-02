@@ -30,6 +30,26 @@ public class PavingTests
             }
     }
 
+    /// <summary>Paving is as high as the curb. One that isn't turned, such as a plaza, was laid whole over a road that bends through it (mark 142).</summary>
+    [Fact]
+    public void Paving_that_is_not_turned_leaves_a_curved_road_free()
+    {
+        var road = new Strip("road", new CityGen.Curve([(-30, -30), (30, 30)], (1, 1), (1, 1)), 0, 80, -4, 4, -4, 4);
+        foreach (var kind in new[] { "pave_sidewalk", "pave_sand", "pave_concrete", "pave_stone", "pave_asphalt" })
+        {
+            var hub = new Layout { Bounds = new(-50, -50, 50, 50) };
+            hub.Add("street").Strips.Add(road);
+            hub.Add("plaza -20,-20").Marks.Add(new(kind, new Rect(-20, -20, 20, 20)));
+            var batches = new[] { new Batch(new CityMesh(new Region { Plan = new(), Land = new Layout { Bounds = new(0, 0, 1, 1) }, Hubs = { hub } }, Folder.Materials).Ground(null, hub).Single(m => m != null)!, [default], true) };
+            float Top(float x, float y) => ZMark.Find(batches, new(x, y, 5), -Vector3.UnitZ)!.At.Z;
+            Assert.True(Top(3, 2) < .05f, $"{kind} lies on the road");
+            Assert.True(Top(-12, 12) > .1f, $"{kind} is missing beside the road");
+            Assert.Contains($"{kind} of plaza -20,-20", ZMark.Lies(new(3, 2, 0), [hub]));
+            Assert.Contains("road along a curve of street", ZMark.Lies(new(3, 2, 0), [hub]));
+            Assert.Equal("", ZMark.Lies(new(40, -40, 0), [hub]));
+        }
+    }
+
     /// <summary>What two surfaces fight is in the mark itself.</summary>
     [Fact]
     public void A_mark_names_all_surfaces_that_lie_there()
