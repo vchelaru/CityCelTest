@@ -11,9 +11,9 @@ public sealed partial class World
     /// <summary>
     /// The eye of the driving camera. back: the way from the car to it. It wants to be this far away and this high over the car, whose height is given. In a tunnel it slides along the walls to behind the car and stays
     /// below the ceiling, a building or a steep slope brings it closer, and the closer it is, the higher. slope: how the ground rises toward the front. Moved: how far that is from where it wants to be, in meters from above.
-    /// around, below, late: what CameraOrbit says for a car beside a building.
+    /// around, below, late: what CameraOrbit says for a car beside a building. aside: CameraSwing.Aside, and the more the view is to a side, the less the eye rises when it is closer.
     /// </summary>
-    public (Vector3 Eye, float Moved) Eye(Vector2 car, float height, float heading, Vector2 back, float distance, float up, float slope, float around = 0, float below = float.MaxValue, float late = 0)
+    public (Vector3 Eye, float Moved) Eye(Vector2 car, float height, float heading, Vector2 back, float distance, float up, float slope, float around = 0, float below = float.MaxValue, float late = 0, float aside = 0)
     {
         var wants = car + back * distance;
         back = CameraOrbit.Turned(back, around);
@@ -35,7 +35,7 @@ public sealed partial class World
         if (tube is { } low) z = Math.Min(z, (float)low.Ceiling((double)eye.X + _origin.X, (double)eye.Y + _origin.Y, height + 1.2, Beside) - Beside);
         return (new(eye, z), Vector2.Distance(eye, wants));
 
-        float Wanted(float m) => height + Math.Min(up + (1 - m / distance) * Rise, below) - slope * m;
+        float Wanted(float m) => height + Math.Min(up + (1 - m / distance) * Rise * (1 - aside), below) - slope * m;
     }
 
     /// <summary>
@@ -72,9 +72,12 @@ public static class CameraAim
     public const float Lens = .70f;
     const float Widest = 1.75f, Edge = .94f;                                          // of the picture that the car may fill
 
-    /// <summary>An eye that was moved looks at the car, and where that is too close to be seen whole, the picture gets wider. target: where the eye looks when it isn't moved. car: the middle of its floor.</summary>
-    public static (Vector3 Target, float Lens) At(Vector3 eye, Vector3 target, float moved, Vector3 car, float heading, float length, float width, float height, float aspect)
+    /// <summary>An eye that was moved looks at the car, and where that is too close to be seen whole, the picture gets wider. target: where the eye looks when it isn't moved. car: the middle of its floor.
+    /// aside: CameraSwing.Aside. wants: where the eye would be with nothing in its way.</summary>
+    public static (Vector3 Target, float Lens) At(Vector3 eye, Vector3 target, float moved, Vector3 car, float heading, float length, float width, float height, float aspect, float aside = 0, Vector3 wants = default)
     {
+        // to a side it looks the way it would from where it wants to be, and not down at the car
+        if (aside > 0) (target, moved) = (target + (eye - wants) * aside, moved * (1 - aside));
         if (moved <= 0) return (target, Lens);
         var (sin, cos) = MathF.SinCos(heading);
         Vector3 along = new(cos * length / 2, sin * length / 2, 0), side = new(-sin * width / 2, cos * width / 2, 0);

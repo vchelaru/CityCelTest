@@ -9,7 +9,7 @@ begin,aunts_parking,start,,Your first job
 ,,say,Aunt Mari,She pays for every delivery.
 ,,say,Aunt Mari,"Her shop is on the old road, east of the station. Go and say hello!"
 to_tofu_shop,tofu_shop,look,,car
-,,drive,,Drive to Tomo's Tofu
+,,drive,,To Tomo's Tofu
 at_tofu_shop,,wait,,0.5
 ,,look,,
 ,,say,Mrs. Tomo,You must be {player}! Mari said you'd come by.
@@ -26,7 +26,7 @@ at_east_noodles,,wait,,0.5
 ,,carries,,nothing
 ,,pay,,2000 and 400 per 100 m
 to_tofu_shop_2,tofu_shop,look,,car
-,,drive,,Drive back to Tomo's Tofu
+,,drive,,Back to Tomo's Tofu
 at_tofu_shop_2,,wait,,0.5
 ,,look,,
 ,,say,Mrs. Tomo,"There you are, {player}! That went well."

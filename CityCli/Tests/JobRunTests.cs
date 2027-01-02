@@ -60,7 +60,7 @@ public class JobRunTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal("no quest", said["after it"]);
         Assert.Contains("[Enter] Take flowers", said["offered again in the same circle"]);
         Assert.Contains("closing: Enter: talk Mika: We're closed.", told.Text);
-        Assert.StartsWith("hint Mika's Flowers: closed. Open 7:00 to 18:00", said["closed"]);           // and no key: nobody is there
+        Assert.StartsWith("hint Mika's Flowers: open 7:00 to 18:00", said["closed"]);           // and no key: nobody is there
     }
 
     [Fact]

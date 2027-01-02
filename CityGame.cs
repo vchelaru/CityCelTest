@@ -751,6 +751,7 @@ public sealed partial class CityGame : Game, ITogether
         _put++;
         _car.Place(position, heading, height);
         FromOthers();
+        _signal.Placed(_car.State.Heading);
         _swing.Ahead();
         _rear.Away();
         Recenter();
@@ -954,6 +955,8 @@ public sealed partial class CityGame : Game, ITogether
     internal float LooksAside => _swing.Angle * 180 / MathF.PI;
     /// <summary>For tests: the way from the car to the eye of the driving camera.</summary>
     internal Vector3 EyeFromCar => Follow().Eye - new Vector3(_car.State.Position.X, _car.State.Position.Y, _car.State.Height);
+    /// <summary>For tests: degrees that the driving camera looks down, with a tilt.</summary>
+    internal float LooksDown { get { var (eye, target, _) = Follow(); return MathF.Atan2(eye.Z - target.Z, Flat.Distance(new(eye.X, eye.Y), new(target.X, target.Y))) * 180 / MathF.PI; } }
     /// <summary>For tests: degrees that the driving camera looks up.</summary>
     internal float LooksUp => _tilt.Angle * 180 / MathF.PI;
 
@@ -1125,7 +1128,7 @@ public sealed partial class CityGame : Game, ITogether
         var body = Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(own.Body), NumberOf(own.Roof));
         WatchWheels(_wheelWatch, "own", Me, _car.Values, body, Damaged, _scene.Cars[_driven]);
         _blinkClock += seconds;
-        if (_scene.Signal is { } lamp) ShowSignal(lamp, _driven, Damaged, _signal.Lit ? _signal.Side : 0, body);
+        if (_scene.Signal is { } lamp) ShowSignal(lamp, _driven, Damaged, _signal.Lit && !HidesCar ? _signal.Side : 0, body);
         if (_scene.Brake is { } brake)
         {
             var lit = BrakesLit ? Damaged != null ? Damaged.Brakes : Brakes(_driven) : null;
@@ -1216,7 +1219,7 @@ public sealed partial class CityGame : Game, ITogether
 
     void Orbit(float seconds)
     {
-        if (_flight is not { } f) { _orbit.Turn(_near, _car.State.Position, _car.Motion.Velocity, Back, _car.Values, seconds); return; }
+        if (_flight is not { } f) { _orbit.Turn(_near, _car.State.Position, _car.Motion.Velocity, Back, _car.Values, seconds, _swing.Aside); return; }
         _planeCamera.Turn(_near, _car.State.Position, _rise.Z, f.Gone ? default : PlaneNow.Velocity, Back, PlaneDistance, PlaneHigh, SlopeSeen, seconds);
     }
 
@@ -1231,10 +1234,12 @@ public sealed partial class CityGame : Game, ITogether
         float slope = SlopeSeen;
         var back = Back;
         var ahead = s.Position - back * (distance / 2);
-        var (eye, moved) = Flies ? _planeCamera.Eye(s.Position, _rise.Z, back, distance, up, slope) : _near.Eye(s.Position, _rise.Z, s.Heading, back, distance, up, slope, _orbit.Angle, _orbit.Below, _orbit.Late);
+        float aside = Flies ? 0 : _swing.Aside;                   // the plane has a camera of its own
+        var (eye, moved) = Flies ? _planeCamera.Eye(s.Position, _rise.Z, back, distance, up, slope) : _near.Eye(s.Position, _rise.Z, s.Heading, back, distance, up, slope, _orbit.Angle, _orbit.Below, _orbit.Late, aside);
         _ride.Eye(new(eye.X - s.Position.X, eye.Y - s.Position.Y, eye.Z - s.Height));
         var size = GraphicsDevice.PresentationParameters;
-        var (target, lens) = CameraAim.At(eye, new(ahead, _rise.Z + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, length, width, roof, (float)size.BackBufferWidth / size.BackBufferHeight);
+        var (target, lens) = CameraAim.At(eye, new(ahead, _rise.Z + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, length, width, roof, (float)size.BackBufferWidth / size.BackBufferHeight, aside, new(s.Position + back * distance, _rise.Z + up - slope * distance));
+        _ride.Held(moved, Flies ? 0 : _orbit.Angle, eye, target);
         if (_tilt.Angle != 0)                                       // around the eye, which stays outside the car and over the ground
         {
             float dx = target.X - eye.X, dy = target.Y - eye.Y, flat = MathF.Max(MathF.Sqrt(dx * dx + dy * dy), 1e-3f);
@@ -1331,13 +1336,13 @@ public sealed partial class CityGame : Game, ITogether
             _dashboard.Quest = (_story.Playing != null, _story.Stages);
             _dashboard.Event = InEvent;
             _dashboard.Plane = Flies;
-            if (Flies) _dashboard.Height = PlaneHeight;
+            if (Flies) _dashboard.Height = PlaneOverSea;
             _dashboard.ShowHints = _hints.On;
             _dashboard.Money = _purse.Money;
             _dashboard.Story = _storyMode;
             bool keys = !stage && !Waits && !paused && _drove < Learned;
             TellHints(keys);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit ? _signal.Side : 0);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit && !Flies ? _signal.Side : 0);
         }
         else if (_flyKeys.All.Visible) Hud.Draw(FlyLayer, picture);
         bool numbers = Stage.Now == null && _runs.Label == null && _loading == null;

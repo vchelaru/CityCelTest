@@ -102,7 +102,7 @@ sealed class SceneRegion
     /// <summary>The models that the copies in an area need.</summary>
     public IEnumerable<string> Pieces(int area) => (area < _areas.Length ? _areas[area].Pieces : []).Select(p => Tall.Model(p.Name)).Distinct()
         .SelectMany(n => _lights && IsLight(n) ? LightsOf(n[n.LastIndexOf('_')..]) : [n]).Concat(area < _areas.Length ? _areas[area].Pieces.SelectMany(p => Tall.On(p.Name)).Distinct() : []);
-    static string[] LightsOf(string size) => ["light_red" + size, "light_blue" + size];
+    static string[] LightsOf(string size) => ["light_red" + size, "light_yellow" + size, "light_blue" + size];
 
     /// <summary>The copies of the shared models in an area, by model. In short steps, with null for those that have no result.</summary>
     public IEnumerable<(string, Batch)?> Copies(int area)

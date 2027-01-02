@@ -91,7 +91,7 @@ static class NightPaint
             else if (kind == "castle") { if (material == "white") c.Shade.A = Sign; }      // floodlights
             else if (kind == "radiotower") { if (material is "vermilion" or "white") c.Shade.A = Sign; }      // floodlights too: it is the goal of a drive
             else if (kind == "vending") { if (n.Y < -.9f && name != "vending_battered" && name != "vending_wrecked") c.Shade.A = Sign; }
-            else if (kind == "light" && material is "sig_blue" or "sig_red") c.Shade.A = Sign;
+            else if (kind == "light" && material is "sig_blue" or "sig_yellow" or "sig_red") c.Shade.A = Sign;
             else if (shop && n.Y < -.9f && c.Position.Z > 1.8f && signs[of[i]]) c.Shade.A = Sign;
         }
         if (car) return;

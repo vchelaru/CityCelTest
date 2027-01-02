@@ -39,7 +39,7 @@ The sheet makes each failure happen by itself. Whether a hit or a detour really 
 
 Each of these was a mistake the user found by playing (1 January 2027). Check them before writing a line.
 
-1. **A quest stands alone.** Whichever way it starts, its first screen has somebody say where we go and why. A goal alone ("Drive to Aunt Mari's house") tells the player nothing: they have never heard of her.
+1. **A quest stands alone.** Whichever way it starts, its first screen has somebody say where we go and why. A goal alone ("To Aunt Mari's") tells the player nothing: they have never heard of her.
 2. **A quest never ends in nothing.** Its last line says what the player can do now, or it ends into the next quest. "Go on, take it for a drive!" followed by nothing leaves them with a car and no idea.
 3. **What a line promises, the quest then does.** If Mom says to take the car for a drive, the next thing is that drive, with a goal.
 4. **A long drive isn't silent by accident.** If nobody speaks during it, the lines before it carry it: the player knows who waits at the end and what the drive means.
@@ -74,7 +74,7 @@ Write all lines of a quest in one go, as plain text, before any of them goes int
 | Yes. It's time. | It's time. The baby is coming! | Time for what? |
 | *(the camera jumps next door)* | We need a ride! I'll run next door and ask Mr. Sato. | nobody said where we go |
 | I'm sorry to wake you. The baby is on the way. Will you drive us to the doctor? | Hello? Wake up, please! / The baby is coming! Can you drive us to the hospital? | too calm, and three jobs in one line |
-| Drive your neighbors to the doctor *(the goal)* | Drive to the hospital | the player plays themself and isn't necessarily the neighbor here, so they have no "neighbors" |
+| Drive your neighbors to the doctor *(the goal)* | To the hospital | the player plays themself and isn't necessarily the neighbor here, so they have no "neighbors" |
 | We need a car! | We need a ride! | say what they really want: they ask to be driven, nobody gets a car |
 | Of course. Get in! | Of course! Get your wife, I'll start the car! | says what happens next |
 | Born today | What is your name? | a label of ours |

@@ -26,7 +26,7 @@ drive,neighbors_house,car,,oldhatch
 ,,fade,,in 1
 ,,fail,Dad (worried),hit over 5: Careful! Please drive safely.
 ,,fail,Dad (pleading),"off the way over 100: Wait, this isn't the way! We have to get there quickly."
-,doctors_office,drive,,Drive to the hospital
+,doctors_office,drive,,To the hospital
 arrive,,wait,,0.5
 ,,look,,
 ,,say,Mr. Sato (determined),We're here! Go on in!

@@ -37,7 +37,7 @@ public class JobTests
         Ida: Come back tomorrow.
         spot workshop
           place home
-          action Repair your car
+          action Repair
           name Home's Repair Shop
           opens repair_shop
         """;

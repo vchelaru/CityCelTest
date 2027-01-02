@@ -420,7 +420,7 @@ static class Help
             "citycli new-quest <name> <place> <place> [<place> ...]",
             """
             Writes quests/<name>.csv and touches nothing else: the start with the player's car at the first place, then for each further place in turn
-            the two usual failures (a hit over 5 percent, off the way over 100 m), the drive there with the goal "Drive to <place>", and a line on
+            the two usual failures (a hit over 5 percent, off the way over 100 m), the drive there with the goal "To <place>", and a line on
             arrival, then the end. Two places make one drive. The title and every line are (to write), and nobody speaks them yet: it writes no story.
             The answer is the file with its row numbers, so nothing else has to be read to go on. "citycli talk" has no mistake in it, and names every
             row that is still (to write), in any quest.

@@ -68,6 +68,8 @@ public sealed class SessionLog : IDisposable
         # Then the ride in those ten seconds, which is calm at 0: eye: cm, the most that the way from the car to the camera changed from one frame to the next. look: the same for the
         # height that the camera looks at, above the car's. hops: frames in which no wheel carried, of those with all wheels over road. lost: % of the steps with all
         # wheels over road in which one carried nothing. A car that chatters on a smooth road has lost far above 0, and a camera that jerks has eye and look of several cm.
+        # What held the camera, the most of each: moved: m that a wall, a tunnel or the ground kept the eye from where it wants to be. around: degrees that it went around the car along a wall.
+        # down: degrees that it looked down, 9 with nothing in its way.
         # "hit": of the driven car. speed: what it lost or gained, m/s, and one up to the limit is harmless. at, way: seen from the car, x ahead. wide, high: of what was hit, m.
         # "wheels": of a car that has come to lie on its side, roof or nose (why=lies), or one of whose wheels is drawn beside its arch (why=beside), once each time. car: own, player or thing, and its number
         # (of a thing among all things, as the cars of the traffic are). up: how far its top points up, 1 to -1. Then each wheel, front left, front right, rear left, rear right: where its middle

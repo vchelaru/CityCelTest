@@ -111,7 +111,8 @@ far_tower       #96A0BE #96A0BE #6E78A0     # towns that are too far away for mo
 # ---- LIGHTS
 lamplight       #FFF4C8
 sig_red         #FF3838
-sig_amber       #7C6420
+sig_yellow      #FFC830
+sig_amber       #7C6420                     # a yellow lamp that is off
 sig_blue        #48F0E0
 sig_off         #5C2430                     # a red lamp that is off
 sig_blue_off    #1C4C50                     # a blue-green one that is off

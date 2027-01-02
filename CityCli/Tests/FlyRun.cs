@@ -11,6 +11,81 @@ static class FlyRun
 {
     static string F(FormattableString s) => FormattableString.Invariant(s);
 
+    /// <summary>From a damaged car with a blinker on and hardly any gas into the plane, through a crash's fade, and back in each way. What is seen of the car at each step.</summary>
+    public static string Wreck(string? folder)
+    {
+        City.Open();
+        var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
+        game.Runs = new CityRuns(Array.Empty<string>());
+        game.At(13);
+        game.Put(new(-600, -600), 3.9f);
+        var lines = new List<string>();
+        var down = (List<Keys>)typeof(Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
+        void Press(Keys key) { down.Add(key); Frames(1); down.Clear(); Frames(1); }
+        void To(int card)
+        {
+            game.Choose(card);
+            for (int i = 0; i < 600 && (game.Searches || game.Flies != (card == game.PlaneCard)); i++) Frames(1);
+        }
+        void Say(string step)
+        {
+            int made = game.CarEffects.Puffs.Made;
+            bool blinks = false, dial = false;
+            bool flies = game.Flies;
+            game.CarEffects.Off = true;                     // no exhaust: only steam is left
+            for (int i = 0; i < 40; i++)                    // a beat of the blinker
+            {
+                Frames(1);
+                blinks |= game.BlinkerDrawn;
+                dial |= game.SignalShown != "none";
+            }
+            game.CarEffects.Off = false;
+            lines.Add(F($"{step}: flies {flies}, steams {game.CarEffects.Puffs.Made > made}, blinks {blinks}, dial {dial}, condition {game.Condition:F1}, lamps out {game.HeadlampsOut}, wheels {game.WheelsBent}, signal {game.Signal}, {game.GasLiters:F1} l"));
+            if (!string.IsNullOrEmpty(folder)) Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"wreck-{step.Replace(' ', '-')}.png"));
+        }
+        void Hit(float aside) => game.Struck(new CarPhysics.Blow(new(1.5f, aside, .5f), new(-1, 0, 0), 14, 1, 1));
+        void Up()
+        {
+            To(game.PlaneCard);
+            var s = game.Plane!.Latest;
+            game.Plane.Place(s with { Height = s.Height + 200, Velocity = new(40 * MathF.Cos(s.Heading), 40 * MathF.Sin(s.Heading), 0) });
+        }
+        try
+        {
+            Frames(20);
+            for (int i = 0; i < 3; i++) { Hit(i * .4f - .4f); Frames(20); }
+            for (int i = 0; i < 600 && game.Condition > 45; i++) Frames(1);
+            game.TakeGas(1.52);
+            Press(Keys.Q);
+            Say("car");
+            To(game.PlaneCard);
+            Say("plane");
+            game.Crash(.3f, "asked");
+            for (int i = 0; i < 300 && (i < 5 || game.PlaneFades.Dark > 0); i++) Frames(1);
+            Say("after the fade");
+            To(game.Driven);
+            Say("back on the ground");
+            Up();
+            To(game.Driven);
+            Say("back from the air");
+            To(game.PlaneCard);
+            Press(Keys.R);
+            Say("back with R");
+            // hit in the moment of the change
+            float before = game.Condition;
+            game.Choose(game.PlaneCard);
+            Hit(.5f);
+            for (int i = 0; i < 600 && !game.Flies; i++) Frames(1);
+            float there = game.Condition;
+            Frames(30);
+            lines.Add($"a last hit is shown before: {there < before && there == game.Condition}");
+            To(game.Driven);
+            return string.Join('\n', lines);
+        }
+        finally { down.Clear(); game.Repair(); game.FillTank(); if (game.Signal > 0) Press(Keys.Q); }
+    }
+
     /// <summary>folder: for pictures, or none. at: where it begins, as x,y. Nothing: where the car stands at the start.</summary>
     public static string Play(string? folder, string? at)
     {
@@ -145,6 +220,7 @@ static class FlyRun
             Hold(3);
             float height = game.PlaneHeight + 0;
             lines.Add($"nothing: {Now()}");
+            lines.Add(F($"dial: {game.Status}; {game.Plane!.Latest.Height - game.Plane.Stands:F0} over the sea, {game.PlaneHeight:F0} over the ground"));
             Press(Keys.Down);
             lines.Add($"low: {Now()}");
             Press(Keys.Down);
