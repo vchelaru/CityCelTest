@@ -130,7 +130,7 @@ public sealed class SessionTests : IDisposable
             var car = new Car(CarValues.Parse(CarText), new Land(), Handling.Parse(Rules)) { Stepped = log.Step };
             for (int i = 0; i < 3; i++)
             {
-                var stick = keys.Next(false, (float)Car.Step);
+                var stick = keys.Next(false, 50, pilot.Lever, (float)Car.Step);
                 plane.Next(pilot.Fly(plane, stick, plane.Below, (float)Car.Step));
                 log.Flies(keys, stick, pilot, plane);
                 car.Advance(default, Car.Step);
