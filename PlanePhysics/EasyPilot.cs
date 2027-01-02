@@ -43,7 +43,7 @@ public struct EasyPilot
         var s = plane.Latest;
         var v = plane.Values;
         float climb = Math.Clamp(stick.Climb, -1, 1), turn = Math.Clamp(stick.Turn, -1, 1), power = Math.Clamp(stick.Power, 0, 1), slow = Math.Clamp(stick.Slow, 0, 1);
-        bool rolls = plane.Wheels[1].Load + plane.Wheels[2].Load > 0;
+        bool rolls = plane.Wheels[1].Load + plane.Wheels[2].Load > 0 || slow > .02f && power == 0 && plane.Rolls;
         var through = s.Velocity - new Vector3(plane.Wind, 0);
         float speed = through.Length(), over = new Vector2(s.Velocity.X, s.Velocity.Y).Length();
         Lever = Math.Clamp(rolls ? power > Lever ? Math.Min(Lever + dt * 1.5f, power) : Math.Max(Lever - dt * 1.5f, power) : Lever + (power - slow) * dt * .6f, 0, 1);
@@ -65,7 +65,7 @@ public struct EasyPilot
         }
 
         if (!rolls) _heads = s.Heading;
-        float help = power > .5f ? Helps * Math.Clamp(2 - clear / GetsTo, 0, 1) : rolls && slow > 0 && power == 0 ? -3.5f * slow : 0;      // a fast touchdown leaves little weight for the brakes
+        float help = power > .5f ? Helps * Math.Clamp(2 - clear / GetsTo, 0, 1) : rolls && slow > 0 && power == 0 ? -5 * slow : 0;      // a fast touchdown leaves little weight for the brakes
         if (!rolls && climb > 0) help = Math.Max(help, ClimbHelps * climb * Math.Clamp(Lever * 2 - 1, 0, 1));
         bool leaves = speed > LiftsOff && (climb > .1f || power > .5f);
         float flaps = rolls || speed < 38 && (Lever < .7f || clear < GetsTo) ? 1 / 3f : 0;
@@ -78,7 +78,8 @@ public struct EasyPilot
             _back = slow > 0 && power == 0 && (_back || ahead < .2f) && ahead < 1;
             if (_back) return new(0, roll, yaw, 0, flaps, 0, Back: slow);
             bool parks = power == 0 && over < 1.5f;
-            return new(speed > 15 && power == 0 ? .25f : 0, roll, yaw, Lever, flaps, parks ? 1 : Math.Max(slow, power == 0 ? .12f : 0), Help: help);
+            bool presses = slow > 0 && power == 0 && speed > LiftsOff;                              // onto its wheels, as long as it could fly off again
+            return new(presses ? -.15f : speed > 15 && power == 0 ? .25f : 0, roll, yaw, Lever, presses ? 0 : flaps, parks ? 1 : Math.Max(slow, power == 0 ? .12f : 0), Help: help);
         }
 
         // ---- up and down

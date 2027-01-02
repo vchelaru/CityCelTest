@@ -867,7 +867,7 @@ public sealed partial class CityGame : Game, ITogether
                     // up and down are the engine here, and the left stick flies
                     (lookRight, lookAhead) = CameraSwing.Toward(Axis(Keys.Right, Keys.Left), 0, pad.ThumbSticks.Right.X, pad.ThumbSticks.Right.Y);
                     (input, lookUp) = (default, 0);
-                    Hold(ref _flight!.Keys, keys, last, pad, _car.Handling.DeadZone);
+                    Hold(ref _flight!.Keys, _flight.Pilot.Lever, keys, last, pad, _car.Handling.DeadZone);
                 }
                 else (signalLeft, signalRight) = (Pressed(Keys.Q) || Pushed(Buttons.LeftShoulder), Pressed(Keys.E) || Pushed(Buttons.RightShoulder));
             }
