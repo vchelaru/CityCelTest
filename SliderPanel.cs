@@ -77,10 +77,10 @@ public sealed class SliderPanel
         return panel;
     }
 
-    /// <summary>K. plan: what clouds.txt says. The wind is that at the ground, and the clouds go with it. heading: where the picture looks to. strike: what the button Lightning does.</summary>
-    public static SliderPanel Of(Palette palette, CloudSkyNow sky, Func<CloudPlan> plan, Func<float> heading, Action strike)
+    /// <summary>K. plan: what clouds.txt says. reset: what its button does. The wind is that at the ground, and the clouds go with it. heading: where the picture looks to. strike: what the button Lightning does.</summary>
+    public static SliderPanel Of(Palette palette, CloudSkyNow sky, Func<CloudPlan> plan, Action reset, Func<float> heading, Action strike)
     {
-        var panel = new SliderPanel(palette, "Clouds, rain, hail", "K", 422, () => sky.Set(plan().Sky), 44);     // tight, or it would reach the dials
+        var panel = new SliderPanel(palette, "Clouds, rain, hail", "K", 422, reset, 44);     // tight, or it would reach the dials
         panel.Press("Lightning", Edge + 100, 110, strike);
         panel.Row("How cloudy", 0, 1, .01f, () => sky.Now.Much, Share, x => sky.Set(sky.Now with { Much = x }));
         panel.Row("Wind", 0, 100, 1, () => plan().AtGround(sky.Now.Wind).Length(), Wind, x => sky.Set(sky.Now.Blowing(plan().Over(x))), Tornados);

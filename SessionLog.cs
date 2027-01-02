@@ -63,7 +63,8 @@ public sealed class SessionLog : IDisposable
         # "wind": how it blows at the ground from there on, m/s along x and y.
         # "signal": the blinker of the driven car from there on. side: 1 left, -1 right, 0 off. by: a tap of its key or button, steering to the other side, or the end of the turn that it was for. A replay leaves it out.
         # "gas": liters in the tank from there on. Recordings from before there was a tank have none, and their car never runs dry.
-        # "sky", "haze": the sliders of the panels on K and V from there on. "strike": a lightning, by the storm or the button. A replay leaves these out, because the car doesn't feel them.
+        # "weather": the day of the weather that changes by itself, what kind of day it is and its seed, and the state it is in from there on; "held" while a slider, a state or a mark holds the sky, "story" while a quest does.
+        # "sky", "haze": the sliders of the panels on K and V from there on, and the sky where the weather has taken it. "strike": a lightning, by the storm or the button. A replay leaves these out, because the car doesn't feel them.
         # "rain": gone: nearly no drop is in the picture though it rains on, as under a roof, until it is back. usual: how many there were before. land: seconds since a part of the land came or went.
         # "dials": the picture of the dials' faces and the key hints was drawn again. why: new (another car, the plane), size, or letters that Gum made anew. middles: the color and
         # the cover (ff: all) in the middle of each dial. shapes: the versions of the shader for shapes that have drawn, and after the / the sum of what was needed. broken: a middle lets the scene through.

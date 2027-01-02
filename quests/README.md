@@ -35,7 +35,7 @@ In the game, Story Mode of the title screen starts the first quest in the order 
 | wait | `1.5` | seconds |
 | fade | `out 1`, `in 2` | |
 | look | nothing for the row's place, `close` for the house there without the car before it, which shows when the camera goes on, or `car`. `in 3` or `car, in 3`: the camera moves there in 3 seconds | the camera of a place stands across the road. When the car stands right below it, it stands further along the road, so that the box of a line doesn't cut the car |
-| weather | a `weather` of `clouds.txt` | |
+| weather | a `weather` of `clouds.txt`: `clear`, `storm`, or one that the weather which changes by itself goes through (`bright`, `cloudy`, `overcast`, `wind`, `light rain`, `rain`, `thunderstorm`) | while a quest plays, the weather doesn't change by itself: with this row the sky is the row's, without one it stays as it was when the quest began. It is there at once while the picture is dark, else the sky goes there little by little, and back when the quest ends |
 | hour | `23:30`. `9:00, goes on`: the day goes on from there afterwards. `17:00, 18:20 at arrival`: it is 17:00 where the next drive begins and 18:20 where it ends, however long the player takes, and the day goes on from there afterwards | the clock stands still while a quest plays |
 | lights | `off`: the windows around the place are dark. `on`: the house at the place has light in its ground floor | two lit houses at most. Only a house with windows can be lit: `citycli talk` names a row that lights nothing |
 | traffic | `none`, `normal` | |

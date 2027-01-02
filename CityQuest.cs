@@ -202,10 +202,23 @@ public sealed partial class CityGame
     // ------------------------------------------------------------ weather, clock and traffic
     internal void SetWeather(string name)
     {
-        var before = Weather;
-        _story.Undo("weather", () => { _weather = null; Restore(before); });
+        if (_changing == null) TakeWeather();
+        var (before, was) = (Weather, _chased);
+        // the story holds the sky at what the row says, and at what it was before when the row is taken back; the quest's end gives it back. The chaser takes it there, or it is there at once while nobody sees the picture
+        _story.Undo("weather", () =>
+        {
+            _weather = null;
+            if (Unseen) { Restore(before); (_chased, _skySet, _hazeSet) = (was, Sky.Now, Haze.Now); }
+            _changing!.Story(was);
+        });
+        // a quest that is left from the window of Esc leaves nothing behind, and the sky is there at once as the hour and the car are
+        _story.Undo("sky", () => { Restore(before); (_chased, _skySet, _hazeSet) = (was, Sky.Now, Haze.Now); }, true);
         _weather = name;
+        _questHolds = true;
+        _changing!.Story(Of(name));
+        if (!Unseen) return;
         Blows(name);
+        (_chased, _skySet, _hazeSet) = (Of(name), Sky.Now, Haze.Now);
     }
 
     void Blows(string weather)
