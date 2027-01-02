@@ -18,7 +18,7 @@ sealed class StripeRun : Game
     public const float Speed = 15, Period = 11.5f, Across = 63;
 
 #if DX
-    static string Backend => StripesDx.Flips ? "DIRECTX FLIP" : "DIRECTX BLT";
+    static string Backend => DxWindow.Flips ? "DIRECTX FLIP" : "DIRECTX BLT";
 #elif VK
     const string Backend = "VULKAN";
 #else
@@ -54,7 +54,7 @@ sealed class StripeRun : Game
     protected override void LoadContent()
     {
 #if DX
-        if (StripesDx.Flips) StripesDx.Flip(GraphicsDevice);
+        if (DxWindow.Flips) DxWindow.Flip(GraphicsDevice);
 #endif
         _effect = new BasicEffect(GraphicsDevice) { VertexColorEnabled = true };
         _target = new RenderTarget2D(GraphicsDevice, Wide, High);        // reading the back buffer itself waits for the screen and made frames uneven
@@ -86,7 +86,7 @@ sealed class StripeRun : Game
         if (!_begun)
         {
 #if DX
-            StripesDx.Raise(Window.Handle);
+            DxWindow.Raise(Window.Handle);
 #elif VK
             StripesVk.Raise();
 #else
@@ -96,7 +96,7 @@ sealed class StripeRun : Game
             if (!IsActive && (_waited += _given) < 10000) return;              // the run begins when the window has the keyboard
             _begun = true;
 #if DX
-            _screen = StripesDx.Facts(Window.Handle, GraphicsDevice, _graphics.SynchronizeWithVerticalRetrace)
+            _screen = DxWindow.Facts(Window.Handle, GraphicsDevice, _graphics.SynchronizeWithVerticalRetrace)
 #elif VK
             _screen = StripesVk.Facts(GraphicsDevice, _graphics.SynchronizeWithVerticalRetrace)
 #else

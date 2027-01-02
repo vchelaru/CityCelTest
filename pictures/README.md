@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Night](night.md) · [Clouds](clouds.md) · [Shops](shops.md) · [Maps and interface](maps-and-interface.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Quests](quests.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Quests](quests.md) · [Night](night.md) · [Clouds](clouds.md) · [Shops](shops.md) · [Maps and interface](maps-and-interface.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Quests](quests.md)
+
+<a href="quests.md"><img src="2027-01-02-quests/maru-noodles-west.jpg" width="360" alt="Maru Noodles at its new place at the west end of Showa_dori, the tofu job&#x27;s farthest customer (1,367 m)"></a>
 
 ## [Night](night.md)
 
@@ -43,10 +47,6 @@ Click a topic to see all its pictures, newest first.
 ## [Cars](cars.md)
 
 <a href="cars.md"><img src="2027-01-01-cars/sidelook.jpg" width="360" alt="Looking right while coming out between houses. Before, the camera looked down at the car; now it stays level, comes closer and shows the cross road."></a>
-
-## [Quests](quests.md)
-
-<a href="quests.md"><img src="2027-01-01-quests/tofu-offer-after.jpg" width="360" alt="The offer of a quest: its title, its pay, Yes and No"></a>
 
 ## [Wrecks and damage](wrecks-and-damage.md)
 

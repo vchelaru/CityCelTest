@@ -45,6 +45,8 @@ lot on Showa_dori centered at 256 left = warehouse wall=wall_mint roof=roof_brow
 landmark diner on Showa_dori at 262 right
 place west_depot on Showa_dori at 222 left
 place west_diner on Showa_dori at 262 right
+# Maru Noodles, the tofu shop's farthest customer: the noodle shop past the diner, toward the factory
+place west_noodles on Showa_dori at 176 right
 
 # the sawmill at the end of Higashi_Ota: the timber yard, the shop where they plane, and a shed across from them
 landmark zaimokuya on Higashi_Ota at 58 left

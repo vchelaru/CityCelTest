@@ -31,8 +31,9 @@ public sealed class MiniMap : IDisposable
     public MiniMap(GraphicsDevice device)
     {
         _device = device;
-#if VULKAN
-        // spike of issue 105: MonoGame's Vulkan gives the multisampled image the mip levels too, which Metal refuses. Without them here.
+#if VULKAN || DX
+        // issue 105: MonoGame's Vulkan gives the multisampled image the mip levels too, which Metal refuses, and MonoGame's DirectX fails to make the picture that it resolves into
+        // (E_INVALIDARG in RenderTarget2D.ResolveSubresource). Without them here.
         _picture = new RenderTarget2D(device, Pixels, Pixels, false, SurfaceFormat.Color, DepthFormat.None, 4, RenderTargetUsage.DiscardContents);
 #else
         _picture = new RenderTarget2D(device, Pixels, Pixels, true, SurfaceFormat.Color, DepthFormat.None, 4, RenderTargetUsage.DiscardContents);
