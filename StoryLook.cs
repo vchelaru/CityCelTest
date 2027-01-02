@@ -13,12 +13,6 @@ namespace CityCelTest;
 /// <summary>How the story looks: navy with the rim of the dials, and orange for what matters. Another look changes only this file.</summary>
 public sealed partial class StoryView
 {
-    static readonly Color Pale = new(160, 170, 200), Done = new(120, 214, 150), Failed = new(240, 120, 124);
-    Color Navy => _palette["indigo"].Shade;
-    Color Bright => _palette["indigo"].Mid;
-    Color Orange => _palette["orange"].Mid;
-    Color Yellow => _palette["yellow"].Mid;
-    Color Rim => _palette["chrome"].Mid;
 
     /// <summary>Of a choice, or of a quest in the list. Back takes the mouse, and Mark shows that it is chosen.</summary>
     sealed record Row(ContainerRuntime Back, RectangleRuntime Mark, TextRuntime Text, TextRuntime? Number = null);
@@ -61,22 +55,22 @@ public sealed partial class StoryView
         all.HasEvents = true;
         all.Visible = false;
         _root.AddChild(all);
-        Panel(all, 14, _palette);
+        Panel(all, Corner.Talk, _palette);
         var face = Portrait(all, 26, 25, 144, 162);
-        var text = Text(27, Color.White);
+        var text = Text(Size.Story, Color.White);
         (text.Name, text.X, text.Y, text.Width, text.WidthUnits, text.Height, text.HeightUnits) = ("TextInstance", 200, 38, -270, DimensionUnitType.RelativeToParent, 128, DimensionUnitType.Absolute);
         text.TextOverflowVerticalMode = TextOverflowVerticalMode.TruncateLine;
         all.AddChild(text);
-        var name = Tab(all, 192, -20, 22, _palette);
+        var name = Tab(all, 192, -20, Size.Speaker, _palette);
 
         var answers = Bare();
         (answers.Width, answers.MaxWidth, answers.WidthUnits, answers.Height, answers.HeightUnits) = (-2 * Edge, 560, DimensionUnitType.RelativeToParent, 13, DimensionUnitType.RelativeToChildren);
         answers.Anchor(Anchor.BottomRight);
         (answers.X, answers.Y) = (-Edge, -Edge - TalkHeight - 14);
         _root.AddChild(answers);
-        Panel(answers, 14, _palette);
+        Panel(answers, Corner.Talk, _palette);
         var stack = Stack(answers, 12);
-        var rows = Enumerable.Range(1, 4).Select(i => Answer(stack, i, 22, 9)).ToArray();
+        var rows = Enumerable.Range(1, 4).Select(i => Answer(stack, i, Size.Answer, 9)).ToArray();
         var more = More(all, -40, -30);                                          // before the DialogBox, which looks for it
         return new(new DialogBox(all), name, text, more, answers, rows, face);
     }
@@ -89,9 +83,9 @@ public sealed partial class StoryView
         all.HasEvents = true;
         all.Visible = false;
         _root.AddChild(all);
-        Panel(all, 12, _palette);
+        Panel(all, Corner.Plate, _palette);
         var face = Portrait(all, 17, 19, 74, 87);
-        var name = Text(17, Orange);
+        var name = Text(Size.Label, Orange(_palette));
         (name.X, name.Y) = (106, 18);
         var line = Bare();                                       // the speaker's name with what it is beside it
         (line.Width, line.WidthUnits, line.Height, line.HeightUnits, line.X, line.Y) = (0, DimensionUnitType.RelativeToChildren, 0, DimensionUnitType.RelativeToChildren, 106, 17);
@@ -99,10 +93,10 @@ public sealed partial class StoryView
         all.AddChild(line);
         (name.X, name.Y) = (0, 0);
         line.AddChild(name);
-        var on = Text(15, Rim);
+        var on = Text(Size.Small, Chrome(_palette));
         (on.Text, on.Y) = ("on the radio", 2);
         line.AddChild(on);
-        var text = Text(21, Color.White);
+        var text = Text(Size.Line, Color.White);
         (text.Name, text.X, text.Y, text.Width, text.WidthUnits, text.Height, text.HeightUnits) = ("TextInstance", 106, 41, -150, DimensionUnitType.RelativeToParent, RadioText, DimensionUnitType.Absolute);
         text.TextOverflowVerticalMode = TextOverflowVerticalMode.TruncateLine;
         all.AddChild(text);
@@ -111,7 +105,7 @@ public sealed partial class StoryView
         (answers.X, answers.Y, answers.Width, answers.WidthUnits, answers.Height, answers.HeightUnits) = (106, 46 + RadioText, -130, DimensionUnitType.RelativeToParent, 0, DimensionUnitType.RelativeToChildren);
         (answers.ChildrenLayout, answers.WrapsChildren, answers.StackSpacing) = (ChildrenLayout.LeftToRightStack, true, 8);
         all.AddChild(answers);
-        var rows = Enumerable.Range(1, 4).Select(i => Answer(answers, i, 18, 6, true)).ToArray();
+        var rows = Enumerable.Range(1, 4).Select(i => Answer(answers, i, Size.AnswerSmall, 6, true)).ToArray();
         var more = More(all, -28, -20);
         return new(new DialogBox(all), name, text, more, answers, rows, face, () => all.Height = 58 + RadioText + (answers.Visible ? answers.AbsoluteHeight + 6 : 0));
     }
@@ -122,10 +116,10 @@ public sealed partial class StoryView
         (all.X, all.Y, all.Width, all.Height, all.HeightUnits) = (Edge, 36, 312, 17, DimensionUnitType.RelativeToChildren);
         all.Visible = false;
         _driving.AddChild(all);
-        Panel(all, 12, _palette);
+        Panel(all, Corner.Plate, _palette);
         var stack = Stack(all, 16);
-        var title = Text(17, Orange);
-        var step = Text(16, Color.White);
+        var title = Text(Size.Label, Orange(_palette));
+        var step = Text(Size.Goal, Color.White);
         foreach (var t in new[] { title, step })
         {
             (t.X, t.Width, t.WidthUnits) = (8, -16, DimensionUnitType.RelativeToParent);
@@ -142,9 +136,9 @@ public sealed partial class StoryView
         var row = Bare();
         (row.X, row.Y, row.Width, row.Height, row.Visible) = (8, 2, TipWide, TipHigh, false);
         stack.AddChild(row);
-        var tip = Text(17, Rim, "Tip");
-        var yen = Text(17, Yellow);
-        var time = Text(17, Color.White);
+        var tip = Text(Size.Label, Chrome(_palette), "Tip");
+        var yen = Text(Size.Label, Yellow(_palette));
+        var time = Text(Size.Label, Color.White);
         foreach (var t in new[] { tip, yen, time }) row.AddChild(t);
         yen.X = tip.GetAbsoluteWidth() + 5;
         time.Anchor(Anchor.TopRight);
@@ -152,11 +146,11 @@ public sealed partial class StoryView
         var bar = Bare();
         (bar.Y, bar.Height) = ((TipHigh - BarHigh) / 2 - 1, BarHigh);
         row.AddChild(bar);
-        Fill(bar, 0, 7, Ink);
+        Fill(bar, 0, Corner.TimeBar, Ink);
         var has = Bare();
         (has.X, has.Y, has.Height, has.ClipsChildren) = (3, 3, BarHigh - 6, true);
         bar.AddChild(has);
-        var white = new RectangleRuntime { CornerRadius = 4, IsFilled = true, FillColor = Color.White, StrokeWidth = 0, Height = BarHigh - 6 };
+        var white = new RectangleRuntime { CornerRadius = Corner.TimeLeft, IsFilled = true, FillColor = Color.White, StrokeWidth = 0, Height = BarHigh - 6 };
         has.AddChild(white);
         return new(row, yen, bar, has, white, time);
     }
@@ -194,24 +188,24 @@ public sealed partial class StoryView
         (all.X, all.Y, all.Width, all.Height, all.HeightUnits) = (338, Edge, 312, 17, DimensionUnitType.RelativeToChildren);
         all.Visible = false;
         _driving.AddChild(all);
-        Panel(all, 12, _palette);
+        Panel(all, Corner.Plate, _palette);
         var stack = Stack(all, 16);
         stack.StackSpacing = 5;
-        var title = Text(19, Orange);
+        var title = Text(Size.WrapUp, Orange(_palette));
         (title.X, title.Width, title.WidthUnits) = (8, -16, DimensionUnitType.RelativeToParent);
         stack.AddChild(title);
-        var done = Text(17, Done, "Done!");
+        var done = Text(Size.Label, Green, "Done!");
         done.X = 8;
         stack.AddChild(done);
-        return new(all, title, [Line("Paid to you", Done), Line("Repairs", Failed)]);
+        return new(all, title, [Line("Paid to you", Green), Line("Repairs", Red)]);
 
         (ContainerRuntime, TextRuntime) Line(string what, Color color)
         {
             var line = Bare();
             (line.X, line.Width, line.WidthUnits, line.Height, line.HeightUnits) = (8, -16, DimensionUnitType.RelativeToParent, 0, DimensionUnitType.RelativeToChildren);
             stack.AddChild(line);
-            line.AddChild(Text(17, Color.White, what));
-            var yen = Text(19, color);
+            line.AddChild(Text(Size.Label, Color.White, what));
+            var yen = Text(Size.WrapUp, color);
             yen.Anchor(Anchor.TopRight);
             line.AddChild(yen);
             return (line, yen);
@@ -228,10 +222,10 @@ public sealed partial class StoryView
         all.HasEvents = true;
         all.Visible = false;
         _root.AddChild(all);
-        Panel(all, 16, _palette);
-        Tab(all, 22, -22, 24, _palette).Text = "Quests";
+        Panel(all, Corner.Window, _palette);
+        Tab(all, 22, -22, Size.Row, _palette).Text = "Quests";
         var stack = Stack(all, 28);
-        var foot = Text(15, Rim);
+        var foot = Text(Size.Small, Chrome(_palette));
         foot.Anchor(Anchor.Bottom);
         foot.Y = -18;
         all.AddChild(foot);
@@ -243,22 +237,22 @@ public sealed partial class StoryView
             (back.Width, back.WidthUnits, back.Height, back.HasEvents) = (-20, DimensionUnitType.RelativeToParent, each, true);
             back.X = 10;
             stack.AddChild(back);
-            var mark = Fill(back, 2, 9, Bright);
-            var title = Text(23, Color.White);
+            var mark = Fill(back, 2, Corner.QuestRow, Blue(_palette));
+            var title = Text(Size.RowNow, Color.White);
             (title.X, title.Y, title.Width, title.WidthUnits, title.MaxNumberOfLines) = (20, 12, -220, DimensionUnitType.RelativeToParent, 1);
             title.TextOverflowHorizontalMode = TextOverflowHorizontalMode.EllipsisLetter;
             back.AddChild(title);
-            var step = Text(18, Rim);
+            var step = Text(Size.Step, Chrome(_palette));
             (step.X, step.Y, step.Width, step.WidthUnits) = (20, 43, -160, DimensionUnitType.RelativeToParent);
             back.AddChild(step);
-            var badge = new RectangleRuntime { Width = 100, Height = 28, CornerRadius = 7, IsFilled = true, StrokeWidth = 0 };
+            var badge = new RectangleRuntime { Width = 100, Height = 28, CornerRadius = Corner.Badge, IsFilled = true, StrokeWidth = 0 };
             badge.Anchor(Anchor.TopRight);
             (badge.X, badge.Y) = (-16, 11);
             back.AddChild(badge);
-            var state = Text(15, Ink);
+            var state = Text(Size.Small, Ink);
             badge.AddChild(state);
             state.Anchor(Anchor.Center);
-            var shown = Text(15, Yellow);
+            var shown = Text(Size.Small, Yellow(_palette));
             shown.Text = "shown";
             shown.Anchor(Anchor.TopRight);
             (shown.X, shown.Y) = (-130, 16);
@@ -289,7 +283,7 @@ public sealed partial class StoryView
     Face Portrait(ContainerRuntime parent, float x, float y, float size, float room)
     {
         float thin = Math.Max(size / 144, .75f);
-        var ring = new[] { (0f, Ink), (4, Rim), (9, Ink), (11, Bright) }.Select(c => new CircleRuntime { X = x + c.Item1 * thin, Y = y + c.Item1 * thin, Width = size - 2 * c.Item1 * thin, Height = size - 2 * c.Item1 * thin, IsFilled = true, FillColor = c.Item2, StrokeWidth = 0 }).ToArray();
+        var ring = new[] { (0f, Ink), (4, Chrome(_palette)), (9, Ink), (11, Blue(_palette)) }.Select(c => new CircleRuntime { X = x + c.Item1 * thin, Y = y + c.Item1 * thin, Width = size - 2 * c.Item1 * thin, Height = size - 2 * c.Item1 * thin, IsFilled = true, FillColor = c.Item2, StrokeWidth = 0 }).ToArray();
         foreach (var circle in ring) parent.AddChild(circle);
         float edge = 11 * thin;
         var picture = new SpriteRuntime { X = x + edge, Y = y + edge, WidthUnits = DimensionUnitType.Absolute, HeightUnits = DimensionUnitType.Absolute, Width = size - 2 * edge, Height = size - 2 * edge, Visible = false };
@@ -319,10 +313,10 @@ public sealed partial class StoryView
         (back.HasEvents, back.Height, back.HeightUnits) = (true, room, DimensionUnitType.RelativeToChildren);
         (back.Width, back.WidthUnits) = small ? (12, DimensionUnitType.RelativeToChildren) : (0, DimensionUnitType.RelativeToParent);
         parent.AddChild(back);
-        if (small) Fill(back, 0, 8, Ink);
-        var mark = Fill(back, small ? 2 : 1, 7, small ? Bright : Orange);
+        if (small) Fill(back, 0, Corner.AnswerEdge, Ink);
+        var mark = Fill(back, small ? 2 : 1, Corner.Answer, small ? Blue(_palette) : Orange(_palette));
         mark.Visible = small;
-        var n = Text(size - 2, Yellow);
+        var n = Text(size - 2, Yellow(_palette));
         (n.Text, n.X, n.Y) = (number.ToString(), small ? 12 : 18, room + 1);
         back.AddChild(n);
         var text = Text(size, Color.White);
@@ -333,11 +327,11 @@ public sealed partial class StoryView
         return new(back, mark, text, n);
     }
 
-    static void Lit(Row row, bool on)
+    void Lit(Row row, bool on)
     {
         row.Mark.Visible = on;
         row.Text.Color = on ? Ink : Color.White;
-        row.Number!.Color = on ? Ink : new Color(242, 176, 44);
+        row.Number!.Color = on ? Ink : Yellow(_palette);
     }
 
     /// <summary>What says that there is more: a triangle, made of bars.</summary>
@@ -347,7 +341,7 @@ public sealed partial class StoryView
         (all.Name, all.Width, all.Height) = ("ContinueIndicatorInstance", 24, 16);
         all.Anchor(Anchor.BottomRight);
         (all.X, all.Y) = (x, y);
-        for (int i = 0; i < 8; i++) all.AddChild(new RectangleRuntime { X = i * 1.5f, Y = i * 2, Width = 24 - i * 3, Height = 2.5f, IsFilled = true, FillColor = Yellow, StrokeWidth = 0 });
+        for (int i = 0; i < 8; i++) all.AddChild(new RectangleRuntime { X = i * 1.5f, Y = i * 2, Width = 24 - i * 3, Height = 2.5f, IsFilled = true, FillColor = Yellow(_palette), StrokeWidth = 0 });
         parent.AddChild(all);
         return all;
     }

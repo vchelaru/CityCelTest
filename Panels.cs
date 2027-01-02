@@ -10,7 +10,43 @@ namespace CityCelTest;
 /// <summary>What the panels of the talks, the quests and the cars are made of, in Gum: navy with the rim of the dials.</summary>
 static class Panels
 {
-    public static readonly Color Ink = new(26, 28, 44);
+    // The values of UI-STYLE.md. No other file of the interface writes a color, a text size, a corner or a time: InterfaceValueTests.
+    public static readonly Color Ink = new(26, 28, 44), Green = new(120, 214, 150), Red = new(240, 120, 124);
+    /// <summary>Not in the guide yet: the text of a quest that is over, in the list.</summary>
+    public static readonly Color Pale = new(160, 170, 200);
+    public static Color Navy(Palette colors) => colors["indigo"].Shade;
+    public static Color Blue(Palette colors) => colors["indigo"].Mid;
+    public static Color Chrome(Palette colors) => colors["chrome"].Mid;
+    public static Color Orange(Palette colors) => colors["orange"].Mid;
+    public static Color Yellow(Palette colors) => colors["yellow"].Mid;
+
+    /// <summary>Text sizes.</summary>
+    public static class Size
+    {
+        public const int Title = 44, Story = 27, Row = 24, Line = 21, Label = 17, Small = 15, Dial = 13;
+        // not the guide's yet, see its list "To bring in line"
+        public const int Loading = 30, Asked = 26, ShopLine = 25, RowNow = 23, Speaker = 22, ShopCar = 22, Answer = 22, Letter = 20, WrapUp = 19,
+            PromptKey = 18, Step = 18, JoinRow = 18, SliderTab = 18, AnswerSmall = 18, HintWords = 16, ShopKey = 16, Far = 16, Goal = 16, SliderValue = 16,
+            North = 12, Space = 11;
+        // instruments
+        public const int Gear = 37;
+    }
+
+    /// <summary>How round a corner is.</summary>
+    public static class Corner
+    {
+        public const float Window = 16, Plate = 12, Row = 10, Tab = 10, Bar = 8, Cap = 5;
+        // not the guide's yet, see its list "To bring in line"
+        public const float Talk = 14, Sliders = 14, Loading = 13, Card = 10, QuestRow = 9, AnswerEdge = 8, Answer = 7, Badge = 7, Picture = 7, Letter = 7, PromptKey = 7,
+            TimeBar = 7, TimeLeft = 3, Tag = 6, TagInside = 3, Gauge = 5, GaugeInside = 3, BarEnd = 3;
+        // instruments
+        public const float GearBadge = 8, Lamp = 5, MirrorStem = 6;
+    }
+
+    /// <summary>Seconds a notice stays unless its caller asks for more, and a wrap-up.</summary>
+    public const float NoticeFor = 5, TellFor = 6;
+    /// <summary>Story text appears at this speed.</summary>
+    public const int LettersASecond = 45;
     public const string Latin = "Arial", Japanese = "Noto Sans JP";             // the second comes with the game, see Font/Font.targets
     /// <summary>Seconds of a gain: the money plate opens and closes, the line stands, it is counted over.</summary>
     public const double GainGrows = .25, GainWaits = 2, GainCounts = 1;
@@ -42,13 +78,62 @@ static class Panels
         return r;
     }
 
+    /// <summary>
+    /// For tests: the rounded shapes on the screen that break the rule of UI-STYLE.md, "none" without one. A shape's seam lies its corner radius inside its upper and its lower edge;
+    /// a shape drawn over another must not have a seam on a seam of the lower one. It walks Gum's root and the roots of Hud, each for itself; turned shapes are left out.
+    /// </summary>
+    internal static string Seams()
+    {
+        var shapes = new List<(RectangleRuntime Shape, float Upper, float Lower)>();
+        var found = new List<string>();
+        void Walk(GraphicalUiElement e)
+        {
+            if (!e.Visible) return;
+            if (e is RectangleRuntime { Rotation: 0 } r)
+            {
+                float half = Math.Min(r.GetAbsoluteWidth(), r.GetAbsoluteHeight()) / 2;
+                float up = Math.Min(Math.Max(r.CustomRadiusTopLeft ?? r.CornerRadius, r.CustomRadiusTopRight ?? r.CornerRadius), half), down = Math.Min(Math.Max(r.CustomRadiusBottomLeft ?? r.CornerRadius, r.CustomRadiusBottomRight ?? r.CornerRadius), half);
+                if (up > 0 || down > 0)
+                {
+                    var over = (r, r.AbsoluteTop + up, r.AbsoluteBottom - down);
+                    foreach (var under in shapes)
+                        if (under.Shape.AbsoluteLeft < r.AbsoluteRight && r.AbsoluteLeft < under.Shape.AbsoluteRight && under.Shape.AbsoluteTop < r.AbsoluteBottom && r.AbsoluteTop < under.Shape.AbsoluteBottom)
+                            foreach (float seam in new[] { over.Item2, over.Item3 })
+                                if (Math.Abs(seam - under.Upper) < .05f || Math.Abs(seam - under.Lower) < .05f)
+                                    found.Add(FormattableString.Invariant($"{r.GetAbsoluteWidth():0.#}x{r.GetAbsoluteHeight():0.#} round {Math.Max(up, down):0.#} on {under.Shape.GetAbsoluteWidth():0.#}x{under.Shape.GetAbsoluteHeight():0.#} at y {seam:0.#}"));
+                    shapes.Add(over);
+                }
+            }
+            foreach (var child in e.Children) Walk(child);
+        }
+        foreach (var root in Hud.Added.Prepend(GumService.Default.Root))
+        {
+            shapes.Clear();                                                     // what is under another root is not drawn with it
+            Walk(root);
+        }
+        return found.Count == 0 ? "none" : string.Join(" and ", found.Distinct());
+    }
+
     /// <summary>The rim of the dials around a box.</summary>
     public static void Panel(ContainerRuntime parent, float round, Palette colors)
     {
         Fill(parent, 0, round, Ink);
-        Fill(parent, 4, round - 3, colors["chrome"].Mid);
+        Fill(parent, 4, round - 3, Chrome(colors));
         Fill(parent, 9, round - 7, Ink);
-        Fill(parent, 11, round - 8, colors["indigo"].Shade);
+        Fill(parent, 11, round - 8, Navy(colors));
+    }
+
+    /// <summary>The cap of a key: chrome with an ink edge, this high, around its letters in the middle. around: how much wider than they are.</summary>
+    public static (ContainerRuntime Cap, TextRuntime Letters) Cap(float high, float around, int size, Palette colors, string key = "")
+    {
+        var cap = Bare();
+        (cap.Width, cap.WidthUnits, cap.Height) = (around, DimensionUnitType.RelativeToChildren, high);
+        Fill(cap, -2.5f, Corner.Cap + 2, Ink);
+        Fill(cap, 0, Corner.Cap, Chrome(colors));
+        var letters = Text(size, Ink, key);
+        letters.Anchor(Anchor.Center);
+        cap.AddChild(letters);
+        return (cap, letters);
     }
 
     /// <summary>What a key does now, in the middle at the bottom, this far from the edge. Hidden at first.</summary>
@@ -59,7 +144,7 @@ static class Panels
         all.Anchor(Anchor.Bottom);
         all.Y = -bottom;
         all.Visible = false;
-        Panel(all, 12, colors);
+        Panel(all, Corner.Plate, colors);
         var line = Bare();
         (line.Width, line.WidthUnits, line.Height) = (0, DimensionUnitType.RelativeToChildren, 28);
         (line.ChildrenLayout, line.StackSpacing) = (ChildrenLayout.LeftToRightStack, 10);
@@ -68,11 +153,11 @@ static class Panels
         var key = Bare();
         (key.Width, key.WidthUnits, key.Height) = (20, DimensionUnitType.RelativeToChildren, 28);
         line.AddChild(key);
-        Fill(key, 0, 7, colors["yellow"].Mid);
-        var name = Text(18, Ink, keyName);
+        Fill(key, 0, Corner.PromptKey, Yellow(colors));
+        var name = Text(Size.PromptKey, Ink, keyName);
         name.Anchor(Anchor.Center);
         key.AddChild(name);
-        var text = Text(21, Color.White, words);
+        var text = Text(Size.Line, Color.White, words);
         text.Y = 2;
         line.AddChild(text);
         return (all, key, text);
@@ -89,7 +174,7 @@ static class Panels
         all.Anchor(Anchor.Top);
         all.Y = top;
         all.Visible = false;
-        Panel(all, 12, colors);
+        Panel(all, Corner.Plate, colors);
         var stack = Bare();
         (stack.Width, stack.WidthUnits, stack.Height, stack.HeightUnits) = (0, DimensionUnitType.RelativeToChildren, 0, DimensionUnitType.RelativeToChildren);
         (stack.ChildrenLayout, stack.StackSpacing) = (ChildrenLayout.TopToBottomStack, 3);
@@ -114,8 +199,8 @@ static class Panels
         var tab = Bare();
         (tab.X, tab.Y, tab.Width, tab.WidthUnits, tab.Height) = (x, y, 48, DimensionUnitType.RelativeToChildren, size + 20);
         parent.AddChild(tab);
-        Fill(tab, 0, 10, Ink);
-        Fill(tab, 4, 7, colors["orange"].Mid);
+        Fill(tab, 0, Corner.Tab, Ink);
+        Fill(tab, 4, Corner.Tab - 3, Orange(colors));
         var text = Text(size, Ink);
         tab.AddChild(text);
         text.Anchor(Anchor.Center);

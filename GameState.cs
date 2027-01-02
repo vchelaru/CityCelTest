@@ -88,6 +88,9 @@ public sealed partial class CityGame
     GameState? _toShow;                                                          // the car is on its way there, and then it shows what it has to
     bool _certain;                                                              // in a state: what is picked by chance is the first, so that each picture shows the same
     MarkWeather? _weatherAtStart;
+
+    /// <summary>"day 18" in the line "weather" of a state: that day of the weather that changes by itself, at the hour of the state.</summary>
+    static int? PlanDay(string weather) => weather.Split(' ') is ["day", var n] && int.TryParse(n, out int day) && day >= 1 ? day : null;
     /// <summary>The state that was asked for isn't there yet.</summary>
     internal bool StateComes => _toShow != null;
 
@@ -105,6 +108,7 @@ public sealed partial class CityGame
         (_dark, _darkTo) = (0, 0);
         if (_weatherAtStart is { } weather) Restore(weather);
         _weatherAtStart = null;
+        _changing = null;
         _justDriving = _storyMode = false;
         TakePurse();
         Recolor();
@@ -123,7 +127,7 @@ public sealed partial class CityGame
             if (place.StartsWith("mark ")) mark = ZMark.Read().FirstOrDefault(m => $"mark {m.Number}" == place) ?? throw new FormatException($"state {state.Name}: marks.txt has no {place}");
             else at = _source.Regions.Select(r => StoryPlaces.Find(r.Plan, place)).FirstOrDefault(p => p != null) ?? throw new FormatException($"state {state.Name}: no map has the place '{place}'");
         }
-        if (state.Weather is { } sky && !_cloudPlan!.Weathers.ContainsKey(sky)) throw new FormatException($"state {state.Name}: clouds.txt has no weather '{sky}': write {string.Join(", ", _cloudPlan.Weathers.Keys)}");
+        if (state.Weather is { } sky && PlanDay(sky) == null && !_cloudPlan!.Weathers.ContainsKey(sky)) throw new FormatException($"state {state.Name}: clouds.txt has no weather '{sky}': write {string.Join(", ", _cloudPlan.Weathers.Keys)}, or 'day 18' for that day of the weather that changes by itself");
         var played = StoryPlaces.Played().ToHashSet();
         if (state.Finished.Concat(state.Shows is "offer" or "quest" ? [state.What] : []).FirstOrDefault(q => !played.Contains(q)) is { } unknown) throw new FormatException($"state {state.Name}: there is no quest '{unknown}' in quests/");
 
@@ -135,9 +139,10 @@ public sealed partial class CityGame
         if (state.Shows == "quest" && !Stories.Story.Points(_story.Book.Played.Find(q => q.Quest.Name == state.What)!).Contains(state.Point!)) throw new FormatException($"state {state.Name}: {state.What} has no point '{state.Point}'");
         if (state.Money is { } yen) _purse.Be(yen);
         _weatherAtStart = Weather;
-        if (state.Weather is { } under) Blows(under);
+        if (state.Weather is { } under && PlanDay(under) == null) Blows(under);
         else if (mark?.Weather is { } seen) Restore(seen);
         if ((state.Hour ?? mark?.Hour) is { } hour) At(hour);
+        if (state.Weather is { } plan && PlanDay(plan) is { } day) PlanWeather(day);
         if (mark != null)
         {
             Put(new(mark.Car.X, mark.Car.Y), mark.Car.Z * MathF.PI / 180, "test");

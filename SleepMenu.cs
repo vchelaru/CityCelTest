@@ -26,19 +26,19 @@ public sealed class SleepMenu(MoneyCount count) : ShopPanel(count)
     public void Show(double now, Palette colors)
     {
         var all = Begin("Sleep", 254, null, colors);
-        Say(all, 30, 36, 17, colors["chrome"].Mid, "Now");
-        _now = Say(all, -30, 36, 17, Color.White, right: true);
-        Say(all, 30, 70, 25, Color.White, "Wake up at");
-        _wake = Say(all, -30, 70, 25, colors["yellow"].Mid, right: true);
+        Say(all, 30, 36, Size.Label, Chrome(colors), "Now");
+        _now = Say(all, -30, 36, Size.Label, Color.White, right: true);
+        Say(all, 30, 70, Size.ShopLine, Color.White, "Wake up at");
+        _wake = Say(all, -30, 70, Size.ShopLine, Yellow(colors), right: true);
         if (_slider == null)
         {
             _slider = new Slider { Minimum = 1, Maximum = Daylight.Sleep.Choices, TicksFrequency = 1, IsSnapToTickEnabled = true, IsMoveToPointEnabled = true, X = 26, Y = 116, Width = Wide + 2 * Inside - 52, Height = 22 };
             _slider.ValueChanged += (_, _) => { if (!_following) Tell(); };
         }
         var look = (SliderVisual)_slider.Visual;
-        (look.TrackBackgroundColor, look.ThumbInstance!.BackgroundColor) = (Ink, colors["orange"].Mid);
+        (look.TrackBackgroundColor, look.ThumbInstance!.BackgroundColor) = (Ink, Orange(colors));
         all.AddChild(_slider.Visual);
-        (_day, _lasts) = (Say(all, 30, 150, 15, colors["chrome"].Mid), Say(all, -30, 150, 15, colors["chrome"].Mid, right: true));
+        (_day, _lasts) = (Say(all, 30, 150, Size.Small, Chrome(colors)), Say(all, -30, 150, Size.Small, Chrome(colors), right: true));
         Keys(all, [.. KeyHints.Sleeping.Zip(KeyHints.SleepingButtons, (key, button) => (key.Key, button.Key, key.Text))]);
         _hour = now;
         Choose(Daylight.Sleep.Choice(now, Usual));

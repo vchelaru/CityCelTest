@@ -485,6 +485,20 @@ public class QuestTests
         Assert.Equal("all as before", told.Text);
     }
 
+    /// <summary>All tests share one game. What a run did to the car and never gave back is not there in the next one, nor is the shop that it was in, or the hint of that.</summary>
+    [Fact]
+    public void The_next_run_in_the_shared_game_has_nothing_of_a_car_that_the_run_before_left_dented_and_off_in_a_shop()
+    {
+        using var f = City();
+        f.Write("talks/shops.txt", "spot shop\nplace Alpha.Back at 100\nradius 5\naction Go in\nname Yuki's\nopens paint_shop");
+        var told = f.Draw("quest-after");
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal("""
+            left: damage some, engine off, hint [Enter] Go in, in the shop
+            the next run: 14:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock goes, lights as ever, engine on, outside
+            """, told.Text);
+    }
+
     const string Dusk = """
         point,place,action,who,details
         leave,home,start,,Dusk
