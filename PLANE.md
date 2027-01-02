@@ -20,6 +20,8 @@ On the ground S brakes too, unless the engine is at full, and then goes back. Ar
 - `PlaneLook` draws it: `art/planes.py` makes the six pieces in Blender.
 - Playing together: a plane is a `Pose` like a car, with `Flies` set, and has its player's color. Before a crash `Away` is set while the picture here is still getting dark, so the others see the plane vanish in the air and stand
   again at its place. To their cars it is a body of its own, `Movables.GuestPlane`. `Tests/PlaneOnlineTests.cs`, and three real copies with `python3 Tests/together.py FOLDER 1.1 --plane`.
+- The plane takes nothing over from the car: no steam or fire of a damaged one, no blinker, brake lamps, sparks or gas. The car comes back as it was left. What is new on a car and is drawn or made where the car is asks `Flies` or `HidesCar`.
+  `CityCli/Tests/FlyTests.cs`, "A_wreck_of_a_car...".
 - While flying, the car is `Carried`: it has no physics and goes along, so loading the land, traffic, weather and map follow the plane without knowing of it.
 - `CityCli/Tests/FlyRun.cs` plays a whole flight with keys and gamepad.
 - The recording has `plane on`, `plane at` (each second), `plane crash` with what it would have hit, `plane again` and `plane off`.

@@ -39,4 +39,19 @@ public class FlyTests
         Assert.EndsWith("free", Line("own in the air: flies False"));
         Assert.InRange(Of(Line("own in the air"), @"([\d.]+) m from where"), 0, 14);
     }
+
+    [Fact]
+    public void A_wreck_of_a_car_leaves_nothing_on_the_plane_and_comes_back_as_it_was_left()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 400,0", here: false);
+        var (text, code) = f.Draw(["fly-wreck", Environment.GetEnvironmentVariable("PICTURES") ?? ""]);
+        Assert.True(code == 0, text);
+        var said = text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
+        // the car smokes, blinks and has hardly any gas: or the rest shows nothing
+        Assert.True(System.Text.RegularExpressions.Regex.IsMatch(said["car"], @"^flies False, steams True, blinks True, dial True, condition [0-4]?\d\.\d, lamps out [123], wheels .*, signal 1, 1\.\d l$"), text);
+        string kept = said["car"][said["car"].IndexOf("condition")..];
+        foreach (string step in new[] { "plane", "after the fade" }) Assert.Equal("flies True, steams False, blinks False, dial False, " + kept, said[step]);
+        foreach (string step in new[] { "back on the ground", "back from the air", "back with R" }) Assert.Equal("flies False, steams True, blinks True, dial True, " + kept, said[step]);
+        Assert.Equal("True", said["a last hit is shown before"]);
+    }
 }

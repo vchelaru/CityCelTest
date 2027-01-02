@@ -74,6 +74,8 @@ public sealed partial class CityGame
     internal float Condition => Damaged?.Condition ?? 100;
     /// <summary>The headlamps of the driven car that are out: 1 the left one, 2 the right one.</summary>
     internal int HeadlampsOut => Damaged?.HeadOut ?? 0;
+    /// <summary>For tests: how far each wheel of the driven car leans, or that its cap or all of it is off.</summary>
+    internal string WheelsBent => Damaged is { } d ? string.Join(' ', Enumerable.Range(0, 4).Select(i => d.Off[i] ? "off" : FormattableString.Invariant($"{d.Leans[i]:0.00}{(d.Bare[i] ? "bare" : "")}"))) : "whole";
 
     /// <summary>Makes what the car needs to bend, and tries it once so that the first hit is as fast as the others.</summary>
     void PrepareDamage() => PrepareDamage(_driven);
@@ -358,7 +360,7 @@ public sealed partial class CityGame
         _effects.Off |= Flies;
         _effects.Step(car);
         _effects.Off = off;
-        if (Condition < from && !IsWreck(Me)) _effects.Fume(car, 1 - Condition / from);          // a wreck burns or smokes instead, as those of the traffic
+        if (Condition < from && !IsWreck(Me) && !Flies) _effects.Fume(car, 1 - Condition / from);          // a wreck burns or smokes instead, as those of the traffic
         _hitCars?.Burn(_effects);
         BurnPlayers();
     }
