@@ -58,6 +58,8 @@ public sealed class WeatherPlan
     public const float MostWind = 14, MostRain = .6f;
     /// <summary>One storm of so many has hail: one month in each such row of months.</summary>
     public const int HailEvery = 4;
+    /// <summary>How thick hail is beside the rain of its storm, so that only small grains fall. And lightning strikes no closer than so many meters.</summary>
+    public const float HailOfRain = .65f, FlashesFrom = 1500;
     /// <summary>The wind is turned by up to so many degrees from that of clouds.txt, another way every day.</summary>
     public const float Turns = 60;
 
@@ -248,9 +250,16 @@ public sealed class WeatherPlan
                 To(ref way, p + .5f, WeatherState.LightRain); way.Stay(p + 1);
                 To(ref way, p + 1.5f, WeatherState.Rain); way.Stay(p + 2);
                 To(ref way, p + 2.5f, WeatherState.Storm);
-                way.At(p + 2.5f, WeatherState.Storm, all[(int)WeatherState.Storm], today.Hail);  // the burst of hail, while the storm is at its peak
-                way.At(p + 3, WeatherState.Storm, all[(int)WeatherState.Storm], today.Hail);
-                To(ref way, p + 3, WeatherState.Storm);
+                if (today.Hail)
+                {
+                    // the burst of hail at the storm's peak: it thins out first, so that only small grains fall
+                    var thin = all[(int)WeatherState.Storm] with { Rain = all[(int)WeatherState.Storm].Rain * HailOfRain };
+                    way.At(p + 2.75f, WeatherState.Storm, thin);
+                    way.At(p + 2.75f, WeatherState.Storm, thin, true);
+                    way.At(p + 3, WeatherState.Storm, thin, true);
+                    way.At(p + 3, WeatherState.Storm, thin);
+                }
+                else way.Stay(p + 3);
                 To(ref way, p + 3.5f, WeatherState.Rain);
                 To(ref way, p + 4, WeatherState.LightRain);
                 To(ref way, today.Ends, WeatherState.Overcast);

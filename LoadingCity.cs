@@ -19,6 +19,7 @@ public sealed partial class CityGame
 
     Task<((string Name, string Text)[] Texts, IWorldSource Source, Task<BuiltRegion> Built)>? _begun;          // before there is a window
     Loading? _loading;
+    StartWatch? _startWatch;                                         // only in a played game, which has a recording
     /// <summary>Called once, when the city is on screen.</summary>
     public Action? Loaded { get; init; }
     IEnumerator<float?>? _steps;
@@ -88,7 +89,7 @@ public sealed partial class CityGame
         long start = Stopwatch.GetTimestamp();
         if (_turnBegan != 0) _between = Stopwatch.GetElapsedTime(_turnBegan, start).TotalMilliseconds;
         _turnBegan = start;
-        while (_steps != null && Stopwatch.GetElapsedTime(start).TotalMilliseconds < Turn)
+        while (_startWatch?.Idle != true && _steps != null && Stopwatch.GetElapsedTime(start).TotalMilliseconds < Turn)
         {
             long from = SlowFrames.Clock();
             bool more = _steps.MoveNext();
@@ -117,6 +118,7 @@ public sealed partial class CityGame
         if (!_loading.Over) return;
         _loading.Dispose();
         _loading = null;
+        _startWatch?.Phase(null);
         if (TitleFirst) _pause.ShowTitle();
         if (_runs.State is { } state)
             try { Load(GameState.Read(state)); }
