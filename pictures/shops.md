@@ -4,6 +4,18 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-shops/panel-gas-2-percent-missing.jpg"><img src="2027-01-02-shops/panel-gas-2-percent-missing.jpg" width="480" alt="Gas station panel with 2 % of the tank missing: a thin green part at the end of the bar"></a><br>
+Gas station panel with 2 % of the tank missing: a thin green part at the end of the bar
+
+<a href="2027-01-02-shops/panel-gas-10-tanks.jpg"><img src="2027-01-02-shops/panel-gas-10-tanks.jpg" width="480" alt="Gas station panel after 10 tanks: the parts of the bar meet in a straight edge"></a><br>
+Gas station panel after 10 tanks: the parts of the bar meet in a straight edge
+
+<a href="2027-01-02-shops/panel-repair-3-repairs.jpg"><img src="2027-01-02-shops/panel-repair-3-repairs.jpg" width="480" alt="Repair shop panel after 3 full repairs there: the percent off and the usual total beside the total"></a><br>
+Repair shop panel after 3 full repairs there: the percent off and the usual total beside the total
+
+<a href="2027-01-02-shops/panel-repair-0-repairs.jpg"><img src="2027-01-02-shops/panel-repair-0-repairs.jpg" width="480" alt="Repair shop panel, new customer: the total only, and the bar is one shape"></a><br>
+Repair shop panel, new customer: the total only, and the bar is one shape
+
 <a href="2027-01-02-shops/labeled-repair-3-repairs.jpg"><img src="2027-01-02-shops/labeled-repair-3-repairs.jpg" width="480" alt="Repair shop panel after 3 full repairs there: 9 % off"></a><br>
 Repair shop panel after 3 full repairs there: 9 % off
 

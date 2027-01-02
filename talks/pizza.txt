@@ -1,0 +1,48 @@
+# What is said at Riku's Pizza when it is closed. The shop is the spot pizza_shop in places.txt, how the player is hired the quest quests/pizza.csv, and the job quests/pizza_job.csv.
+
+# 22:00 to 23:00, for "closed riku_closing until 23:00" of the spot. No name in it: he says it to anybody
+talk riku_closing
+Mr. Riku: The oven is off for today. Come back tomorrow!
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Notes on the second job (2 January 2027). Nothing below is read by the game: every line is a comment.
+#
+# How it goes:
+# 1. After the 10th paid tofu delivery, on taking the next load, Mrs. Tomo says once that Riku's Pizza is looking for drivers
+#    (comment rows in quests/tofu_job.csv).
+# 2. Stopping at Riku's Pizza between 11:00 and 22:00 offers quests/pizza.csv, "Drivers wanted": he sends the player to Sumi's Paint Shop
+#    for Pizza blue, and the quest ends at the paint shop.
+# 3. Back at the shop in blue, the spot pizza_shop plays quests/pizza_job.csv like the tofu job.
+#
+# The shop: pizza_shop, Kita_machi 393 right. From Tomo's Tofu 1,243 m, 112 s at 40 km/h. From Aunt Mari's parking 954 m, 86 s.
+# To Sumi's Paint Shop 1,105 m, 99 s. From "citycli talk <quest> --text": measure again after a change of the roads.
+#
+# The customers, from "citycli talk pizza_job --text". The time for the tip and the tip are the proposal below, not built.
+#
+#   customer                     place                 meters   s at 40 km/h   pay      time for the tip   tip
+#   Showa-dori 865               merchants_townhouse      702        63        1,060        3:10            210
+#   Naka-fumikiri 400            between_house            880        79        1,360        3:50            270
+#   Naka-bashi 292               riverside_ferryman     1,018        92        1,610        4:20            320
+#   the flats on Nishi-Kashiwa   west_flats             1,243       112        2,030        5:10            410
+#   the farm on Mura-michi       village_farm           1,466       132        2,460        6:00            490
+#   Higashi-Azuma 97             east_house_azuma       1,471       132        2,470        6:00            490
+#   Kashiwa 322                  south_last_house       1,604       144        2,740        6:30            550
+#   Higashi-Suzuki 186           east_house_suzuki      1,798       162        3,150        7:20            630
+#
+#   The mean pay is 2,110 yen (tofu: 1,320).
+#
+# What the rows can't do yet (each is built for any quest):
+# 1. A condition that counts how often a job was paid: "times tofu_job from 10", with over, from and under as "damage" has them.
+#    For "open" of pizza.csv and for the hint in tofu_job.csv. Until then pizza.csv opens after the first tofu delivery.
+# 2. A row "say once": as "say", but only the first time in a quest that repeats. Its details may begin with conditions and a colon as "refuse" does.
+#    For Mrs. Tomo's hint and for what Mr. Riku says the first time in blue.
+# 3. A condition on the car's paint: "the car is Pizza blue" and "the car isn't Pizza blue", with a look of paint.txt.
+#    For "refuse" of pizza_job.csv. Until then the job opens in any color.
+# 4. The tip, below.
+# 5. Not a row: a pizza board in blue for the shop, and the face pizza_maker.
+#
+# The tip (the user agreed to it on 2 January 2027; its look is shown to them as a picture before it is built):
+#   A pizza that arrives in time pays 20 % of its pay on top, in whole tens. Being late costs nothing and nobody says a word about it.
+#   The time is 2.5 times the delivery's seconds at 40 km/h plus 30 s, rounded up to 10 s, and the clock runs from the start of the drive.
+#   Why 2.5: the driver of "citycli talk", who keeps to 40 km/h and waits at the lights, needed 230 s for a way of 103 s at 40 km/h (2.2 times).
+#   The three numbers are one line of shops.txt: "tip 20 2.5 30".

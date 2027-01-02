@@ -39,4 +39,37 @@ public class SleepTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.InRange(Parking("pad_morning"), 0, 3);
         Has("guest", "outside, says The host has the time and the weather, clock 6:0");
     }
+
+    /// <summary>Rule 13 of make-quest: the game asks only where the player went to be asked. Waking up is no such place, so a quest that the story gives there opens "without asking"; one without those words still asks.</summary>
+    [Fact]
+    public void A_quest_that_opens_without_asking_begins_on_waking_with_its_line_and_its_goal_and_another_one_still_asks()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")].Replace("hub Beta", "place home on Side at 40 east\nplace parking on Back at 30 north\nhub Beta"));
+        f.Write("talks/home.txt", "spot home\nplace home\nradius 5\naction Sleep\nname Yuki's\nopens bed\nparks parking");
+        f.Write("quests/a_news.csv", """
+            point,place,action,who,details
+            begin,parking,start,,News
+            ,,open,,"hour 6:00 to 12:00, without asking"
+            ,,say,Aunt,Good morning! Mika has work for you.
+            go,home,drive,,To Mika's
+            ,,end,,
+            """);
+        f.Write("quests/b_job.csv", """
+            point,place,action,who,details
+            begin,parking,start,,Job
+            ,,open,,after a_news and hour 6:00 to 12:00
+            ,,say,Aunt,Off you go!
+            ,,end,,
+            """);
+        var told = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["wakes", pictures] : ["wakes"]);
+        output.WriteLine(told.Text);
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal("""
+            the first morning: no offer; a_news; talk Aunt: Good morning! Mika has work for you. (more)
+            after her line: no offer; a_news; quest [News / To Mika's]
+            the first quest: Done
+            the second morning: asks Job | [Yes] | [No]; no quest
+            after Yes: no offer; b_job; talk Aunt: Off you go! (more)
+            """, told.Text);
+    }
 }

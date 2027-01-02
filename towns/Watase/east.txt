@@ -75,3 +75,7 @@ trees Higashi_Suzuki cherry from=120 to=200
 place tofu_shop on Uo_kaido at 1175 right
 # the tofu shop delivers to the diner before the freeway
 place east_diner on Showa_higashi at 845 north
+
+# two homes that Riku's Pizza delivers to, see quests/pizza_job.csv: one on Higashi_Azuma, one under the cherry trees of Higashi_Suzuki
+place east_house_azuma on Higashi_Azuma at 97 right
+place east_house_suzuki on Higashi_Suzuki at 186 right

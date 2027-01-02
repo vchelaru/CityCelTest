@@ -139,13 +139,14 @@ public class PictureTests
     }
 
     [Fact]
-    public void A_gamepad_opens_the_map_with_Back_and_restarts_from_the_window_of_the_pause()
+    public void Esc_and_B_close_the_map_and_the_window_of_the_pause_opens_only_without_it()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         f.Write("talks/one.txt", "spot first\n  place Alpha.Main at 60\n  radius 6\n  starts begin\n\ntalk begin\nMika: Hello.\n");
         var (text, code) = f.Draw("map-pad");
         Assert.True(code == 0, text);
-        Assert.Equal(["Back: map True, pause False", "stick: ring moves, car stands", "B: map False, pause False", "Back twice: map False, pause False", "Restart: map False, pause False", "car is back",
+        Assert.Equal(["Back: map True, pause False", "stick: ring moves, car stands", "B: map False, pause False", "Back twice: map False, pause False", "M, Esc: open True, then False, pause False",
+            "G, Esc: open True, then False, pause False", "J, Esc: open True, then False, pause False", "Esc: map False, pause True", "Back, Start: map True, pause False", "Restart: map False, pause False", "car is back",
             "Enter and A on the map: talks False", "A while B closes it: map False, talks False", "Enter after it: talks True"], text.Split('\n'));
     }
 
@@ -246,15 +247,15 @@ public class PictureTests
         Assert.True(all.All(t => t.Over <= 0), text);
     }
 
-    /// <summary>The user: "I feel like on resize we lose our 0.5". It was kept: half of a window of 3816 x 2080 is 1908 x 1040, which looks sharp. The scene stays at half the window, however it got its size.</summary>
+    /// <summary>The user: "I feel like on resize we lose our 0.5". It was kept: half of a window of 3816 x 2080 is 1908 x 1040, which looks sharp. The scene and the mirror stay at half the window, however it got its size.</summary>
     [Fact]
     public void A_window_of_another_size_keeps_the_sharpness_that_was_chosen()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         var (text, code) = f.Draw("resize-sharpness");
         Assert.True(code == 0, text);
-        Assert.Equal(["Main Sharpness: 0.5x", "first 1280 x 720: scene 640 x 360, the menu says 0.5x", "set 1920 x 1080: scene 960 x 540, the menu says 0.5x",
-            "dragged 2265 x 1354: scene 1132 x 677, the menu says 0.5x", "dragged 1280 x 720: scene 640 x 360, the menu says 0.5x"], text.Split('\n'));
+        Assert.Equal(["Main Sharpness: 0.5x", "first 1280 x 720: scene 640 x 360, mirror 278 x 77, the menu says 0.5x", "set 1920 x 1080: scene 960 x 540, mirror 417 x 116, the menu says 0.5x",
+            "dragged 2265 x 1354: scene 1132 x 677, mirror 523 x 145, the menu says 0.5x", "dragged 1280 x 720: scene 640 x 360, mirror 278 x 77, the menu says 0.5x"], text.Split('\n'));
     }
 
     [Fact]
@@ -368,7 +369,7 @@ public class PictureTests
         Assert.True(code == 0, text);
         Assert.Equal(["Start: Main Resume", "Host: Host box 0", "B: Main Resume", "Type an address: Address box 0", "A: Address types 1", "up from the first letter 0: Address types 1", "held: goes on",
             "address 127.0.0.1, B: Address Join", "Join, asks the host: Address Cancel", "B cancels: Address box 0", "B, B, B: closed",
-            "behind it: map True, destination none, car stands, hint D-pad: choose     A: do it     B: resume"], text.Split('\n'));
+            "behind it: map False, destination none, car stands, hint D-pad: choose     A: do it     B: resume"], text.Split('\n'));
     }
 
     /// <summary>A pull while the game runs changes its files, and it still plays in the world from before. For a picture of the notes: the command "same-world" with a folder, see Program.cs.</summary>

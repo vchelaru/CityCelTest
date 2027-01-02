@@ -74,8 +74,14 @@ public sealed partial class CityGame
 
         internal static unsafe void Sdl(nint window, string call)
         {
+#if DX
+            if (call == "SDL_RaiseWindow") DxWindow.Raise(window);          // issue 105: the window is one of Windows Forms there
+            else if (call == "SDL_MaximizeWindow") DxWindow.Maximize(window);
+            return;
+#else
             foreach (string file in OwnDraws.Sdl())
                 if (NativeLibrary.TryLoad(file, out nint sdl) && NativeLibrary.TryGetExport(sdl, call, out nint does)) { ((delegate* unmanaged[Cdecl]<nint, void>)does)(window); return; }
+#endif
         }
     }
 

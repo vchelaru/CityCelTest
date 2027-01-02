@@ -101,3 +101,14 @@ spot tofu_shop
   closed tomo_cleaning until 21:00
   plays tofu_job
   if tofu done
+
+# in front of the pizza shop among the shops of Kita_machi, in the north. For quests: the place pizza_shop. Who is hired there: quests/pizza.csv. The job: talks/pizza.txt
+spot pizza_shop
+  place pizza_shop
+  radius 10
+  action Deliver pizza
+  name Riku's Pizza
+  hours 11:00 to 22:00
+  closed riku_closing until 23:00
+  plays pizza_job
+  if pizza done
