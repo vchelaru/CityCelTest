@@ -1,102 +1,134 @@
 # The look of the interface
 
-The interface is the paper of a delivery job: a price tag for the money, a receipt that prints what was earned, a slip for an offer, a seal for a name, a notebook page for Esc. Everything on the screen is a piece of paper with an ink line, lying on the game.
+The interface is the dashboard of the car: navy plates with an ink edge and a chrome rim, like the dials, in bold white letters. Orange marks what is chosen or named, yellow is money.
 
-All sizes are for a 1280×720 screen and scale with it. Every color, size and time below will live in one file, `UiStyle.cs` (today `Panels.cs` holds a few: `Ink`, the fonts); no other file writes a color, a font size or a time.
+Sizes are for a screen 720 high and scale with it (Gum's unit is 1/720 of the window's height). Colors, fonts and the builders live in `Panels.cs`; no other file writes a color, a font, a text size, a corner or a time. What still has to move there is under "To bring in line".
+
+Build nothing in another look: no new color, shape or font. The user agrees to the look of anything new on the screen before it is built.
 
 ## Colors
 
-| Color | Hex | Job |
-|---|---|---|
-| Paper | `#FBF3DC` | Every piece of paper. |
-| Ink | `#2B2A33` | Text, outlines, holes. |
-| Seal red | `#D8362B` | Names in a seal, amounts of money, a gain, the "more" arrow. Never a fill, never an outline around a button. |
-| Marker | `#FFE36E` | The chosen row of a list, tape. |
-| Rule blue | `#C5DFEA` | Ruled lines on a page, the line under a title. |
-| White | `#FFFFFF` | The receipt, the rim of a photo. |
-| Shadow | `#19142D` at 42% | The shadow of paper. |
-| Dim | `#0A0E22` at 50% | Over the game behind a window. |
+| Color | Hex | In code | Job |
+|---|---|---|---|
+| Ink | `#1A1C2C` | `Panels.Ink` | Edges. Text on orange and on chrome. |
+| Navy | `#222F64` | `indigo` Shade | The fill of every plate and window. |
+| Blue | `#34488C` | `indigo` Mid | A row that isn't chosen. The face of nobody drawn yet. |
+| Chrome | `#DCE4E8` | `chrome` Mid | The rim, a key cap, quiet text (labels, small print). |
+| White | `#FFFFFF` | | Text. |
+| Orange | `#F4882C` | `orange` Mid | The chosen row, the tab of a window, who speaks, the title of a plate. |
+| Yellow | `#F2B02C` | `yellow` Mid | Money only. A title is Orange. |
+| Green | `#78D696` | `ShopPanel.Green` | Gained, done. |
+| Red | `#F0787C` | `ShopPanel.Red` | A cost, "can't", failed. |
 
-Text that lies on the game without paper (key hints) is Paper with an Ink outline of 2.
+The named ones come from `materials.txt` through `Palette`. Dials, lamps and health bars are instruments and keep their own lamp colors (`Dashboard.cs`, `HealthBars.cs`).
+
+Whatever is chosen, on, off or wrong shows by a mark or a place as well as by its color: a gain has `+`, a cost `−`, a finished quest its word, a setting its value in words ("Key hints: on").
 
 ## Fonts
 
-Zen Maru Gothic 900 for everything, 700 for small print. Klee One 600 only for what a person of the story says. Both are OFL and come with the game.
+Arial Bold for everything (`Panels.Text`). A text with Japanese letters is all in Noto Sans JP, which comes with the game. Text that lies on the game without a plate is white with an Ink outline of 3.
 
 | Size | Job |
 |---|---|
-| 16 | Key caps, units (km/h, m). |
-| 21 | Hints, small print, the second part of a goal. |
-| 27 | Answers, rows of a list, a goal, pay on a slip. |
-| 33 | Titles, money, the clock, story lines (Klee One). |
-| 46 | One large number, such as a countdown. |
+| 44 | The name of the game on the title screen. |
+| 27 | A story line. The clock. A countdown. |
+| 24 | A row. The title on a tab. The main line of a shop. A gain. |
+| 21 | A prompt, an answer, the money, a notice, a line on the radio. |
+| 17 | A goal, labels and values, the words of a key hint. |
+| 15 | Small print, the letter on a key cap. |
+| 13 | Numbers on a dial, the build line. |
 
-## Paper
+## The pieces
 
-All paper: Paper fill, Ink outline 2.5, corner 5, a hard shadow 5 right and 6 down with no blur, and a tilt between 0.4° and 1.5°, the smaller the larger the piece. No blur, no gradient, no see-through paper.
+The rim of the dials (`Panels.Panel(box, corner, colors)`), from outside: Ink 4, Chrome 5, Ink 2, then Navy. It takes 11 on each side.
 
-| Kind | For | Shape |
-|---|---|---|
-| Tag | The money. | Left end round (22) with a hole of 14. Padding 16, on the left 38. |
-| Receipt | A gain. | White, 2.5 Ink on the left and right only, teeth of 12 at the bottom, red text, padding 12. Hangs out from under the tag. |
-| Slip | An offer or a question. | 490 wide. Title, a Rule blue line, one line of pay, a tear line, then the answers as stubs 64 high. Margin 26. |
-| Note | One short line: the clock, a goal, a notice. | Padding 7 and 14. A goal has a round red seal with the arrow on the left. |
-| Page | A list (Esc), and the box of a story line. | Ruled in Rule blue. A list has three holes on the left and rows 64 high. A story line has the photo of the speaker (white rim 6, tilted 4°) and the name in a seal on its top edge. |
-| Seal | A name, a gear, a mark. | Red outline 3, red text, Paper inside, tilted 2°. Round for one letter. |
+| Piece | For | Made of | From |
+|---|---|---|---|
+| Plate | A few words over the drive: goal, prompt, clock, money, notice, wrap-up. | Dial rim, corner 12. As wide as its text, text 8 from the rim. A title in Orange 17 over white 17. | Goal and prompt: `StoryLook.cs`, `Panels.Prompt` |
+| Window | Something to answer: Esc, an offer, a shop, a list, a panel. | Dial rim, corner 16. Its title on a tab: `Panels.Tab(box, 22, -22, 24, colors)`, Orange with an Ink edge of 4, corner 10, Ink text. Content 26 from the edge. At the bottom a foot of key hints. | Esc: `PauseMenu.cs` |
+| Row | A thing to choose in a window. A button is a row. | Blue, corner 10, 52 high, 6 apart, white 24 in the middle. Chosen: Orange with Ink text. Why a row can't be used: 15 under its name. | Esc: `PauseMenu.cs` |
+| Key hint | What a key or button does. | A cap: Chrome, corner 5, with an Ink edge of 2.5, as high as its line (21 over the game, 24 in a window), the key in Ink 15. Then one or two words in white 17, 7 to the right. Hints are 4 apart in a column, 18 in a line. | `KeyHints.cs`, `ShopPanel.Keys` |
+| Dialog box | What a person says. | Dial rim, corner 16, 194 high, full width. The face round in a dial rim; "?" on Blue for nobody drawn. The name on a tab. Text white 27 beside the face. A yellow arrow at the lower right while there is more. | Talk: `StoryLook.cs` |
+| Note | A line that nobody says. | The dialog box without face and tab; the text starts where the face was. | Talk: `StoryLook.cs` |
+| Answers | What the player can say. | A box of its own above the dialog box, on the right. Rows with a yellow number and white 21. Chosen as a row. | Talk: `StoryLook.cs` |
+| Notice | Who came, who left, what an event does. | A plate, white 21, a line of at most 560. A countdown in 27. The clock and the results of an event are one plate under it, a line each. | `Panels.Plate`; `CityOnline.cs` `DrawNotice`, `CityEvent.cs` `DrawEvent` |
 
-A tear line is dashed, 2 thick, Ink at 45%. Nothing red or thick lies against it.
+Gum's own controls (Button, Slider, RadioButton, TextBox) get these colors once, before any is made, and never show Gum's default look.
 
 ## Where things sit
 
+Everything is 14 from the edge of the screen.
+
 | Thing | Place |
 |---|---|
-| Clock | Top right, 22 from the edges. |
-| Money | Under the clock. A gain hangs under the money. |
+| Clock | Top right. |
+| Money | Under the clock. A gain under the money. |
 | Goal | Top left. |
+| Wrap-up, radio | Top, right of the goal. |
+| Notice, then the clock of an event | Top middle: the notice at 14, the event at 72, or 6 under a notice of two lines. |
 | Key hints | Left, in a column above the map. |
-| Map | Bottom left, round, 184 wide, with a Paper rim and a piece of tape. |
-| Speed, gear, gas | Bottom right. |
-| Story line | Bottom, 50 from the sides, 150 high. |
-| Slip, page | The middle, over the dimmed game. |
+| Map | Bottom left, round, 188 wide. How far it is: above it. |
+| Dials | Bottom right. |
+| Prompt | Bottom middle. |
+| Dialog box | Bottom, full width. |
+| Window | The middle. |
+| Shop, panel | Right, under the clock and the money. |
 
-## Coming and going
+## How long
 
-- Paper comes in from the nearest edge in 0.2 s and ends in its tilt; it leaves the same way in 0.15 s. A slip or page comes from below.
-- A chosen answer tears off downward in 0.15 s, then the slip leaves.
-- A receipt prints downward in 0.3 s.
-- Nothing fades, pulses or bounces.
+- Nothing fades, slides or bounces: a piece is there or not. Only money being counted moves.
+- Story text appears at 45 letters a second.
+- A notice stays 5 seconds unless its caller asks for more. A wrap-up stays 6.
 
 ## Money
 
-- The money is always on the screen, also under a window.
-- A gain shows under the total for 1 s. Then it counts down to 0 over 1 s while the total counts up, and the receipt leaves.
-- An amount inside a story line is Seal red, in Zen Maru Gothic 900, 1.2 times the size of the line.
-- Amounts are written `¥12,300`; a gain `+¥2,550`.
+- The money plate always shows, also in a shop and in a window, so nothing else repeats the total.
+- `¥12,300`: the sign, a comma, no label. What the player has is white, in the money plate.
+- A price or pay is Yellow, also inside a story line (`[Color=#F2B02C]`; the quest files keep writing plain `¥2,550`).
+- Gained money appears under the total in Green with `+` for 1 second, then counts down while the total counts up.
+- A cost is Red with `−`. A price the player can't pay is Red, with a line that says so.
 
-## Keys and buttons
+## Words
+- A piece that holds a short phrase is as large as its text plus its padding, never a fixed width with empty room or cut text.
 
-- A key is a Paper cap: Ink outline 2, bottom 5, corner 6, size 16, left of its word.
-- A gamepad button is a circle of 30 with its letter in white: A green `#3AA745`, B red `#D8362B`.
-- Only the kind in use shows. A accepts, B goes back. Every new key gets its row in `KeyHints.cs`.
-- The chosen row of a list has a Marker stripe behind it and a red ▶ on its left.
-- Whatever is chosen, on, off or wrong is shown by a mark or a place as well as a color. Color alone never carries a meaning.
-- An outline never runs beside a dashed or dotted line.
+- Text that isn't story is as short as it can be and says nothing twice.
+- An offer is its title, the pay, Yes / No.
+- A key hint is a cap and a verb: `Enter` Buy. Never "Enter: buy" in words.
+- Nothing may show or suggest that a person is hurt.
 
-## Rules
+## Keys and the gamepad
 
-- The user agrees to the look of anything new on the screen before it is built.
-- Text that isn't story is as short as it can be.
-- An offer is a title, the pay, Yes / No. Nothing else.
-- Everything works with the gamepad.
-- Nothing on the screen may show or suggest that a person is hurt.
+- Everything works with the gamepad, in the same change. A accepts, B goes back.
+- A new key gets its row in `KeyHints.cs`. While a gamepad is in use, every cap shows the button's name from `PadNames`, in the same chrome cap.
+- A new thing of a kind the game has uses that kind's key and button.
 
-## Open
+## To bring in line
 
-Not agreed. Ask before building any of these; don't copy what the first pictures showed.
-
-- The instruments are agreed as a drawing, the "wide protractor" (user, 2027-01-01): one paper half dial with a red needle on a brass pin that comes out from under a cover sheet; the sheet carries the speed numbers, a small rev dial, a small gas dial and the gear on a seal, so the needle crosses nothing; turn signals and the speed as a number in the foot. They are real instruments made of paper: speedometer, rev counter, gas gauge, turn signals. Still open: the small print on the dials (10 to 14 in the drawing, under the smallest size here), reverse, and the plane's dials.
-- How the chosen answer of a slip looks. Decided so far: it has a mark of its own (a sign or a change of place), never color alone, so that it reads without seeing colors; and no outline beside a dashed or dotted line. The drawing is still to be agreed.
-- All times under "Coming and going": proposed, not yet seen moving.
-- How paper looks at night.
-- Where damage shows, if it does.
-- The size 46 and what uses it.
+| Piece | File | What differs |
+|---|---|---|
+| Clock | `Dashboard.cs` | Own rim: Ink 4 and a chrome line, corner 9; text 28. |
+| Money | `Dashboard.cs` | Ink 4 alone, corner 9, text 20. |
+| Gain | `Dashboard.cs` | Stays 6 s and isn't counted. Its green is typed out. |
+| Notice and event plate | `CityOnline.cs`, `CityEvent.cs` | They lie over the radio and the wrap-up, which reach across the top middle. |
+| Titles of goal and wrap-up | `StoryLook.cs` | Sizes 17 and 19. |
+| Yellow that isn't money | `SliderPanel.cs`, `StoryLook.cs`, `StoryView.cs`, `Panels.cs` | A slider's number, the time to wake, the number of an answer, the arrow for "more", "shown" and the badge of an offered quest, the cap of the prompt. |
+| Loading plate | `Loading.cs` | Corner 13. |
+| Shop's money plate | `ShopPanel.cs` | A second total with the label "Your money", text 25. |
+| Esc money line | `PauseMenu.cs` | A third total, in pale yellow (`yellow` Light) 17, with a label. |
+| Pay in an offer | `PauseMenu.cs` `Ask` | White 17. |
+| Wrap-up's "Your money" row | `StoryLook.cs` | Repeats the total. |
+| Haze and weather panels | `SliderPanel.cs` | Corner 14, a tab of 18 at 18. Gum's default Button (Reset, Lightning) and RadioButton. Foot "V: close" in words. |
+| Name window | `PauseMenu.cs` | No tab: the question in 26 inside. |
+| Text boxes | `PauseMenu.cs` | Gum's default TextBox. |
+| Dialog box, answers, radio | `StoryLook.cs` | Corners 14 and 12; answer rows corner 7 and 8, text 22 and 18; name on the tab 22. |
+| Quest list rows | `StoryLook.cs` | 78 high, corner 9, text 23 on the left, a gray of its own (`Pale`). |
+| Cards of cars and paints, letters | `CarMenu.cs`, `PaintMenu.cs`, `LetterField.cs` | Corners 10, 7, 5, 4, 3. |
+| Rows | `PauseMenu.cs` | Text 23, shrinking to 17. The chosen row shows by color alone: it needs a mark, which the user has to agree to. |
+| Shop lines | `ShopPanel.cs`, `BillMenu.cs`, `PaintMenu.cs`, `SleepMenu.cs` | Text 25 and 22; content 30 from the edge. |
+| Prompt | `Panels.cs` `Prompt` | Yellow cap without an edge, corner 7, key in 18. |
+| Foot of a window | `PauseMenu.cs` `Foot` | "Up, Down: choose   Enter: go on" in Chrome words. |
+| Foot of the quest list and the car choice | `StoryLook.cs`, `CarMenu.cs` | Words. |
+| Foot of the map | `WorldMap.cs` | Words in the thin sprite font on a dark strip. |
+| Key cap | `KeyHints.cs`, `ShopPanel.cs` | Built twice; key in 15 and 16, words 16 and 17. |
+| `Ink`, `Text()` | `Dashboard.cs` | Second copies of `Panels.Ink` and `Panels.Text`. |
+| Color names | `StoryLook.cs`, `ShopPanel.cs` | `Navy`, `Bright`, `Orange`, `Yellow`, `Rim`, `Pale`, `Done`, `Failed`, `Green`, `Red` belong in `Panels.cs`, as do the row, the key cap, the sizes, the corners and the times (`TellFor`, the 6 s of a gain, the 5 s of a notice). |

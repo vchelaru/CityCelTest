@@ -539,7 +539,7 @@ public sealed partial class CityGame
 
     // ------------------------------------------------------------ words on the screen
     /// <summary>records: for the recording, which gets no names.</summary>
-    void Notify(string text, string? records = null, float seconds = 5)
+    internal void Notify(string text, string? records = null, float seconds = 5)
     {
         _notice = (text, _drawnFor + seconds);
         Tell($"online: {records ?? text}");
@@ -548,18 +548,31 @@ public sealed partial class CityGame
     /// <summary>For tests: the words that are at the top now.</summary>
     internal string? Noticed => _notice is var (text, until) && _drawnFor <= until ? text : null;
 
-    /// <summary>Who came, who left, and why it is over: at the top, for some seconds.</summary>
-    void DrawNotice(Matrix? fromWindow = null)
+    /// <summary>Who came, who left, and why it is over: a plate at the top, for some seconds.</summary>
+    void DrawNotice(Point picture)
     {
         _drawnFor = _partyTime;
-        if (_notice is not var (text, until) || _drawnFor > until) return;
-        float unit = WindowSize.Y / 720f * 1.3f;
-        var size = _font.MeasureString(text) * unit;
-        var at = new Vector2((WindowSize.X - size.X) / 2, 60 * WindowSize.Y / 720f);
-        _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: fromWindow);
-        _sprites.Draw(_dot, new Rectangle((int)(at.X - 12 * unit), (int)(at.Y - 5 * unit), (int)(size.X + 24 * unit), (int)(size.Y + 10 * unit)), WorldMap.Ink);
-        _sprites.DrawString(_font, text, at, Color.White, 0, Vector2.Zero, unit, SpriteEffects.None, 0);
-        _sprites.End();
+        bool shows = _notice is var (text, until) && _drawnFor <= until;
+        if (_noticePlate is not var (all, lines)) return;
+        if (all.Visible != shows) all.Visible = shows;
+        if (!shows) return;
+        if (lines[0].Text != _notice!.Value.Text) lines[0].Text = _notice.Value.Text;
+        Hud.Draw(NoticeLayer, picture);
+    }
+    /// <summary>For tests: the plate of the notice as it is drawn, its words, how wide and high it is and how far from the top, in units of the interface.</summary>
+    internal string NoticePlate => _noticePlate is var (all, lines) && all.Visible ? FormattableString.Invariant($"{lines[0].Text} | {all.GetAbsoluteWidth():0}x{all.GetAbsoluteHeight():0} at {all.AbsoluteTop:0}") : "none";
+    /// <summary>For tests: the same of a round.</summary>
+    internal string EventPlate => _eventPlate is var (all, lines) && all.Visible ? FormattableString.Invariant($"{string.Join(" / ", lines.Where(l => l.Visible).Select(l => l.Text))} | {lines[0].FontSize} | {all.GetAbsoluteWidth():0}x{all.GetAbsoluteHeight():0} at {all.AbsoluteTop:0}") : "none";
+    static readonly RenderingLibrary.Graphics.Layer NoticeLayer = new();
+    (Gum.GueDeriving.ContainerRuntime All, Gum.GueDeriving.TextRuntime[] Lines)? _noticePlate;
+    /// <summary>From the top of the screen, and how wide a line of a notice gets before it is broken: between the goal and the clock.</summary>
+    const float NoticeTop = 14, NoticeWide = 560;
+
+    void MakeNotice(Palette palette)
+    {
+        if (_noticePlate != null) return;
+        _noticePlate = Panels.Plate(1, 21, NoticeTop, palette, NoticeWide);
+        Hud.Add(_noticePlate.Value.All, NoticeLayer);
     }
 
     /// <summary>The name of each player over the car, also through houses, as far away as one can find each other by it.</summary>

@@ -1,4 +1,4 @@
-"""Real copies of the game, hidden, on this computer only, play an event: python3 Tests/event.py FOLDER [derby|race] [list] [three] [straight] [ram]
+"""Real copies of the game, hidden, on this computer only, play an event: python3 Tests/event.py FOLDER [derby|race] [list] [three] [straight] [ram] [other=DIR]
 Build before: dotnet build -c Release. Every event has the same run: the copies meet, the host begins it, each writes every second what it sees of the round, and the copies must agree on
 its stages and its result. What only one kind has is judged in its own part below.
 race: the host makes up a race from where it stands to a road about 400 m away, all are put on the grid and drive along the line, each at its own speed. Two copies, or three with three,
@@ -9,7 +9,8 @@ after a while each guest drives at the way out, where the wall stops it. It wins
 Two copies play one round, about two minutes. three: three copies play two rounds in a row, about four minutes. In each round all must begin whole and inside, nobody may be out in the first
 8 s, and all three must agree on health, on who is out and why, and on the winner. straight, with three: one round in which the last copy only holds the gas from its place, as somebody
 who doesn't steer; it says when and why that one is out, and checks nothing about it. ram, with two: the host stands and the guest drives into its side at 15 m/s again and again;
-the host must lose no more than (15 - 2) * 0.018 for a crash, the guest no more than scrapes, both must see the same steps of the health, and the guest wins."""
+the host must lose no more than (15 - 2) * 0.018 for a crash, the guest no more than scrapes, both must see the same steps of the health, and the guest wins.
+other=DIR: all but the host are the game in DIR, a built copy of this folder whose city.txt says something else, so that the worlds differ. Then each side must have noted that, too."""
 import glob, os, random, re, subprocess, sys, time
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,15 +19,17 @@ three = "three" in sys.argv[2:]
 straight = "straight" in sys.argv[2:]
 ram = "ram" in sys.argv[2:]
 race = "race" in sys.argv[2:]
+other = next((os.path.abspath(a[6:]) for a in sys.argv[2:] if a.startswith("other=")), None)
 address = "list" if "list" in sys.argv[2:] else "127.0.0.1"
 n = 3 if three else 2
 os.makedirs(folder, exist_ok=True)
 for f in os.listdir(folder):
     if f.startswith(("copy", "out")): os.remove(os.path.join(folder, f))
 code = "".join(random.choices("ACDEFGHJKLMNPQRTUVWXY34679", k=8))
-dll = os.path.join(root, "bin", "Release", "net10.0", "CityCelTest.dll")
+home = lambda i: other if other and i else root
+dll = lambda i: os.path.join(home(i), "bin", "Release", "net10.0", "CityCelTest.dll")
 began = time.time()
-copies = [subprocess.Popen(["dotnet", dll, "--size", "640x400", "--together", folder, str(i), "1.5" if race else "1.2" if straight else "4.2" if three else "1.8", code, address, *(["--race"] if race else []), *([] if three else ["--two"]), *(["--straight"] if straight else []), *(["--ram"] if ram else []), "--event", "--local", "--hidden"], cwd=root,
+copies = [subprocess.Popen(["dotnet", dll(i), "--size", "640x400", "--together", folder, str(i), "1.5" if race else "1.2" if straight else "4.2" if three else "1.8", code, address, *(["--race"] if race else []), *([] if three else ["--two"]), *(["--straight"] if straight else []), *(["--ram"] if ram else []), "--event", "--local", "--hidden"], cwd=home(i),
                            stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in range(n)]
 print("started", [c.pid for c in copies], flush=True)
 try:
@@ -52,9 +55,13 @@ def read(i):
     return all, did, results
 
 seen = [read(i) for i in range(n)]
+notes = [[l.strip() for l in open(os.path.join(folder, f"copy{i}.txt")) if l.startswith("note ")] for i in range(n)]
+if other: print("notes:", *notes, sep="\n  ")
+unsaid = [f"copy {i} didn't note the other version" for i in range(n) if other and not notes[i]]
+recordings = [p for home in {root, other or root} for p in sorted(glob.glob(os.path.join(home, "out", "sessions", "*.txt")))]
 
 def judge_race():
-    wrong, stages = [], []
+    wrong, stages = [*unsaid], []
     did = [seen[i][1] for i in range(n)]
     for i in range(n): print(f"copy {i}:", *did[i], sep="\n  ")
     for at in sorted(set.intersection(*(set(s[0]) for s in seen))):
@@ -96,7 +103,7 @@ def judge_race():
         if any(abs(a - b) > .15 for t in times for a, b in zip(t, times[0])): wrong.append(f"the copies saw other times: {times}")
         if sum(t > 0 for t in times[0]) < n: wrong.append(f"not everybody arrived: {times[0]}")
         elif "winner 0" not in results[0][0]: wrong.append("the host is the fastest and didn't win")
-    for path in sorted(glob.glob(os.path.join(root, "out", "sessions", "*.txt"))):
+    for path in recordings:
         if os.path.getmtime(path) < began: continue
         lines = [l.strip() for l in open(path, errors="replace") if "event finish" in l or "online: event go" in l or "event quiet" in l or "race " in l]
         if lines: print(os.path.basename(path), *lines, sep="\n  ")
@@ -109,7 +116,7 @@ print(*did, sep="\n")
 short = lambda e: re.sub(r" holds.*", "", e)
 number = lambda e, what: (m := re.search(what + r" (\S+)", e)) and m[1]
 health = lambda e: (m := re.search(r"health (\S+) (\S+) (\S+)", e)) and [float(m[k]) for k in (1, 2, 3)]
-stages, wrong, east, on, differed = [], [], 0, {}, set()                                     # on: of each round, the second at which it began to run
+stages, wrong, east, on, differed = [], [*unsaid], 0, {}, set()                                     # on: of each round, the second at which it began to run
 for at in sorted(set.intersection(*(set(s[0]) for s in seen))):
     events = [s[0][at]["event"] for s in seen]
     h = host[at]
@@ -144,7 +151,7 @@ print(f"in the way out copy 1 came as far east as {east:.1f}; the wall is at {wa
 if east > wall: wrong.append("copy 1 got through the wall")
 if east < wall - 6 and not straight and not ram: wrong.append("copy 1 never came to the wall")
 # what the recordings of these copies say about everybody who was out
-for path in sorted(glob.glob(os.path.join(root, "out", "sessions", "*.txt"))):
+for path in recordings:
     if os.path.getmtime(path) < began: continue
     lines = [l.strip() for l in open(path, errors="replace") if "event drop" in l or "online: event go" in l]
     if lines: print(os.path.basename(path), *lines, sep="\n  ")

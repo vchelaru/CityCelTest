@@ -75,6 +75,8 @@ public sealed partial class CityGame
             if (_last != 0) _frames.Add(Stopwatch.GetElapsedTime(_last, now).TotalMilliseconds);
             _last = now;
             Meet(seconds);
+            // that the other has another version, as the player reads it
+            if (game.Noticed is { } said && said.Contains("another version") && _done.Add("note")) { _out.WriteLine($"note {said}"); _picture = "note"; }
             if (game._party != null && OwnHits() is var hits && hits != _hitsWere) (_hitsWere, _hitAt) = (hits, Now);
             if (derby && !_goes && _start == null) return copy == 0 ? Derby() : new(0, 0, Stop: true);
             if (contest && !_goes && _start == null) return copy == 0 && !Races ? InCircle() : new(0, 0, Stop: true);
@@ -744,7 +746,8 @@ public sealed partial class CityGame
             _picture = null;
             var w = game.TheWeather();
             string what = name.StartsWith("car") ? $"the car of {Names[name[3] - '0']}" : name.StartsWith("all") ? $"{players} players with names, health bars and arrows on the map" : $"{name} s";
-            if (name.StartsWith("watch")) game.Label(F($"{watch}: seen by {Names[copy]}, at {name[5..]} s. {Names[0]} drives through the crates at 8 s"), 1);
+            if (name == "note") { }                                        // a label would lie over the note
+            else if (name.StartsWith("watch")) game.Label(F($"{watch}: seen by {Names[copy]}, at {name[5..]} s. {Names[0]} drives through the crates at 8 s"), 1);
             else game.Label(F($"Seen by {Names[copy]} on {Computer}, {what}: wind {game._car.Wind.Length():F0} m/s, {(w.Hail ? "hail" : "rain")} {w.Rain:P0}, {Dashboard.Clock(w.Hour)}"), 1.5f);
             Capture.Save(game.GraphicsDevice, At($"{name}_{copy}.png"));
             _out.WriteLine(F($"picture {name} {Now:F3}"));

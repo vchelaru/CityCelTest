@@ -238,3 +238,4 @@ The user, 2026-12-31: "can we get one big city that has everything, small parts,
 ## Proposing a look
 - What the game has today is one candidate and no default. Judge it, say what is weak, and draw whole alternatives beside it; never ask the user to pick between two of today's pieces. (user, 2027-01-01)
 - The interface has no agreed style yet. Pages: branch `ui-guide`, run `ui-guide` in `CityCli/Tests/UiGuideRun.cs` takes the pictures of every piece.
+- The "Paper slip" direction was tried on 1 January 2027 (price tag, receipt, talk slip, paper instruments, all running on branch `paper-money`) and dropped by the user: "I don't love this new style... We tried, this needs a deeper effort." The interface keeps its old look (dark plates, chrome dials), and the guide is written from it. A new look is a project of its own that the user starts; don't propose one in passing.

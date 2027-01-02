@@ -148,6 +148,19 @@ public class CarTests
         return h;
     }
 
+    /// <summary>A plane's heading is an angle from -pi to pi. Between two steps on either side of west the car that it carries looks west too, and not east, where the middle of the two numbers is.</summary>
+    [Fact]
+    public void Between_two_steps_the_heading_goes_the_short_way_around()
+    {
+        var car = new Car(Kei, new Nothing(), World);
+        float heading = MathF.PI - .01f;
+        car.Carried = _ => new(default, default, 50, heading, default, 0);
+        car.Advance(default, Car.Step);
+        heading = .01f - MathF.PI;
+        car.Advance(default, Car.Step * 1.5);
+        Assert.Equal(0, MathF.IEEERemainder(car.State.Heading - MathF.PI, MathF.Tau), .011f);
+    }
+
     static Car At(float kmh, CarValues? handling = null, IWorld? world = null)
     {
         var car = new Car(handling ?? Kei, world ?? new Nothing(), World);

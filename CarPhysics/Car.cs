@@ -316,7 +316,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         {
             float f = (float)(_due / Step);
             CarState a = _before, b = _now;
-            return new(Vector2.Lerp(a.Origin - b.Origin + a.Position, b.Position, f), Mix(a.Heading, b.Heading), Mix(a.Speed, b.Speed), Mix(a.SteerAngle, b.SteerAngle),
+            return new(Vector2.Lerp(a.Origin - b.Origin + a.Position, b.Position, f), Turn(a.Heading, b.Heading), Mix(a.Speed, b.Speed), Mix(a.SteerAngle, b.SteerAngle),
                 Mix(a.WheelSpin, b.WheelSpin), Mix(a.Rpm, b.Rpm), b.Gear, Mix(a.Height, b.Height), Turn(a.Pitch, b.Pitch), Turn(a.Roll, b.Roll),
                 Vector4.Lerp(a.Wheels, b.Wheels, f), b.Gas, Vector2.Lerp(a.Stands, b.Stands, f), Mix(a.WheelAngle, b.WheelAngle), b.Origin, Mix(a.Held, b.Held));
             float Mix(float a, float b) => a + (b - a) * f;
