@@ -104,7 +104,7 @@ sealed class NightLights : IDisposable
     const float FireReach = 7.5f;            // m
 
     readonly GraphicsDevice _device;
-    readonly EffectParameter _view, _nearView, _shift, _windows, _ambient, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach, _starDeep, _starBand;
+    readonly EffectParameter _view, _nearView, _shift, _windows, _ambient, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach, _starDeep, _starBand, _glowLight;
     bool _shines;
     /// <summary>For a mark: HeadlightShade.About for the headlights of the driven car as Cars last drew them. place: from the origin of that call.</summary>
     public string Headlights(Flat place) => _shines ? _shade.About(place) : "";
@@ -158,7 +158,7 @@ sealed class NightLights : IDisposable
         _moving = new DynamicVertexBuffer(device, LightVertex.Declaration, VulkanSpike.Some(_movingNow.Length), BufferUsage.WriteOnly);
         _quads = null!;
         Room(4096);
-        (_starDeep, _starBand) = (p["StarDeep"], p["StarBand"]);
+        (_starDeep, _starBand, _glowLight) = (p["StarDeep"], p["StarBand"], p["GlowLight"]);
         _starBand.SetValue((Vector3)StarPlan.Pole);
         MakeStars(Night.Stars.Use);
         (_square = new(device, LeafBuffers.CornerDeclaration, 4, BufferUsage.WriteOnly)).SetData(Corners.Select(c => new Vector3(c.X, c.Y, 0)).ToArray());
@@ -527,10 +527,12 @@ sealed class NightLights : IDisposable
                 float big = Math.Clamp(MathF.Sqrt(t.Size / 5000f), .25f, 1.1f), away = Math.Clamp((d - t.Reach * .6f) / 500, 0, 1);
                 _glows[i++] = new Vector4(way, .25f + MathF.Atan(t.Reach * 2.6f / (d + 200)) * big, glow * away * (.35f + .65f * big) * Math.Clamp(6500 / (d + 1), 0, 1) * FarAir.Through(haze, d, eye.Z));
             }
+        for (int k = 0; k < _glows.Length; k++) _glows[k].W *= 1 + (Night.Stars.Use.GlowHigh - 1) * StarPlan.Deep(hour);          // in the deep night the horizon is dark, and a town lights only a little of it
         _glow.SetValue(_glows);
         var stars = Night.Stars.Use;
         float deep = StarPlan.Deep(hour);
         _starLight.SetValue(Night.MoonStrength(hour) * MathHelper.Lerp(MathHelper.Lerp(.45f, stars.Town, deep), 1, Math.Clamp(close / 500, 0, 1)));
+        _glowLight.SetValue(1 + (stars.GlowLight - 1) * deep);
         _starDeep.SetValue(new Vector4(deep, stars.Twinkle * deep, stars.Band * deep, 1 + (stars.Light - 1) * deep));
         // ---- the picture: each part moves in whole texels of its own
         var flat = new Vector2(ahead.X, ahead.Y);
@@ -589,7 +591,7 @@ sealed class NightLights : IDisposable
     public int DrawPoints(Vector3 eye, Flat origin)
     {
         _device.BlendState = BlendState.AlphaBlend;
-        _device.DepthStencilState = DepthStencilState.DepthRead;
+        _device.DepthStencilState = CelRenderer.OffCarLines;
         _device.RasterizerState = RasterizerState.CullNone;
         int draws = 0;
         if (Night.Pools)

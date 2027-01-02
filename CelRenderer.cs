@@ -440,7 +440,7 @@ public sealed class CelRenderer : IDisposable
     /// <summary>Null: no rain.</summary>
     public RainBuffers? Rain { get; set; }
     Look _look = Look.Painted();
-    readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _riding, _sunk, _behind, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward, _super;
+    readonly EffectParameter _breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts, _contour, _riding, _sunk, _behind, _inkFrom, _keep, _leaving, _viewProjection, _depths, _near, _cascadeClip, _cascadeParam, _eye, _ppm, _half, _scale, _right, _up, _forward, _super;
     readonly EffectParameter _lightParam, _sun, _strength, _shadeAt, _fade, _tintLight, _tintMid, _tintShade, _glint, _glintStrength, _glintFrom, _room, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize, _ringSize, _ringOuter, _ringInner, _aloft, _air, _airColor, _airLow, _lightAir;
 
     internal static readonly VertexDeclaration PlaceDeclaration = new(
@@ -451,11 +451,16 @@ public sealed class CelRenderer : IDisposable
     static readonly RasterizerState AllFaces = new() { CullMode = CullMode.None, MultiSampleAntiAlias = true, DepthClipEnable = Clip };
     static readonly RasterizerState BothSides = new() { CullMode = CullMode.None, MultiSampleAntiAlias = true };
     /// <summary>Solids write into the stencil where the picture shows a car, so that the lines around cars know what is behind them.</summary>
+    static readonly BlendState NoColor = new() { ColorWriteChannels = ColorWriteChannels.None };
     static readonly DepthStencilState Emptied = new() { DepthBufferFunction = CompareFunction.Always };
     static readonly DepthStencilState Cars = new() { StencilEnable = true, StencilPass = StencilOperation.Replace, ReferenceStencil = 1 };
     static readonly DepthStencilState NoCars = new() { StencilEnable = true, StencilPass = StencilOperation.Replace, ReferenceStencil = 0 };
     static readonly DepthStencilState AroundCars = ByCars(CompareFunction.NotEqual, false), OverCars = ByCars(CompareFunction.Equal, false), AroundCarsWriting = ByCars(CompareFunction.NotEqual, true), OverCarsWriting = ByCars(CompareFunction.Equal, true);
-    static DepthStencilState ByCars(CompareFunction where, bool writes) => new() { DepthBufferWriteEnable = writes, StencilEnable = true, StencilFunction = where, ReferenceStencil = 1 };
+    /// <summary>They compare the 1 of a car, and leave a 2 where the line around a car is, for <see cref="OffCarLines"/>.</summary>
+    static DepthStencilState ByCars(CompareFunction where, bool writes) => new() { DepthBufferWriteEnable = writes, StencilEnable = true, StencilFunction = where, ReferenceStencil = 3, StencilMask = 1, StencilWriteMask = 2, StencilPass = StencilOperation.Replace };
+    /// <summary>For the lights of the night, which come after the lines: not on the line around a car or the plane. Half of that line lies outside of its
+    /// thing, where the depth is that of the town behind it, so the lights of the town shone on the ink (mark 144).</summary>
+    internal static readonly DepthStencilState OffCarLines = new() { DepthBufferWriteEnable = false, StencilEnable = true, StencilFunction = CompareFunction.Equal, ReferenceStencil = 0, StencilMask = 2, StencilWriteMask = 0 };
     const float CarLength = 3;               // m. A line that is drawn so much farther away is hidden by the car that it belongs to, and not by the car behind that
 
     /// <summary>
@@ -503,7 +508,7 @@ public sealed class CelRenderer : IDisposable
         (_solid, _glass, _caster, _outline, _sky, _fading, _nightFade, _ground, _nightGround, _hailGround, _nightHailGround, _inMist, _larger) = (Pass("Solid"), Pass("Glass"), Pass("Caster"), Pass("Outline"), Pass("Sky"), Pass("Fade"), Pass("NightFade"), Pass("Ground"), Pass("NightGround"), Pass("HailGround"), Pass("NightHailGround"), Pass("CloudMistLayer"), Pass("Larger"));
         var p = fx.Parameters;
         (_breeze, _rhythm, _swayEnds, _wireWind, _fronts, _gusts) = (p["Breeze"], p["Rhythm"], p["SwayEnds"], p["WireWind"], p["Fronts"], p["Gusts"]);
-        (_keep, _contour, _behind, _leaving) = (p["Keep"], p["Contour"], p["Behind"], p["Leaving"]);
+        (_keep, _contour, _behind, _leaving, _inkFrom) = (p["Keep"], p["Contour"], p["Behind"], p["Leaving"], p["Solid"]);
         (_viewProjection, _cascadeClip, _cascadeParam, _eye, _ppm) = (p["ViewProjection"], p["CascadeClip"], p["Cascades"], p["Eye"], p["PixelsPerMeter"]);
         (_half, _scale, _right, _up, _forward) = (p["HalfViewport"], p["LineScale"], p["RayRight"], p["RayUp"], p["RayForward"]);
 
@@ -911,20 +916,31 @@ public sealed class CelRenderer : IDisposable
         Counted("ground circles", circles?.DrawGround(origin) ?? 0);
 
         _device.BlendState = BlendState.AlphaBlend;
-        // around a car the line is thicker than on it: where there is no car behind it, and where there is one, but not this one
-        // half of a line lies outside of its thing, so where something see-through comes next it writes depth: else what is behind the thing would cover that half
+        // Ink never writes depth: it is soft at its rim, and the rim of one edge's line would cut a seam into the line of the next edge (mark 140).
+        // The line around a car comes after the other lines, which lay on its outer half: those of a town far behind the plane are pale from the air
+        // (mark 143). Half of it lies outside of the car, where something see-through that comes later and is behind the car would cover it. So before
+        // dust or the rim of a circle, the pixels that are ink by more than half write depth in draws of their own. The thin lines of other things don't
         bool writes = (effects?.HasDust ?? false) || (circles?.HasRims ?? false);
-        _contour.SetValue(1f);
-        Outlines(true, writes ? AroundCarsWriting : AroundCars, 0);
-        Outlines(true, writes ? OverCarsWriting : OverCars, CarLength);
-        _contour.SetValue(0f);
-        Outlines(false, writes ? DepthStencilState.Default : DepthStencilState.DepthRead, 0);
+        Outlines(false, DepthStencilState.DepthRead, 0);
         // buildings that turn into boxes
         _leaving.SetValue(1f);
         Apply(_outline);
         foreach (var b in batches)
             if (!b.Trees && b.ViewCount[^2] > 0 && b.At(LineBands.Length - 1) is { Lines: not null } model && (Tally == null || By(b, b.Afar))) Instanced(model.Lines, model.LineIndex!, b.LodEdges[^1] * 2, b.ViewStart[^2], b.ViewCount[^2]);
         _leaving.SetValue(0f);
+        _contour.SetValue(1f);
+        Outlines(true, AroundCars, 0);
+        Outlines(true, OverCars, CarLength);
+        if (writes)
+        {
+            _device.BlendState = NoColor;
+            _inkFrom.SetValue(.5f);
+            Outlines(true, AroundCarsWriting, 0);
+            Outlines(true, OverCarsWriting, CarLength);
+            _inkFrom.SetValue(0f);
+            _device.BlendState = BlendState.AlphaBlend;
+        }
+        _contour.SetValue(0f);
         Counted("ground circles", circles?.DrawRims(origin) ?? 0);
         Counted("dust", effects?.DrawDust() ?? 0);
         if (sheers)

@@ -39,8 +39,13 @@ static class QuestFacts
             else if (quest.Rows[i].Action is QuestActions.EndIf early) lines.Add($"row {quest.Lines[i]} ends it at once while: {early.Terms.Text}{(early.Next == "" ? "" : $". Then {early.Next} begins")}");
 
         if (quest.Rows.Any(r => r.Action is QuestActions.SayOfHour) && book.ShopOf(name) is { Hours: { } opens } shop)
+        {
             foreach (var moment in JobMoments.All)
-                lines.Add($"{moment}, {JobMoments.When(moment, opens)}: {(book.LinesOf(shop, moment) is { } found ? $"{string.Join(" / ", found.Lines.Select(l => l.Replace(JobMoments.Closes, Hours.Text(opens.To))))}   (lines {found.Bucket})" : "nothing is said")}");
+                lines.Add($"{moment}, {JobMoments.When(moment, opens)}: {(book.LinesOf(shop, moment) is { } found ? $"{string.Join(" / ", found.Lines.Select(l => (l.From > 1 ? $"(from delivery {l.From} of the day) " : "") + l.Text.Replace(JobMoments.Closes, Hours.Text(opens.To))))}   (lines {found.Bucket})" : "NOTHING IS SAID")}");
+            var silent = JobMoments.Day(opens).Where(d => book.LinesOf(shop, d.Moment) == null).Select(d => $"{JobMoments.Clock(opens, d.From)} to {JobMoments.Clock(opens, d.To)} ({d.Moment})").ToList();
+            lines.Add(silent.Count == 0 ? $"  every load from {Hours.Text(opens.From)} to {Hours.Text(opens.To)} gets a line: {string.Join(", ", JobMoments.Day(opens).Select(d => $"{d.Moment} from {JobMoments.Clock(opens, d.From)}"))}. They are said in the order of the bucket, and begin again when all were said"
+                : $"  A LOAD GETS NO LINE: {string.Join(", ", silent)}");
+        }
         if (quest.Rows.Any(r => r.Action is QuestActions.SayOfHour) && book.ShopOf(name) is { Hours: { } hours } && day.Minutes > 0)
         {
             // from which hour on a load is the last one: the first minute from which the way there and back ends too late, with the clock as fast as it is at each hour

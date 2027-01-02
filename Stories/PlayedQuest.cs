@@ -171,7 +171,7 @@ public sealed partial record PlayedQuest(Quest Quest, (string Point, QuestAction
         foreach (var q in book.Played.Where(q => names.Contains(q.Quest.Name)))
             for (int i = 0; i < q.Rows.Length; i++)
                 if (q.Rows[i].Action is QuestActions.SayOfHour && (book.ShopOf(q.Quest.Name) is not { Hours: not null } shop ? "no spot with hours plays this quest, and the moments of the day are worked out from its hours: write 'plays " + q.Quest.Name + "' and 'hours 6:00 to 19:00' below a spot of talks/"
-                    : JobMoments.All.All(m => book.LinesOf(shop, m) == null) ? $"there is no line for it: write a block 'lines {JobMoments.Shared}' in talks/ with rows such as '{JobMoments.Morning}: A bright day ahead.'" : null) is { } wrong)
+                    : JobMoments.Day(shop.Hours.Value).Select(d => d.Moment).Append(JobMoments.Last).Append(JobMoments.Closed).Where(m => book.LinesOf(shop, m) == null).ToList() is { Count: > 0 } none ? $"{(shop.Lines == null ? $"the bucket {JobMoments.Shared} has" : $"the buckets {shop.Lines} and {JobMoments.Shared} have")} no line for {string.Join(", ", none)}, and a load at that time would get none: write a block 'lines {JobMoments.Shared}' in talks/ with a row such as '{none[0]}: ...' for each" : null) is { } wrong)
                     mistakes.Add($"{files.First(f => Path.GetFileNameWithoutExtension(f.Name) == q.Quest.Name).Name}, row {q.Lines[i]}: {wrong}");
         var again = book.Played.Where(q => q.Opens is { EveryTime: true }).Select(q => q.Quest.Name).ToList();
         foreach (var q in book.Played.Where(q => names.Contains(q.Quest.Name)))
