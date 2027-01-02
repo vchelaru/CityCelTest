@@ -23,6 +23,8 @@ public sealed partial class CityGame
     Flat? Leads => EventLeads ?? Destination ?? Goal;
     /// <summary>For tests: where the line that is on the maps leads.</summary>
     internal Flat? LineTo => Line is { Leads: true } line ? line.Goal : null;
+    /// <summary>For tests: the road closest to the destination is found, and so is the line to it. Both are looked for beside the game, which takes longer on a busy computer.</summary>
+    internal bool LineFound => _toRoad == null && LineTo == Leads;
 
     /// <summary>One frame of the open map.</summary>
     void MoveMap(KeyboardState keys, MouseState mouse, MouseState lastMouse, GamePadState pad, GamePadState lastPad, float seconds)

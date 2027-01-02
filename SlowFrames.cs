@@ -33,6 +33,8 @@ static class SlowFrames
     public static nint At => _at;
     static bool _on;
     static long _began, _last;
+    /// <summary>In ticks of Stopwatch. A test has a clock of its own, which no other program slows down.</summary>
+    internal static Func<long> Clock = Stopwatch.GetTimestamp;
     static double _usual = 1000 / 60.0;
     static Counters _then;
 
@@ -58,7 +60,7 @@ static class SlowFrames
             if (_times.Add(ms, _parts[(int)FramePart.Present], _parts[(int)FramePart.Card], sharpness, wide, high, drawnWide, drawnHigh) is { } line && (log != null || TellsFrom == 0)) Note(line + ride?.Line());
             _usual += (Math.Min(ms, 100) - _usual) * .02;
         }
-        else (_times, _last) = (new(), Stopwatch.GetTimestamp());
+        else (_times, _last) = (new(), Clock());
         (_log, _on, _then, _began) = (log, true, now, _last);
         Array.Clear(_parts);
 
@@ -70,7 +72,7 @@ static class SlowFrames
     {
         if (part != FramePart.Between) Marshal.WriteInt32(_at, sizeof(int), (int)part + 1);
         if (!_on) return;
-        long now = Stopwatch.GetTimestamp();
+        long now = Clock();
         _parts[(int)part] += Stopwatch.GetElapsedTime(_last, now).TotalMilliseconds;
         _last = now;
     }
