@@ -70,6 +70,7 @@ float HillBlend;                    // 0 to 1, from the one time to the other
 float Aloft;                        // meters more over the shade
 float3 Air;                         // see Aired: meters from the eye where it begins, 1 / meters until it is thick, and the most of it
 float3 AirColor;                    // the sky at the horizon
+float3 AirFar;                      // a second haze over that of Air, for the far land: meters from the eye where it begins, 1 / meters until it is thick, and the most of it. 0: none
 float2 AirLow;                      // how much thicker it is at height 0, and 1 / meters up to where that is gone
 float3 LightAir;                    // as Air, for what shines, which gets farther through it, see FarAir.Lights
 float4 ClearAir;                    // the default Air, and x of its AirLow
@@ -299,7 +300,9 @@ float Hazy(float3 air, float low, float far, float height)
 // Far things turn a little toward the color of the sky at the horizon, more of it low in the valleys. Right by the eye almost nothing changes.
 float Thick(float far, float height)
 {
-    return Hazy(Air, AirLow.x, far, height);
+    float near = Hazy(Air, AirLow.x, far, height);
+    // the far one lies over the near one: what the near one leaves, it takes its share of
+    return 1 - (1 - near) * (1 - (1 - exp(min(AirFar.x - far, 0) * AirFar.y)) * AirFar.z);
 }
 
 float3 Aired(float3 c, float3 world)

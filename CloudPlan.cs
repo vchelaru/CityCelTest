@@ -40,6 +40,11 @@ public sealed class CloudPlan
     /// <summary>How clouds climb over mountains, see CloudLift: over how many meters of their way, and the meters that stay free under them.</summary>
     public (float Way, float Gap) Land;
 
+    /// <summary>Mark 148, a proposal: two hazes. The looks of the "distant" lines by name, and the one in use. Near: the share of the usual haze that stays. Far: the second one, as Haze, from Begins on over Deep up to Most.</summary>
+    public readonly Dictionary<string, (float Near, Haze Far)> Distants = new() { ["now"] = (1, new(0, 1, 0)) };
+    public string Distant = "now";
+    public (float Near, Haze Far) Distance => Distants[Distant];
+
     public static CloudPlan Parse(string text)
     {
         var plan = new CloudPlan();
@@ -55,6 +60,7 @@ public sealed class CloudPlan
             catch (Exception e) when (e is FormatException or IndexOutOfRangeException) { throw new FormatException($"clouds.txt line {number}: {(e is FormatException ? e.Message : $"'{w[0]}' needs more after it")}"); }
             missing.Remove(w[0]);
         }
+        if (!plan.Distants.ContainsKey(plan.Distant)) throw new FormatException($"clouds.txt: distant {plan.Distant}, but there is only {string.Join(", ", plan.Distants.Keys)}");
         if (missing.Count > 0) throw new FormatException($"clouds.txt has no {string.Join(", ", missing)}");
         return plan;
     }
@@ -147,6 +153,11 @@ public sealed class CloudPlan
                 break;
             case "blanket": Blanket = (N(w[1]), N(w[2]), N(w[3])); break;
             case "gloom": Gloom = (N(w[1]), N(w[2])); break;
+            case "distant":
+                if (w.Length == 2) Distant = w[1];
+                else Distants[w[1]] = (N(w[2]), new(N(w[3]), N(w[4]), N(w[5])));
+                if (w.Length > 2 && N(w[4]) <= 0) throw new FormatException("the meters until the far haze is thick must be above 0");
+                break;
             case "veil": (Veil, SkyVeil, Overhead, Low) = (N(w[1]), N(w[2]), w.Length > 3 ? N(w[3]) : 1, w.Length > 5 ? (N(w[4]), N(w[5])) : (20, 60)); break;
             case "cover": Cover = (N(w[1]), N(w[2]), N(w[3]), N(w[4])); break;
             case "land": Land = (N(w[1]), N(w[2])); break;

@@ -425,6 +425,9 @@ public sealed class CelRenderer : IDisposable
     readonly GroundPaint _paint;
     /// <summary>Of the next pictures, from SetTime on.</summary>
     public Haze Haze { get; set; } = Haze.Default;
+    /// <summary>The second haze, of the far land, see AirFar in Cel.fx: meters from the eye where it begins, 1 / meters until it is thick, and the most of it. 0: none.</summary>
+    public Vector3 FarHaze { get; set; }
+    readonly EffectParameter _airFar;
     /// <summary>The towns that are too far away for their models.</summary>
     internal readonly FarBoxes Towns;
     /// <summary>What they turn to with the distance, and w: how far, 0 to 1.</summary>
@@ -509,6 +512,7 @@ public sealed class CelRenderer : IDisposable
         (_ringSize, _ringOuter, _ringInner) = (p["RingSize"], p["RingOuter"], p["RingInner"]);
         (_glint, _ink, _leafInk, _skyParam, _disc, _discColor, _discSize) = (p["Glint"], p["Ink"], p["LeafInk"], p["Sky"], p["SunDisc"], p["SunColor"], p["SunSize"]);
         (_air, _airColor, _airLow, _lightAir) = (p["Air"], p["AirColor"], p["AirLow"], p["LightAir"]);
+        _airFar = p["AirFar"];
         p["ClearAir"].SetValue(new Vector4(FarAir.Values(Haze.Default), FarAir.Low(Haze.Default).X));
         (_glintStrength, _glintFrom, _room, _aloft) = (p["GlintStrength"], p["GlintFrom"], p["MarkRoom"], p["Aloft"]);
         SetTime(14, Look.Painted());
@@ -600,6 +604,7 @@ public sealed class CelRenderer : IDisposable
         if (Clouds != null) _airNow = CityCelTest.Clouds.Air(look, Clouds.Plan, Clouds.Plan.Dark(Clouds.Sky), _airNow);
         _airColor.SetValue(_airNow);
         _airLow.SetValue(FarAir.Low(Haze));
+        _airFar.SetValue(FarHaze);
         _lightAir.SetValue(FarAir.Values(FarAir.Lights(Haze)));
         _glint.SetValue(Look.Apply(look.Shadow, new(164 / 255f, 228 / 255f, 236 / 255f)));
         _ink.SetValue(look.Ink);
@@ -787,6 +792,7 @@ public sealed class CelRenderer : IDisposable
                     (tinted, strength) = (t, b.GlintStrength);
                     _aloft.SetValue(b.Tinted == Tinted.Clouds ? 1e5f : 0);            // clouds stand higher than any shade
                     _air.SetValue(b.Tinted == Tinted.Clouds ? Vector3.Zero : FarAir.Values(b.Tinted == Tinted.Lamp ? FarAir.Lights(Haze) : Haze));     // clouds belong to the sky
+                    _airFar.SetValue(b.Tinted == Tinted.Clouds ? Vector3.Zero : FarHaze);
                     _tintLight.SetValue(_tints[t]);
                     _tintMid.SetValue(_tints[t + 1]);
                     _tintShade.SetValue(_tints[t + 2]);
@@ -834,6 +840,7 @@ public sealed class CelRenderer : IDisposable
             _tintShade.SetValue(_tints[2]);
             _aloft.SetValue(0f);
             _air.SetValue(FarAir.Values(Haze));
+            _airFar.SetValue(FarHaze);
             if (_night) Night!.Own(false);
             int towns = Towns.Draw(origin, eye, _culling.View, _ppm.GetValueSingle() / super / Culling.Smallest, TownColor, _night);
             Counted("far towns", towns, Towns.Triangles);
@@ -850,6 +857,7 @@ public sealed class CelRenderer : IDisposable
             _tintShade.SetValue(_tints[2]);
             _aloft.SetValue(0f);
             _air.SetValue(FarAir.Values(Haze));
+            _airFar.SetValue(FarHaze);
             if (_night) Night!.Own(false);
             foreach (int keep in new[] { 1, -1 })
             {
@@ -895,6 +903,7 @@ public sealed class CelRenderer : IDisposable
 
         _aloft.SetValue(0f);
         _air.SetValue(FarAir.Values(Haze));
+        _airFar.SetValue(FarHaze);
         SlowFrames.Did(FramePart.Sky);
         // puffs are solid and hide the lines behind them, so they come before them
         _tintLight.SetValue(_tints[0]);

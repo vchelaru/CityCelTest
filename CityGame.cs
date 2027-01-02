@@ -1403,7 +1403,9 @@ public sealed partial class CityGame : Game, ITogether
         KeepOffCars();
         if (Night.At(_day.Hour) && _nightLights != null) Shine(_nightLights);
         if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, OwnLights, _day.Reach, OthersDriving(), Damaged?.HeadOut ?? 0, _hitCars == null ? null : _hitCars.HeadOut);
+        Haze.Near = _cloudPlan?.Distance.Near ?? 1;
         _renderer.Haze = Haze.Shown;
+        _renderer.FarHaze = _cloudPlan is { } distant ? FarAir.Values(distant.Distance.Far) : default;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
         _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung, Sky.Gusts);
         (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted, _renderer.Clouds.Wet, _renderer.Clouds.OnSky) = (Sky.Now.Under(Falls), Sky.Drifted, Haze.OnClouds, Haze.OnSky);

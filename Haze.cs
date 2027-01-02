@@ -41,12 +41,15 @@ public sealed class HazeNow
     /// <summary>In a tunnel the haze of the rain begins where the roof ends, so many meters ahead.</summary>
     public float Covered;
 
+    /// <summary>The share of Now that the picture shows where a second, far haze does the rest, see CloudPlan.Distance. The haze of the rain stays whole.</summary>
+    public float Near = 1;
+
     /// <summary>What the picture shows: Now, thicker while it rains, and clearer for a while after it. Now itself never changes with the rain.</summary>
     public Haze Shown
     {
         get
         {
-            var clear = Haze.Between(Now, Haze.None, _rain.Clears * _washed * (1 - _damp));
+            var clear = Haze.Between(Now with { Most = Now.Most * Near }, Haze.None, _rain.Clears * _washed * (1 - _damp));
             if (_damp == 0) return clear;
             // no rain makes it thinner than it is without
             var wet = Haze.Between(clear, _rain.Haze, Wet * _thin);
