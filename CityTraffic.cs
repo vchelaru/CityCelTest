@@ -19,6 +19,7 @@ public sealed partial class CityGame
     Route? Line => EventLeads != null ? _shortRoute : _route;
     Cars? _traffic;                          // null: without traffic, as in the pictures of citycli
     TrafficLights? _lights;
+    Batch[]? _lightsIn;                                 // Around.Models that they were found in
     Trains? _trains;
     TrainBodies? _trainBodies;
     long _stepped;                           // without traffic: since the things began
