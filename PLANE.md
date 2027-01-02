@@ -42,7 +42,7 @@ On the ground S brakes too, unless the engine is at full, and then goes back. Ar
   `CityCli/Tests/FlyTests.cs`, "A_wreck_of_a_car...".
 - While flying, the car is `Carried`: it has no physics and goes along, so loading the land, traffic, weather and map follow the plane without knowing of it.
 - `CityCli/Tests/FlyRun.cs` plays a whole flight with keys and gamepad.
-- The recording has `plane on`, `plane at` (each second), `plane crash` with what it would have hit, `plane again` and `plane off`.
+- The recording has `plane on`, `plane at` (each second), `plane crash` (with what it would have hit, in how many seconds and meters, the stick that the foresight held, the way out that came the farthest, how many seconds later that hits, and how many meters deep it is in the solid: `best`, `gains`, `short`), `plane crash unseen` when the contact came first, `plane again` and `plane off`.
 
 `Airplane` works as `Car` does: `Place`, then `Advance(PilotInput, seconds)` in steps of 1/120 s, on the same `IWorld`, with the same moving origin and the same `Wind`. `PlaneState` holds all that
 the next step depends on, so a recording can start anywhere. `Steady` and `Level` calculate the trim for a speed, for a start in the air or an autopilot. `Touch` says which part besides the wheels

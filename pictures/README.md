@@ -10,7 +10,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Maps and interface](maps-and-interface.md)
 
-<a href="maps-and-interface.md"><img src="2027-01-01-maps-and-interface/wrapup-title-orange.jpg" width="360" alt="The title of the wrap-up is orange, as that of the goal: yellow is money only. Above: before"></a>
+<a href="maps-and-interface.md"><img src="2027-01-01-maps-and-interface/clock-money-shop.jpg" width="360" alt="A shop shows the money in the same plate, without a label"></a>
 
 ## [Multiplayer](multiplayer.md)
 
