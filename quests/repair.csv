@@ -8,7 +8,7 @@ begin,aunts_parking,start,,A dented car
 ,,say,Aunt Mari,His repair shop is in the west of town.
 ,,say,Aunt Mari,I'll tell him you're coming. The first repair is free!
 to_repair_shop,repair_shop_watase,look,,car
-,,drive,,Drive to Mr. Oki's repair shop
+,,drive,,To Oki's Repair Shop
 at_repair_shop,,wait,,0.5
 ,,look,,
 ,,say,Mr. Oki,"Oh, you're {player}! Mari told me you'd come."

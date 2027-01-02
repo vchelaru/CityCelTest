@@ -16,7 +16,7 @@ public static class QuestDraft
         {
             rows.Add($"{Point("to_" + places[i])},{places[i]},fail,,hit over 5: {ToWrite}");
             rows.Add($",,fail,,off the way over 100: {ToWrite}");
-            rows.Add($",,drive,,Drive to {places[i].Replace('_', ' ')}");
+            rows.Add($",,drive,,To {places[i].Replace('_', ' ')}");
             rows.Add($"{Point("at_" + places[i])},,say,,{ToWrite}");
         }
         rows.Add(",,end,,");
