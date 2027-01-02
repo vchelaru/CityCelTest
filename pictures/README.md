@@ -2,11 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Quests](quests.md) · [Night](night.md) · [Clouds](clouds.md) · [Shops](shops.md) · [Maps and interface](maps-and-interface.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Quests](quests.md) · [Night](night.md) · [Clouds](clouds.md) · [Shops](shops.md) · [Story](story.md) · [Maps and interface](maps-and-interface.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
 
 ## [Quests](quests.md)
 
-<a href="quests.md"><img src="2027-01-02-quests/maru-noodles-west.jpg" width="360" alt="Maru Noodles at its new place at the west end of Showa_dori, the tofu job&#x27;s farthest customer (1,367 m)"></a>
+<a href="quests.md"><img src="2027-01-02-quests/wake-after-new-title.jpg" width="360" alt="Waking at Aunt Mari&#x27;s: she speaks and the goal shows, with no offer"></a>
 
 ## [Night](night.md)
 
@@ -19,6 +19,10 @@ Click a topic to see all its pictures, newest first.
 ## [Shops](shops.md)
 
 <a href="shops.md"><img src="2027-01-02-shops/labeled-repair-3-repairs.jpg" width="360" alt="Repair shop panel after 3 full repairs there: 9 % off"></a>
+
+## [Story](story.md)
+
+<a href="story.md"><img src="2027-01-02-story/aunt-02.jpg" width="360" alt="Somebody without a picture of their own speaks with one plain face: Aunt Mari&#x27;s line in the dialog box"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
@@ -99,10 +103,6 @@ Click a topic to see all its pictures, newest first.
 ## [New buildings](new-buildings.md)
 
 <a href="new-buildings.md"><img src="2026-12-31-new-buildings/factory.jpg" width="360" alt="The new factory, tried out on Showa_dori in the west of Watase: before and after, by day and at night. A brick weaving mill with a saw-tooth roof, a clock and a smoking chimney"></a>
-
-## [Story](story.md)
-
-<a href="story.md"><img src="2026-12-31-story/opening-01.jpg" width="360" alt="citycli talk: a move of the camera is one picture of four moments, each with how far it is (opening, next_door)"></a>
 
 ## [Performance](performance.md)
 

@@ -1,6 +1,6 @@
 ﻿point,place,action,who,details
-begin,aunts_parking,start,,Your first job
-,,open,,after aunt and hour 6:00 to 12:00
+begin,aunts_parking,start,,A job at Tomo's
+,,open,,"after aunt and hour 6:00 to 12:00, without asking"
 ,,wait,,0.5
 ,,look,,
 ,,say,Aunt Mari,"Good morning, {player}!"

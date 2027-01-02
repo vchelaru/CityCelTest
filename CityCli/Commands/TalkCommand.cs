@@ -122,7 +122,7 @@ static class TalkCommand
     static IEnumerable<string> Words(StoryBook book, IEnumerable<string> places)
     {
         foreach (var q in book.InOrder)
-            yield return $"quest {q.Quest.Name} of quests/: {q.Quest.Title}. Points: {string.Join(", ", Story.Points(q).Select(p => $"{p} (row {q.Lines[Array.FindIndex(q.Rows, r => r.Point == p)]})"))}{(q.Next == "" ? "" : $". Then {q.Next}")}{(q.Opens is { } open ? $". Waits at {open.Spot.Name}{(open.Text == "" ? "" : $": {open.Text}")}{(open.EveryTime ? ", every time" : "")}" : "")}";
+            yield return $"quest {q.Quest.Name} of quests/: {q.Quest.Title}. Points: {string.Join(", ", Story.Points(q).Select(p => $"{p} (row {q.Lines[Array.FindIndex(q.Rows, r => r.Point == p)]})"))}{(q.Next == "" ? "" : $". Then {q.Next}")}{(q.Opens is { } open ? $". Waits at {open.Spot.Name}{(open.Text == "" ? "" : $": {open.Text}")}{(open.EveryTime ? ", every time" : "")}{(open.WithoutAsking ? ", without asking" : "")}" : "")}";
         if (book.Played.Count == 0) yield break;
         string Files(string folder, string ending) => Path.Combine(CityFiles.Root, folder) is var f && Directory.Exists(f) ? string.Join(", ", Directory.GetFiles(f, "*" + ending).Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal)) : "";
         yield return $"  place: {string.Join(", ", places)}";
@@ -133,8 +133,8 @@ static class TalkCommand
         yield return $"  weather: {string.Join(", ", CloudPlan.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "clouds.txt"))).Weathers.Keys)}";
     }
 
-    /// <summary>The files of Content/Portraits, without their ending.</summary>
-    static string[] Drawn() => Path.Combine(CityFiles.Root, "Content", "Portraits") is var f && Directory.Exists(f) ? [.. Directory.GetFiles(f, "*.png").Select(p => Path.GetFileNameWithoutExtension(p)).Order(StringComparer.Ordinal)] : [];
+    /// <summary>The files of Content/Portraits, without their ending and without the face of who has none.</summary>
+    static string[] Drawn() => Path.Combine(CityFiles.Root, "Content", "Portraits") is var f && Directory.Exists(f) ? [.. Directory.GetFiles(f, "*.png").Where(p => !p.Equals(CityFiles.Nobody, StringComparison.OrdinalIgnoreCase)).Select(p => Path.GetFileNameWithoutExtension(p)).Order(StringComparer.Ordinal)] : [];
 
     /// <summary>
     /// What talk says about faces: first who a cell can name, by the name on the box, and then a line for everybody whose face, or whose mood, nobody has drawn.
@@ -146,7 +146,7 @@ static class TalkCommand
         names = [.. names.Where(n => n.Face != "")];
         var moods = drawn.GroupBy(n => n.Split('_')[0]).ToDictionary(g => g.Key, g => g.Where(n => n.Contains('_')).Select(n => n[(n.IndexOf('_') + 1)..]).ToArray());
         string Shown(string face) => names.Where(n => n.Face == face).Select(n => n.Name).ToArray() is { Length: > 0 } called ? string.Join(" or ", called) : $"{char.ToUpperInvariant(face[0])}{face[1..]}";
-        yield return $"  who: {string.Join("; ", moods.Select(m => $"{Shown(m.Key)}{(m.Value.Length == 0 ? "" : $" ({string.Join(", ", m.Value)})")}"))}. Anybody else speaks without a face. faces.txt gives a name the face of a file that is called otherwise";
+        yield return $"  who: {string.Join("; ", moods.Select(m => $"{Shown(m.Key)}{(m.Value.Length == 0 ? "" : $" ({string.Join(", ", m.Value)})")}"))}. Anybody else speaks with the face of nobody.png. faces.txt gives a name the face of a file that is called otherwise";
         foreach (var n in names.Where(n => !moods.ContainsKey(n.Face)))
             yield return $"{look}{n.Name} has no face yet: there is no Content/Portraits/{n.Face}.png";
         foreach (var who in said.Where(s => s.Speaker != "").GroupBy(s => (s.Quest, s.Speaker)))

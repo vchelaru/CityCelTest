@@ -1,6 +1,6 @@
 # The name on a box of a talk or quest, and the face that it has: the files Content/Portraits/<face>.png and <face>_<mood>.png.
 # Only for a name that differs from its file: Dad has dad.png by himself. Edit, save, and press H in the running game.
-# Somebody without a picture yet speaks with their name and a "?" as the face, and `citycli talk` lists them.
+# Somebody without a picture yet speaks with their name and the face of nobody.png (art/nobody.py), and `citycli talk` lists them.
 #
 # <name on the box> = <face>
 
