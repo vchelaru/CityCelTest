@@ -822,7 +822,7 @@ public sealed partial class CityGame : Game, ITogether
         ReadButtons(pad, lastPad);
         bool Pushed(Buttons b) => pad.IsButtonDown(b) && lastPad.IsButtonUp(b);
         bool Pressed(Keys k) => keys.IsKeyDown(k) && last.IsKeyUp(k);
-        float seconds = (float)time.ElapsedGameTime.TotalSeconds;
+        float seconds = TurnStill ? 0 : (float)time.ElapsedGameTime.TotalSeconds;       // MOCK
 
         if (_runs.Active)
         {
@@ -1354,6 +1354,7 @@ public sealed partial class CityGame : Game, ITogether
         if (Stage.Now != null) rays = 0;
         if (rays > 0) StepRays(view, projection);
         _circles.Follow(CirclesShown(), _world, _runs.Active);
+        FollowTurn();                                                       // MOCK
         ShowRain(_free ? _fly.Eye : eye, new(-view.M13, -view.M23, -view.M33));
         ShowWater();
         SlowFrames.Did(FramePart.Setup);
@@ -1391,6 +1392,7 @@ public sealed partial class CityGame : Game, ITogether
         DrawNames(view * projection, fromWindow);
         DrawHealth(view * projection, picture);
         DrawEvent(picture);
+        if (dials) DrawTurn(picture);                                       // MOCK
         if (dials) DrawEventKeys(picture);
         if (!Waits) DrawNotice(picture);
         // the dark is one rectangle over all that is drawn before it, so nothing else of the game asks whether it is dark. Over it lie only the mark that the player sets and what is there to be read:

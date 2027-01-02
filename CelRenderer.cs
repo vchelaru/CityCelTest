@@ -611,6 +611,9 @@ public sealed class CelRenderer : IDisposable
 
     /// <summary>origin: the point of the world, close by, that view, eye and effects count from. more: something is drawn over it into the same picture, so the caller calls ToWindow after that.
     /// Until then nothing else may be drawn into, or the picture is lost.</summary>
+    /// <summary>MOCK, see TurnMock.cs: drawn onto the ground after the circles. Returns its draw calls.</summary>
+    public Func<System.Numerics.Vector2, int>? Mock;
+
     public void Draw(Batch[] batches, in Matrix view, in Matrix projection, Vector3 eye, EffectBuffers? effects = null, System.Numerics.Vector2 origin = default, SunRays? rays = null, float rayStrength = 0, SpotCircles? circles = null, SmallPicture? small = null, bool more = false)
     {
         if (!_more) DrawCalls = Triangles = 0;
@@ -898,6 +901,7 @@ public sealed class CelRenderer : IDisposable
         _tintShade.SetValue(_tints[2]);
         Counted("smoke", effects?.DrawPuffs() ?? 0);
         Counted("ground circles", circles?.DrawGround(origin) ?? 0);
+        if (small == null && Mock != null) Counted("turn mock", Mock(origin));        // MOCK: the turn arrow's paint on the road
 
         _device.BlendState = BlendState.AlphaBlend;
         // around a car the line is thicker than on it: where there is no car behind it, and where there is one, but not this one
