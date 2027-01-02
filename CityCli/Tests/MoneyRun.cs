@@ -7,6 +7,7 @@ static class MoneyRun
 {
     public static string Play(string folder)
     {
+        if (Environment.GetEnvironmentVariable("CITY_TAG_TURN") is { } turn) PriceTag.Turn = StoryView.SealTurn = float.Parse(turn, System.Globalization.CultureInfo.InvariantCulture);
         City.Open();
         var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0, Map: true)], "out", null, size: new(1280, 720)) { Traffic = true });
         game.ShowMap(false);
@@ -35,7 +36,7 @@ static class MoneyRun
             var kept = new List<(double At, Microsoft.Xna.Framework.Color[] Pixels)>();
             earn.Invoke(game, [yen]);
             var since = System.Diagnostics.Stopwatch.StartNew();
-            while (since.Elapsed.TotalSeconds < Dashboard.GainWaits + Dashboard.GainCounts + .4)
+            while (since.Elapsed.TotalSeconds < 2 * PriceTag.Moves + PriceTag.Waits + PriceTag.Counts + .3)
             {
                 game.RunOneFrame();
                 double at = since.Elapsed.TotalSeconds;
@@ -75,8 +76,19 @@ static class MoneyRun
         for (var since = System.Diagnostics.Stopwatch.StartNew(); !game.StoryView.Seen.Contains('¥') && since.Elapsed.TotalSeconds < 60; game.RunOneFrame())
             if (game.StoryView.Talks) { game.StoryView.Finish(); Frames(3); if (!game.StoryView.Seen.Contains('¥')) Press(Keys.Enter); }
         See("line");
+        // a line that wraps, with amounts in its second and third rows, written straight into the box
+        var view = game.StoryView;
+        var box = typeof(StoryView).GetField("_talk", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(view)!;
+        var text = (Gum.GueDeriving.TextRuntime)box.GetType().GetProperty("Text")!.GetValue(box)!;
+        typeof(StoryView).GetMethod("Write", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(view, [text, "The store pays for every crate that comes in whole, and the tofu has to be cold: ¥2,000 for the trip and ¥400 for each 100 m, so about ¥5,080 today. 豆腐を届けてね。"]);
+        text.MaxLettersToShow = null;
+        See("long line");
         story.Leave();
         Frames(30);
+        game.At(22);
+        Stand(shop.Place + new System.Numerics.Vector2(0, 40));
+        See("night");
+        Count("night count", 1500);
         game.ToTitle();
         Frames(120);
         See("title");

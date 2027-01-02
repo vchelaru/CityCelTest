@@ -1,9 +1,13 @@
 <!-- The Japanese font of the talks: Noto Sans JP Bold, under the SIL Open Font License (LICENSE.txt). The first build downloads it. The game on the computer has all of it, so that a new
      word shows after H. A browser downloads only the letters in talks/ and those that every text may use: FontCut takes the others out each time a talk changes. -->
+<!-- The fonts of the paper look: Zen Maru Gothic Black for what the interface says and Klee One SemiBold for what people say, both under the SIL Open Font License
+     (OFL-ZenMaruGothic.txt, OFL-KleeOne.txt) and with Japanese letters. The first build downloads them from Google Fonts. -->
 <Project>
   <PropertyGroup>
     <JapaneseFont>$(MSBuildThisFileDirectory)obj/NotoSansJP-Bold.otf</JapaneseFont>
     <JapaneseFontCut>$(MSBuildThisFileDirectory)obj/cut/NotoSansJP-Bold.otf</JapaneseFontCut>
+    <RoundFont>$(MSBuildThisFileDirectory)obj/ZenMaruGothic-Black.ttf</RoundFont>
+    <HandFont>$(MSBuildThisFileDirectory)obj/KleeOne-SemiBold.ttf</HandFont>
   </PropertyGroup>
   <ItemGroup>
     <JapaneseText Include="$(MSBuildThisFileDirectory)../talks/*.txt;$(MSBuildThisFileDirectory)../quests/*.csv" />
@@ -12,6 +16,14 @@
     <DownloadFile Condition="!Exists('$(JapaneseFont)')" DestinationFolder="$(MSBuildThisFileDirectory)obj" Retries="3"
         SourceUrl="https://raw.githubusercontent.com/notofonts/noto-cjk/165c01b46ea533872e002e0785ff17e44f6d97d8/Sans/SubsetOTF/JP/NotoSansJP-Bold.otf" />
     <VerifyFileHash File="$(JapaneseFont)" Hash="1b0edfb500b73a4fa8a4fcaae1bbbd403994e08e73e3e0da37e70d3853f42c5f" />
+  </Target>
+  <Target Name="GetPaperFonts" BeforeTargets="AssignTargetPaths;BeforeBuild">
+    <DownloadFile Condition="!Exists('$(RoundFont)')" DestinationFolder="$(MSBuildThisFileDirectory)obj" Retries="3"
+        SourceUrl="https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/zenmarugothic/ZenMaruGothic-Black.ttf" />
+    <VerifyFileHash File="$(RoundFont)" Hash="6bd74fe76cd39ee0ec18775c3661d845343fb3f6f8fa09a3076638417baf741f" />
+    <DownloadFile Condition="!Exists('$(HandFont)')" DestinationFolder="$(MSBuildThisFileDirectory)obj" Retries="3"
+        SourceUrl="https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/kleeone/KleeOne-SemiBold.ttf" />
+    <VerifyFileHash File="$(HandFont)" Hash="b031ec426c23ca1143ef1f7d58bee7a79efe119ed654152f121c922202b303fd" />
   </Target>
   <Target Name="CutJapaneseFont" Condition="'$(RuntimeIdentifier)' == 'browser-wasm'" DependsOnTargets="GetJapaneseFont" BeforeTargets="AssignTargetPaths;BeforeBuild"
       Inputs="$(JapaneseFont);@(JapaneseText);$(MSBuildThisFileDirectory)FontCut.cs" Outputs="$(JapaneseFontCut)">

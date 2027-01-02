@@ -92,11 +92,38 @@ static class Panels
 
     /// <summary>Of money that came in.</summary>
     public static readonly Color Earned = new(120, 214, 150);
-    static readonly System.Text.RegularExpressions.Regex Amount = new(@"¥\d+(,\d{3})*"), Marks = new(@"\[/?(Color|IsBold)[^\]]*\]");
+    static readonly System.Text.RegularExpressions.Regex Amount = new(@"¥\d+(,\d{3})*"), Marks = new(@"\[/?(Color|IsBold|Font|FontSize)[^\]]*\]");
     /// <summary>The line with every amount of money in it, such as ¥1,500, bold and in this color (Gum's BBCode), so that nobody who writes a line has to mark one.</summary>
     public static string Money(string text, Color color) => text.Contains('¥') ? Amount.Replace(text, $"[Color=0x{color.R:X2}{color.G:X2}{color.B:X2}][IsBold=true]$0[/IsBold][/Color]") : text;
     /// <summary>The line as it was written, for tests.</summary>
     public static string Plain(string? text) => text == null ? "" : text.Contains('[') ? Marks.Replace(text, "") : text;
+
+    // ------------------------------------------------------------ the paper of a delivery job: slips, tags, receipts and a red seal
+    public static readonly Color Paper = new(0xFB, 0xF3, 0xDC), PaperInk = new(0x2B, 0x2A, 0x33), Seal = new(0xD8, 0x36, 0x2B), Rule = new(0xC5, 0xDF, 0xEA), Marker = new(0xFF, 0xE3, 0x6E);
+    static readonly Color Shadow = new Color(25, 20, 45) * .42f;
+    /// <summary>The fonts of the paper, both with Japanese letters and both with the game, see Font/Font.targets: what the interface says, and what people say.</summary>
+    public const string RoundFont = "Zen Maru Gothic", HandFont = "Klee One";
+    /// <summary>How much larger than its line an amount of money in a line of paper is written.</summary>
+    const float AmountLarger = 1.18f;
+
+    /// <summary>A slip of paper: the ink line around it and its hard shadow, which keep it readable on pale walls.</summary>
+    public static RectangleRuntime Slip(float round = 5) => new()
+    {
+        CornerRadius = round, IsFilled = true, FillColor = Paper, StrokeColor = PaperInk, StrokeWidth = 2.5f,
+        HasDropshadow = true, DropshadowOffsetX = 5, DropshadowOffsetY = 6, DropshadowBlur = 0, DropshadowColor = Shadow,
+    };
+
+    /// <summary>Words of the interface on paper.</summary>
+    public static TextRuntime Round(int size, Color color, string text = "")
+    {
+        var made = Text(size, color, text);
+        made.Font = RoundFont;
+        return made;
+    }
+
+    /// <summary>The line with every amount of money in it as paper shows it: in the red of the seal, in the font of the interface and larger than a line of this size.</summary>
+    public static string PaperMoney(string text, int size) => text.Contains('¥')
+        ? Amount.Replace(text, $"[Color=0x{Seal.R:X2}{Seal.G:X2}{Seal.B:X2}][Font={RoundFont}][FontSize={(int)MathF.Round(size * AmountLarger)}]$0[/FontSize][/Font][/Color]") : text;
 
     public static TextRuntime Text(int size, Color color, string text = "") => new()
     {

@@ -223,7 +223,7 @@ public sealed partial class StoryView
         Now.Dialog.TakingInput = true;
         SetFont(Now.Text, _story.Text);
         _typing = true;
-        Now.Dialog.Show(Marked(_story.Text));
+        Now.Dialog.Show(Marked(Now.Text, _story.Text));
     }
 
     void Typed(Box box)

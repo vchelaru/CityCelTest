@@ -41,6 +41,9 @@ public sealed partial class StoryView
     }
 
     const float Edge = 14, TalkHeight = 194, RadioText = 54;
+    /// <summary>The lines of a talk: where the first begins, how high each is with its rule below, and how high the font of the hand makes a line of that size by itself.</summary>
+    const float TalkTop = 34, TalkLine = 36, HandLine = 39;
+    const int TalkLines = 4;
     /// <summary>How much of the height of the picture the box of a talk covers, from below.</summary>
     internal static float TalkCovers => (Edge + TalkHeight) / GraphicalUiElement.CanvasHeight;
 
@@ -54,13 +57,22 @@ public sealed partial class StoryView
         all.HasEvents = true;
         all.Visible = false;
         _root.AddChild(all);
-        Panel(all, 14, _palette);
-        var face = Portrait(all, 26, 25, 144, 162);
-        var text = Text(27, Color.White);
-        (text.Name, text.X, text.Y, text.Width, text.WidthUnits, text.Height, text.HeightUnits) = ("TextInstance", 200, 38, -270, DimensionUnitType.RelativeToParent, 128, DimensionUnitType.Absolute);
+        // a ruled slip of paper: what people say is written on it by hand
+        var slip = Slip();
+        slip.Dock(Dock.Fill);
+        all.AddChild(slip);
+        for (int i = 0; i < TalkLines; i++)
+        {
+            var rule = new RectangleRuntime { X = 3, Y = TalkTop + (i + 1) * TalkLine + 3, Width = -6, WidthUnits = DimensionUnitType.RelativeToParent, Height = 2, IsFilled = true, FillColor = Rule, StrokeWidth = 0 };
+            all.AddChild(rule);
+        }
+        var face = Portrait(all, 26, 25, 144, 162, paper: true);
+        var text = Text(27, PaperInk);
+        (text.Font, text.LineHeightMultiplier) = (HandFont, TalkLine / HandLine);
+        (text.Name, text.X, text.Y, text.Width, text.WidthUnits, text.Height, text.HeightUnits) = ("TextInstance", 200, TalkTop, -270, DimensionUnitType.RelativeToParent, TalkLines * TalkLine, DimensionUnitType.Absolute);
         text.TextOverflowVerticalMode = TextOverflowVerticalMode.TruncateLine;
         all.AddChild(text);
-        var name = Tab(all, 192, -20, 22, _palette);
+        var name = SealTab(all, 196, -20, 23);
 
         var answers = Bare();
         (answers.Width, answers.MaxWidth, answers.WidthUnits, answers.Height, answers.HeightUnits) = (-2 * Edge, 560, DimensionUnitType.RelativeToParent, 13, DimensionUnitType.RelativeToChildren);
@@ -70,7 +82,7 @@ public sealed partial class StoryView
         Panel(answers, 14, _palette);
         var stack = Stack(answers, 12);
         var rows = Enumerable.Range(1, 4).Select(i => Answer(stack, i, 22, 9)).ToArray();
-        var more = More(all, -40, -30);                                          // before the DialogBox, which looks for it
+        var more = More(all, -40, -30, Seal);                                    // before the DialogBox, which looks for it
         return new(new DialogBox(all), name, text, more, answers, rows, face);
     }
 
@@ -227,10 +239,10 @@ public sealed partial class StoryView
     }
 
     /// <summary>The place for a picture of who speaks.</summary>
-    Face Portrait(ContainerRuntime parent, float x, float y, float size, float room)
+    Face Portrait(ContainerRuntime parent, float x, float y, float size, float room, bool paper = false)
     {
         float thin = Math.Max(size / 144, .75f);
-        var ring = new[] { (0f, Ink), (4, Rim), (9, Ink), (11, Bright) }.Select(c => new CircleRuntime { X = x + c.Item1 * thin, Y = y + c.Item1 * thin, Width = size - 2 * c.Item1 * thin, Height = size - 2 * c.Item1 * thin, IsFilled = true, FillColor = c.Item2, StrokeWidth = 0 }).ToArray();
+        var ring = (paper ? new[] { (0f, PaperInk), (2.5f, Color.White), (8.5f, PaperInk), (11, new Color(0x7C, 0xC3, 0xD6)) } : new[] { (0f, Ink), (4, Rim), (9, Ink), (11, Bright) }).Select(c => new CircleRuntime { X = x + c.Item1 * thin, Y = y + c.Item1 * thin, Width = size - 2 * c.Item1 * thin, Height = size - 2 * c.Item1 * thin, IsFilled = true, FillColor = c.Item2, StrokeWidth = 0 }).ToArray();
         foreach (var circle in ring) parent.AddChild(circle);
         var empty = Text((int)(size * .4f), Rim);
         empty.Text = "?";
@@ -287,16 +299,36 @@ public sealed partial class StoryView
     }
 
     /// <summary>What says that there is more: a triangle, made of bars.</summary>
-    ContainerRuntime More(ContainerRuntime parent, float x, float y)
+    ContainerRuntime More(ContainerRuntime parent, float x, float y, Color? color = null)
     {
         var all = Bare();
         (all.Name, all.Width, all.Height) = ("ContinueIndicatorInstance", 24, 16);
         all.Anchor(Anchor.BottomRight);
         (all.X, all.Y) = (x, y);
-        for (int i = 0; i < 8; i++) all.AddChild(new RectangleRuntime { X = i * 1.5f, Y = i * 2, Width = 24 - i * 3, Height = 2.5f, IsFilled = true, FillColor = Yellow, StrokeWidth = 0 });
+        for (int i = 0; i < 8; i++) all.AddChild(new RectangleRuntime { X = i * 1.5f, Y = i * 2, Width = 24 - i * 3, Height = 2.5f, IsFilled = true, FillColor = color ?? Yellow, StrokeWidth = 0 });
         parent.AddChild(all);
         return all;
     }
+
+    /// <summary>The name of who speaks as a red seal over the upper edge of a slip, as wide as its text.</summary>
+    static TextRuntime SealTab(ContainerRuntime parent, float x, float y, int size)
+    {
+        var tab = Bare();
+        (tab.X, tab.Y, tab.Width, tab.WidthUnits, tab.Height, tab.Rotation) = (x, y, 34, DimensionUnitType.RelativeToChildren, size + 15, SealTurn);
+        parent.AddChild(tab);
+        Fill(tab, 0, 7, Paper);
+        var line = new RectangleRuntime { CornerRadius = 5, IsFilled = true, FillColor = Paper, StrokeColor = Seal, StrokeWidth = 3 };
+        line.Dock(Dock.Fill);
+        (line.Width, line.Height) = (-5, -5);
+        tab.AddChild(line);
+        var text = Round(size, Seal);
+        tab.AddChild(text);
+        text.Anchor(Anchor.Center);
+        text.Y = -1;
+        return text;
+    }
+    /// <summary>Degrees the seal is turned. 0 keeps its letters on whole pixels.</summary>
+    internal static float SealTurn = 2;
 
     // ------------------------------------------------------------ letters
     const char Japan = '\u2E80';                                               // from here on Arial has none
@@ -310,6 +342,7 @@ public sealed partial class StoryView
     /// <summary>A text with Japanese letters has all its letters from that font, so that they fit together.</summary>
     static void SetFont(TextRuntime to, string text)
     {
+        if (to.Font is HandFont or RoundFont) return;                           // the fonts of paper have both kinds of letters
         var font = text.Any(c => c >= Japan) ? Japanese : Latin;
         if (to.Font == font) return;
         to.Text = "";                                                           // the old text isn't for the new font
@@ -318,12 +351,12 @@ public sealed partial class StoryView
     }
 
     /// <summary>Amounts of money in it get their color by themselves.</summary>
-    string Marked(string text) => Panels.Money(text, Yellow);
+    string Marked(TextRuntime to, string text) => to.Font == HandFont ? PaperMoney(text, (int)to.FontSize) : Panels.Money(text, Yellow);
 
     void Write(TextRuntime to, string text)
     {
         SetFont(to, text);
-        text = Marked(text);
+        text = Marked(to, text);
         if (to.Text != text) to.Text = text;
     }
 }

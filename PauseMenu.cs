@@ -259,7 +259,6 @@ public sealed class PauseMenu
                 if (_together.Code is { } code) Row($"Code: {code}", () => Copy(code), key: "code", but: _copyFailed ?? (_copied ? CopiedSays : _buttons ? "A: copy it, to send it to a friend" : "Click or Enter: copy it, to send it to a friend"));
                 Words(internet, Color.White);
             }
-            if (Money is { } money) Words([$"Your money: {ShopPanel.Yen(money())}"], _palette["yellow"].Light);
             Row("Resume", () => Open = false);
             if (Restarts()) Row("Restart", () => { Open = false; _restart(); });
             var (stories, leave, but) = _stories();

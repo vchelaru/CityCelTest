@@ -44,6 +44,9 @@
     <Content Include="Content/Models/*.mesh" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Content/Cel.mgfx" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(JapaneseFont)" Link="Content/NotoSansJP-Bold.otf" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(RoundFont)" Link="Content/ZenMaruGothic-Black.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(HandFont)" Link="Content/KleeOne-SemiBold.ttf" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Font/OFL-*.txt" Link="Content/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- What players get: dotnet publish for win-x64 with .NET in it, as in .github/workflows/desktop.yml. The game looks for the folder with city.txt above its exe, so the files
        that it reads while running lie beside the exe there. The same list as SiteFile in CityWeb/City.props, and the people, which a browser doesn't draw. -->
