@@ -130,7 +130,7 @@ public class QuestTests
         f.Write("quests/repair.csv", Repair.Replace("damage over 8", "after night and money over 8"));
         var wrong = f.Run("talk");
         Assert.Equal(1, wrong.Code);
-        Assert.Contains("quests/repair.csv, row 3: 'money over 8' is no condition: write 'after <quest>', 'before <quest>', 'damage over <percent>', 'damage from <percent>', 'damage under <percent>', 'hour 6:00 to 12:00', 'can pay the repair', 'can't pay the repair', with 'and' between several", wrong.Text);
+        Assert.Contains("quests/repair.csv, row 3: 'money over 8' is no condition: write 'after <quest>', 'before <quest>', 'damage over <percent>', 'damage from <percent>', 'damage under <percent>', 'times <quest> over <number>', 'times <quest> from <number>', 'times <quest> under <number>', 'hour 6:00 to 12:00', 'can pay the repair', 'can't pay the repair', 'the car is <look>', 'the car isn't <look>', with 'and' between several", wrong.Text);
         f.Write("quests/repair.csv", Repair);
         Assert.Contains("quest repair of quests/: Repair. Points: wait (row 2). Waits at doctor: damage over 8", f.Run("talk").Text);
         f.Write("quests/repair.csv", Repair.Replace("over 8", "over 40"));           // so much that it loses parts

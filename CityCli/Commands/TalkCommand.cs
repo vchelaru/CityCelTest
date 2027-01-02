@@ -130,6 +130,8 @@ static class TalkCommand
         foreach (var line in PlaceLine.Newest(3)) yield return $"    {line}";
         yield return Faces(CityFiles.Faces(), Drawn(), []).First();
         yield return $"  car: {Files("cars", ".txt")}";
+        yield return $"  condition (open, refuse, say once, end if): {SceneActions.Conditions}";
+        yield return $"  look: {string.Join(", ", SceneActions.Looks())}";
         yield return $"  weather: {string.Join(", ", CloudPlan.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "clouds.txt"))).Weathers.Keys)}";
     }
 

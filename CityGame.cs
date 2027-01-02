@@ -395,10 +395,10 @@ public sealed partial class CityGame : Game, ITogether
         _mirror ??= new Mirror(GraphicsDevice, palette);
         _carMenu ??= new CarMenu();
         _carPictures ??= new CarPictures(GraphicsDevice, (car, bar) => bar ? WithBar(car) : Whole(car));
-        _paintMenu ??= new PaintMenu();
-        _modMenu ??= new PaintMenu();
-        _billMenu ??= new BillMenu();
-        _sleepMenu ??= new SleepMenu();
+        _paintMenu ??= new PaintMenu(_dashboard.Count);
+        _modMenu ??= new PaintMenu(_dashboard.Count);
+        _billMenu ??= new BillMenu(_dashboard.Count);
+        _sleepMenu ??= new SleepMenu(_dashboard.Count);
         _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle)) { Restarts = () => !_storyMode };
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
@@ -522,7 +522,7 @@ public sealed partial class CityGame : Game, ITogether
         _renderer.SetPaints(palette.Paints);
         _dashboard.Palette = palette;
         _circles?.Dispose();
-        _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid, s => _story.IsOpen(s));
+        _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid, s => _story.IsOpen(s), s => SpotFit.Radius(RegionAt(s.Place), s));
         _effectBuffers?.Dispose();
         _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects);
         foreach (var step in MakeCarMenu(palette)) yield return step;             // before the hills are there
@@ -650,6 +650,8 @@ public sealed partial class CityGame : Game, ITogether
             },
             Hour = () => _day.Hour % 24, Pays = Earn, Way = Meters, Minute = () => _prices?.Delivery ?? default, Ends = WrapUp, Begins = Offer, Chance = of => _certain ? 0 : Random.Shared.Next(of) };
         _story.Remember((_kept = KeptSettings.Read(_settings, "finished") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        _story.Remember(CarsKept.Pairs(_settings, "played"), CarsKept.Pairs(_settings, "said"));
+        (_keptPlayed, _keptSaid) = (string.Join(';', _story.Played), string.Join(';', _story.SaidOnce));
         _storyView.Entered = Enter;
         _storyView.ButtonsLast = () => ButtonsLast;
         LoadTalks();
@@ -1005,6 +1007,8 @@ public sealed partial class CityGame : Game, ITogether
     }
     /// <summary>For tests: degrees to the left that the driving camera is turned.</summary>
     internal float LooksAside => _swing.Angle * 180 / MathF.PI;
+    /// <summary>For tests: where a place of the land is on the round map, as MiniMap.ToDial.</summary>
+    internal Flat OnMiniMap(Flat land) => _miniMap.ToDial(_car.State, land);
     /// <summary>For tests: the way from the car to the eye of the driving camera.</summary>
     internal Vector3 EyeFromCar => Follow().Eye - new Vector3(_car.State.Position.X, _car.State.Position.Y, _car.State.Height);
     /// <summary>For tests: degrees that the driving camera looks down, with a tilt.</summary>
@@ -1359,6 +1363,7 @@ public sealed partial class CityGame : Game, ITogether
         WatchEye(eye);
         if (Watches) ((eye, target), lens) = (View(), _looked < _lookFor && _look == null ? float.Lerp(CameraAim.Lens, lens, _looked / _lookFor) : CameraAim.Lens);
         var view = _free ? _fly.View : Matrix.CreateLookAt(eye, target, Vector3.UnitZ);
+        _miniMap.Looks = MathF.Atan2(target.Y - eye.Y, target.X - eye.X);       // up on the round map is what is ahead in the picture, whatever turned the view
         float halfWidth = Stage.Now?.Lens ?? (_free ? CameraAim.Lens : lens);
         var size = GraphicsDevice.PresentationParameters;
         float aspect = (float)size.BackBufferWidth / size.BackBufferHeight;

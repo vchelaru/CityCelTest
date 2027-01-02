@@ -55,7 +55,10 @@ public sealed class MiniMap : IDisposable
         }
     }
 
-    static MiniMapView View(in CarState car, Flat from, MiniMapPlace[] places) => new(car.Origin - from + car.Position, car.Heading, MiniMapView.AheadAt(places, car.InWorld));
+    /// <summary>The way the picture looks over the land, in radians: that is up on the dial. The game says it every frame, from the eye and what it looks at.</summary>
+    public float Looks { get; set; }
+
+    MiniMapView View(in CarState car, Flat from, MiniMapPlace[] places) => new(car.Origin - from + car.Position, Looks, MiniMapView.AheadAt(places, car.InWorld));
 
     /// <summary>Paints the land around the car if it has to. Before anything else of a frame, as it draws into a texture.</summary>
     public void Prepare(in CarState car)
@@ -158,7 +161,7 @@ public sealed class MiniMap : IDisposable
     public Flat ToDial(in CarState car, Flat land) => _middle is { } from ? View(car, from, _places).ToDial(land - from) : default;
 
     /// <summary>How far to turn the arrow of something that points this way in the world; see MiniMapView.</summary>
-    public float Turn(in CarState car, float heading) => MiniMapView.Turn(car.Heading, heading);
+    public float Turn(float heading) => MiniMapView.Turn(Looks, heading);
 
     /// <summary>Meters from the car within which everything on the dial is.</summary>
     public float Reach(in CarState car) => _middle is { } from ? View(car, from, _places).Radius * (1 + MiniMapView.Low) : 0;

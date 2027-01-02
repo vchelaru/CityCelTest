@@ -48,15 +48,119 @@ public class JobTests
     float _way = 404;
     readonly Purse _purse = new(0);
 
-    StoryBook Book(string job = Job, string shops = Shops)
+    string _look = "Plain";
+
+    /// <summary>hire: a third quest, or none.</summary>
+    StoryBook Book(string job = Job, string shops = Shops, string? hire = null)
     {
-        var book = StoryBook.Parse([("talks/test.txt", shops)], p => Places.GetValueOrDefault(p)?.Stop, ["first", "job"]);
-        var measures = new Dictionary<string, QuestMeasure> { ["damage"] = new("percent", 0, 100, _ => _damage) };
+        var book = StoryBook.Parse([("talks/test.txt", shops)], p => Places.GetValueOrDefault(p)?.Stop, ["first", "job", "hire"]);
+        var measures = new Dictionary<string, QuestMeasure> { ["damage"] = new("percent", 0, 100, _ => _damage), [QuestTerms.Times] = QuestTerms.TimesPlayed };
         var facts = new Dictionary<string, Func<Story, bool>> { ["can pay the repair"] = _ => _pays };
-        var kinds = QuestActions.Kinds.Append(new("open", r => new QuestActions.Open(r, measures, facts))).Append(new("refuse", r => new QuestActions.Refuse(r, measures, facts))).ToDictionary(k => k.Key, k => k.Value);
-        PlayedQuest.Read(book, [("quests/first.csv", "point,place,action,who,details\na,home,start,,First\n,,end,,"), ("quests/job.csv", "point,place,action,who,details\n" + job)], kinds, Places);
+        var named = new Dictionary<string, QuestFactOf> { ["the car is"] = new("look", (_, look) => _look == look, look => look is "Plain" or "Rose red" ? null : $"there is no look '{look}'") };
+        var kinds = QuestActions.Kinds.Append(new("open", r => new QuestActions.Open(r, measures, facts, named))).Append(new("refuse", r => new QuestActions.Refuse(r, measures, facts, named)))
+            .Append(new("say once", r => new QuestActions.SayOnce(r, measures, facts, named))).Append(new("end if", r => new QuestActions.EndIf(r, measures, facts, named))).ToDictionary(k => k.Key, k => k.Value);
+        const string head = "point,place,action,who,details\n";
+        PlayedQuest.Read(book, new[] { ("quests/first.csv", head + "a,home,start,,First\n,,end,,"), ("quests/job.csv", head + job) }.Concat(hire == null ? [] : new[] { ("quests/hire.csv", head + hire) }), kinds, Places);
         return book;
     }
+
+    /// <summary>One delivery, or a refusal: every line before the drive.</summary>
+    static List<string> Lines(Story story)
+    {
+        At(story, "shop");
+        if (story.Playing == null) Assert.NotNull(story.Enter());
+        story.Step(.1f);
+        var said = new List<string>();
+        while (story.Playing != null && story.DrivesTo == null)
+        {
+            said.Add(story.Text);
+            story.Next();
+            story.Step(.1f);
+        }
+        if (story.Playing == null) return said;
+        story.Drive(story.DrivesTo!.Place, 0);
+        story.Step(.1f);
+        story.Next();
+        story.Step(.1f);
+        Assert.Null(story.Playing);
+        return said;
+    }
+
+    const string Hint = ",shop,say once,Ida,times job from 2: Well done.\n,,say once,Ida,times job from 2: The mill needs drivers.\n,,say once,Ida,\"Welcome, {player}.\"\n,shop,say one of,Ida,To {customer}!";
+    static string WithHint => Job.ReplaceLineEndings("\n").Replace(",shop,say one of,Ida,To {customer}!", Hint);
+
+    [Fact]
+    public void A_row_say_once_is_said_the_first_time_ever_and_one_with_conditions_the_first_time_that_they_hold()
+    {
+        var story = New(Book(WithHint));
+        Assert.Equal(["Welcome.", "load"], Lines(story).Select(l => l.StartsWith("To ") || l.EndsWith("waiting.") ? "load" : l));
+        Assert.Single(Lines(story));
+        Assert.Equal(2, story.Times("job"));
+        Assert.Equal(["Well done.", "The mill needs drivers."], Lines(story)[..2]);               // below each other: one after the other, then the load
+        Assert.Single(Lines(story));
+        Assert.Equal((4, 0), (story.Times("job"), story.Times("first")));                       // only a quest that opens every time is counted
+    }
+
+    [Fact]
+    public void How_often_a_job_was_done_and_what_was_said_once_are_kept_in_the_settings_file_and_come_back()
+    {
+        string file = Path.Combine(Path.GetTempPath(), $"kept-{Guid.NewGuid():N}.txt");
+        try
+        {
+            var story = New(Book(WithHint));
+            for (int i = 0; i < 3; i++) Lines(story);
+            CarsKept.Write(file, "played", story.Played);
+            CarsKept.Write(file, "said", story.SaidOnce);
+            Assert.Contains("played job 3", File.ReadAllLines(file));
+            Assert.Matches("^said job [0-9a-f]{8}; job [0-9a-f]{8}; job [0-9a-f]{8}$", File.ReadAllLines(file)[1]);
+
+            var next = New(Book(WithHint));
+            next.Remember(CarsKept.Pairs(file, "played"), CarsKept.Pairs(file, "said"));
+            Assert.Equal(3, next.Times("job"));
+            Assert.Single(Lines(next));                                                         // nothing is said a second time
+            Assert.Equal(2, Lines(New(Book(WithHint))).Count);                                  // a game that kept nothing: the welcome again, and the load
+        }
+        finally { File.Delete(file); }
+    }
+
+    [Fact]
+    public void A_row_can_ask_for_the_paint_of_the_car()
+    {
+        var story = New(Book(Job.Replace("damage from 40 and can pay the repair: Repair it first.", "the car isn't Rose red: Not in that color.")));
+        Assert.Equal(["Not in that color."], Lines(story));
+        Assert.Equal(0, story.Times("job"));
+        _look = "Rose red";
+        Assert.Single(Lines(story));
+        Assert.Equal(1, story.Times("job"));
+    }
+
+    [Theory]
+    [InlineData("Plain", "hire", "Paint it first.")]
+    [InlineData("Rose red", "job", null)]
+    public void A_row_end_if_ends_the_quest_at_once_and_begins_the_one_that_it_names(string look, string plays, string? says)
+    {
+        _look = look;
+        var story = New(Book(Job, Shops, "begin,shop,start,,Hire\n,,open,,after first\n,,end if,,the car is Rose red: job\n,,say,Ida,Paint it first.\ngo,home,drive,,To the paint\n,,end,,"));
+        At(story, "shop");
+        Assert.Equal(plays, story.Playing?.Quest.Name);
+        Assert.Equal(look == "Rose red" ? QuestState.Done : QuestState.None, story.State("hire"));
+        if (says != null) Assert.Equal(says, story.Text);
+    }
+
+    [Theory]
+    [InlineData("from 2", 1, false, 2, true)]
+    [InlineData("over 2", 2, false, 3, true)]
+    [InlineData("under 2", 1, true, 2, false)]
+    public void A_spot_that_marks_a_job_on_the_map_can_wait_for_the_times_that_another_one_was_done(string times, int before, bool there, int from, bool then)
+    {
+        var story = New(Book(Job, Shops + $"\nspot wanted\n  place mill\n  sign job\n  name The Mill\n  if times job {times}\n"));
+        bool Marked() => story.Signs.Any(s => s is { Name: "wanted", Sign: StoryBook.Job });
+        while (story.Times("job") < before) Lines(story);
+        Assert.Equal(there, Marked());
+        while (story.Times("job") < from) Lines(story);
+        Assert.Equal(then, Marked());
+    }
+
 
     Story New(StoryBook? book = null, bool first = true)
     {
@@ -255,6 +359,13 @@ public class JobTests
 
     [Theory]
     [InlineData("after first, every time", "after first, without asking, every time", "'after first, without asking' is no condition")]
+    [InlineData("after first, every time", "after first and times first from 2, every time", "quests/job.csv, row 4: there is no quest 'first' whose times it could count: write one that opens every time: job")]
+    [InlineData("after first, every time", "after first and times job under 0, every time", "this quest can never open: times job is from 0")]
+    [InlineData("damage from 40 and can pay the repair: Repair it first.", "the car is Mud: Repair it first.", "there is no look 'Mud'")]
+    [InlineData("damage from 40 and can pay the repair: Repair it first.", "the car is Plain and the car isn't Plain: Repair it first.", "asks for something and for its opposite")]
+    [InlineData(",,carries,,medium", ",,say once,Ida,time job from 2: Hello.\n,,carries,,medium", "'time job from 2' is no condition: write 'after <quest>', 'before <quest>', 'damage over <percent>', 'damage from <percent>', 'damage under <percent>', 'times <quest> over <number>', 'times <quest> from <number>', 'times <quest> under <number>', 'hour 6:00 to 12:00', 'can pay the repair', 'can't pay the repair', 'the car is <look>', 'the car isn't <look>'")]
+    [InlineData(",,carries,,medium", ",,end if,,the car is Plain: nowhere\n,,carries,,medium", "there is no quest 'nowhere' that could begin at the end")]
+    [InlineData(",,carries,,medium", ",,end if,,job\n,,carries,,medium", "doesn't say when it ends")]
     [InlineData("2000 and 400 per 100 m", "much", "'much' is no pay: write the yen, as 1500, or with the way: by the minute")]
     [InlineData("the Old Mill", "the Extraordinarily Long Name", "the name of the customer has 29 letters")]
     [InlineData(",,say one of,Ida,To {customer}!\n", ",nowhere,say one of,Ida,To {customer}!\n", "there is no place 'nowhere'")]
