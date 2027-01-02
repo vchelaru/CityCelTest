@@ -402,7 +402,8 @@ public sealed class PauseMenu
             {
                 var text = Text(17, color);
                 _said.Add(line);
-                (text.IsBbCodeEnabled, text.Text) = (false, line);              // names are in it, which others chose
+                string marked = line.Contains('[') ? line : Panels.Money(line, _palette["yellow"].Mid);
+                (text.IsBbCodeEnabled, text.Text) = (marked != line, marked);   // names are in it, which others chose: only a line without a bracket gets the color of its money
                 (text.X, text.Y, text.Width, text.WidthUnits) = (Edge, y, -2 * Edge, DimensionUnitType.RelativeToParent);
                 all.AddChild(text);
                 y += text.GetAbsoluteHeight() + 4;

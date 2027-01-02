@@ -90,6 +90,14 @@ static class Panels
         return text;
     }
 
+    /// <summary>Of money that came in.</summary>
+    public static readonly Color Earned = new(120, 214, 150);
+    static readonly System.Text.RegularExpressions.Regex Amount = new(@"¥\d+(,\d{3})*"), Marks = new(@"\[/?(Color|IsBold)[^\]]*\]");
+    /// <summary>The line with every amount of money in it, such as ¥1,500, bold and in this color (Gum's BBCode), so that nobody who writes a line has to mark one.</summary>
+    public static string Money(string text, Color color) => text.Contains('¥') ? Amount.Replace(text, $"[Color=0x{color.R:X2}{color.G:X2}{color.B:X2}][IsBold=true]$0[/IsBold][/Color]") : text;
+    /// <summary>The line as it was written, for tests.</summary>
+    public static string Plain(string? text) => text == null ? "" : text.Contains('[') ? Marks.Replace(text, "") : text;
+
     public static TextRuntime Text(int size, Color color, string text = "") => new()
     {
         Font = Latin, IsBold = true, FontSize = size, Color = color, Text = text,

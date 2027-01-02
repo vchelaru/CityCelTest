@@ -194,38 +194,52 @@ public sealed class Dashboard
         plate.AddChild(_clock);
         _clock.Anchor(Anchor.Center);
 
-        // the player's money below the clock, as wide as its number, and for a while what came in
-        var purse = _purse = new RectangleRuntime { WidthUnits = Gum.DataTypes.DimensionUnitType.RelativeToChildren, Width = 24, Height = 38, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
+        // the player's money below the clock, as wide as the clock or as its number, and under the number for a while what came in
+        var purse = _purse = new RectangleRuntime { Width = PurseWidth, Height = PurseHeight, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
         purse.Anchor(Anchor.TopRight);
         (purse.X, purse.Y) = (-Margin, Margin + 56);
         _root.AddChild(purse);
+        var edge = new RectangleRuntime { Width = -8, WidthUnits = Gum.DataTypes.DimensionUnitType.RelativeToParent, Height = -8, HeightUnits = Gum.DataTypes.DimensionUnitType.RelativeToParent, CornerRadius = 6, IsFilled = false, StrokeColor = Color("chrome"), StrokeWidth = 3 };
+        purse.AddChild(edge);                                               // as the clock's, thinner
+        edge.Anchor(Anchor.Center);
         purse.AddChild(_money = Text("", 20, Microsoft.Xna.Framework.Color.White));
-        _money.Anchor(Anchor.Center);
-        _root.AddChild(_gain = Text("", 24, new(120, 214, 150)));
-        _gain.Anchor(Anchor.TopRight);
-        (_gain.X, _gain.Y, _gain.OutlineThickness, _gain.Visible) = (-Margin - 6, Margin + 98, 2, false);
-        _shownMoney = -1;
+        purse.AddChild(_gain = Text("", 20, Panels.Earned));
+        foreach (var t in new[] { _money, _gain }) t.Anchor(Anchor.TopRight);
+        (_money.X, _money.Y, _gain.X, _gain.Y, _gain.Visible) = (-15, 9, -15, 9 + GainLine, false);
+        (_shownMoney, _shownGain) = (-1, 0);
     }
 
+    const float PurseWidth = 116, PurseHeight = 42, GainLine = 25;
+    /// <summary>Seconds: what came in stands still, then it counts down to nothing while the money counts up.</summary>
+    internal const double GainWaits = 1, GainCounts = 1;
     RectangleRuntime _purse = null!;
     TextRuntime _money = null!, _gain = null!;
-    long _shownMoney = -1, _gained;
-    double _gainUntil;
+    long _has, _shownMoney = -1, _coming, _shownGain;
+    double _gainAt;
     /// <summary>What the player has.</summary>
-    public long Money
-    {
-        set { if (value != _shownMoney) _money.Text = ShopPanel.Yen(_shownMoney = value); }
-    }
-    /// <summary>So much came in: it shows for some seconds.</summary>
-    public void Gain(long yen) => (_gained, _gainUntil) = (yen, -1);
+    public long Money { set => _has = value; }
+    /// <summary>So much came in, and the purse has it already: it shows under the money, then goes over into it.</summary>
+    public void Gain(long yen) => (_coming, _gainAt) = (_shownGain + yen, -1);
     /// <summary>For tests: the money on the screen, and what came in while that shows.</summary>
     internal string MoneyShown => _money.Text + (_gain.Visible ? " " + _gain.Text : "");
 
-    void ShowGain(double now)
+    void ShowMoney(double now)
     {
-        if (_gained == 0) return;
-        if (_gainUntil < 0) (_gainUntil, _gain.Text, _gain.Visible) = (now + 6, "+" + ShopPanel.Yen(_gained), true);
-        else if (now > _gainUntil) (_gained, _gain.Visible) = (0, false);
+        long left = 0;
+        if (_coming > 0)
+        {
+            if (_gainAt < 0) _gainAt = now;
+            double counted = (now - _gainAt - GainWaits) / GainCounts;
+            left = counted >= 1 ? 0 : (long)Math.Ceiling(_coming * (1 - Math.Max(counted, 0)));
+            if (left == 0) _coming = 0;
+        }
+        long shows = _has - left;
+        if (shows == _shownMoney && left == _shownGain) return;
+        _money.Text = ShopPanel.Yen(_shownMoney = shows);
+        if (left > 0) _gain.Text = "+" + ShopPanel.Yen(left);
+        if (_gain.Visible != left > 0) (_gain.Visible, _purse.Height) = (left > 0, PurseHeight + (left > 0 ? GainLine : 0));
+        _shownGain = left;
+        _purse.Width = Math.Max(PurseWidth, Math.Max(_money.GetAbsoluteWidth(), left > 0 ? _gain.GetAbsoluteWidth() : 0) + 30);
     }
 
     /// <summary>A column of keys at its place above the map.</summary>
@@ -277,8 +291,6 @@ public sealed class Dashboard
         set
         {
             if (_plate.Visible == value.Stages) _plate.Visible = !value.Stages;
-            bool money = !value.Stages || _gain.Visible;
-            if (_purse.Visible != money) _purse.Visible = money;
             if (_questKeys.All.Visible == value.Plays) return;
             (_questKeys.All.Visible, _keys.All.Visible, _stale) = (value.Plays, !value.Plays, true);
         }
@@ -582,7 +594,7 @@ public sealed class Dashboard
         bool dry = !_plane && gas <= 0 && keys;
         if (_dry.Visible != dry) _dry.Visible = dry;
         if (car.Gear != _shownGear) _gear.Text = GearNames[Math.Max(_shownGear = car.Gear, 0)];
-        ShowGain(time.TotalGameTime.TotalSeconds);
+        ShowMoney(time.TotalGameTime.TotalSeconds);
         int now = Minute(hour, step);
         if (now != _shownTime) _clock.Text = Times[_shownTime = now];
         Hud.Draw(Layer, new(window.Width, window.Height));

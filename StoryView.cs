@@ -147,15 +147,15 @@ public sealed partial class StoryView
         {
             var all = new List<string>();
             void See(ContainerRuntime part, string text) { if (part.Visible) all.Add(text); }
-            See(_hint.All, $"hint {(_press ? $"[{_hintKey}] " : "")}{_hint.Text.Text}");
-            See(_quest.All, $"quest [{_quest.Title.Text} / {_quest.Step.Text}]");
+            See(_hint.All, $"hint {(_press ? $"[{_hintKey}] " : "")}{Panels.Plain(_hint.Text.Text)}");
+            See(_quest.All, $"quest [{_quest.Title.Text} / {Panels.Plain(_quest.Step.Text)}]");
             foreach (var (box, name) in new[] { (_talk, "talk"), (_radio, "radio") })
             {
-                var text = box.Text.Text ?? "";
+                var text = Panels.Plain(box.Text.Text);
                 See((ContainerRuntime)box.Dialog.Visual, $"{name} {box.Name.Text}: {text[..Math.Min(box.Text.MaxLettersToShow ?? text.Length, text.Length)].Trim()}{(_typing ? "..." : "")}{(box.More.Visible ? " (more)" : "")}");
-                if (box.Answers.Visible) all.Add(string.Join(' ', box.Rows.Where(r => r.Back.Visible).Select((r, i) => (i == _marked ? ">" : "") + $"[{r.Text.Text}]")));
+                if (box.Answers.Visible) all.Add(string.Join(' ', box.Rows.Where(r => r.Back.Visible).Select((r, i) => (i == _marked ? ">" : "") + $"[{Panels.Plain(r.Text.Text)}]")));
             }
-            if (Lists) all.Add("list " + string.Join(' ', _list.Rows.Where(r => r.Back.Visible).Select(r => $"[{r.Text.Text} / {r.Step.Text} / {r.State.Text}{(r.Shown.Visible ? " / shown" : "")}]")));
+            if (Lists) all.Add("list " + string.Join(' ', _list.Rows.Where(r => r.Back.Visible).Select(r => $"[{r.Text.Text} / {Panels.Plain(r.Step.Text)} / {r.State.Text}{(r.Shown.Visible ? " / shown" : "")}]")));
             return string.Join("; ", all).Replace('\n', ' ');
         }
     }
@@ -223,7 +223,7 @@ public sealed partial class StoryView
         Now.Dialog.TakingInput = true;
         SetFont(Now.Text, _story.Text);
         _typing = true;
-        Now.Dialog.Show(_story.Text);
+        Now.Dialog.Show(Marked(_story.Text));
     }
 
     void Typed(Box box)

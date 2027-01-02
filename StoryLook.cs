@@ -317,9 +317,13 @@ public sealed partial class StoryView
         to.LineHeightMultiplier = font == Japanese ? .8f : 1;                   // its lines are a quarter higher than Arial's, and as many have to fit
     }
 
-    static void Write(TextRuntime to, string text)
+    /// <summary>Amounts of money in it get their color by themselves.</summary>
+    string Marked(string text) => Panels.Money(text, Yellow);
+
+    void Write(TextRuntime to, string text)
     {
         SetFont(to, text);
+        text = Marked(text);
         if (to.Text != text) to.Text = text;
     }
 }
