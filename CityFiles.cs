@@ -47,7 +47,7 @@ public static class CityFiles
     public static string Body(CarValues car, LoadSize? load) => car.Body == "carbody_van" && load == LoadSize.Large ? "carbody_vanopen" : car.Body;
 
     /// <summary>The models of the plane: its body, and what moves on it. See PlaneLook.</summary>
-    public static readonly string[] Plane = ["plane_body", "plane_prop", "plane_aileron", "plane_flap", "plane_elevator", "plane_rudder"];
+    public static readonly string[] Plane = ["plane_body", "plane_prop", "plane_aileron", "plane_flap", "plane_elevator", "plane_rudder", "plane_blades", "plane_disc"];
 
     /// <summary>The model of the ram bar on this car.</summary>
     public static string Bar(CarValues car) => car.Body.Replace("carbody", "bar");

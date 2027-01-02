@@ -94,6 +94,67 @@ static class FlyRun
         finally { down.Clear(); game.Repair(); game.FillTank(); if (game.Signal > 0) Press(Keys.Q); }
     }
 
+    /// <summary>Pictures of the propeller as it stands, at half and at full throttle, by day and at night: from the front quarter, from the side, from right behind it and
+    /// as the player sees it from behind. The plane stays where it is. folder: for the pictures. Says how much of blades and disc each shows.</summary>
+    public static string Prop(string folder)
+    {
+        City.Open();
+        var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
+        game.Runs = new CityRuns(Array.Empty<string>());
+        game.Put(new(-600, -600), 3.9f);
+        var lines = new List<string>();
+        var down = (List<Keys>)typeof(Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
+        void Press(Keys key) { down.Add(key); Frames(1); down.Clear(); Frames(1); }
+        void To(int card)
+        {
+            game.Choose(card);
+            Wait(game, () => !game.Searches && game.Flies == (card == game.PlaneCard));
+        }
+        try
+        {
+            To(game.PlaneCard);
+            Frames(200);
+            var stands = game.Plane!.Latest;
+            var origin = (Flat)typeof(CityGame).GetField("_origin", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(game)!;
+            var from = stands.Origin + stands.Position - origin;
+            Microsoft.Xna.Framework.Vector3 On(float ahead, float left, float up)
+            {
+                var p = System.Numerics.Vector3.Transform(new(ahead, left, up), stands.Attitude);
+                return new(from.X + p.X, from.Y + p.Y, stands.Height + p.Z);
+            }
+            var views = new (string Name, Microsoft.Xna.Framework.Vector3 Eye, Microsoft.Xna.Framework.Vector3 To)[]
+            {
+                ("front", On(6.2f, 2.6f, .9f), On(1.2f, 0, .1f)), ("side", On(2.03f, 13, .2f), On(1.2f, 0, .1f)), ("seat", On(.35f, .25f, .62f), On(3, .1f, .45f)), ("behind", default, default),
+            };
+            foreach (float hour in new[] { 13, 4.9f })
+            {
+                game.At(hour);
+                foreach (var (name, eye, to) in views)
+                {
+                    bool free = name != "behind";
+                    if (free) Press(Keys.C);
+                    foreach (float throttle in new[] { 0, .5f, 1 })
+                    {
+                        if (name is "seat" or "behind" && throttle != 1) continue;
+                        for (int i = 0; i < 12; i++)
+                        {
+                            game.Plane.Place(stands with { Throttle = throttle });
+                            if (free) game.Fly.LookAt(eye, to);
+                            Frames(1);
+                        }
+                        Capture.Save(game.GraphicsDevice, Path.Combine(folder, F($"prop-{(hour > 6 ? "day" : "night")}-{name}-{throttle * 100:F0}.png")));
+                        if (hour > 6 && name == "front") lines.Add(F($"throttle {throttle}: blades {PropLook.Blades(PropLook.Turns(throttle)):F2}, disc {PropLook.Disc(PropLook.Turns(throttle)):F2}, {game.Renderer.DrawCalls} draws"));
+                    }
+                    if (free) Press(Keys.C);
+                }
+            }
+            game.Plane.Place(stands);
+            return string.Join('\n', lines);
+        }
+        finally { down.Clear(); To(game.Driven); }
+    }
+
     /// <summary>The dials of the car, and then those of the plane at a few heights over the sea: what the needle and the digits show there. folder: for pictures, or none.</summary>
     public static string Dial(string? folder)
     {
