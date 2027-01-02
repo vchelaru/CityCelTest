@@ -45,3 +45,4 @@
 - Larger towns that look grown: `.claude/skills/grow-town/SKILL.md`. Each town's plan and log: `towns/<Town>/NOTES.md`. Each phase also improves the process, through issues in this repo or that skill.
 - Scenes, buildings and the look the user wants: `.claude/skills/citycli/SKILL.md`.
 - The look of the interface: `UI-STYLE.md`. Read it before building anything the player sees, and take colors, sizes and times from the one file it names.
+- Writing or changing a skill, an agent file or `CLAUDE.md` itself: `.claude/skills/skills-writer/SKILL.md`. Here it goes before any other skill about writing skills.
