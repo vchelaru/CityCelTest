@@ -8,7 +8,7 @@ using Color = Microsoft.Xna.Framework.Color;
 /// <summary>
 /// The sign for the next turn and its chevrons (TurnSign.cs), with a car that drives along the line by itself at 40 km/h. The goal of each drive is a click on the map.
 /// "town [folder]": in the town of TurnSignTests, a drive with a turn to the left and one to the right, one with two turns close together, one around a bend without a
-/// crossing, and a race, whose plate goes under the sign. A line for each thing that a test reads. folder: for pictures.
+/// crossing, and a race, whose notice and plate go under the sign. A line for each thing that a test reads. folder: for pictures.
 /// "scan x,y [x,y ...]": in the real city, from where a game begins to each place, each this far from there: where the way turns and by how much.
 /// "film folder x,y from x,y,heading [hour]": one drive in the real city, and of each turn a film (turn0.raw, 640x360 rgb24, 15 pictures a second, from a
 /// second before it shows until two after it went) and pictures (far, near, corner, after).
@@ -161,7 +161,7 @@ static class TurnSignRun
             drive.Wait(() => game.Car.Gear < 0 && game.TurnShown is { Says: "" }, 6);
             lines.Add($"reverse: forward the sign says {forward}, with the mirror {(game.TurnShown is { } r ? r.Says == "" ? "no sign" : "THE SIGN " + r.Says : "no turn")}");
             drive.Hold(Keys.S, false);
-            // a race along Main and into Side: its plate goes under the sign
+            // a race along Main and into Side: its notice and its plate go under the sign
             game.Put(At(15, 3), 0, "test");
             drive.Frames(.5);
             drive.Press(Keys.Escape);
@@ -178,8 +178,8 @@ static class TurnSignRun
             drive.Wait(() => game.TurnShown != null, 5);
             drive.Frames(.2);
             Save("race");
-            string under = game.EventPlate.Split(" at ") is { Length: 2 } plate ? "at " + plate[1] : "none";
-            lines.Add($"race: sign {(game.TurnShown is { } t ? Side(t.Turn.Angle) + " " + t.Says : "none")}, plate of the event {under}");
+            static string Top(string plate) => plate.Split(" at ") is { Length: 2 } parts ? "at " + parts[1] : "none";
+            lines.Add($"race: sign {(game.TurnShown is { } t ? Side(t.Turn.Angle) + " " + t.Says : "none")}, notice {Top(game.NoticePlate)}, plate of the event {Top(game.EventPlate)}");
         }
         catch (Exception e) { lines.Add("FAILED: " + e); }
         return string.Join('\n', lines);
