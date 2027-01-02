@@ -206,6 +206,10 @@ public sealed partial class CityGame : Game, ITogether
             SynchronizeWithVerticalRetrace = !_runs.Active && !mapOnly && !Hidden.Asked,          // a hidden one would wait forever while the screen is off
         };
         IsFixedTimeStep = false;
+        string[] asked = Web ? [] : Environment.GetCommandLineArgs();           // tools for issue 105, see PopsRun.cs
+        if (asked.Contains("--vsync-off")) _graphics.SynchronizeWithVerticalRetrace = false;
+        if (asked.Contains("--full") || asked.Contains("--full-own")) (_graphics.IsFullScreen, _graphics.HardwareModeSwitch) = (true, asked.Contains("--full-own"));
+        _pops = PopsRun.From(this, asked);
         if (Web) InactiveSleepTime = TimeSpan.Zero;                       // a page can't sleep: without focus it asked for the time for 20 ms in every frame
         _sleeps = InactiveSleepTime;
         IsMouseVisible = true;
@@ -787,6 +791,7 @@ public sealed partial class CityGame : Game, ITogether
         SlowFrames.Begin(Session, _sharpness.Now, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _renderer?.Drawn.X ?? 0, _renderer?.Drawn.Y ?? 0, _ride);
         KeyboardState keys = Keyboard.GetState(), last = _keys;
         if (_robot?.Key is { } pressed) keys = new KeyboardState([.. keys.GetPressedKeys(), pressed]);
+        if (_pops != null) keys = new KeyboardState(_pops.Step(time.ElapsedGameTime.TotalSeconds));
         bool letGoZ = _letGoZ;
         _letGoZ = false;
         bool hidden = _taken || _runs.Active || Hidden.Asked;                                    // then the mouse and the gamepad of this computer are somebody else's: only what a test hands in counts
