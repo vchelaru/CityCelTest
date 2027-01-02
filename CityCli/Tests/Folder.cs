@@ -52,7 +52,8 @@ sealed class Folder : IDisposable
         Write("effects.txt", System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(Real, "effects.txt")), @"(?m)^(leaves|dust|paper)_amount\s+\S+", "$1_amount 0"));       // nor may leaves fly through one
         Write("city.txt", plan);
         Write("clouds.txt", File.ReadAllText(Path.Combine(Real, "clouds.txt")).Replace("\nsky ", "\nsky 0 0 # ").Replace("\nsway ", "\nsway 0 0 0 1 # "));       // the shadow of one would change what a picture counts, and so would trees in the wind
-        Directory.CreateDirectory(Path.Combine(Root, "Content"));
+        Directory.CreateDirectory(Path.Combine(Root, "Content", "Portraits"));
+        File.Copy(Path.Combine(Real, "Content", "Portraits", "nobody.png"), Path.Combine(Root, "Content", "Portraits", "nobody.png"));       // the face of who has none
         if (Spare.TryTake(out var spare)) Directory.Move((_models = spare).At, Path.Combine(Root, Models));
         else
         {

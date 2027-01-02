@@ -66,7 +66,7 @@ public class PayWayTests
     static float Line(Story story, float x, float heading)
     {
         var line = new Route(new RoadMap(TinyTown.Region));
-        line.Follow(story.DrivesTo!.Place, new(x, 45), 0, heading, true, story.Delivers ? Ways : null);
+        line.Follow(story.DrivesTo!.Place, new(x, 45), 0, heading, true, story.Delivers);
         return line.Left;
     }
 
@@ -103,5 +103,22 @@ public class PayWayTests
         var story = Begun(Fixed);
         Assert.False(story.Delivers);
         Assert.InRange(Line(story, x, heading), 180, 200);
+    }
+
+    /// <summary>
+    /// Looking for the way of a delivery can take longer than a frame, so the game never does it in a call of its own: the call that begins the search comes
+    /// back without the line, and a later one has it.
+    /// </summary>
+    [Fact]
+    public void The_line_of_a_delivery_is_looked_for_beside_the_game()
+    {
+        var (line, goal, car) = (new Route(new RoadMap(TinyTown.Region)), Places["inn"].Stop, new Vector2(63.4f, 45));
+        var since = System.Diagnostics.Stopwatch.StartNew();
+        for (; !line.Leads && since.Elapsed.TotalSeconds < 10; Thread.Sleep(1)) line.Follow(goal, car, 0, North);
+        Assert.InRange(line.Left, 180, 200);
+        line.Follow(goal, car, 0, North, false, true);
+        Assert.False(line.Leads);
+        for (since.Restart(); !line.Leads && since.Elapsed.TotalSeconds < 10; Thread.Sleep(1)) line.Follow(goal, car, 0, North, false, true);
+        Assert.InRange(line.Left, 33, 41);
     }
 }

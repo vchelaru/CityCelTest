@@ -64,3 +64,6 @@ area oldtown 196,337 -> 676,364 homes=craft built=.07 tsumairi=2 hiraya=2 mushik
 area oldtown 196,364 -> 684,400 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
 area oldtown 262,400 -> 682,470 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
 area oldtown 262,470 -> 672,565 homes=craft built=.07 tsumairi=2 hiraya=2 mushiko=2 machiya=1.5 kurashop=.5 kura=.4 house=1 townhouse=0
+
+# a home that Riku's Pizza delivers to, see quests/pizza_job.csv
+place between_house on Naka_fumikiri at 400 right

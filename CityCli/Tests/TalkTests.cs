@@ -60,7 +60,7 @@ public class TalkTests
         Assert.Equal([(1, "Mr. Sato", "neighbor"), (2, "Aunt Mari", "aunt"), (3, "no face here", "")], names);
         (string, int, string, string)[] said = [("night", 4, "Dad", "worried"), ("night", 5, "Mr. Sato", "sleepy"), ("night", 6, "Mr. Sato", "angry"), ("night", 7, "", ""), ("night", 8, "Aunt Mari", "kind"), ("night", 9, "Ken", ""), ("night", 11, "Ken", "glad"), ("night", 12, "Mr. Sato", "angry")];
         Assert.Equal([
-            "  who: Dad (worried); Mr. Sato (sleepy). Anybody else speaks without a face. faces.txt gives a name the face of a file that is called otherwise",
+            "  who: Dad (worried); Mr. Sato (sleepy). Anybody else speaks with the face of nobody.png. faces.txt gives a name the face of a file that is called otherwise",
             "  look at this, though it is no mistake: Aunt Mari has no face yet: there is no Content/Portraits/aunt.png",
             "  look at this, though it is no mistake: quests/night.csv, row 6, 12: 'Mr. Sato (angry)', and Content/Portraits has no face of that mood",
             "  look at this, though it is no mistake: quests/night.csv, row 9, 11: Ken has no face yet: there is no Content/Portraits/ken.png",

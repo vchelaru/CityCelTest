@@ -40,6 +40,8 @@ Arial Bold for everything (`Panels.Text`). A text with Japanese letters is all i
 
 ## The pieces
 
+A bar of several parts is one shape: only its two outer ends are rounded, and the parts meet in a straight edge.
+
 The rim of the dials (`Panels.Panel(box, corner, colors)`), from outside: Ink 4, Chrome 5, Ink 2, then Navy. It takes 11 on each side.
 
 | Piece | For | Made of | From |
@@ -50,7 +52,7 @@ The rim of the dials (`Panels.Panel(box, corner, colors)`), from outside: Ink 4,
 | Row | A thing to choose in a window. A button is a row. | Blue, corner 10, 52 high, 6 apart, white 24 in the middle. Chosen: Orange with Ink text. Why a row can't be used: 15 under its name. | Esc: `PauseMenu.cs` |
 | Bill | One thing to pay for in a shop: gas, a repair. | A window 284 high. A label in Chrome 17 with its value in white 17 at the right. One bar, Ink, corner 8, 28 high: what there is solid white (the gas in the tank, the part of the car that is whole); what paying changes hatched with a line of 3 around it, Green for what is added (the liters, the percent a repair gives back) and Red for what is taken away, and that amount in the same color 17 under its middle. The service in white 24 with the total in Yellow 24 at the right (Red when the money is short, "Free" in Green). The price of one in 17: Chrome words, Yellow price; for a lower price than usual first "14 % off" in Green and the usual price in Red (struck through once Gum can, issue 107). "Money after" in Chrome 17 with the amount in white; a reason why not, in Red, takes its place. Nothing to do: one line in Green 24. No color of the bar means money. | `BillMenu.cs` |
 | Key hint | What a key or button does. | A cap: Chrome, corner 5, with an Ink edge of 2.5, as high as its line (21 over the game, 24 in a window), the key in Ink 15. Then one or two words in white 17, 7 to the right. Hints are 4 apart in a column, 18 in a line. | `KeyHints.cs`, `ShopPanel.Keys` |
-| Dialog box | What a person says. | Dial rim, corner 16, 194 high, full width. The face round in a dial rim; "?" on Blue for nobody drawn. The name on a tab. Text white 27 beside the face. A yellow arrow at the lower right while there is more. | Talk: `StoryLook.cs` |
+| Dialog box | What a person says. | Dial rim, corner 16, 194 high, full width. The face round in a dial rim; `nobody.png` for nobody drawn. The name on a tab. Text white 27 beside the face. A yellow arrow at the lower right while there is more. | Talk: `StoryLook.cs` |
 | Note | A line that nobody says. | The dialog box without face and tab; the text starts where the face was. | Talk: `StoryLook.cs` |
 | Answers | What the player can say. | A box of its own above the dialog box, on the right. Rows with a yellow number and white 21. Chosen as a row. | Talk: `StoryLook.cs` |
 | Notice | Who came, who left, what an event does. | A plate, white 21, a line of at most 560. A countdown in 27. The clock and the results of an event are one plate under it, a line each. | `Panels.Plate`; `CityOnline.cs` `DrawNotice`, `CityEvent.cs` `DrawEvent` |
@@ -85,6 +87,7 @@ Everything is 14 from the edge of the screen.
 - A wrap-up is for a story quest, where it names more than pay. Its yen are only what changed hands after the quest's last drive. A paid delivery of a job (a quest that opens `every time`) shows none: the gain in the money plate is its only sign.
 
 ## Money
+- A panel shows the price the player pays and never how it is worked out: no line for the price of a unit (a percent, 100 m) and no formula. The one exception is the liter at a gas station, as a real pump shows it. A discount stands beside the price it lowers.
 
 - The money plate always shows, also in a shop and in a window, so nothing else repeats the total.
 - `¥12,300`: the sign, a comma, no label. What the player has is white, in the money plate.

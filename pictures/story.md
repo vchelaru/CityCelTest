@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2027-01-02
+
+<a href="2027-01-02-story/aunt-02.jpg"><img src="2027-01-02-story/aunt-02.jpg" width="480" alt="Somebody without a picture of their own speaks with one plain face: Aunt Mari&#x27;s line in the dialog box"></a><br>
+Somebody without a picture of their own speaks with one plain face: Aunt Mari's line in the dialog box
+
 ## 2026-12-31
 
 <a href="2026-12-31-story/opening-01.jpg"><img src="2026-12-31-story/opening-01.jpg" width="480" alt="citycli talk: a move of the camera is one picture of four moments, each with how far it is (opening, next_door)"></a><br>

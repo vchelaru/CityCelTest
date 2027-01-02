@@ -139,13 +139,14 @@ public class PictureTests
     }
 
     [Fact]
-    public void A_gamepad_opens_the_map_with_Back_and_restarts_from_the_window_of_the_pause()
+    public void Esc_and_B_close_the_map_and_the_window_of_the_pause_opens_only_without_it()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         f.Write("talks/one.txt", "spot first\n  place Alpha.Main at 60\n  radius 6\n  starts begin\n\ntalk begin\nMika: Hello.\n");
         var (text, code) = f.Draw("map-pad");
         Assert.True(code == 0, text);
-        Assert.Equal(["Back: map True, pause False", "stick: ring moves, car stands", "B: map False, pause False", "Back twice: map False, pause False", "Restart: map False, pause False", "car is back",
+        Assert.Equal(["Back: map True, pause False", "stick: ring moves, car stands", "B: map False, pause False", "Back twice: map False, pause False", "M, Esc: open True, then False, pause False",
+            "G, Esc: open True, then False, pause False", "J, Esc: open True, then False, pause False", "Esc: map False, pause True", "Back, Start: map True, pause False", "Restart: map False, pause False", "car is back",
             "Enter and A on the map: talks False", "A while B closes it: map False, talks False", "Enter after it: talks True"], text.Split('\n'));
     }
 
@@ -368,7 +369,7 @@ public class PictureTests
         Assert.True(code == 0, text);
         Assert.Equal(["Start: Main Resume", "Host: Host box 0", "B: Main Resume", "Type an address: Address box 0", "A: Address types 1", "up from the first letter 0: Address types 1", "held: goes on",
             "address 127.0.0.1, B: Address Join", "Join, asks the host: Address Cancel", "B cancels: Address box 0", "B, B, B: closed",
-            "behind it: map True, destination none, car stands, hint D-pad: choose     A: do it     B: resume"], text.Split('\n'));
+            "behind it: map False, destination none, car stands, hint D-pad: choose     A: do it     B: resume"], text.Split('\n'));
     }
 
     /// <summary>A pull while the game runs changes its files, and it still plays in the world from before. For a picture of the notes: the command "same-world" with a folder, see Program.cs.</summary>
