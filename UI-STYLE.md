@@ -46,6 +46,8 @@ A filled shape on top of another must not have its inset plus its radius equal t
 
 The rim of the dials (`Panels.Panel(box, corner, colors)`), from outside: Ink 4, Chrome 5, Ink 2, then Navy. It takes 11 on each side.
 
+Text on a dial keeps a gap of 4 (3 on a small dial) to every tick, the red arc, the needle's hub, the rim and other text, measured from the edge of its letters, not their middle. `DialLayout.cs` places it; `Tests/DialLayoutTests.cs` holds every scale to it.
+
 | Piece | For | Made of | From |
 |---|---|---|---|
 | Plate | A few words over the drive: goal, prompt, clock, money, notice, wrap-up. | Dial rim, corner 12. As wide as its text, text 8 from the rim. A title in Orange 17 over white 17. | Goal and prompt: `StoryLook.cs`, `Panels.Prompt` |
