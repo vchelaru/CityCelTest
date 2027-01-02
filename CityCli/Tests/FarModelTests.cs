@@ -63,6 +63,27 @@ public class FarModelTests
         Assert.Equal(["grandinn", "terraces"], wrong.Select(w => w.Split(':')[0]));
     }
 
+    /// <summary>A large town far away drew its shop fronts, zakkyo, ramen and blade signs in full, 15 million triangles from the road into it (issue 53). Loaded as the game does, and counted as a picture does.</summary>
+    [Theory]
+    [InlineData("zakkyo_56x9", 2)]
+    [InlineData("zakkyo_66x9", 2)]
+    [InlineData("ramen", 4)]
+    [InlineData("blade_歯科", 10)]
+    [InlineData("blade_カラオケ", 10)]
+    [InlineData("shop_book_56", 3)]
+    public void What_a_large_town_has_hundreds_of_is_drawn_lighter_from_250_m(string piece, int times)
+    {
+        CityFiles.FindRoot();
+        using var models = new PieceModels(null, Folder.Materials);
+        foreach (var _ in models.Load(piece)) { }
+        var (model, far, _, _) = models[piece];
+        if (Fronts.Is(piece)) (model, far) = models.Fronts().Last(f => f != null)![0] is var all ? (all.Model, all.Far) : default;       // all fronts share one model
+        var batch = new Batch(model, [new Copy(new Vector4(1, 2, 0, 0))], true) { Far = far };
+        batch.FindLevels(1000);
+        for (int level = CelRenderer.FarBand; level < CelRenderer.LineBands.Length; level++)
+            Assert.True(batch.LodTriangles[level] > 0 && batch.LodTriangles[level] * times <= model.Triangles, $"level {level}: {batch.LodTriangles[level]} of {model.Triangles} triangles");
+    }
+
     /// <summary>Why a kind of building that fills streets has no far model. Every other kind has one, so a town of thousands of houses draws them in full only within 250 m.</summary>
     static readonly Dictionary<string, string> LeftOut = new()
     {
