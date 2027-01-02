@@ -222,6 +222,10 @@ public sealed class PauseMenu
 
     string Status => NearbyGames.Says(_together!.Looking, _together.Games.Any(), OperatingSystem.IsMacOS());
     string Told => _stories() is var (all, leave, but) ? $"{string.Join(' ', all.Select(q => q.Title))} {leave?.Title} {but}" : "";
+    /// <summary>For tests: each text of the window, and how far its widest line reaches beyond the inner right edge. Above 0: it spills.</summary>
+    internal IEnumerable<(string Text, float Over)> Spills => Texts(_all!).Select(t => (t.Text ?? "", t.AbsoluteLeft + ((RenderingLibrary.Graphics.Text)t.RenderableComponent).WrappedTextWidth - (_all!.AbsoluteRight - Edge)));
+    internal (float, float, float, float) Box => (_all!.AbsoluteLeft, _all.AbsoluteTop, _all.AbsoluteRight, _all.AbsoluteBottom);
+    static IEnumerable<TextRuntime> Texts(GraphicalUiElement in_) => in_.Children.OfType<GraphicalUiElement>().SelectMany(c => c is TextRuntime t ? [t] : Texts(c));
     string Says => $"{_page} {(_page == Page.Main ? string.Join('|', _events().Select(e => $"{e.Title} {e.But}")) : _page == Page.Asks ? _asks.Title + string.Join('|', _asks.Lines) : "")} {_missing} {_together?.On} {_together?.Code} {_copied} {_copyFailed} {_buttons} {(_page == Page.Join ? $"{Status} {string.Join(' ', _together!.Games)}" : "")} {Told} {string.Join('\n', (_together?.Lines ?? []).Concat(_together?.Internet ?? []))}";
 
     /// <summary>The rows have just been made and the mouse still lies where it was then: what it clicks now was meant for a row that stood there before, as the second half of a double click is.</summary>
