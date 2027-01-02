@@ -25,11 +25,6 @@ public sealed partial class CityGame : Game, ITogether
 
     /// <summary>In a browser nothing is recorded, marked or written.</summary>
     static readonly bool Web = OperatingSystem.IsBrowser();
-#if DX
-    const bool DirectX = true;
-#else
-    const bool DirectX = false;
-#endif
 
     string _root = CityFiles.FindRoot();
     readonly GraphicsDeviceManager _graphics;
@@ -223,7 +218,7 @@ public sealed partial class CityGame : Game, ITogether
         Window.KeyUp += (_, e) => _letGoZ |= e.Key == Keys.Z;
         _settings = _runs.Active || mapOnly || Hidden.Asked || Web || _runs.State != null ? null : Sharpness.File;
         ((ITogether)this).Typed[PauseMenu.Name] = KeptSettings.Read(_settings, "name") ?? "";
-        _sharpness = _runs.Active || mapOnly || Hidden.Asked ? new() : new(_settings, Sharpness.Begins(DirectX));        // pictures and measurements don't depend on what was chosen here, and stay at 2x
+        _sharpness = _runs.Active || mapOnly || Hidden.Asked ? new() : new(_settings, Sharpness.Begins(Web));        // pictures and measurements don't depend on what was chosen here, and stay at 2x
         _hints = new(_runs.Active || mapOnly || Hidden.Asked ? null : _settings);
         if (!_runs.Active && !mapOnly && !Beside.Alone)
         {
@@ -653,7 +648,7 @@ public sealed partial class CityGame : Game, ITogether
                 AskName(() => { });                                             // a quest that was begun without the one that asks: from the list of stories, or where no name is kept
                 return false;
             },
-            Hour = () => _day.Hour % 24, Pays = Earn, Way = Meters, Minute = () => _prices?.Delivery ?? default, Ends = WrapUp, Begins = Offer, Chance = of => _certain ? 0 : Random.Shared.Next(of) };
+            Hour = () => _day.Hour % 24, Pays = Earn, Way = Meters, Minute = () => _prices?.Delivery ?? default, Tip = () => _prices?.Tip ?? default, Tips = EarnTip, Ends = WrapUp, Begins = Offer, Chance = of => _certain ? 0 : Random.Shared.Next(of) };
         _story.Remember((_kept = KeptSettings.Read(_settings, "finished") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
         _story.Remember(CarsKept.Pairs(_settings, "played"), CarsKept.Pairs(_settings, "said"));
         (_keptPlayed, _keptSaid) = (string.Join(';', _story.Played), string.Join(';', _story.SaidOnce));

@@ -268,6 +268,8 @@ SHOPS = {   # word on the board, board, lettering, awning, extras
     "bakery": ("パン", "ベーカリー", "orange", "white", ("orange", "white")),
     "fish": ("魚", "さかな", "indigo", "white", ("blue", "white")),
     "bento": ("弁当", "お弁当", "red", "white", ("red", "white")),
+    # after the blue tent of Vivo Adachi, a small Italian restaurant with pizza in Hokima, Adachi, Tokyo. Its blue is the body of "Pizza blue" in paint.txt
+    "pizza": ("ピザ", "ピザ", "blue", "white", ("blue", "white")),
 }
 
 
@@ -285,6 +287,8 @@ def shopfront(site, wall, w, kind):
         site.crates(wall, -w * .2, .25, ("pink", "yellow", "white"))
     elif kind == "fish":
         site.crates(wall, -w * .2, .25, ("white", "blue", "white"))
+    elif kind == "pizza":                    # its flag is a part of the front, and not loose as those of NOBORI
+        site.banner(wall, "宅配", -w * .42, 1.15, board, ink)
 
 
 NOBORI = {"book": "古本", "drug": "お薬", "cafe": "ケーキ", "bakery": "焼きたて", "bento": "からあげ"}
