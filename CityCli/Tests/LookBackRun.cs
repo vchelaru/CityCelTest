@@ -30,6 +30,36 @@ static class LookBackRun
             game.Components.Remove(see);
             return pixels;
         }
+        // the frames before the view has changed all the way, then how far the eye moves from the car in the worst later frame
+        void Cut(string what, float to, string name)
+        {
+            int between = 0;
+            float from = MathF.Abs(game.LooksAside), worst = 0;
+            bool there = Until(() =>
+            {
+                float now = MathF.Abs(game.LooksAside);
+                if (MathF.Abs(now - from) > .1f && MathF.Abs(now - to) > .1f) between++;
+                if (MathF.Abs(now - to) < .1f) return true;
+                if (folder != null)                                  // this picture is of the next frame, so the last one is that of the cut
+                {
+                    string cut = Path.Combine(folder, $"{name}-cut.png");
+                    if (File.Exists(cut)) File.Move(cut, Path.Combine(folder, $"{name}-before.png"), true);
+                    See($"{name}-cut");
+                }
+                return false;
+            });
+            var eye = game.EyeFromCar;
+            if (folder != null) See($"{name}-next");
+            else
+                for (int i = 0; i < 20; i++)
+                {
+                    game.RunOneFrame();
+                    var now = game.EyeFromCar;
+                    worst = Math.Max(worst, (now - eye).Length());
+                    eye = now;
+                }
+            lines.Add($"{what}: {(there ? "there" : "never there")}, {between} frames between, the eye {(worst < .2f ? "stays" : $"goes on by {worst:0.00} m")}");
+        }
         void Pad(float gas, float reverse, float right = 0, float up = 0) =>
             game.HandPad = new(new GamePadThumbSticks(default, new(right, up)), new(reverse, gas), default(GamePadButtons), default);
         try
@@ -42,7 +72,6 @@ static class LookBackRun
             Until(() => { braking = Math.Max(braking, MathF.Abs(game.LooksAside)); return game.Car.Speed < .2f; });
             down.Remove(Keys.S);
             lines.Add(FormattableString.Invariant($"braked to a stop: {Math.Max(braking, Most(1)):0}"));
-            See("1-before");
 
             // a short roll, and the gas that stops it
             down.Add(Keys.S);
@@ -52,8 +81,7 @@ static class LookBackRun
             lines.Add(FormattableString.Invariant($"S for a moment, then W: {Math.Max(moment, Most(.5)):0}"));
             down.Remove(Keys.W);
             down.Add(Keys.S);
-            Until(() => game.LooksAside > 70);
-            See("2-middle");
+            Cut("S", 180, "1");
             Most(1.5);
             Say("S held");
             var back = See("3-back");
@@ -70,9 +98,19 @@ static class LookBackRun
             Until(() => game.Car.Speed > -.1f);
             Say("stands");
             down.Add(Keys.W);
+            Cut("W", 0, "2");
             Most(2);
             Say("W held");
             down.Remove(Keys.W);
+
+            // away from a wall before the nose, where the eye has no room before the car and is closer
+            var world = new World(game.Region);
+            float wall = 62;
+            while (world.Clear(new(wall, 40), 1) > .05f) wall += .05f;
+            game.Put(new(wall - 2, 40), 0);
+            down.Add(Keys.S);
+            Cut("S at a wall", 180, "3");
+            down.Remove(Keys.S);
 
             Pad(0, 1);
             Most(3);
