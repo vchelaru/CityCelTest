@@ -149,6 +149,12 @@ public sealed partial class Story
             yield return (pay, pay.Yen(meters, Minute()), meters, pay.ByWay ? from : null, pay.ByWay ? to : null);
         }
     }
+    /// <summary>
+    /// The drive of now is a delivery: the car carries something, or the next row "pay" after it pays by the way, with no other drive between them. The line on
+    /// the map then shows the way that such a drive is paid by, however the car stands where it begins.
+    /// </summary>
+    public bool Delivers => _failed == null && _passTo == null && Playing is { } quest && quest.Rows[_row].Action.Drives
+        && (Carries != null || quest.Rows.Skip(_row + 1).Select(r => r.Action).FirstOrDefault(a => a.Drives || a is QuestActions.Pay) is QuestActions.Pay { ByWay: true });
     /// <summary>What an offer of the quest says, a line for each row "pay". One with customers is dealt first, so that it is the pay of this delivery.</summary>
     public List<string> Offers(PlayedQuest quest) => [.. PaysOf(quest).Select(p => p.Pay.Offered(p.Yen))];
     internal long Paid(QuestActions.Pay pay) => PaysOf(Playing!).First(p => p.Pay == pay).Yen;
