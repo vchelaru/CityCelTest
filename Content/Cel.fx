@@ -84,6 +84,32 @@ float3 Turn(float3 v, float a, float roll, float lean)
 // The same for any copy. A tree has -1 in paint.x, and in paint.yz how much higher the ground is a meter to the east and to the north: it stands on a slope, upright.
 #define IsTree(paint) ((paint).x < -.5)
 
+// Chance is the same on every graphics card and backend (issue 105): only whole numbers below 2^21, which floats add, multiply and floor exactly, and no sin,
+// whose result for a large number is each driver's own. The .5 keeps the division away from a whole number, however a card rounds it
+float Rest(float x)
+{
+    return x - 1019 * floor((x + .5) / 1019);
+}
+
+// Every number from 0 to 1018 once: 1019 is a prime, and 3 does not divide 1018
+float Cubed(float x)
+{
+    return Rest(Rest(x * x) * x);
+}
+
+// 0 to 1018 from two whole numbers of up to a million either way, as if by chance
+float Draw(float2 p)
+{
+    p = float2(Rest(p.x), Rest(p.y));
+    return Cubed(Rest(Cubed(Rest(p.x * 419 + p.y * 577 + 1)) + p.x));
+}
+
+// 0 to 1 from two whole numbers. Whoever calls it makes them whole first (Whole, floor): of anything else a card may make a number of its own
+float Chance(float2 p)
+{
+    return Draw(p) / 1024;
+}
+
 // paint.w of a tree has the size of each of the up to five trees of a piece, 4 bits for each, and 4 for its color, see LandTrees.Sizes. 0: all as they were made.
 // part: what the height of a corner tells, see HandOver in CelModel. Out: how wide and high the tree is, and w: its color, -1 to 1
 float3 Grown(float part, float sizes)
@@ -227,7 +253,8 @@ float3 Stand(float3 v, float4 place, float4 paint, float lean, float3 grown)
     {
         // the leaves are gone: some corners of the crown stay out as bare branches, and the others go back to the trunk
         float2 out2 = v.xy - middle;
-        float wide = length(out2), own = frac(dot(floor(v * 16 + .5), float3(.3719, .6173, .2857)));
+        // whole numbers over 16384, which every card adds up to the same: corners close to each other keep close numbers, so whole branches stay
+        float wide = length(out2), own = frac(dot(floor(v * 16 + .5), float3(6093, 10114, 4681)) / 16384);
         float crown = saturate((wide - .3) * 4), keeps = own < .16 ? .9 : .04 + .1 * own;
         v.xy = middle + out2 * lerp(1, keeps, crown * burnt);
         v.z += crown * burnt * (own < .16 ? .3 : -.1) * wide;
@@ -1092,11 +1119,6 @@ struct NightOut
     float4 Cell : TEXCOORD6;        // along the wall and up, in the model; number of the building; 1: the driven car, -1: rock whose faces only look turned
 };
 
-float Chance(float2 p)
-{
-    return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);
-}
-
 // A whole number that is the same in all corners of a face. Some graphics cards give each pixel a slightly different one, and Chance makes speckles of that
 float Whole(float x)
 {
@@ -1156,7 +1178,7 @@ float3 Inside(NightOut i, float3 n)
     float deep = 1.4 / max(-dot(d, n), .5 * length(d) * .3);
     float x = i.Cell.x + dot(d.xy, float2(-n.y, n.x)) * deep, z = i.Cell.y + d.z * deep;
     float blur = max(fwidth(x), fwidth(z));
-    float room = Chance(float2(i.Cell.z, 3.7));
+    float room = Chance(float2(i.Cell.z, 37));
     float3 wall = room < .5 ? float3(1, .80, .48) : room < .8 ? float3(1, .72, .46) : float3(.86, .92, .78);
     float3 color = lerp(wall, float3(1, .95, .78), step(2.45, z));
     // shelves with things on them, some of the wall free
@@ -1585,11 +1607,11 @@ float Grains(float2 at, float2 right, float2 down, float times, float pixel)
     for (int k = 0; k < 4; k++)                     // those of the four closest cells
     {
         float2 of = cell + float2(k % 2, k / 2), key = of - floor(of * times / 1024) * (1024 / times);
-        float a = Chance(key + times), b = frac(a * 91.7), c = frac(a * 1013.3);
+        float drawn1 = Draw(key + times), a = drawn1 / 1024, b = Rest(drawn1 * 630 + 1) / 1024, c = Rest(drawn1 * 233 + 5) / 1024;
         float2 v = of + float2(a, b) - p;
         float wide = (.5 + .6 * c * c) * HailWhite.x * sqrt(times), drawn = max(wide, least);
         float away = length(float2(v.x * down.y - v.y * down.x, v.y * right.x - v.x * right.y) * turns);
-        white = max(white, saturate(drawn * .5 / pixel - away + .5) * max(wide / drawn, .5) * step(frac(a * 7919.3), HailLies.w));
+        white = max(white, saturate(drawn * .5 / pixel - away + .5) * max(wide / drawn, .5) * step(Rest(drawn1 * 787 + 77) / 1024, HailLies.w));
     }
     return white;
 }
@@ -1617,7 +1639,7 @@ float Hailed(float3 at, float3 n, bool dry)
     float share = smoothstep(.55, .8, n.z) * dry * (1 - Covered(at));
     float2 p = at.xy / HailLies.z + HailLies.xy, right = ddx(p), down = ddy(p);
     // each step has cells twice as wide, so that none gets smaller than a few pixels, and one step turns into the next
-    float step1 = max(log2(5.2 * pixel / flat / HailLies.z), 0), times = exp2(min(floor(step1), 9));
+    float step1 = max(log2(5.2 * pixel / flat / HailLies.z), 0), times = Whole(exp2(min(floor(step1), 9)));
     float grains = lerp(Grains(p, right, down, times, pixel), Grains(p, right, down, times * 2, pixel), frac(step1));
     // what is too small to be seen by itself, a little more in some places than in others
     float even = HailWhite.z * (1 - exp(-HailLies.w * HailWhite.y * (.7 + .6 * GroundPattern(at.xy, 1).b) / flat));
