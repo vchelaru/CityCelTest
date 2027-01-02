@@ -54,7 +54,7 @@ public class JobTests
     StoryBook Book(string job = Job, string shops = Shops, string? hire = null)
     {
         var book = StoryBook.Parse([("talks/test.txt", shops)], p => Places.GetValueOrDefault(p)?.Stop, ["first", "job", "hire"]);
-        var measures = new Dictionary<string, QuestMeasure> { ["damage"] = new("percent", 0, 100, _ => _damage), [QuestTerms.Times] = QuestTerms.TimesPlayed };
+        var measures = new Dictionary<string, QuestMeasure> { ["damage"] = new("percent", 0, 100, _ => _damage), [QuestTerms.Times] = QuestTerms.TimesPlayed, [$"{QuestTerms.Times} {QuestTerms.Today}"] = QuestTerms.TimesPlayedToday };
         var facts = new Dictionary<string, Func<Story, bool>> { ["can pay the repair"] = _ => _pays };
         var named = new Dictionary<string, QuestFactOf> { ["the car is"] = new("look", (_, look) => _look == look, look => look is "Plain" or "Rose red" ? null : $"there is no look '{look}'") };
         var kinds = QuestActions.Kinds.Append(new("open", r => new QuestActions.Open(r, measures, facts, named))).Append(new("refuse", r => new QuestActions.Refuse(r, measures, facts, named)))
@@ -133,6 +133,98 @@ public class JobTests
         Assert.Single(Lines(story));
         Assert.Equal(1, story.Times("job"));
     }
+
+    static readonly Hours Tofu = new(6, 19), Pizza = new(11, 22);
+
+    [Theory]
+    [InlineData("tofu", 6.5, 0, 6.6, "morning")]
+    [InlineData("tofu", 9.5, 0, 9.6, "")]                            // the first quarter of 13 hours ends at 9:15
+    [InlineData("tofu", 12, 0, 12.1, "midday")]
+    [InlineData("tofu", 14, 2, 14.1, "")]
+    [InlineData("tofu", 14, 3, 14.1, "afternoon")]
+    [InlineData("tofu", 18.2, 5, 18.3, "closing")]
+    [InlineData("tofu", 18.2, 5, 18.8, "last closing")]              // back 12 minutes before closing
+    [InlineData("tofu", 16.5, 0, 19.2, "last")]
+    [InlineData("tofu", 19.5, 5, 19.6, "")]
+    [InlineData("pizza", 11.2, 0, 11.3, "morning")]                  // a quarter of its 11 hours would go on to 13:45: midday comes first
+    [InlineData("pizza", 11.6, 0, 11.7, "midday")]
+    [InlineData("pizza", 13.6, 0, 13.7, "")]
+    [InlineData("pizza", 15, 3, 15.1, "afternoon")]
+    [InlineData("pizza", 21.5, 0, 21.6, "closing")]
+    [InlineData("pizza", 21.9, 0, 22.1, "last closing")]
+    public void The_moments_of_a_shop_are_worked_out_from_its_hours(string shop, double hour, int today, double back, string moments) =>
+        Assert.Equal(moments, string.Join(' ', JobMoments.At(shop == "tofu" ? Tofu : Pizza, hour, today, back)));
+
+    const string Bucket = "\nlines job_lines\n  morning: Good morning!\n  midday: Lunch time.\n  afternoon: Keep going!\n  closing: We close at {closes}.\n  last: The last one today.\n  closed: Closed. See you tomorrow!\n";
+    static string OfHour => Job.ReplaceLineEndings("\n").Replace(",,carries,,medium", ",,say of the hour,Ida,\n,,carries,,medium");
+
+    [Fact]
+    public void The_owner_adds_the_line_of_each_moment_once_a_day_after_the_line_of_the_load()
+    {
+        var story = New(Book(OfHour, Shops + Bucket));
+        string? Added() => Lines(story) is [_, var added] ? added : null;
+        _hour = 7;
+        Assert.Equal(["Good morning!", null], [Added(), Added()]);
+        _hour = 12;
+        Assert.Equal(["Lunch time.", null], [Added(), Added()]);
+        _hour = 14;
+        Assert.Equal((4, "Keep going!"), (story.TimesToday("job"), Added()));
+        _hour = 18.2;
+        Assert.Equal(["We close at 19:00.", null], [Added(), Added()]);
+        _hour = 18.8;                                                           // 808 m there and back are 1.2 minutes
+        Assert.Equal(["The last one today.", null], [Added(), Added()]);
+        _hour = 7;                                                              // the clock went back: another day
+        Assert.Equal(("Good morning!", 1, 10), (Added(), story.TimesToday("job"), story.Times("job")));
+        story.NewDay();                                                         // after a sleep of 24 hours the game says so
+        Assert.Equal(("Good morning!", 1), (Added(), story.TimesToday("job")));
+    }
+
+    [Fact]
+    public void A_shop_with_its_own_bucket_has_its_line_for_a_moment_and_the_shared_one_for_the_others()
+    {
+        var story = New(Book(OfHour, Shops.Replace("  plays job", "  plays job\n  bucket ida_lines") + Bucket + "lines ida_lines\n  midday: Soup for the whole street!\n  closed: Shut. Off you go!\n"));
+        _hour = 7;
+        Assert.Equal("Good morning!", Lines(story)[1]);
+        _hour = 12;
+        Assert.Equal("Soup for the whole street!", Lines(story)[1]);
+        Assert.Equal(("ida_lines", "job_lines"), (story.Book.LinesOf(story.Book.ShopOf("job")!, JobMoments.Midday)!.Value.Bucket, story.Book.LinesOf(story.Book.ShopOf("job")!, JobMoments.Last)!.Value.Bucket));
+        _hour = 19.5;
+        At(story, "shop");
+        story.Enter();
+        Assert.Equal(("Ida", "Shut. Off you go!"), (story.Speaker, story.Text));
+    }
+
+    [Theory]
+    [InlineData(true, "Closed. See you tomorrow!")]
+    [InlineData(false, "Come back tomorrow.")]                       // a job without the row keeps the words of its closed talk
+    public void The_closed_talk_of_a_shop_takes_its_line_from_the_bucket_when_its_job_has_the_row(bool row, string says)
+    {
+        var story = New(Book(row ? OfHour : Job, Shops + Bucket));
+        _hour = 19.5;
+        At(story, "shop");
+        story.Enter();
+        Assert.Equal(("Ida", says), (story.Speaker, story.Text));
+    }
+
+    [Fact]
+    public void A_row_can_ask_for_the_deliveries_of_today()
+    {
+        var story = New(Book(Job.Replace("damage from 40 and can pay the repair: Repair it first.", "times job today from 2: Enough for today.")));
+        _hour = 7;
+        Assert.Equal([1, 1, 1], new[] { Lines(story), Lines(story), Lines(story) }.Select(l => l.Count));
+        Assert.Equal((2, "Enough for today."), (story.TimesToday("job"), Lines(story)[0]));
+        _hour = 6.5;
+        Assert.Equal((0, 2), (story.TimesToday("job"), story.Times("job")));
+        Assert.NotEqual("Enough for today.", Lines(story)[0]);
+    }
+
+    [Theory]
+    [InlineData("lines job_lines\n  evening: Good evening.", "'evening' is no moment of a shop's day: write morning, midday, afternoon, closing, last, closed, a colon and the line")]
+    [InlineData("lines job_lines\n  morning:", "there is no line after the colon")]
+    [InlineData("spot s\n  place mill\n  plays job\n  hours 6:00 to 19:00\n  bucket nobody", "there is no bucket of lines 'nobody'")]
+    [InlineData("", "no spot with hours plays this quest")]
+    public void A_mistake_in_a_bucket_or_at_its_shop_is_named(string shops, string message) =>
+        Assert.Contains(message, Assert.Throws<FormatException>(() => Book(OfHour, shops)).Message);
 
     [Theory]
     [InlineData("Plain", "hire", "Paint it first.")]
@@ -363,9 +455,12 @@ public class JobTests
     [InlineData("after first, every time", "after first and times job under 0, every time", "this quest can never open: times job is from 0")]
     [InlineData("damage from 40 and can pay the repair: Repair it first.", "the car is Mud: Repair it first.", "there is no look 'Mud'")]
     [InlineData("damage from 40 and can pay the repair: Repair it first.", "the car is Plain and the car isn't Plain: Repair it first.", "asks for something and for its opposite")]
-    [InlineData(",,carries,,medium", ",,say once,Ida,time job from 2: Hello.\n,,carries,,medium", "'time job from 2' is no condition: write 'after <quest>', 'before <quest>', 'damage over <percent>', 'damage from <percent>', 'damage under <percent>', 'times <quest> over <number>', 'times <quest> from <number>', 'times <quest> under <number>', 'hour 6:00 to 12:00', 'can pay the repair', 'can't pay the repair', 'the car is <look>', 'the car isn't <look>'")]
+    [InlineData(",,carries,,medium", ",,say once,Ida,time job from 2: Hello.\n,,carries,,medium", "'time job from 2' is no condition: write 'after <quest>', 'before <quest>', 'damage over <percent>', 'damage from <percent>', 'damage under <percent>', 'times <quest> over <number>', 'times <quest> from <number>', 'times <quest> under <number>', 'times <quest> today over <number>', 'times <quest> today from <number>', 'times <quest> today under <number>', 'hour 6:00 to 12:00', 'can pay the repair', 'can't pay the repair', 'the car is <look>', 'the car isn't <look>'")]
     [InlineData(",,carries,,medium", ",,end if,,the car is Plain: nowhere\n,,carries,,medium", "there is no quest 'nowhere' that could begin at the end")]
     [InlineData(",,carries,,medium", ",,end if,,job\n,,carries,,medium", "doesn't say when it ends")]
+    [InlineData(",,carries,,medium", ",,say of the hour,Ida,Hello.\n,,carries,,medium", "'Hello.': this row has no details. Its lines are in a bucket of talks/")]
+    [InlineData(",,carries,,medium", ",,say of the hour,Ida,\n,,carries,,medium", "there is no line for it: write a block 'lines job_lines' in talks/")]
+    [InlineData("after first, every time", "after first and times job today from x, every time", "'times job today from x' is no condition")]
     [InlineData("2000 and 400 per 100 m", "much", "'much' is no pay: write the yen, as 1500, or with the way: by the minute")]
     [InlineData("the Old Mill", "the Extraordinarily Long Name", "the name of the customer has 29 letters")]
     [InlineData(",,say one of,Ida,To {customer}!\n", ",nowhere,say one of,Ida,To {customer}!\n", "there is no place 'nowhere'")]

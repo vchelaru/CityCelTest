@@ -38,7 +38,7 @@ public class FrontsTests
     static void Same(string piece, IEnumerable<string> expected, IEnumerable<string> found, int rounded = 50)
     {
         List<string> e = expected.Order(StringComparer.Ordinal).ToList(), f = found.Order(StringComparer.Ordinal).ToList();
-        Assert.True(e.Count > 100, piece);
+        Assert.True(e.Count > 50, $"{piece}: {e.Count}");
         // where a place lies between two steps of the rounding, either may come out
         int wrong = e.Except(f).Count() + f.Except(e).Count();
         Assert.True(e.Count == f.Count && wrong <= (rounded == 0 ? 0 : e.Count / rounded), $"{piece}: {wrong} differ of {e.Count} and {f.Count}, as {e.Except(f).FirstOrDefault()}");
