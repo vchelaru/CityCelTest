@@ -78,10 +78,10 @@ public class PlaneAheadTests(ITestOutputHelper output)
         Assert.NotNull(f.Hit);
         Assert.NotNull(f.Ends);
         Assert.InRange(f.Hit.Value - f.Ends.Value, .1f, PlaneAhead.Darkens + .03f);
-        Assert.InRange(f.Comes.Left, .05f, f.Hit.Value - f.Ends.Value + .001f);                  // it is dark by Left, so that has to be before the hit
+        Assert.InRange(f.Comes.Left, .08f, f.Hit.Value - f.Ends.Value + .001f);                  // it is dark by Left, so that has to be before the hit
     }
 
-    [Theory, InlineData(40), InlineData(65)]
+    [Theory, InlineData(40), InlineData(65), InlineData(90)]
     public void Straight_at_a_wall_it_ends_no_earlier_than_the_dark_needs(float speed)
     {
         var f = Fly(new(default, Wall), speed, 40, 9, (_, _) => default);
@@ -132,13 +132,22 @@ public class PlaneAheadTests(ITestOutputHelper output)
     [Fact]
     public void Down_onto_the_ground_and_into_a_slope()
     {
-        foreach (float speed in new[] { 40f, 65 })
+        foreach (float speed in new[] { 40f, 65, 90 })
         {
-            var flat = Fly(new(default), speed, 60, 20, (_, _) => new(-1, 0, 1, 0));
-            output.WriteLine($"flat, {speed} m/s: sinks {flat.Sank:F1}; hit {flat.Hit}, ended {flat.Ends}");
-            Assert.Equal(flat.Hit == null, flat.Ends == null);
-            if (flat.Hit != null) EndsLate(flat, speed);
-            EndsLate(Fly(new(new(.6f, 0)), speed, 120, 20, (_, _) => new(1, 0, 1, 0)), speed);
+            foreach (float high in new[] { 60, 300 })
+                foreach (float gas in new[] { 0, 1 })
+                {
+                    var flat = Fly(new(default), speed, high, 60, (_, _) => new(-1, 0, gas, 0));
+                    output.WriteLine($"flat, {speed} m/s, from {high} m, gas {gas}: sinks {flat.Sank:F1}; hit {flat.Hit}, ended {flat.Ends}");
+                    Assert.Null(flat.Hit);
+                    Assert.Null(flat.Ends);
+                }
+            // down in a full turn a wing tip is there first
+            var turns = Fly(new(default), speed, 100, 60, (_, _) => new(-1, 1, 1, 0));
+            output.WriteLine($"turning, {speed} m/s: sinks {turns.Sank:F1}; hit {turns.Hit}, ended {turns.Ends}");
+            if (turns.Hit != null) EndsLate(turns, speed);
+            else Assert.Null(turns.Ends);
+            foreach (float climb in new[] { 0, 1 }) EndsLate(Fly(new(new(.6f, 0)), speed, 120, 20, (_, _) => new(climb, 0, 1, 0)), speed);
         }
     }
 
@@ -167,7 +176,7 @@ public class PlaneAheadTests(ITestOutputHelper output)
     [Fact]
     public void It_takes_little_time()
     {
-        foreach (var (what, world, x) in new[] { ("over the town", (IWorld)TinyTown.Ground, 0f), ("at a wall", new Ground(default, Wall), 289f) })
+        foreach (var (what, world, x) in new[] { ("over the town", (IWorld)TinyTown.Ground, 0f), ("before a wall", new Ground(default, Wall), 289f) })
         {
             var plane = new Airplane(PlaneValues.Cessna172, world);
             var level = plane.Level(65, 30);

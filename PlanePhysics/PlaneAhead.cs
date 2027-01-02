@@ -16,7 +16,7 @@ public sealed class PlaneAhead(PlaneValues values)
     const int Every = 2, EveryCar = 4;           // steps of the copy from one look at the world, and at the vehicles, to the next: 1 and 2 m at full speed
     /// <summary>s before a hit that the flight ends: 13 m at 65 m/s and 8 m at 40. The picture needs them to get dark in no fewer than four pictures at 30 a second, see CityPlane.Crash.</summary>
     public const float Darkens = .2f;
-    const float Late = .1f;                      // s before a hit from which on no hand moves the stick in time
+    const float Late = .13f;                     // s before a hit from which on no hand moves the stick in time, and the picture still gets dark in more than one step
     const float Free = .25f;                     // s that the way out has to be free for, longer than the way into the hit
 
     /// <summary>Circles that cover it from above, each with its height, from the center of mass.</summary>
