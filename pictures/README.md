@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Quests](quests.md)
 
-<a href="quests.md"><img src="2027-01-02-quests/wake-after-new-title.jpg" width="360" alt="Waking at Aunt Mari&#x27;s: she speaks and the goal shows, with no offer"></a>
+<a href="quests.md"><img src="2027-01-02-quests/riku-map-before-after.jpg" width="360" alt="Riku&#x27;s Pizza on the map: before Mrs. Tomo names it and after"></a>
 
 ## [Night](night.md)
 
