@@ -19,12 +19,16 @@ public abstract class ShopPanel
     readonly List<GraphicalUiElement> _hidden = [];
     readonly List<(TextRuntime Letters, string Key, string Button)> _caps = [];
     bool _buttons;
-    TextRuntime _money = null!;
+    readonly MoneyCount _count;
+    MoneyPlate? _money;
+    long _has;
+    double _drawn = -1;
     protected Palette Colors { get; private set; } = null!;
 
     /// <summary>After the dashboard, which starts Gum.</summary>
-    protected ShopPanel()
+    protected ShopPanel(MoneyCount count)
     {
+        _count = count;
         _root.Dock(Dock.Fill);
         _root.Visible = false;
         _root.AddToRoot();
@@ -49,9 +53,17 @@ public abstract class ShopPanel
     private protected string Go => _caps.First(c => c.Key == "Enter").Letters.Text!;
 
     internal static string Yen(long amount) => Stories.Story.Money(amount);
-    protected void ShowMoney(long money) => _money.Text = Yen(money);
-    /// <summary>For tests.</summary>
-    private protected string MoneyShown => _money.Text!;
+    /// <summary>What the purse holds. The plate shows it without what still counts, see MoneyPlate.</summary>
+    protected void ShowMoney(long money) => _has = money;
+    /// <summary>For tests: the money on the plate, and under it what was paid while that shows.</summary>
+    private protected string MoneyShown => _money!.Shown;
+    /// <summary>For tests: the second of the game in which the panel was drawn last.</summary>
+    internal double Drawn => _drawn;
+    /// <summary>For tests: how high the money's plate is.</summary>
+    internal float MoneyHigh => _money!.Box.GetAbsoluteHeight();
+
+    /// <summary>What moves in the panel by itself, each frame it is drawn.</summary>
+    protected virtual void Step(double seconds) { }
 
     /// <summary>An empty panel with its title. It takes the mouse, so that it is for nothing behind it. money: null where nothing is paid for.</summary>
     protected ContainerRuntime Begin(string title, float high, long? money, Palette colors)
@@ -60,9 +72,13 @@ public abstract class ShopPanel
         for (int i = _root.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_root.Children[i]).Parent = null;
         _root.Visible = true;
         _caps.Clear();
+        _money = null;
         if (money is { } has)
         {
-            MakeMoney();
+            // the plate of the dashboard, which a shop hides, with the same count
+            _money = new(_count, colors);
+            (_money.Box.X, _money.Box.Y) = (-Edge, Edge);
+            _root.AddChild(_money.Box);
             ShowMoney(has);
         }
         var all = new ContainerRuntime { Width = Wide + 2 * Inside, Height = high };
@@ -79,22 +95,15 @@ public abstract class ShopPanel
     {
         foreach (var e in GumService.Default.Root.Children.OfType<GraphicalUiElement>()) if (e != _root && e.Visible) _hidden.Add(e);
         foreach (var e in _hidden) e.Visible = false;
+        double now = time.TotalGameTime.TotalSeconds;
+        Step(_drawn < 0 ? 0 : Math.Clamp(now - _drawn, 0, .1));
+        _drawn = now;
+        _money?.Show(_has, now);
+        if (_money is { Moves: true }) _money.Arrange(0);
         Hud.Update(time);
         Hud.Windows();
         foreach (var e in _hidden) e.Visible = true;
         _hidden.Clear();
-    }
-
-    void MakeMoney()
-    {
-        var all = Bare();
-        (all.Width, all.WidthUnits, all.Height) = (38, DimensionUnitType.RelativeToChildren, 52);
-        all.Anchor(Anchor.TopRight);
-        (all.X, all.Y) = (-Edge, Edge);
-        _root.AddChild(all);
-        Panel(all, 12, Colors);
-        all.AddChild(_money = Text(21, Color.White));        // as the plate of the dashboard, which a shop hides
-        _money.Anchor(Anchor.Center);
     }
 
     protected static ContainerRuntime Row(ContainerRuntime parent, float high, float between)

@@ -14,6 +14,8 @@ static class Panels
     public const string Latin = "Arial", Japanese = "Noto Sans JP";             // the second comes with the game, see Font/Font.targets
     /// <summary>Seconds of a gain: the money plate opens and closes, the line stands, it is counted over.</summary>
     public const double GainGrows = .25, GainWaits = 2, GainCounts = 1;
+    /// <summary>How much of a bar's width its white part grows in a second, into what was paid for.</summary>
+    public const double BarFills = .3;
 
     /// <summary>Starts Gum, before anything is made with it. Its units are 1/720 of the window's height.</summary>
     public static void Start(Game game)
