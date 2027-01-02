@@ -74,7 +74,7 @@ public class TalkTests
         f.Write("talks/test.txt", Talks.Replace("LONG", "Milk?"));
         var told = f.Draw("kept-talk");
         Assert.True(told.Code == 0, told.Text);
-        Assert.Equal(["before: talks False, hints True, faces True", "in the talk: talks True, hints False, faces False", "after: talks False, hints True, faces True"], told.Text.Split('\n'));
+        Assert.Equal(["before: talks False, hints True, faces True", "in the talk: talks True, hints False, faces False", "after: talks False, hints True, faces True", "recorded: 3 of 3 dials covered"], told.Text.Split('\n'));
     }
 
     [Fact]
