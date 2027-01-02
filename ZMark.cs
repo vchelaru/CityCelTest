@@ -187,7 +187,25 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
     {
         if (hit == null) return "sky";
         var p = hit.Copy.Place;
-        return Text($"{hit.Name} at {p.X:F2},{p.Y:F2},{p.Z:F2} turn {MathHelper.ToDegrees(p.W):F0}, hit {Text(hit.At, "F3")}, {hit.Distance:F1} m away{Spot(hit.At, region)}");
+        return Text($"{hit.Name} at {p.X:F2},{p.Y:F2},{p.Z:F2} turn {MathHelper.ToDegrees(p.W):F0}, hit {Text(hit.At, "F3")}, {hit.Distance:F1} m away{Spot(hit.At, region)}{(hit.Name == "ground or rail" ? Lies(hit.At, region.All) : "")}");
+    }
+
+    /// <summary>
+    /// What of the plan lies where the ground was hit, since "ground or rail" is the whole ground of a town: each flat thing there with the part of the town that laid it,
+    /// as "pave_stone of plaza -78,44" (in the town's own coordinates) or "road along a curve". With a comma before it, or nothing.
+    /// </summary>
+    public static string Lies(Vector3 at, IEnumerable<Layout> layouts)
+    {
+        var found = new List<string>();
+        foreach (var layout in layouts)
+            foreach (var s in layout.Sections)
+            {
+                foreach (var m in s.Marks) if (m.Plot.Contains(at.X, at.Y)) found.Add($"{m.Kind} of {s.Title}");
+                foreach (var t in s.Strips)
+                    if (t.Line.Locate(at.X, at.Y, out double u, out double off) && u >= t.S0 && u <= t.S1 && (t.S1 > t.S0 ? (u - t.S0) / (t.S1 - t.S0) : 0) is var f
+                        && off >= t.Right0 + (t.Right1 - t.Right0) * f && off <= t.Left0 + (t.Left1 - t.Left0) * f) found.Add($"{t.Kind} along a curve of {s.Title}");
+            }
+        return found.Count == 0 ? "" : Text($", lies on: {string.Join("; ", found.Distinct().Take(8))}");
     }
 
     /// <summary>The closest road, with a comma before it, or nothing.</summary>
