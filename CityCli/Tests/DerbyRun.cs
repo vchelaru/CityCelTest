@@ -105,16 +105,23 @@ static class DerbyRun
         string MapJump()
         {
             var before = game.Car.InWorld;
+            int tries = 0;
             Press(Keys.M);
             var at = game.OnMap(before + new Flat(100, 0));
-            string says = Tried(() =>
+            string says = "nothing";
+            for (bool slow = true; slow && says == "nothing"; )
             {
-                foreach (var button in new[] { ButtonState.Pressed, default, ButtonState.Pressed, default })
+                var clicks = System.Diagnostics.Stopwatch.StartNew();
+                says = Tried(() =>
                 {
-                    game.Hand = new(at.X, at.Y, 0, button, default, default, default, default);
-                    Frame();
-                }
-            });
+                    foreach (var button in new[] { ButtonState.Pressed, default, ButtonState.Pressed, default })
+                    {
+                        game.Hand = new(at.X, at.Y, 0, button, default, default, default, default);
+                        Frame();
+                    }
+                });
+                slow = clicks.Elapsed.TotalSeconds > .3 && ++tries < 20;            // on a busy computer they can be two clicks for the game
+            }
             Frames(.3);
             bool jumps = game.Jumps;
             if (game.ShowsMap) Press(Keys.M);
@@ -160,7 +167,8 @@ static class DerbyRun
             Wait(() => told != null, 3);
             if (told != null) annAt = (told.Begins(a).At, told.Begins(a).Heading);
             // the clock of a round is the real one: on a busy computer the countdown could be over before the car is there, and W would drive
-            void CountAgain() { if (game.Round is { Stage: Online.Stage.Ready } round) typeof(Round).GetProperty(nameof(Round.Clock))!.SetValue(round, derby.Counts); }
+            void Again(Online.Stage stage, float clock) { if (game.Round is { } round && round.Stage == stage) typeof(Round).GetProperty(nameof(Round.Clock))!.SetValue(round, clock); }
+            void CountAgain() => Again(Online.Stage.Ready, derby.Counts);
             Wait(() => { CountAgain(); return game.Jumps; }, 2);
             Wait(() => { CountAgain(); return !game.Jumps && game.Cover == 0; }, 10);
             Press(Keys.W, .5);
@@ -258,8 +266,11 @@ static class DerbyRun
             Wait(() => game.Round is { Stage: Online.Stage.Over }, 5);
             annAt = (derby.After(1, 2).At, 0);                            // where the guest would stand afterwards: beside the own car's place
             lines.Add($"left the bowl: stage {Stage()}, winner {(game.Round?.Winner == a ? "the guest" : "another")}, why {game.Round?.Why[0]}");
+            Again(Online.Stage.Over, derby.Shows);                         // or the result is gone before all three were tried
             lines.Add($"out, repair shop: {Shop("repair_shop")}");
+            Again(Online.Stage.Over, derby.Shows);
             lines.Add($"out, paint shop: {Shop("paint_shop")}");
+            Again(Online.Stage.Over, derby.Shows);
             lines.Add($"out, map jump: {MapJump()}");
             Wait(() => game.Round == null && !game.Jumps && game.Cover == 0, 15);
             Frames(.5);
