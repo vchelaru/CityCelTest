@@ -639,7 +639,8 @@ public class CommandTests
         foreach (var path in Directory.GetFiles(Path.Combine(Folder.Real, "Content", "Models", "City"), "*.mesh"))
         {
             var file = new MeshFile(path, Folder.Materials);
-            var glint = file.Are("glint", "turning");
+            // what Palette draws as a reflection: those on glass, and what is see-through by itself ('blur' in materials.txt, the propeller that turns)
+            var glint = Array.ConvertAll(file.Materials, m => m is "glint" or "turning" || m.StartsWith("blur", StringComparison.Ordinal));
             var white = file.Corners.Where((_, i) => glint[file.Of[i]]).Select(c => c.Position).ToHashSet();
             int others = file.Edges.Count(e => !white.Contains(e.A) || !white.Contains(e.B));
             Assert.True(new CelModel(null, path, Folder.Materials).Outlines == others, path);

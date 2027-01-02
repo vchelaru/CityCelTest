@@ -17,6 +17,9 @@ public class SpendTests
         void Has(string step, params string[] parts) => Assert.All(parts, p => Assert.True(said[step].Contains(p), $"{step} without '{p}': {said[step]}"));
         double Seconds(string step) => double.Parse(Regex.Match(said[step], @"(\d+\.\d+) s").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
 
+        // a full bar is round at both ends, as much as the guide says (UI-STYLE.md)
+        string round = FormattableString.Invariant($"round {CityCelTest.Panels.Corner.BarEnd}|{CityCelTest.Panels.Corner.BarEnd}");
+
         // 15 of 27 liters: the white part has 232 of the bar's 418 to go, at 30 % of the bar each second
         Has("gas before", "¥12,300;", "Fill the tank ¥1,366", "Enter Buy", "white 0-186 ");
         // paid at once; the bill stays while the bar fills, without the key to pay, and Enter buys nothing more
@@ -24,7 +27,7 @@ public class SpendTests
         Has("gas filled", "white to 30", "bar +15.0 L", "purse 1366 less");
         Assert.InRange(Seconds("gas filled"), 1.7, 2.1);                    // 232 / 418 / 0.3 = 1.85
         // ends exactly at the new level, and then the panel says what is
-        Has("gas after", "Gas 27.0 of 27 L", "The tank is full", "Enter nothing", "shape of 418: white 0-418 round 4|4");
+        Has("gas after", "Gas 27.0 of 27 L", "The tank is full", "Enter nothing", $"shape of 418: white 0-418 {round}");
         // the six steps of a gain, with a minus: the line under a total that still holds the cost, in a plate one line higher
         Assert.Equal("¥12,300 −¥1,366, plate 79 high", said["gas line"]);
         Assert.InRange(Seconds("gas stood"), 2.1, 2.7);                     // .25 to open, and 2 that it stands
@@ -39,7 +42,7 @@ public class SpendTests
         // a repair: 38 % of the bar in 1.27 s, and the player leaves when it is whole. The plate over the road goes on with the same cost
         Has("repair paid", "fills True", "Repair everything ¥1,330", "Enter nothing", "bar +38 %");
         Assert.InRange(Seconds("repair filled"), 1.1, 1.5);
-        Has("repair after", "Damage 0 %", "Nothing to repair", "white 0-418 round 4|4");
+        Has("repair after", "Damage 0 %", "Nothing to repair", $"white 0-418 {round}");
         Assert.Equal("outside, ¥12,300 −¥1,330", said["repair left"]);
         Assert.Equal("¥10,970, purse 10970", said["repair later"]);
     }
