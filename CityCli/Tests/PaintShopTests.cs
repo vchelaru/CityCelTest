@@ -19,14 +19,14 @@ public class PaintShopTests
 
         Has("circle", "outside", "[Enter] Go in", "money 999999999");
         Has("open", ">[Plain red Owned]", "Your car has it now");
-        Has("tried", ">[Mint ice ¥80,000]", "¥999,919,999", "Enter Buy", "money 999999999");
-        Has("bought", ">[Mint ice Owned]", "money 999919999");
-        Has("bought_again", "money 999919999");
-        Has("street", "outside", "paused False", "money 999919999");
-        Has("first_again", ">[Plain red Owned]", "Your car has it now", "money 999919999");
-        Has("back_to_it", ">[Mint ice Owned]", "Your car has it now", "money 999919999");
-        Has("mouse_over", ">[Cherry ¥80,000]", "money 999919999");
-        Has("mouse_click", ">[Cherry Owned]", "money 999839999");
+        Has("tried", ">[Mint ice ¥6,000]", "¥999,993,999", "Enter Buy", "money 999999999");
+        Has("bought", ">[Mint ice Owned]", "money 999993999");
+        Has("bought_again", "money 999993999");
+        Has("street", "outside", "paused False", "money 999993999");
+        Has("first_again", ">[Plain red Owned]", "Your car has it now", "money 999993999");
+        Has("back_to_it", ">[Mint ice Owned]", "Your car has it now", "money 999993999");
+        Has("mouse_over", ">[Cherry ¥10,400]", "money 999993999");
+        Has("mouse_click", ">[Cherry Owned]", "money 999983599");
         Assert.Equal(string.Join("; ", Enumerable.Repeat("0 pixels see-through, True", 5)), said["pictures"]);
         Assert.Equal("True True", said["dented pictures"]);          // of the whole car
         Assert.Equal("True", said["hit inside"]);

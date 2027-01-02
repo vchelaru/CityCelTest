@@ -17,8 +17,9 @@ static class QuestFacts
     public static string Of(CityGen.Region region, StoryBook book, string name, float[] damages)
     {
         var quest = book.Played.Find(q => q.Quest.Name == name)!;
+        var minute = ShopPrices.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "shops.txt"))).Delivery;
         var ways = new Traffic.Route(new(region));
-        var story = new Story(book) { Way = (from, to) => ways.Meters(from.Stop, from.Front, to.Stop) };
+        var story = new Story(book) { Way = (from, to) => ways.Meters(from.Stop, from.Front, to.Stop), Minute = () => minute };
         var lines = new List<string> { $"{name}: {quest.Quest.Title}" };
         foreach (var spot in book.Spots.Where(s => s.Plays == name))
         {
@@ -27,7 +28,7 @@ static class QuestFacts
         }
         if (quest.Opens is { } waits) lines.Add($"waits at {waits.Spot.Name} for: {(waits.Text == "" ? "nothing" : waits.Text)}{(waits.EveryTime ? ", every time" : ", once")}");
 
-        string Pays(PlayedQuest one) => string.Join(", ", story.PaysOf(one).Select(p => FormattableString.Invariant($"{Story.Money(p.Yen)}{(p.Pay.Per100 > 0 ? $" for {p.Meters:0} m, {p.Meters / Speed:0} s at 40 km/h" : "")}")));
+        string Pays(PlayedQuest one) => string.Join(", ", story.PaysOf(one).Select(p => FormattableString.Invariant($"{Story.Money(p.Yen)}{(p.Pay.ByWay ? $" for {p.Meters:0} m, {p.Meters / Speed:0} s at 40 km/h" : "")}")));
         var rows = quest.Rows.Select(r => r.Action).OfType<QuestActions.Pay>().ToList();
         if (rows.Count == 0) lines.Add("pays nothing");
         else if (quest.Customers.ToList() is { Count: > 0 } customers)

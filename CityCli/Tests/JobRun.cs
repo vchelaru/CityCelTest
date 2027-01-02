@@ -219,6 +219,8 @@ static class JobRun
             Until(() => story.Playing == null, "the end");
             See($"{with} paid");
             lines.Add($"{with}: paid {game.Purse.Money - before}");
+            Until(() => game.Dashboard.MoneyShown.Contains('+'), "the gain on the money plate");
+            lines.Add($"{with} the gain: {game.Dashboard.MoneyShown}");
             Stand(shop.Place);
         }
         void Again() { Stand(shop.Place + new Flat(40, 0)); Stand(shop.Place); Hint(); }

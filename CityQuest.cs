@@ -110,7 +110,7 @@ public sealed partial class CityGame
         }
         bool refuses = _story.Refuses(quest);
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
-        var lines = refuses ? [] : OfferLines(quest);
+        var lines = refuses ? [] : _story.Offers(quest);
         Session?.Note(FormattableString.Invariant($"quest offered={quest.Quest.Name} damage={DamagePercent} refuses={(refuses ? 1 : 0)} ms={System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds:F0}"));
         if (refuses) { PlayQuest(quest); return; }
         _pause.Ask(quest.Quest.Title, lines, [("Yes", () => PlayQuest(quest))], () =>
@@ -120,8 +120,6 @@ public sealed partial class CityGame
         }, "No");
     }
 
-    /// <summary>Every offer has this form: the pay and nothing else, and no line for a quest that pays nothing.</summary>
-    internal static List<string> OfferLines(PlayedQuest quest) => quest.Rows.Select(r => r.Action).OfType<QuestActions.Pay>().Select(p => p.Offered).ToList();
 
     long _earned, _repaired;                                                    // in the quest that plays
 

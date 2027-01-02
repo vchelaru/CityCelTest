@@ -35,7 +35,7 @@ public class JobRunTests(Xunit.Abstractions.ITestOutputHelper output)
             ,,carries,,small
             go,{customer},drive,,Bring the roses to {customer}
             there,,say,{customer},Lovely!
-            ,,pay,,1000 and 100 per 100 m
+            ,,pay,,by the minute
             ,,end,,
             """);
         return f;
@@ -49,11 +49,15 @@ public class JobRunTests(Xunit.Abstractions.ITestOutputHelper output)
         output.WriteLine(told.Text);
         Assert.True(told.Code == 0, told.Text);
         var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).Where(l => l.Length == 2).GroupBy(l => l[0]).ToDictionary(g => g.Key, g => g.First()[1]);
+        long all = 0;
         foreach (var with in new[] { "Enter", "A" })
         {
-            Assert.StartsWith("Roses | ¥1,000 + ¥100 per 100 m | [Yes] | [No];", said[$"{with} the offer"]);
-            Assert.Matches("Take these to (the Old Inn|Cafe Blue). They pay ¥1,", said[$"{with} the load"]);
-            Assert.Matches(@"^paid 1\d\d0$", said[with]);
+            var offer = System.Text.RegularExpressions.Regex.Match(said[$"{with} the offer"], @"^Roses \| (¥[\d,]+) \| \[Yes\] \| \[No\];");     // one number: what this delivery pays
+            Assert.True(offer.Success, said[$"{with} the offer"]);
+            string pay = offer.Groups[1].Value;
+            Assert.Matches($"Take these to (the Old Inn|Cafe Blue). They pay {pay}\\.", said[$"{with} the load"]);
+            Assert.Equal($"paid {pay.Replace("¥", "").Replace(",", "")}", said[with]);
+            Assert.EndsWith($" +¥{all += long.Parse(pay.Replace("¥", "").Replace(",", ""))}", said[$"{with} the gain"]);      // and the money plate shows that gain, on top of one that still stands there
         }
         Assert.Contains("carries Small", said["A the drive"]);
         Assert.Contains("Not in that car!", said["dented without money"]);
@@ -72,8 +76,8 @@ public class JobRunTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.True(told.Code == 0, told.Text);
         Assert.Contains("open 7:00 to 18:00", told.Text);
         Assert.Contains("until 20:00, Mika: We're closed.", told.Text);
-        Assert.Matches(@"the Old Inn \(inn\): ¥1,\d\d0 for \d+ m, \d+ s at 40 km/h", told.Text);
-        Assert.Contains("Cafe Blue (cafe): ¥1,", told.Text);
+        Assert.Matches(@"the Old Inn \(inn\): ¥[\d,]+0 for \d+ m, \d+ s at 40 km/h", told.Text);
+        Assert.Contains("Cafe Blue (cafe): ¥", told.Text);
         Assert.Contains("damage 39 %, with the money for the repair: begins", told.Text);
         Assert.Contains("damage 40 %, without the money for the repair: refused: Not in that car!", told.Text);
         Assert.DoesNotContain("no spot starts it", f.Run("talk").Text);
