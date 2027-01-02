@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Multiplayer](multiplayer.md)
 
-<a href="multiplayer.md"><img src="2027-01-01-multiplayer/note-host.jpg" width="360" alt="Proposal, not in the game yet: the host reads this when somebody with another version comes in"></a>
+<a href="multiplayer.md"><img src="2027-01-01-multiplayer/join-text-wrap.jpg" width="360" alt="A long line in the window of Esc ran beyond the window&#x27;s edge at some window sizes; now it wraps inside"></a>
 
 ## [Planes](planes.md)
 
