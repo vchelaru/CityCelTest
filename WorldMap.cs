@@ -99,7 +99,7 @@ sealed class WorldMap
             if (land != null) MapRelief.Rivers(Stroke, there[0].Plan.Land!.Land, view, unit * fine, _water!);
             Roads(Stroke, there.SelectMany(r => r.Freeways).ToArray(), view, unit * fine, new(_picture.Width, _picture.Height));
             sprites.End();
-            device.SetRenderTarget(null);
+            Capture.ToScreen(device);
             foreach (var sign in _signs.Values) sign.Dispose();
             _signs.Clear();
             _streets = there.SelectMany(MapStreet.In).OrderByDescending(s => s.Half).ToArray();

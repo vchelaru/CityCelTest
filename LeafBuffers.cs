@@ -26,7 +26,7 @@ sealed class LeafBuffers : IDisposable
     {
         (_device, _leaves) = (device, leaves);
         _copies = new BitCopy[leaves.Capacity];
-        _bits = new DynamicVertexBuffer(device, BitDeclaration, _copies.Length, BufferUsage.WriteOnly);
+        _bits = new DynamicVertexBuffer(device, BitDeclaration, VulkanSpike.Some(_copies.Length), BufferUsage.WriteOnly);
         // a strip from -1 to 1, with a line along its middle. The shader gives it its outline; dust takes only the outer corners
         var corners = new List<Vector3>();
         var index = new List<ushort>();
@@ -38,9 +38,9 @@ sealed class LeafBuffers : IDisposable
                 int a = i * 3 + k + 1;
                 index.AddRange([(ushort)a, (ushort)(a + 3), (ushort)(a + 1), (ushort)(a + 1), (ushort)(a + 3), (ushort)(a + 4)]);
             }
-        _leaf = new VertexBuffer(device, CornerDeclaration, corners.Count, BufferUsage.WriteOnly);
+        _leaf = new VertexBuffer(device, CornerDeclaration, VulkanSpike.Some(corners.Count), BufferUsage.WriteOnly);
         _leaf.SetData(corners.ToArray());
-        _index = new IndexBuffer(device, IndexElementSize.SixteenBits, index.Count, BufferUsage.WriteOnly);
+        _index = new IndexBuffer(device, IndexElementSize.SixteenBits, VulkanSpike.Some(index.Count), BufferUsage.WriteOnly);
         _index.SetData(index.ToArray());
         (_solid, _dust) = (fx.Techniques["Bits"].Passes[0], fx.Techniques["Dust"].Passes[0]);
     }
@@ -82,10 +82,18 @@ sealed class LeafBuffers : IDisposable
     {
         pass.Apply();
         _bind[0] = new VertexBufferBinding(_leaf);
+#if VULKAN
+        _bind[1] = new VertexBufferBinding(_bits, 0, 1);          // spike of issue 105, as in OwnDraws.Instanced
+#else
         _bind[1] = new VertexBufferBinding(_bits, from, 1);
+#endif
         _device.SetVertexBuffers(_bind);
         _device.Indices = _index;
+#if VULKAN
+        _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, _index.IndexCount / 3, from, count);
+#else
         _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, _index.IndexCount / 3, count);
+#endif
         return 1;
     }
 }

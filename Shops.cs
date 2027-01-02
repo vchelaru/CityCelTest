@@ -91,9 +91,8 @@ public sealed partial class CityGame
     void Earn(long yen)
     {
         _purse.Earn(yen);
-        _earned += yen;
         _dashboard.Gain(yen);
-        Session?.Note(FormattableString.Invariant($"pay quest={_story.Playing?.Quest.Name} yen={yen} money={_purse.Money}"));
+        Session?.Note(FormattableString.Invariant($"pay quest={_story.Playing?.Quest.Name} yen={yen} money={_purse.Money} end={(_story.Closing ? 1 : 0)}"));
     }
     /// <summary>The shop that a quest opened is still open.</summary>
     internal bool QuestShop => _questShop;
@@ -180,7 +179,7 @@ public sealed partial class CityGame
             {
                 _repairsBought.Buy(_station, DamagePercent);
                 Repair();
-                if (_story.Playing != null) _repaired += bill.Costs;
+                if (_story.Closing) _repaired += bill.Costs;
                 Session?.Note(FormattableString.Invariant($"shop repair shop={_station} yen={bill.Costs} repaired={_repairsBought.At(_station):0.###}"));
                 if (bill.Free) Session?.Note("shop repair free");
                 _repairFree = false;                                     // once

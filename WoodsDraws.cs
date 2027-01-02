@@ -102,7 +102,7 @@ sealed class WoodsDraws
         if (_buffer == null || _buffer.VertexCount < Count)
         {
             _buffer?.Dispose();
-            _buffer = new DynamicVertexBuffer(device, places, Copies.Length, BufferUsage.WriteOnly);
+            _buffer = new DynamicVertexBuffer(device, places, VulkanSpike.Some(Copies.Length), BufferUsage.WriteOnly);
             _sent = false;
         }
         if (!_sent && Count > 0) _buffer.SetData(Copies, 0, Count, SetDataOptions.Discard);
