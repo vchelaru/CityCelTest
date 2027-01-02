@@ -9,6 +9,14 @@ spot paint_shop
   name Hana's Paint Shop
   opens paint_shop
 
+# the same kind in Watase: in the lane before the white storehouse on the road in from Shinto, in the west
+spot paint_shop_watase
+  place Watase -1058.1,-375.8
+  radius 6
+  action Paint
+  name Sumi's Paint Shop
+  opens paint_shop
+
 # in front of the workshop on the main road
 spot repair_shop
   place Yunohana 105.9,-3.6
@@ -31,6 +39,14 @@ spot gas_station
   radius 5
   action Buy gas
   name Kenji's Gas Station
+  opens gas_station
+
+# the same in Watase: on the forecourt of the filling station on the road in from Shinto, in the west, between the road and the pumps
+spot gas_station_watase
+  place Watase -969.8,-392.7
+  radius 5
+  action Buy gas
+  name Jiro's Gas Station
   opens gas_station
 
 # in front of the garage across the field from the factory
