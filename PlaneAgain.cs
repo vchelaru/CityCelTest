@@ -75,7 +75,7 @@ public static class PlaneAgain
     }
 
     const float Widest = 6000, Coarse = 70, FieldsApart = 300;      // m
-    const int MostFields = 16;
+    const int MostFields = 4;
 
     /// <summary>Beyond Reach, where the land isn't made yet: what the plan of the land says is level, dry and long enough, the closest first. Each has to be looked at with Search once its land is there.
     /// at: in the world. ground: the height there, or null in water, in a town and beyond the map. open: whether no wood is there, asked only where the ground is good. In short steps, null in each but the last.</summary>

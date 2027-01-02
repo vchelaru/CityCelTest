@@ -160,7 +160,7 @@ public class PlaneAgainTests(ITestOutputHelper output)
         output.WriteLine(string.Join(" ", found));
         Assert.InRange(found[0].Length(), 1950, 2200);
         Assert.All(found, f => Assert.InRange(f.Y, 1950, 2400));
-        Assert.Equal(16, found.Length);
+        Assert.Equal(4, found.Length);
         Assert.Empty(PlaneAgain.Fields(_ => null, default).Last()!);
     }
 }

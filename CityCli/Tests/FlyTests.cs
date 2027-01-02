@@ -56,6 +56,23 @@ public class FlyTests
         Assert.Equal("True", said["a last hit is shown before"]);
     }
 
+    /// <summary>More than 1 km from where the flight began: it stands again beside the crash, twice, and the keys take it off from there.</summary>
+    [Fact]
+    public void After_a_crash_it_stands_near_it_and_takes_off_again()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 400,0", here: false);
+        var (text, code) = f.Draw(["fly-crash", Environment.GetEnvironmentVariable("PICTURES") ?? "", "-600,-600,3.9", "500,700,30,o2u"]);
+        Assert.True(code == 0, text);
+        var lines = text.Split('\n');
+        foreach (string line in lines[1..3])
+        {
+            Assert.Matches(@"crash=(4[89]\d|5[0-4]\d)\.\d,(6[89]\d|7[0-4]\d)\.\d ", line);
+            Assert.InRange(float.Parse(System.Text.RegularExpressions.Regex.Match(line, @" away=(\d+) ").Groups[1].Value), 0, 100);
+            Assert.EndsWith("fades False, 0.0 m/s, 0.0 m high", line);
+        }
+        Assert.StartsWith("up again: True", lines[3]);
+    }
+
     [Fact]
     public void The_dial_of_the_height_goes_around_and_its_digits_show_all_of_it()
     {
