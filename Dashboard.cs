@@ -18,9 +18,7 @@ namespace CityCelTest;
 public sealed class Dashboard
 {
     const float Size = 188, Margin = 14, From = 225, Sweep = 270;           // degrees, counterclockwise from the right
-    static readonly string[] GasNames = ["E", "", "F"];
     static readonly string[] PowerNames = ["0", "", "1"];
-    static readonly string[] GearNames = Enumerable.Range(0, 20).Select(i => i == 0 ? "R" : i.ToString()).ToArray();
 
     static readonly string[] Times = Enumerable.Range(0, 1440).Select(i => $"{i / 60}:{i % 60:00}").ToArray();          // of every minute
 
@@ -83,7 +81,8 @@ public sealed class Dashboard
     const float Low = .13f;                                                     // of a tank: from here on a lamp blinks
     ContainerRuntime _dry = null!;                                              // what to do without gas
     RectangleRuntime _lamp = null!;
-    RectangleRuntime _speed = null!, _rpm = null!, _gas = null!;
+    RectangleRuntime _speed = null!, _rpm = null!, _gas = null!;             // the needles of the plane's dials
+    Cluster? _cluster;                                                          // the instruments of a car, which has none of those
     TextRuntime _lampText = null!, _gear = null!, _clock = null!;
     float _speedTop, _rpmTop;
     int _shownGear, _shownTime;
@@ -127,15 +126,30 @@ public sealed class Dashboard
         _faces.Clear();
         _keptTexts.Clear();
         _stale = true;
-        _speedTop = plane ? 280 : MathF.Ceiling(car.TopSpeed * 1.08f / 20) * 20;
+        // a number every so many km/h, and the last of them a little above what the car can do
+        float most = car.TopSpeed * 1.08f, step = most > 280 ? 60 : most > 160 ? 40 : 20;
+        _speedTop = plane ? 280 : MathF.Ceiling(most / step) * step;
         _heightDial = plane;
         _rpmTop = plane ? 1 : MathF.Ceiling(car.Redline / 1000 + .4f) * 1000;
-        _rpm = plane ? HeightDial(Margin + Size - 1, .6f) : Dial(Margin + Size - 1, .6f, _rpmTop / 1000, 2, 2, "rpm", (car.Redline / 1000, _rpmTop / 1000));
+        _cluster = null;
+        if (!plane)
+        {
+            // a car has its instruments on one piece of paper
+            _cluster = new Cluster(_speedTop, step, _rpmTop, car.Redline, Low);
+            _root.AddChild(_cluster.Live);
+            _low.Add(_cluster.Live);
+            _kept.AddChild(_cluster.Face);
+            _faces.Add(_cluster.Face);
+            yield return null;
+        }
+        else
+        {
+        _rpm = HeightDial(Margin + Size - 1, .6f);
         yield return null;
         // on top of the other small one, so that all of them take no more of the width than before
-        _gas = Dial(Margin + Size + 5, .5f, 1, .5f, 2, plane ? "power" : "gas", plane ? null : (.02f, Low), Margin + Size * .6f - 3, plane ? PowerNames : GasNames);
+        _gas = Dial(Margin + Size + 5, .5f, 1, .5f, 2, "power", null, Margin + Size * .6f - 3, PowerNames);
         yield return null;
-        _speed = Dial(Margin, 1, _speedTop, _speedTop > 280 ? 60 : _speedTop > 160 ? 40 : _speedTop > 80 ? 20 : 10, 2, "km/h", null);
+        _speed = Dial(Margin, 1, _speedTop, 40, 2, "km/h", null);
         yield return null;
         // an arrow for each blinker, in the corners above the speedometer that its disc leaves free
         _turn ??= WorldMap.Arrow(_device, new Color(70, 225, 95));
@@ -157,11 +171,12 @@ public sealed class Dashboard
         badge.Y = -Margin;
         _root.AddChild(badge);
         _low.Add(badge);
-        badge.Visible = !plane;
+        badge.Visible = false;                                              // a plane has no gears
         _gear = Text("1", 37, Ink);
         badge.AddChild(_gear);
         _gear.Anchor(Anchor.Center);
         _shownGear = 1;
+        }
         MapFrame();
         // as the words of the key hints, which move up by a line while it is there
         _far = Panels.Text(16, Microsoft.Xna.Framework.Color.White);
@@ -492,7 +507,7 @@ public sealed class Dashboard
     public bool ShowHints { get; set; } = true;
 
     /// <summary>For tests: where the needle of the gas points, 0 to 1, and what else shows.</summary>
-    internal string GasShown => FormattableString.Invariant($"{(From - _gas.Rotation) / Sweep:F2}{(_lamp.Visible ? " lamp" : "")}{(_dry.Visible ? " message" : "")}");
+    internal string GasShown => FormattableString.Invariant($"{_cluster?.Gas ?? (From - _gas.Rotation) / Sweep:F2}{(_cluster?.Low ?? _lamp.Visible ? " lamp" : "")}{(_dry.Visible ? " message" : "")}");
 
     /// <summary>For tests: what the line above the map says of the way to the destination, or "none" without one.</summary>
     internal string FarShown => _far.Visible ? _farInside.Text! : "none";
@@ -503,12 +518,14 @@ public sealed class Dashboard
     internal string OthersShown => string.Join(' ', _others.Where(o => o.Visible).Select(o => FormattableString.Invariant($"{(o.Rotation % 360 + 360) % 360:0}")));
 
     /// <summary>For tests: the arrow of a blinker that is lit at this moment.</summary>
-    internal string SignalShown => _turns[0].Visible ? "left" : _turns[1].Visible ? "right" : "none";
+    internal string SignalShown => _cluster?.Signal ?? (_turns[0].Visible ? "left" : _turns[1].Visible ? "right" : "none");
 
     static float Angle(float value, float top) => From - Sweep * Math.Clamp(value / top, 0, 1);
 
     /// <summary>What the needles point at, read back from their angles. In the plane its height in place of the rpm, which its needle alone doesn't tell.</summary>
-    public string Shown => $"{(From - _speed.Rotation) / Sweep * _speedTop:F1} km/h {(_heightDial ? $"{Height:F0} m" : $"{(From - _rpm.Rotation) / Sweep * _rpmTop:F0} rpm")} {_gear.Text}";
+    public string Shown => _cluster is { } c ? $"{c.Speed:F1} km/h {c.Turns:F0} rpm {c.Gear}" : $"{(From - _speed.Rotation) / Sweep * _speedTop:F1} km/h {Height:F0} m {_gear.Text}";
+    /// <summary>For tests: the speed that a car's instruments say as a number.</summary>
+    internal string SpeedNumber => _cluster?.Number ?? "none";
 
     /// <summary>At the beginning of a frame, before anything is drawn: draws what stands still into its picture again, if it changed or the size did. size: of the picture that it will be shown in.</summary>
     public void Keep(Point size)
@@ -589,6 +606,7 @@ public sealed class Dashboard
     {
         var window = _device.Viewport;
         float unit = window.Height / 720f;
+        long before = _device.Metrics.DrawCount;
         // darker with the shade, and with a little of its color
         var shade = System.Numerics.Vector3.Min(Look.Apply(look.Shadow, System.Numerics.Vector3.One), System.Numerics.Vector3.One);
         float bright = shade.X * .299f + shade.Y * .587f + shade.Z * .114f;
@@ -629,20 +647,24 @@ public sealed class Dashboard
             if (route != null) _route.Draw(route, map, car, middle, MapRadius * unit, 9 * unit);
         }
         if (car.Heading != _shownNorth) North(car.Heading);
-        _speed.Rotation = Angle(MathF.Abs(car.Speed) * 3.6f, _speedTop);
-        if (_heightDial) ShowHeight();
-        else _rpm.Rotation = Angle(car.Rpm, _rpmTop);
-        _gas.Rotation = Angle(gas, 1);
-        bool lit = !_plane && (gas <= 0 || gas < Low && time.TotalGameTime.TotalSeconds % 1 < .6);
-        if (_lamp.Visible != lit) (_lamp.Visible, _lampText.Color) = (lit, lit ? Microsoft.Xna.Framework.Color.White : Color("yellow"));
-        for (int i = 0; i < 2; i++) if (_turns[i].Visible != (signal == 1 - 2 * i)) _turns[i].Visible = signal == 1 - 2 * i;
+        if (_cluster != null) _cluster.Show(MathF.Abs(car.Speed) * 3.6f, car.Rpm, car.Gear, gas, signal, gas <= 0 || gas < Low && time.TotalGameTime.TotalSeconds % 1 < .6);
+        else
+        {
+            _speed.Rotation = Angle(MathF.Abs(car.Speed) * 3.6f, _speedTop);
+            ShowHeight();
+            _gas.Rotation = Angle(gas, 1);
+        }
         bool dry = !_plane && gas <= 0 && keys;
         if (_dry.Visible != dry) _dry.Visible = dry;
-        if (car.Gear != _shownGear) _gear.Text = GearNames[Math.Max(_shownGear = car.Gear, 0)];
         _tag.Money = _has;
         _tag.Show(time.TotalGameTime.TotalSeconds);
         int now = Minute(hour, step);
         if (now != _shownTime) _clock.Text = Times[_shownTime = now];
+        long gum = _device.Metrics.DrawCount;
         Hud.Draw(Layer, new(window.Width, window.Height));
+        Draws = ((int)(_device.Metrics.DrawCount - before), (int)(_device.Metrics.DrawCount - gum));
     }
+
+    /// <summary>For tests: the draws of the last frame for all of this, and those of them that Gum made for what moves.</summary>
+    internal (int All, int Moving) Draws { get; private set; }
 }
