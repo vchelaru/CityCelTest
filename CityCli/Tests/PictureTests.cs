@@ -325,6 +325,19 @@ public class PictureTests
         if (with == "keys") Assert.Equal("name ''", f.DrawAnew("first-name"));
     }
 
+    /// <summary>A browser can join by a code alone, so its window offers nothing else. CityWeb/join.mjs does it in a real page.</summary>
+    [Fact]
+    public void The_window_of_a_page_joins_by_a_code_and_offers_nothing_else()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("join-code", "page");
+        Assert.True(code == 0, text);
+        Assert.Equal(["rows: Main Join a game", "rows: Join Back, Join Join with a code, Join box 0", "no such game: Code box 0, says No game has that code. Is it typed right, and is the host still in the game?",
+            "games at home are looked for: False, steps: True", "joined over the internet: True, closed, at the host Victor, ZOE"], text.Split('\n').Where(l => !l.StartsWith("step: ")));
+        Assert.DoesNotContain("home network", text);
+    }
+
     /// <summary>The command "join-code", see Program.cs: the signaling is Tests/signaling.py on this computer, and the channel is a real one, which there is for Windows only.</summary>
     [Theory, InlineData("keys"), InlineData("pad")]
     public void A_code_alone_finds_the_game_at_home_or_through_the_signaling_and_the_host_reads_whether_it_can_be_found(string with)

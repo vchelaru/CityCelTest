@@ -48,6 +48,7 @@
         <div id="status"></div>
     </div>
     <script type="module">
+        import { cityNet } from "./net.js";
         const canvas = document.getElementById("canvas"), loading = document.getElementById("loading"), status = document.getElementById("status"), ring = document.getElementById("ring"), share = document.getElementById("share");
         const fail = text => { status.textContent = text; loading.className = "failed"; document.body.append(loading); document.documentElement.dataset.state = "failed"; };
 
@@ -69,6 +70,7 @@
             const count = new TransformStream({ transform(part, out) { bytes.here += part.length; turn(); out.enqueue(part); } });
             return new Response(packed.body.pipeThrough(count).pipeThrough(new DecompressionStream("gzip")), { headers: { "Content-Type": "application/wasm" } });
         };
+        globalThis.cityNet = cityNet(load.bind(globalThis));         // for playing together, see CityWeb/PageNet.cs
         const content = unpack("Content.tar").then(async r => {
             const tar = r.ok ? new Uint8Array(await r.arrayBuffer()) : [], files = new Map();
             const text = (at, length) => new TextDecoder().decode(tar.subarray(at, at + length)).split("\0")[0];

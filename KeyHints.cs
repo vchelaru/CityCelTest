@@ -10,7 +10,7 @@ namespace CityCelTest;
 /// <summary>The keys that a player needs and what they do, in a column above the round map, or the buttons of the gamepad when that was used last. Without a plate: an outline keeps the words readable on any street.</summary>
 sealed class KeyHints
 {
-    static readonly string Menu = OperatingSystem.IsBrowser() ? "Menu" : "Menu, play together";
+    const string Menu = "Menu, play together";
     const string Hide = "Hide these hints";
     /// <summary>What F does, and in Story Mode, where a repair costs money.</summary>
     public const string Repairs = "Repair, fill up", Fills = "Fill up";

@@ -38,6 +38,7 @@ public static class Meeting
     {
         MeetWhy.Stun => "This computer can't find out its address in the internet. Its network or a firewall may block that.",
         MeetWhy.NoWay => "No way to the host through the routers was found. Some networks (phones, companies, VPNs) let no game through.",
+        MeetWhy.Library when OperatingSystem.IsBrowser() => "This browser has no WebRTC, which games over the internet need, or it is switched off.",
         MeetWhy.Library => "This computer lacks what games over the internet need: datachannel.dll beside the game, and Microsoft's Visual C++ runtime.",
         _ => ((SignalWhy)why).Text(),
     };
@@ -58,10 +59,10 @@ public static class Meeting
 
     internal static bool Outside(string sdp) => sdp.Contains(" typ srflx");
 
-    /// <summary>On another thread, so that the one of the game never waits for the internet. Whatever a signaling throws is Unreachable.</summary>
+    /// <summary>On another thread, so that the one of the game never waits for the internet. In a browser there is none, and what the page is asked for (CityWeb/PageNet.cs) never waits. Whatever a signaling throws is Unreachable.</summary>
     internal static Task<T> Off<T>(Func<Task<T>> asks)
     {
-        if (Inline) return asks();
+        if (Inline || OperatingSystem.IsBrowser()) return asks();
         var task = Task.Run(asks);
         Asked?.Invoke(task);
         return task;
