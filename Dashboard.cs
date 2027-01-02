@@ -22,6 +22,9 @@ public sealed class Dashboard
 
     static readonly string[] Times = Enumerable.Range(0, 1440).Select(i => $"{i / 60}:{i % 60:00}").ToArray();          // of every minute
 
+    /// <summary>The minutes between two times that the player's clock shows.</summary>
+    public const int Step = 5;
+
     /// <summary>The time of day as text, in steps of so many minutes.</summary>
     public static string Clock(double hour, int step = 1) => Times[Minute(hour, step)];
     static int Minute(double hour, int step) => (int)(hour * 60 + .01) / step * step % 1440;
