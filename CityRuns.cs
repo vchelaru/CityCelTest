@@ -30,11 +30,12 @@ public sealed class CityRuns
     /// Wide: with the map, so many meters from left to right. 0: as M opens it.
     /// Stays: the car is where the last picture left it, and Talk drives it on.
     /// Hits: Beside is from the car of the traffic that was hit last.
+    /// Trains: the seconds of the drive at which they are where the picture shows them.
     /// Drawn: gets what each of some frames took to draw this place, of which there is no picture then. Not all frames draw the same.
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
         float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, Vector3? Fire = null, (string Freeway, double Share, bool Back)? On = null,
-        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null, bool Paused = false, string? In = null, bool Stays = false, (string Road, double At, bool Back)? Street = null, Action<CelRenderer>? Drawn = null, double Wide = 0, bool Hits = false);
+        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, double? Trains = null, Func<CityGame, bool>? Talk = null, bool Paused = false, string? In = null, bool Stays = false, (string Road, double At, bool Back)? Street = null, Action<CelRenderer>? Drawn = null, double Wide = 0, bool Hits = false);
 
     static readonly Shot[] Places =
     {
@@ -977,6 +978,7 @@ public sealed class CityRuns
         if (s.To != null) game.ChangeTo(s.To);
         if (s.Talk != null && !s.Talk(game)) return Next(game);
         game.LookAround(s.Arrows.X, s.Arrows.Y, 1);
+        game.TrainsAt = s.Trains;
         game.Drive(default, 0);
         var eye = s.Eye;
         var target = s.Target;

@@ -2,7 +2,7 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Sun and sky](sun-and-sky.md) · [Maps and interface](maps-and-interface.md) · [Title](title.md) · [Shops](shops.md) · [Weather](weather.md) · [Interface](interface.md) · [Towns](towns.md) · [Quests](quests.md) · [Marks](marks.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Sun and sky](sun-and-sky.md) · [Maps and interface](maps-and-interface.md) · [Title](title.md) · [Shops](shops.md) · [Weather](weather.md) · [Interface](interface.md) · [Towns](towns.md) · [Quests](quests.md) · [Marks](marks.md) · [Traffic](traffic.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Countryside](countryside.md)
 
 ## [Sun and sky](sun-and-sky.md)
 
@@ -39,6 +39,10 @@ Click a topic to see all its pictures, newest first.
 ## [Marks](marks.md)
 
 <a href="marks.md"><img src="2027-01-02-marks/137-before-after.jpg" width="360" alt="Mark 137: the circle of a spot on a road ends where the lots begin (before: radius 10 m through the houses)"></a>
+
+## [Traffic](traffic.md)
+
+<a href="traffic.md"><img src="2027-01-02-traffic/demoloop.jpg" width="360" alt="The demo loop through Shinto, Watase and Sakura: a platform in Shinto, the line on the map, a local train on two tracks, and the cut below a road"></a>
 
 ## [Night](night.md)
 
@@ -167,10 +171,6 @@ Click a topic to see all its pictures, newest first.
 ## [People](people.md)
 
 <a href="people.md"><img src="2026-12-29-people/sakura-at-night.jpg" width="360" alt="People in a quiet street at night (switched off for now)"></a>
-
-## [Traffic](traffic.md)
-
-<a href="traffic.md"><img src="2026-12-29-traffic/blinkers-far.jpg" width="360" alt="Blinkers of the traffic cars from farther away"></a>
 
 ## [Countryside](countryside.md)
 

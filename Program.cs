@@ -36,6 +36,8 @@ if (Array.IndexOf(args, "--stripes") is >= 0 and var stripes)      // issue 105:
     return;
 }
 if (Array.IndexOf(args, "--plan") is >= 0 and var p) CityFiles.OtherPlan = Path.GetFullPath(args[p + 1]);      // another file in place of city.txt, as in citycli
+// the city has no railway over the land yet, so that playing together with one is tested in the rail world of the tests
+if (args.Contains("--together") && args.Contains("--rails")) (CityFiles.OtherPlan, CityFiles.OtherLand) = (Path.GetFullPath("Tests/rail_world.txt"), Path.GetFullPath("Tests/rail_world_land.txt"));
 bool pair = args.Contains("--pair"), hidden = args.Contains("--shots") || args.Contains("--bench") || args.Contains("--costs") || args.Contains("--turns") || args.Contains("--memory") || args.Contains("--night-bench") || args.Contains("--sharpness-bench") || args.Contains("--night-drive") || args.Contains("--drive") || args.Contains("--cross") || args.Contains("--map") || args.Contains("--follow") || Hidden.Asked;
 if (hidden) Hidden.Prepare();
 else Crash.Tell = CrashBox.Show;                // a run without a window never shows one

@@ -100,7 +100,7 @@ public sealed class Driven(Func<List<(string Name, string Text)>, IWorld> world)
     TrainBodies? _trains;
     long _stepped;                                          // since the things began
 
-    void Rails() => _trains?.Use(Car.World is World { Region: { } region } ? TrainBodies.Of(region) : []);
+    void Rails() => _trains?.Use(Car.World is World { Region: { } region } ? new[] { region } : []);
 
     void Stepped(Car car)
     {

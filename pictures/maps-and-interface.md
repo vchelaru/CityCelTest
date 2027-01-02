@@ -22,6 +22,12 @@ The rear-view mirror is back in reverse, and the view no longer snaps to the bac
 <a href="2027-01-02-maps-and-interface/clock-money-gain-steps.jpg"><img src="2027-01-02-maps-and-interface/clock-money-gain-steps.jpg" width="480" alt="Money comes in: the plate opens, the line appears, stands 2 seconds, is counted over, goes, and the plate closes"></a><br>
 Money comes in: the plate opens, the line appears, stands 2 seconds, is counted over, goes, and the plate closes
 
+<a href="2027-01-02-maps-and-interface/map-railway-close.jpg"><img src="2027-01-02-maps-and-interface/map-railway-close.jpg" width="480" alt="The same railway from closer by, where it runs under a road"></a><br>
+The same railway from closer by, where it runs under a road
+
+<a href="2027-01-02-maps-and-interface/map-railway-far.jpg"><img src="2027-01-02-maps-and-interface/map-railway-far.jpg" width="480" alt="A railway over the land on the map that M opens: thicker where it has two tracks, dashes in its tunnel"></a><br>
+A railway over the land on the map that M opens: thicker where it has two tracks, dashes in its tunnel
+
 ## 2027-01-01
 
 <a href="2027-01-01-maps-and-interface/clock-money-shop.jpg"><img src="2027-01-01-maps-and-interface/clock-money-shop.jpg" width="480" alt="A shop shows the money in the same plate, without a label"></a><br>

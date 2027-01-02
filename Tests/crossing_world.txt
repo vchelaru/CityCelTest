@@ -1,0 +1,19 @@
+# The world of the tests about country roads that cross a railway over the land at grade: two small towns on flat land, two roads between them, and a line that runs across both.
+# It has two tracks where it crosses the first road, and one where it crosses the second.
+
+hub Kita 北 at 0,0
+road Hon  main   -60,0   -> 210,0
+road Tate street 40,0    -> 40,-130
+road Ura  street 0,-130 -> 170,-130
+road Mage street 170,0   -> 170,-130
+
+hub Mina 南 at 1300,60 seed=2
+road Hon  main   -60,0   -> 210,0
+road Tate street 40,0    -> 40,-130
+road Ura  street 0,-130 -> 170,-130
+road Mage street 170,0   -> 170,-130
+
+freeway Hata 畑 Kita.Hon east -> Mina.Hon west
+freeway Hara 原 Kita.Hon west -> Mina.Hon east
+
+rails Sen 線 both trains=local,freight 700,-700 -> double=700 660,450 -> 700,1500

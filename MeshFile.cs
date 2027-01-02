@@ -54,6 +54,37 @@ sealed class MeshFile
             Corners[i] = new() { Position = position, Normal = normal, Light = light, Mid = mid, Shade = shade };
             Of[i] = material;
         }
+        if (Catalog.Kind(Path.GetFileNameWithoutExtension(path)) == "traincar") (Corners, Of, Index, Edges) = BothSides();
+    }
+
+    /// <summary>
+    /// The cars of the trains have doors, windows and wheels only on their right side: the train that they were made from was seen from there. What the left side lacks is the same, mirrored.
+    /// A model that has both sides stays as it is.
+    /// </summary>
+    (SolidVertex[], int[], int[], Edge[]) BothSides()
+    {
+        const float side = 1;                                       // m from the middle: what lies farther out is a side
+        static Vector3 Over(Vector3 v) => v with { Y = -v.Y };
+        static (int, int, int) At(Vector3 v) => ((int)MathF.Round(v.X * 1000), (int)MathF.Round(v.Y * 1000), (int)MathF.Round(v.Z * 1000));
+        string Face(int t, bool over) => string.Join(' ', Enumerable.Range(t, 3).Select(k => At(over ? Over(Corners[Index[k]].Position) : Corners[Index[k]].Position)).Order()) + Of[Index[t]];
+        var there = Enumerable.Range(0, Index.Length / 3).Select(t => Face(t * 3, false)).ToHashSet();
+        var (corners, of, index, edges) = (Corners.ToList(), Of.ToList(), Index.ToList(), Edges.ToList());
+        for (int t = 0; t < Index.Length; t += 3)
+        {
+            if (Enumerable.Range(t, 3).Any(k => Corners[Index[k]].Position.Y > -side) || there.Contains(Face(t, true))) continue;
+            foreach (int k in new[] { t, t + 2, t + 1 })
+            {
+                var c = Corners[Index[k]];
+                var n = c.Normal.ToVector4();
+                index.Add(corners.Count);
+                corners.Add(c with { Position = Over(c.Position), Normal = new(n with { Y = -n.Y }) });
+                of.Add(Of[Index[k]]);
+            }
+        }
+        var lines = Edges.Select(e => (At(e.A), At(e.B))).ToHashSet();
+        foreach (var e in Edges)
+            if (e.A.Y < -side && e.B.Y < -side && !lines.Contains((At(Over(e.A)), At(Over(e.B)))) && !lines.Contains((At(Over(e.B)), At(Over(e.A))))) edges.Add(e with { A = Over(e.A), B = Over(e.B), N0 = Over(e.N0), N1 = Over(e.N1) });
+        return (corners.ToArray(), of.ToArray(), index.ToArray(), edges.ToArray());
     }
 
     /// <summary>Whether the model of this file has one of these materials, without its corners being read. A model that is made in code counts as having them.</summary>
