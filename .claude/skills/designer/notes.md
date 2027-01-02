@@ -253,3 +253,9 @@ The user, 2026-12-31: "can we get one big city that has everything, small parts,
 - Paint (user, 2027-01-02): each paint in the shop has its own fixed price, the cheapest 5 minutes, each next one in the list roughly 20 % more; the order of buying changes nothing. Prices are clear numbers (steps of 500 or 1,000) with small jumps, so that no formula shows: 5,000, 6,000, 7,000, 8,500, 10,000, 12,000, 14,500, 17,500, 21,000, 25,000. A paint bought for a car stays that car's forever; another car needs its own purchases.
 - The ram bar costs 60 minutes (user, 2027-01-02): it removes most repair bills for good, so it isn't a first upgrade step. The 15 minutes are kept for the first bar of a real upgrade (speed, grip) when those exist.
 - Repair (user, 2027-01-02): "users get in wrecks all the time. This needs to be beginner friendly." A full repair of the kei costs 3.5 minutes (between the 2 they named and the 5 the designer proposed), and repair shops give the same discount as gas stations, counted in full repairs. Don't raise what wrecks cost to make another system matter; lower the other thing's price instead.
+
+## The second job: the pizza shop (user, 2027-01-02)
+- It unlocks after 10 tofu deliveries: Mrs. Tomo says the pizza place may need drivers, if the player wants to go. The designer works out the dialog.
+- Pizza is tied to painting: the shop hires a car in its blue ("Pizza blue" in the paint shop).
+- Being drafted on branch `pizza`. Proposed by the designer and not agreed yet: a pizza that arrives in time pays a tip; being late costs nothing.
+- Faces: one generic face for every speaker without a picture, until the game's style is settled (branch `generic-face`).
