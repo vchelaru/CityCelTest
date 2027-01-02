@@ -14,14 +14,14 @@ public sealed class Costs
     readonly record struct Place(string Name, string Time, double Draws, double Triangles, double Bytes, double Colored, double Calls);
 
     const string Budget = "budget.txt";
-    int Warm => Reverse ? 120 : 8;           // the view has turned back after 1.3 s
+    int Warm => Reverse ? 40 : 8;            // the mirror takes a quarter of a second to come down
     const int Counted = 4;                 // after a jump both far shadow maps are drawn at once, and things are made at their first use. Later the maps take turns, so an even number
     readonly Place[] _places = Read(File.ReadAllLines(Path.Combine(CityFiles.FindRoot(), Budget)));
     int _place = -1, _n = 1000;                 // past the last frame of a place
     OcclusionQuery? _colored;
     /// <summary>--list: also what each pass draws, by kind of model, and so many kinds of each pass.</summary>
     public bool List;
-    /// <summary>--reverse: the car backs up slowly, and the view looks back. Not what the budget is for.</summary>
+    /// <summary>--reverse: the car backs up slowly, so that the mirror is there. Its draws are counted too, and listed as passes of their own. Not what the budget is for.</summary>
     public bool Reverse;
     /// <summary>--gl: also the calls into OpenGL of a frame by name, see GlCalls. Their number is counted in any case, on a desktop.</summary>
     public bool Gl;
