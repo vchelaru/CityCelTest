@@ -70,6 +70,8 @@ public sealed class SessionLog : IDisposable
         # as 1:590,2:10; 0: a frame so short that its picture may never have shown. Waiting for the screen, all are 1. uneven: the mean of what a frame took more or less than the one before:
         # frames that swing between 12 and 21 ms have 9, and the camera turns in steps of that while the screen shows them evenly. unfocused: how many of the frames ran while the
         # window had no focus. The game sleeps in each of those for "sleeps" ms of the line "screen", so they read like late frames and say nothing about the computer.
+        # gc: how often the garbage collector ran in them, for the generations 0/1/2; a run for an older one counts for the younger ones too. garbage: MB that all threads of the
+        # game allocated in them, garbagemain: of those the thread that draws.
         # sharpness: as chosen in the window of Esc. A replay leaves it out.
         # "late": after "frames", when some of those were late but too short for a line "slow". frames: how many, others: the rest. ms: the mean of the late ones/of the others.
         # parts: as in "slow", the up to four that the late ones spent the most more in, each as its mean in the late ones/in the others. pause, paused: ms of the garbage collector in the
@@ -93,6 +95,7 @@ public sealed class SessionLog : IDisposable
         # "slow": the steps right before it were in a frame of over 30 ms, and twice as long as usual. ms: of it, usual: of the frames before. parts: ms of each part of 1 or more, the longest
         # first; "present" also waits for the graphics card and the screen, and "between" is the time until the next frame. The first draw of a kind of thing, as of "shards", waits for the driver
         # to compile its shader. jit, methods: ms that .NET compiled on the thread that draws, and how many methods. jitbeside, methodsbeside: on all others. pause: ms of the garbage collector.
+        # gc: how often it ran in that frame, for the generations 0/1/2 as in "frames".
         # cpu: ms of all threads of the game together. Much less than ms: it waited, for the card, the driver or other programs. beside: what its other threads made at that time.
         # A replay leaves these four out, too.
         # "jump": the car was put somewhere else under the dark cover, and the picture is back. to: the town, or - in open land. seconds: from the click on. Then its parts, each as
