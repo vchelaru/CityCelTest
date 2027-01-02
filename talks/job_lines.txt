@@ -1,20 +1,37 @@
 # What the owner of a shop adds when the player takes a load, by the moment of the shop's day. A job has them with one row "say of the hour" (quests/README.md).
 # This bucket is for every shop. A shop with a line "bucket <name>" below its spot has its own bucket, a block "lines <name>" like this one: a moment that it has
-# replaces the one here, and a moment that it doesn't have is taken from here. Several rows of one moment: one of them is said.
-# Each moment's line is said once a day, the first time that it fits. "citycli talk <job> --text" says when each moment is for the shop, by its hours.
+# replaces the one here, and a moment that it doesn't have is taken from here.
+# Every load gets one line: that of "last" when it is the last load, otherwise that of the hour. The rows of a moment are said in their order here, and begin again
+# when all were said, so no line is said twice in a row. "citycli talk <job> --text" says when each moment is for the shop, by its hours, and that no hour is without a line.
 #
-#   morning     the first quarter of the shop's open hours, and before 11:30
+#   morning     from opening to 11:30. A shop that opens later has none
 #   midday      11:30 to 13:30
-#   afternoon   from 13:30 to the last hour, once there were 3 deliveries today
+#   afternoon   from 13:30 to the last hour
 #   closing     the last hour before the shop closes
 #   last        a load whose way there and back, at 40 km/h, ends later than 15 minutes before closing on the game's clock. The clock is much faster
 #               than the drive: "citycli talk <job> --text" says for each customer from which hour on its load is the last
 #   closed      Enter at the closed shop while somebody is still inside: in place of the words of its "closed" talk
+#   from 3      after the moment: the line is only said from the third delivery of the day on. Each moment needs a row without it
 #   {closes}    in a line: the hour at which the shop closes, as the clock writes it
 lines job_lines
   morning: A bright day ahead. Don't you love mornings?
+  morning: An early start! The town is just waking up.
+  morning: Good to see you this early.
+  morning: Morning loads go out fresh.
   midday: It's lunch time. People will be excited for this.
-  afternoon: Great job so far. Keep going!
+  midday: The kitchens are busy now. This one is wanted.
+  midday: Right on time for lunch.
+  midday: A hungry town today.
+  afternoon: The afternoon is moving along nicely.
+  afternoon: A quiet hour. Good time for a drive.
+  afternoon: Here's the next one.
+  afternoon from 3: Great job so far. Keep going!
+  afternoon from 3: You're getting the hang of this.
+  afternoon from 3: Steady work. I like it.
   closing: Nice job. Remember we close at {closes}, if you want more deliveries.
+  closing: Not long now. We close at {closes}.
+  closing: Still time for a few before {closes}.
   last: This is probably the last delivery of the day. We close soon.
+  last: One more, then we're done for today.
   closed: We're closed, so no more deliveries today. See you tomorrow!
+  closed: That's it for today. Come back tomorrow!
