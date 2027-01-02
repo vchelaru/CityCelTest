@@ -114,9 +114,6 @@ public sealed class Dashboard
     /// <summary>Makes the dials for this car, so the needles always have room.</summary>
     /// <param name="plane">The dials of the plane: how high it is in place of the turns of the engine, and no gas.</param>
     public void Build(CarValues car, bool plane = false) { foreach (var _ in Steps(car, plane)) { } }
-    (CarValues Car, bool Plane) _built;
-    /// <summary>For the proposal: the same dials again, with another Corner.</summary>
-    internal void Again() => Build(_built.Car, _built.Plane);
 
     /// <summary>The same in short steps, for the loading screen.</summary>
     public IEnumerable<object?> Steps(CarValues car, bool plane = false)
@@ -127,7 +124,6 @@ public sealed class Dashboard
         _faces.Clear();
         _keptTexts.Clear();
         _stale = true;
-        _built = (car, plane);
         _speedTop = plane ? 280 : MathF.Ceiling(car.TopSpeed * 1.08f / 20) * 20;
         _heightDial = plane;
         _rpmTop = plane ? 1 : MathF.Ceiling(car.Redline / 1000 + .4f) * 1000;
@@ -191,125 +187,42 @@ public sealed class Dashboard
         _root.AddChild(_dry);                                               // above the hint of a circle
         NameDry();      // above the hint of a circle
 
-        _corner = Corner;
-        _shownMoney = -1;
-        _shownGain = 0;
-        if (_corner == 0)
+        // the clock and under it the money, two plates of one width; what comes in is a line under the money for a while
+        (_shownMoney, _shownGain) = (-1, 0);
+        _root.AddChild(_plate = Panels.Bare());
+        _root.AddChild(_purse = Panels.Bare());
+        foreach (var box in new[] { _plate, _purse })
         {
-            var plate = new RectangleRuntime { Width = 116, Height = 50, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
-            _plate = plate;
-            plate.Anchor(Anchor.TopRight);
-            (plate.X, plate.Y) = (-Margin, Margin);
-            _root.AddChild(plate);
-            var rim = new RectangleRuntime { Width = 108, Height = 42, CornerRadius = 6, IsFilled = false, StrokeColor = Color("chrome"), StrokeWidth = 4 };
-            plate.AddChild(rim);
-            rim.Anchor(Anchor.Center);
-            _clock = Text(Times[_shownTime], 28, Microsoft.Xna.Framework.Color.White);
-            plate.AddChild(_clock);
-            _clock.Anchor(Anchor.Center);
-
-            // the player's money below the clock, as wide as its number, and for a while what came in
-            var purse = new RectangleRuntime { WidthUnits = Gum.DataTypes.DimensionUnitType.RelativeToChildren, Width = 24, Height = 38, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
-            _purse = purse;
-            purse.Anchor(Anchor.TopRight);
-            (purse.X, purse.Y) = (-Margin, Margin + 56);
-            _root.AddChild(purse);
-            purse.AddChild(_money = Text("", 20, Microsoft.Xna.Framework.Color.White));
-            _money.Anchor(Anchor.Center);
-            _root.AddChild(_gain = Text("", 24, ShopPanel.Green));
-            _gain.Anchor(Anchor.TopRight);
-            (_gain.X, _gain.Y, _gain.OutlineThickness, _gain.Visible) = (-Margin - 6, Margin + 98, 2, false);
-            yield break;
-        }
-
-        // the proposals: the rim of the dials, text 8 from it, everything right-aligned and laid out by Arrange
-        ContainerRuntime Rimmed()
-        {
-            var box = Panels.Bare();
             box.Anchor(Anchor.TopRight);
             (box.X, box.Y) = (-Margin, Margin);
-            _root.AddChild(box);
             Panels.Panel(box, 12, _palette);
-            return box;
         }
-        TextRuntime In(GraphicalUiElement box, int size, Color color, string text = "")
-        {
-            var t = Panels.Text(size, color, text);
-            t.Anchor(Anchor.TopRight);
-            box.AddChild(t);
-            return t;
-        }
-        var white = Microsoft.Xna.Framework.Color.White;
-        if (_corner == 2) _plate = Rimmed();
-        var money = Rimmed();
-        _purse = money;
-        if (_corner == 4)
-        {
-            // the time where a car has it: in the speedometer, under the middle. It goes with the dials while somebody talks
-            var at = Panels.Bare();
-            (at.Width, at.Height) = (0, 0);
-            at.Anchor(Anchor.BottomRight);
-            (at.X, at.Y) = (-Margin - Size / 2, -Margin - Size / 2 + 45);
-            _root.AddChild(at);
-            _low.Add(at);
-            _clock = Panels.Text(13, white, Times[_shownTime]);
-            (_clock.XOrigin, _clock.YOrigin) = (HorizontalAlignment.Center, VerticalAlignment.Center);
-            at.AddChild(_clock);
-            _plate = _clock;
-        }
-        else
-        {
-            _clock = In(_corner == 2 ? _plate : money, _corner == 3 ? 21 : 27, _corner == 3 ? Color("chrome") : white, Times[_shownTime]);
-            if (_corner != 2) _plate = _clock;
-        }
-        _money = In(money, 21, white);
-        _gain = In(money, 21, ShopPanel.Green);
-        _gain.Visible = false;
-        _arrange = true;
+        _plate.AddChild(_clock = Panels.Text(27, Microsoft.Xna.Framework.Color.White, Times[_shownTime]));
+        _purse.AddChild(_money = Panels.Text(21, Microsoft.Xna.Framework.Color.White));
+        _purse.AddChild(_gain = Panels.Text(21, ShopPanel.Green));
+        foreach (var text in new[] { _clock, _money, _gain }) text.Anchor(Anchor.TopRight);
+        (_gain.Visible, _arrange) = (false, true);
     }
 
-    /// <summary>For the proposal: which arrangement of the clock and the money the next Build makes. 0: as it was. 1: one plate, two lines. 2: two plates of one width. 3: one low plate, side by side. 4: the money alone, the time in the speedometer.</summary>
-    public static int Corner;
-    int _corner;
     bool _arrange;
-
-    /// <summary>Sizes the plates of a proposal to their text.</summary>
+    /// <summary>Sizes both plates to the widest of their texts, which are 8 from the rim. Without the clock the money is at the top.</summary>
     void Arrange()
     {
         _arrange = false;
-        if (_corner == 0) return;
-        const float pad = 19, up = 14, gap = 3, between = 18;
-        bool clock = _plate.Visible, gain = _gain.Visible;
-        float wc = _clock.GetAbsoluteWidth(), hc = _clock.GetAbsoluteHeight(), wm = _money.GetAbsoluteWidth(), hm = _money.GetAbsoluteHeight(), wg = gain ? _gain.GetAbsoluteWidth() : 0;
-        float sums = Math.Max(wm, wg), y = up;
-        switch (_corner)
-        {
-            case 1:
-                if (clock) { (_clock.X, _clock.Y) = (-pad, y); y += hc + gap; }
-                _purse.Width = Math.Max(sums, clock ? wc : 0) + 2 * pad;
-                break;
-            case 2:
-                float wide = Math.Max(sums, wc) + 2 * pad;
-                (_plate.Width, _plate.Height) = (wide, hc + 2 * up);
-                (_clock.X, _clock.Y) = (-(wide - wc) / 2, up);
-                (_purse.Width, _purse.Y) = (wide, clock ? Margin + hc + 2 * up + 6 : Margin);
-                break;
-            case 3:
-                if (clock) (_clock.X, _clock.Y) = (-pad - sums - between, y);
-                _purse.Width = sums + (clock ? wc + between : 0) + 2 * pad;
-                break;
-            default:
-                _purse.Width = sums + 2 * pad;
-                break;
-        }
-        float right = _corner == 2 ? (_purse.Width - sums) / 2 : pad;
-        (_money.X, _money.Y) = (-right, y);
-        y += hm;
-        if (gain) { (_gain.X, _gain.Y) = (-right, y + gap); y += gap + hm; }
-        _purse.Height = y + up;
+        const float pad = 19, up = 14, gap = 3;
+        bool gain = _gain.Visible;
+        float wc = _clock.GetAbsoluteWidth(), hc = _clock.GetAbsoluteHeight(), wm = _money.GetAbsoluteWidth(), hm = _money.GetAbsoluteHeight();
+        float sums = Math.Max(wm, gain ? _gain.GetAbsoluteWidth() : 0), wide = Math.Max(sums, wc) + 2 * pad, right = (wide - sums) / 2;
+        (_plate.Width, _plate.Height) = (wide, hc + 2 * up);
+        (_clock.X, _clock.Y) = (-(wide - wc) / 2, up);
+        (_purse.Width, _purse.Height, _purse.Y) = (wide, hm + 2 * up + (gain ? gap + hm : 0), _plate.Visible ? Margin + _plate.Height + Between : Margin);
+        (_money.X, _money.Y, _gain.X, _gain.Y) = (-right, up, -right, up + hm + gap);
     }
+    const float Between = 6;
+    /// <summary>For tests: where the plates of the clock and the money are, "none" for one that doesn't show.</summary>
+    internal string CornerShown => string.Join("; ", new[] { _plate, _purse }.Select(b => b.Visible ? FormattableString.Invariant($"{b.GetAbsoluteWidth():0}x{b.GetAbsoluteHeight():0} at {b.AbsoluteTop:0}") : "none"));
 
-    GraphicalUiElement _purse = null!;
+    ContainerRuntime _purse = null!;
     TextRuntime _money = null!, _gain = null!;
     internal const double GainWaits = 1, GainCounts = 1;
     long _has, _shownMoney = -1, _coming, _shownGain;
@@ -321,14 +234,20 @@ public sealed class Dashboard
     /// <summary>For tests: the money on the screen, and what came in while that shows.</summary>
     internal string MoneyShown => _money.Text + (_gain.Visible ? " " + _gain.Text : "");
 
+    /// <summary>How much of what came in still stands on its line so long after: all of it for a second, then less each moment, and nothing after another second. The total shows the money without it.</summary>
+    internal static long GainLeft(long coming, double seconds)
+    {
+        double counted = (seconds - GainWaits) / GainCounts;
+        return counted >= 1 ? 0 : (long)Math.Ceiling(coming * (1 - Math.Max(counted, 0)));
+    }
+
     void ShowMoney(double now)
     {
         long left = 0;
         if (_coming > 0)
         {
             if (_gainAt < 0) _gainAt = now;
-            double counted = (now - _gainAt - GainWaits) / GainCounts;
-            left = counted >= 1 ? 0 : (long)Math.Ceiling(_coming * (1 - Math.Max(counted, 0)));
+            left = GainLeft(_coming, now - _gainAt);
             if (left == 0) _coming = 0;
         }
         long shows = _has - left;
@@ -388,8 +307,6 @@ public sealed class Dashboard
         set
         {
             if (_plate.Visible == value.Stages) (_plate.Visible, _arrange) = (!value.Stages, true);
-            bool money = !value.Stages || _gain.Visible;
-            if (_purse.Visible != money) _purse.Visible = money;
             if (_questKeys.All.Visible == value.Plays) return;
             (_questKeys.All.Visible, _keys.All.Visible, _stale) = (value.Plays, !value.Plays, true);
         }
@@ -410,7 +327,7 @@ public sealed class Dashboard
             (_story, _stale) = (value, true);
         }
     }
-    GraphicalUiElement _plate = null!;                                            // of the clock
+    ContainerRuntime _plate = null!;                                              // of the clock
     internal string DryKey => _dryKey.Children.OfType<TextRuntime>().First().Text!;
     void NameDry() => Panels.Name(_dryKey, _buttons ? "D-pad down" : "F");
 

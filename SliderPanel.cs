@@ -46,7 +46,7 @@ public sealed class SliderPanel
         _all.AddChild(foot);
         _all.Width = width;
         _all.Anchor(Anchor.TopRight);
-        (_all.X, _all.Y) = (-14, 152);
+        (_all.X, _all.Y) = (-14, 170);                                           // its tab under the clock and the money
         _all.HasEvents = true;                                                  // the mouse on it is for nothing behind it
         _all.Visible = false;
         _all.AddToRoot();
