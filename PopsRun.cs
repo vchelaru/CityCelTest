@@ -11,7 +11,7 @@ public sealed partial class CityGame
     /// about 40 km/h, steers left and right in turn, swings the camera with the arrow keys, backs up when it stands, and closes the game after SECONDS.
     /// --maximized, --full (the screen without a frame), --full-own (the screen is the game's alone) and --vsync-off choose how the picture is shown.
     /// </summary>
-    sealed class PopsRun(CityGame game, double seconds)
+    internal sealed class PopsRun(CityGame game, double seconds)
     {
         double _now, _stuck, _back;
         Flat _was, _from;
@@ -60,7 +60,7 @@ public sealed partial class CityGame
         }
 
         /// <summary>Windows lets a program that was started in the background take the keyboard only when SDL insists.</summary>
-        static unsafe void Hint()
+        internal static unsafe void Hint()
         {
             foreach (string file in OwnDraws.Sdl())
                 if (NativeLibrary.TryLoad(file, out nint sdl) && NativeLibrary.TryGetExport(sdl, "SDL_SetHint", out nint set))
@@ -70,10 +70,12 @@ public sealed partial class CityGame
                 }
         }
 
-        unsafe void Sdl(string call)
+        void Sdl(string call) => Sdl(game.Window.Handle, call);
+
+        internal static unsafe void Sdl(nint window, string call)
         {
             foreach (string file in OwnDraws.Sdl())
-                if (NativeLibrary.TryLoad(file, out nint sdl) && NativeLibrary.TryGetExport(sdl, call, out nint does)) { ((delegate* unmanaged[Cdecl]<nint, void>)does)(game.Window.Handle); return; }
+                if (NativeLibrary.TryLoad(file, out nint sdl) && NativeLibrary.TryGetExport(sdl, call, out nint does)) { ((delegate* unmanaged[Cdecl]<nint, void>)does)(window); return; }
         }
     }
 
