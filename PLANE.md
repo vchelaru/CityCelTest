@@ -25,6 +25,13 @@ On the ground S brakes too, unless the engine is at full, and then goes back. Ar
   The flight ends about 12.5 m before a wall at 65 m/s and 7.3 m at 40, and the picture is black 0.03 s before the contact. It was 0.75 s and 49 m before (#101): a player who began to turn in that time was ended although the turn cleared the wall. 0.2 s is the shortest that still gets dark over four pictures at 30 a second.
   What is never foreseen, as a car from the side, makes the picture black in the step of the contact, so that isn't seen either. `Tests/PlaneAheadTests.cs`
 - `PlaneSpot` finds the place where the plane stands once it is chosen: level, in nothing, with up to 400 m free ahead. Close to the car if it can, otherwise on the next field within 700 m.
+- After a crash the plane stands on the nearest place from which it can take off (`PlaneAgain`, #99), facing the way with the most free ground. The search goes outward from the crash, in rings of 10 m and from 100 m on of 20 m:
+  1. **near:** up to 650 m away. 210 m of run with at most 6 % up, 10 % down and 5 % across, no step, no water, no sidewalk or railway, and free as wide as the wings. Behind it nothing rises by more than 1 m in 10 m, up to 450 m from the plane. Then a copy of the plane takes off from there in the
+     wind of the moment, and has to be 12 m high at the end without a touch. A place on a road counts only when no field is found within 150 m more, because of the traffic. The same once more with slopes up to 10 %, 14 % and 8 % (**uneven**).
+  2. **field:** up to 6 km away, by the plan of the land (`LandGround`, `LandLook`), then by the ground and trees there, made beside the game without what is drawn. Only then the land is made there. **road:** around up to four of the closest roads, where the plan has nothing.
+  3. **back:** where the plane stood last. That always works. It begins when nothing was found after 5 s.
+  The picture is black for 0.4 s as before, and longer when the search or the land needs it: 2 to 9 s from the mountains. It uses at most about 6 ms of a frame. `PlaneSpot.Search`, for the plane that was just chosen, takes the place with the most free ground instead of the nearest, and doesn't look at what the plane has to climb over.
+  The line `plane again` in the recording has the crash, the place, the distance, the free length, the step, and by which second of black each part was done. `Tests/PlaneAgainTests.cs`, and `FlyRun.Crash` crashes at any places of the real city.
 - `PlaneCamera` holds the eye behind it. The camera of a car takes every house for higher than itself, and jumped by meters over roofs and between towers (#89). Here only a house that reaches up to the plane brings the eye closer
   and higher, and a slope lifts it, both seen 1 s ahead and at no more than about 13 m/s. Rather than jump, the eye goes through the corner of a house. The recording's `plane at` says what holds it.
 - What is no crash but touches something, such as a wing in the crown of a tree, moves the plane aside by at most 5 cm in a step (`AsideAtMost`).
@@ -111,7 +118,7 @@ Not measured on the Lenovo. No ceiling is needed for it here.
 
 ## Provisional
 
-- After a fade the plane stands whole where it took off last, or where the player changed to it.
+- After a fade the plane stands whole near the crash, see `PlaneAgain` above.
 - A car chosen on the ground stands where the plane is. In the air, it is where the player left the car before. Each car keeps its color, mods, dents and gas.
 - No plane in Story Mode, where G is off.
 - On its card, speed is level flight at full throttle, acceleration is the start with `EasyPilot` to 50 km/h, grip is that of its brakes on grass. None of them is the most of all, so the bars of the cars are as before.

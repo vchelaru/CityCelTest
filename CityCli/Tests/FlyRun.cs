@@ -177,6 +177,8 @@ static class FlyRun
             double worst = 0;
             for (var since = System.Diagnostics.Stopwatch.StartNew(); since.Elapsed.TotalSeconds < 30 && game.PlaneStoodAgain == null;) { var t = System.Diagnostics.Stopwatch.StartNew(); Frames(1); worst = Math.Max(worst, t.Elapsed.TotalMilliseconds); }
             string said = game.PlaneStoodAgain ?? "stands nowhere";
+            Frames(3);
+            said += F($" eye={game.EyeFromCar.Z:F1}");
             Until(5, () => game.PlaneFades.Dark == 0);
             return F($"{what}: {said} worst={worst:F0} fades {game.PlaneFades.Coming}, {game.Plane!.Latest.Velocity.Length():F1} m/s, {game.PlaneHeight:F1} m high");
         }

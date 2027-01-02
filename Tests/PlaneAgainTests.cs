@@ -163,4 +163,25 @@ public class PlaneAgainTests(ITestOutputHelper output)
         Assert.Equal(4, found.Length);
         Assert.Empty(PlaneAgain.Fields(_ => null, default).Last()!);
     }
+
+    /// <summary>What Search leaves free is enough: the plane lifts off within Run, and then stays well over what may stand in its way. If it ever climbs worse, the numbers in PlaneAgain have to follow.</summary>
+    [Theory, InlineData(0, 5), InlineData(.06f, 2)]
+    public void It_lifts_off_within_the_run_and_clears_what_may_stand_behind_it(float slope, float over)
+    {
+        var g = new Ground { Height = p => p.X * slope };
+        var plane = new Airplane(Plane, g);
+        plane.Place(Vector2.Zero, 0);
+        var pilot = new EasyPilot();
+        float lifts = 0, least = 1e9f;
+        while (plane.Latest.InWorld.X < PlaneAgain.Looks)
+        {
+            plane.Next(pilot.Fly(plane, new(plane.Latest.Velocity.Length() > EasyPilot.LiftsOff ? 1 : 0, 0, 1, 0), plane.Below, 1 / 120f));
+            float x = plane.Latest.InWorld.X, high = plane.Latest.Height - plane.Stands;
+            if (lifts == 0 && EasyPilot.Clear(plane, plane.Below) > .3f) lifts = x;
+            if (x > PlaneAgain.Run + 15) least = Math.Min(least, high - PlaneAgain.Run * slope - (x - PlaneAgain.Run) * .1f);
+        }
+        output.WriteLine($"slope {slope}: lifts off after {lifts:F0} m, at least {least:F1} m over, {EasyPilot.Clear(plane, plane.Below):F0} m high at the end");
+        Assert.InRange(lifts, 100, PlaneAgain.Run);
+        Assert.InRange(least, over, 30);
+    }
 }

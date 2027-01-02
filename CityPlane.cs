@@ -137,7 +137,8 @@ public sealed partial class CityGame
         float low = p.Height - f.Plane.Stands;
         _rise.Place(low, 0);
         _lookYaw = spot.Heading;
-        Orbit(float.PositiveInfinity);
+        // not by Orbit: the car comes here only with the next step, and a mountain where it still is would lift the eye as high
+        _planeCamera.Turn(_near, spot.Position, low, default, -new Flat(MathF.Cos(spot.Heading), MathF.Sin(spot.Heading)), PlaneDistance, PlaneHigh, 0, float.PositiveInfinity);
         _ride.Placed();
         _rays.Jump();
     }
