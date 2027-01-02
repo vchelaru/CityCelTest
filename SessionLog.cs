@@ -63,6 +63,8 @@ public sealed class SessionLog : IDisposable
         # "gas": liters in the tank from there on. Recordings from before there was a tank have none, and their car never runs dry.
         # "sky", "haze": the sliders of the panels on K and V from there on. "strike": a lightning, by the storm or the button. A replay leaves these out, because the car doesn't feel them.
         # "rain": gone: nearly no drop is in the picture though it rains on, as under a roof, until it is back. usual: how many there were before. land: seconds since a part of the land came or went.
+        # "dials": the picture of the dials' faces and the key hints was drawn again. why: new (another car, the plane), size, or letters that Gum made anew. middles: the color and
+        # the cover (ff: all) in the middle of each dial. shapes: the versions of the shader for shapes that have drawn, and after the / the sum of what was needed. broken: a middle lets the scene through.
         # "frames": of the last ten seconds, in ms. mean, the worst 1 % and the longest. present: until the screen took it, card: waited for the card, main: all else.
         # sharpness: as chosen in the window of Esc. A replay leaves it out.
         # Then the ride in those ten seconds, which is calm at 0: eye: cm, the most that the way from the car to the camera changed from one frame to the next. look: the same for the
