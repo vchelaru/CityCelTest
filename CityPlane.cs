@@ -9,7 +9,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The plane that the player can choose with G, as another car. It flies by PlanePhysics. The car is carried along, unseen, see Car.Carried: so the land, the traffic, the weather and the map go by the plane without knowing of it.
-/// A crash is never shown: PlaneAhead sees it coming, the picture is black before, and then the plane stands whole where this flight began. PLANE.md has what was decided.
+/// A crash is never shown: PlaneAhead sees it coming, the picture is black before, and then the plane stands whole on the nearest place from which it can take off, see PlaneAgain. PLANE.md has what was decided.
 /// </summary>
 public sealed partial class CityGame
 {
@@ -27,7 +27,7 @@ public sealed partial class CityGame
         public EasyPilot Pilot;
         public PlaneKeys Keys;
         public Stick Stick;                                             // what they came to in the last step
-        public (Flat Position, float Heading, float Height) Home;       // where the plane stood last, in the world: there it stands again after a crash
+        public (Flat Position, float Heading, float Height) Home;       // where the plane stood last, in the world: there it stands again after a crash when no place is found
         public (Flat Position, float Heading, float Height) CarLeft;    // where the player left the car
         public long Steps;
         public float Pushed;                                            // m that something solid wanted to move it in a step, the most since the last line of the recording
@@ -35,6 +35,11 @@ public sealed partial class CityGame
         public float Darkens;                                           // how much darker it gets in a second, once a crash is coming
         public float Black;                                             // s that it is black already
         public bool Gone;                                               // nobody sees it: between the crash and the new start
+        public IEnumerator<bool>? Again;                                // looks for the place where it stands again, see AfterCrash
+        public ((Flat Position, float Heading, float Height) Spot, string Said) Next;      // in the world: what it found, and its line in the recording
+        public double Took;                                             // ms of work for it, and in how many frames
+        public int Frames;
+        public Flat? Over;                                              // in the world: where it looks now, if that is far from the crash. The land is made there
     }
     Flight? _flight;
     float _planeDark;                                                   // 0 to 1, as _dark
@@ -119,7 +124,8 @@ public sealed partial class CityGame
         var f = _flight!;
         f.Plane.World = _car.World;
         f.Plane.Place(spot.Position, spot.Heading, spot.Height, _origin);
-        (f.Pilot, f.Keys, f.Stick, f.Darkens, f.Black, f.Gone) = (default, default, default, 0, 0, false);         // the engine is off
+        (f.Pilot, f.Keys, f.Stick, f.Darkens, f.Black, f.Gone) = (default, default, default, 0, 0, false);
+        (f.Again, f.Over, f.Took, f.Frames) = (null, null, 0, 0);         // the engine is off
         f.Home = (f.Plane.Latest.InWorld, spot.Heading, spot.Height);
         _put++;
         _effects.Clear();
@@ -252,14 +258,76 @@ public sealed partial class CityGame
             if (f.Darkens == 0 && _planeDark > 0) _planeDark = Math.Max(_planeDark - step / PlaneComesBack, 0);
             return;
         }
-        if ((f.Black += step) < StaysBlack) return;
-        // PROVISIONAL, see PLANE.md: back to where this flight began
+        f.Black += step;
+        f.Again ??= AfterCrash(f).GetEnumerator();
+        // nobody sees these frames, but the others in a game together wait for them
+        long from = System.Diagnostics.Stopwatch.GetTimestamp();
+        bool more;
+        while ((more = f.Again.MoveNext()) && !f.Again.Current && System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds < SearchesEach) { }
+        f.Took += System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds;
+        f.Frames++;
+        if (more || f.Black < StaysBlack) return;
+        var (spot, said) = f.Next;
+        f.Over = null;
+        PlaneStoodAgain = FormattableString.Invariant($"{said} took={f.Took:F0} frames={f.Frames} black={f.Black:F1}");
+        StandPlane((spot.Position - _origin, spot.Heading, spot.Height));
+        Session?.Note("plane again " + PlaneStoodAgain);
+    }
+
+    /// <summary>For tests: the line of the recording about the last place after a crash.</summary>
+    internal string? PlaneStoodAgain;
+    const int Elsewhere = 4;                                            // places at roads around which it looks when there is none near the crash
+    const float SearchesMost = 5;                                       // s of black after which it goes back to where it stood last
+
+    /// <summary>Looks for the place after a crash, in short steps, and leaves it in Next. True: no more in this frame, the land is being made.
+    /// Around the crash first, where the ground is there. Then around the closest roads, each farther away than the one before. At last where the plane stood before.</summary>
+    IEnumerable<bool> AfterCrash(Flight f)
+    {
+        var s = f.Plane.Latest;
+        var crash = s.InWorld;
+        bool Land(Flat origin, Flat p) => _source.Regions.Any(r => r.Land.Grow(-12).Contains((double)p.X + origin.X, (double)p.Y + origin.Y));
+        IEnumerable<PlaneAgain.Place?> Around(Flat origin, Flat at) =>
+            PlaneAgain.Search(_car.World, _car.Things, origin, at, s.Heading, f.Plane.Values, f.Plane.Wind, [.. OtherPlaces().Select(o => o + (_origin - origin))], p => Land(origin, p));
+        bool Take(PlaneAgain.Place? found, Flat origin, string step)
+        {
+            if (found is not { } p) return false;
+            var at = origin + p.Position;
+            f.Next = ((at, p.Heading, p.Height), FormattableString.Invariant($"crash={crash.X:F1},{crash.Y:F1} at={at.X:F1},{at.Y:F1} away={Flat.Distance(crash, at):F0} free={p.Free:F0} step={step}{p.Step}{(p.Road ? " road" : "")}"));
+            return true;
+        }
+        foreach (var place in Around(s.Origin, s.Position))
+        {
+            if (Take(place, s.Origin, "")) yield break;
+            yield return false;
+        }
+        var looked = new List<Flat> { crash };
+        foreach (var spots in Spots(crash))
+        {
+            if (f.Black > SearchesMost) break;
+            if (spots == null) { yield return true; continue; }
+            foreach (var (spot, _, _) in spots.OrderBy(p => p.Far))
+            {
+                if (looked.Count > Elsewhere || f.Black > SearchesMost) break;
+                if (looked.Any(l => Flat.Distance(l, spot.Position) < PlaneAgain.Reach * .8f)) continue;
+                looked.Add(spot.Position);
+                f.Over = spot.Position;
+                while (!_surroundings!.Comes(new(spot.Position, 0)) && f.Black <= SearchesMost) yield return true;
+                if (f.Black > SearchesMost) break;
+                var origin = CarPhysics.Car.Near(spot.Position);
+                foreach (var place in Around(origin, spot.Position - origin))
+                {
+                    if (Take(place, origin, FormattableString.Invariant($"road{looked.Count - 1}-"))) yield break;
+                    yield return false;
+                }
+            }
+        }
         var (at, heading, height) = f.Home;
+        f.Over = at;
         Need(at);
-        var near = _car.World.From(_origin);
-        var spot = PlaneSpot.Find(near, _car.Things, _origin, at - _origin, heading, height, f.Plane.Values, OtherPlaces());
-        StandPlane(spot ?? (at - _origin, heading, height));
-        Session?.Note(FormattableString.Invariant($"plane again at={f.Home.Position.X:F1},{f.Home.Position.Y:F1}"));
+        var from = CarPhysics.Car.Near(at);
+        var stands = PlaneSpot.Find(_car.World.From(from), _car.Things, from, at - from, heading, height, f.Plane.Values, [.. OtherPlaces().Select(o => o + (_origin - from))]) ?? (at - from, heading, height);
+        var back = from + stands.Position;
+        f.Next = ((back, stands.Heading, stands.Height), FormattableString.Invariant($"crash={crash.X:F1},{crash.Y:F1} at={back.X:F1},{back.Y:F1} away={Flat.Distance(crash, back):F0} free={PlaneSpot.Free(_car.World.From(from), stands.Position, stands.Heading, stands.Height):F0} step=back"));
     }
 
     // ------------------------------------------------------------ what is seen
