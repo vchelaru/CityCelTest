@@ -231,16 +231,19 @@ public class PictureTests
             "in the list after: frames, frames", "read: 1 flickers when I brake, 2 -, 3 BO, 4 -", "citycli mark: note: flickers when I brake / note: BO"], text.Split('\n'));
     }
 
-    /// <summary>The user: "Fix this spillover": in a small window the line under the name on Join a game ran beyond the window's edge.</summary>
+    /// <summary>
+    /// The user: "Fix this spillover": in a small window the line under the name on Join a game ran beyond the window's edge.
+    /// Gum wraps a text by the font of its size and draws it with the font for the window's size, which is wider at some sizes: 800 x 500 on macOS.
+    /// </summary>
     [Fact]
-    public void No_text_of_a_window_of_Esc_is_wider_than_the_window()
+    public void No_text_of_a_window_of_Esc_is_drawn_wider_than_the_window()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         var (text, code) = f.Draw("window-text", Environment.GetEnvironmentVariable("WINDOW_TEXT_PICTURES") ?? "");
-        Assert.True(code == 7, text);
+        Assert.True(code == 0, text);
         var all = text.Split('\n').SelectMany(l => l.Split(": ", 2)[1].Split(" | ").Select(t => (Where: l.Split(": ")[0], Text: t[..t.LastIndexOf(' ')], Over: int.Parse(t[(t.LastIndexOf(' ') + 1)..])))).ToList();
-        Assert.Equal(["612 x 460", "612 x 460", "1280 x 720", "1280 x 720"], all.Where(t => t.Text == "No game foun").Select(t => t.Where));          // the short line and the long one of macOS
-        Assert.Empty(all.Where(t => t.Over > 0));
+        Assert.Equal(["612 x 460", "612 x 460", "800 x 500", "800 x 500", "1600 x 900", "1600 x 900", "1280 x 720", "1280 x 720"], all.Where(t => t.Text == "No game foun").Select(t => t.Where));          // the short line and the long one of macOS
+        Assert.True(all.All(t => t.Over <= 0), text);
     }
 
     /// <summary>The user: "I feel like on resize we lose our 0.5". It was kept: half of a window of 3816 x 2080 is 1908 x 1040, which looks sharp. The scene stays at half the window, however it got its size.</summary>

@@ -90,6 +90,10 @@ public sealed class PauseMenu
     bool _buttons;
     TextRuntime _foot = null!;
     string _made = "";                                                          // what the window says now
+    readonly List<TextRuntime> _lines = new();                                  // the texts that wrap at the window's edge
+    // how much earlier a line wraps, at which scale of its font: Gum draws a line wider than it measures it, see Panels.Drawn
+    readonly Dictionary<string, (float Less, float Scale)> _narrower = new();
+    bool _drawn;                                                                // since the window was made: only then Gum has chosen the fonts
     (float, float) _canvas;
 
     /// <summary>
@@ -223,8 +227,7 @@ public sealed class PauseMenu
     string Status => NearbyGames.Says(_together!.Looking, _together.Games.Any(), OperatingSystem.IsMacOS());
     string Told => _stories() is var (all, leave, but) ? $"{string.Join(' ', all.Select(q => q.Title))} {leave?.Title} {but}" : "";
     /// <summary>For tests: each text of the window, and how far its widest line reaches beyond the inner right edge. Above 0: it spills.</summary>
-    internal IEnumerable<(string Text, float Over)> Spills => Texts(_all!).Select(t => (t.Text ?? "", t.AbsoluteLeft + ((RenderingLibrary.Graphics.Text)t.RenderableComponent).WrappedTextWidth - (_all!.AbsoluteRight - Edge)));
-    internal (float, float, float, float) Box => (_all!.AbsoluteLeft, _all.AbsoluteTop, _all.AbsoluteRight, _all.AbsoluteBottom);
+    internal IEnumerable<(string Text, float Over)> Spills => Texts(_all!).Select(t => (t.Text ?? "", t.AbsoluteLeft + Drawn(t).Width - (_all!.AbsoluteRight - Edge)));
     static IEnumerable<TextRuntime> Texts(GraphicalUiElement in_) => in_.Children.OfType<GraphicalUiElement>().SelectMany(c => c is TextRuntime t ? [t] : Texts(c));
     string Says => $"{_page} {(_page == Page.Main ? string.Join('|', _events().Select(e => $"{e.Title} {e.But}")) : _page == Page.Asks ? _asks.Title + string.Join('|', _asks.Lines) : "")} {_missing} {_together?.On} {_together?.Code} {_copied} {_copyFailed} {_buttons} {(_page == Page.Join ? $"{Status} {string.Join(' ', _together!.Games)}" : "")} {Told} {string.Join('\n', (_together?.Lines ?? []).Concat(_together?.Internet ?? []))}";
 
@@ -244,6 +247,8 @@ public sealed class PauseMenu
         foreach (var r in _rows) if (r.Box != null) r.Box.IsFocused = false;
         _rows.Clear();
         _said.Clear();
+        _lines.Clear();
+        _drawn = false;
         if (_all != null) _all.Parent = null;
         if (_behind != null) (_behind.Parent, _behind) = (null, null);
         if (_page == Page.Title) _behind = Fill(_root, -2, 0, Ink);             // over each edge, since Gum smooths the edges of a shape
@@ -409,8 +414,9 @@ public sealed class PauseMenu
                 var text = Text(17, color);
                 _said.Add(line);
                 (text.IsBbCodeEnabled, text.Text) = (false, line);              // names are in it, which others chose
-                (text.X, text.Y, text.Width, text.WidthUnits) = (Edge, y, -2 * Edge, DimensionUnitType.RelativeToParent);
+                (text.X, text.Y, text.Width, text.WidthUnits) = (Edge, y, -2 * Edge - _narrower.GetValueOrDefault(line).Less, DimensionUnitType.RelativeToParent);
                 all.AddChild(text);
+                _lines.Add(text);
                 y += text.GetAbsoluteHeight() + 4;
             }
             if (lines.Count > 0) y += below;
@@ -605,7 +611,7 @@ public sealed class PauseMenu
             (_before, _finds) = (_page, false);
             Go(Page.Code);
         }
-        if (_made != Says) Make();
+        if (_drawn && Fit() || _made != Says) Make();
         Hud.Update(time, _root);
         if (_waits)
         {
@@ -620,5 +626,19 @@ public sealed class PauseMenu
             _root.UpdateLayout();
         }
         Hud.Windows(_layer);
+        _drawn = true;
+    }
+
+    /// <summary>Whether a line has to wrap elsewhere, so that it is drawn inside the window: it ended outside, or its font has changed with the size of the window.</summary>
+    bool Fit()
+    {
+        bool again = false;
+        foreach (var text in _lines)
+        {
+            var (had, (width, scale)) = (_narrower.GetValueOrDefault(text.Text), Drawn(text));
+            if (had.Less > 0 && had.Scale != scale) again |= _narrower.Remove(text.Text);
+            else if (width - (_all!.Width - 2 * Edge) is > 0 and var over) (_narrower[text.Text], again) = ((had.Less + over + 1, scale), true);
+        }
+        return again;
     }
 }

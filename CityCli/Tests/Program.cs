@@ -488,7 +488,7 @@ static string MenusInPicture()
 
 // 0.5x chosen in the window of Esc at 1280 x 720, then the window gets other sizes, as the game sets them and as a player drags them: how large the scene is drawn at each.
 // With a folder also a picture of each.
-/// <summary>The lines over the list of Join a game, the short one and the long one of macOS, in a window of Esc at two sizes: how far each text of it reaches beyond the inner edge.</summary>
+/// <summary>The lines over the list of Join a game, the short one and the long one of macOS, in a window of Esc at some sizes: how far each text of it reaches beyond the inner edge.</summary>
 static string WindowText(string? folder)
 {
     City.Open();
@@ -496,7 +496,7 @@ static string WindowText(string? folder)
     game.Runs = new CityRuns(Array.Empty<string>());
     var lines = new List<string>();
     var graphics = (Microsoft.Xna.Framework.GraphicsDeviceManager)game.Services.GetService(typeof(Microsoft.Xna.Framework.IGraphicsDeviceManager));
-    foreach (var (wide, high) in Environment.GetEnvironmentVariable("SIZES") is { } sz ? sz.Split(',').Select(z => (int.Parse(z.Split('x')[0]), int.Parse(z.Split('x')[1]))).ToArray() : new[] { (612, 460), (1280, 720) })
+    foreach (var (wide, high) in new[] { (612, 460), (800, 500), (1600, 900), (1280, 720) })
     {
         (graphics.PreferredBackBufferWidth, graphics.PreferredBackBufferHeight) = (wide, high);
         graphics.ApplyChanges();
@@ -508,16 +508,6 @@ static string WindowText(string? folder)
             game.Components.Add(see);
             game.RunOneFrame();
             game.Components.Remove(see);
-        }
-        {
-            Microsoft.Xna.Framework.Color[] px = [];
-            var see = new Seen(game, () => px = CityCelTest.Capture.Pixels(game.GraphicsDevice));
-            game.Components.Add(see); game.RunOneFrame(); game.Components.Remove(see);
-            var (l, t, r, b) = game.Pause.Box;
-            float zoom = high / 720f;
-            int x0 = (int)(l * zoom) + 14, x1 = (int)((r - 13) * zoom), y0 = (int)(t * zoom) + 14, y1 = (int)(b * zoom) - 40, most = 0;
-            for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) if (px[y * wide + x] is var c && c.R > 200 && c.G > 200 && c.B > 200) most = Math.Max(most, x);
-            lines.Add($"DRAWN {wide}x{high}: text to {most / zoom:0.0}, inner right {r - 26:0.0}, panel {l}..{r}");
         }
         lines.Add($"{wide} x {high}: {string.Join(" | ", game.Pause.Spills.Select(s => $"{s.Text[..Math.Min(s.Text.Length, 12)]} {s.Over:0}"))}");
         game.Pause.Show(false);
