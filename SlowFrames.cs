@@ -24,6 +24,8 @@ static class SlowFrames
     static LateFrames _late = new();
     /// <summary>ms that the screen shows one picture for: what "late" and "held" count against. The game sets it from ScreenFacts, and until then it is that of 60 Hz.</summary>
     public static double Screen = 1000 / 60.0;
+    /// <summary>Whether the window has the focus, for "unfocused" in the line "frames". The game sets it before every frame.</summary>
+    public static bool Focus = true;
     static SessionLog? _log;
     /// <summary>Gets the lines when there is no recording, as in a browser: --cross prints them.</summary>
     public static Action<string>? Tells;
@@ -61,7 +63,7 @@ static class SlowFrames
             double ms = Stopwatch.GetElapsedTime(_began, _last).TotalMilliseconds;
             if (ms <= Math.Max(Least, 2 * _usual)) _late.Add(ms, Screen, _parts, (now.Pause - _then.Pause).TotalMilliseconds, (now.Own - _then.Own).TotalMilliseconds);
             else if (log != null || ms >= TellsFrom) Note(Text(ms, now));
-            if (_times.Add(ms, _parts[(int)FramePart.Present], _parts[(int)FramePart.Card], sharpness, wide, high, drawnWide, drawnHigh, Screen) is { } line)
+            if (_times.Add(ms, _parts[(int)FramePart.Present], _parts[(int)FramePart.Card], sharpness, wide, high, drawnWide, drawnHigh, Screen, Focus) is { } line)
             {
                 string? late = _late.Line();
                 if (log != null || TellsFrom == 0)
