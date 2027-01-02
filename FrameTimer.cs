@@ -11,6 +11,10 @@ public sealed class FrameTimer(int warm, int measured)
     /// <summary>Waits for the graphics card. A page can't.</summary>
     internal static void Finish()
     {
+#if VULKAN
+        return;          // spike of issue 105: no OpenGL to wait for, so measured frames end when the draws are handed over
+#endif
+#pragma warning disable CS0162
         if (OperatingSystem.IsWindows()) WindowsFinish();
         else if (!OperatingSystem.IsBrowser()) glFinish();
     }
