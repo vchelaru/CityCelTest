@@ -120,7 +120,7 @@ public sealed partial class CityGame
             _meets = null;
             var wire = meets.Take();
             meets.Dispose();
-            Begin(new Joining(wire, Wires.Address(0), _meetsCode, Made(), Typed(PauseMenu.Name), Joining.This));
+            Begin(new Joining(wire, Wires.Address(0), _meetsCode, Made(), Typed(PauseMenu.Name), Joining.This, Built.Here));
             _channel = wire;
         }
         else if (meets.Failed != MeetWhy.None)

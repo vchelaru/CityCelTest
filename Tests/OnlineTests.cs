@@ -253,7 +253,7 @@ public class OnlineTests
         var nobody = new Joining(net.Wire(4), Net.Address(99), host.Code, Files, "", 0);
         var small = Join(net, host, 5, $" {host.Code.ToLowerInvariant().Replace("-", "")} ");
         Run(net, 1, null, host, wrong, other, nobody, small);
-        Assert.Equal((Why.Code, Why.Files, Why.None, true), (wrong.Over, other.Over, nobody.Over, small.Joined));
+        Assert.Equal((Why.Code, true, Why.None, true), (wrong.Over, other.Joined, nobody.Over, small.Joined));
         Run(net, 6, null, host, nobody, small);
         Assert.Equal(Why.NoAnswer, nobody.Over);
         host.Dispose();
@@ -560,7 +560,7 @@ public class OnlineTests
         Assert.Equal(new Same(777), Same.Read(Assert.Single(All(a)).Data));
         var old = Join(net, host, 3);
         Run(net, 1, null, host, a, old);
-        Assert.Equal(Why.Files, old.Over);
+        Assert.Equal((true, new Same(777)), (old.Joined, old.HostHas));   // who has another one comes in all the same, and knows it
     }
 
     [Fact]

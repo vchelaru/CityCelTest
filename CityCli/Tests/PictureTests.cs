@@ -290,18 +290,16 @@ public class PictureTests
             "behind it: map True, destination none, car stands, hint D-pad: choose     A: do it     B: resume"], text.Split('\n'));
     }
 
-    /// <summary>A pull while the game runs changes its files, and it still plays in the world from before. For a picture of the list: the command "same-world" with a folder, see Program.cs.</summary>
+    /// <summary>A pull while the game runs changes its files, and it still plays in the world from before. For a picture of the notes: the command "same-world" with a folder, see Program.cs.</summary>
     [Fact]
-    public void A_game_says_what_its_world_is_made_of_and_joins_no_other()
+    public void A_game_says_what_its_world_is_made_of_and_plays_with_another_with_a_note()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         var (text, code) = f.Draw("same-world");
         Assert.True(code == 0, text);
-        // the host there is of a commit a day later
-        string says = $"Your version: {Built.Line} | Host version: {Built.Says(Built.Here with { Time = Built.Here.Time + 86400, Commit = 0x43f7fbc4 }, Online.Same.Version)} | Yours is older. Update this computer.";
-        Assert.Contains(" · 43f7fbc4 · net ", says);
-        Assert.Equal(["other ends of lines, H: nothing", "changed on disk: nothing", "H: text,land", $"list: Victor's game, 1 of {Online.Party.Players} players (yours is older)", $"chosen: {says}", $"at the address: {says}",
-            "worlds recorded: 2, the last one is this: True", "search found: True", "join failed: True"], text.Split('\n'));
+        const string note = "another version of the game. Some things may look different";
+        Assert.Equal(["other ends of lines, H: nothing", "changed on disk: nothing", "H: text,land", $"list: Victor's game, 1 of {Online.Party.Players} players ()", $"the guest reads: Victor has {note}",
+            $"the host reads: Ann is here, with {note}", "the host reads: Ben is here", "worlds recorded: 2, the last one is this: True", "search found: True", "the host has another: True"], text.Split('\n'));
     }
 
     /// <summary>For a picture of each page: the command "join" with "keys" or "pad" and a folder, see Program.cs. Two of its waits take their time: a host that doesn't answer is asked for 6 s.</summary>

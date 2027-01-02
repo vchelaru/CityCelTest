@@ -129,14 +129,14 @@ public sealed class Search : IDisposable
             return;
         }
         _answers++;
-        var not = !Speaks.Here.With(new(version, oldest)) ? Why.Version : files != _here.Files ? Why.Files : players == most ? Why.Full : Why.None;
+        var not = !Speaks.Here.With(new(version, oldest)) ? Why.Version : players == most ? Why.Full : Why.None;
         int i = _found.FindIndex(f => f.Game.Id == id);
         if (i < 0 && _found.Count == Most) return;
         // it answers in each network that both are in, and stays at the first of its addresses
         var at = i < 0 ? new SocketAddress(_from.Family, _from.Size) : _found[i].Game.At;
         if (i < 0) _from.Buffer.Span[.._from.Size].CopyTo(at.Buffer.Span);
         var game = new FoundGame(id, Party.Clean(name, 0), players, most, not, at) { Version = version, Oldest = oldest, Built = built };
-        if (i < 0 || _found[i].Game != game) _log?.Invoke($"search found at={Home.Text(at)} players={players}/{most} version={version} build={(built is { } b ? $"{b.Commit:x8}@{b.Time}" : "none")} joinable={(not == Why.None ? "yes" : $"no why={not}{(not == Why.Files ? $" differs={_here.Differs(new(files))} here={_here} there={new Same(files)}" : "")}")}");
+        if (i < 0 || _found[i].Game != game) _log?.Invoke($"search found at={Home.Text(at)} players={players}/{most} version={version} build={(built is { } b ? $"{b.Commit:x8}@{b.Time}" : "none")} joinable={(not == Why.None ? "yes" : $"no why={not}")}{(files != _here.Files ? $" differs={_here.Differs(new(files))} here={_here} there={new Same(files)}" : "")}");
         if (i < 0) _found.Add((game, _now)); else _found[i] = (game, _now);
     }
 

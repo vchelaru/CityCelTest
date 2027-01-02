@@ -40,7 +40,7 @@ static string PressH(string spot, string file)
     return $"car {car}\npicture {(different > 20000 ? "changed" : "stayed")}\n{game.Trouble}";
 }
 
-// What the game says that its world is made of, while its files change on disk, and after H. Then it meets a host with other land, in the list and at an address. folder: for a picture of both.
+// What the game says that its world is made of, while its files change on disk, and after H. Then it joins a host with other land, and hosts for a guest with other land: both are let in, and each game says so. folder: for a picture of both.
 static string SameWorlds(string? folder)
 {
     City.Open();
@@ -78,7 +78,10 @@ static string SameWorlds(string? folder)
         var at = new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, game.HostPort);
         (me.Typed[PauseMenu.Name], me.Typed[PauseMenu.Address]) = ("Ann", "127.0.0.1");
         var newer = Built.Here with { Time = Built.Here.Time + 86400, Commit = 0x43f7fbc4 };              // a host that has pulled since
-        using (new Hosted(new(new Online.UdpWire(at), other, "Victor", "ACDEFGHJ") { Home = new([], []), Built = newer }))
+        var stood = game.Car.InWorld;
+        Online.Pose Beside(float off) => new(stood.X + off, stood.Y + 3, game.Car.Height, 0, 0, 0, default, default, 0, 0, 0, default, 0, false, 0);
+        var hosting = new Online.Host(new Online.UdpWire(at), other, "Victor", "ACDEFGHJ") { Home = new([], []), Built = newer };
+        using (new Hosted(hosting, _ => hosting.Drives(Beside(6))))
         {
             PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
             ToRow(game, "Join a game", () => PressKey(game, Microsoft.Xna.Framework.Input.Keys.Down));
@@ -88,18 +91,35 @@ static string SameWorlds(string? folder)
             lines.Add($"list: {string.Join(", ", me.Games.Select(g => $"{NearbyGames.Title(g)} ({NearbyGames.Reason(g)})"))}");
             for (int i = 0; i < 9 && !game.Pause.Seen.Contains("Victor"); i++) PressKey(game, Microsoft.Xna.Framework.Input.Keys.Down);
             PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
-            game.RunOneFrame();
-            lines.Add($"chosen: {string.Join(" | ", me.Lines)}");
-            Picture("other-world");
-            me.Join();
-            Until(() => !me.On);
-            lines.Add($"at the address: {string.Join(" | ", me.Lines)}");
+            Until(() => game.Noticed?.Contains("version") == true);
+            lines.Add($"the guest reads: {game.Noticed}");
+            var joined = System.Diagnostics.Stopwatch.StartNew();
+            Until(() => joined.Elapsed.TotalSeconds > 2);                // beside the host by then
+            Picture("note-guest");
+        }
+        me.Leave();
+        var net = new Dictionary<System.Net.SocketAddress, Queue<(byte[] Bytes, System.Net.SocketAddress From)>>();
+        var host = new Online.Host(new LineInMemory(net, At(1)), game.Made(), "Victor");
+        game.Begin(host);
+        foreach (var (name, n, has) in new[] { ("Ann", 2, other), ("Ben", 3, game.Made()) })
+        {
+            using var guest = new Online.Joining(new LineInMemory(net, At(n)), At(1), host.Code, has, name, (ulong)n);
+            bool Steps()
+            {
+                guest.Drives(Beside(-7));
+                guest.Step(System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency);
+                return game.Noticed?.StartsWith($"{name} is here") == true;
+            }
+            Until(Steps);
+            lines.Add($"the host reads: {game.Noticed}");
+            if (n == 2) Picture("note-host");
         }
         game.Session = before;
         log.Dispose();
         var recorded = File.ReadLines(log.Path).Where(l => l.Contains(" ! ")).ToArray();
         lines.Add($"worlds recorded: {recorded.Count(l => l.Contains("! world text="))}, the last one is this: {recorded.Last(l => l.Contains("! world ")).Contains(here.ToString())}");
-        foreach (var what in new[] { "search found", "join failed" }) lines.Add($"{what}: {recorded.Any(l => l.Contains(what) && l.Contains($"why=Files differs=land here={here} there={other}"))}");
+        lines.Add($"search found: {recorded.Any(l => l.Contains("search found") && l.Contains($"joinable=yes differs=land here={here} there={other}"))}");
+        lines.Add($"the host has another: {recorded.Any(l => l.Contains("the host has another version differs=land"))}");
         return string.Join('\n', lines);
     }
     finally
