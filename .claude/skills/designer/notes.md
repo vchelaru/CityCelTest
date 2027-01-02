@@ -239,3 +239,8 @@ The user, 2026-12-31: "can we get one big city that has everything, small parts,
 - What the game has today is one candidate and no default. Judge it, say what is weak, and draw whole alternatives beside it; never ask the user to pick between two of today's pieces. (user, 2027-01-01)
 - The interface has no agreed style yet. Pages: branch `ui-guide`, run `ui-guide` in `CityCli/Tests/UiGuideRun.cs` takes the pictures of every piece.
 - The "Paper slip" direction was tried on 1 January 2027 (price tag, receipt, talk slip, paper instruments, all running on branch `paper-money`) and dropped by the user: "I don't love this new style... We tried, this needs a deeper effort." The interface keeps its old look (dark plates, chrome dials), and the guide is written from it. A new look is a project of its own that the user starts; don't propose one in passing.
+
+## The economy (user, 2027-01-02, being worked out)
+- Every price is counted in minutes of deliveries. The pay of a 1-minute delivery is the base price; the drive back isn't counted, and tuning starts from there.
+- First numbers from the user: a full tank 3 minutes; a full repair of the cheapest car 2 minutes (they are torn: gas should cost less than a wrecked car, but repairs shouldn't punish hard); the cheapest paint 5 minutes, each next one about 20 % more, rounded to even values; the first bar of an upgrade about 15 minutes.
+- Today's numbers for comparison: a delivery pays 2,000 yen plus 400 per 100 m; a full repair of the kei is 80,000 yen (`shops.txt`).
