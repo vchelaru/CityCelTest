@@ -57,6 +57,8 @@ public sealed class SessionLog : IDisposable
         # each time it gets there. at: x, y in the world, height. ground: the height of the ground here at that place, or "none" where this computer's world has no ground, far from its car.
         # does: what the car does. by: the player who moves it, 0 the host. told: another computer calculates the traffic. A replay leaves it out.
         # "wreck": a car of the traffic, by its number, never drives again (is=1), or does. It follows from the hits, which a replay doesn't bend cars with.
+        # "pay": a row of a quest paid. end=1: at the end of the quest, after its last drive, so the wrap-up lists it. "quest over": a quest was played to its end.
+        # wrapup=1: the screen said what came of it, with these yen paid and these for repairs. Only what changed hands at the end is in them.
         # "streets": no car of the traffic is there from there on (empty=1), or they come back, as a quest wants it.
         # "wind": how it blows at the ground from there on, m/s along x and y.
         # "signal": the blinker of the driven car from there on. side: 1 left, -1 right, 0 off. by: a tap of its key or button, steering to the other side, or the end of the turn that it was for. A replay leaves it out.
