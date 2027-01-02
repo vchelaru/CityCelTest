@@ -151,14 +151,17 @@ public sealed class SessionTests : IDisposable
             for (int i = 0; told.Count == 0; i++) Frame(6, i % 20 == 5 ? 20 : 10, i == 50 ? 12 : 0);         // 26 ms where the screen took a picture late, and once 28 ms between two frames
             Assert.True(2 == told.Count, string.Join("\n", told));
             Assert.Contains(" late=31 ", told[0]);
+            Assert.Contains(" unfocused=0 ", told[0]);
             Assert.StartsWith("late frames=31 others=575 ms=26.1/16.0 parts=present:19.7/10.0,between:0.4/0.0 pause=", told[1]);
             Assert.Matches(@" pause=\d+\.\d paused=\d+ jit=\d+\.\d compiled=\d+$", told[1]);
             for (told.Clear(); told.Count == 0;) Frame(6, 10);                                              // the last late one began before that line
             for (told.Clear(); told.Count == 0;) Frame(6, 10);
             Assert.StartsWith("frames ", Assert.Single(told));                                               // ten seconds without a late one have no such line
             told.Clear();
-            SlowFrames.Screen = 1000 / 144.0;
+            (SlowFrames.Screen, SlowFrames.Focus) = (1000 / 144.0, false);
             for (int i = 0; told.Count == 0; i++) Frame(6, 10);
+            Assert.Contains(" unfocused=625 ", told[0]);                                                     // what the game says of its window reaches the line
+            SlowFrames.Focus = true;
             Assert.StartsWith("late frames=625 others=0 ms=16.0/0.0 parts=present:10.0/0.0,solids:6.0/0.0 pause=", told[1]);         // all are late on a fast screen: what they take
             told.Clear();
             for (int i = 0; !told.Any(t => t.StartsWith("frames ")); i++) Frame(6, i == 5 ? 60 : 10);                               // one of 66 ms has its own line, and is not in the sum

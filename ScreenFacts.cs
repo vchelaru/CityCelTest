@@ -7,15 +7,16 @@ namespace CityCelTest;
 /// What shows the picture, for a line at the start of a recording: a game that stutters on one computer only is judged against its screen and its graphics card.
 /// hz: of the screen that the window is on, 0 if it doesn't say. Swap: what the driver does with a finished picture, as SDL_GL_GetSwapInterval says: 1 waits for the screen, 0 doesn't,
 /// -1 waits unless the picture is late. Mode: window, borderless (a window without a frame, also one that fills the screen) or fullscreen (the screen is the game's alone).
+/// Sleeps: ms that MonoGame sleeps in every frame while the window has no focus (InactiveSleepTime).
 /// </summary>
-public readonly record struct ScreenFacts(int Hz, int ScreenWide, int ScreenHigh, int Wide, int High, string Mode, bool Vsync, int? Swap, string? Card, string? Vendor, string? Driver)
+public readonly record struct ScreenFacts(int Hz, int ScreenWide, int ScreenHigh, int Wide, int High, string Mode, bool Vsync, int? Swap, string? Card, string? Vendor, string? Driver, double Sleeps = 0)
 {
     /// <summary>ms that the screen shows one picture for. A screen that doesn't say counts as one of 60 Hz.</summary>
     public double Period => 1000.0 / (Hz > 0 ? Hz : 60);
 
     /// <summary>The line. The names come last, because they have spaces.</summary>
     public string Line => string.Create(CultureInfo.InvariantCulture,
-        $"screen hz={Hz} size={ScreenWide}x{ScreenHigh} window={Wide}x{High} mode={Mode} vsync={(Vsync ? "on" : "off")} swap={Swap?.ToString(CultureInfo.InvariantCulture) ?? "unknown"} card=\"{Card}\" vendor=\"{Vendor}\" driver=\"{Driver}\"");
+        $"screen hz={Hz} size={ScreenWide}x{ScreenHigh} window={Wide}x{High} mode={Mode} vsync={(Vsync ? "on" : "off")} swap={Swap?.ToString(CultureInfo.InvariantCulture) ?? "unknown"} sleeps={Sleeps:0.#} card=\"{Card}\" vendor=\"{Vendor}\" driver=\"{Driver}\"");
 
     /// <summary>From the flags of an SDL window.</summary>
     public static string ModeOf(uint flags) => (flags & DesktopFull) == DesktopFull ? "borderless" : (flags & Full) != 0 ? "fullscreen" : (flags & Borderless) != 0 ? "borderless" : "window";
