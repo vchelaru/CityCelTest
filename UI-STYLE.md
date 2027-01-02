@@ -26,7 +26,7 @@ Whatever is chosen, on, off or wrong shows by a mark or a place as well as by it
 
 ## Fonts
 
-Arial Bold for everything (`Panels.Text`). A text with Japanese letters is all in Noto Sans JP, which comes with the game. Text that lies on the game without a plate is white with an Ink outline of 3.
+Arial Bold for everything (`Panels.Text`). A text with Japanese letters is all in Noto Sans JP, which comes with the game. Text that lies on the game without a plate is white with an Ink outline of 3. A number keeps its digits in place while it counts: every digit takes the same room, also as the last letter and in pairs like 11 (`Panels.Text` and `Panels.Figures`; `DigitWidthTests`).
 
 | Size | Job |
 |---|---|
