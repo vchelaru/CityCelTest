@@ -90,8 +90,23 @@ static class RailsCommand
             if (times.Longest() is var (a, b, slow, takes)) text.Add(F($"Slowest way between two places to pass: {a:0} to {b:0}, {Time(takes)} for the {slow.Name} train. A place between them, or more speed there, lets trains come more often"));
         }
 
-        // ---- level crossings in the towns
+        // ---- level crossings, in the towns and of the roads over the land
         var shut = new List<(double Share, string Text)>();
+        void Shut(IWarns warns, int i, string name)
+        {
+            const double step = .25;
+            int all = (int)(times.Period / step), now = 0, longest = 0, sum = 0;
+            // twice around, and only the second time counts, so that a wait over the end of the period is whole
+            for (int k = 0; k < 2 * all; k++)
+            {
+                bool on = warns.At(i, k * step) != default;
+                if (on && k >= all) sum++;
+                now = on ? now + 1 : 0;
+                if (k >= all) longest = Math.Max(longest, now);
+            }
+            shut.Add(((double)sum / all, F($"{name} {100.0 * sum / all:0} %, {longest * step:0} s")));
+        }
+        for (int i = 0; i < r.Crossings.Count && times != null; i++) Shut(r.Warns, i, F($"{r.Crossings[i].Meet.Road.Plan.Name} at {r.Crossings[i].Meet.At:0}"));
         foreach (var t in r.Towns)
         {
             var way = region.Hubs[t.Hub].Railways[0];
@@ -102,24 +117,13 @@ static class RailsCommand
                 var (p, q) = (c.Road.Way(c.U), way.Line.Way(c.V));
                 double angle = Math.Asin(Math.Min(Math.Abs(p.X * q.Y - p.Y * q.X), 1)) * 180 / Math.PI;
                 if (angle < RailRules.Angle - .5) low.Add(F($"{name} crosses at {angle:0} degrees: {RailRules.Angle:0} or more"));
-                if (way.Through is not { } warns || times == null) continue;
-                const double step = .25;
-                int all = (int)(times.Period / step), now = 0, longest = 0, sum = 0;
-                // twice around, and only the second time counts, so that a wait over the end of the period is whole
-                for (int k = 0; k < 2 * all; k++)
-                {
-                    bool on = warns.At(i, k * step) != default;
-                    if (on && k >= all) sum++;
-                    now = on ? now + 1 : 0;
-                    if (k >= all) longest = Math.Max(longest, now);
-                }
-                shut.Add(((double)sum / all, F($"{name} {100.0 * sum / all:0} %, {longest * step:0} s")));
+                if (way.Through is { } warns && times != null) Shut(warns, i, name);
             }
         }
         if (shut.Count > 0)
         {
             text.Add("Level crossings, share of the time that cars wait, and the longest wait: " + Few(shut.OrderByDescending(s => s.Share).Select(s => s.Text).ToList(), 8));
-            text.Add(F($"Every crossing of the game: lamps {Warning.Before:0} s before a train, {RailRules.Lamps:0} by the standard, and barriers down {Warning.Closed:0} s before it, {RailRules.Barriers:0} by the standard"));
+            text.Add(F($"Every crossing of the game: lamps {Warning.Before:0} s before a train, and barriers down {Warning.Closed:0} s before it. The standard asks for {RailRules.Lamps:0} and {RailRules.Barriers:0} at least"));
         }
         under = low.Count;
         text.Add(low.Count == 0 ? "Under the standard: nothing" : "UNDER THE STANDARD, which is allowed:\n" + string.Join("\n", low.Select(l => "  " + l)));

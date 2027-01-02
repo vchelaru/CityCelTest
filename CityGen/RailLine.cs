@@ -33,7 +33,9 @@ public static class RailRules
     public const double Under = Landscape.Room, Over = 6.2;
     /// <summary>At grade only from this angle on (40).</summary>
     public const double Angle = 45;
-    /// <summary>s before a train comes: the lamps of a crossing at least, and its barriers down at least (62). The crossings of the game are faster, see Warning.</summary>
+    /// <summary>And only where the road is no steeper than this, from so many meters before the rails to as many behind them. As the standard for roads has it.</summary>
+    public const double Level = .025, Before = 30;
+    /// <summary>s before a train comes: the lamps of a crossing at least, and its barriers down at least (62). Those of the game have the usual times, which are longer, see Warning.</summary>
     public const double Lamps = 20, Barriers = 15;
 
     /// <summary>km/h that a bend allows with the most cant.</summary>
@@ -57,6 +59,10 @@ public sealed class RailLine(RailPlan plan, Curve line, Profile over)
     /// <summary>Where there are two tracks, with the turnouts at both ends. To is over the length where it runs past the end of a loop.</summary>
     public readonly List<(double From, double To)> Doubles = new();
     public readonly List<RailMeet> Meets = new();
+    /// <summary>Those roads that run over the rails, and when each of them is shut.</summary>
+    public readonly List<RoadCrossing> Crossings = new();
+    public IWarns Warns => _warns ??= RailCrossings.Of(this);
+    RailCrossings? _warns;
     /// <summary>When its trains are where. Null on a line without trains.</summary>
     public RailTimes? Times { get; internal set; }
 

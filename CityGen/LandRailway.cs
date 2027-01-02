@@ -416,7 +416,7 @@ public static class LandRailway
             {
                 string on = m.Road.Over!.Kind(m.At);
                 // one lane each way, on the ground, and crossed from the side
-                bool level = m.Road.Narrow && m.Road.Lanes == 1 && on == "" && m.Angle >= RailRules.Angle;
+                bool level = m.Road.Narrow && m.Road.Lanes == 1 && on == "" && m.Angle >= RailRules.Angle && Flat(m);
                 var best = (Cost: double.PositiveInfinity, Meet: m);
                 foreach (string how in level ? new[] { "level", "over", "under" } : ["over", "under"])
                 {
@@ -427,13 +427,22 @@ public static class LandRailway
                 }
                 if (double.IsInfinity(best.Cost))
                 {
-                    bad($"{plan.Name} can't cross {m.Road.Plan.Name} at {at[(int)Math.Round(m.S / each)]}: it can't climb over the road or dive under it in the room it has{(level ? "" : $", and {(m.Angle < RailRules.Angle ? $"an angle of {m.Angle:0} degrees is too flat for a level crossing, which needs {RailRules.Angle:0}" : "this road is too large for a level crossing")}")}. Cross it elsewhere");
+                    bad($"{plan.Name} can't cross {m.Road.Plan.Name} at {at[(int)Math.Round(m.S / each)]}: it can't climb over the road or dive under it in the room it has{(level ? "" : $", and {(m.Angle < RailRules.Angle ? $"an angle of {m.Angle:0} degrees is too flat for a level crossing, which needs {RailRules.Angle:0}" : !m.Road.Narrow || m.Road.Lanes > 1 ? "this road is too large for a level crossing" : on != "" ? $"the road is on a {on} there" : $"a level crossing needs a road that is almost flat, {RailRules.Level * 1000:0} per mille at most for {RailRules.Before:0} m on both sides")}")}. Cross it elsewhere");
                     avoid.Add(at[(int)Math.Round(m.S / each)]);
                     return null;
                 }
                 chosen.Add(best.Meet);
             }
             return chosen;
+        }
+
+        /// <summary>The road is so level there that the rails lie in it without a step, and it goes on for long enough on both sides for cars to wait.</summary>
+        static bool Flat(RailMeet m)
+        {
+            const double step = 5, room = FreewayShape.Merge + 30;
+            if (Math.Min(m.At, m.Road.Line.Length - m.At) < room) return false;
+            for (double s = m.At - RailRules.Before; s < m.At + RailRules.Before; s += step) if (Math.Abs(m.Road.Z(s + step) - m.Road.Z(s)) > RailRules.Level * step) return false;
+            return true;
         }
 
         double Half(RailMeet m) => (m.Road.Half + Landscape.Verge + 3) / Math.Sin(Math.Max(m.Angle, 15) * Math.PI / 180);

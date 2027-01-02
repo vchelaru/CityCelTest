@@ -13,7 +13,7 @@ sealed partial class CityMesh
         foreach (var rail in _region.Rails)
         {
             var open = _region.Open(rail);
-            var level = rail.Meets.Where(m => m.How == "level").Select(m => m.Road.HalfAt(m.At) / Math.Sin(m.Angle * Math.PI / 180) is var half ? (From: m.S - half, To: m.S + half) : default).ToArray();
+            var level = rail.Meets.Where(m => m.How == "level").Select(m => m.Road.HalfAt(m.At) / Math.Sin(m.Angle * Math.PI / 180) is var half ? (From: m.S - half, To: m.S + half, m.Road) : default).ToArray();
             var cuts = Cuts(rail.Bed).Concat(level.SelectMany(l => new[] { l.From, l.To })).Concat(rail.Doubles.SelectMany(d => new[] { rail.Within(d.From), rail.Within(d.To) })).Order().ToArray();
             var sections = new List<int>();
             int before = 0;
@@ -54,7 +54,7 @@ sealed partial class CityMesh
     CityMesh(Palette palette) => (_region, _ground, _palette) = (null!, null!, palette);
 
     /// <summary>A piece of it: ballast, the strip beside it on both sides, and the rails.</summary>
-    void Bed(RailLine rail, double s0, double s1, (double From, double To)[] level)
+    void Bed(RailLine rail, double s0, double s1, (double From, double To, Freeway Road)[] level)
     {
         const double gauge = .62, half = .045, slope = 10;             // as in a town, see Track
         var f = rail.Bed;
@@ -76,12 +76,19 @@ sealed partial class CityMesh
             }
         }
         double Top(double s) => Railway.Flush + (Railway.Top - Railway.Flush) * Math.Clamp(level.Select(l => Math.Max(l.From - s, s - l.To) / slope).DefaultIfEmpty(1).Min(), 0, 1);
+        // a road that rises a little across the rails has them in its surface all the same
+        double In(double s, double off)
+        {
+            foreach (var l in level)
+                if (1 - Math.Max(l.From - s, s - l.To) / slope is var share and > 0 && f.Line.At(s, off) is var (x, y) && l.Road.Line.Locate(x, y, out double at, out _)) return (l.Road.Z(at) - f.Z(s)) * Math.Min(share, 1);
+            return 0;
+        }
         foreach (int track in rail.Aside(mid) > 0 ? [-1, 1] : new[] { 0 })
         {
             double t0 = track * rail.Aside(s0), t1 = track * rail.Aside(s1);
-            float z0 = (float)Top(s0), z1 = (float)Top(s1);
             foreach (double r in new[] { -gauge, gauge })
             {
+                float z0 = (float)(Top(s0) + In(s0, t0 + r)), z1 = (float)(Top(s1) + In(s1, t1 + r));
                 Vector3 a = On(f, s0, t0 + r - half, z0), b = On(f, s1, t1 + r - half, z1), c = On(f, s1, t1 + r + half, z1), d = On(f, s0, t0 + r + half, z0), down = new(0, 0, -(float)Railway.Top);
                 Quad(a, b, c, d, "chrome");
                 Quad(a + down, b + down, b, a, "chrome");
@@ -91,7 +98,7 @@ sealed partial class CityMesh
     }
 
     /// <summary>Only what is seen of them from above: there are 1,400 to the kilometer. Where two tracks part, one is as long as both need.</summary>
-    void Sleepers(RailLine rail, double from, double to, (double From, double To)[] level)
+    void Sleepers(RailLine rail, double from, double to, (double From, double To, Freeway Road)[] level)
     {
         const double apart = .7, wide = .24, half = 1.1;
         const float up = .06f;

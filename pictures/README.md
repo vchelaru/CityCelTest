@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Traffic](traffic.md)
 
-<a href="traffic.md"><img src="2027-01-02-traffic/freightyard.jpg" width="360" alt="A freight yard beside the railway: loading tracks with buffer stops, containers, forklifts, trucks and the office, by day and at night. In the test town Minato of Tests/freight_town.txt"></a>
+<a href="traffic.md"><img src="2027-01-02-traffic/roadcrossing.jpg" width="360" alt="A country road crosses a railway over the land at grade: lamps, barriers, stop lines and fences, open and shut, and at night. In the test world Tests/crossing_world.txt"></a>
 
 ## [Interface](interface.md)
 

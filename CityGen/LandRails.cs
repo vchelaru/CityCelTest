@@ -17,12 +17,12 @@ static class LandRails
         {
             var rails = region.Land.Sections.Find(s => s.Title == Section(f.Plan))!.Rails;
             rails.RemoveAll(r => r.Kind != "barrier");
-            Guard(f, rails, ground);
+            Guard(f, rails, ground, region.Rails.SelectMany(r => r.Crossings).Where(c => c.Meet.Road.Line == f.Line).ToArray());
             yield return null;
         }
     }
 
-    static void Guard(Freeway f, List<Rail> rails, LandGround ground)
+    static void Guard(Freeway f, List<Rail> rails, LandGround ground, RoadCrossing[] crossings)
     {
         const double step = 4;
         var line = f.Line;
@@ -35,6 +35,8 @@ static class LandRails
             var kinds = Enumerable.Range(0, n).Select(i => f.Over!.Kind(At(i) + step / 2) is var kind && kind == "" && (drops[i] || drops[i + 1]) ? "rail" : kind).ToArray();
             // no short gaps
             for (int i = 1, last = kinds[0] == "" ? -99 : 0; i < n; i++) if (kinds[i] != "") { if (i - last is > 1 and < 6) for (int k = last + 1; k < i; k++) kinds[k] = "rail"; last = i; }
+            // and none across the track of a railway
+            for (int i = 0; i < n; i++) if (Array.Exists(crossings, c => At(i + 1) > c.Meet.At - c.Reach - 1.5 && At(i) < c.Meet.At + c.Reach + 1.5)) kinds[i] = "";
             for (int i = 0; i < n;)
             {
                 int k = i;

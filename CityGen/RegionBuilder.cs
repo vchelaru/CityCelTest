@@ -117,6 +117,8 @@ public sealed class RegionBuilder
             }
             yield return null;
         }
+        // only now that no line changes a road any more
+        foreach (var r in _region.Rails) r.Crossings.AddRange(RoadCrossing.Of(r));
         _plan.Land?.Pass(_region.Ways.ToArray());
         // only now, because that cuts the rivers deeper beside a road, too
         foreach (var _ in LandRails.Lay(_region)) yield return null;
@@ -129,6 +131,8 @@ public sealed class RegionBuilder
         if (_plan.Land != null && new LandGround(_region) is var ground) foreach (var h in _region.Hubs) { Trim(h, ground); yield return null; }
         for (int i = 0; i < _region.Hubs.Count; i++) { Close(i); yield return null; }
         foreach (var f in _region.Freeways) { Furnish(f); yield return null; }
+        foreach (var r in _region.Rails)
+            foreach (var c in r.Crossings) { c.Place(_region, r, _region.Land.Add($"level crossing {c.Meet.Road.Plan.Name}/{r.Plan.Name} at {c.Meet.S:0}")); yield return null; }
         if (_plan.Land != null)
         {
             foreach (var h in _region.Hubs) { Settle(h); yield return null; }

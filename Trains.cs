@@ -12,7 +12,10 @@ namespace CityCelTest;
 /// </summary>
 sealed class Trains(ToGraphics graphics, Palette palette) : IDisposable
 {
-    readonly record struct Post(IWarns Times, int Crossing, double X, double Y, float Height, Turn Turn, bool Signal);
+    readonly record struct Post(IWarns Times, int Crossing, double X, double Y, float Height, Turn Turn, bool Signal)
+    {
+        public static Post Of(IWarns times, int crossing, Piece p, double x, double y, float height) => new(times, crossing, x, y, height, Turn.CreateFromAxisAngle(Flat3.UnitZ, MathHelper.ToRadians(p.Turn)), Catalog.Kind(p.Name) == "railsignal");
+    }
     /// <summary>A car of a train and its place in the batch of its model. Line: over the land. Else Way: of a town that stands at X, Y.</summary>
     readonly record struct Seat(int Batch, int Copy, RailTimes? Line, int Train, Railway? Way, double X, double Y, float Rise, int Number);
 
@@ -50,10 +53,13 @@ sealed class Trains(ToGraphics graphics, Palette palette) : IDisposable
                     {
                         double x = p.X + hub.X, y = p.Y + hub.Y;
                         float height = (float)town.Rise + (built.Region.Ground.IsLow(x, y) ? 0 : GroundMap.Curb);
-                        _posts.Add(new(way.Warns, crossing, x, y, height, Turn.CreateFromAxisAngle(Flat3.UnitZ, MathHelper.ToRadians(p.Turn)), Catalog.Kind(p.Name) == "railsignal"));
+                        _posts.Add(Post.Of(way.Warns, crossing, p, x, y, height));
                     }
                 }
             }
+            foreach (var rail in built.Region.Rails)
+                for (int c = 0; c < rail.Crossings.Count; c++)
+                    foreach (var p in rail.Crossings[c].Posts) _posts.Add(Post.Of(rail.Warns, c, p, p.X, p.Y, (float)p.Base!));
             foreach (var rail in built.Region.Rails)
                 for (int t = 0; t < rail.Times?.Trains.Count; t++)
                     for (int n = 0; n < rail.Times.Trains[t].Kind.Cars.Length; n++) Sit(rail.Times.Trains[t].Kind.Cars[n].Model, new(0, 0, rail.Times, t, null, 0, 0, 0, n));
@@ -98,7 +104,7 @@ sealed class Trains(ToGraphics graphics, Palette palette) : IDisposable
             var foot = new Flat3((float)(p.X - origin.X), (float)(p.Y - origin.Y), p.Height);
             // as art/japan.py has them: the hinge at the box, on the side that the driver sees. That of the signal swings to the right, and the other one to the left
             const float open = 1.5208f;
-            var swing = (p.Signal ? Turn.Identity : Turn.CreateFromAxisAngle(Flat3.UnitZ, MathF.PI)) * Turn.CreateFromAxisAngle(Flat3.UnitY, open * (float)now.Down);
+            var swing = (p.Signal ? Turn.Identity : Turn.CreateFromAxisAngle(Flat3.UnitZ, MathF.PI)) * Turn.CreateFromAxisAngle(Flat3.UnitY, open * (float)(p.Signal ? now.Left : now.Down));
             booms.Move(i, Copy.Turned(foot + Flat3.Transform(new(p.Signal ? .4f : -.02f, -.28f, 1.05f), p.Turn), p.Turn * swing, 0), origin);
             lamps.Move(i, p.Signal && now.Lit > 0 ? Copy.Turned(foot + Flat3.Transform(new(now.Lit == 1 ? -.34f : .34f, 0, 0), p.Turn), p.Turn, 0) : Blink.Dark, origin);
         }

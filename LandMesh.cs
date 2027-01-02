@@ -322,6 +322,8 @@ public sealed partial class CityMesh
         void Lay(Vector3 a, Vector3 b, Vector3 c)
         {
             var (p, q, r) = (Along(a), Along(b), Along(c));
+            // behind the end of a railway on open land, where the next corner is beside nothing
+            if (Math.Max(Math.Max(p.Up, q.Up), r.Up) > 1e3) p = q = r = p.Up <= q.Up && p.Up <= r.Up ? p : q.Up <= r.Up ? q : r;
             // between two roads, or two turns of one: what is said of one corner counts for all
             if (p.Side != q.Side || p.Side != r.Side || Math.Max(Math.Abs(p.S - q.S), Math.Abs(p.S - r.S)) > 40) q = r = p;
             static Vector3 Of((double S, double Side, double Up, double High) v) => new((float)(v.S / 5.5 + v.Up * .2 + v.Side * 77.3), (float)(v.S / 9 - v.Up * .28 + v.Side * 41.7), (float)v.High);
