@@ -11,6 +11,16 @@ public class CloudTests
     static readonly CloudPlan Plan = CloudPlan.Parse(Text);
 
     /// <summary>A recording has only the steps of the car, and its pictures must be the same again.</summary>
+    /// <summary>Clouds high overhead keep their shapes in the rain for an eye near the ground only: from a plane they have all of the haze, as the land does (mark 127), and nothing jumps on the way up.</summary>
+    [Fact]
+    public void Clouds_overhead_lose_their_share_of_the_haze_as_the_eye_climbs()
+    {
+        var plan = CloudPlan.Parse(Text.Replace("\nveil ", "\nveil 0.25 0.85 0.65 20 60 #"));
+        Assert.Equal((.65f, .65f, 1f, 1f), (plan.OverheadAt(2), plan.OverheadAt(20), plan.OverheadAt(60), plan.OverheadAt(900)));
+        for (float m = 0; m < 80; m += .5f) Assert.InRange(plan.OverheadAt(m + .5f) - plan.OverheadAt(m), 0, .01f);
+        Assert.Equal(1, CloudPlan.Parse(Text.Replace("\nveil ", "\nveil 0.25 0.85 #")).OverheadAt(2));
+    }
+
     [Fact]
     public void The_same_plan_and_the_same_steps_give_the_same_clouds()
     {
@@ -452,17 +462,17 @@ public class CloudTests
 [Collection("pictures")]
 public class CloudPictureTests
 {
-    /// <summary>The user saw clouds nearly black in the mirror that the game once had, after the car had left tire marks.</summary>
+    /// <summary>The user saw clouds nearly black in the mirror, once the car had left tire marks.</summary>
     [Fact]
-    public void Clouds_are_light_in_the_view_back_over_tire_marks()
+    public void Clouds_are_as_light_in_the_mirror()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
-        var (text, code) = f.Draw("clouds-behind");
+        var (text, code) = f.Draw("mirror-clouds");
         Assert.True(code == 0, text);
         var n = text.Split(' ').Select(int.Parse).ToArray();
         Assert.True(n[0] == 0 && n[1] > 2000, text);
         // and the picture of it is opaque, though the marks leave numbers in alpha: mark 68 had a white sky at night in every viewer
-        Assert.Equal(255, Alphas(Path.Combine(f.Root, "out", "clouds-behind.png")).Min());
+        Assert.Equal(255, Alphas(Path.Combine(f.Root, "out", "mirror-clouds.png")).Min());
     }
 
     [Fact]

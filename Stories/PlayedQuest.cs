@@ -126,7 +126,7 @@ public sealed partial record PlayedQuest(Quest Quest, (string Point, QuestAction
                         if (customers.Exists(c => c.Name == customer.Is.Name)) throw new FormatException($"there is another customer '{customer.Is.Name}'");
                         customers.Add(customer.Is);
                     }
-                    if (action is QuestActions.Pay { Per100: > 0 } && !rows.Exists(r => r.Action is QuestActions.Drive)) throw new FormatException("no drive comes above it that it could pay by: write the yen alone, as 1500");
+                    if (action is QuestActions.Pay { ByWay: true } && !rows.Exists(r => r.Action is QuestActions.Drive)) throw new FormatException("no drive comes above it that it could pay by: write the yen alone, as 1500");
                     if (action is QuestActions.Start && rows.Count > 0) throw new FormatException("start is there twice, or below something else: it is the first row");
                     if (rows.Count > 0 && rows[^1].Action is QuestActions.End) throw new FormatException("nothing comes after end");
                     if (action is QuestActions.Open && rows.Count != 1) throw new FormatException("open is the row right below start");
@@ -159,6 +159,8 @@ public sealed partial record PlayedQuest(Quest Quest, (string Point, QuestAction
         string Row(PlayedQuest q) => $"{files.First(f => Path.GetFileNameWithoutExtension(f.Name) == q.Quest.Name).Name}, row {q.Lines[1]}";
         foreach (var q in waits)
             foreach (var after in q.Opens!.After.Where(a => !names.Contains(a))) mistakes.Add($"{Row(q)}: there is no quest '{after}' that it could come after: write {string.Join(", ", names)}");
+        foreach (var q in waits.Where(q => q.Opens!.WithoutAsking && !q.Rows.TakeWhile(r => !r.Action.Drives).Any(r => r.Action is QuestActions.Say or QuestActions.SayOneOf)))
+            mistakes.Add($"{Row(q)}: it begins without asking, and nobody says why: write a row say above its first drive");
         var can = names.Where(n => !waits.Exists(q => q.Quest.Name == n)).ToHashSet();                // those that never wait can always be played
         while (waits.Find(q => !can.Contains(q.Quest.Name) && q.Opens!.After.All(can.Contains)) is { } next) can.Add(next.Quest.Name);
         foreach (var q in waits.Where(q => !can.Contains(q.Quest.Name) && q.Opens!.After.All(names.Contains)))

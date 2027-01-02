@@ -54,11 +54,12 @@ public sealed class SessionTests : IDisposable
             log.Uses("car", new[] { ("handling.txt", Rules), ("cars/kei.txt", CarText) });
             log.Uses("city", new[] { ("city.txt", "") });
             log.Input = new(1, .1f);
-            void Frame(int ms)
+            void Frame(int ms, bool collects = false)
             {
                 SlowFrames.Begin(log, 2, 1280, 720, 2560, 1440);
                 car.Advance(log.Input, Car.Step);
                 SlowFrames.Did(FramePart.Physics);
+                if (collects) GC.Collect();
                 Thread.Sleep(ms);
                 SlowFrames.Did(FramePart.Shards);
             }
@@ -66,7 +67,7 @@ public sealed class SessionTests : IDisposable
             using var made = new ManualResetEventSlim();
             var work = CityGen.Beside.Do(Wait());
             long before = Stopwatch.GetTimestamp();
-            Frame(150);
+            Frame(150, collects: true);
             made.Set();
             work.Wait();
             Frame(1);
@@ -82,6 +83,7 @@ public sealed class SessionTests : IDisposable
         Assert.InRange(int.Parse(slow.Value("parts")!.Split(',').Single(p => p.StartsWith("shards:"))["shards:".Length..]), 145, ms);
         Assert.Contains("String", slow.Value("beside"));
         foreach (var name in new[] { "usual", "jit", "methods", "jitbeside", "methodsbeside", "pause", "cpu" }) Assert.True(int.Parse(slow.Value(name)!) >= 0, name);
+        Assert.True(slow.Value("gc")!.Split('/').Select(int.Parse).ToArray() is [>= 1, >= 1, >= 1], slow.Value("gc"));             // the garbage collector ran in it, for all generations
         Assert.Contains("# \"slow\"", File.ReadAllText(path));
         Assert.Equal(steps, read.Steps);
         Assert.Equal(steps, read.Replay(_ => new Land()));
@@ -127,6 +129,57 @@ public sealed class SessionTests : IDisposable
             Assert.DoesNotContain("longest=", told[2]);
         }
         finally { (SlowFrames.Tells, SlowFrames.TellsFrom, SlowFrames.Clock) = (null, 0, Stopwatch.GetTimestamp); SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440); }
+    }
+
+    [Fact]
+    public void Frames_that_the_screen_shows_late_but_that_are_too_short_for_a_line_of_their_own_say_together_where_their_time_went()
+    {
+        var told = new List<string>();
+        long now = 0;
+        double screen = SlowFrames.Screen;
+        var garbage = new Garbage();
+        (SlowFrames.Tells, SlowFrames.TellsFrom, SlowFrames.Clock, SlowFrames.Screen, SlowFrames.Reads) = (told.Add, 0, () => now, 1000 / 60.0, () => garbage);
+        try
+        {
+            void Frame(int main, int present, int between = 0)
+            {
+                SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440);
+                garbage += new Garbage(1, 0, 0, 40_000, 30_000);                                             // in every frame a run for the youngest generation and 40 kB, 30 of them on this thread
+                now += main * Stopwatch.Frequency / 1000;
+                SlowFrames.Did(FramePart.Solids);
+                now += present * Stopwatch.Frequency / 1000;
+                SlowFrames.Did(FramePart.Present);
+                now += between * Stopwatch.Frequency / 1000;
+            }
+            Frame(6, 10);
+            for (int i = 0; told.Count == 0; i++) Frame(6, i % 20 == 5 ? 20 : 10, i == 50 ? 12 : 0);         // 26 ms where the screen took a picture late, and once 28 ms between two frames
+            Assert.True(2 == told.Count, string.Join("\n", told));
+            Assert.Contains(" late=31 ", told[0]);
+            Assert.Contains(" unfocused=0 gc=606/0/0 garbage=24.2 garbagemain=18.2 ", told[0]);
+            Assert.StartsWith("late frames=31 others=575 ms=26.1/16.0 parts=present:19.7/10.0,between:0.4/0.0 pause=", told[1]);
+            Assert.Matches(@" pause=\d+\.\d paused=\d+ jit=\d+\.\d compiled=\d+$", told[1]);
+            for (told.Clear(); told.Count == 0;) Frame(6, 10);                                              // the last late one began before that line
+            for (told.Clear(); told.Count == 0;) Frame(6, 10);
+            Assert.StartsWith("frames ", Assert.Single(told));                                               // ten seconds without a late one have no such line
+            Assert.Contains(" gc=625/0/0 garbage=25.0 garbagemain=18.8 ", told[0]);                          // of these ten seconds only
+            told.Clear();
+            (SlowFrames.Screen, SlowFrames.Focus) = (1000 / 144.0, false);
+            for (int i = 0; told.Count == 0; i++) Frame(6, 10);
+            Assert.Contains(" unfocused=625 ", told[0]);                                                     // what the game says of its window reaches the line
+            SlowFrames.Focus = true;
+            Assert.StartsWith("late frames=625 others=0 ms=16.0/0.0 parts=present:10.0/0.0,solids:6.0/0.0 pause=", told[1]);         // all are late on a fast screen: what they take
+            told.Clear();
+            for (int i = 0; !told.Any(t => t.StartsWith("frames ")); i++)
+            {
+                Frame(6, i == 5 ? 60 : 10);                                                                  // one of 66 ms has its own line, and is not in the sum
+                if (i == 5) garbage += new Garbage(2, 1, 1, 0, 0);                                           // and in it the garbage collector ran for all generations
+            }
+            Assert.Matches(@" pause=\d+ gc=3/1/1 cpu=", told[0]);
+            Assert.Equal(["slow", "frames", "late"], told.Select(t => t.Split(' ')[0]));
+            Assert.Contains(" late=622 ", told[1]);                                                          // there it counts
+            Assert.StartsWith("late frames=621 others=0 ms=16.0/", told[2]);
+        }
+        finally { (SlowFrames.Tells, SlowFrames.TellsFrom, SlowFrames.Clock, SlowFrames.Screen) = (null, 0, Stopwatch.GetTimestamp, screen); SlowFrames.Reads = Garbage.Read; SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440); }
     }
 
     /// <summary>The line of the plane says what was held, what came of it and what the easy flying allowed (#90), and the car's steps are read as before.</summary>

@@ -21,10 +21,14 @@ public static class Hidden
         if (OperatingSystem.IsWindows()) NativeLibrary.TryLoad("nvapi64.dll", out _);
     }
 
+    /// <summary>Run has begun: no window shows what is drawn. On Vulkan, Capture.ToScreen then draws into a picture of its own.</summary>
+    public static bool Running;
+
     /// <summary>Game.Run would show the window; single frames don't.</summary>
     public static void Run(Game game, Func<bool> done)
     {
         game.InactiveSleepTime = TimeSpan.Zero;
+        Running = true;
         do
         {
             long began = Stopwatch.GetTimestamp();

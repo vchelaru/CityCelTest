@@ -99,7 +99,7 @@ public sealed partial class StoryView
     {
         bool Pushed(Buttons b) => pad.IsButtonDown(b) && lastPad.IsButtonUp(b);
         bool Pressed(Key k) => keys.IsKeyDown(k) && last.IsKeyUp(k);
-        if (Pressed(Key.J) && !Talks) List(!Lists);
+        if (Pressed(Key.J) && !Talks || Lists && Pressed(Key.Escape)) List(!Lists);
         bool up = Pressed(Key.W) || Pressed(Key.Up) || Pushed(Buttons.DPadUp), down = Pressed(Key.S) || Pressed(Key.Down) || Pushed(Buttons.DPadDown);
         bool enter = Pressed(Key.Enter) || Pushed(Buttons.A);
         if (Lists)
@@ -346,6 +346,6 @@ public sealed partial class StoryView
             return;
         }
         string slower = spot.Asks ? "Stop" : "Slow down";
-        Write(_hint.Text, press ? action! : action == null ? slower : $"{slower} to {char.ToLowerInvariant(action[0])}{action[1..]}");
+        Write(_hint.Text, press ? action! : spot.Named ?? (action == null ? slower : $"{slower} to {char.ToLowerInvariant(action[0])}{action[1..]}"));     // a place with a name says only that
     }
 }

@@ -35,6 +35,40 @@ sealed class OffLanes
         return null;
     }
 
+    /// <summary>
+    /// The shortest way of a car that stands at a place and faces a way, to a goal, when one of the two is on a road without lanes. Null: both are on lanes.
+    /// Fewer than two points: there is none. First, Last: m of it at both ends that have no lanes. Here: the car itself is on such a road.
+    /// lanes: the way along the lanes to a goal, from a place and a heading, as Route.From gives it.
+    /// </summary>
+    public static (List<Vector2> Way, float First, float Last, bool Here)? Between(RoadMap map, Vector2 goal, Vector2 place, float heading, Func<Vector2, Vector2, float, List<Vector2>, bool> lanes)
+    {
+        var (here, there) = (Of(map, place), Of(map, goal));
+        if (here == null && there == null) return null;
+        var ahead = new Vector2(MathF.Cos(heading), MathF.Sin(heading));
+        var firsts = here?.Ways(ahead, false, there) ?? [new([], (place, ahead))];
+        var lasts = there?.Ways(null, true) ?? [new([], (goal, default))];
+        var (best, least, first, last) = (new List<Vector2>(), float.MaxValue, 0f, 0f);
+        foreach (var a in firsts)
+        {
+            if (a.Lane is not { } from)
+            {
+                if (a.Length < least) (best, least, first, last) = (a.Way, a.Length, a.Length, 0);
+                continue;
+            }
+            foreach (var b in lasts)
+            {
+                var way = new List<Vector2>();
+                if (b.Lane is not { } to || !lanes(to.At, from.At, MathF.Atan2(from.Goes.Y, from.Goes.X), way) || way.Count < 2) continue;
+                // it must come to the corner from the side that the turn begins on
+                if (there != null && Vector2.Dot(Vector2.Normalize(way[^1] - way[^2]), to.Goes) > 0) continue;
+                List<Vector2> all = [.. a.Way, .. way.Where(p => (a.Way.Count == 0 || Vector2.Distance(p, a.Way[^1]) > 1) && (b.Way.Count == 0 || Vector2.Distance(p, b.Way[^1]) > 1)), .. Enumerable.Reverse(b.Way)];
+                float length = all.Zip(all.Skip(1)).Sum(p => Vector2.Distance(p.First, p.Second));
+                if (length < least) (best, least, first, last) = (all, length, a.Length, b.Length);
+            }
+        }
+        return (best, first, last, here != null);
+    }
+
     static bool Laned(Network net, Plan hub, Road r, double u)
     {
         if (u < r.A || u > r.B) return false;

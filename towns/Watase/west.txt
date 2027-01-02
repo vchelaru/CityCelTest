@@ -37,6 +37,8 @@ lot on Kaido_nishi centered at 222 left = hiraya wall=wood roof=roof_brown
 lot on Kaido_nishi centered at 229 left = kura
 landmark gasstand on Kaido_nishi at 140 left
 place west_gasstand on Kaido_nishi at 140 left
+# for quests: the paint shop (the spot paint_shop_watase of talks/places.txt)
+place paint_shop_watase on Kaido_nishi at 229 left
 
 # the depot, where goods wait for the freeway, and across from it the restaurant of the truck drivers
 lot on Showa_dori centered at 222 left = warehouse wall=wall_blue roof=roof_gray
@@ -45,6 +47,8 @@ lot on Showa_dori centered at 256 left = warehouse wall=wall_mint roof=roof_brow
 landmark diner on Showa_dori at 262 right
 place west_depot on Showa_dori at 222 left
 place west_diner on Showa_dori at 262 right
+# Maru Noodles, the tofu shop's farthest customer: the noodle shop past the diner, toward the factory
+place west_noodles on Showa_dori at 176 right
 
 # the sawmill at the end of Higashi_Ota: the timber yard, the shop where they plane, and a shed across from them
 landmark zaimokuya on Higashi_Ota at 58 left

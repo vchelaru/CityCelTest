@@ -67,6 +67,7 @@ public sealed partial class CityGame : Game, ITogether
     SliderPanel _hazePanel = null!, _cloudPanel = null!;                                       // one of them is open at most
     KeyHints? _flyKeys;
     internal static readonly RenderingLibrary.Graphics.Layer FlyLayer = new();
+    Mirror _mirror = null!;
     Story _story = null!;
     Car _car = null!;
     Day _day = null!;
@@ -95,8 +96,6 @@ public sealed partial class CityGame : Game, ITogether
     readonly CameraRise _rise = new();
     readonly RideWatch _ride = new();
     readonly CameraSwing _swing = new();
-    readonly RearLook _rear = new();
-    bool _cut;                                                          // the view has changed to back or ahead since the camera was last put
     readonly CameraTilt _tilt = new();
     readonly CameraOrbit _orbit = new();
     readonly PlaneCamera _planeCamera = new();
@@ -188,7 +187,7 @@ public sealed partial class CityGame : Game, ITogether
             for (int n = 0; n < game._barTried.Length; n++) game.TryHealth(n, -1);
             (game.Destination, game._toRoad, game._click) = (null, null, null);
             game._problem = null;                                              // a mistake in the files of the folder before
-            (game._purse, game._paintJobs, game._mods) = (null!, null!, null!);
+            (game._purse, game._paintJobs, game._mods, game._gasBought, game._repairsBought) = (null!, null!, null!, null!, null!);
             game.LoadShops();
             game.Haze.Set(CityCelTest.Haze.Default);
             Finish(game.LoadCity());
@@ -206,6 +205,10 @@ public sealed partial class CityGame : Game, ITogether
             SynchronizeWithVerticalRetrace = !_runs.Active && !mapOnly && !Hidden.Asked,          // a hidden one would wait forever while the screen is off
         };
         IsFixedTimeStep = false;
+        string[] asked = Web ? [] : Environment.GetCommandLineArgs();           // tools for issue 105, see PopsRun.cs
+        if (asked.Contains("--vsync-off")) _graphics.SynchronizeWithVerticalRetrace = false;
+        if (asked.Contains("--full") || asked.Contains("--full-own")) (_graphics.IsFullScreen, _graphics.HardwareModeSwitch) = (true, asked.Contains("--full-own"));
+        _pops = PopsRun.From(this, asked);
         if (Web) InactiveSleepTime = TimeSpan.Zero;                       // a page can't sleep: without focus it asked for the time for 20 ms in every frame
         _sleeps = InactiveSleepTime;
         IsMouseVisible = true;
@@ -227,6 +230,9 @@ public sealed partial class CityGame : Game, ITogether
     protected override void LoadContent()
     {
         _queue = new();
+#if DX
+        DxWindow.Flipped(GraphicsDevice);
+#endif
         _sprites = new SpriteBatch(GraphicsDevice);
         _font = Content.Load<SpriteFont>("Hud");
         _dot = new Texture2D(GraphicsDevice, 1, 1);
@@ -238,7 +244,7 @@ public sealed partial class CityGame : Game, ITogether
         }
         else
         {
-            if (!Web) Session = new SessionLog(SessionLog.Folder);
+            if (!Web) NoteScreen(Session = new SessionLog(SessionLog.Folder));
             BeginLoading();
         }
     }
@@ -246,9 +252,25 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>Loads the city and records from there on what happens to the car.</summary>
     internal void Record()
     {
-        Session = new SessionLog(SessionLog.Folder);
+        NoteScreen(Session = new SessionLog(SessionLog.Folder));
         Finish(LoadCity());
     }
+
+    /// <summary>The screen, the card and how the picture gets there, once in each recording. "frames" counts late pictures against that screen.</summary>
+    void NoteScreen(SessionLog log)
+    {
+        if (Web) return;
+        var facts = Screen;
+        SlowFrames.Screen = facts.Period;
+        log.Note(facts.Line);
+    }
+
+    /// <summary>As it is at this moment. On the thread that draws.</summary>
+#if DX
+    internal ScreenFacts Screen => DxWindow.Screen(Window.Handle, GraphicsDevice, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _graphics.SynchronizeWithVerticalRetrace) with { Sleeps = InactiveSleepTime.TotalMilliseconds };
+#else
+    internal ScreenFacts Screen => ScreenFacts.Read(Window.Handle, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _graphics.SynchronizeWithVerticalRetrace) with { Sleeps = InactiveSleepTime.TotalMilliseconds };
+#endif
 
     protected override void Dispose(bool disposing)
     {
@@ -370,6 +392,7 @@ public sealed partial class CityGame : Game, ITogether
         yield return 130;
         _storyView.Prepare(StoryPlaces.Texts().Concat(StoryPlaces.Quests()).SelectMany(t => t.Text));
         yield return 40;
+        _mirror ??= new Mirror(GraphicsDevice, palette);
         _carMenu ??= new CarMenu();
         _carPictures ??= new CarPictures(GraphicsDevice, (car, bar) => bar ? WithBar(car) : Whole(car));
         _paintMenu ??= new PaintMenu();
@@ -413,13 +436,19 @@ public sealed partial class CityGame : Game, ITogether
     NightLights? _nightLights;
     internal string NightCount => _nightLights == null ? "" : FormattableString.Invariant($"{_nightLights.Count}, light picture {_nightLights.Memory / 1048576} MB, far points {_nightLights.FarBytes / 1048576.0:0.0} MB made in {_nightLights.FarSeconds:0.00} s");
     Batch? _avenueLamps;
+    LitIn? _lit;
 
-    /// <summary>What shines around the car. The avenues have no lamps in the plan yet: here they get some, only while night is on.</summary>
-    Batch[] Shine(Around around)
+    /// <summary>
+    /// What shines around the car. The avenues have no lamps in the plan yet: here they get some, only while night is on.
+    /// again: the game asks, because something in the batches has changed. Otherwise the lights stay while they would be found in the same things: on a drive
+    /// mostly the ground of a square comes or goes, which has no light, and finding all of them again made 1.5 MB each 50 m.
+    /// </summary>
+    Batch[] Shine(Around around, bool again)
     {
         if (!Night.On) return around.Batches;
         _nightLights ??= _renderer.Night = new NightLights(GraphicsDevice, _fx);
         foreach (var r in around.Regions) _nightLights.Add(r.Built, _scene.Palette);
+        if (!again && _lit is { } lit && lit.Still(around, _origin)) return lit.Lamps == null ? around.Batches : [.. around.Batches, lit.Lamps];
         var lamps = new List<Copy>();
         foreach (var hub in around.Regions.SelectMany(r => r.Built.Region.Plan.Hubs.Zip(r.Built.Region.Hubs)))
             foreach (var road in hub.First.Roads.Where(r => r.Class == "avenue"))
@@ -439,6 +468,7 @@ public sealed partial class CityGame : Game, ITogether
         }
         var shown = all.ToArray();
         _nightLights.Show(shown, from, lamps.Count > 0 ? _avenueLamps : null, around.Regions.SelectMany(r => r.Built.Region.Freeways));
+        _lit = new(around, from, lamps.Count > 0 ? _avenueLamps : null);
         return shown;
     }
 
@@ -502,9 +532,10 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>What is around the car has changed.</summary>
     void Show(Around around)
     {
+        bool again = around == _around;
         _around = around;
         if (_car.Things is { } things) _scene.Pushed!.Hide(things, around.Batches);
-        _scene.Areas = [.. Shine(around), .. _trains!.Show(around)];
+        _scene.Areas = [.. Shine(around, again), .. _trains!.Show(around)];
         _trainBodies?.Use(around.Regions.Select(r => r.Built.Region));
         _miniMap.Lands = around.Maps;
         _renderer.Hills.Hills = around.Hills;
@@ -522,7 +553,8 @@ public sealed partial class CityGame : Game, ITogether
         if (_people != null) _people.World = _world;
         if (_traffic == null) return;
         _traffic.World = _world;
-        _lights = new TrafficLights(_scene, _traffic);
+        // they are found in the batches of the models alone, and looking all of them up again made 1.3 MB
+        if (_lights == null || _lightsIn != around.Models) (_lights, _lightsIn) = (new TrafficLights(_scene.Batches, _traffic), around.Models);
     }
 
     /// <summary>The region that is closest to a place, of those that are there.</summary>
@@ -616,7 +648,7 @@ public sealed partial class CityGame : Game, ITogether
                 AskName(() => { });                                             // a quest that was begun without the one that asks: from the list of stories, or where no name is kept
                 return false;
             },
-            Hour = () => _day.Hour % 24, Pays = Earn, Way = Meters, Ends = WrapUp, Begins = Offer, Chance = of => _certain ? 0 : Random.Shared.Next(of) };
+            Hour = () => _day.Hour % 24, Pays = Earn, Way = Meters, Minute = () => _prices?.Delivery ?? default, Ends = WrapUp, Begins = Offer, Chance = of => _certain ? 0 : Random.Shared.Next(of) };
         _story.Remember((_kept = KeptSettings.Read(_settings, "finished") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
         _storyView.Entered = Enter;
         _storyView.ButtonsLast = () => ButtonsLast;
@@ -752,8 +784,7 @@ public sealed partial class CityGame : Game, ITogether
         _car.Place(position, heading, height);
         FromOthers();
         _signal.Placed(_car.State.Heading);
-        _swing.Ahead();
-        _rear.Away();
+        _mirror.Away();
         Recenter();
         _lookYaw = heading;
         _rise.Place(_car.State.Height, Uphill());
@@ -772,9 +803,11 @@ public sealed partial class CityGame : Game, ITogether
             SlowFrames.Did(FramePart.Loading);
             return;
         }
+        SlowFrames.Focus = IsActive;                                       // the sleep of a window without focus was right before this, in the frame that ends here
         SlowFrames.Begin(Session, _sharpness.Now, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _renderer?.Drawn.X ?? 0, _renderer?.Drawn.Y ?? 0, _ride);
         KeyboardState keys = Keyboard.GetState(), last = _keys;
         if (_robot?.Key is { } pressed) keys = new KeyboardState([.. keys.GetPressedKeys(), pressed]);
+        if (_pops != null) keys = new KeyboardState(_pops.Step(time.ElapsedGameTime.TotalSeconds));
         bool letGoZ = _letGoZ;
         _letGoZ = false;
         bool hidden = _taken || _runs.Active || Hidden.Asked;                                    // then the mouse and the gamepad of this computer are somebody else's: only what a test hands in counts
@@ -798,7 +831,7 @@ public sealed partial class CityGame : Game, ITogether
         }
         _search?.Step(System.Diagnostics.Stopwatch.GetElapsedTime(Began).TotalSeconds);
         bool asked = EventKeys(keys, last) | RaceKeys(keys, last);                                                               // Esc may be the answer to its question
-        bool menu = IsActive && _shop == null && !asked && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
+        bool menu = IsActive && _shop == null && !asked && !GoesBack && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
         TellRow();                                                       // also while nothing else goes on for the window
         if (menu && !Together)
         {
@@ -829,7 +862,7 @@ public sealed partial class CityGame : Game, ITogether
             if (Pressed(Keys.R) && !_storyMode) BeginAgain();                   // in the story nothing but driving brings the car somewhere
             if (asked) { }                                                                                  // Esc or B was an answer
             else if (_raceSetup != null) PickForRace(keys, mouse, lastMouse, pad, lastPad, seconds);
-            else if (Pressed(Keys.M) || Pushed(Buttons.Back) || _worldMap.Open && Pushed(Buttons.B)) _worldMap.Toggle(!Pressed(Keys.M));
+            else if (Pressed(Keys.M) || Pushed(Buttons.Back) || _worldMap.Open && (Pushed(Buttons.B) || Pressed(Keys.Escape))) _worldMap.Toggle(Pushed(Buttons.Back) || Pushed(Buttons.B));
             else if (_worldMap.Open) MoveMap(keys, mouse, lastMouse, pad, lastPad, seconds);
         }
         _aiming = false;
@@ -886,6 +919,9 @@ public sealed partial class CityGame : Game, ITogether
         base.Update(time);
     }
 
+    /// <summary>The map, the list of quests or the screen with the cars is open and the window of Esc is not: Esc goes back from it, as from a shop, and only without one does it open that window.</summary>
+    bool GoesBack => !_pause.Open && (_worldMap.Open || _storyView.Lists || _carMenu.Open);
+
     /// <summary>The map, the list of quests, the screen with the cars or a shop is open. A talk is none: the car rolls to a stop.</summary>
     bool Waits => _loading != null || _worldMap.Open || _storyView.Lists || _carMenu.Open || _shop != null;
 
@@ -922,7 +958,7 @@ public sealed partial class CityGame : Game, ITogether
         if (seconds > 0) _braking = Braking(input, _car.State.Speed);      // a picture run draws with a step of no time
         _car.Advance(input, seconds);
         SlowFrames.Did(FramePart.Physics);
-        LookBack(input.Throttle < 0, seconds);
+        _mirror.Step(_car.State, seconds);
         Recenter();
         if (seen) Follow(seconds);
     }
@@ -938,26 +974,13 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>What the arrow keys do: right and ahead from -1 to 1, seen from the car. up: what Home and End add while one is held, from -1 to 1.</summary>
     internal void LookAround(float right, float ahead, float seconds, float up = 0)
     {
-        _cut |= _swing.Turn(right, ahead, seconds, _rear.On);
+        _swing.Turn(right, ahead, seconds);
         _tilt.Turn(up, seconds);
     }
-
-    /// <summary>In reverse the driving camera looks back by itself, from one frame to the next. A scene shows the car from behind, as it was written, and has the camera to itself.</summary>
-    void LookBack(bool held, float seconds)
-    {
-        bool was = _rear.On;
-        if (_storyView.Talks || _story.Stages || Watches) _rear.Away();
-        else
-        {
-            var (s, v) = (_car.State, _car.Motion.Velocity);
-            _rear.Step(s.Gear, s.Speed, v.Y * MathF.Cos(s.Heading) - v.X * MathF.Sin(s.Heading), _car.Values.ReverseSpeed / 3.6f, held, seconds);
-        }
-        if (_rear.On != was) Session?.Note(_rear.On ? "camera looks back" : "camera looks ahead");
-        if (_runs.Active) LookAround(0, 0, seconds);                           // a recorded drive is seen as it was
-    }
-
     /// <summary>For tests: degrees to the left that the driving camera is turned.</summary>
     internal float LooksAside => _swing.Angle * 180 / MathF.PI;
+    /// <summary>For tests: where a place of the land is on the round map, as MiniMap.ToDial.</summary>
+    internal Flat OnMiniMap(Flat land) => _miniMap.ToDial(_car.State, land);
     /// <summary>For tests: the way from the car to the eye of the driving camera.</summary>
     internal Vector3 EyeFromCar => Follow().Eye - new Vector3(_car.State.Position.X, _car.State.Position.Y, _car.State.Height);
     /// <summary>For tests: degrees that the driving camera looks down, with a tilt.</summary>
@@ -1172,13 +1195,7 @@ public sealed partial class CityGame : Game, ITogether
         _rise.Follow(s.Height, s.Speed, Uphill(), seconds);
         _ride.Looks(_rise.Z - s.Height, _car.Contacts);
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
-        if (_cut)                                                        // nothing goes on smoothly from the view before
-        {
-            _ride.Placed();
-            _rays.Jump();
-        }
-        Orbit(_cut ? float.PositiveInfinity : seconds);
-        _cut = false;
+        Orbit(seconds);
     }
 
     /// <summary>Draws a car there. paint: 0 for the color of its model. roof: null when it is as the body. Returns the copy of its body.</summary>
@@ -1267,6 +1284,9 @@ public sealed partial class CityGame : Game, ITogether
 
     protected override void Draw(GameTime time)
     {
+#if VULKAN
+        if (Hidden.Running) Capture.ToScreen(GraphicsDevice);          // spike of issue 105: from the first draw on
+#endif
         if (_steps != null) { _loading!.Draw(GraphicsDevice, time); return; }          // after the last step the city is drawn below the ring
         if (_mapOnly || _scene == null) return;
         long start = Stopwatch.GetTimestamp();
@@ -1277,7 +1297,7 @@ public sealed partial class CityGame : Game, ITogether
         var picture = _renderer.Picture;
         var fromWindow = Matrix.CreateScale((float)picture.X / WindowSize.X, (float)picture.Y / WindowSize.Y, 1);
         Hud.Into = picture;
-        Line?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active);
+        Line?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active, PaidWay);
         if (_worldMap.Open)
         {
             var car = _car.State;
@@ -1308,6 +1328,7 @@ public sealed partial class CityGame : Game, ITogether
         WatchEye(eye);
         if (Watches) ((eye, target), lens) = (View(), _looked < _lookFor && _look == null ? float.Lerp(CameraAim.Lens, lens, _looked / _lookFor) : CameraAim.Lens);
         var view = _free ? _fly.View : Matrix.CreateLookAt(eye, target, Vector3.UnitZ);
+        _miniMap.Looks = MathF.Atan2(target.Y - eye.Y, target.X - eye.X);       // up on the round map is what is ahead in the picture, whatever turned the view
         float halfWidth = Stage.Now?.Lens ?? (_free ? CameraAim.Lens : lens);
         var size = GraphicsDevice.PresentationParameters;
         float aspect = (float)size.BackBufferWidth / size.BackBufferHeight;
@@ -1329,6 +1350,8 @@ public sealed partial class CityGame : Game, ITogether
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
         _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung, Sky.Gusts);
         (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted, _renderer.Clouds.Wet, _renderer.Clouds.OnSky) = (Sky.Now.Under(Falls), Sky.Drifted, Haze.OnClouds, Haze.OnSky);
+        var sees = _free ? _fly.Eye : eye;
+        _renderer.Clouds.Above = sees.Z - _near.GroundAt(new Flat(sees.X, sees.Y), sees.Z + 1).Height;
         _renderer.SetTime(_day.Hour, _renderer.Bolts!.Shine(InRain(_day.Look), _day.Hour, _origin));
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour) * (1 - Haze.Wet);
         if (Stage.Now != null) rays = 0;
@@ -1337,6 +1360,8 @@ public sealed partial class CityGame : Game, ITogether
         ShowRain(_free ? _fly.Eye : eye, new(-view.M13, -view.M23, -view.M33));
         ShowWater();
         SlowFrames.Did(FramePart.Setup);
+        if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, far, Waits || _story.Talk != null || _story.Stages);
+        SlowFrames.Did(FramePart.Mirror);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles, more: true);
         SlowFrames.Did(FramePart.Finish);
         _hazePanel.Follow(!Waits && !_storyView.Talks);
@@ -1360,6 +1385,7 @@ public sealed partial class CityGame : Game, ITogether
             bool keys = !stage && !Waits && !paused && _drove < Learned;
             TellHints(keys);
             _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit && !Flies ? _signal.Side : 0);
+            _mirror.DrawGlass();
         }
         else if (_flyKeys.All.Visible) Hud.Draw(FlyLayer, picture);
         bool numbers = Stage.Now == null && _runs.Label == null && _loading == null;
@@ -1407,6 +1433,9 @@ public sealed partial class CityGame : Game, ITogether
     protected override void EndDraw()
     {
         SlowFrames.Did(FramePart.Hud);                                            // or the map or a shop
+#if VULKAN
+        if (Hidden.Running) GraphicsDevice.SetRenderTarget(null);                 // spike of issue 105: MonoGame hands over the window's own picture, which nobody sees
+#endif
         base.EndDraw();
         SlowFrames.Did(FramePart.Present);
         _queue.Wait();                                                            // before the next frame reads the keys, so that steering shows soon

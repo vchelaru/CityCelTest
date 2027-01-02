@@ -72,6 +72,9 @@ public static class CityFiles
         return new[] { $"{who}_{mood.ToLowerInvariant()}", who }.Select(n => Path.Combine(root ?? Root, "Content", "Portraits", n + ".png")).FirstOrDefault(File.Exists);
     }
 
+    /// <summary>The face of everybody who speaks and has no picture yet.</summary>
+    public static string Nobody => Path.Combine(Root, "Content", "Portraits", "nobody.png");
+
     public static string Materials => Path.Combine(Root, "materials.txt");
 
     /// <summary>As many materials can be the paint of a copy: the first ones, because Cel.fx has no room for more.</summary>

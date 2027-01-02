@@ -10,7 +10,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 
 | Key | Gamepad | |
 |---|---|---|
-| W, S | right and left trigger | gas, and brake or reverse. Once the car has rolled backward for a quarter of a second the view switches to the back, until it drives forward again. Looking around with the arrow keys or the right stick comes first |
+| W, S | right and left trigger | gas, and brake or reverse. In reverse a mirror shows what is behind |
 | A, D | left stick | steer |
 | Space | B | hand brake, while held: it locks the rear wheels. Steer into a turn and hold it for a drift, with or without gas; the slide stays below the angle at which the car would spin, and ends soon after letting go |
 | Q, E | left and right shoulder button | turn signal to the left, to the right. The same again: off. It also goes off by itself after the turn, or when you steer the other way |
@@ -71,7 +71,7 @@ The time, the weather and the lightning are the host's, so only the keys and pan
 - `lightning.txt`: how often lightning strikes when it is cloudy, how near, how bright and for how long. Press H to see a change.
 - `traffic.txt`: how many cars drive around you (`cars`, 0 for none), how few on lonely roads (`road_each`), how fast, how far away they come and go, and how long they park. Press H to see a change.
 - `people.txt`: how many people are on the sidewalks around you (`people`, 0 for none), how many of them stand and talk, and how early they leap out of the way.
-- `shops.txt`: the price of gas, of a repair for each car, and of each mod. Press H to see a change.
+- `shops.txt`: what a delivery of a minute pays, the price of gas, of a repair for each car, and of each mod. Press H to see a change.
 - `paint.txt`: the money that the game starts with, from how much damage on a car is not painted, the looks of the paint shop with their prices, and which cars can be painted. A look belongs to the car it was bought for. Press H to see a change: the money and the looks you have stay. They last until the game is closed.
 - `states.txt`: moments of the game with a name, such as the offer of a job. `citycli state <name>` takes a picture of one, and `--state <name>` begins the game in it, with a story and a purse of its own.
 - `talks/`: what people say, the choices, the quests, and the spots where they start. `talks/sample.txt` begins with how to write them, and is only a sample: delete it when there is something better. Press H to see a change: quests stay as they are, and a talk that runs begins again. `citycli talk` finds mistakes, and `citycli talk <name>` shows every line. Quests are not saved when the game closes.

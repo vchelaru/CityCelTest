@@ -2,6 +2,14 @@
 
 [All topics](README.md)
 
+## 2027-01-02
+
+<a href="2027-01-02-quests/wake-after-new-title.jpg"><img src="2027-01-02-quests/wake-after-new-title.jpg" width="480" alt="Waking at Aunt Mari&#x27;s: she speaks and the goal shows, with no offer"></a><br>
+Waking at Aunt Mari's: she speaks and the goal shows, with no offer
+
+<a href="2027-01-02-quests/maru-noodles-west.jpg"><img src="2027-01-02-quests/maru-noodles-west.jpg" width="480" alt="Maru Noodles at its new place at the west end of Showa_dori, the tofu job&#x27;s farthest customer (1,367 m)"></a><br>
+Maru Noodles at its new place at the west end of Showa_dori, the tofu job's farthest customer (1,367 m)
+
 ## 2027-01-01
 
 <a href="2027-01-01-quests/tofu-offer-after.jpg"><img src="2027-01-01-quests/tofu-offer-after.jpg" width="480" alt="The offer of a quest: its title, its pay, Yes and No"></a><br>

@@ -5,6 +5,10 @@ using Microsoft.Xna.Framework;
 // a laptop with two graphics cards gives a program the slow one, unless it has loaded NVIDIA's driver before its first window
 if (OperatingSystem.IsWindows()) NativeLibrary.TryLoad("nvapi64.dll", out _);
 
+#if DX
+DxWindow.Prepare(args);
+#endif
+
 // the line of the loading screen, for Tests/published.py
 if (args.Contains("--version")) { Console.WriteLine(Built.Line); return; }
 
@@ -23,6 +27,12 @@ if (Array.IndexOf(args, "--damage") is >= 0 and var at)      // pictures of dama
     Hidden.Prepare();
     using var damage = new DamageRuns(args[at + 1], args[(at + 2)..]);
     Hidden.Run(damage, () => damage.Done);
+    return;
+}
+if (Array.IndexOf(args, "--stripes") is >= 0 and var stripes)      // issue 105: striped ground under a car at a constant speed, see StripeRun.cs
+{
+    using var run = new StripeRun(double.Parse(args[stripes + 1], System.Globalization.CultureInfo.InvariantCulture), args[stripes + 2]);
+    run.Run();
     return;
 }
 if (Array.IndexOf(args, "--plan") is >= 0 and var p) CityFiles.OtherPlan = Path.GetFullPath(args[p + 1]);      // another file in place of city.txt, as in citycli

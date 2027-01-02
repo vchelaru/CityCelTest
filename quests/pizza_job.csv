@@ -1,0 +1,34 @@
+﻿point,place,action,who,details
+begin,pizza_shop,start,,Pizza delivery
+,,open,,"after pizza, every time"
+# to come, once a condition knows the car's paint (talks/pizza.txt, "What the rows can't do yet"):
+#,,refuse,Mr. Riku,"the car isn't Pizza blue: That's not my blue, {player}. Sumi's Paint Shop has it: Pizza blue."
+,,refuse,Mr. Riku,"damage from 40 and can pay the repair: Not in that car, {player}. Oki's Repair Shop will fix it. Then come back!"
+,,refuse,Mr. Riku,"damage from 40 and can't pay the repair: Not in that car, {player}. It needs a repair. Ask at home, they'll help you."
+,merchants_townhouse,customer,,the Mori house
+,between_house,customer,,the Sato house
+,riverside_ferryman,customer,,the Hara house
+,west_flats,customer,,the Kashiwa flats
+,village_farm,customer,,the Ono farm
+,east_house_azuma,customer,,the Kato house
+,south_last_house,customer,,the Abe house
+,east_house_suzuki,customer,,the Ueda house
+# to come, once a line can be said one time only: what he says the first time the car comes back in blue
+#,pizza_shop,say once,Mr. Riku,"That's my blue! The job is yours, {player}."
+#,,say once,Mr. Riku,"The farther a pizza goes, the more it pays."
+,pizza_shop,say one of,Mr. Riku,Hot from the oven! It goes to {customer}.
+,,say one of,Mr. Riku,This one is for {customer}.
+,,say one of,Mr. Riku,They're waiting for this one at {customer}.
+,,say one of,Mr. Riku,"Here, {player}. Take it to {customer}."
+,,say one of,Mr. Riku,Next pizza! It goes to {customer}.
+,,say one of,Mr. Riku,"Good, you're here. This goes to {customer}."
+,,carries,,small
+deliver,{customer},drive,,Deliver to {customer}
+delivered,,say one of,{customer},The pizza! Thank you.
+,,say one of,{customer},That smells good! Here's your pay.
+,,say one of,{customer},"Oh good, it's here! This is for you."
+,,say one of,{customer},Thank you! We were getting hungry.
+,,say one of,{customer},Right to the door! Here's your pay.
+,,say one of,{customer},"There it is. Thank you, and here you go."
+,,pay,,by the minute
+,,end,,

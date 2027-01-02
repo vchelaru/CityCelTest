@@ -3,7 +3,6 @@ begin,tofu_shop,start,,Tofu delivery
 ,,open,,"after tofu, every time"
 ,,refuse,Mrs. Tomo,"damage from 40 and can pay the repair: I can't send tofu out in a car like that, {player}. Mr. Oki will fix it. Then come back!"
 ,,refuse,Mrs. Tomo,"damage from 40 and can't pay the repair: I can't send tofu out in a car like that, {player}. Go and ask Mari. She'll help you."
-,east_noodles,customer,,Maru Noodles
 ,east_diner,customer,,"the Sakura Diner, east"
 ,watase_store,customer,,the Watase Department Store
 ,shrine_inn,customer,,the Crane Inn
@@ -11,6 +10,11 @@ begin,tofu_shop,start,,Tofu delivery
 ,oldest_inn,customer,,the Pine Inn
 ,largest_inn,customer,,the Grand Watase Inn
 ,west_diner,customer,,"the Sakura Diner, west"
+,west_noodles,customer,,Maru Noodles
+# to come, once a condition counts the deliveries of a job and a line can be said one time only (talks/pizza.txt): her hint at the second job
+#,tofu_shop,say once,Mrs. Tomo,"times tofu_job from 10: You're doing well, {player}. If you want more work, Riku's Pizza is looking for drivers."
+#,,say once,Mrs. Tomo,times tofu_job from 10: It's in the north of town.
+#,,say once,Mrs. Tomo,times tofu_job from 10: And there's always tofu to carry here.
 ,tofu_shop,say one of,Mrs. Tomo,This one goes to {customer}.
 ,,say one of,Mrs. Tomo,Fresh from the tub! Take it to {customer}.
 ,,say one of,Mrs. Tomo,They're waiting for this one at {customer}.
@@ -25,5 +29,5 @@ delivered,,say one of,{customer},The tofu from Mrs. Tomo! Thank you.
 ,,say one of,{customer},Thank you! Say hello to Mrs. Tomo.
 ,,say one of,{customer},Right to the door! Here's your pay.
 ,,say one of,{customer},"There it is. Thank you, and here you go."
-,,pay,,2000 and 400 per 100 m
+,,pay,,by the minute
 ,,end,,

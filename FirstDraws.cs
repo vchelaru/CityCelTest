@@ -71,7 +71,7 @@ static class FirstDraws
     {
         var pictures = new Dictionary<Into, RenderTarget2D>();
         var corners = new Dictionary<VertexDeclaration, VertexBuffer>();
-        using var index = new IndexBuffer(device, IndexElementSize.SixteenBits, 3, BufferUsage.WriteOnly);
+        using var index = new IndexBuffer(device, IndexElementSize.SixteenBits, VulkanSpike.Some(3), BufferUsage.WriteOnly);
         index.SetData(new ushort[3]);
         try
         {
@@ -88,7 +88,7 @@ static class FirstDraws
                     else device.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, 1);
                     device.SetVertexBuffer(null);
                     device.Indices = null;
-                    device.SetRenderTarget(null);                            // a frame may be drawn before the next one
+                    Capture.ToScreen(device);                            // a frame may be drawn before the next one
                     yield return name;
                 }
         }

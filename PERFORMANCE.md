@@ -90,7 +90,7 @@ In this order. Each saving is for the place named.
 
 Near land in the shadow maps without the cuts for colors was on this list: 0.2 to 0.5 million triangles fewer. That is under 0.05 ms, see the shadow maps above.
 
-Not broken down yet: the "rest" of 1.0 to 1.6 ms.
+Not broken down yet: the "rest" of 1.0 to 1.6 ms, and the mirror in reverse.
 
 ### Possible wins later, not started (user, 2026-12-31: "No spike, record this as possible wins later")
 
@@ -155,4 +155,4 @@ Not started, and all savings are estimates.
 - The loose things of the bowl stand off the derby's places (`Things.InPlayground`, `Playground.DerbyClear`): the same 411 things, worked out once when the game loads, so no frame changes. Not measured.
 - The sheet of a quest (`citycli talk <quest>`) drives without putting the drawn things in place at every step of the physics (`CityGame.Drive(..., seen: false)`): the frames before each picture do that. Driving the 428 s of road of birthday and aunt went from 42 s to 25 s, and the whole run in a new game from 109 s to 86 s (game 26 s, rows 17 s, pictures 6 s). `--times` prints these. The frames of the game itself don't change.
 
-Not covered yet: the browser version and weaker computers, a visible window that waits for the display, frames while driving and the slowest of them, night, and a high-DPI window.
+Not covered yet: the browser version and weaker computers, a visible window that waits for the display, frames while driving and the slowest of them, night, the mirror, and a high-DPI window.

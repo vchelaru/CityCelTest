@@ -61,9 +61,43 @@ public sealed class Capture
         }
     }
 
+#if VULKAN
+    // Spike of issue 105: after GetBackBufferData, MonoGame's Vulkan hands the frame over a second time and waits for a signal that was already used, which ends in a lost device.
+    // So a run without a window draws into this picture in place of the window, and it is what is read.
+    static RenderTarget2D? _screen;
+#endif
+
+    /// <summary>In place of SetRenderTarget(null), everywhere: what follows is drawn for the window.</summary>
+    public static void ToScreen(GraphicsDevice device)
+    {
+#if VULKAN
+        if (Hidden.Running)
+        {
+            var p = device.PresentationParameters;
+            if (_screen == null || _screen.Width != p.BackBufferWidth || _screen.Height != p.BackBufferHeight)
+            {
+                _screen?.Dispose();
+                _screen = new RenderTarget2D(device, p.BackBufferWidth, p.BackBufferHeight, false, SurfaceFormat.Color, DepthFormat.Depth24Stencil8, 0, RenderTargetUsage.PreserveContents);
+            }
+            device.SetRenderTarget(_screen);
+            return;
+        }
+#endif
+        device.SetRenderTarget(null);
+    }
+
     public static Color[] Pixels(GraphicsDevice device)
     {
         var data = new Color[device.PresentationParameters.BackBufferWidth * device.PresentationParameters.BackBufferHeight];
+#if VULKAN
+        if (_screen != null)
+        {
+            device.SetRenderTarget(null);
+            _screen.GetData(data);
+            device.SetRenderTarget(_screen);
+            return data;
+        }
+#endif
         device.GetBackBufferData(data);
         return data;
     }

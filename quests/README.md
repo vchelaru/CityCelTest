@@ -19,8 +19,8 @@ In the game, Story Mode of the title screen starts the first quest in the order 
 | Action | Details | |
 |---|---|---|
 | start | the quest's title | always the first row |
-| open | `after aunt and damage from 40 and hour 6:00 to 12:00`: conditions with `and` between them. `after` or `before` a quest: it is finished, or it isn't. The car's damage `over`, `from` (the number itself counts) or `under` a percent. `hour 6:00 to 12:00`. `can pay the repair` or `can't pay the repair`: the player's money and the damage of the car. `, every time` at the end: again and again, not once | the row below `start`. The quest lies in wait: when the car stops at the row's place while all of it holds, a box offers it with its title, who it is from, the first drive and its pay, and the player chooses Accept or Not now. After Not now it is offered at each new stop there, at any hour. No `car` row: the player's car stays as it is. Only a quest that the row `end` of another one names begins without asking |
-| pay | `1500`, or `2000 and 400 per 100 m`: of the way between the two places of the `drive` above it, measured along the streets, so a detour pays no more | the player has the money at once, and the offer says it before. `{pay}` in a line above it is the same yen: `They pay you {pay} at the door.` |
+| open | `after aunt and damage from 40 and hour 6:00 to 12:00`: conditions with `and` between them. `after` or `before` a quest: it is finished, or it isn't. The car's damage `over`, `from` (the number itself counts) or `under` a percent. `hour 6:00 to 12:00`. `can pay the repair` or `can't pay the repair`: the player's money and the damage of the car. `, every time` at the end: again and again, not once. `, without asking` as the last words: no box, it plays at once | the row below `start`. The quest lies in wait: when the car stops at the row's place while all of it holds, a box offers it with its title, who it is from, the first drive and its pay, and the player chooses Accept or Not now. After Not now it is offered at each new stop there, at any hour. No `car` row: the player's car stays as it is. Without a box begin only a quest that the row `end` of another one names, and one with `, without asking`: for a quest that the story gives at a moment the player didn't choose, such as waking up (`tofu.csv`). Its first rows then have somebody say why, above the first `drive` |
+| pay | `1500`, or `by the minute`: by the length of the way between the two places of the `drive` above it, measured along the streets, so a detour pays no more (see "Prices"). `2000 and 400 per 100 m` still works | the player has the money at once, and the offer says it before, as one number. `{pay}` in a line above it is the same yen: `They pay you {pay} at the door.` |
 | carries | `small`, `medium` or `large`: a package lies on the car until the quest ends. `nothing`: it is gone | `,,carries,,medium` |
 | customer | the name in a text, with a place in the column place: `shrine_inn,customer,,the Crane Inn` | several such rows above the first line: each time the quest goes to one of them, and never to the one of the last time. `{customer}` below is that one, as a place, as `who` and in a text |
 | say one of | as `say` | of such rows right below each other one is said, and not the one of the last time: `,,say one of,Mrs. Tomo,This one goes to {customer}.` |
@@ -42,6 +42,19 @@ In the game, Story Mode of the title screen starts the first quest in the order 
 | end | nothing, or the quest that starts next | always the last row |
 
 A row whose first cell begins with `#` is a comment.
+
+## Prices
+
+Everything is counted in minutes of deliveries. `delivery 1000 10` in `shops.txt` is the whole rule: a delivery of one minute pays ¥1,000, and each further minute adds 10 % to all of it, so `pay | by the minute` pays 1000 × m × (1 + 0.10 × (m − 1)), in whole tens. The minutes m are the meters of the way at 40 km/h (667 m a minute), never the time the player took. The way is the shorter of the two that a car has from the first place, facing one way on its road or the other, driven without turning around on the spot: the same delivery always pays the same, however the player has parked. The line on the map shows that same way during every delivery (a `drive` with something on the car after `carries`, or one that is paid `by the minute`), with a turn at its start where the car faces the longer one; any other drive keeps the quickest way from how the car stands. `citycli talk <quest> --text` lists what each customer pays and, beside it, the meters of the player's line and those that a run of `citycli talk` drives there, each with `PAID FOR` and the percent where it is more than 10 % from the paid way.
+
+| thing | minutes | yen | where |
+|---|---|---|---|
+| a delivery of 1 minute | 1 | 1,000 | `shops.txt`, `delivery` |
+| a delivery of 2 / 5 minutes | | 2,200 / 7,000 | |
+| a full tank of the kei (27 l) | 3 | 3,000 | `shops.txt`, `gas 111` for a liter |
+| a full repair of the kei | 3.5 | 3,500 | `shops.txt`, `repair kei 35` for a percent; the other cars keep their ratio to it, up to 39,400 for the super. A repair shop takes less from a player the more it repaired for them, as a gas station does: 3 % for each of the first 5 full repairs, then 1 % for each |
+| the cheapest paint | 5 | 5,000 | `paint.txt`; each next one in the list costs more, in clear numbers with no formula to see: 6,000, 7,000, 8,500, 10,000, and further ones 12,000, 14,500, 17,500, 21,000, 25,000 |
+| a mod (the ram bar) | 60 | 60,000 | `shops.txt`, `mod` |
 
 When a quest ends or is left, everything it changed is as before. After its end a small plate says what was paid and how much money there is now. It goes by itself after a few seconds, and at once when the next quest begins.
 

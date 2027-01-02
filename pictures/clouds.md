@@ -2,6 +2,20 @@
 
 [All topics](README.md)
 
+## 2027-01-02
+
+<a href="2027-01-02-clouds/clouds-middle-c.jpg"><img src="2027-01-02-clouds/clouds-middle-c.jpg" width="480" alt="The same with 0.5 of the haze on clouds overhead (C)"></a><br>
+The same with 0.5 of the haze on clouds overhead (C)
+
+<a href="2027-01-02-clouds/clouds-middle-b.jpg"><img src="2027-01-02-clouds/clouds-middle-b.jpg" width="480" alt="The same with 0.65 of the haze on clouds overhead (B)"></a><br>
+The same with 0.65 of the haze on clouds overhead (B)
+
+<a href="2027-01-02-clouds/clouds-middle-a.jpg"><img src="2027-01-02-clouds/clouds-middle-a.jpg" width="480" alt="The same with 0.8 of the haze on clouds overhead (A)"></a><br>
+The same with 0.8 of the haze on clouds overhead (A)
+
+<a href="2027-01-02-clouds/clouds-middle-now.jpg"><img src="2027-01-02-clouds/clouds-middle-now.jpg" width="480" alt="A downpour at 14:00 from a car, as it is now: clouds overhead have all of the rain&#x27;s haze (NOW)"></a><br>
+A downpour at 14:00 from a car, as it is now: clouds overhead have all of the rain's haze (NOW)
+
 ## 2027-01-01
 
 <a href="2027-01-01-clouds/cloud-haze-day-car.jpg"><img src="2027-01-01-clouds/cloud-haze-day-car.jpg" width="480" alt="A downpour at 14:00 from a car: the clouds overhead are behind the rain&#x27;s haze now"></a><br>

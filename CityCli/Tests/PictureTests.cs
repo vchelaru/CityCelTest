@@ -139,13 +139,14 @@ public class PictureTests
     }
 
     [Fact]
-    public void A_gamepad_opens_the_map_with_Back_and_restarts_from_the_window_of_the_pause()
+    public void Esc_and_B_close_the_map_and_the_window_of_the_pause_opens_only_without_it()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         f.Write("talks/one.txt", "spot first\n  place Alpha.Main at 60\n  radius 6\n  starts begin\n\ntalk begin\nMika: Hello.\n");
         var (text, code) = f.Draw("map-pad");
         Assert.True(code == 0, text);
-        Assert.Equal(["Back: map True, pause False", "stick: ring moves, car stands", "B: map False, pause False", "Back twice: map False, pause False", "Restart: map False, pause False", "car is back",
+        Assert.Equal(["Back: map True, pause False", "stick: ring moves, car stands", "B: map False, pause False", "Back twice: map False, pause False", "M, Esc: open True, then False, pause False",
+            "G, Esc: open True, then False, pause False", "J, Esc: open True, then False, pause False", "Esc: map False, pause True", "Back, Start: map True, pause False", "Restart: map False, pause False", "car is back",
             "Enter and A on the map: talks False", "A while B closes it: map False, talks False", "Enter after it: talks True"], text.Split('\n'));
     }
 
@@ -246,15 +247,15 @@ public class PictureTests
         Assert.True(all.All(t => t.Over <= 0), text);
     }
 
-    /// <summary>The user: "I feel like on resize we lose our 0.5". It was kept: half of a window of 3816 x 2080 is 1908 x 1040, which looks sharp. The scene stays at half the window, however it got its size.</summary>
+    /// <summary>The user: "I feel like on resize we lose our 0.5". It was kept: half of a window of 3816 x 2080 is 1908 x 1040, which looks sharp. The scene and the mirror stay at half the window, however it got its size.</summary>
     [Fact]
     public void A_window_of_another_size_keeps_the_sharpness_that_was_chosen()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         var (text, code) = f.Draw("resize-sharpness");
         Assert.True(code == 0, text);
-        Assert.Equal(["Main Sharpness: 0.5x", "first 1280 x 720: scene 640 x 360, the menu says 0.5x", "set 1920 x 1080: scene 960 x 540, the menu says 0.5x",
-            "dragged 2265 x 1354: scene 1132 x 677, the menu says 0.5x", "dragged 1280 x 720: scene 640 x 360, the menu says 0.5x"], text.Split('\n'));
+        Assert.Equal(["Main Sharpness: 0.5x", "first 1280 x 720: scene 640 x 360, mirror 278 x 77, the menu says 0.5x", "set 1920 x 1080: scene 960 x 540, mirror 417 x 116, the menu says 0.5x",
+            "dragged 2265 x 1354: scene 1132 x 677, mirror 523 x 145, the menu says 0.5x", "dragged 1280 x 720: scene 640 x 360, mirror 278 x 77, the menu says 0.5x"], text.Split('\n'));
     }
 
     [Fact]
@@ -275,7 +276,73 @@ public class PictureTests
         var times = new CityCelTest.FrameTimes();
         string? line = null;
         for (int i = 0; line == null; i++) line = times.Add(i % 10 == 9 ? 210 : 10, 1, i % 10 == 9 ? 201 : 1, .5f, 1280, 720, 640, 360);
-        Assert.Equal("frames mean=30.0 worst1%=210.0 longest=210.0 main=8.0 present=1.0 card=21.0 sharpness=0.5 window=1280x720 picture=640x360", line);
+        Assert.Equal("frames mean=30.0 worst1%=210.0 longest=210.0 main=8.0 present=1.0 card=21.0 screen=16.7 late=34 uneven=39.4 held=1:306,4+:34 unfocused=0 gc=0/0/0 garbage=0.0 garbagemain=0.0 sharpness=0.5 window=1280x720 picture=640x360", line);
+    }
+
+    /// <summary>Pops that no frame is long enough to show: the mean and the worst are the same in both, and fine.</summary>
+    [Theory]
+    [InlineData(144, 16.7, 16.7, " screen=6.9 late=599 uneven=0.0 held=2:599 ")]              // steady, but every picture stays two or three times on a fast screen
+    [InlineData(60, 12, 21, " screen=16.7 late=0 uneven=9.0 held=1:607 ")]                    // no picture is late, and the camera turns in uneven steps
+    [InlineData(60, 16.7, 16.7, " screen=16.7 late=0 uneven=0.0 held=1:599 ")]
+    [InlineData(120, 8.3, 16.6, " screen=8.3 late=402 uneven=8.3 held=1:402,2:402 ")]         // every second picture stays twice
+    [InlineData(120, 8.3, 2, " screen=8.3 late=0 uneven=6.3 held=0:971,1:971 ")]              // every second one is so short that it may never show
+    public void The_recording_counts_the_frames_that_a_screen_shows_late_and_how_uneven_they_are(int hz, double one, double other, string says)
+    {
+        var times = new CityCelTest.FrameTimes();
+        string? line = null;
+        for (int i = 0; line == null; i++) line = times.Add(i % 2 == 0 ? one : other, 1, 1, 1, 1280, 720, 1280, 720, new CityCelTest.ScreenFacts { Hz = hz }.Period);
+        Assert.Contains(says, line);
+    }
+
+    [Fact]
+    public void The_recording_counts_the_frames_of_a_window_without_focus_and_begins_anew_after_each_line()
+    {
+        var times = new CityCelTest.FrameTimes();
+        string? line = null;
+        for (int i = 0; line == null; i++) line = times.Add(i < 100 ? 36 : 16, 1, 1, 1, 1280, 720, 1280, 720, focus: i >= 100);   // 100 frames in the background, each with the sleep of 20 ms
+        Assert.Contains(" held=1:400,2:100 unfocused=100 gc=", line);
+        for (line = null; line == null;) line = times.Add(16, 1, 1, 1, 1280, 720, 1280, 720);
+        Assert.Contains(" unfocused=0 ", line);
+    }
+
+    [Fact]
+    public void The_recording_counts_the_runs_of_the_garbage_collector_and_what_was_allocated_and_begins_anew_after_each_line()
+    {
+        var times = new CityCelTest.FrameTimes();
+        string? line = null;
+        // 625 frames: a run for the youngest generation in every 25th, which was one for the middle one in every 125th and for all in one, and 40 kB a frame, 30 of them on the thread that draws
+        for (int i = 0; line == null; i++)
+            line = times.Add(16, 1, 1, 1, 1280, 720, 1280, 720, garbage: new(i % 25 == 0 ? 1 : 0, i % 125 == 0 ? 1 : 0, i == 250 ? 1 : 0, 40_000, 30_000));
+        Assert.Contains(" unfocused=0 gc=25/5/1 garbage=25.0 garbagemain=18.8 sharpness=", line);
+        for (line = null; line == null;) line = times.Add(16, 1, 1, 1, 1280, 720, 1280, 720);
+        Assert.Contains(" gc=0/0/0 garbage=0.0 garbagemain=0.0 ", line);
+    }
+
+    [Fact]
+    public void The_line_of_the_screen_names_it_and_the_card_and_a_screen_that_does_not_say_counts_as_60()
+    {
+        var facts = new CityCelTest.ScreenFacts(165, 2560, 1440, 1280, 720, CityCelTest.ScreenFacts.ModeOf(0), true, 1, "NVIDIA GeForce RTX 4070/PCIe/SSE2", "NVIDIA Corporation", "4.6.0 NVIDIA 566.03");
+        Assert.Equal("screen hz=165 size=2560x1440 window=1280x720 mode=window vsync=on swap=1 sleeps=0 card=\"NVIDIA GeForce RTX 4070/PCIe/SSE2\" vendor=\"NVIDIA Corporation\" driver=\"4.6.0 NVIDIA 566.03\"", facts.Line);
+        Assert.Contains(" swap=1 sleeps=20 card=", (facts with { Sleeps = 20 }).Line);
+        Assert.Equal(1000 / 165.0, facts.Period);
+        Assert.Equal(1000 / 60.0, (facts with { Hz = 0 }).Period);
+        Assert.EndsWith(" swap=unknown sleeps=0 card=\"\" vendor=\"\" driver=\"\"", (facts with { Swap = null, Card = null, Vendor = null, Driver = null }).Line);
+        Assert.Equal(["window", "fullscreen", "borderless", "borderless", "window"], new uint[] { 4, 1 | 4, 0x1001, 0x10 | 4, 8 }.Select(CityCelTest.ScreenFacts.ModeOf));
+    }
+
+    /// <summary>Against the real SDL and OpenGL of this computer: a wrong call gives nonsense only there.</summary>
+    [Fact]
+    public void The_game_reads_its_screen_and_its_card()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")]);
+        var (text, code) = f.Draw("screen", "Alpha.Side at 40 north");
+        Assert.True(code == 0, text);
+        var said = new CityCelTest.Session.Event(0, text, []);
+        Assert.Equal(("screen", "1280x720", "window", "off"), (said.Kind, said.Value("window"), said.Value("mode"), said.Value("vsync")));       // a hidden game doesn't wait for the screen
+        Assert.Contains(said.Value("swap"), new[] { "0", "1", "-1" });
+        Assert.InRange(int.Parse(said.Value("hz")!), 24, 1000);
+        Assert.All(said.Value("size")!.Split('x'), n => Assert.InRange(int.Parse(n), 480, 20000));
+        Assert.Matches(" card=\"[^\"]+\" vendor=\"[^\"]+\" driver=\"[0-9][^\"]+\"$", text);
     }
 
     [Fact]
@@ -302,7 +369,7 @@ public class PictureTests
         Assert.True(code == 0, text);
         Assert.Equal(["Start: Main Resume", "Host: Host box 0", "B: Main Resume", "Type an address: Address box 0", "A: Address types 1", "up from the first letter 0: Address types 1", "held: goes on",
             "address 127.0.0.1, B: Address Join", "Join, asks the host: Address Cancel", "B cancels: Address box 0", "B, B, B: closed",
-            "behind it: map True, destination none, car stands, hint D-pad: choose     A: do it     B: resume"], text.Split('\n'));
+            "behind it: map False, destination none, car stands, hint D-pad: choose     A: do it     B: resume"], text.Split('\n'));
     }
 
     /// <summary>A pull while the game runs changes its files, and it still plays in the world from before. For a picture of the notes: the command "same-world" with a folder, see Program.cs.</summary>

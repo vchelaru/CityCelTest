@@ -50,6 +50,16 @@ static class JobRun
             Frames(60);
             lines.Add(F($"the night took {night.Elapsed.TotalSeconds:0} s"));
             See("awake");
+            if (!game.Pause.Open && game.Story.Playing != null)                 // it opens without asking: her first line, then all of them, and the goal
+            {
+                Until(() => game.StoryView.Talks, "the first line");
+                game.StoryView.Finish();
+                See("the first line");
+                for (var since = System.Diagnostics.Stopwatch.StartNew(); game.Story.Doing is not { Drives: true } && since.Elapsed.TotalSeconds < 60; game.RunOneFrame())
+                    if (game.StoryView.Talks) { game.StoryView.Finish(); Press(Keys.Enter); }
+                Frames(30);
+                See("the goal");
+            }
             if (!game.Pause.Open) return;
             lines.Add($"asks: {game.Pause.Words}");
             Press(Keys.Enter);
@@ -219,6 +229,8 @@ static class JobRun
             Until(() => story.Playing == null, "the end");
             See($"{with} paid");
             lines.Add($"{with}: paid {game.Purse.Money - before}");
+            Until(() => !game.Dashboard.GainComes, "the gain");
+            lines.Add($"{with} the wrap-up: {game.StoryView.Over ?? "none"}; shows {game.Dashboard.MoneyShown}");
             Stand(shop.Place);
         }
         void Again() { Stand(shop.Place + new Flat(40, 0)); Stand(shop.Place); Hint(); }

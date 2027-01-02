@@ -25,3 +25,7 @@ Your job is to keep what gets decided in `.claude/skills/designer/notes.md`. Rea
 Before you tell the user that a quest or scene can be played, go through its pictures yourself with the questions in `.claude/skills/make-quest/SKILL.md`. That it is on `main` is no reason to call it ready.
 
 Commit and push the notes to `main` when they change, so the next designer session has them.
+
+## When the user calls something a design mistake
+
+Name the general rule behind it, check where else in the game it is broken, and write the rule down in the same turn: here or in `notes.md` for this game, in `make-quest` or `UI-STYLE.md` for their areas, and in the `game-design-principles` skill when it would hold in another game. Then fix the case. A fix without the rule is half the answer.

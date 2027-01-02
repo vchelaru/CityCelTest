@@ -26,7 +26,7 @@ Whatever is chosen, on, off or wrong shows by a mark or a place as well as by it
 
 ## Fonts
 
-Arial Bold for everything (`Panels.Text`). A text with Japanese letters is all in Noto Sans JP, which comes with the game. Text that lies on the game without a plate is white with an Ink outline of 3.
+Arial Bold for everything (`Panels.Text`). A text with Japanese letters is all in Noto Sans JP, which comes with the game. Text that lies on the game without a plate is white with an Ink outline of 3. A number keeps its digits in place while it counts: every digit takes the same room, also as the last letter and in pairs like 11 (`Panels.Text` and `Panels.Figures`; `DigitWidthTests`).
 
 | Size | Job |
 |---|---|
@@ -40,16 +40,19 @@ Arial Bold for everything (`Panels.Text`). A text with Japanese letters is all i
 
 ## The pieces
 
+A bar of several parts is one shape: only its two outer ends are rounded, and the parts meet in a straight edge.
+
 The rim of the dials (`Panels.Panel(box, corner, colors)`), from outside: Ink 4, Chrome 5, Ink 2, then Navy. It takes 11 on each side.
 
 | Piece | For | Made of | From |
 |---|---|---|---|
 | Plate | A few words over the drive: goal, prompt, clock, money, notice, wrap-up. | Dial rim, corner 12. As wide as its text, text 8 from the rim. A title in Orange 17 over white 17. | Goal and prompt: `StoryLook.cs`, `Panels.Prompt` |
-| Clock and money | The time, and under it what the player has. | Two plates of one width, the wider text decides, 6 apart. The clock white 27, the money white 21, each in the middle. A gain is a second line in the money plate, which grows by it. Without the clock the money plate is at the top. | `Dashboard.cs` `Arrange`; in a shop `ShopPanel.MakeMoney` |
+| Clock and money | The time, and under it what the player has. | Two plates of one width, the wider text decides, 6 apart. The clock white 27, the money white 21, each in the middle. A gain is a second line in the money plate, which opens for it before it shows and closes after it went. Without the clock the money plate is at the top. | `Dashboard.cs` `Arrange`; in a shop `ShopPanel.MakeMoney` |
 | Window | Something to answer: Esc, an offer, a shop, a list, a panel. | Dial rim, corner 16. Its title on a tab: `Panels.Tab(box, 22, -22, 24, colors)`, Orange with an Ink edge of 4, corner 10, Ink text. Content 26 from the edge. At the bottom a foot of key hints. | Esc: `PauseMenu.cs` |
 | Row | A thing to choose in a window. A button is a row. | Blue, corner 10, 52 high, 6 apart, white 24 in the middle. Chosen: Orange with Ink text. Why a row can't be used: 15 under its name. | Esc: `PauseMenu.cs` |
+| Bill | One thing to pay for in a shop: gas, a repair. | A window as high as its lines, which are stacked: 284 with all of them, 26 less for each that says nothing. A label in Chrome 17 with its value in white 17 at the right. One bar, Ink, corner 8, 28 high: what there is solid white (the gas in the tank, the part of the car that is whole); what paying changes hatched with a line of 3 around it, Green for what is added (the liters, the percent a repair gives back) and Red for what is taken away, and that amount in the same color 17 under its middle. The service in white 24 with the total in Yellow 24 at the right (Red when the money is short, "Free" in Green). The white part and the hatched part meet in a straight edge, 2 apart, and are round only where one ends the bar (Gum's corner radius for each corner). For a lower price than usual "14 % off" in Green 17 and the usual price in Red 17 (struck through once Gum can, issue 107) stand before the price they lower: the total, as at the repair shop, or at the gas station the price of a liter in the line under it, Chrome words and Yellow price in 17. "Money after" in Chrome 17 with the amount in white; a reason why not, in Red, takes its place. Nothing to do: one line in Green 24. No color of the bar means money. | `BillMenu.cs` |
 | Key hint | What a key or button does. | A cap: Chrome, corner 5, with an Ink edge of 2.5, as high as its line (21 over the game, 24 in a window), the key in Ink 15. Then one or two words in white 17, 7 to the right. Hints are 4 apart in a column, 18 in a line. | `KeyHints.cs`, `ShopPanel.Keys` |
-| Dialog box | What a person says. | Dial rim, corner 16, 194 high, full width. The face round in a dial rim; "?" on Blue for nobody drawn. The name on a tab. Text white 27 beside the face. A yellow arrow at the lower right while there is more. | Talk: `StoryLook.cs` |
+| Dialog box | What a person says. | Dial rim, corner 16, 194 high, full width. The face round in a dial rim; `nobody.png` for nobody drawn. The name on a tab. Text white 27 beside the face. A yellow arrow at the lower right while there is more. | Talk: `StoryLook.cs` |
 | Note | A line that nobody says. | The dialog box without face and tab; the text starts where the face was. | Talk: `StoryLook.cs` |
 | Answers | What the player can say. | A box of its own above the dialog box, on the right. Rows with a yellow number and white 21. Chosen as a row. | Talk: `StoryLook.cs` |
 | Notice | Who came, who left, what an event does. | A plate, white 21, a line of at most 560. A countdown in 27. The clock and the results of an event are one plate under it, a line each. | `Panels.Plate`; `CityOnline.cs` `DrawNotice`, `CityEvent.cs` `DrawEvent` |
@@ -77,16 +80,19 @@ Everything is 14 from the edge of the screen.
 
 ## How long
 
-- Nothing fades, slides or bounces: a piece is there or not. Only money being counted moves.
+- Nothing fades, slides or bounces: a piece is there or not. Only money being counted moves, and the money plate that opens for it.
+- A gain: the plate opens in 0.25 seconds, eased, the line stands 2 seconds, is counted over in 1, and the plate closes in 0.25 (`Panels.GainGrows`, `GainWaits`, `GainCounts`).
 - Story text appears at 45 letters a second.
 - A notice stays 5 seconds unless its caller asks for more. A wrap-up stays 6.
+- A wrap-up is for a story quest, where it names more than pay. Its yen are only what changed hands after the quest's last drive. A paid delivery of a job (a quest that opens `every time`) shows none: the gain in the money plate is its only sign.
 
 ## Money
+- A panel shows the price the player pays and never how it is worked out: no line for the price of a unit (a percent, 100 m) and no formula. The one exception is gas, which people know by the liter: its line reads "Per liter". A discount stands beside the price it lowers.
 
 - The money plate always shows, also in a shop and in a window, so nothing else repeats the total.
 - `¥12,300`: the sign, a comma, no label. What the player has is white, in the money plate.
 - A price or pay is Yellow, also inside a story line (`[Color=#F2B02C]`; the quest files keep writing plain `¥2,550`).
-- Gained money appears under the total in Green with `+` for 1 second, then counts down for 1 second while the total counts up (`Dashboard.GainLeft`).
+- Gained money: the money plate first opens to the size that holds the line. Then the line appears under the total in Green with `+`, stands 2 seconds, and counts down for 1 second while the total counts up (`Dashboard.GainSteps`). At 0 it goes, and the plate closes as it opened. More money meanwhile joins what is left, which stands anew.
 - A cost is Red with `−`. A price the player can't pay is Red, with a line that says so.
 
 ## Words
@@ -119,11 +125,11 @@ Everything is 14 from the edge of the screen.
 | Quest list rows | `StoryLook.cs` | 78 high, corner 9, text 23 on the left, a gray of its own (`Pale`). |
 | Cards of cars and paints, letters | `CarMenu.cs`, `PaintMenu.cs`, `LetterField.cs` | Corners 10, 7, 5, 4, 3. |
 | Rows | `PauseMenu.cs` | Text 23, shrinking to 17. The chosen row shows by color alone: it needs a mark, which the user has to agree to. |
-| Shop lines | `ShopPanel.cs`, `BillMenu.cs`, `PaintMenu.cs`, `SleepMenu.cs` | Text 25 and 22; content 30 from the edge. |
+| Shop lines | `ShopPanel.cs`, `PaintMenu.cs`, `SleepMenu.cs` | Text 25 and 22; content 30 from the edge, in `BillMenu.cs` too. |
 | Prompt | `Panels.cs` `Prompt` | Yellow cap without an edge, corner 7, key in 18. |
 | Foot of a window | `PauseMenu.cs` `Foot` | "Up, Down: choose   Enter: go on" in Chrome words. |
 | Foot of the quest list and the car choice | `StoryLook.cs`, `CarMenu.cs` | Words. |
 | Foot of the map | `WorldMap.cs` | Words in the thin sprite font on a dark strip. |
 | Key cap | `KeyHints.cs`, `ShopPanel.cs` | Built twice; key in 15 and 16, words 16 and 17. |
 | `Ink`, `Text()` | `Dashboard.cs` | Second copies of `Panels.Ink` and `Panels.Text`. |
-| Color names | `StoryLook.cs`, `ShopPanel.cs` | `Navy`, `Bright`, `Orange`, `Yellow`, `Rim`, `Pale`, `Done`, `Failed`, `Green`, `Red` belong in `Panels.cs`, as do the row, the key cap, the sizes, the corners and the times (`TellFor`, the 6 s of a gain, the 5 s of a notice). |
+| Color names | `StoryLook.cs`, `ShopPanel.cs` | `Navy`, `Bright`, `Orange`, `Yellow`, `Rim`, `Pale`, `Done`, `Failed`, `Green`, `Red` belong in `Panels.cs`, as do the row, the key cap, the sizes, the corners and the times (`TellFor`, the 5 s of a notice; those of a gain are there). |

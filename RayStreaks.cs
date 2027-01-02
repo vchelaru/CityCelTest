@@ -25,7 +25,7 @@ public sealed class RayStreaks : IDisposable
         var corners = new List<Vector3>();
         for (int i = 0; i < SunRays.Most; i++)
             foreach (var (x, y) in new[] { (0, -1), (0, 1), (1, -1), (1, -1), (0, 1), (1, 1) }) corners.Add(new(x, y, i));
-        _quads = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), corners.Count, BufferUsage.WriteOnly);
+        _quads = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), VulkanSpike.Some(corners.Count), BufferUsage.WriteOnly);
         _quads.SetData(corners.ToArray());
     }
 

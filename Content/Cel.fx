@@ -1,5 +1,11 @@
 // Cel shading, geometric outlines and cascaded hard shadows. World space is Blender's: meters, +Z up.
 #define CASCADES 4
+// For a pixel shader that takes one value of a vertex shader which returns the place in the picture: DirectX hands the place over first and wants it taken, OpenGL goes by the names.
+#ifdef DX
+#define PLACE float4 place : SV_POSITION,
+#else
+#define PLACE
+#endif
 #define DepthRange 1200.0            // meters along the sunbeams, as in CelRenderer
 #define TreeInk 173.0                // meters where the outlines of trees end, before the first of them changes its model, see Batch.Spread
 #define CarInside .8                 // width of the lines on a car, in pixels at 7 m in a picture 720 high. Those of everything else are in its model
@@ -83,6 +89,32 @@ float3 Turn(float3 v, float a, float roll, float lean)
 
 // The same for any copy. A tree has -1 in paint.x, and in paint.yz how much higher the ground is a meter to the east and to the north: it stands on a slope, upright.
 #define IsTree(paint) ((paint).x < -.5)
+
+// Chance is the same on every graphics card and backend (issue 105): only whole numbers below 2^21, which floats add, multiply and floor exactly, and no sin,
+// whose result for a large number is each driver's own. The .5 keeps the division away from a whole number, however a card rounds it
+float Rest(float x)
+{
+    return x - 1019 * floor((x + .5) / 1019);
+}
+
+// Every number from 0 to 1018 once: 1019 is a prime, and 3 does not divide 1018
+float Cubed(float x)
+{
+    return Rest(Rest(x * x) * x);
+}
+
+// 0 to 1018 from two whole numbers of up to a million either way, as if by chance
+float Draw(float2 p)
+{
+    p = float2(Rest(p.x), Rest(p.y));
+    return Cubed(Rest(Cubed(Rest(p.x * 419 + p.y * 577 + 1)) + p.x));
+}
+
+// 0 to 1 from two whole numbers. Whoever calls it makes them whole first (Whole, floor): of anything else a card may make a number of its own
+float Chance(float2 p)
+{
+    return Draw(p) / 1024;
+}
 
 // paint.w of a tree has the size of each of the up to five trees of a piece, 4 bits for each, and 4 for its color, see LandTrees.Sizes. 0: all as they were made.
 // part: what the height of a corner tells, see HandOver in CelModel. Out: how wide and high the tree is, and w: its color, -1 to 1
@@ -227,7 +259,8 @@ float3 Stand(float3 v, float4 place, float4 paint, float lean, float3 grown)
     {
         // the leaves are gone: some corners of the crown stay out as bare branches, and the others go back to the trunk
         float2 out2 = v.xy - middle;
-        float wide = length(out2), own = frac(dot(floor(v * 16 + .5), float3(.3719, .6173, .2857)));
+        // whole numbers over 16384, which every card adds up to the same: corners close to each other keep close numbers, so whole branches stay
+        float wide = length(out2), own = frac(dot(floor(v * 16 + .5), float3(6093, 10114, 4681)) / 16384);
         float crown = saturate((wide - .3) * 4), keeps = own < .16 ? .9 : .04 + .1 * own;
         v.xy = middle + out2 * lerp(1, keeps, crown * burnt);
         v.z += crown * burnt * (own < .16 ? .3 : -.1) * wide;
@@ -338,7 +371,7 @@ float3 Painted(float packed)
     return float3(packed - blue * 65536 - green * 256, green, blue) / 255;
 }
 
-SolidOut SolidVS(SolidIn i)
+SolidOut SolidVSMade(SolidIn i)
 {
     SolidOut o;
     if (IsFront(i.Paint)) OfFront(i.Position, i.Paint, i.Lean);
@@ -537,7 +570,7 @@ FadeOut FadeVS(SolidIn i)
     FadeOut o;
     float tree = IsTree(i.Paint) ? 1 : -1, share = i.Lean - (tree < 0 ? 0 : 4 * Burns(i.Lean));
     if (tree < 0) i.Lean = 0;                         // a building stands upright
-    o.Of = SolidVS(i);
+    o.Of = SolidVSMade(i);
     o.At = float4(o.Of.Clip.xy, o.Of.Clip.w * tree, share);
     return o;
 }
@@ -594,7 +627,11 @@ CasterOut CasterVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 
     o.Clip = float4((p.xy - CascadeClip.xy) * CascadeClip.z, p.z, 1);
     // A reflection would darken the glass that shows through it. A decal, such as a wiper or a pane, floats so closely above its surface that
     // its shadow there would be thinner than the texels, and break up into bits. What it lies on casts the same shadow elsewhere.
-    if (IsGlint(shade) || normal.w > .1) o.Clip = float4(0, 0, -2, 1);
+    // Sand and water of the land have the meters to the shore there (see GroundKind) and are no decals: sand from 6.4 m inland on
+    // would go to that point too, and each triangle across that line would reach from the beach to the middle of the map as a shadow.
+    float kind = floor(mid.a * 255 - 100 + .5);
+    bool shore = Sunk > 0 && kind > 4.5 && kind < 50;
+    if (IsGlint(shade) || normal.w > .1 && !shore) o.Clip = float4(0, 0, -2, 1);
     o.Depth = p.z;
     return o;
 }
@@ -738,7 +775,7 @@ float3 SkyHazed(float3 c, float up)
     return lerp(c, AirColor, SkyVeil(up));
 }
 
-float4 SkyPS(SkyOut i) : COLOR0
+float4 SkyPSMade(SkyOut i) : COLOR0
 {
     float3 ray = normalize(i.Ray);
     float3 color = SkyBands(ray);
@@ -837,7 +874,7 @@ float4 BallPS(BallOut i) : COLOR0
     return float4(Aired(color, i.World.xyz), 1);
 }
 
-float4 BallInkPS(float air : TEXCOORD0) : COLOR0
+float4 BallInkPS(PLACE float air : TEXCOORD0) : COLOR0
 {
     return float4(lerp(Ink, AirColor, air), 1);
 }
@@ -1088,23 +1125,18 @@ struct NightOut
     float4 Cell : TEXCOORD6;        // along the wall and up, in the model; number of the building; 1: the driven car, -1: rock whose faces only look turned
 };
 
-float Chance(float2 p)
-{
-    return frac(sin(dot(p, float2(12.9898, 78.233))) * 43758.5453);
-}
-
 // A whole number that is the same in all corners of a face. Some graphics cards give each pixel a slightly different one, and Chance makes speckles of that
 float Whole(float x)
 {
     return floor(x + .5);
 }
 
-NightOut NightVS(SolidIn i)
+NightOut NightVSMade(SolidIn i)
 {
     NightOut o;
     bool front = IsFront(i.Paint);
     if (front) OfFront(i.Position, i.Paint, i.Lean);
-    SolidOut d = SolidVS(i);
+    SolidOut d = SolidVSMade(i);
     o.Clip = d.Clip;
     o.World = d.World;
     float kind = floor(i.Shade.a * 255 + .5);
@@ -1152,7 +1184,7 @@ float3 Inside(NightOut i, float3 n)
     float deep = 1.4 / max(-dot(d, n), .5 * length(d) * .3);
     float x = i.Cell.x + dot(d.xy, float2(-n.y, n.x)) * deep, z = i.Cell.y + d.z * deep;
     float blur = max(fwidth(x), fwidth(z));
-    float room = Chance(float2(i.Cell.z, 3.7));
+    float room = Chance(float2(i.Cell.z, 37));
     float3 wall = room < .5 ? float3(1, .80, .48) : room < .8 ? float3(1, .72, .46) : float3(.86, .92, .78);
     float3 color = lerp(wall, float3(1, .95, .78), step(2.45, z));
     // shelves with things on them, some of the wall free
@@ -1274,21 +1306,21 @@ float4 NightShardPS(ShardOut i) : COLOR0
     return float4(Aired(lerp(color, i.Light.rgb, i.Light.a), i.World), 1);
 }
 
-float4 NightPS(NightOut i) : COLOR0 { return float4(NightColor(i, true, true, true), MarkRoom); }
+float4 NightPSMade(NightOut i) : COLOR0 { return float4(NightColor(i, true, true, true), MarkRoom); }
 struct NightFadeOut { NightOut Of; float4 At : TEXCOORD7; };
 NightFadeOut NightFadeVS(SolidIn i)
 {
     NightFadeOut o;
     float tree = IsTree(i.Paint) ? 1 : -1, share = i.Lean - (tree < 0 ? 0 : 4 * Burns(i.Lean));
     if (tree < 0) i.Lean = 0;
-    o.Of = NightVS(i);
+    o.Of = NightVSMade(i);
     o.At = float4(o.Of.Clip.xy, o.Of.Clip.w * tree, share);
     return o;
 }
 float4 NightFadePS(NightFadeOut i) : COLOR0
 {
     Fades(i.At);
-    return NightPS(i.Of);
+    return NightPSMade(i.Of);
 }
 // to measure what each part costs
 float4 NoWindowsPS(NightOut i) : COLOR0 { return float4(Aired(NightColor(i, false, true, true), i.World.xyz), MarkRoom); }
@@ -1297,12 +1329,13 @@ float4 NoBeamPS(NightOut i) : COLOR0 { return float4(NightColor(i, true, true, f
 float4 MoonPS(NightOut i) : COLOR0 { return float4(Aired(NightColor(i, false, false, false), i.World.xyz), MarkRoom); }
 
 // ---- how far the headlights get in each direction
-float4 ColumnVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : TEXCOORD0, out float far : TEXCOORD0) : POSITION0
+// Without the color of the vertex, which it doesn't read: ShadowDusk's Vulkan profile leaves an unread input out of its list but keeps its place, and the next one is then missing (spike of issue 105)
+float4 ColumnVS(float3 position : POSITION0, float4 info : TEXCOORD0, out float far : TEXCOORD0) : POSITION0
 {
     far = info.z;
     return float4(position.xy, .5, 1);
 }
-float4 ColumnPS(float far : TEXCOORD0) : COLOR0 { return far; }
+float4 ColumnPS(PLACE float far : TEXCOORD0) : COLOR0 { return far; }
 
 // ---- the picture of the lamp light on the ground: color times strength, and the height of the ground
 struct PoolOut
@@ -1317,7 +1350,7 @@ PoolOut PoolVS(float3 position : POSITION0, float4 color : COLOR0, float4 info :
     PoolOut o;
     float3 p = position + LightShift;
     o.Clip = float4((p.xy - LightView2.xy) * LightView2.z * 2, .5, 1);
-    o.Color = float4(color.rgb, saturate((p.z - LightView2.w) / 128));
+    o.Color = float4(color.rgb, (p.z - LightView2.w) / 128);            // below 0 too: under a plane the ground is far below the height that the eye gives
     o.Info = info;
     return o;
 }
@@ -1382,7 +1415,7 @@ float4 DotPS(DotOut i) : COLOR0
 // ---- the sky, with the glow of towns below the horizon, in flat steps
 float4 NightSkyPS(SkyOut i) : COLOR0
 {
-    float4 c = SkyPS(i);
+    float4 c = SkyPSMade(i);
     float3 ray = normalize(i.Ray);
     if (StarLight > .01)
     {
@@ -1476,7 +1509,7 @@ SolidOut GroundVS(SolidIn i)
 {
     float3 flow;
     float2 what = GroundKind(i, flow);
-    SolidOut o = SolidVS(i);
+    SolidOut o = SolidVSMade(i);
     if (what.x > 5.5) o.Normal = flow;
     o.Mirror = what;
     return o;
@@ -1486,7 +1519,7 @@ NightOut NightGroundVS(SolidIn i)
 {
     float3 flow;
     float2 what = GroundKind(i, flow);
-    NightOut o = NightVS(i);
+    NightOut o = NightVSMade(i);
     if (what.x > 5.5) o.Normal.xyz = flow;
     o.Cell.xy = what;
     return o;
@@ -1580,11 +1613,11 @@ float Grains(float2 at, float2 right, float2 down, float times, float pixel)
     for (int k = 0; k < 4; k++)                     // those of the four closest cells
     {
         float2 of = cell + float2(k % 2, k / 2), key = of - floor(of * times / 1024) * (1024 / times);
-        float a = Chance(key + times), b = frac(a * 91.7), c = frac(a * 1013.3);
+        float drawn1 = Draw(key + times), a = drawn1 / 1024, b = Rest(drawn1 * 630 + 1) / 1024, c = Rest(drawn1 * 233 + 5) / 1024;
         float2 v = of + float2(a, b) - p;
         float wide = (.5 + .6 * c * c) * HailWhite.x * sqrt(times), drawn = max(wide, least);
         float away = length(float2(v.x * down.y - v.y * down.x, v.y * right.x - v.x * right.y) * turns);
-        white = max(white, saturate(drawn * .5 / pixel - away + .5) * max(wide / drawn, .5) * step(frac(a * 7919.3), HailLies.w));
+        white = max(white, saturate(drawn * .5 / pixel - away + .5) * max(wide / drawn, .5) * step(Rest(drawn1 * 787 + 77) / 1024, HailLies.w));
     }
     return white;
 }
@@ -1612,7 +1645,7 @@ float Hailed(float3 at, float3 n, bool dry)
     float share = smoothstep(.55, .8, n.z) * dry * (1 - Covered(at));
     float2 p = at.xy / HailLies.z + HailLies.xy, right = ddx(p), down = ddy(p);
     // each step has cells twice as wide, so that none gets smaller than a few pixels, and one step turns into the next
-    float step1 = max(log2(5.2 * pixel / flat / HailLies.z), 0), times = exp2(min(floor(step1), 9));
+    float step1 = max(log2(5.2 * pixel / flat / HailLies.z), 0), times = Whole(exp2(min(floor(step1), 9)));
     float grains = lerp(Grains(p, right, down, times, pixel), Grains(p, right, down, times * 2, pixel), frac(step1));
     // what is too small to be seen by itself, a little more in some places than in others
     float even = HailWhite.z * (1 - exp(-HailLies.w * HailWhite.y * (.7 + .6 * GroundPattern(at.xy, 1).b) / flat));
@@ -1722,7 +1755,7 @@ SolidIn Boxed(BoxIn i)
 FadeOut BoxVS(BoxIn i)
 {
     FadeOut o;
-    o.Of = SolidVS(Boxed(i));
+    o.Of = SolidVSMade(Boxed(i));
     o.At = float4(o.Of.Clip.xy, -o.Of.Clip.w, Share(i));
     if (o.At.w <= 0) o.Of.Clip.xyz = 0;
     return o;
@@ -1731,7 +1764,7 @@ FadeOut BoxVS(BoxIn i)
 NightFadeOut NightBoxVS(BoxIn i)
 {
     NightFadeOut o;
-    o.Of = NightVS(Boxed(i));
+    o.Of = NightVSMade(Boxed(i));
     o.At = float4(o.Of.Clip.xy, -o.Of.Clip.w, Share(i));
     if (o.At.w <= 0) o.Of.Clip.xyz = 0;
     return o;
@@ -1751,7 +1784,7 @@ float4 LitWindow(NightOut i, float size)
 float4 NightBoxPS(NightFadeOut i) : COLOR0
 {
     Fades(i.At);
-    float4 c = NightPS(i.Of);
+    float4 c = NightPSMade(i.Of);
     float far = distance(i.Of.World.xyz, Eye), size = max(log2(far / 1500), 0), one = exp2(floor(size)), bright = .75 * Through(far, i.Of.World.z);
     float4 a = LitWindow(i.Of, one), b = LitWindow(i.Of, one * 2);
     return float4(lerp(lerp(c.rgb, a.rgb, bright * a.w), lerp(c.rgb, b.rgb, bright * b.w), frac(size)), c.a);
@@ -1816,7 +1849,7 @@ struct CloudOut
 };
 
 // size: half its length, half its width, and its height for a model that is 1 high, w: see Left
-CloudOut CloudVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 place : TEXCOORD1, float4 size : TEXCOORD2)
+CloudOut CloudVSMade(float3 position : POSITION0, float4 normal : NORMAL0, float4 place : TEXCOORD1, float4 size : TEXCOORD2)
 {
     CloudOut o;
     float s, c;
@@ -1829,12 +1862,12 @@ CloudOut CloudVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 pl
     return o;
 }
 
-float3 CloudWet;                    // the haze of the rain on them, as Air is on the land. z is 0 without rain
+float4 CloudWet;                    // the haze of the rain on them, as Air is on the land. z is 0 without rain. w: the share of it that is left high overhead
 
-// How much haze lies over a cloud. In rain as much as over a hill at the same distance, wherever it stands in the picture and from any height of the eye
-float CloudHaze(float d)
+// How much haze lies over a cloud. In rain as much as over a hill at the same distance, and a share of that high overhead, so that their shapes stay
+float CloudHaze(float d, float up)
 {
-    float wet = (1 - exp(min(CloudWet.x - d, 0) * CloudWet.y)) * CloudWet.z;
+    float wet = (1 - exp(min(CloudWet.x - d, 0) * CloudWet.y)) * CloudWet.z * lerp(1, CloudWet.w, smoothstep(.04, .22, up));
     return max((1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z, wet);
 }
 
@@ -1842,11 +1875,11 @@ float CloudHaze(float d)
 float3 CloudFar(float3 c, float3 p)
 {
     float d = length(p);
-    c = lerp(c, AirColor, CloudHaze(d));
+    c = lerp(c, AirColor, CloudHaze(d, p.z / d));
     return lerp(c, lerp(SkyHazed(SkyBands(p / d), p.z / d), AirColor, saturate(CoverFrom.w / 1.1)), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
 }
 
-float4 CloudPS(CloudOut i) : COLOR0
+float4 CloudPSMade(CloudOut i) : COLOR0
 {
     float3 n = normalize(i.N.xyz);
     // its foot is dark, and its top a little lighter than the sun alone would make it
@@ -1858,13 +1891,13 @@ float4 CloudPS(CloudOut i) : COLOR0
 // The line around it: the same model a little larger, seen from inside. It fades with the distance
 CloudOut CloudLineVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 place : TEXCOORD1, float4 size : TEXCOORD2)
 {
-    CloudOut o = CloudVS(position, normal, place, size);
+    CloudOut o = CloudVSMade(position, normal, place, size);
     o.P += normalize(o.N.xyz) * min(1.5 * LineScale * length(o.P) / PixelsPerMeter, size.x * .02);
     o.Clip = ToClip(o.P);
     return o;
 }
 
-float4 CloudLinePS(CloudOut i) : COLOR0
+float4 CloudLinePSMade(CloudOut i) : COLOR0
 {
     return float4(CloudFar(lerp(CloudRim, CloudDark, smoothstep(2500, 7000, length(i.P))), i.P), MarkRoom);
 }
@@ -1899,8 +1932,8 @@ float4 CloudShadePS(CloudShadeOut i) : COLOR0
     return float4(inside, i.High / 2550, 0, 1);
 }
 
-float4 CloudNearPS(CloudOut i) : COLOR0 { return float4(CloudPS(i).rgb, i.Left); }
-float4 CloudLineNearPS(CloudOut i) : COLOR0 { return float4(CloudLinePS(i).rgb, i.Left); }
+float4 CloudNearPS(CloudOut i) : COLOR0 { return float4(CloudPSMade(i).rgb, i.Left); }
+float4 CloudLineNearPS(CloudOut i) : COLOR0 { return float4(CloudLinePSMade(i).rgb, i.Left); }
 
 float4 MistPS(SkyOut i) : COLOR0
 {
@@ -1957,6 +1990,15 @@ float4 SplashPS(WaterOut i) : COLOR0
     return float4(i.Color.rgb * a, a);
 }
 
+// Spike of issue 105: ShadowDusk's Vulkan profile doesn't find a shader of a technique that another function calls, so each of these is a function with the shader as its caller
+float4 CloudPS(CloudOut i) : COLOR0 { return CloudPSMade(i); }
+float4 CloudLinePS(CloudOut i) : COLOR0 { return CloudLinePSMade(i); }
+CloudOut CloudVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 place : TEXCOORD1, float4 size : TEXCOORD2) { return CloudVSMade(position, normal, place, size); }
+float4 NightPS(NightOut i) : COLOR0 { return NightPSMade(i); }
+NightOut NightVS(SolidIn i) { return NightVSMade(i); }
+float4 SkyPS(SkyOut i) : COLOR0 { return SkyPSMade(i); }
+SolidOut SolidVS(SolidIn i) { return SolidVSMade(i); }
+
 technique WaterTrack { pass P { VertexShader = compile vs_3_0 WaterVS(); PixelShader = compile ps_3_0 WaterTrackPS(); } }
 technique WaterOver { pass P { VertexShader = compile vs_3_0 DarkenVS(); PixelShader = compile ps_3_0 WaterOverPS(); } }
 technique Splash { pass P { VertexShader = compile vs_3_0 WaterVS(); PixelShader = compile ps_3_0 SplashPS(); } }
@@ -1984,7 +2026,7 @@ float4 RainVS(float3 corner : POSITION0, float4 from : TEXCOORD1, float4 way : T
     return ToClip(p + aside * (corner.x * .5 * wide * (1 - .7 * corner.y)));
 }
 
-float4 RainPS(float4 color : TEXCOORD0) : COLOR0
+float4 RainPS(PLACE float4 color : TEXCOORD0) : COLOR0
 {
     return color;
 }
@@ -2039,7 +2081,7 @@ float4 CoverPS(SkyOut i) : COLOR0
     color = Flashed(color, Eye + ray * d);
     // the line around a gap, as around a cloud
     color = lerp(CloudRim, color, max(saturate(edge / e - 1.5 * LineScale * 2), smoothstep(2500, 7000, d)));
-    color = lerp(color, AirColor, CloudHaze(d));
+    color = lerp(color, AirColor, CloudHaze(d, ray.z));
     // far away it is all haze, over as much of the sky as it covers: there clouds turn into the same, see CloudFar
     float far = smoothstep(CloudAir.w * .3, CloudAir.w * .62, d);
     return float4(lerp(color, AirColor, far), lerp(saturate(edge / e + .5), saturate(CoverFrom.w / 1.1), far));

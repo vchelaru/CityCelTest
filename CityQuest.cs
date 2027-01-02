@@ -95,12 +95,12 @@ public sealed partial class CityGame
         ShowCars(false);
         _storyView.List(false);
         _free = _worldMap.Open = _hazePanel.Open = _cloudPanel.Open = false;
-        (_earned, _repaired) = (0, 0);
+        _repaired = 0;
         (Destination, _toRoad) = (null, null);                                // the line on the map leads where the quest does
         _story.Play(quest, from);
     }
 
-    /// <summary>A quest that waits could begin: a page says its title and its pay, and asks Yes or No. One that refuses says why instead.</summary>
+    /// <summary>A quest that waits could begin: a page says its title and its pay, and asks Yes or No. One that refuses says why instead, and one that opens "without asking" plays at once.</summary>
     internal void Offer(PlayedQuest quest)
     {
         if (Together)
@@ -108,11 +108,11 @@ public sealed partial class CityGame
             if (_story.Book.Spots.Exists(s => s.Plays == quest.Quest.Name)) Notify("Single player only");
             return;
         }
-        bool refuses = _story.Refuses(quest);
+        bool refuses = _story.Refuses(quest), asks = quest.Opens is not { WithoutAsking: true };
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
-        var lines = refuses ? [] : OfferLines(quest);
-        Session?.Note(FormattableString.Invariant($"quest offered={quest.Quest.Name} damage={DamagePercent} refuses={(refuses ? 1 : 0)} ms={System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds:F0}"));
-        if (refuses) { PlayQuest(quest); return; }
+        var lines = refuses || !asks ? [] : _story.Offers(quest);
+        Session?.Note(FormattableString.Invariant($"quest offered={quest.Quest.Name} damage={DamagePercent} refuses={(refuses ? 1 : 0)} asks={(asks ? 1 : 0)} ms={System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds:F0}"));
+        if (refuses || !asks) { PlayQuest(quest); return; }
         _pause.Ask(quest.Quest.Title, lines, [("Yes", () => PlayQuest(quest))], () =>
         {
             Session?.Note($"quest declined={quest.Quest.Name}");
@@ -120,16 +120,16 @@ public sealed partial class CityGame
         }, "No");
     }
 
-    /// <summary>Every offer has this form: the pay and nothing else, and no line for a quest that pays nothing.</summary>
-    internal static List<string> OfferLines(PlayedQuest quest) => quest.Rows.Select(r => r.Action).OfType<QuestActions.Pay>().Select(p => p.Offered).ToList();
 
-    long _earned, _repaired;                                                    // in the quest that plays
+    long _repaired;                                                             // at the end of the quest that plays
 
-    /// <summary>A quest is over: for some seconds the screen says what came of it, while the player drives on.</summary>
+    /// <summary>A quest is over: for some seconds the screen says what came of it, while the player drives on. Only the money of its end: what was paid before a drive was in the money plate then. Not after a job: the gain in the money plate is its only sign.</summary>
     void WrapUp(PlayedQuest quest)
     {
-        _storyView.WrapUp(quest.Quest.Title, _earned, _repaired);
-        (_earned, _repaired) = (0, 0);
+        bool shows = quest.Opens is not { EveryTime: true };
+        Session?.Note(FormattableString.Invariant($"quest over={quest.Quest.Name} wrapup={(shows ? 1 : 0)} paid={_story.Gained} repairs={_repaired} money={_purse.Money}"));
+        if (shows) _storyView.WrapUp(quest.Quest.Title, _story.Gained, _repaired);
+        _repaired = 0;
     }
 
     /// <summary>While the rows above a point are passed over: a fade and a move of the camera are over at once. True: no car is on its way to where a row puts it.</summary>
@@ -244,7 +244,10 @@ public sealed partial class CityGame
     float WayLeft(Flat goal) => _route is { Leads: true } line && line.Goal == goal ? line.Left : Flat.Distance(_car.State.InWorld, goal);
 
     /// <summary>For a drive that nobody sees: the line on the map follows the car as it does in every picture of the game, and the hour with it.</summary>
-    internal void FollowWay() => _route?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, true);
+    internal void FollowWay() => _route?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, true, PaidWay);
+
+    /// <summary>The quest leads along a delivery: the line on the map is the way that one is paid by.</summary>
+    bool PaidWay => _story.Delivers && Leads == Goal;
 
     Traffic.Route? _measures;                                                           // for the ways that a quest pays by
     readonly Dictionary<(QuestPlace, QuestPlace), float> _meters = [];

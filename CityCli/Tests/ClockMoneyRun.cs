@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework.Input;
 
 /// <summary>
 /// The clock and the money at the top right, in the real city: what shows while money comes in, and where the plates are with and without the clock.
-/// With a folder: pictures at noon and at night, of a gain every third frame, with the goal of a quest and a notice, under Esc and while somebody talks.
+/// With a folder: pictures at noon and at night, of the corner in every frame of a gain (gain_times.txt: the second of each), with the goal of a quest and a notice, under Esc and while somebody talks.
 /// </summary>
 static class ClockMoneyRun
 {
@@ -33,11 +33,48 @@ static class ClockMoneyRun
         Say("drive");
         game.Purse.Earn(2550);
         game.Dashboard.Gain(2550);
-        Frames(2);
+        // the six steps, by the game's own clock: the plate opens, the line appears, stands, is counted over, goes, and the plate closes
+        string before = "";
+        bool Line() => game.Dashboard.MoneyShown.Contains('+');
+        int High() => int.Parse(System.Text.RegularExpressions.Regex.Match(game.Dashboard.CornerShown, @"; \d+x(\d+) at").Groups[1].Value);
+        int small = High();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        // with a folder every frame of the corner is kept and written afterwards, so that the pictures don't slow down what they show
+        const int Wide = 420, Tall = 260;
+        var kept = new List<(Microsoft.Xna.Framework.Color[] Corner, double At)>();
+        void Frame()
+        {
+            game.RunOneFrame();
+            if (folder == null || kept.Count >= 900) return;
+            var all = Capture.Pixels(game.GraphicsDevice);
+            var corner = new Microsoft.Xna.Framework.Color[Wide * Tall];
+            for (int y = 0; y < Tall; y++)
+                for (int x = 0; x < Wide; x++) corner[y * Wide + x] = new(all[y * 1280 + 1280 - Wide + x], 255);
+            kept.Add((corner, clock.Elapsed.TotalSeconds));
+        }
+        Frame();
+        Frame();
+        Say("opens");
+        while (!Line() && clock.Elapsed.TotalSeconds < 5) { before = game.Dashboard.CornerShown; Frame(); }
+        lines.Add($"open: {before}");                                       // the frame before the line shows
         Say("paid");
-        if (folder == null) Until(() => !game.Dashboard.MoneyShown.Contains('+'), 10);     // the game's own clock counts it, two seconds
-        else for (int i = 0; i < 50; i++) { Frames(3); See($"gain_{i:00}"); }
+        double appeared = clock.Elapsed.TotalSeconds;
+        int least = High();
+        string all = game.Dashboard.MoneyShown;
+        while (game.Dashboard.MoneyShown == all && clock.Elapsed.TotalSeconds < 10) { Frame(); least = Math.Min(least, High()); }
+        lines.Add(FormattableString.Invariant($"stood: {clock.Elapsed.TotalSeconds - appeared:0.0}"));
+        Say("counts");
+        double counts = clock.Elapsed.TotalSeconds;
+        while (Line() && clock.Elapsed.TotalSeconds < 15) { Frame(); if (Line()) least = Math.Min(least, High()); }
+        lines.Add(FormattableString.Invariant($"counted: {clock.Elapsed.TotalSeconds - counts:0.0}, least {least}"));
+        Say("gone");
+        double gone = clock.Elapsed.TotalSeconds;
+        while (High() != small && clock.Elapsed.TotalSeconds < 20) Frame();
+        lines.Add(FormattableString.Invariant($"closed: {clock.Elapsed.TotalSeconds - gone:0.00}"));
+        for (int i = 0; i < 30; i++) Frame();
         Say("later");
+        for (int i = 0; i < kept.Count; i++) Png.Save(Path.Combine(folder!, $"gain_{i:000}.png"), kept[i].Corner, Wide, Tall);
+        if (folder != null) File.WriteAllLines(Path.Combine(folder, "gain_times.txt"), kept.Select(k => FormattableString.Invariant($"{k.At:0.000}")));
         if (folder == null) return string.Join('\n', lines);
 
         Press(Keys.Escape);

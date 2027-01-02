@@ -2,23 +2,39 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Traffic](traffic.md) · [Maps and interface](maps-and-interface.md) · [Night](night.md) · [Clouds](clouds.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Quests](quests.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Countryside](countryside.md)
+[Interface](interface.md) · [Maps and interface](maps-and-interface.md) · [Shops](shops.md) · [Quests](quests.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Traffic](traffic.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Countryside](countryside.md)
+
+## [Interface](interface.md)
+
+<a href="interface.md"><img src="2027-01-02-interface/digits-before-after-frames.jpg" width="360" alt="Money counting, before and after: the digits stay in place (#111)"></a>
+
+## [Maps and interface](maps-and-interface.md)
+
+<a href="maps-and-interface.md"><img src="2027-01-02-maps-and-interface/minimap-view.jpg" width="360" alt="The round map turns with the view: straight, and with the right stick held to the right. The car&#x27;s arrow and the N follow."></a>
+
+## [Shops](shops.md)
+
+<a href="shops.md"><img src="2027-01-02-shops/panel-gas-2-percent-missing.jpg" width="360" alt="Gas station panel with 2 % of the tank missing: a thin green part at the end of the bar"></a>
+
+## [Quests](quests.md)
+
+<a href="quests.md"><img src="2027-01-02-quests/wake-after-new-title.jpg" width="360" alt="Waking at Aunt Mari&#x27;s: she speaks and the goal shows, with no offer"></a>
+
+## [Night](night.md)
+
+<a href="night.md"><img src="2027-01-02-night/night-cross-hash.jpg" width="360" alt="Lit windows now the same on OpenGL and Vulkan: OpenGL before, OpenGL after, Vulkan after"></a>
+
+## [Clouds](clouds.md)
+
+<a href="clouds.md"><img src="2027-01-02-clouds/clouds-middle-c.jpg" width="360" alt="The same with 0.5 of the haze on clouds overhead (C)"></a>
+
+## [Story](story.md)
+
+<a href="story.md"><img src="2027-01-02-story/aunt-02.jpg" width="360" alt="Somebody without a picture of their own speaks with one plain face: Aunt Mari&#x27;s line in the dialog box"></a>
 
 ## [Traffic](traffic.md)
 
 <a href="traffic.md"><img src="2027-01-02-traffic/freight-train.jpg" width="360" alt="The freight train: a diesel locomotive of the 1990s with its cab in the middle, and flat wagons with 12-foot containers"></a>
-
-## [Maps and interface](maps-and-interface.md)
-
-<a href="maps-and-interface.md"><img src="2027-01-02-maps-and-interface/map-railway-close.jpg" width="360" alt="The same railway from closer by, where it runs under a road"></a>
-
-## [Night](night.md)
-
-<a href="night.md"><img src="2027-01-01-night/mark135-before-after.jpg" width="360" alt="Mark 135, before and after: pampas grass in the headlights at midnight is lit up to the top of the beam, not only below the lamps"></a>
-
-## [Clouds](clouds.md)
-
-<a href="clouds.md"><img src="2027-01-01-clouds/cloud-haze-day-car.jpg" width="360" alt="A downpour at 14:00 from a car: the clouds overhead are behind the rain&#x27;s haze now"></a>
 
 ## [Multiplayer](multiplayer.md)
 
@@ -43,10 +59,6 @@ Click a topic to see all its pictures, newest first.
 ## [Cars](cars.md)
 
 <a href="cars.md"><img src="2027-01-01-cars/sidelook.jpg" width="360" alt="Looking right while coming out between houses. Before, the camera looked down at the car; now it stays level, comes closer and shows the cross road."></a>
-
-## [Quests](quests.md)
-
-<a href="quests.md"><img src="2027-01-01-quests/tofu-offer-after.jpg" width="360" alt="The offer of a quest: its title, its pay, Yes and No"></a>
 
 ## [Wrecks and damage](wrecks-and-damage.md)
 
@@ -99,10 +111,6 @@ Click a topic to see all its pictures, newest first.
 ## [New buildings](new-buildings.md)
 
 <a href="new-buildings.md"><img src="2026-12-31-new-buildings/factory.jpg" width="360" alt="The new factory, tried out on Showa_dori in the west of Watase: before and after, by day and at night. A brick weaving mill with a saw-tooth roof, a clock and a smoking chimney"></a>
-
-## [Story](story.md)
-
-<a href="story.md"><img src="2026-12-31-story/opening-01.jpg" width="360" alt="citycli talk: a move of the camera is one picture of four moments, each with how far it is (opening, next_door)"></a>
 
 ## [Performance](performance.md)
 

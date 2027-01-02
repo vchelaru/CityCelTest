@@ -2,6 +2,14 @@
 
 [All topics](README.md)
 
+## 2027-01-02
+
+<a href="2027-01-02-night/night-cross-hash.jpg"><img src="2027-01-02-night/night-cross-hash.jpg" width="480" alt="Lit windows now the same on OpenGL and Vulkan: OpenGL before, OpenGL after, Vulkan after"></a><br>
+Lit windows now the same on OpenGL and Vulkan: OpenGL before, OpenGL after, Vulkan after
+
+<a href="2027-01-02-night/lamps-from-above-before-after.jpg"><img src="2027-01-02-night/lamps-from-above-before-after.jpg" width="480" alt="Street lamps&#x27; light on the ground from 50, 70 and 150 m above a street of Sakura at 22:00, before and after: from about 74 m up it all went out at once, now it stays"></a><br>
+Street lamps' light on the ground from 50, 70 and 150 m above a street of Sakura at 22:00, before and after: from about 74 m up it all went out at once, now it stays
+
 ## 2027-01-01
 
 <a href="2027-01-01-night/mark135-before-after.jpg"><img src="2027-01-01-night/mark135-before-after.jpg" width="480" alt="Mark 135, before and after: pampas grass in the headlights at midnight is lit up to the top of the beam, not only below the lamps"></a><br>
