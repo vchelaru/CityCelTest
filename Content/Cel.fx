@@ -1297,7 +1297,8 @@ float4 NoBeamPS(NightOut i) : COLOR0 { return float4(NightColor(i, true, true, f
 float4 MoonPS(NightOut i) : COLOR0 { return float4(Aired(NightColor(i, false, false, false), i.World.xyz), MarkRoom); }
 
 // ---- how far the headlights get in each direction
-float4 ColumnVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : TEXCOORD0, out float far : TEXCOORD0) : POSITION0
+// Without the color of the vertex, which it doesn't read: ShadowDusk's Vulkan profile leaves an unread input out of its list but keeps its place, and the next one is then missing (spike of issue 105)
+float4 ColumnVS(float3 position : POSITION0, float4 info : TEXCOORD0, out float far : TEXCOORD0) : POSITION0
 {
     far = info.z;
     return float4(position.xy, .5, 1);
