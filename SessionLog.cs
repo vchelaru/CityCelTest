@@ -59,12 +59,17 @@ public sealed class SessionLog : IDisposable
         # "wreck": a car of the traffic, by its number, never drives again (is=1), or does. It follows from the hits, which a replay doesn't bend cars with.
         # "pay": a row of a quest paid. end=1: at the end of the quest, after its last drive, so the wrap-up lists it. "quest over": a quest was played to its end.
         # wrapup=1: the screen said what came of it, with these yen paid and these for repairs. Only what changed hands at the end is in them.
+        # "circles": what the story has near the car from there on, looked at once a second. shown: each circle with "in" (Enter works now), "fast" (stop first), "closed", "level" (the car is above or below it),
+        # "idle" (a talk runs) or "near", and its "if". used: spots where the car stands that have no circle, because what they are for was done and the car hasn't left. waits: the quests that wait where the car stands,
+        # and what keeps each from beginning. A replay leaves it out.
         # "streets": no car of the traffic is there from there on (empty=1), or they come back, as a quest wants it.
         # "wind": how it blows at the ground from there on, m/s along x and y.
         # "signal": the blinker of the driven car from there on. side: 1 left, -1 right, 0 off. by: a tap of its key or button, steering to the other side, or the end of the turn that it was for. A replay leaves it out.
         # "gas": liters in the tank from there on. Recordings from before there was a tank have none, and their car never runs dry.
         # "weather": the day of the weather that changes by itself, what kind of day it is and its seed, and the state it is in from there on; "held" while a slider, a state or a mark holds the sky, "story" while a quest does.
         # "sky", "haze": the sliders of the panels on K and V from there on, and the sky where the weather has taken it. "strike": a lightning, by the storm or the button. A replay leaves these out, because the car doesn't feel them.
+        # "box focus": a box for text got (on=1) or lost the keys. box: name, address, code or note. page: the page of the window of Esc it is on. shown=0: that page is not on the screen, and no box should have
+        # the keys then. "box text": what is in it changed, by whatever key. letters: how many it has now. The name also as old and new, since a letter too many there is seen in every talk. A replay leaves both out.
         # "rain": gone: nearly no drop is in the picture though it rains on, as under a roof, until it is back. usual: how many there were before. land: seconds since a part of the land came or went.
         # "dials": the picture of the dials' faces and the key hints was drawn again. why: new (another car, the plane), size, or letters that Gum made anew. middles: the color and
         # the cover (ff: all) in the middle of each dial. shapes: the versions of the shader for shapes that have drawn, and after the / the sum of what was needed. broken: a middle lets the scene through.

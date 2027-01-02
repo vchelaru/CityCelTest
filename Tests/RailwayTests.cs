@@ -224,6 +224,11 @@ public class RailwayTests
         var run = new TrafficRun(region, new World(region), TinyTown.Settings(cars, 1), hub.X + middle.X, hub.Y + middle.Y);
         int waited = 0, over = 0, step = 0;
         var on = new bool[run.Cars.All.Count];
+        // the trains of the line over the land that goes through the town, or else the town's own
+        var through = region.Rails.Find(r => r.Times != null && r.Towns.Exists(t => t.Hub == 0))?.Times;
+        IEnumerable<(double X, double Y, double Half)> Trains(double now) => through == null
+            ? Enumerable.Range(0, Timetable.Cars).Select(i => way.Times.Car(i, now)).Where(t => t != null).Select(t => (t!.Value.X, t.Value.Y, Timetable.Half))
+            : through.Trains.SelectMany((t, n) => t.Kind.Cars.Select((c, i) => through.Car(n, i, now) is var p ? (p.X - hub.X, p.Y - hub.Y, c.Half) : default));
         run.Run(seconds, now =>
         {
             if (step++ % 8 != 0) return;
@@ -238,8 +243,8 @@ public class RailwayTests
                     if (!way.Line.Locate(x, y, out double v, out double off) || Math.Abs(off) > 2.9) continue;      // up to the barriers
                     on[c.Number] = true;
                     Assert.True(c.Speed > .3f, $"car {c.Number} stands on the rails at {x:0},{y:0} after {now:0} s: {c.Why}");
-                    for (int i = 0; i < Timetable.Cars; i++)
-                        Assert.False(way.Times.Car(i, now) is { } t && way.Line.Locate(t.X, t.Y, out double at, out _) && Math.Abs(at - v) < Timetable.Half + 1, $"car {c.Number} is where the train is, after {now:0} s");
+                    foreach (var t in Trains(now))
+                        Assert.False(way.Line.Locate(t.X, t.Y, out double at, out double aside) && Math.Abs(aside) < 2 && Math.Abs(at - v) < t.Half + 1, $"car {c.Number} is where the train is, after {now:0} s");
                 }
                 if (on[c.Number] && !was) over++;
             }
@@ -260,7 +265,7 @@ public class RailwayTests
         var run = new DriveRun(folder, _ => Ground);
         var at = new Vector2((float)c.Road.At(c.U, 0).X - 1.6f, (float)(c.Road.At(c.U, 0).Y - u));
         run.Begin([("handling.txt", Recording.Read("handling.txt")), ("cars/kei.txt", Recording.Read("cars", "kei.txt"))], [("city.txt", Streets)],
-            Things.InGame(new(5000, 5000), 0, TrafficSettings.Parse(traffic), true), traffic, at, -MathF.PI / 2, _ => 0);
+            Things.InGame(new(5000, 5000), 0, TrafficSettings.Parse(traffic), TrainBodies.Bodies), traffic, at, -MathF.PI / 2, _ => 0);
         for (int i = 0; i < seconds * 120; i++) run.Go(new(gas(i * Car.Step), 0));
         return run;
     }

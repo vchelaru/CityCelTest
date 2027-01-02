@@ -30,11 +30,12 @@ public sealed class CityRuns
     /// Wide: with the map, so many meters from left to right. 0: as M opens it.
     /// Stays: the car is where the last picture left it, and Talk drives it on.
     /// Hits: Beside is from the car of the traffic that was hit last.
+    /// Trains: the seconds of the drive at which they are where the picture shows them.
     /// Drawn: gets what each of some frames took to draw this place, of which there is no picture then. Not all frames draw the same.
     /// </summary>
     public sealed record Shot(string Name, string Label, float X, float Y, float Degrees, float Seconds = 0, float Throttle = 0, float Steer = 0, Vector3? Eye = null, Vector3 Target = default,
         float Seconds2 = 0, float Throttle2 = 0, float Steer2 = 0, Vector3? Beside = null, Vector3? Fire = null, (string Freeway, double Share, bool Back)? On = null,
-        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, Func<CityGame, bool>? Talk = null, bool Paused = false, string? In = null, bool Stays = false, (string Road, double At, bool Back)? Street = null, Action<CelRenderer>? Drawn = null, double Wide = 0, bool Hits = false);
+        bool Map = false, Flat? Click = null, Flat Arrows = default, float Height = 0, bool Cars = false, string? To = null, double? Trains = null, Func<CityGame, bool>? Talk = null, bool Paused = false, string? In = null, bool Stays = false, (string Road, double At, bool Back)? Street = null, Action<CelRenderer>? Drawn = null, double Wide = 0, bool Hits = false);
 
     static readonly Shot[] Places =
     {
@@ -179,6 +180,7 @@ public sealed class CityRuns
         new("boxtruck_side", "a delivery truck that is a wreck, hit on its right side", 0, 0, 0, Beside: new(3.2f, -8.6f, 2.4f), Talk: g => Ruined(g, "carbody_boxtruck", true), Hits: true, Street: ("Ekimae", 740, true)),
         new("mirror", "reversing", 0, 0, 0, 1.6f, -1, Street: ("Naka", 60, false)),
         new("mirror_quest", "quest", 0, 0, 0, 1.6f, -1, Talk: WithQuest, Street: ("Naka", 60, false)),
+        new("mirror_brake", "brake let go while it rolls: reverse gear, no mirror", 0, 0, 0, 3, 1, Seconds2: .8f, Throttle2: -.004f, Street: ("Naka", 60, false)),
         new("mirror_off", "forward again", 0, 0, 0, 1.6f, -1, Seconds2: 3, Throttle2: 1, Street: ("Naka", 60, false)),
         new("quest_town", "a quest that leads through the town", 0, 0, 0, .5f, .5f, Talk: WithQuest, Street: ("Shotengai", 100, true)),
         new("quest_land", "a quest that leads across the land", 0, 0, 0, On: new("Tatsumi", .4f, false), Talk: WithQuest),
@@ -610,6 +612,17 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--hour") is >= 0 and var h) Hour = Day.Clock(args[h + 1]) ?? throw new ArgumentException("--hour needs a time as 14:00");
         if (Array.IndexOf(args, "--sharpness") is >= 0 and var u) Super = float.Parse(args[u + 1], System.Globalization.CultureInfo.InvariantCulture);
         if (Array.IndexOf(args, "--only") is >= 0 and var o) _only = args[o + 1].Split(',');
+        // --turn night_far1,24,0.01: so many pictures from that place's eye, each turned so many degrees further to the right, as <name>_00 and on. A fourth number: each is taken so many seconds later than the one before, for what moves by itself
+        if (Array.IndexOf(args, "--turn") is >= 0 and var tu && args[tu + 1].Split(',') is [var from, var count, var step, ..] turn && Array.Find(_shots, s => s.Name == from) is { Eye: { } eye } turned)
+        {
+            var more = Enumerable.Range(0, int.Parse(count)).Select(k =>
+            {
+                var (sin, cos) = Math.SinCos(-k * double.Parse(step, System.Globalization.CultureInfo.InvariantCulture) * Math.PI / 180);
+                var to = turned.Target - eye;
+                return turned with { Name = $"{from}_{k:D2}", Seconds = turn.Length > 3 ? k * float.Parse(turn[3], System.Globalization.CultureInfo.InvariantCulture) : 0, Target = eye + new Vector3((float)(to.X * cos - to.Y * sin), (float)(to.X * sin + to.Y * cos), to.Z) };
+            }).ToArray();
+            (_shots, _only) = (_shots.Concat(more).ToArray(), more.Select(s => s.Name).ToArray());
+        }
     }
 
     // ---- --drive: a recorded drive again, from which every so many steps a place is drawn some times
@@ -965,6 +978,7 @@ public sealed class CityRuns
         if (s.To != null) game.ChangeTo(s.To);
         if (s.Talk != null && !s.Talk(game)) return Next(game);
         game.LookAround(s.Arrows.X, s.Arrows.Y, 1);
+        game.TrainsAt = s.Trains;
         game.Drive(default, 0);
         var eye = s.Eye;
         var target = s.Target;

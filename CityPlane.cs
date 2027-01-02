@@ -18,7 +18,6 @@ public sealed partial class CityGame
     const float MostWind = 8;                                // m/s that the plane feels: in a storm it would be blown away where it stands
     const float Highest = 4000;                              // m, above the sea. Other computers refuse what is over 5000, see Online.Pose
     const float PlaneDistance = 13.5f, PlaneHigh = 3.4f;     // m of the camera behind it, and above its wheels
-    const float Idles = 9, Turns = 30;                       // radians per second of the propeller as it is drawn: a real one only flickers
 
     sealed class Flight(Airplane plane)
     {
@@ -200,9 +199,6 @@ public sealed partial class CityGame
         held.Pad = new(-Stick(pad.ThumbSticks.Left.Y), -Stick(pad.ThumbSticks.Left.X), Trigger(pad.Triggers.Right), Trigger(pad.Triggers.Left));
     }
 
-    /// <summary>Radians per second of the propeller as it is drawn. Without gas it stands, which the others see too: they are told the throttle.</summary>
-    static float PropTurns(float throttle) => Idles * Math.Clamp(throttle * 10, 0, 1) + Turns * Math.Clamp(throttle, 0, 1);
-
     /// <summary>One step of the plane, in place of one of the car.</summary>
     Car.Carriage Carry(float dt)
     {
@@ -239,7 +235,7 @@ public sealed partial class CityGame
             if (f.Darkens > 0 && (_planeDark = Math.Min(_planeDark + f.Darkens * dt, 1)) == 1) f.Gone = true;
             var s = plane.Latest;
             if (s.Velocity.Length() < .5f && plane.Wheels[1].Load > 0 && plane.Wheels[2].Load > 0 && f.Darkens == 0) f.Home = (s.InWorld, s.Heading, ground.Height);
-            (f.PropBefore, f.Prop) = (f.Prop, f.Prop + PropTurns(s.Throttle) * dt);
+            (f.PropBefore, f.Prop) = (f.Prop, f.Prop + PropLook.Turns(s.Throttle) * dt);
             if (f.Steps % 120 == 0)
                 Session?.Note(FormattableString.Invariant($"plane at={s.InWorld.X:F1},{s.InWorld.Y:F1},{s.Height:F1} speed={plane.Air.Speed:F1} climbs={s.Velocity.Z:F1} bank={s.BankLeft:F2} nose={s.NoseUp:F2} engine={f.Keys.Engine?.ToString().ToLowerInvariant() ?? "none"} lever={f.Pilot.Lever:F2} stick={f.Stick.Climb:F1},{f.Stick.Turn:F1},{f.Stick.Power:F1},{f.Stick.Slow:F1} clear={EasyPilot.Clear(plane, ground):F1} by={f.Pilot.By} wants={f.Pilot.Climbs:F3} floor={f.Pilot.Floor:F3} camera={_planeCamera.Held} eye={EyeFromCar.X:F1},{EyeFromCar.Y:F1},{EyeFromCar.Z:F1} pushed={f.Pushed:F2}"));
             if (f.Steps % 120 == 0) (f.Pushed, f.Jumps, f.Helps) = (0, 0, 0);
@@ -439,7 +435,7 @@ public sealed partial class CityGame
         var look = PlaneLookOf(Own);
         if (f.Gone) { look.PutAway(); return; }
         var s = PlaneNow;
-        look.Put(new(new(s.Position, s.Height), s.Attitude, s.Elevator, s.Aileron, s.Rudder, s.Flaps, float.Lerp(f.PropBefore, f.Prop, _car.Share)), PlanePaint(Me), _origin);
+        look.Put(new(new(s.Position, s.Height), s.Attitude, s.Elevator, s.Aileron, s.Rudder, s.Flaps, float.Lerp(f.PropBefore, f.Prop, _car.Share), PropLook.Turns(s.Throttle)), PlanePaint(Me), _origin);
     }
 
     // ------------------------------------------------------------ playing together
@@ -461,10 +457,10 @@ public sealed partial class CityGame
     void ShowPlaneOf(int number, Other o)
     {
         var p = o.Now;
-        o.Prop = (o.Prop + PropTurns(p.Spin) * (float)Math.Clamp(_partyTime - o.PropAt, 0, .1)) % MathF.Tau;
+        o.Prop = PropLook.Kept(o.Prop + PropLook.Turns(p.Spin) * (float)Math.Clamp(_partyTime - o.PropAt, 0, .1));
         o.PropAt = _partyTime;
         var turn = System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitZ, p.Heading) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitY, p.Pitch) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitX, p.Roll);
-        PlaneLookOf(number).Put(new(new((float)(p.X - _origin.X), (float)(p.Y - _origin.Y), p.Height + PlaneStands), turn, Math.Clamp(p.Stands.X, -1, 1), Math.Clamp(p.Stands.Y, -1, 1), Math.Clamp(p.WheelAngle, -1, 1), p.Held, o.Prop),
+        PlaneLookOf(number).Put(new(new((float)(p.X - _origin.X), (float)(p.Y - _origin.Y), p.Height + PlaneStands), turn, Math.Clamp(p.Stands.X, -1, 1), Math.Clamp(p.Stands.Y, -1, 1), Math.Clamp(p.WheelAngle, -1, 1), p.Held, o.Prop, PropLook.Turns(p.Spin)),
             PlanePaint(number), _origin);
     }
 

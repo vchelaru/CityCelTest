@@ -12,7 +12,7 @@ On Windows that is the game on DirectX 11, built into `bin/dx` and `obj/dx`. `-p
 
 | Key | Gamepad | |
 |---|---|---|
-| W, S | right and left trigger | gas, and brake or reverse. In reverse a mirror shows what is behind |
+| W, S | right and left trigger | gas, and brake or reverse. While the car backs up a mirror shows what is behind |
 | A, D | left stick | steer |
 | Space | B | hand brake, while held: it locks the rear wheels. Steer into a turn and hold it for a drift, with or without gas; the slide stays below the angle at which the car would spin, and ends soon after letting go |
 | Q, E | left and right shoulder button | turn signal to the left, to the right. The same again: off. It also goes off by itself after the turn, or when you steer the other way |
@@ -141,7 +141,7 @@ A frame has 8.3 ms, for 120 frames per second at 1280 x 720 on an M5 Pro. The bu
 - `Cull` picks the copies in view, square by square: 800 m, then 100 m. What stands completely behind large walls is left out (`Occlusion.cs`). A building hides things only with flat walls of 6 square meters or more in its model.
 - A thing is in a shadow cascade only if its shadow can reach the picture there (`Casts`).
 - Solids are drawn without blending, and the reflections on glass after them. Blending on solids makes the GPU color what is hidden, too.
-- Building types that are seen from far away need `far` in their `.txt`, for the simpler model from 250 m on.
+- Building types that are seen from far away need `far` in their `.txt`, for the simpler model from 250 m on, or from farther in a picture drawn more than 720 pixels high (`CelRenderer.Farther`).
 
 ## A large world
 

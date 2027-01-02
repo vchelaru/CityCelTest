@@ -64,19 +64,29 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
         return _book;
     }
 
-    /// <summary>A bucket of lines for the moments of a shop's day: "lines job_lines", and below it rows such as "morning: A bright day ahead." Several rows of a moment: one of them is said.</summary>
+    /// <summary>
+    /// A bucket of lines for the moments of a shop's day: "lines job_lines", and below it rows such as "morning: A bright day ahead." Several rows of a moment are said in turn, see Story.Told.
+    /// "afternoon from 3: Great job so far." is only said from the third delivery of the day on. A moment that the bucket has needs a row without "from", so that no load is without a line.
+    /// </summary>
     void ReadLines(Block block)
     {
         if (!IsName(block.Head, block.Head.Rest)) return;
         if (!_book.Lines.TryAdd(block.Head.Rest, new())) { Wrong(block.Head, $"there is another bucket of lines {block.Head.Rest}"); return; }
         if (block.Rows.Count == 0) Wrong(block.Head, $"the bucket {block.Head.Rest} has no line: write rows such as '{JobMoments.Morning}: A bright day ahead.'");
+        var bucket = _book.Lines[block.Head.Rest];
         foreach (var row in block.Rows)
         {
-            var (moment, line) = row.Text.Split(':', 2, StringSplitOptions.TrimEntries) is [var a, var b] ? (a, b) : (row.Text, "");
-            if (!JobMoments.All.Contains(moment)) Wrong(row, $"'{moment}' is no moment of a shop's day: write {string.Join(", ", JobMoments.All)}, a colon and the line");
+            var (when, line) = row.Text.Split(':', 2, StringSplitOptions.TrimEntries) is [var a, var b] ? (a, b) : (row.Text, "");
+            string[] words = when.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            string moment = words.Length > 0 && JobMoments.All.Contains(words[0]) ? words[0] : "";
+            int from = 1;
+            if (moment == "" || words.Length == 2 || words.Length > 3 || words.Length == 3 && words[1] != JobMoments.From) Wrong(row, $"'{when}' is no moment of a shop's day: write {string.Join(", ", JobMoments.All)}, a colon and the line");
+            else if (words.Length == 3 && (!int.TryParse(words[2], out from) || from < 2)) Wrong(row, $"'{words[2]}' is no delivery of the day from which on the line is said: write a number from 2, as in '{moment} {JobMoments.From} 3: {line}'");
             else if (line == "") Wrong(row, "there is no line after the colon");
-            else (_book.Lines[block.Head.Rest].TryGetValue(moment, out var all) ? all : _book.Lines[block.Head.Rest][moment] = new()).Add(line);
+            else (bucket.TryGetValue(moment, out var all) ? all : bucket[moment] = new()).Add(new(line, from));
         }
+        foreach (var (moment, lines) in bucket)
+            if (lines.All(l => l.From > 1)) Wrong(block.Head, $"the bucket {block.Head.Rest} has no line for the first load of '{moment}': every row of it has '{JobMoments.From}'. Write one row '{moment}: ...' without it");
     }
 
     static bool IsSpeech(string text) => text.IndexOf(':') is >= 0 and var colon && (colon + 1 == text.Length || text[colon + 1] == ' ');

@@ -35,7 +35,7 @@ public sealed class RoadMap
                 }
             foreach (var f in region.Freeways)
             {
-                freeways.Add(RoadMap.Build(f, firstFreeway + freeways.Count));
+                freeways.Add(RoadMap.Build(f, firstFreeway + freeways.Count, region.Rails));
                 yield return null;
             }
             // a town in which nobody can turn around has no lanes, and then no freeway leads there either
@@ -206,19 +206,44 @@ public sealed class RoadMap
         return Hub(HubOf(gate.Forward ? plan.To : plan.From)).Enter[gate];
     }
 
-    static Network Build(Freeway f, int index)
+    static Network Build(Freeway f, int index, IEnumerable<RailLine> rails)
     {
         var net = new Network(f.Plan.Name, -1, index) { Divided = !f.Narrow };
         double length = f.Line.Length;
         var (ox, oy) = f.Line.At(length / 2);
         (ox, oy) = (Math.Round(ox), Math.Round(oy));
-        int parts = (int)Math.Ceiling(length / Longest);
+        // where it runs over rails: a link of its own from the one line where cars stop to the other
+        var over = new List<(double From, double To, Crossing Crossing)>();
+        foreach (var rail in rails)
+            foreach (var (c, i) in rail.Crossings.Select((c, i) => (c, i)).Where(o => o.c.Meet.Road.Line == f.Line))
+            {
+                var (x, y) = f.Line.At(c.Meet.At);
+                net.Crossings.Add(new(x, y, true, false, net.Crossings.Count, (rail.Warns, i)));
+                over.Add((c.Meet.At - c.Reach - RoadCrossing.Stop, c.Meet.At + c.Reach + RoadCrossing.Stop, net.Crossings[^1]));
+            }
+        over.Sort((a, b) => a.From.CompareTo(b.From));
+        // where its parts begin and end
+        var ahead = new List<double> { 0 };
+        void Until(double to)
+        {
+            double from = ahead[^1];
+            int n = (int)Math.Ceiling((to - from) / Longest);
+            for (int i = 1; i <= n; i++) ahead.Add(i == n ? to : from + (to - from) * i / n);
+        }
+        // the lanes of the town's road come together and part in the first and the last one, which are as long as that takes
+        if (over.Count > 0) ahead.Add(FreewayShape.Merge);
+        foreach (var o in over) { Until(o.From); ahead.Add(o.To); }
+        if (over.Count > 0) Until(length - FreewayShape.Merge);
+        Until(length);
+        int parts = ahead.Count - 1;
         foreach (bool forward in new[] { true, false })
         {
-            Link New(LinkKind kind, int part, Func<double, double> off, Gate? leaves, int side = 0)
+            var cuts = forward || over.Count == 0 ? ahead : ahead.Select(s => length - s).Reverse().ToList();
+            Crossing? Over(int part) => over.Find(o => o.From == ahead[forward ? part : parts - 1 - part]).Crossing;
+            Link New(LinkKind kind, int part, Func<double, double> off, Gate? leaves, int side = 0, Link? from = null)
             {
-                double a = length * part / parts, b = length * (part + 1) / parts, end = Math.Min((a + b) / 2, length - (a + b) / 2);
-                int n = (int)Math.Ceiling((b - a) / 2);
+                double a = cuts[part], b = cuts[part + 1], end = Math.Min((a + b) / 2, length - (a + b) / 2);
+                int n = (int)Math.Ceiling((b - a) / (kind == LinkKind.Turn ? .5 : 2));
                 var points = Enumerable.Range(0, n + 1).Select(k =>
                 {
                     double s = a + (b - a) * k / n;
@@ -227,7 +252,7 @@ public sealed class RoadMap
                     var (x, y) = f.Line.At(s, (forward ? 1 : -1) * (f.Lane(0, s) * (1 - lane) + f.Lane(1, s) * lane));
                     return new Vector3((float)(x - ox), (float)(y - oy), (float)f.Z(s));
                 }).ToArray();
-                var l = new Link(kind, f.Plan.Name, (float)((f.Speed ?? (end < 60 ? 45 : end < 160 || f.Narrow ? 60 : 80)) / 3.6), ox, oy, points) { Leaves = leaves, Side = side };
+                var l = new Link(kind, f.Plan.Name, (float)((f.Speed ?? (end < 60 ? 45 : end < 160 || f.Narrow ? 60 : 80)) / 3.6), ox, oy, points) { Leaves = leaves, Side = side, From = from };
                 net.Links.Add(l);
                 return l;
             }
@@ -235,7 +260,13 @@ public sealed class RoadMap
             for (int lane = 0; lane < 2; lane++)
             {
                 var gate = new Gate(index, forward, lane);
-                lanes[lane] = Enumerable.Range(0, parts).Select(i => New(LinkKind.Lane, i, _ => lane, i == parts - 1 ? gate : null)).ToArray();
+                lanes[lane] = new Link[parts];
+                for (int i = 0; i < parts; i++)
+                {
+                    var rail = lane < f.Lanes ? Over(i) : null;
+                    lanes[lane][i] = New(rail != null ? LinkKind.Turn : LinkKind.Lane, i, _ => lane, i == parts - 1 ? gate : null, 0, rail != null ? lanes[lane][i - 1] : null);
+                    rail?.Turns.Add(lanes[lane][i]);
+                }
                 for (int i = 1; i < parts; i++) lanes[lane][i - 1].Next.Add(lanes[lane][i]);
                 net.Enter[gate] = lanes[lane][0];
             }

@@ -534,8 +534,8 @@ public sealed partial class CityMesh
                     foreach (var p in BesideRoads(q)) Level(p, 0, t.Kind == "deck" ? "road" : "ballast");
                     CurbWhere(q[1], q[0], -1);
                     CurbWhere(q[3], q[2], -1);
-                    if (k == 0) CurbWhere(q[0], q[3], 1);
-                    if (k == quads.Length - 1) CurbWhere(q[2], q[1], 1);
+                    if (k == 0 && !GoesOn(q[0], q[3])) CurbWhere(q[0], q[3], 1);
+                    if (k == quads.Length - 1 && !GoesOn(q[2], q[1])) CurbWhere(q[2], q[1], 1);
                     break;
                 case var flat when FlatOf(flat) is var (material, z): Level(q, z, material, .035f); break;
                 default: Level(q, .012f, "paint", .035f); break;
@@ -555,6 +555,9 @@ public sealed partial class CityMesh
             return parts;
         }
     }
+
+    /// <summary>Whether the end of a bed lies on a railway over the land, which goes on from there.</summary>
+    bool GoesOn((double X, double Y) a, (double X, double Y) b) => _region.Rails.Exists(r => r.Line.Distance((a.X + b.X) / 2, (a.Y + b.Y) / 2, 1) < .5);
 
     /// <summary>Two rails on wooden sleepers. Where a street runs over them they lie in panels, level with the road, and on both sides of it they come down to that.</summary>
     void Track(Strip t)

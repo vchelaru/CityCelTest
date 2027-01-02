@@ -314,7 +314,8 @@ public static class LandRoads
         return false;
     }
 
-    static List<Spot> Way(Land land, Spot from, Spot to, Land.RoadPlan plan, double cell, bool first, bool last, Spot? heading, Spot? arrive, double within)
+    /// <summary>more: what else a place costs, for each meter of the way.</summary>
+    internal static List<Spot> Way(Land land, Spot from, Spot to, Land.RoadPlan plan, double cell, bool first, bool last, Spot? heading, Spot? arrive, double within, Func<double, double, double>? more = null)
     {
         double margin = within;
         var straight = to - from;
@@ -332,12 +333,14 @@ public static class LandRoads
                 var off = new Spot(x, y) - from;
                 double along = Math.Clamp((off.X * straight.X + off.Y * straight.Y) / (straight.Length * straight.Length), 0, 1);
                 extra[j * nx + i] = land.Shore(x, y) < (plan.Kind == "coast" ? 14 : 25) || (off - straight * along).Length > within ? 1e9 : (water > h || Wet(land, new(x, y)) ? 9 : 0) + (plan.Kind == "coast" ? Math.Clamp((h - 14) / 12, 0, 6) : 0);
+                if (more != null) { if (extra[j * nx + i] < 1e9) extra[j * nx + i] += more(x, y); continue; }
                 foreach (var t in land.Towns)
                     if (t.Level.Contains(x, y) && !(first && t.Level.Contains(from.X, from.Y)) && !(last && t.Level.Contains(to.X, to.Y))) extra[j * nx + i] += 6;
             }
         });
         // a road doesn't follow every hump: it finds its way over softer ground, and cuts through the rest
-        int soft = plan.Kind == "freeway" ? 3 : plan.Kind == "mountain" ? 1 : 2;
+        bool rails = plan.Kind == "railway";
+        int soft = plan.Kind is "freeway" or "railway" ? 3 : plan.Kind == "mountain" ? 1 : 2;
         var exact = z;
         z = new double[exact.Length];
         Parallel.For(0, ny, j =>
@@ -351,12 +354,12 @@ public static class LandRoads
         });
         int Index(Spot p) => (int)Math.Round((p.Y - y0) / cell) * nx + (int)Math.Round((p.X - x0) / cell);
         int start = Index(from), end = Index(to);
-        double bend = plan.Kind == "freeway" ? 420 : plan.Kind == "mountain" ? 26 : 70;
+        double bend = plan.Kind is "freeway" or "railway" ? 420 : plan.Kind == "mountain" ? 26 : 70;
         var best = new double[nx * ny * 16];
         Array.Fill(best, double.MaxValue);
         var back = new int[best.Length];
         var open = new PriorityQueue<int, double>();
-        double Rest(int c) { double dx = (c % nx - end % nx) * cell, dy = (c / nx - end / nx) * cell; return Math.Max(Math.Sqrt(dx * dx + dy * dy), Math.Abs(z[c] - z[end]) / plan.Grade); }
+        double Rest(int c) { double dx = (c % nx - end % nx) * cell, dy = (c / nx - end / nx) * cell; return Math.Max(Math.Sqrt(dx * dx + dy * dy), rails ? 0 : Math.Abs(z[c] - z[end]) / plan.Grade); }
         for (int d = 0; d < 16; d++) if (heading is not { } h0 || (new Spot(Ways[d].X, Ways[d].Y).Unit is var u && u.X * h0.X + u.Y * h0.Y > .7)) { best[start * 16 + d] = 0; back[start * 16 + d] = -1; open.Enqueue(start * 16 + d, Rest(start)); }
         while (open.TryDequeue(out int s, out double p))
         {
@@ -372,12 +375,14 @@ public static class LandRoads
             }
             for (int t = -4; t <= 4; t++)
             {
-                if (t is -3 or 3 && plan.Kind == "freeway") continue;
+                if (t is -3 or 3 && plan.Kind == "freeway" || t is < -1 or > 1 && plan.Kind == "railway") continue;
                 int e = (d + t + 16) % 16, i = c % nx + Ways[e].X, j = c / nx + Ways[e].Y;
                 if (i < 0 || j < 0 || i >= nx || j >= ny) continue;
                 int to2 = j * nx + i;
                 double length = Math.Sqrt(Ways[e].X * Ways[e].X + Ways[e].Y * Ways[e].Y) * cell, g = Math.Abs(z[to2] - z[c]) / length / plan.Grade;
-                double cost = best[s] + length * (1 + .5 * g * g + (g > 1 ? (plan.Kind == "mountain" ? 60 : 20) * (g - 1) : 0) + extra[to2]) + bend * t * t / 4;
+                double steep = .5 * g * g + (g > 1 ? (plan.Kind == "mountain" ? 60 : 20) * (g - 1) : 0);
+                if (rails) steep = Math.Min(steep, 4);              // a railway goes through a hill rather than winding up it
+                double cost = best[s] + length * (1 + steep + extra[to2]) + bend * t * t / 4;
                 int n = to2 * 16 + e;
                 if (cost >= best[n]) continue;
                 (best[n], back[n]) = (cost, s);

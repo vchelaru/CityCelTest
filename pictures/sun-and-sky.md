@@ -4,6 +4,12 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-sun-and-sky/stars-fade.jpg"><img src="2027-01-02-sun-and-sky/stars-fade.jpg" width="480" alt="The stars of the middle of the night at 23:00, 1:00 and 3:30, and in rain at 1:00: they fade in and out, and rain hides them (DirectX, 3840x2089)"></a><br>
+The stars of the middle of the night at 23:00, 1:00 and 3:30, and in rain at 1:00: they fade in and out, and rain hides them (DirectX, 3840x2089)
+
+<a href="2027-01-02-sun-and-sky/149-before-after.jpg"><img src="2027-01-02-sun-and-sky/149-before-after.jpg" width="480" alt="Mark 149: the glow of a far town on the horizon at 0:50, before and after it is dimmed in the middle of the night"></a><br>
+Mark 149: the glow of a far town on the horizon at 0:50, before and after it is dimmed in the middle of the night
+
 <a href="2027-01-02-sun-and-sky/stars-4-directx-town-far.jpg"><img src="2027-01-02-sun-and-sky/stars-4-directx-town-far.jpg" width="480" alt="Stars of the middle of the night, now and A, B, C: Shinto from 3 km away at 1:00, DirectX at 3840x2089"></a><br>
 Stars of the middle of the night, now and A, B, C: Shinto from 3 km away at 1:00, DirectX at 3840x2089
 
