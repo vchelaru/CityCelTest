@@ -125,6 +125,9 @@ public sealed partial class CityGame
     void MakeEventKeys(Palette palette)
     {
         if (_eventKeys != null) return;
+        MakeNotice(palette);
+        _eventPlate = Panels.Plate(Party.Players, 21, NoticeTop + 58, palette);
+        Hud.Add(_eventPlate.Value.All, EventPlateLayer);
         _eventKeys = [.. _events.Select(e => (Make(KeyHints.Event(e.Name), KeyHints.EventButtons(e.Name)), Make(KeyHints.EventAsked, KeyHints.EventAskedButtons)))];
 
         KeyHints Make((string, string)[] keys, (string, string)[] buttons)
@@ -326,24 +329,31 @@ public sealed partial class CityGame
         }
     }
 
-    /// <summary>The clock of a round at the top, and for those who take part how they stand.</summary>
-    void DrawEvent(Matrix fromWindow)
+    /// <summary>The clock of a round on a plate at the top, under a notice, and for those who take part how they stand.</summary>
+    void DrawEvent(Point picture)
     {
-        if (_round is not { } r || _loading != null || Waits) return;
-        var lines = EventLines(r);
-        if (lines.Count == 0) return;
-        float unit = WindowSize.Y / 720f * (r.Stage == Online.Stage.Ready ? 1.8f : 1.2f), y = 108 * WindowSize.Y / 720f;                 // below a notice
-        _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: fromWindow);
-        foreach (string text in lines)
+        if (_eventPlate is not var (all, texts)) return;
+        var lines = _round is { } r && _loading == null && !Waits ? EventLines(r) : null;
+        bool shows = lines is { Count: > 0 };
+        if (all.Visible != shows) all.Visible = shows;
+        if (!shows) return;
+        int size = _round!.Stage == Online.Stage.Ready ? 27 : 21;               // a countdown
+        for (int i = 0; i < texts.Length; i++)
         {
-            var size = _font.MeasureString(text) * unit;
-            var at = new Vector2((WindowSize.X - size.X) / 2, y);
-            _sprites.Draw(_dot, new Rectangle((int)(at.X - 12 * unit), (int)(at.Y - 5 * unit), (int)(size.X + 24 * unit), (int)(size.Y + 10 * unit)), WorldMap.Ink);
-            _sprites.DrawString(_font, text, at, Color.White, 0, Vector2.Zero, unit, SpriteEffects.None, 0);
-            y += size.Y + 10 * unit;
+            bool has = i < lines!.Count;
+            if (texts[i].Visible != has) texts[i].Visible = has;
+            if (!has) continue;
+            if (texts[i].FontSize != size) texts[i].FontSize = size;
+            if (texts[i].Text != lines[i]) texts[i].Text = lines[i];
         }
-        _sprites.End();
+        // under a notice, also one of two lines
+        float top = NoticeTop + 58;
+        if (_noticePlate is var (notice, _) && notice.Visible) top = Math.Max(top, NoticeTop + notice.GetAbsoluteHeight() + 6);
+        if (all.Y != top) all.Y = top;
+        Hud.Draw(EventPlateLayer, picture);
     }
+    static readonly RenderingLibrary.Graphics.Layer EventPlateLayer = new();
+    (Gum.GueDeriving.ContainerRuntime All, Gum.GueDeriving.TextRuntime[] Lines)? _eventPlate;
 
     /// <summary>For tests: what the round says on the screen now, its lines with " / " between them.</summary>
     internal string EventSays => _round is { } r ? string.Join(" / ", EventLines(r)) : "";

@@ -30,6 +30,9 @@ public sealed partial class CityGame
         public (Flat Position, float Heading, float Height) Home;       // where the plane stood last, in the world: there it stands again after a crash when no place is found
         public (Flat Position, float Heading, float Height) CarLeft;    // where the player left the car
         public long Steps;
+        public int Helps;                                               // lines "plane help" since the last line "plane at"
+        public int Jumps;                                               // lines "plane eye" since the last line "plane at"
+        public (float Heading, float Yaw, float Swing, float Above, float Share, float Lift) Saw;   // what the camera went by in the frame before
         public float Pushed;                                            // m that something solid wanted to move it in a step, the most since the last line of the recording
         public float Prop, PropBefore;
         public float Darkens;                                           // how much darker it gets in a second, once a crash is coming
@@ -214,8 +217,11 @@ public sealed partial class CityGame
             if (f.Darkens == 0 && f.Steps % 4 == 0 && f.Ahead.Hits(plane, f.Pilot, f.Stick, near, Foresees, meets) is { } left) Crash(left, "ahead");
             var ground = plane.Below;
             if (plane.Latest.Height > Highest) f.Stick = f.Stick with { Climb = Math.Min(f.Stick.Climb, -.1f) };
+            var (by, nose) = (f.Pilot.By, plane.Latest.NoseUp);
             plane.Next(f.Pilot.Fly(plane, f.Stick, ground, dt));
             f.Steps++;
+            if (f.Pilot.By != by && by != null && f.Helps++ < EyeJumps)
+                Session?.Note(FormattableString.Invariant($"plane help by={by}>{f.Pilot.By} wants={f.Pilot.Climbs:F3} floor={f.Pilot.Floor:F3} clear={EasyPilot.Clear(plane, ground):F1} speed={plane.Air.Speed:F1} nose={nose:F3}>{plane.Latest.NoseUp:F3} stick={f.Stick.Climb:F1},{f.Stick.Turn:F1},{f.Stick.Power:F1}"));
             Session?.Flies(f.Keys, f.Stick, f.Pilot, plane);
             // what it didn't see coming, as when the stick is thrown about right before a wall: black at once, so that the picture never has it
             float sinks = 0;
@@ -234,11 +240,25 @@ public sealed partial class CityGame
             if (s.Velocity.Length() < .5f && plane.Wheels[1].Load > 0 && plane.Wheels[2].Load > 0 && f.Darkens == 0) f.Home = (s.InWorld, s.Heading, ground.Height);
             (f.PropBefore, f.Prop) = (f.Prop, f.Prop + PropTurns(s.Throttle) * dt);
             if (f.Steps % 120 == 0)
-                Session?.Note(FormattableString.Invariant($"plane at={s.InWorld.X:F1},{s.InWorld.Y:F1},{s.Height:F1} speed={plane.Air.Speed:F1} climbs={s.Velocity.Z:F1} bank={s.BankLeft:F2} nose={s.NoseUp:F2} engine={f.Keys.Engine?.ToString().ToLowerInvariant() ?? "none"} lever={f.Pilot.Lever:F2} stick={f.Stick.Climb:F1},{f.Stick.Turn:F1},{f.Stick.Power:F1},{f.Stick.Slow:F1} camera={_planeCamera.Held} eye={EyeFromCar.X:F1},{EyeFromCar.Y:F1},{EyeFromCar.Z:F1} pushed={f.Pushed:F2}"));
-            if (f.Steps % 120 == 0) f.Pushed = 0;
+                Session?.Note(FormattableString.Invariant($"plane at={s.InWorld.X:F1},{s.InWorld.Y:F1},{s.Height:F1} speed={plane.Air.Speed:F1} climbs={s.Velocity.Z:F1} bank={s.BankLeft:F2} nose={s.NoseUp:F2} engine={f.Keys.Engine?.ToString().ToLowerInvariant() ?? "none"} lever={f.Pilot.Lever:F2} stick={f.Stick.Climb:F1},{f.Stick.Turn:F1},{f.Stick.Power:F1},{f.Stick.Slow:F1} clear={EasyPilot.Clear(plane, ground):F1} by={f.Pilot.By} wants={f.Pilot.Climbs:F3} floor={f.Pilot.Floor:F3} camera={_planeCamera.Held} eye={EyeFromCar.X:F1},{EyeFromCar.Y:F1},{EyeFromCar.Z:F1} pushed={f.Pushed:F2}"));
+            if (f.Steps % 120 == 0) (f.Pushed, f.Jumps, f.Helps) = (0, 0, 0);
         }
         var now = plane.Latest;
         return new(now.Position, now.Origin, now.Height - plane.Stands, now.Heading, f.Gone ? default : now.Velocity, f.Gone ? 0 : Flat3.Transform(now.Turning, now.Attitude).Z);
+    }
+
+    const float EyeJump = .3f;               // m in a frame, against the plane: more than its turning, the look around and a house in the way move the eye by
+    const int EyeJumps = 5;                  // lines of it in a second at most
+
+    /// <summary>Writes into the recording when the eye jumped against the plane, with all that the camera goes by, in the frame before > in this one: the plane's heading as the camera got it, where the camera
+    /// looks (yaw), the look around (swing), how far above the plane it aims, its share of the distance and what the ground lifts it by. The one that changed with it is the cause.</summary>
+    void PlaneEye(Flight f, Flat3? was, Flat3 seen, float heading)
+    {
+        var now = (heading, _lookYaw, _swing.Angle, _rise.Z - _car.State.Height, _planeCamera.Share, _planeCamera.Lift);
+        var old = f.Saw;
+        f.Saw = now;
+        if (was is not { } w || Flat3.Distance(w, seen) is not (> EyeJump and var by) || f.Jumps++ >= EyeJumps) return;
+        Session?.Note(FormattableString.Invariant($"plane eye jumped={by:F2} from={w.X:F1},{w.Y:F1},{w.Z:F1} to={seen.X:F1},{seen.Y:F1},{seen.Z:F1} camera={_planeCamera.Held} heading={old.Heading:F3}>{heading:F3} yaw={old.Yaw:F3}>{_lookYaw:F3} swing={old.Swing:F3}>{_swing.Angle:F3} above={old.Above:F2}>{now.Item4:F2} share={old.Share:F2}>{_planeCamera.Share:F2} lift={old.Lift:F2}>{_planeCamera.Lift:F2} stick={f.Stick.Climb:F1},{f.Stick.Turn:F1} bank={f.Plane.Latest.BankLeft:F2}"));
     }
 
     internal void Crash(float left, string how)

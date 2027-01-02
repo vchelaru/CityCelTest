@@ -47,11 +47,13 @@ public sealed class RideWatch
         if (!Carries(wheels, false)) _hops++;
     }
 
-    /// <summary>Of a frame: from the car to the eye.</summary>
-    public void Eye(Vector3 fromCar)
+    /// <summary>Of a frame: from the car to the eye. Returns where it was in the frame before, or null after Placed.</summary>
+    public Vector3? Eye(Vector3 fromCar)
     {
+        Vector3? was = _eyeKnown ? _eyeWas : null;
         if (_eyeKnown) _eye = Math.Max(_eye, (fromCar - _eyeWas).Length());
         (_eyeWas, _eyeKnown) = (fromCar, true);
+        return was;
     }
 
     /// <summary>Of a frame: what holds the eye. moved: m from where it wants to be. around: radians that CameraOrbit has turned it along a wall.</summary>

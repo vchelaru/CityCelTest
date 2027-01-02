@@ -459,7 +459,7 @@ public class EasyPilotTests(ITestOutputHelper output)
                         if (gamepad) keys.Pad = new(now, -1, gas, 0);
                         else (keys.Nose, keys.Turn) = (now, -1);
                         return keys.Next(Rolls(p), p.Latest.Velocity.Length(), f.Pilot.Lever, (float)Airplane.Step);
-                    });
+                    }, p => EasyPilot.Clear(p, p.Below) < 3);                            // from here on it is a landing on a wing tip, and the player's doing (#100)
                     output.WriteLine($"hills {hills}/{apart}, {over} m over them, {speed} m/s, nose {nose}, gas {gas}: bank {least:F2} to {most:F2}");
                     Assert.Null(f.Hit);
                     (low, high) = (Math.Min(low, least), Math.Max(high, most));
@@ -467,5 +467,116 @@ public class EasyPilotTests(ITestOutputHelper output)
         output.WriteLine($"bank {low:F2} to {high:F2}");
         Assert.InRange(low, .7f, .8f);
         Assert.InRange(high, .7f, .9f);
+    }
+
+    /// <summary>The nose held down from 100 m, by the keys: at every step of the engine it comes down without waiting above the ground, stays down while the key is held and after it, and lifts off again when it is pulled (#100).</summary>
+    [Theory]
+    [InlineData(EngineStep.Off, 45)]
+    [InlineData(EngineStep.Low, 45)]
+    [InlineData(EngineStep.Full, 45)]
+    [InlineData(EngineStep.Full, 62)]
+    [InlineData(EngineStep.Full, 62, 400)]
+    public void Pushed_it_comes_down_and_stays_down(EngineStep engine, float speed, float height = 100)
+    {
+        var f = Flying(new Ground(Surface.Grass), height, speed);
+        var keys = new PlaneKeys { Engine = engine, Nose = -1 };
+        float last = 0, high = 0;
+        Assert.True(Keys(f, ref keys, 60, p => { if (EasyPilot.Clear(p, p.Below) > 10) last = f.Time; return Rolls(p) || p.Wheels[0].Load > 0; }));
+        var (time, fast, sinks) = (f.Time, f.Plane.Air.Speed, -f.Plane.Latest.Velocity.Z);
+        Keys(f, ref keys, 10, p => { high = Math.Max(high, EasyPilot.Clear(p, p.Below)); return false; });
+        float held = high;
+        keys.Nose = 0;
+        Keys(f, ref keys, 10, p => { high = Math.Max(high, EasyPilot.Clear(p, p.Below)); return false; });
+        output.WriteLine($"{engine} {speed}: down after {time:F1} s with {fast:F0} m/s, sinks {sinks:F1}, the last 10 m in {time - last:F1} s, then up to {held:F2} m, let go {high:F2} m, {f.Plane.Latest.Velocity.Length():F0} m/s");
+        Assert.Null(f.Hit);
+        Assert.InRange(time, 5, height < 200 ? 14 : 35);
+        Assert.InRange(time - last, 0, 3.5f);
+        Assert.InRange(high, 0, .6f);
+        if (engine != EngineStep.Full) return;
+        keys.Nose = 1;
+        Assert.True(Keys(f, ref keys, 10, p => p.Latest.Height > 15));
+    }
+
+    /// <summary>A plain that becomes a mountain at x = 1000.</summary>
+    sealed class Mountain(float steep) : IWorld
+    {
+        public (float, Surface) GroundAt(Vector2 p) => (At(p).Height, Surface.Grass);
+        public GroundPoint GroundAt(Vector2 p, float below) => At(p);
+        GroundPoint At(Vector2 p) => p.X < 1000 ? new(0, Surface.Grass, default) : new((p.X - 1000) * steep, Surface.Grass, new(steep, 0));
+        public Vector2 PushOut(Vector2 c, float r) => default;
+    }
+
+    /// <summary>Nobody touches the stick: the plane holds its height above the sea and flies into the mountain (#100).</summary>
+    [Theory]
+    [InlineData(40, .3f, 0)]
+    [InlineData(62, .3f, 1)]
+    [InlineData(62, .8f, 1)]
+    [InlineData(50, .1f, 0)]
+    public void Toward_a_mountain_nose_and_heading_stay(float speed, float steep, float gas)
+    {
+        var f = Flying(new Mountain(steep), 60, speed);
+        f.Go(10, _ => new(0, 0, gas, 0));
+        var (up, height) = (f.Plane.Latest.NoseUp, f.Plane.Latest.Height);
+        float nose = 0, turns = 0, rises = 0;
+        bool near = f.Go(40, _ => new(0, 0, gas, 0), p =>
+        {
+            if (EasyPilot.Clear(p, p.Below) < 1) return true;
+            nose = Math.Max(nose, MathF.Abs(p.Latest.NoseUp - up) / Degrees);
+            turns = Math.Max(turns, MathF.Abs(p.Latest.Heading) / Degrees);
+            rises = Math.Max(rises, MathF.Abs(p.Latest.Height - height));
+            return false;
+        });
+        f.Go(3, _ => new(0, 0, gas, 0));
+        output.WriteLine($"{speed} m/s, slope {steep}: nose by {nose:F1}, heading by {turns:F1} degrees, height by {rises:F1} m, hit {f.Hit:F1} at {f.Plane.Latest.Position.X:F0}");
+        Assert.InRange(nose, 0, 2);
+        Assert.InRange(turns, 0, 1);
+        Assert.InRange(rises, 0, 3);
+        Assert.True(near);
+        if (steep > .1f) Assert.NotNull(f.Hit);
+    }
+
+    /// <summary>The start is helped up to 20 m. Pushed on the way up, it comes down again and isn't lifted when the stick is let go.</summary>
+    [Fact]
+    public void The_help_of_a_start_ends()
+    {
+        var f = Standing(new Ground());
+        var keys = new PlaneKeys { Engine = EngineStep.Full };
+        Assert.True(Keys(f, ref keys, 40, p => p.Latest.Height > 12));
+        keys.Nose = -1;
+        Assert.True(Keys(f, ref keys, 10, Rolls));
+        keys.Nose = 0;
+        float high = 0;
+        Keys(f, ref keys, 8, p => { high = Math.Max(high, EasyPilot.Clear(p, p.Below)); return false; });
+        output.WriteLine($"{high:F2} m, {f.Plane.Latest.Velocity.Length():F0} m/s");
+        Assert.InRange(high, 0, .6f);
+        // once it was slow on the ground, the next start is helped
+        keys.Engine = EngineStep.Low;
+        Assert.True(Keys(f, ref keys, 90, p => p.Latest.Velocity.Length() < 10));
+        keys.More();
+        Assert.True(Keys(f, ref keys, 30, p => p.Latest.Height > 22));
+        Keys(f, ref keys, 20);
+        output.WriteLine($"then {f.Plane.Latest.Height:F1} m");
+        Assert.InRange(f.Plane.Latest.Height, 20, 35);
+        Assert.Null(f.Hit);
+    }
+
+    /// <summary>A start at full power by the gamepad, with a thumb that turns gently and moves the nose by a tenth, as the user flew it: the nose went 0.19, -0.05, 0.20 and the climb 3.3, -1.2, 2.3 m/s within 3 s (#100).</summary>
+    [Fact]
+    public void A_thumb_that_wobbles_does_not_pitch_it_after_the_start()
+    {
+        var f = Standing(new Ground(Surface.Grass));
+        f.Go(40, _ => new(0, 0, 1, 0), p => p.Latest.Height > 4);
+        float from = f.Time, low = 9, again = 0, slow = 99, rises = 0;
+        f.Go(12, p =>
+        {
+            float now = f.Time - from, up = p.Latest.NoseUp, climbs = p.Latest.Velocity.Z;
+            (low, slow) = (Math.Min(low, up), Math.Min(slow, climbs));
+            (again, rises) = (Math.Max(again, up - low), Math.Max(rises, climbs - slow));
+            return new(now % 2 < 1 ? 0 : -.1f, now < 2 ? -.3f : -.1f, 1, 0);
+        });
+        output.WriteLine($"nose up again by {again:F2}, climb by {rises:F1} m/s, then {f.Plane.Latest.Height:F0} m high");
+        Assert.InRange(again, 0, .08f);
+        Assert.InRange(rises, 0, 1.5f);
+        Assert.True(f.Plane.Latest.Height > 18);
     }
 }

@@ -22,6 +22,9 @@ public sealed class PlaneCamera
     /// <summary>Of its distance, for tests.</summary>
     internal float Share => _share;
 
+    /// <summary>m that a slope lifts it, for the recording.</summary>
+    internal float Lift => _lift;
+
     /// <summary>What holds the eye, for the recording: "free", "house" or "ground".</summary>
     public string Held { get; private set; } = "free";
 
