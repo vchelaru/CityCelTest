@@ -139,7 +139,7 @@ public sealed class CloudPlan
                 break;
             case "blanket": Blanket = (N(w[1]), N(w[2]), N(w[3])); break;
             case "gloom": Gloom = (N(w[1]), N(w[2])); break;
-            case "veil": (Veil, SkyVeil, Overhead) = (N(w[1]), N(w[2]), w.Length > 3 ? N(w[3]) : 1); break;
+            case "veil": (Veil, SkyVeil, Overhead, Low) = (N(w[1]), N(w[2]), w.Length > 3 ? N(w[3]) : 1, w.Length > 5 ? (N(w[4]), N(w[5])) : (20, 60)); break;
             case "cover": Cover = (N(w[1]), N(w[2]), N(w[3]), N(w[4])); break;
             case "land": Land = (N(w[1]), N(w[2])); break;
             case "mist": (MistFrom, MistFull) = (N(w[1]), N(w[2])); break;
@@ -186,8 +186,13 @@ public sealed class CloudPlan
     public float Veil;
     /// <summary>The same for the open sky.</summary>
     public float SkyVeil;
-    /// <summary>The share of the rain's haze that clouds high overhead have, so that their shapes stay. 1: as much as the land at that distance.</summary>
+    /// <summary>The share of the rain's haze that clouds high overhead have for an eye near the ground, so that their shapes stay. 1: as much as the land at that distance.</summary>
     public float Overhead = 1;
+    /// <summary>Up to how many meters over the ground the eye has that share, and from how many on clouds have all of the haze, as from a plane.</summary>
+    public (float Full, float None) Low = (20, 60);
+
+    /// <summary>The share of the rain's haze on clouds high overhead, for an eye so many meters over the ground under it.</summary>
+    public float OverheadAt(float above) => float.Lerp(Overhead, 1, float.Clamp((above - Low.Full) / Math.Max(Low.None - Low.Full, .001f), 0, 1) is var t ? t * t * (3 - 2 * t) : 0);
 
     /// <summary>What the light does to a color, see Look, in so much of that gloom, 0 to 1.</summary>
     public Vector4 Gloomy(Vector4 turn, float share)

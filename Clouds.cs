@@ -62,6 +62,8 @@ public sealed class Clouds : IDisposable
     public Flat Drifted { get; set; }
     /// <summary>How much of the haze on the land lies on them, see HazeNow.OnClouds.</summary>
     public float Wet { get; set; }
+    /// <summary>How many meters the eye is over the ground under it: see CloudPlan.OverheadAt.</summary>
+    public float Above { get; set; }
     /// <summary>How much of it lies on the open sky at the horizon, see HazeNow.OnSky.</summary>
     public float OnSky { get; set; }
     /// <summary>How they climb over mountains. Null: level land.</summary>
@@ -143,7 +145,7 @@ public sealed class Clouds : IDisposable
     {
         var air = FarAir.Values(haze);
         _onSky.SetValue(new Vector2(OnSky, _plan.SkyVeil * Rains(Sky.Stormy)));
-        _wet.SetValue(new Vector4(air.X, air.Y, air.Z * Wet, _plan.Overhead));
+        _wet.SetValue(new Vector4(air.X, air.Y, air.Z * Wet, _plan.OverheadAt(Above)));
         var (way, longer) = Way(sun);
         origin -= Drifted;
         _from.SetValue(new Vector4(CloudField.Wrap(origin.X) / CloudField.Tile, CloudField.Wrap(origin.Y) / CloudField.Tile, 1 / CloudField.Tile, Sky.Foot + Middle));
