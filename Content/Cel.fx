@@ -669,7 +669,7 @@ struct LineOut
 {
     float4 Clip : POSITION0;
     float4 Edge : TEXCOORD0;        // signed pixels from the middle, half width, opacity, leaf ink
-    float4 Air : TEXCOORD1;         // air, then for the round ends: pixels along from the middle times w, w, half the length in pixels
+    float Air : TEXCOORD1;
 };
 
 float4 LineClip(float3 p, float bias)
@@ -723,24 +723,20 @@ LineOut LineVS(LineIn i)
     float len = length(dir);
     dir = len > .0001 ? dir / len : float2(1, 0);
     float half0 = width * .5 + .5;                         // half a pixel more for the soft edge
-    // Both ends reach half a width past the corner, and LinePS rounds them there: square ends stuck out at every corner where lines meet
-    float along = (i.Info.x * 2 - 1) * half0;
-    float2 px = float2(-dir.y, dir.x) * i.Info.y * half0 + dir * along;
+    float2 px = float2(-dir.y, dir.x) * i.Info.y * half0 + dir * (i.Info.x * 2 - 1) * width * .35;
     float4 c = i.Info.x < .5 ? da : db;
     c.xy += px / HalfViewport * c.w;
     float open = shown * step(near, max(ca.w, cb.w)) * step(.02, fade) * (dot(abs(a - b), 1) > 0);       // the last: not on a floor that is left out
     o.Clip = open > .5 ? c : float4(0, 0, -2, 1);
     o.Edge = float4(i.Info.y * half0, width * .5, fade, i.Info.z < 0);
-    // times w and with w, so that the pixel gets it straight on the screen, not in depth
-    o.Air = float4(Thick(dist, Eye.z - v.z), (along + (i.Info.x - .5) * len) * c.w, c.w, len * .5);
+    o.Air = Thick(dist, Eye.z - v.z);
     return o;
 }
 
 float4 LinePS(LineOut i) : COLOR0
 {
-    float past = max(abs(i.Air.y / i.Air.z) - i.Air.w, 0);             // pixels past the end of the edge
-    float a = saturate(i.Edge.y + .5 - length(float2(past, i.Edge.x))) * i.Edge.z;
-    return float4(lerp(lerp(Ink, LeafInk, i.Edge.w), AirColor, i.Air.x) * a, a);
+    float a = saturate(i.Edge.y + .5 - abs(i.Edge.x)) * i.Edge.z;
+    return float4(lerp(lerp(Ink, LeafInk, i.Edge.w), AirColor, i.Air) * a, a);
 }
 
 // ------------------------------------------------------------ banded sky
