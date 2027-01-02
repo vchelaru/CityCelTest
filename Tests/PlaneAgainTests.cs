@@ -150,4 +150,17 @@ public class PlaneAgainTests(ITestOutputHelper output)
         Assert.Equal((first.Position, 0f), (second.Position, second.Away));
         Assert.Equal(first.Heading, second.Heading, 3);
     }
+
+    /// <summary>A valley between mountains, 2 km from the crash, and the sea 1 km on the other side: the plan of the land alone tells where to look.</summary>
+    [Fact]
+    public void Far_from_level_land_it_knows_the_closest_from_the_plan()
+    {
+        float? At(Vector2 p) => p.X < -1000 ? null : p.Y is > 2000 and < 2400 ? 50 : 50 + .5f * MathF.Abs(p.Y - 2000) + 30 * MathF.Sin(p.X / 60);
+        var found = PlaneAgain.Fields(At, default).Last()!;
+        output.WriteLine(string.Join(" ", found));
+        Assert.InRange(found[0].Length(), 1950, 2200);
+        Assert.All(found, f => Assert.InRange(f.Y, 1950, 2400));
+        Assert.Equal(16, found.Length);
+        Assert.Empty(PlaneAgain.Fields(_ => null, default).Last()!);
+    }
 }

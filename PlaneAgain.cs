@@ -26,8 +26,8 @@ public static class PlaneAgain
     /// <summary>Position counts from the origin of the search. Free: m ahead on the ground, 400 at most. Away: m from where it was looked for. Step: near, or uneven where nothing better is.</summary>
     public readonly record struct Place(Vector2 Position, float Heading, float Height, float Free, float Away, bool Road, string Step);
 
-    /// <summary>In short steps, null in each but the last. Null in that one too: there is none. world: counted from 0,0. at, others: counted from origin. land: whether there is land of the map at a place.</summary>
-    public static IEnumerable<Place?> Search(IWorld world, Movables? things, Vector2 origin, Vector2 at, float heading, PlaneValues plane, Vector2 wind = default, IReadOnlyList<Vector2>? others = null, Func<Vector2, bool>? land = null)
+    /// <summary>In short steps, null in each but the last. Null in that one too: there is none. world: counted from 0,0. at, others: counted from origin. land: whether there is land of the map at a place. reach: m from there that are searched.</summary>
+    public static IEnumerable<Place?> Search(IWorld world, Movables? things, Vector2 origin, Vector2 at, float heading, PlaneValues plane, Vector2 wind = default, IReadOnlyList<Vector2>? others = null, Func<Vector2, bool>? land = null, float reach = Reach)
     {
         var near = world.From(origin);
         var free = new List<(float Free, float Heading)>();
@@ -35,7 +35,7 @@ public static class PlaneAgain
         {
             Place? road = null;
             int looked = 0;
-            for (float far = 0; far <= Reach && !(road is { } r && far > r.Away + OffRoad); far += far < Close ? Apart : FarApart)
+            for (float far = 0; far <= reach && !(road is { } r && far > r.Away + OffRoad); far += far < Close ? Apart : FarApart)
             {
                 int around = far == 0 ? 1 : (int)MathF.Ceiling(far * MathF.Tau / (far < Close ? Apart : FarApart));
                 for (int i = 0; i < around; i++)
@@ -72,6 +72,60 @@ public static class PlaneAgain
             if (road != null) { yield return road; yield break; }
         }
         yield return null;
+    }
+
+    const float Widest = 6000, Coarse = 70, FieldsApart = 300;      // m
+    const int MostFields = 16;
+
+    /// <summary>Beyond Reach, where the land isn't made yet: what the plan of the land says is level, dry and long enough, the closest first. Each has to be looked at with Search once its land is there.
+    /// at: in the world. ground: the height there, or null in water, in a town and beyond the map. open: whether no wood is there, asked only where the ground is good. In short steps, null in each but the last.</summary>
+    public static IEnumerable<Vector2[]?> Fields(Func<Vector2, float?> ground, Vector2 at, Func<Vector2, bool>? open = null)
+    {
+        var found = new List<Vector2>();
+        int looked = 0;
+        for (float far = Reach; far <= Widest && found.Count < MostFields; far += Coarse)
+        {
+            int around = (int)(far * MathF.Tau / Coarse);
+            for (int i = 0; i < around && found.Count < MostFields; i++)
+            {
+                if (++looked % 32 == 0) yield return null;
+                var on = at + far * Way(i * MathF.Tau / around);
+                if (found.Exists(f => Vector2.Distance(f, on) < FieldsApart) || ground(on) is not { } height) continue;
+                for (int k = 0; k < 8; k++)
+                {
+                    var (way, last, level) = (Way(k * MathF.Tau / 8), height, true);
+                    for (float m = Run / 3; m <= Run + 1 && level; m += Run / 3)
+                        if (level = ground(on + way * m) is { } z && z - last < Good.Up * Run / 3 && last - z < Good.Down * Run / 3) last = ground(on + way * m)!.Value;
+                    if (!level || ground(on + way * (Run + Looks) / 2) > last + (Looks - Run) / 2 * Rises || ground(on + way * Looks) > last + (Looks - Run) * Rises) continue;
+                    yield return null;
+                    if (!Even(ground, on, way, height)) continue;
+                    yield return null;
+                    bool free = true;
+                    for (float m = 0; m <= Looks && free; m += Run / 6) free = open?.Invoke(on + way * m) != false;
+                    if (!free) continue;
+                    found.Add(on);
+                    break;
+                }
+            }
+        }
+        yield return [.. found];
+    }
+
+    /// <summary>The same closer up, with what Clear asks of the ground.</summary>
+    static bool Even(Func<Vector2, float?> ground, Vector2 at, Vector2 way, float height)
+    {
+        const float piece = 2 * Piece;
+        var side = new Vector2(-way.Y, way.X) * piece / 2;
+        float slope = 0;
+        for (float m = piece; m <= Run; m += piece)
+        {
+            var p = at + way * m;
+            if (ground(p) is not { } z || ground(p + side) is not { } left || ground(p - side) is not { } right) return false;
+            float rises = (z - height) / piece;
+            if (rises > Good.Up || rises < -Good.Down || m > piece && MathF.Abs(rises - slope) > Good.Bend || MathF.Abs(left - right) / piece > Good.Across) return false;
+            (height, slope) = (z, rises);
+        }
+        return true;
     }
 
     static Vector2 Way(float heading) => new(MathF.Cos(heading), MathF.Sin(heading));
