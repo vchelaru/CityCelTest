@@ -192,10 +192,15 @@ public sealed partial class CityGame : Game, ITogether
             for (int n = 0; n < game._barTried.Length; n++) game.TryHealth(n, -1);
             (game.Destination, game._toRoad, game._click) = (null, null, null);
             game._problem = null;                                              // a mistake in the files of the folder before
+            // nor what they did to the car and to the world: a shop that was open, a quest that still played, a row tried without one that left the engine off, the dents of every car
+            game.LeaveShop();
+            game._story?.GiveBack();
+            game.RepairAll();
             (game._purse, game._paintJobs, game._mods, game._gasBought, game._repairsBought) = (null!, null!, null!, null!, null!);
             game.LoadShops();
             game.Haze.Set(CityCelTest.Haze.Default);
             Finish(game.LoadCity());
+            game._storyView?.Show(0);                                          // and no hint, line or goal of the story before stands on the page until the first frame draws it
         }
         Hidden.Run(game, () => game.Done);
         return _hidden = game;
