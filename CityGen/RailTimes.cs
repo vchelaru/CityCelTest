@@ -8,14 +8,16 @@ public sealed record TrainKind(string Name, TrainCar[] Cars, double Top, double 
 {
     public double Length => Cars.Sum(c => 2 * c.Half);
 
-    static readonly TrainCar Front = new("traincar_front", Timetable.Apart / 2, 4.4), Middle = new("traincar", Timetable.Apart / 2, 4.4), Wagon = new("flatcar", 10.2, 7);
+    static readonly TrainCar Front = new("traincar_front", Timetable.Apart / 2, 4.4), Middle = new("traincar", Timetable.Apart / 2, 4.4);
+    /// <summary>A flat wagon with containers: load 1 to 3, as art/freight.py has them.</summary>
+    static TrainCar Wagon(int load) => new($"flatcar_{load}", 10.2, 7);
 
     /// <summary>What the plan can name. A new kind is a line here.</summary>
     public static readonly TrainKind[] All =
     [
         new("local", [Front, Middle, Front with { Turned = true }], 80, .8, .9, true, false),
         new("express", [Front, Middle, Middle, Middle, Front with { Turned = true }], 100, .7, .9, false, false),
-        new("freight", [new("locomotive", 9, 5.5), .. Enumerable.Repeat(Wagon, 8)], 75, .25, .5, false, true),
+        new("freight", [new("locomotive", 9, 5.5), .. new[] { 1, 2, 1, 3, 2, 1, 3, 2 }.Select(Wagon)], 75, .25, .5, false, true),
     ];
 }
 

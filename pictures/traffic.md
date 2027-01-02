@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2027-01-02
+
+<a href="2027-01-02-traffic/freight-train.jpg"><img src="2027-01-02-traffic/freight-train.jpg" width="480" alt="The freight train: a diesel locomotive of the 1990s with its cab in the middle, and flat wagons with 12-foot containers"></a><br>
+The freight train: a diesel locomotive of the 1990s with its cab in the middle, and flat wagons with 12-foot containers
+
 ## 2026-12-29
 
 <a href="2026-12-29-traffic/blinkers-far.jpg"><img src="2026-12-29-traffic/blinkers-far.jpg" width="480" alt="Blinkers of the traffic cars from farther away"></a><br>

@@ -25,6 +25,7 @@ import bars
 import bigcity
 import cars
 import countryside
+import freight
 import hubs
 import japan
 import loads
@@ -502,6 +503,10 @@ def piece(name):
         japan.train(name, 0, 0, 3)
     elif kind == "traincar":                     # one car of it, the front one or another
         japan.train(name, 0, 0, 1, front=bool(a))
+    elif kind == "locomotive":
+        freight.locomotive(name)
+    elif kind == "flatcar":                      # by what it carries
+        freight.flatcar(name, a[0])
     elif kind in ("railsignal", "railgate"):     # where a street crosses the rails, with the barrier up. Its driver sees it from the south
         japan.crossing(name, 0, 0, 1 if kind == "railsignal" else -1, 3.4, False, kind == "railsignal", arm=False)
     elif kind == "railboom":                     # its barrier, on the hinge
