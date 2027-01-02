@@ -74,6 +74,8 @@ public sealed partial class CityGame
     internal float Condition => Damaged?.Condition ?? 100;
     /// <summary>The headlamps of the driven car that are out: 1 the left one, 2 the right one.</summary>
     internal int HeadlampsOut => Damaged?.HeadOut ?? 0;
+    /// <summary>How far the lamps of the driven car are on, see Night.CarLights. The light on the road and what a mark says of it read this.</summary>
+    float OwnLights => Night.CarLights(_day.Hour, _off || Flies || IsWreck(Me) || HeadlampsOut == 3 ? 0 : _day.Headlights);
     /// <summary>For tests: how far each wheel of the driven car leans, or that its cap or all of it is off.</summary>
     internal string WheelsBent => Damaged is { } d ? string.Join(' ', Enumerable.Range(0, 4).Select(i => d.Off[i] ? "off" : FormattableString.Invariant($"{d.Leans[i]:0.00}{(d.Bare[i] ? "bare" : "")}"))) : "whole";
 

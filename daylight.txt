@@ -1,4 +1,4 @@
-# The time of day. Edit, save, and press H in the running app to load it again. No rebuild. T jumps to the next time below, the , and . keys go an hour back or on.
+# The time of day. Edit, save, and press H in the running app to load it again. No rebuild. T jumps to the next time below, the , and . keys go half an hour back or on.
 
 start     14:00     # when the app starts
 minutes   32        # of real time for a whole day; 0 stops the clock

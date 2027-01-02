@@ -73,9 +73,9 @@ public class FrontsTests
     {
         foreach (var j in All.Value.Joined)
         {
-            Assert.InRange(j.Model.Triangles, 1000, 4300);
+            Assert.InRange(j.Model.Triangles, 1000, 4900);      // 3287 without the pizza front, whose letters add 1477 where a town has it. Its flag is loose, as every shop's (issue 120)
             Assert.InRange(j.Model.CastersFrom(0), 100, 2200);
-            Assert.True(j.Model.EdgesFrom(0) < 1900, $"{j.Model.EdgesFrom(0)} lines");
+            Assert.True(j.Model.EdgesFrom(0) < 2150, $"{j.Model.EdgesFrom(0)} lines");      // 2101 with the pizza front
         }
     }
 

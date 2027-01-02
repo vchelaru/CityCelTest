@@ -28,6 +28,9 @@ public class ShopFlagTests(ITestOutputHelper output)
         road Ura alley 0,250 -> 240,250
         road Komichi lane 0,300 -> 240,300
         area shopping -30,-30 -> 270,330
+        lot on Odori at 120 north = zakkyo shop=pizza
+        lot on Naka at 120 north = zakkyo shop=pizza
+        lot on Shizuka at 120 south = zakkyo shop=pizza
         """;
     static readonly RegionPlan Planned = RegionPlan.Parse(Text);
     static readonly Region Region = RegionBuilder.Build(Planned);
@@ -38,7 +41,7 @@ public class ShopFlagTests(ITestOutputHelper output)
     public void Every_shop_without_goods_has_one_and_no_other()
     {
         var shops = Town.Pieces.Where(p => Catalog.Kind(p.Name) == "shop").ToList();
-        foreach (string kind in Plan.ShopKinds)
+        foreach (string kind in Plan.ShopKinds.Concat(Plan.OrderedShopKinds))
         {
             var these = shops.Where(s => s.Name.Split('_')[1] == kind).ToList();
             Assert.True(these.Count > 2, $"{these.Count} shops of {kind}");
@@ -46,6 +49,26 @@ public class ShopFlagTests(ITestOutputHelper output)
             Assert.Equal(Array.IndexOf(Catalog.Nobori, kind) >= 0, Things.Kinds.ContainsKey("nobori_" + kind));
         }
         Assert.All(Catalog.Nobori, k => Assert.True(Catalog.IsLoose("nobori_" + k) && Catalog.GivesWay("nobori_" + k)));
+        Assert.Contains("pizza", Catalog.Nobori);
+    }
+
+    /// <summary>The pizza shop's flag is read by a driver who arrives from either end of the street: its cloth stands out from the front, and the others' lie along it.</summary>
+    [Fact]
+    public void The_flags_across_the_sidewalk_are_turned_from_their_fronts()
+    {
+        var shops = Town.Pieces.Where(p => Catalog.Kind(p.Name) == "shop").ToList();
+        foreach (var f in Flags)
+        {
+            var shop = shops.Where(s => s.Name.Split('_')[1] == f.Name.Split('_')[1]).MinBy(s => Math.Pow(s.X - f.X, 2) + Math.Pow(s.Y - f.Y, 2))!;
+            bool across = Array.IndexOf(Catalog.NoboriAcross, f.Name.Split('_')[1]) >= 0;
+            Assert.Equal(across ? 270 : 0, ((f.Turn - shop.Turn) % 360 + 360) % 360);
+            // its foot ends before the posts of the front, which stand out by up to 14 cm
+            var (dx, dy) = Piece.Rotate(f.X - shop.X, f.Y - shop.Y, -shop.Turn);
+            if (across) Assert.InRange(-dy - .35, .14, .2);
+        }
+        Assert.Equal(3, Flags.Count(f => f.Name == "nobori_pizza"));
+        // and the lowest sign at the edge of its house names it
+        Assert.All(shops.Where(s => s.Name.Split('_')[1] == "pizza"), s => Assert.Contains(Town.Pieces, p => p.Name == "blade_ピザ" && Math.Abs(p.Z - 5.2) < .01 && Math.Sqrt(Math.Pow(p.X - s.X, 2) + Math.Pow(p.Y - s.Y, 2)) < 4));
     }
 
     /// <summary>Half a meter is the narrowest sidewalk. So with a curb it is on the shop's side of it, and where the asphalt reaches the houses it stands at the wall.</summary>
@@ -60,8 +83,10 @@ public class ShopFlagTests(ITestOutputHelper output)
                 {
                     if (!r.Locate(x, y, out _, out double off) || Math.Abs(off) > r.Front + 2) continue;
                     seen.Add(r.Class);
-                    Assert.True(Math.Abs(off) >= r.Front - .5, $"{f.Name} at {f.X:0.0},{f.Y:0.0} reaches {r.Front - Math.Abs(off):0.00} m before the fronts of {r.Name}, a road of the class {r.Class}");
-                    if (r.Walk >= .5) Assert.True(Math.Abs(off) >= r.Half, $"{f.Name} at {f.X:0.0},{f.Y:0.0} is on the roadway of {r.Name}");
+                    // one across the sidewalk reaches further, and stands only where a lot line orders its shop
+                    double reach = Array.IndexOf(Catalog.NoboriAcross, f.Name.Split('_')[1]) >= 0 ? Catalog.NoboriAcrossOut + .35 : .5;
+                    Assert.True(Math.Abs(off) >= r.Front - reach - 1e-6, $"{f.Name} at {f.X:0.0},{f.Y:0.0} reaches {r.Front - Math.Abs(off):0.00} m before the fronts of {r.Name}, a road of the class {r.Class}");
+                    if (r.Walk >= reach) Assert.True(Math.Abs(off) >= r.Half, $"{f.Name} at {f.X:0.0},{f.Y:0.0} is on the roadway of {r.Name}");
                 }
         output.WriteLine(string.Join(" ", seen.Order()));
         Assert.Superset(new HashSet<string> { "avenue", "main", "street", "quiet", "old", "narrow" }, seen);
@@ -87,10 +112,10 @@ public class ShopFlagTests(ITestOutputHelper output)
 
     /// <summary>The small car comes at this speed and keeps its foot on the gas for 3 s after it touched the flag. It is hit as a bench is: it goes, and the car drives on.</summary>
     [Theory]
-    [InlineData(0, 15), InlineData(90, 50), InlineData(0, 90)]
-    public void A_car_pushes_it_away_and_drives_on(float degrees, float kmh)
+    [InlineData("cafe", 0, 15), InlineData("cafe", 90, 50), InlineData("cafe", 0, 90), InlineData("pizza", 0, 50), InlineData("pizza", 90, 50)]
+    public void A_car_pushes_it_away_and_drives_on(string kind, float degrees, float kmh)
     {
-        var things = new Movables([new("nobori_cafe", default, 0, degrees * MathF.PI / 180)], Things.Kinds);
+        var things = new Movables([new("nobori_" + kind, default, 0, degrees * MathF.PI / 180)], Things.Kinds);
         var car = new Car(TinyTown.Read("kei"), new Level(), TinyTown.Rules);
         car.Place(new(-300, .3f), 0);
         while (car.Latest.Speed < kmh / 3.6f) car.Advance(new(1, 0), Car.Step);
