@@ -47,6 +47,24 @@ public class FlyTests
         Assert.InRange(Of(Line("own in the air"), @"([\d.]+) m from where"), 0, 14);
     }
 
+    // the picture and the steps of the plane meet only in a game: no picture may show the hit (#101)
+    [Fact]
+    public void It_is_dark_before_a_hit_and_stays_light_when_a_late_turn_clears_the_house()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50 skyline=towers\nroad Main main 0,0 -> 400,0", here: false);
+        var (text, code) = f.Draw(["fly-late", Environment.GetEnvironmentVariable("PICTURES") ?? ""]);
+        Assert.True(code == 0, text);
+        var said = text.Split('\n').Select(l => l.Split(": ", 2)).Where(l => l.Length == 2).ToDictionary(l => l[0], l => l[1]);
+        foreach (string into in new[] { "wall", "corner without a turn" })
+        {
+            Assert.True(said[into].StartsWith("crash True"), text);
+            Assert.All(said[into].Split("; ").Where(p => p.EndsWith("inside")), p => Assert.Contains("light 0 ", p));
+            Assert.Contains("light 0", said[into]);
+        }
+        Assert.StartsWith("crash False", said["corner"]);
+        Assert.DoesNotContain("inside", said["corner"]);
+    }
+
     [Fact]
     public void A_wreck_of_a_car_leaves_nothing_on_the_plane_and_comes_back_as_it_was_left()
     {

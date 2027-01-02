@@ -313,13 +313,13 @@ public sealed partial class StoryView
     }
 
     /// <summary>A quest is over: what it paid, what the player paid for repairs in it, and what they have now. It goes by itself, takes no key, and the next one takes its place.</summary>
-    internal void WrapUp(string title, long paid, long repairs, long money)
+    internal void WrapUp(string title, long paid, long repairs)
     {
         _wraps = TellFor + 1;
         Write(_wrap.Title, title);
-        foreach (var ((row, yen), (sum, sign)) in _wrap.Rows.Zip([(paid, "+"), (repairs, "-"), (money, "")]))
+        foreach (var ((row, yen), (sum, sign)) in _wrap.Rows.Zip([(paid, "+"), (repairs, "-")]))
         {
-            row.Visible = sign == "" ? paid + repairs > 0 : sum > 0;            // a quest without money only says that it is done
+            row.Visible = sum > 0;                                              // a quest without money only says that it is done
             yen.Text = sign + Story.Money(sum);
         }
     }

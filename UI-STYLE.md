@@ -32,8 +32,8 @@ Arial Bold for everything (`Panels.Text`). A text with Japanese letters is all i
 |---|---|
 | 44 | The name of the game on the title screen. |
 | 27 | A story line. The clock. A countdown. |
-| 24 | A row. The title on a tab. The main line of a shop. A gain. |
-| 21 | A prompt, an answer, the money, a notice, a line on the radio. |
+| 24 | A row. The title on a tab. The main line of a shop. |
+| 21 | A prompt, an answer, the money, a gain, a notice, a line on the radio. |
 | 17 | A goal, labels and values, the words of a key hint. |
 | 15 | Small print, the letter on a key cap. |
 | 13 | Numbers on a dial, the build line. |
@@ -45,6 +45,7 @@ The rim of the dials (`Panels.Panel(box, corner, colors)`), from outside: Ink 4,
 | Piece | For | Made of | From |
 |---|---|---|---|
 | Plate | A few words over the drive: goal, prompt, clock, money, notice, wrap-up. | Dial rim, corner 12. As wide as its text, text 8 from the rim. A title in Orange 17 over white 17. | Goal and prompt: `StoryLook.cs`, `Panels.Prompt` |
+| Clock and money | The time, and under it what the player has. | Two plates of one width, the wider text decides, 6 apart. The clock white 27, the money white 21, each in the middle. A gain is a second line in the money plate, which grows by it. Without the clock the money plate is at the top. | `Dashboard.cs` `Arrange`; in a shop `ShopPanel.MakeMoney` |
 | Window | Something to answer: Esc, an offer, a shop, a list, a panel. | Dial rim, corner 16. Its title on a tab: `Panels.Tab(box, 22, -22, 24, colors)`, Orange with an Ink edge of 4, corner 10, Ink text. Content 26 from the edge. At the bottom a foot of key hints. | Esc: `PauseMenu.cs` |
 | Row | A thing to choose in a window. A button is a row. | Blue, corner 10, 52 high, 6 apart, white 24 in the middle. Chosen: Orange with Ink text. Why a row can't be used: 15 under its name. | Esc: `PauseMenu.cs` |
 | Key hint | What a key or button does. | A cap: Chrome, corner 5, with an Ink edge of 2.5, as high as its line (21 over the game, 24 in a window), the key in Ink 15. Then one or two words in white 17, 7 to the right. Hints are 4 apart in a column, 18 in a line. | `KeyHints.cs`, `ShopPanel.Keys` |
@@ -62,7 +63,7 @@ Everything is 14 from the edge of the screen.
 | Thing | Place |
 |---|---|
 | Clock | Top right. |
-| Money | Under the clock. A gain under the money. |
+| Money | 6 under the clock, at the top where the clock hides (story scenes, shops). A gain inside its plate, under the total. |
 | Goal | Top left. |
 | Wrap-up, radio | Top, right of the goal. |
 | Notice, then the clock of an event | Top middle: the notice at 14, the event at 72, or 6 under a notice of two lines. |
@@ -85,7 +86,7 @@ Everything is 14 from the edge of the screen.
 - The money plate always shows, also in a shop and in a window, so nothing else repeats the total.
 - `¥12,300`: the sign, a comma, no label. What the player has is white, in the money plate.
 - A price or pay is Yellow, also inside a story line (`[Color=#F2B02C]`; the quest files keep writing plain `¥2,550`).
-- Gained money appears under the total in Green with `+` for 1 second, then counts down while the total counts up.
+- Gained money appears under the total in Green with `+` for 1 second, then counts down for 1 second while the total counts up (`Dashboard.GainLeft`).
 - A cost is Red with `−`. A price the player can't pay is Red, with a line that says so.
 
 ## Words
@@ -106,17 +107,11 @@ Everything is 14 from the edge of the screen.
 
 | Piece | File | What differs |
 |---|---|---|
-| Clock | `Dashboard.cs` | Own rim: Ink 4 and a chrome line, corner 9; text 28. |
-| Money | `Dashboard.cs` | Ink 4 alone, corner 9, text 20. |
-| Gain | `Dashboard.cs` | Stays 6 s and isn't counted. Its green is typed out. |
 | Notice and event plate | `CityOnline.cs`, `CityEvent.cs` | They lie over the radio and the wrap-up, which reach across the top middle. |
 | Titles of goal and wrap-up | `StoryLook.cs` | Sizes 17 and 19. |
 | Yellow that isn't money | `SliderPanel.cs`, `StoryLook.cs`, `StoryView.cs`, `Panels.cs` | A slider's number, the time to wake, the number of an answer, the arrow for "more", "shown" and the badge of an offered quest, the cap of the prompt. |
 | Loading plate | `Loading.cs` | Corner 13. |
-| Shop's money plate | `ShopPanel.cs` | A second total with the label "Your money", text 25. |
-| Esc money line | `PauseMenu.cs` | A third total, in pale yellow (`yellow` Light) 17, with a label. |
 | Pay in an offer | `PauseMenu.cs` `Ask` | White 17. |
-| Wrap-up's "Your money" row | `StoryLook.cs` | Repeats the total. |
 | Haze and weather panels | `SliderPanel.cs` | Corner 14, a tab of 18 at 18. Gum's default Button (Reset, Lightning) and RadioButton. Foot "V: close" in words. |
 | Name window | `PauseMenu.cs` | No tab: the question in 26 inside. |
 | Text boxes | `PauseMenu.cs` | Gum's default TextBox. |

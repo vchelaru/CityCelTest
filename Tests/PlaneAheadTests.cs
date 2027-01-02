@@ -125,8 +125,11 @@ public class PlaneAheadTests(ITestOutputHelper output)
 
     /// <summary>A wing that goes into the corner of a house with level wings: seen before, as a hit of the nose is.</summary>
     [Theory, InlineData(40), InlineData(65)]
-    public void A_wing_into_a_corner_is_seen_before(float speed) =>
-        EndsLate(Fly(new(default, (new(300, -200), new(330, -5), 90)), speed, 40, 9, (_, _) => default), speed);
+    public void A_wing_into_a_corner_is_seen_before(float speed)
+    {
+        // half a meter of it, and 10 cm, which are in the corner for less than a step or two
+        foreach (float reaches in new[] { -5, -5.35f }) EndsLate(Fly(new(default, (new(300, -200), new(330, reaches), 90)), speed, 40, 9, (_, _) => default), speed);
+    }
 
     /// <summary>Pushed down at full gas onto flat ground, and flown level into a hill: the hill is a hit. What the easy flying rounds out is none.</summary>
     [Fact]
