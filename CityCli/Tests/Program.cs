@@ -4620,7 +4620,12 @@ static string Pad(string[] folder)
         See("gas_keys");
         Push("gas_buttons", x: .2f);
         Push("gas_stick", x: 1);
-        Push("gas_bought", a);
+        Push("gas_paid", a);
+        lines[^1] += $", fills {game.BillMenu.Fills}";
+        Push("gas_paid_A", a);                                             // A again while the bar fills buys nothing
+        lines[^1] += $", fills {game.BillMenu.Fills}";
+        while (game.BillMenu.Open && game.BillMenu.Fills) game.RunOneFrame();       // what was paid for comes, and then the panel says what is
+        See("gas_bought");
         Push("gas_left", b);
 
         // the A that closes something doesn't also go into the shop
