@@ -79,6 +79,8 @@ A tear line is dashed, 2 thick, Ink at 45%. Nothing red or thick lies against it
 - A gamepad button is a circle of 30 with its letter in white: A green `#3AA745`, B red `#D8362B`.
 - Only the kind in use shows. A accepts, B goes back. Every new key gets its row in `KeyHints.cs`.
 - The chosen row of a list has a Marker stripe behind it and a red ▶ on its left.
+- Whatever is chosen, on, off or wrong is shown by a mark or a place as well as a color. Color alone never carries a meaning.
+- An outline never runs beside a dashed or dotted line.
 
 ## Rules
 
@@ -93,7 +95,7 @@ A tear line is dashed, 2 thick, Ink at 45%. Nothing red or thick lies against it
 Not agreed. Ask before building any of these; don't copy what the first pictures showed.
 
 - The speedometer with gear and gas, and whether revs show at all.
-- How the chosen answer of a slip looks. Not a red outline.
+- How the chosen answer of a slip looks. Decided so far: it has a mark of its own (a sign or a change of place), never color alone, so that it reads without seeing colors; and no outline beside a dashed or dotted line. The drawing is still to be agreed.
 - All times under "Coming and going": proposed, not yet seen moving.
 - How paper looks at night.
 - Where damage shows, if it does.
