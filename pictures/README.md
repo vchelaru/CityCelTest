@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Shops](shops.md) · [Quests](quests.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Maps and interface](maps-and-interface.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Maps and interface](maps-and-interface.md) · [Shops](shops.md) · [Quests](quests.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Maps and interface](maps-and-interface.md)
+
+<a href="maps-and-interface.md"><img src="2027-01-02-maps-and-interface/mirror-back.jpg" width="360" alt="The rear-view mirror is back in reverse, and the view no longer snaps to the back (DirectX build)"></a>
 
 ## [Shops](shops.md)
 
@@ -23,10 +27,6 @@ Click a topic to see all its pictures, newest first.
 ## [Story](story.md)
 
 <a href="story.md"><img src="2027-01-02-story/aunt-02.jpg" width="360" alt="Somebody without a picture of their own speaks with one plain face: Aunt Mari&#x27;s line in the dialog box"></a>
-
-## [Maps and interface](maps-and-interface.md)
-
-<a href="maps-and-interface.md"><img src="2027-01-02-maps-and-interface/clock-money-gain-steps.jpg" width="360" alt="Money comes in: the plate opens, the line appears, stands 2 seconds, is counted over, goes, and the plate closes"></a>
 
 ## [Multiplayer](multiplayer.md)
 

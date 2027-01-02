@@ -284,6 +284,14 @@ static class DerbyRun
             Wait(() => !game.Jumps && game.Cover == 0, 10);
             // the guest leaves the game: the host has won
             Wait(() => game.Round is { Stage: Online.Stage.On }, 8);
+            // ---- the plate of the round makes room for the mirror
+            string Top() => game.EventPlate.Split(" at ")[^1];
+            lines.Add($"plate: top {Top()}");
+            down.Add(Keys.S);
+            Wait(() => game.Car.Gear < 0, 6);
+            Frames(.5);
+            lines.Add($"plate in reverse: top {Top()}, gear {game.Car.Gear}");
+            down.Remove(Keys.S);
             ann.Dispose();
             ann = null;
             Wait(() => game.Round is { Stage: Online.Stage.Over }, 20);
