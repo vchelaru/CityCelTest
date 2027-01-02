@@ -51,7 +51,7 @@ public class ShopTests
     public void A_quest_opens_the_repair_shop_where_one_repair_is_free()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")] + "place garage on Side at 25 west\n");
-        f.Write("talks/shops.txt", "spot shop\nplace Alpha.Side at 25\nradius 5\naction Repair your car\nname Yuki's\nopens repair_shop");
+        f.Write("talks/shops.txt", "spot shop\nplace Alpha.Side at 25\nradius 5\naction Repair\nname Yuki's\nopens repair_shop");
         f.Write("quests/mend.csv", "point,place,action,who,details\nshop,garage,start,,Mend\n,,car,,\n,,say,Mechanic,This one is on me.\n,,repair,,free\n,,say,Mechanic,Drive safely.\n,,end,,\n");
         var told = f.Draw("quest-repair", "mend");
         Assert.True(told.Code == 0, told.Text);

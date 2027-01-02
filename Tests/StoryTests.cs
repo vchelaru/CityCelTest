@@ -452,11 +452,11 @@ public class StoryTests
     [Fact]
     public void A_spot_opens_a_place_when_the_car_stands_in_it()
     {
-        var story = new Story(Book("spot shop\nplace here\nradius 6\naction Paint your car\nname Yuki's\nopens paint_shop"));
+        var story = new Story(Book("spot shop\nplace here\nradius 6\naction Paint\nname Yuki's\nopens paint_shop"));
         story.Drive(new(5, 0), 3);
         Assert.Null(story.Enter());                           // too fast
         story.Drive(new(5, 0), 0);
-        Assert.Equal("Paint your car", story.Inside!.Action);
+        Assert.Equal("Paint", story.Inside!.Action);
         Assert.Equal("paint_shop", story.Enter()!.Opens);
         Assert.Null(story.Talk);
         story.Drive(new(5, 0), 0);
@@ -469,9 +469,9 @@ public class StoryTests
     [InlineData("spot shop\nplace here\nopens paint_shop\ndriving", "leave out driving")]
     [InlineData("spot shop\nplace here\nopens paint_shop", "spot shop opens paint_shop without saying what the player does there: write action <what to do>")]
     [InlineData("spot shop\nplace here\naction Buy gas\nopens gas_station", "line 1: spot shop has a sign on the map and no name for it: write name <what the place is called>")]
-    [InlineData("spot shop\nplace here\naction Repair your car\nname Repair your car\nopens repair_shop", "line 4: 'Repair your car' says what to do there, which is the action")]
+    [InlineData("spot shop\nplace here\naction Repair\nname Repair\nopens repair_shop", "line 4: 'Repair' says what to do there, which is the action")]
     [InlineData("spot shop\nplace here\naction Look at mods\nname look at mods\nopens mod_shop", "line 4: 'look at mods' says what to do there")]
-    [InlineData("spot shop\nplace here\naction Paint your car\nname Paint Shop\nopens paint_shop", "begins with whose it is")]
+    [InlineData("spot shop\nplace here\naction Paint\nname Paint Shop\nopens paint_shop", "begins with whose it is")]
     [InlineData("spot a\nplace here\naction Buy gas\nname Kenji's\nopens gas_station\nspot b\nplace there\naction Buy gas\nname Kenji's\nopens gas_station", "line 6: spot b is called 'Kenji's' as spot a is, which opens gas_station too: two of a kind never share a name")]
     [InlineData("talk t\n: Nobody is here.\nspot empty\nplace here\nstarts t", "line 3: spot empty has a sign on the map and no name for it")]
     [InlineData("spot mark\nplace here\nsign house", "line 1: spot mark has a sign on the map and no name for it")]
@@ -484,12 +484,12 @@ public class StoryTests
     public void A_spot_has_a_name_for_the_map_and_one_with_only_a_sign_marks_a_place_without_a_circle()
     {
         var story = new Story(Book("quest aunt: Aunt\nstep go: Go\ntalk move\nMari: Welcome.\nfinish aunt\nspot mari\nplace there\nradius 3\nstarts move\nif not aunt done\n"
-            + "spot shop\nplace there\nradius 3\naction Repair your car\nname Oki's Repair Shop\nopens repair_shop\nif aunt failed\n"
+            + "spot shop\nplace there\nradius 3\naction Repair\nname Oki's Repair Shop\nopens repair_shop\nif aunt failed\n"
             + "spot old\nplace here\nsign house\nname Home\nif not aunt done\nspot parents\nplace here\nsign house\nname Mom and Dad\nif aunt done\n"
             + "spot home\nplace there\nradius 3\naction Sleep\nname Home\nsign house\nopens bed\nif aunt done"));
         Assert.Equal(["mari", "shop", "home"], story.Book.Spots.Select(s => s.Name));
         Assert.Equal(["Mari", "Oki's Repair Shop", "Home"], story.Book.Spots.Select(s => s.Called));
-        Assert.Equal("Repair your car", story.Book.Spots[1].Action);
+        Assert.Equal("Repair", story.Book.Spots[1].Action);
         (string?, string?, string?)[] Signs() => [.. story.Signs.Select(s => (s.Called, s.Sign, s.Opens))];
         Assert.Equal([("Mari", null, null), ("Home", "house", null)], Signs());
         // the car stands on the mark: no circle, and nothing to enter
@@ -530,7 +530,7 @@ public class StoryTests
     public void A_book_without_its_stories_keeps_the_shops_the_bed_and_the_marks_of_the_map()
     {
         const string town = "quest milk: Fresh milk\nstep buy: Buy the milk\nplace there\nradius 10\ntalk begin\nA: Milk, please.\nstart milk\nspot asker\nplace here\nstarts begin\n"
-            + "spot shop\nplace there\naction Repair your car\nname Mori's\nopens repair_shop\nspot home\nplace here\naction Sleep\nname Home\nopens bed\nif aunt done\nspot parents\nplace there\nsign house\nname Home\nif not aunt done";
+            + "spot shop\nplace there\naction Repair\nname Mori's\nopens repair_shop\nspot home\nplace here\naction Sleep\nname Home\nopens bed\nif aunt done\nspot parents\nplace there\nsign house\nname Home\nif not aunt done";
         var all = StoryBook.Parse([("talks/test.txt", town)], Place, ["aunt"]);
         Assert.Equal(["asker", "shop"], new Story(all).Waiting.Select(s => s.Name).Order());
         var places = all.Places();

@@ -6,7 +6,7 @@ begin,aunts_parking,start,,Back to Mr. Oki
 ,,say,Aunt Mari,"That car needs Mr. Oki again, {player}."
 ,,say,Aunt Mari,You earn your own money now. You can pay him yourself!
 to_repair_shop,repair_shop_watase,look,,car
-,,drive,,Drive to Oki's Repair Shop
+,,drive,,To Oki's Repair Shop
 at_repair_shop,,wait,,0.5
 ,,look,,
 ,,say,Mr. Oki,"Back again, {player}? Let's have a look."

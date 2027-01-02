@@ -17,7 +17,7 @@ begin,parents_house,start,,The road to Aunt Mari's
 ,,say,Dad (relieved),The lights will be coming on when you reach the city. Take your time.
 to_aunts_house,aunts_parking,look,,"car, in 2"
 ,aunts_house,lights,,on
-,aunts_parking,drive,,Drive to Aunt Mari's house
+,aunts_parking,drive,,To Aunt Mari's
 at_aunts_house,aunts_house,wait,,0.5
 ,,look,,close
 ,,say,Aunt Mari,"You made it, {player}!"

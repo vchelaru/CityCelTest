@@ -185,13 +185,13 @@ public sealed partial class CityGame
     }
 }
 
-/// <summary>Shows on the traffic lights near the car what the traffic goes by. Each light has a red and a blue model at its place, one of them below the ground.</summary>
+/// <summary>Shows on the traffic lights near the car what the traffic goes by. Each light has a red, a yellow and a blue model at its place, all but one of them below the ground.</summary>
 sealed class TrafficLights
 {
-    readonly record struct Light(Crossing Crossing, bool Vertical, Batch Red, int AtRed, Batch Blue, int AtBlue, Copy Copy);
+    readonly record struct Light(Crossing Crossing, bool Vertical, (Batch Batch, int At)[] Lamps, Copy Copy);       // Lamps: by Lamp
     readonly Cars _cars;
     readonly Dictionary<string, Batch> _batches;
-    readonly Dictionary<Network, (Light[] Lights, bool[] Blue)> _known = new();
+    readonly Dictionary<Network, (Light[] Lights, Lamp[] On)> _known = new();
 
     public TrafficLights(Scene scene, Cars cars) => (_cars, _batches) = (cars, scene.Batches.Where(b => SceneRegion.IsLight(b.Model.Name)).ToDictionary(b => b.Model.Name));
 
@@ -205,19 +205,18 @@ sealed class TrafficLights
             for (int i = 0; i < here.Lights.Length; i++)
             {
                 var l = here.Lights[i];
-                bool blue = l.Crossing.Blue(_cars.Seconds, l.Vertical);
-                if (blue == here.Blue[i]) continue;
-                here.Blue[i] = blue;
-                l.Red.Move(l.AtRed, blue ? SceneRegion.Below(l.Copy) : l.Copy, l.Red.From);
-                l.Blue.Move(l.AtBlue, blue ? l.Copy : SceneRegion.Below(l.Copy), l.Blue.From);
+                var on = l.Crossing.Lamp(_cars.Seconds, l.Vertical);
+                if (on == here.On[i]) continue;
+                here.On[i] = on;
+                for (int k = 0; k < l.Lamps.Length; k++) l.Lamps[k].Batch.Move(l.Lamps[k].At, k == (int)on ? l.Copy : SceneRegion.Below(l.Copy), l.Lamps[k].Batch.From);
             }
         }
     }
 
-    (Light[], bool[]) Of(Network net)
+    (Light[], Lamp[]) Of(Network net)
     {
         var lights = new List<Light>();
-        var blue = new List<bool>();
+        var on = new List<Lamp>();
         foreach (var p in _cars.Map.Layout(net.Hub).Pieces.Where(p => SceneRegion.IsLight(p.Name)))
         {
             var crossing = net.Crossings.Where(c => c.Lights && !c.Rails).MinBy(c => (c.X - p.X) * (c.X - p.X) + (c.Y - p.Y) * (c.Y - p.Y));
@@ -225,13 +224,13 @@ sealed class TrafficLights
             // the builder draws those of roads from the south to the north red
             bool vertical = p.Name.StartsWith("light_red");
             string size = p.Name[p.Name.LastIndexOf('_')..];
-            if (!_batches.TryGetValue("light_red" + size, out var red) || !_batches.TryGetValue("light_blue" + size, out var blues)) continue;
+            if (!_batches.TryGetValue("light_red" + size, out var red) || !_batches.TryGetValue("light_yellow" + size, out var yellow) || !_batches.TryGetValue("light_blue" + size, out var blues)) continue;
             int At(Batch b) => Array.FindIndex(b.Places, c => Math.Abs(c.Place.X + b.From.X - p.X) < .01 && Math.Abs(c.Place.Y + b.From.Y - p.Y) < .01 && MathF.Abs(MathF.IEEERemainder(c.Place.W - MathHelper.ToRadians(p.Turn), MathF.Tau)) < .01f);
             if (At(red) < 0) continue;                                // too far away to be drawn
             var copy = (vertical ? red : blues).Places[At(vertical ? red : blues)];
-            lights.Add(new(crossing, vertical, red, At(red), blues, At(blues), copy));
-            blue.Add(!vertical);
+            lights.Add(new(crossing, vertical, [(red, At(red)), (yellow, At(yellow)), (blues, At(blues))], copy));
+            on.Add(vertical ? Lamp.Red : Lamp.Blue);
         }
-        return (lights.ToArray(), blue.ToArray());
+        return (lights.ToArray(), on.ToArray());
     }
 }

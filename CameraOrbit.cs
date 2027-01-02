@@ -27,14 +27,14 @@ public sealed class CameraOrbit
     readonly List<(Plot Walls, float Eaves)> _buildings = new();
     float _angleSpeed, _low, _lowSpeed, _high, _lateSpeed, _free = 1, _way;
 
-    /// <summary>velocity: the car's. back: the way from the car to where the eye wants to be, seconds: since the last time, or infinity after the car was put somewhere or the view was cut: then it is at once where it belongs, whatever was before.</summary>
-    public void Turn(World near, Vector2 car, Vector2 velocity, Vector2 back, CarValues values, float seconds)
+    /// <summary>velocity: the car's. back: the way from the car to where the eye wants to be, aside: CameraSwing.Aside, and the more the view is to a side, the less it goes around the car. seconds: since the last time, or infinity after the car was put somewhere or the view was cut: then it is at once where it belongs, whatever was before.</summary>
+    public void Turn(World near, Vector2 car, Vector2 velocity, Vector2 back, CarValues values, float seconds, float aside = 0)
     {
         float distance = values.CameraDistance;
         if (float.IsInfinity(seconds)) Angle = 0;
         // everything below asks only these, up to a hundred times
         near.Around(car, distance + Math.Max(World.Beside * 1.5f, World.NearEaves) + velocity.Length() * Ahead, _buildings);
-        (Angle, _angleSpeed) = Spring(Angle, _angleSpeed, Around(near, car, back, values), Quickness, seconds);
+        (Angle, _angleSpeed) = Spring(Angle, _angleSpeed, Around(near, car, back, values) * (1 - aside), Quickness, seconds);
         float free = Free(near, car, back, distance, Angle), moved = free - _free, most = Jump / distance;
         _free = free;
         // how fast the way to the eye turns

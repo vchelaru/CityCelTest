@@ -342,7 +342,7 @@ public sealed partial class StoryView
         var action = spot.Action;
         if (closed)
         {
-            Write(_hint.Text, $"{spot.Called}: closed. Open {spot.Hours}");
+            Write(_hint.Text, $"{spot.Called}: open {spot.Hours}");
             return;
         }
         string slower = spot.Asks ? "Stop" : "Slow down";
