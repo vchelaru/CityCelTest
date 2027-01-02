@@ -20,6 +20,7 @@
 #                                    A step starts by itself, without Enter: it is enough to roll slowly past the circle
 #   deck                             on the highest bridge there, and not on the road below it
 #   radius <meters>                  8 without this line
+#                                    On a road the circle is painted no further than to where the lots begin; the car is there as far away as this says
 #   starts <talk or radio>           a step without it goes on to the next step
 #   opens <place>                    instead of starts, in a spot: a screen of its own, and leaving it puts the car back there. paint_shop, repair_shop, gas_station or mod_shop.
 #                                    Or bed: the player sleeps there and chooses the hour to wake up at. "if <quest> done" keeps it for those who live there
