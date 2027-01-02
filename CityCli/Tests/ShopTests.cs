@@ -35,7 +35,7 @@ public class ShopTests
         Has("gas_all_paid", "The tank is full", "Enter nothing", "gas 27.0");
         foreach (string step in new[] { "gas_full", "gas_full_paid" }) Has(step, "The tank is full", "Enter nothing", "bar ; ;", "money 0,");
         // after 10 tanks: 3 % less for each of the first 5 and 1 % for each of the next 5
-        Has("gas_regular", "Fill the tank ¥1,729", "Money after ¥3,271", "bar +19.0 L; A liter 18 % off ¥111 ¥91;");
+        Has("gas_regular", "Fill the tank ¥1,729", "Money after ¥3,271", "bar +19.0 L; A liter 18 % off ¥111 ¥91; usual red, 0 over it;");
         Has("gas_regular_paid", "The tank is full", "money 3271,", "gas 27.0");
 
         Has("repair_whole", "Damage 0 %", "Nothing to repair", "Enter nothing");
