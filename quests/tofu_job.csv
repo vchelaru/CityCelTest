@@ -11,6 +11,10 @@ begin,tofu_shop,start,,Tofu delivery
 ,largest_inn,customer,,the Grand Watase Inn
 ,west_diner,customer,,"the Sakura Diner, west"
 ,west_noodles,customer,,Maru Noodles
+# to come, once a condition counts the deliveries of a job and a line can be said one time only (talks/pizza.txt): her hint at the second job
+#,tofu_shop,say once,Mrs. Tomo,"times tofu_job from 10: You're doing well, {player}. If you want more work, Riku's Pizza is looking for drivers."
+#,,say once,Mrs. Tomo,times tofu_job from 10: It's in the north of town.
+#,,say once,Mrs. Tomo,times tofu_job from 10: And there's always tofu to carry here.
 ,tofu_shop,say one of,Mrs. Tomo,This one goes to {customer}.
 ,,say one of,Mrs. Tomo,Fresh from the tub! Take it to {customer}.
 ,,say one of,Mrs. Tomo,They're waiting for this one at {customer}.
