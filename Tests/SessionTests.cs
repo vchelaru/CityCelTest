@@ -91,14 +91,15 @@ public sealed class SessionTests : IDisposable
     public void Without_a_recording_a_listener_hears_of_the_long_frames_only_and_the_part_of_a_frame_can_be_read_from_outside()
     {
         var told = new List<string>();
-        (SlowFrames.Tells, SlowFrames.TellsFrom) = (told.Add, 100);
+        long now = 0;
+        (SlowFrames.Tells, SlowFrames.TellsFrom, SlowFrames.Clock) = (told.Add, 100, () => now);
         try
         {
             void Frame(int ms)
             {
                 SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440);
                 SlowFrames.Did(FramePart.Input);
-                Thread.Sleep(ms);
+                now += ms * Stopwatch.Frequency / 1000;
                 SlowFrames.Did(FramePart.Jump);
             }
             Frame(1);
@@ -109,9 +110,9 @@ public sealed class SessionTests : IDisposable
             Assert.Equal((frame + 4, (int)FramePart.Jump + 1), (Marshal.ReadInt32(SlowFrames.At), Marshal.ReadInt32(SlowFrames.At, sizeof(int))));
             SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440);
             Assert.Equal(0, Marshal.ReadInt32(SlowFrames.At, sizeof(int)));
-            Assert.Contains("jump:1", Assert.Single(told));
+            Assert.Contains("jump:150 ", Assert.Single(told));
         }
-        finally { (SlowFrames.Tells, SlowFrames.TellsFrom) = (null, 0); SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440); }
+        finally { (SlowFrames.Tells, SlowFrames.TellsFrom, SlowFrames.Clock) = (null, 0, Stopwatch.GetTimestamp); SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440); }
     }
 
     /// <summary>A turn, then a placement before the big jump, and the jump with another car file. Returns the steps as they were driven.</summary>
