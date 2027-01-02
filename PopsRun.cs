@@ -35,6 +35,7 @@ public sealed partial class CityGame
             }
             _now += step;
             _frames++;
+            if (!game.IsActive && (int)_now != (int)(_now - step)) Sdl("SDL_RaiseWindow");          // once a second, when something else took the keyboard
             if (game.IsActive) _active++;
             if (_now > seconds)
             {
