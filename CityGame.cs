@@ -174,7 +174,8 @@ public sealed partial class CityGame : Game, ITogether
         else
         {
             if (!runs.Size.SequenceEqual(game._runs.Size)) throw new InvalidOperationException("all pictures of one process have the same size");
-            (game._runs, game._mapOnly, game._map, game._root, game._free, game._justDriving, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false, false);
+            (game._runs, game._mapOnly, game._map, game._root, game._free, game._justDriving, game._storyMode, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false, false, false);
+            game.JumpAtLeast = 0;
             game._recordedWind = null;
             game.ButtonsLast = false;
             game.HandPadIs = default;
@@ -911,7 +912,7 @@ public sealed partial class CityGame : Game, ITogether
         if (seconds > 0) _braking = Braking(input, _car.State.Speed);      // a picture run draws with a step of no time
         _car.Advance(input, seconds);
         SlowFrames.Did(FramePart.Physics);
-        LookBack(seconds);
+        LookBack(input.Throttle < 0, seconds);
         Recenter();
         if (seen) Follow(seconds);
     }
@@ -932,14 +933,14 @@ public sealed partial class CityGame : Game, ITogether
     }
 
     /// <summary>In reverse the driving camera looks back by itself. A scene shows the car from behind, as it was written, and has the camera to itself.</summary>
-    void LookBack(float seconds)
+    void LookBack(bool held, float seconds)
     {
         bool was = _rear.On;
         if (_storyView.Talks || _story.Stages || Watches) _rear.Away();
         else
         {
             var (s, v) = (_car.State, _car.Motion.Velocity);
-            _rear.Step(s.Gear, s.Speed, v.Y * MathF.Cos(s.Heading) - v.X * MathF.Sin(s.Heading), _car.Values.ReverseSpeed / 3.6f, seconds);
+            _rear.Step(s.Gear, s.Speed, v.Y * MathF.Cos(s.Heading) - v.X * MathF.Sin(s.Heading), _car.Values.ReverseSpeed / 3.6f, held, seconds);
         }
         if (_rear.On != was) Session?.Note(_rear.On ? "camera looks back" : "camera looks ahead");
         if (_runs.Active) LookAround(0, 0, seconds);                           // a recorded drive is seen as it was

@@ -10,7 +10,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 
 | Key | Gamepad | |
 |---|---|---|
-| W, S | right and left trigger | gas, and brake or reverse. Once the car has rolled backward for half a second the camera looks back, until it drives forward again. Looking around with the arrow keys or the right stick comes first |
+| W, S | right and left trigger | gas, and brake or reverse. Once the car has rolled backward for a quarter of a second the camera looks back, until it drives forward again. Looking around with the arrow keys or the right stick comes first |
 | A, D | left stick | steer |
 | Q, E | left and right shoulder button | turn signal to the left, to the right. The same again: off. It also goes off by itself after the turn, or when you steer the other way |
 | Arrow keys | right stick | look to the right, to the left or behind while held; two together: between them. In the free camera they turn it, also up and down |

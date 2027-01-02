@@ -3421,16 +3421,28 @@ static string MapGoal()
     var lines = new List<string>();
     var start = new System.Numerics.Vector2(110, 48);
     game.Put(start, 0);
-    void Wait(double seconds) { for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < seconds; ) game.RunOneFrame(); }
+    // a jump begins after jumped starts, so a sign before half a second of it is one that may not be there. On a busy computer a jump can take longer than that, and then it rightly says where it goes
+    var jumped = System.Diagnostics.Stopwatch.StartNew();
+    int soon = 0;
+    void Frame() => Count(game.RunOneFrame);
+    void Count(Action runs)
+    {
+        int before = game.WaitSigns;
+        runs();
+        if (jumped.Elapsed.TotalSeconds < .5) soon += game.WaitSigns - before;
+    }
+    void Wait(double seconds) { for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < seconds; ) Frame(); }
+    void Found(double seconds) { Wait(seconds); for (var all = System.Diagnostics.Stopwatch.StartNew(); !game.LineFound && all.Elapsed.TotalSeconds < 20; ) Frame(); }
     void Click(System.Numerics.Vector2 place, bool twice = false)
     {
         var at = game.OnMap(place);
+        jumped.Restart();
         foreach (var button in Enumerable.Repeat(new[] { Microsoft.Xna.Framework.Input.ButtonState.Pressed, default }, twice ? 2 : 1).SelectMany(b => b))
         {
             game.Hand = new(at.X, at.Y, 0, button, default, default, default, default);
-            game.RunOneFrame();
+            Frame();
         }
-        Wait(.5);
+        Found(.5);
     }
     static string At(System.Numerics.Vector2? p) => p is { } d ? FormattableString.Invariant($"{d.X:0},{d.Y:0}") : "none";
     void Say(string what) => lines.Add($"{what}: destination {At(game.Destination)}, line {At(game.LineTo)}, map {game.ShowsMap}, car {(System.Numerics.Vector2.Distance(game.Car.InWorld, start) < 1 ? "stands" : "is elsewhere")}");
@@ -3443,20 +3455,20 @@ static string MapGoal()
         Say("on its flag");
         Click(new(190, 70));
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
-        Wait(.5);
+        Found(.5);
         void Far(string what) => lines.Add($"{what}: {game.Dashboard.FarShown} above the round map{(game.Dashboard.FarShown == "none" ? "" : ", " + game.Dashboard.FarRoom)}");
         Far("map closed");
         game.Put(new(170, 50), 0);
-        Wait(.5);
+        Found(.5);
         Far("closer");
         game.Put(game.Destination ?? default, 0);
-        Wait(.1);
+        Found(.1);
         Say("there");
         Far("there");
         game.Put(start, 0);
         game.Story.Start("begin");
         for (var all = System.Diagnostics.Stopwatch.StartNew(); (game.StoryView.Talks || all.Elapsed.TotalSeconds < .2) && all.Elapsed.TotalSeconds < 5; ) PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
-        Wait(.5);
+        Found(.5);
         Say("quest");
         Far("quest");
         HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.Back);
@@ -3465,15 +3477,15 @@ static string MapGoal()
         lines.Add($"A: {(game.Destination != null && game.LineTo == game.Destination ? "the line leads there" : "wrong")}");
         var own = game.Destination ?? default;
         HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.B);
-        Wait(.5);
+        Found(.5);
         Far("A, map closed");
         game.Put(own, 0);
-        Wait(.5);
+        Found(.5);
         Say("there, with the quest");
         Far("there, with the quest");
         void Fast(string what)
         {
-            for (var all = System.Diagnostics.Stopwatch.StartNew(); (game.ShowsMap || game.Cover > 0) && all.Elapsed.TotalSeconds < 10; ) game.RunOneFrame();
+            for (var all = System.Diagnostics.Stopwatch.StartNew(); (game.ShowsMap || game.Cover > 0) && all.Elapsed.TotalSeconds < 10; ) Frame();
             Say(what);
             lines.Add($"at the closest road: {System.Numerics.Vector2.Distance(game.Car.InWorld, new(198, 70)) < 8}");
         }
@@ -3490,10 +3502,11 @@ static string MapGoal()
             off *= Math.Clamp(off.Length() / 60, .35f, 1) / off.Length();
             HoldPad(game, 0, off.X, -off.Y);
         }
-        HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.X);
+        jumped.Restart();
+        Count(() => HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.X));
         Fast("X");
         // a jump that is over at once says nothing. One that takes a second, as to a far town in a browser, says where it goes on every covered frame after half a second
-        int soon = game.WaitSigns, frames = 0, signed = 0, early = 0;
+        int frames = 0, signed = 0, early = 0;
         string said = "";
         game.JumpAtLeast = 1;
         game.Put(start, 0);
@@ -3515,7 +3528,7 @@ static string MapGoal()
             }
             else if (game.WaitSigns != before) early++;
         }
-        lines.Add($"jumps that were over at once: {soon} signs");
+        lines.Add($"in the first half second of a jump: {soon} signs");
         lines.Add($"a jump of a second: \"{said}\" on {(frames > 5 && signed == frames ? "every frame" : $"{signed} of {frames} frames")} from half a second on, {early} without it, {(game.WaitSign == null ? "gone" : "still there")} after it");
         lines.Add($"recorded: {string.Join(' ', (game.JumpTold ?? "nothing").Split(' ').Take(2))}, {(game.JumpTold?.Contains(" ground=") == true ? "with its parts" : "without parts")}");
     }
@@ -4083,7 +4096,10 @@ static string Shops(string[] folder)
 {
     City.Open();
     Blender.Export(City.ToExport(City.Build()));
-    var game = CityGame.Take(new CityRuns(new[] { new CityRuns.Shot("", "", 0, 0, 0, Map: true) }, "out", null, size: new(1280, 720)));
+    // the tests share the game, and one before this may have left it in Story Mode, which begins without money
+    CityRuns Map() => new(new[] { new CityRuns.Shot("", "", 0, 0, 0, Map: true) }, "out", null, size: new(1280, 720));
+    CityGame.Take(Map()).StoryMode();
+    var game = CityGame.Take(Map());
     game.ShowMap(false);
     game.Runs = new CityRuns(Array.Empty<string>());
     game.Repair();
@@ -4530,9 +4546,9 @@ static string Fuel(string[] order)
     var lines = new List<string>();
     void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
     void Leave(double share) { game.AddGas(-game.TankSize); game.AddGas(game.TankSize * share); }
-    void See(string name)
+    void See(string name, int frames = 2)
     {
-        Frames(2);
+        Frames(frames);
         lines.Add(FormattableString.Invariant($"{name}: {game.GasLiters:F1} of {game.TankSize} l, shows {game.GasShown}"));
         if (order.Length > 0) CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(order[0], name + ".png"));
     }
@@ -4548,7 +4564,7 @@ static string Fuel(string[] order)
     See("back_in_the_first");
     Leave(.1);
     for (int i = 0; i < 2000 && !game.GasShown.Contains("lamp"); i++) Frames(1);          // it blinks
-    See("low");
+    See("low", 0);                                                                   // after two more frames of a busy computer it can be off again
     Leave(0);
     for (int i = 0; i < 60; i++) game.Drive(new(1, 0), 1 / 60f);
     lines.Add(FormattableString.Invariant($"pedal: {game.Car.Speed:F1} m/s, {game.Car.Rpm:F0} rpm"));
