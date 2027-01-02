@@ -9,6 +9,10 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>       <!-- OwnDraws calls OpenGL -->
     <TieredPGO>true</TieredPGO>
+    <!-- Spike of issue 105: MonoGame's Vulkan (the Native platform). -p:VK=false builds the OpenGL game as before. -->
+    <VK Condition="'$(VK)' == ''">true</VK>
+    <DefineConstants Condition="'$(VK)' == 'true'">$(DefineConstants);VULKAN</DefineConstants>
+    <MonoGamePlatform Condition="'$(VK)' == 'true'">DesktopVK</MonoGamePlatform>
     <!-- a long loop is compiled for speed the first time, so that no frame of a drive waits for it -->
     <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
   </PropertyGroup>
@@ -37,7 +41,10 @@
     <PackageReference Include="Gum.MonoGame" Version="2026.12.26.1-preview.1" />
     <PackageReference Include="Gum.Shapes.MonoGame" Version="2026.12.26.1-preview.1" />
     <PackageReference Include="KernSmith.MonoGameGum" Version="2026.12.26.1-preview.1" />
-    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.7-preview.1" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.7-preview.1" Condition="'$(VK)' != 'true'" />
+    <PackageReference Include="MonoGame.Framework.Native" Version="3.8.7-preview.1" Condition="'$(VK)' == 'true'" />
+    <PackageReference Include="MonoGame.Runtime.Windows.Vulkan" Version="3.8.7-preview.1" Condition="'$(VK)' == 'true'" />
+    <PackageReference Include="MonoGame.Runtime.Mac.Vulkan" Version="3.8.7-preview.1" Condition="'$(VK)' == 'true'" />
     <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.7-preview.1" />
   </ItemGroup>
   <ItemGroup>

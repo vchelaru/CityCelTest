@@ -16,6 +16,7 @@
     <Compile Include="../../StripeRun.cs" Link="StripeRun.cs" />
     <PackageReference Include="MonoGame.Framework.Native" Version="3.8.7-preview.1" />
     <PackageReference Include="MonoGame.Runtime.Windows.Vulkan" Version="3.8.7-preview.1" />
+    <PackageReference Include="MonoGame.Runtime.Mac.Vulkan" Version="3.8.7-preview.1" />
     <!-- the font as the game builds it for OpenGL -->
     <Content Include="../../Content/bin/DesktopGL/Content/Hud.xnb" Link="Content/Hud.xnb" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
