@@ -2,7 +2,7 @@
 --signal: the guest finds the host by its code through Tests/signaling.py, which this starts on 127.0.0.1, and plays through a WebRTC channel. Windows only.
 --rtc: the guest plays through a WebRTC channel (Rtc/RtcWire.cs) instead of UDP, with the offer and the answer as files in FOLDER. Windows only.
 With a label the guest stands before a pyramid of crates, the host drives through it, and the guest writes watch01_1.png, watch12_1.png and watch18_1.png with the label in them.
-Build before: dotnet build -c Release. The host drives through the loose things in the bowl of the derby, then the guest joins, and both drive there for 25 s. Compares the cars and where the things lie. About a minute."""
+Build before: dotnet build -c Release -p:DX=false (the OpenGL game, also on Windows). The host drives through the loose things in the bowl of the derby, then the guest joins, and both drive there for 25 s. Compares the cars and where the things lie. About a minute."""
 import math, os, random, re, subprocess, sys, time
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

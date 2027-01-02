@@ -4,6 +4,9 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-shops/compare-main.jpg"><img src="2027-01-02-shops/compare-main.jpg" width="480" alt="Riku&#x27;s Pizza has a pizza front, before and after: blue board ピザ, blue and white awning (#113)"></a><br>
+Riku's Pizza has a pizza front, before and after: blue board ピザ, blue and white awning (#113)
+
 <a href="2027-01-02-shops/spend-repair-frames.jpg"><img src="2027-01-02-shops/spend-repair-frames.jpg" width="480" alt="Paying a repair, 20 frames of 5 seconds: the bar fills, the cost counts down"></a><br>
 Paying a repair, 20 frames of 5 seconds: the bar fills, the cost counts down
 

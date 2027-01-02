@@ -26,6 +26,13 @@ static class Night
     static double Late(double hour) => hour < 12 ? hour + 24 : hour;                 // 17.4 to 30
 
     public static float Lamps(double hour) => Step(Late(hour), 17.6, 17.9) * (1 - Step(Late(hour), 29, 29.3));
+    /// <summary>
+    /// How far the lamps of a car are on, 0 to strength: with the street lamps. One number for every sign of them, on the driven car as on the others: the glass
+    /// that glows (Windows.z in Cel.fx), the light on the road and in the rain (BeamWay.w) and the tail lamps. strength: 0 for a car that is off.
+    /// </summary>
+    public static float CarLights(double hour, float strength = 1) => At(hour) ? strength * Lamps(hour) : 0;
+    /// <summary>For a mark: whether the lamps of the driven car were on.</summary>
+    public static string AboutLights(float lights) => lights <= 0 ? ", own lights: off" : lights < 1 ? FormattableString.Invariant($", own lights: coming on, {lights * 100:0} %") : ", own lights: on";
     /// <summary>Share of the windows that are lit: most in the evening, few after midnight.</summary>
     public static float Lit(double hour) { double h = Late(hour); return .02f + .56f * Step(h, 17.4, 20) * (1 - .8f * Step(h, 21.5, 25.5)) * (1 - Step(h, 29, 30)); }
     /// <summary>The light of a town on the sky behind it: it falls with the windows after 21:30, to 60 %, because the street lamps stay on.</summary>

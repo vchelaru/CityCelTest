@@ -62,5 +62,5 @@ trees Sakura cherry
 trees Shinmei zelkova
 
 # Riku's Pizza, see quests/pizza.csv, quests/pizza_job.csv and talks/pizza.txt: the small shop among the shops of Kita_machi.
-# Its board still says ベーカリー (bakery), in orange: it needs a pizza board in the shop's blue
+lot on Kita_machi at 393 right = zakkyo shop=pizza
 place pizza_shop on Kita_machi at 393 right

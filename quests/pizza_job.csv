@@ -21,6 +21,7 @@ begin,pizza_shop,start,,Pizza delivery
 ,,say one of,Mr. Riku,"Here, {player}. Take it to {customer}."
 ,,say one of,Mr. Riku,Next pizza! It goes to {customer}.
 ,,say one of,Mr. Riku,"Good, you're here. This goes to {customer}."
+,,say of the hour,Mr. Riku,
 ,,carries,,small
 deliver,{customer},drive,,Deliver to {customer}
 delivered,,say one of,{customer},The pizza! Thank you.
@@ -29,5 +30,7 @@ delivered,,say one of,{customer},The pizza! Thank you.
 ,,say one of,{customer},Thank you! We were getting hungry.
 ,,say one of,{customer},Right to the door! Here's your pay.
 ,,say one of,{customer},"There it is. Thank you, and here you go."
+,,say in time one of,{customer},Still hot! Here's a little extra.
 ,,pay,,by the minute
+,,tip,,in time
 ,,end,,

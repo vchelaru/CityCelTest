@@ -1,6 +1,6 @@
 """Three real copies of the game play together by themselves, on this computer only over 127.0.0.1: python3 Tests/together.py FOLDER MINUTES [--storm]
 --players N: so many copies, up to 6. --port P: the UDP port that they play at, 47801 without it: give each run that may go beside another one on this computer its own.
-No windows open on a Mac or on Windows. Build before: dotnet build -c Release. Every 30 s each copy writes what it needs and sees, see CityTogether.cs. Afterwards the three are compared; "--compare" does only that.
+No windows open on a Mac or on Windows. Build before: dotnet build -c Release -p:DX=false (the OpenGL game, also on Windows). Every 30 s each copy writes what it needs and sees, see CityTogether.cs. Afterwards the three are compared; "--compare" does only that.
 --plane: the second one flies a plane for a minute, see Planes in CityTogether.cs, and FOLDER gets pictures of how the others see it. MINUTES: 1.
 --storm: they stand beside each other in storms, and FOLDER gets a picture of each copy at the same moments.
 On several computers, all with the same commit: --copies 0 --host ADDRESS on the host, whose address in the network that is, and --copies 1,2 --host ADDRESS on another one, in any order.

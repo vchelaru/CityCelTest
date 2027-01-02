@@ -8,7 +8,7 @@ namespace CityCelTest;
 /// A place where someone saw surfaces flicker: letting go of Z marks what is under the mouse. marks.txt keeps them all, and "citycli mark"
 /// looks at one again. The app only adds to the file. State: open, or what became of it.
 /// </summary>
-public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, float Wide, Point Size, Point Mouse, double Hour, Vector3 Car, string Under, MarkWeather? Weather = null, System.Numerics.Vector2? Shades = null, string? Note = null)
+public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, float Wide, Point Size, Point Mouse, double Hour, Vector3 Car, string Under, MarkWeather? Weather = null, System.Numerics.Vector2? Shades = null, string? Note = null, string? Panel = null, string? Over = null)
 {
     const string Intro = """
         # Places marked with Z, where surfaces flicker. The app adds to the end. Each begins with its number and its state:
@@ -16,6 +16,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
         # drawn: the model under the mark and its level of detail in the lists of that frame, or that the culling left it out, which is a mark on something that comes and goes.
         # frames: the 30 frames after the mark, around it, as the window showed them: which differ from the one before, and the picture of all of them.
         # note: what the player typed about it, with the button that a mark offers.
+        # panel, in the line of the view: the windows and panels that were open, the one on top last, so the mark may be about the interface. over: the element of Gum under the mouse.
 
         """;
     public static string List => Path.Combine(CityFiles.Root, "marks.txt");
@@ -33,12 +34,14 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
     /// <summary>What Z does in this frame. Aims: it is down, and a ring shows what it would mark. Marks: it was let go. Neither with the mouse outside the window.</summary>
     public static (bool Aims, bool Marks) Key(bool down, bool letGo, bool inWindow) => (down && inWindow, letGo && inWindow);
 
+    /// <summary>A value in the line of the view, which spaces and = divide.</summary>
+    static string Word(string s) => s.Trim().Replace(' ', '_').Replace('=', '_').ReplaceLineEndings("_");
     static string Text(FormattableString s) => s.ToString(CultureInfo.InvariantCulture);
     static string Text(Vector3 v, string digits) => string.Join(',', new[] { v.X, v.Y, v.Z }.Select(x => x.ToString(digits, CultureInfo.InvariantCulture)));
 
     // way: direction. wide: degrees from left to right. car: x, y and degrees. shades: see CelRenderer.ShadesAround.
     public override string ToString() => $"{Number} {State}\n  under: {Under}\n  view: " +
-        Text($"eye={Text(Eye, "F4")} way={Text(Way, "F6")} wide={Wide:F2} window={Size.X},{Size.Y} mouse={Mouse.X},{Mouse.Y} hour={Hour:F4} car={Text(Car, "F3")}") + (Shades is { } s ? Text($" shades={s.X:0},{s.Y:0}") : "") + "\n" + (Weather == null ? "" : $"  weather: {Weather}\n");
+        Text($"eye={Text(Eye, "F4")} way={Text(Way, "F6")} wide={Wide:F2} window={Size.X},{Size.Y} mouse={Mouse.X},{Mouse.Y} hour={Hour:F4} car={Text(Car, "F3")}") + (Shades is { } s ? Text($" shades={s.X:0},{s.Y:0}") : "") + (Panel == null ? "" : $" panel={Word(Panel)}") + (Over == null ? "" : $" over={Word(Over)}") + "\n" + (Weather == null ? "" : $"  weather: {Weather}\n");
 
     public static ZMark[] Read()
     {
@@ -58,7 +61,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
                 && n.All(x => float.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out _)) ? Array.ConvertAll(n, x => float.Parse(x, CultureInfo.InvariantCulture)) : throw Bad(i);
             Vector3 Three(string name) => Numbers(name, 3) is var n ? new(n[0], n[1], n[2]) : default;
             Point Two(string name) => Numbers(name, 2) is var n ? new((int)n[0], (int)n[1]) : default;
-            var mark = new ZMark(number, head[1].Trim(), Three("eye"), Three("way"), Numbers("wide", 1)[0], Two("window"), Two("mouse"), Numbers("hour", 1)[0], Three("car"), under, Shades: view.ContainsKey("shades") && Numbers("shades", 2) is var from ? new(from[0], from[1]) : null);
+            var mark = new ZMark(number, head[1].Trim(), Three("eye"), Three("way"), Numbers("wide", 1)[0], Two("window"), Two("mouse"), Numbers("hour", 1)[0], Three("car"), under, Shades: view.ContainsKey("shades") && Numbers("shades", 2) is var from ? new(from[0], from[1]) : null, Panel: view.GetValueOrDefault("panel"), Over: view.GetValueOrDefault("over"));
             // the first marks didn't say it
             if (i + 1 < lines.Length && lines[i + 1].StartsWith("  weather: "))
                 try { mark = mark with { Weather = MarkWeather.Parse(lines[++i]["  weather: ".Length..]) }; }
@@ -184,7 +187,25 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
     {
         if (hit == null) return "sky";
         var p = hit.Copy.Place;
-        return Text($"{hit.Name} at {p.X:F2},{p.Y:F2},{p.Z:F2} turn {MathHelper.ToDegrees(p.W):F0}, hit {Text(hit.At, "F3")}, {hit.Distance:F1} m away{Spot(hit.At, region)}");
+        return Text($"{hit.Name} at {p.X:F2},{p.Y:F2},{p.Z:F2} turn {MathHelper.ToDegrees(p.W):F0}, hit {Text(hit.At, "F3")}, {hit.Distance:F1} m away{Spot(hit.At, region)}{(hit.Name == "ground or rail" ? Lies(hit.At, region.All) : "")}");
+    }
+
+    /// <summary>
+    /// What of the plan lies where the ground was hit, since "ground or rail" is the whole ground of a town: each flat thing there with the part of the town that laid it,
+    /// as "pave_stone of plaza -78,44" (in the town's own coordinates) or "road along a curve". With a comma before it, or nothing.
+    /// </summary>
+    public static string Lies(Vector3 at, IEnumerable<Layout> layouts)
+    {
+        var found = new List<string>();
+        foreach (var layout in layouts)
+            foreach (var s in layout.Sections)
+            {
+                foreach (var m in s.Marks) if (m.Plot.Contains(at.X, at.Y)) found.Add($"{m.Kind} of {s.Title}");
+                foreach (var t in s.Strips)
+                    if (t.Line.Locate(at.X, at.Y, out double u, out double off) && u >= t.S0 && u <= t.S1 && (t.S1 > t.S0 ? (u - t.S0) / (t.S1 - t.S0) : 0) is var f
+                        && off >= t.Right0 + (t.Right1 - t.Right0) * f && off <= t.Left0 + (t.Left1 - t.Left0) * f) found.Add($"{t.Kind} along a curve of {s.Title}");
+            }
+        return found.Count == 0 ? "" : Text($", lies on: {string.Join("; ", found.Distinct().Take(8))}");
     }
 
     /// <summary>The closest road, with a comma before it, or nothing.</summary>
