@@ -21,7 +21,7 @@ static class SideLookRun
             for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < 4 && MathF.Abs((now = game.LooksAside + game.LooksDown + game.EyeFromCar.Length()) - last) > .01f;)
             {
                 last = now;
-                for (int i = 0; i < 10; i++) game.RunOneFrame();
+                Frames(.2);
             }
             var eye = game.EyeFromCar;
             lines.Add(FormattableString.Invariant($"{what}: turned {MathF.Round(game.LooksAside) + 0f:0}, {game.LooksDown:0} down, the eye {eye.Z:0.0} m high and {MathF.Sqrt(eye.X * eye.X + eye.Y * eye.Y):0} m away"));
