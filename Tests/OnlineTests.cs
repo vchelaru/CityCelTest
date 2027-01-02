@@ -612,7 +612,7 @@ public class OnlineTests
         Assert.Equal(2, a.There.Count());
     }
 
-    /// <summary>The program of one of them does nothing for longer than anybody may be silent, as while H loads the city on a slow computer. It stays, unless its program is dead or hangs for good. The clock goes four times as fast.</summary>
+    /// <summary>The program of one of them does nothing for longer than anybody may be silent, as while H loads the city on a slow computer. It stays, unless its program is dead or hangs for good. The clock goes four times as fast, and twice where nobody may be lost: a busy computer once let the thread that says so wait for 2 s, which were 8.</summary>
     [Theory, InlineData(true, 60), InlineData(false, 60), InlineData(true, 0), InlineData(false, 0), InlineData(true, 1), InlineData(false, 1)]
     public void Who_stands_still_for_long_stays_and_who_is_dead_or_hangs_is_gone(bool hostStands, double hangs)
     {
@@ -623,7 +623,7 @@ public class OnlineTests
         other.KeepAlive();
         if (hangs > 0) stands.KeepAlive(hangs);
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        double Now() => clock.Elapsed.TotalSeconds * 4;
+        double Now() => clock.Elapsed.TotalSeconds * (hangs < 60 ? 4 : 2);
         void Go(double seconds, params Party[] all)
         {
             for (double end = Now() + seconds; Now() < end; Thread.Sleep(1)) foreach (var p in all) p.Step(Now());
@@ -632,7 +632,7 @@ public class OnlineTests
         Assert.Equal((2, 2), (host.There.Count(), a.There.Count()));
         Go(Party.Silence - 2, other);
         Assert.Equal((2, Why.None), (host.There.Count(), a.Over));
-        Go(8, other);                                                   // 14 s in all, or 3.5 of the real ones
+        Go(8, other);                                                   // 14 s in all, or 3.5 to 7 of the real ones
         if (hangs < 60)
         {
             Assert.Equal((hostStands ? 2 : 1, hostStands ? Why.Lost : Why.None), (host.There.Count(), a.Over));
