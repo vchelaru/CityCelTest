@@ -22,6 +22,18 @@ public class ShopTests
         Has("gas_again", $"money {money},");
         Has("gas_left", "outside", $"money {money},");
 
+        // without money: the price and why not, as in the repair shop, and Enter does nothing
+        foreach (string step in new[] { "gas_none", "gas_none_paid" }) Has(step, "Fill the tank ¥3,2", "You don't have enough money", "Enter nothing", "money 0,", "gas 8.0");
+        Has("repair_none", "Repair everything ¥30,400", "You don't have enough money", "Enter nothing", "money 0,");
+        // a part for what there is, and then the price of the rest
+        Has("gas_drop", "0.6 liters ¥100", "Money left after this ¥0", "Enter Buy");
+        Has("gas_drop_paid", "Fill the tank ¥3,1", "You don't have enough money", "Enter nothing", "money 0,", "gas 8.6");
+        Has("gas_part", "10.0 liters ¥1,700", "Money left after this ¥0", "Enter Buy");
+        Has("gas_part_paid", "Fill the tank ¥1,5", "You don't have enough money", "Enter nothing", "money 0,", "gas 18.0");
+        Has("gas_all", "Fill the tank ¥3,2", "Money left after this ¥1,7", "Enter Buy");
+        Has("gas_all_paid", "The tank is full", "Enter nothing", "gas 27.0");
+        foreach (string step in new[] { "gas_full", "gas_full_paid" }) Has(step, "The tank is full", "Enter nothing", "money 0,");
+
         Has("repair_whole", "Damage 0 %", "Nothing to repair", "Enter nothing");
         Has("repair_whole_paid", $"money {money},");
         Has("repair", "Damage 38 %", "Repair everything ¥30,400", "Enter Repair");

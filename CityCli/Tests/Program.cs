@@ -4141,6 +4141,22 @@ static string Shops(string[] folder)
     Press(enter, "gas_bought");
     Press(enter, "gas_again");
     Press(escape, "gas_left");
+    // with little or no money. What is in the purse is put back, for the steps after this
+    long had = game.Purse.Money;
+    void Gas(string name, double liters, long money)
+    {
+        game.TakeGas(liters);
+        game.Purse.Be(money);
+        Press(enter, name);
+        Press(enter, name + "_paid");
+        PressKey(game, escape);
+    }
+    Gas("gas_none", 8, 0);
+    Gas("gas_drop", 8, 100);
+    Gas("gas_part", 8, 1700);
+    Gas("gas_all", 8, 5000);
+    Gas("gas_full", 27, 0);
+    game.Purse.Be(had);
 
     Go("repair_shop", "repair_circle");
     Press(enter, "repair_whole");
@@ -4148,6 +4164,10 @@ static string Shops(string[] folder)
     PressKey(game, escape);
     Hit(1.5f, 20);
     Press(enter, "repair");
+    game.Purse.Be(0);
+    Frames(2);
+    See("repair_none");
+    game.Purse.Be(had);
     PressKey(game, escape);
 
     Go("paint_shop", "paint_circle");

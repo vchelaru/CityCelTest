@@ -20,8 +20,14 @@ public class ShopPriceTests
     {
         Assert.Equal((10.5, 1785), Prices.Fill(10.5, 5000));
         Assert.Equal((10, 1700), Prices.Fill(30, 1700));
+        Assert.Equal((100 / 170.0, 100), Prices.Fill(30, 100));
         Assert.Equal((0, 0), Prices.Fill(0, 1700));
     }
+
+    /// <summary>A price of 0 reads as a full tank in the shop.</summary>
+    [Fact]
+    public void Without_money_gas_still_has_its_price_unless_the_tank_is_full() =>
+        Assert.Equal(((19, 3230), (0, 0)), (Prices.Fill(19, 0), Prices.Fill(0, 0)));
 
     [Theory]
     [InlineData("gas -5", "line 1: a price")]
