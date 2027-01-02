@@ -13,7 +13,7 @@ namespace CityCelTest;
 /// </summary>
 public sealed partial class CityGame
 {
-    const float Foresees = .75f, BlackBefore = .12f;         // s ahead that it looks for a crash, and that the picture is black before one
+    const float BlackBefore = .03f;                          // s that the picture is black before a crash. When it gets dark: PlaneAhead.Darkens
     const float StaysBlack = .4f, PlaneComesBack = .8f;      // s
     const float MostWind = 8;                                // m/s that the plane feels: in a storm it would be blown away where it stands
     const float Highest = 4000;                              // m, above the sea. Other computers refuse what is over 5000, see Online.Pose
@@ -214,7 +214,7 @@ public sealed partial class CityGame
             f.Stick = f.Keys.Next(plane.Rolls, plane.Latest.Velocity.Length(), f.Pilot.Lever, dt);
             var near = plane.World.From(plane.Latest.Origin);
             Func<PlaneState, bool>? meets = _car.Things is { } things && PlaneHeight < 12 ? s => s.Velocity.Length() > PlaneAhead.Hard && PlaneSpot.Meets(things, s, plane.Values) : null;
-            if (f.Darkens == 0 && f.Steps % 4 == 0 && f.Ahead.Hits(plane, f.Pilot, f.Stick, near, Foresees, meets) is { } left) Crash(left, "ahead");
+            if (f.Darkens == 0 && f.Steps % 4 == 0 && f.Ahead.Crash(plane, f.Pilot, f.Stick, near, meets) is { } comes) Crash(comes.Left, "ahead", comes);
             var ground = plane.Below;
             if (plane.Latest.Height > Highest) f.Stick = f.Stick with { Climb = Math.Min(f.Stick.Climb, -.1f) };
             var (by, nose) = (f.Pilot.By, plane.Latest.NoseUp);
@@ -261,11 +261,12 @@ public sealed partial class CityGame
         Session?.Note(FormattableString.Invariant($"plane eye jumped={by:F2} from={w.X:F1},{w.Y:F1},{w.Z:F1} to={seen.X:F1},{seen.Y:F1},{seen.Z:F1} camera={_planeCamera.Held} heading={old.Heading:F3}>{heading:F3} yaw={old.Yaw:F3}>{_lookYaw:F3} swing={old.Swing:F3}>{_swing.Angle:F3} above={old.Above:F2}>{now.Item4:F2} share={old.Share:F2}>{_planeCamera.Share:F2} lift={old.Lift:F2}>{_planeCamera.Lift:F2} stick={f.Stick.Climb:F1},{f.Stick.Turn:F1} bank={f.Plane.Latest.BankLeft:F2}"));
     }
 
-    internal void Crash(float left, string how)
+    internal void Crash(float left, string how, PlaneAhead.Coming? comes = null)
     {
-        _flight!.Darkens = 1 / Math.Max(left - BlackBefore, .05f);
+        _flight!.Darkens = 1 / Math.Max(left - BlackBefore, (float)Airplane.Step);
         var s = _flight.Plane.Latest;
-        Session?.Note(FormattableString.Invariant($"plane crash {how} what={_flight.Ahead.What.Replace(' ', '_')} in={left:F2} at={s.InWorld.X:F1},{s.InWorld.Y:F1},{s.Height:F1} speed={s.Velocity.Length():F1}"));
+        Session?.Note(FormattableString.Invariant($"plane crash {how} what={_flight.Ahead.What.Replace(' ', '_')} in={left:F2} at={s.InWorld.X:F1},{s.InWorld.Y:F1},{s.Height:F1} speed={s.Velocity.Length():F1}")
+            + (comes is { } c ? FormattableString.Invariant($" far={c.Far:F1} stick={c.Stick.Climb:F2},{c.Stick.Turn:F2} bank={s.BankLeft:F2} best={c.Best} gains={c.Gains:F2} short={c.Short:F1}") : ""));
     }
 
     /// <summary>In every frame: the black after a crash, and the picture that comes back.</summary>
@@ -450,7 +451,7 @@ public sealed partial class CityGame
         var f = _flight!;
         var s = PlaneNow;
         return new((double)s.Origin.X + s.Position.X, (double)s.Origin.Y + s.Position.Y, s.Height - f.Plane.Stands, s.Heading, -s.NoseUp, -s.BankLeft, new(s.Elevator, s.Aileron), s.Velocity,
-            Flat3.Transform(s.Turning, s.Attitude).Z, s.Rudder, s.Throttle, default, s.Flaps, false, _put) { Flies = true, Away = f.Gone || f.Darkens > 0 && _planeDark > .5f };
+            Flat3.Transform(s.Turning, s.Attitude).Z, s.Rudder, s.Throttle, default, s.Flaps, false, _put) { Flies = true, Away = f.Gone || f.Darkens > 0 };
     }
 
     static readonly float PlaneStands = Airplane.StandsOn(PlaneValues.Cessna172);

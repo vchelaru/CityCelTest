@@ -362,7 +362,7 @@ public sealed partial class CityGame : Game, ITogether
     {
         StartRenderer(palette);
         yield return 5;
-        (_dashboard ??= new Dashboard(this)).Palette = palette;
+        (_dashboard ??= new Dashboard(this) { Notes = t => Session?.Note(t) }).Palette = palette;
         yield return 5;
         foreach (var _ in _dashboard.Steps(values)) yield return 30;
         yield return 30;
