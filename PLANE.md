@@ -2,8 +2,12 @@
 
 A small plane that the player can fly: physics in `PlanePhysics/`, the game's side in `CityPlane.cs`. What was decided, what is provisional and what is missing is at the end.
 
-**Try it:** **G** (gamepad X) opens the screen with the cars, and the plane is the last card. The same key leads from the plane to any car. Free Mode only. W (RT) gas, S (LT) less gas, and on the ground the brake and back. A D or the left stick turns. Arrow down, or the stick pulled back, climbs;
-Arrow up sinks. Gas alone takes it off after about 150 m.
+**Try it:** **G** (gamepad X) opens the screen with the cars, and the plane is the last card. The same key leads from the plane to any car. Free Mode only. With the keys: Arrow up switches the engine on, at full gas, and Arrow down off, with one press. A D turns, S lifts the nose and W lowers it.
+On the ground with the engine off S brakes and then goes back. Arrow left and right look to the sides. With the gamepad: RT gas, LT less gas, and on the ground the brake and back; the left stick turns, and pulled back it climbs. The engine alone takes it off after about 150 m.
+
+- `PlaneKeys` makes a `Stick` of what is held. **S during the take-off run doesn't brake** while the engine is on: who pulls early takes off as soon as it is fast enough. To stop, switch the engine off first. S still held at the touchdown
+  turns into the brake over 0.8 s. The engine is off after choosing the plane and after a crash's fade (R leads back to the car). Switched off in the air, the plane glides down by itself with its flaps out and doesn't stall. A trigger of the gamepad takes the gas over from the switch.
+- The propeller stands while there is no gas, for the other players too.
 
 - `EasyPilot` turns stick and gas into what the surfaces do: bank and climb from the stick, level and at its height without it, rudder, flaps, no stall, no steep climb, a soft touchdown. On the ground it keeps straight and
   helps the engine with 1.5 m/s² at full gas up to 20 m, fading out at 40 m: the engine alone needs 300 m of rolling, more than most places have. It also helps the brakes after the touchdown. `Tests/EasyPilotTests.cs`

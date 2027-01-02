@@ -384,7 +384,7 @@ public sealed partial class CityGame
             if (copy == 1)
             {
                 if (Once("plane on", 3)) { game.Choose(game.PlaneCard); _out.WriteLine(F($"plane on {game.Flies} {Now:F2}")); }
-                if (game._flight is { } f) f.Stick = new(Now is > 20 and < 30 ? 1 : 0, Now is > 24 and < 41 ? .5f : 0, Now < 41 ? 1 : 0, 0);
+                if (game._flight is { } f) f.Keys = new() { Engine = Now < 41, Nose = Now is > 20 and < 30 ? 1 : 0, Turn = Now is > 24 and < 41 ? .5f : 0 };
                 if (Once("plane crash", 40) && game.Flies) { game.Crash(.7f, "asked"); _out.WriteLine(F($"plane crash {Now:F2}")); }
                 if (Once("plane off", 50)) { game.Choose(game.Driven); _out.WriteLine(F($"plane off {game.Flies} {Now:F2}")); }
             }
