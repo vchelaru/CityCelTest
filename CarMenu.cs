@@ -71,7 +71,7 @@ public sealed class CarMenu
         plane.Place(default, 0);
         var pilot = new EasyPilot();
         int steps = 0;
-        for (; steps < 120 * 30 && plane.Latest.Velocity.Length() < 50 / 3.6f; steps++) plane.Next(pilot.Fly(plane, new(0, 0, 1, 0), plane.Below, Car.Step));
+        for (; steps < 120 * 30 && plane.Latest.Velocity.Length() < 50 / 3.6f; steps++) plane.Next(pilot.Fly(plane, new(0, 0, 1, 0), plane.Below, (float)Car.Step));
         return [fastest * 3.6f, 1f / steps, v.Grip * v.BrakingGrass / v.Braking, v.Mass];
     }
 

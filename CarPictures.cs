@@ -43,7 +43,7 @@ sealed class CarPictures(GraphicsDevice device, Func<int, bool, CelModel> whole)
         var turn = Matrix.CreateRotationZ(Heading);
         var look = new PlaneLook(models);
         look.Put(new(default, System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, Heading), 0, 0, 0, 0, 0), 0, default);
-        var points = PlaneLook.Hinges.SelectMany(h => Points(models[h.Model], turn, Vector3.Transform(h.At.ToXna(), turn))).ToArray();
+        var points = PlaneLook.Hinges.SelectMany(h => Points(models[h.Model], turn, Vector3.Transform(new Vector3(h.At.X, h.At.Y, h.At.Z), turn))).ToArray();
         Photograph(renderer, look.Batches, points, models[0].Box, Back(scene.Palette), picture);
         _all[PlaneKey] = (_materials, picture);
         return true;
@@ -101,7 +101,7 @@ sealed class CarPictures(GraphicsDevice device, Func<int, bool, CelModel> whole)
         var (clouds, bolts, haze) = (renderer.Clouds, renderer.Bolts, renderer.Haze);
         (renderer.Clouds, renderer.Bolts, renderer.Haze, renderer.Hills.Hills) = (null, null, Haze.Default, null);
         renderer.SetTime(14, look);
-        renderer.MakeRoom(5);
+        renderer.MakeRoom(batches.Sum(b => b.Places.Length));
         using var sprites = new SpriteBatch(device);
         renderer.Draw(batches, view, Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(lens), aspect, CelRenderer.Near, 8000), eye, small: new(into, large =>
         {

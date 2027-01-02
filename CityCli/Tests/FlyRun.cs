@@ -55,7 +55,7 @@ static class FlyRun
             if (see != null) See(see);
             if (pad) Pad(Buttons.A); else Press(Keys.Enter);
         }
-        string Kept() => F($"car {game.Driven}, condition {game.Condition:F1}, {game.Car.Gas:F2} of the gas");
+        string Kept() => F($"car {game.Driven}, condition {game.Condition:F1}, {game.GasLiters:F1} l");
         string Now() => game.Plane is not { } p ? F($"car at {game.Car.InWorld.X:F0}, {game.Car.InWorld.Y:F0}")
             : F($"{p.Latest.InWorld.X:F0}, {p.Latest.InWorld.Y:F0}, {game.PlaneHeight:F1} m high, {new Flat(p.Latest.Velocity.X, p.Latest.Velocity.Y).Length():F1} m/s, heading {p.Latest.Heading * 57.3f:F0}, bank {p.Latest.BankLeft * 57.3f:F0}, climbs {p.Latest.Velocity.Z:F1}");
         int shot = 0;
@@ -79,8 +79,9 @@ static class FlyRun
                 Press(Keys.L);
                 Pad(Buttons.B);
                 lines.Add($"L, B: flies {game.Flies}, cars {game.CarsOpen}");
-                game.Struck(new(new(1.5f, 0, .5f), new(-9, 0, 0)));
-                for (int i = 0; i < 20; i++) Frame();
+                game.Struck(new CarPhysics.Blow(new(0, .7f, .5f), new(0, -1, 0), 9, 1, 1));
+                game.AddGas(-10);
+                for (int i = 0; i < 600 && game.Condition == 100; i++) Frame();
                 lines.Add($"before: {Kept()}");
             }
             Choose(game.PlaneCard, see: "choice");
