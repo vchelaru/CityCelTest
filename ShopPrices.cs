@@ -80,15 +80,14 @@ public sealed record ShopPrices(int Gas, double Tank, Dictionary<string, int> Re
     /// <summary>The same when somebody else may pay for it (free). Free: they do, so it is a repair that costs nothing, and not a whole car or one without a price.</summary>
     public (long Costs, bool Free) Repair(string car, int damage, bool free) => free && damage > 0 ? (0, true) : (Repair(car, damage), false);
 
-    /// <summary>For a liter, at a station where the player has bought so many liters: 3 % less for each of the first 5 tanks, and 1 % less for each one after those. A part of a tank counts as that part.</summary>
-    public double GasAt(double bought)
-    {
-        double tanks = bought / Tank;
-        return Gas * Math.Pow(.97, Math.Min(tanks, 5)) * Math.Pow(.99, Math.Max(tanks - 5, 0));
-    }
+    /// <summary>How much of the price is left at a station where the player has bought so many liters: 3 % less for each of the first 5 tanks, and 1 % less for each one after those. A part of a tank counts as that part.</summary>
+    double GasShare(double bought) => Math.Pow(.97, Math.Min(bought / Tank, 5)) * Math.Pow(.99, Math.Max(bought / Tank - 5, 0));
 
-    /// <summary>How much less than the price of shops.txt that is, in percent.</summary>
-    public double GasOff(double bought) => 100 * (1 - GasAt(bought) / Gas);
+    /// <summary>For a liter there, in whole yen.</summary>
+    public long GasAt(double bought) => (long)Math.Round(Gas * GasShare(bought));
+
+    /// <summary>How much less than the price of shops.txt that is, in whole percent.</summary>
+    public int GasOff(double bought) => (int)Math.Round(100 * (1 - GasShare(bought)));
 
     /// <summary>
     /// As much as is missing, or as the money buys. Without any money all that is missing, so that the shop shows its price, which Purse.Pay then refuses.
@@ -96,8 +95,7 @@ public sealed record ShopPrices(int Gas, double Tank, Dictionary<string, int> Re
     /// </summary>
     public (double Liters, long Costs) Fill(double missing, long money, double bought)
     {
-        double liter = GasAt(bought);
-        long costs = (long)Math.Ceiling(missing * liter);
-        return costs <= money || money <= 0 ? (missing, costs) : (money / liter, money);
+        long liter = GasAt(bought), costs = (long)Math.Ceiling(missing * liter);
+        return costs <= money || money <= 0 ? (missing, costs) : ((double)money / liter, money);
     }
 }

@@ -32,10 +32,10 @@ public class ShopPriceTests
     /// <summary>3 % less for each of the first 5 tanks bought there, 1 % for each after those, and a part of a tank counts as that part.</summary>
     [Theory]
     [InlineData(0, 1000, 0), InlineData(1 / 3.0, 990, 1), InlineData(1, 970, 3), InlineData(5, 859, 14), InlineData(10, 817, 18), InlineData(30, 668, 33), InlineData(100, 331, 67)]
-    public void Gas_costs_less_at_a_station_with_every_tank_bought_there(double tanks, int yen, int off)
+    public void Gas_costs_less_at_a_station_with_every_tank_bought_there(double tanks, long yen, int off)
     {
         var prices = ShopPrices.Parse("gas 1000\ntank 40\nmod ram_bar 5000");
-        Assert.Equal((yen, off), ((int)Math.Round(prices.GasAt(tanks * 40)), (int)Math.Round(prices.GasOff(tanks * 40))));
+        Assert.Equal((yen, off), (prices.GasAt(tanks * 40), prices.GasOff(tanks * 40)));
     }
 
     /// <summary>20 liters are half a tank, whatever the car holds, and the fill that reaches it still costs what a liter did before.</summary>
@@ -45,12 +45,12 @@ public class ShopPriceTests
         var bought = new GasBought();
         Assert.Equal((20, 3400), Prices.Fill(20, 5000, bought.At("here")));
         bought.Buy("here", 20);
-        long less = (long)Math.Ceiling(20 * 170 * Math.Pow(.97, .5));
-        Assert.Equal(((20, less), (20, 3400), 3349L), (Prices.Fill(20, 5000, bought.At("here")), Prices.Fill(20, 5000, bought.At("there")), less));
+        // half a tank: 170 x 0.97^0.5 = 167.4, in whole yen 167
+        Assert.Equal(((20, 3340), (20, 3400), (167L, 2)), (Prices.Fill(20, 5000, bought.At("here")), Prices.Fill(20, 5000, bought.At("there")), (Prices.GasAt(20), Prices.GasOff(20))));
         bought.Buy("there", 5);
         Assert.Equal((20, 5), (bought.At("here"), bought.At("there")));
         // with too little money: as many liters as it buys at the lower price
-        Assert.Equal((100 / (170 * Math.Pow(.97, .5)), 100), Prices.Fill(20, 100, bought.At("here")));
+        Assert.Equal((100 / 167.0, 100), Prices.Fill(20, 100, bought.At("here")));
     }
 
     [Fact]
