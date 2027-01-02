@@ -18,6 +18,9 @@ sealed class KeyHints
     /// <summary>What G does, and the plane is among them. Not in Story Mode.</summary>
     public const string Car = "Car";
 
+    /// <summary>What R does. Not in Story Mode.</summary>
+    public const string Restart = "Restart";
+
     public static readonly (string Key, string Text)[] Driving =
     [
         ("M", "Map"),
@@ -25,7 +28,7 @@ sealed class KeyHints
         ("G", Car),
         ("F", Repairs),
         ("Q E", "Turn signals"),
-        ("R", "Restart"),
+        ("R", Restart),
         ("T", "Time"),
         ("C", "Camera"),
         ("Arrow + Home End", "Look up, down"),
@@ -51,7 +54,7 @@ sealed class KeyHints
         ("Arrow left right", "Look"),
         ("G", Car),
         ("M", "Map"),
-        ("R", "Restart"),
+        ("R", Restart),
         ("T", "Time"),
         ("C", "Camera"),
         ("V", "Haze"),
@@ -85,7 +88,7 @@ sealed class KeyHints
         ("M", "Map"),
         ("G", Car),
         ("F", Repairs),
-        ("R", "Restart"),
+        ("R", Restart),
         ("T", "Time"),
         ("V", "Haze"),
         ("K", "Clouds, rain, hail"),
