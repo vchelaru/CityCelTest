@@ -59,9 +59,9 @@ static class Panels
         /// <summary>The pink of the line on the maps, and two shades of it for the sides of the arrow.</summary>
         public static readonly Color Pink = new(236, 0, 140), PinkSide = new(178, 0, 110), PinkShade = new(118, 0, 82);
         /// <summary>The room of the arrow, top middle: its sides, from the top of the screen, and the degrees that its camera sees from top to bottom.</summary>
-        public const float Wide = 300, High = 120, Top = 8, Lens = 19;
-        /// <summary>The meters under it, in Size.Small with this outline of Ink. Where they end, from the top of the screen, and from there to what stands under the sign while it shows.</summary>
-        public const float Outline = 3, Bottom = Top + High + 20, Under = 6;
+        public const float Wide = 300, High = 120, Top = 8, Lens = 12;
+        /// <summary>The meters under it, in Size.Small with this outline of Ink: from the top of the screen. Where they end, and from there to what stands under the sign while it shows.</summary>
+        public const float Outline = 3, MetersAt = Top + High - 12, Bottom = MetersAt + 20, Under = 6;
         /// <summary>It lies as a mark on the road this many m ahead of the car lies for the camera, and never flatter or steeper than these radians.</summary>
         public const float Ahead = 6, Flattest = .3f, Steepest = .9f;
         /// <summary>How much of the turn the arrow shows from the first moment, so that the side is known at once. Where the turn begins it shows all that is left of it.</summary>

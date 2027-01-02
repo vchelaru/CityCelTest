@@ -71,7 +71,8 @@ public sealed class PauseMenu
     readonly Sharpness? _sharpness;
     readonly HintsShown? _hints;
     readonly Func<((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But)> _stories;
-    readonly (Action Story, Action Free, Action Back)? _title;
+    readonly (Action Story, Action Free, Action Back, Func<bool> Begun, Action Restart)? _title;
+    bool _overTitle;                                                            // the page that asks stands over the title screen
     readonly string[] _typed;
     readonly Func<(string Title, Action Do, string? But)[]> _events;
     (string Title, IReadOnlyList<string> Lines, (string Title, Action Do)[] Rows, Action Back, string No) _asks = ("", [], [], () => { }, "Back");      // of the page that asks whether to do something
@@ -101,7 +102,7 @@ public sealed class PauseMenu
     /// hints: the same for the row of the key hints. stories: all that can be played from here, how to leave the one that plays, and why none can begin now. title: what Story Mode and Free Mode of the title screen start, and what the row Title screen does; null for a window without it.
     /// </summary>
     public PauseMenu(Palette palette, Action restart, Action? exit, ITogether? together = null, Sharpness? sharpness = null, Func<((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But)>? stories = null, HintsShown? hints = null,
-        Func<(string Title, Action Do, string? But)[]>? events = null, (Action Story, Action Free, Action Back)? title = null)
+        Func<(string Title, Action Do, string? But)[]>? events = null, (Action Story, Action Free, Action Back, Func<bool> Begun, Action Restart)? title = null)
     {
         _events = events ?? (() => []);
         _hints = hints;
@@ -146,7 +147,7 @@ public sealed class PauseMenu
 
     internal void Show(bool open)
     {
-        Open = open;
+        (Open, _overTitle) = (open, false);
         Go(Page.Main);
     }
 
@@ -186,6 +187,15 @@ public sealed class PauseMenu
         (Open, _asks) = (true, (title, lines, rows, back, no));
         Go(Page.Asks);
     }
+
+    /// <summary>The row Restart of the title screen: asks once, over the title screen, with No chosen. Yes begins the story anew, and No, Esc and B lead back.</summary>
+    void AskRestart()
+    {
+        _overTitle = true;
+        Ask("Restart the story?", [RestartLoses], [("Yes", _title!.Value.Restart)], ShowTitle, "No");
+        Choose(_rows.Count - 1);
+    }
+    internal const string RestartLoses = "Progress and money are lost.";
 
     /// <summary>For pictures: as if it was typed.</summary>
     internal void Answer(string name)
@@ -256,7 +266,7 @@ public sealed class PauseMenu
         _drawn = false;
         if (_all != null) _all.Parent = null;
         if (_behind != null) (_behind.Parent, _behind) = (null, null);
-        if (_page == Page.Title) _behind = Fill(_root, -2, 0, Ink);             // over each edge, since Gum smooths the edges of a shape
+        if (_page == Page.Title || _page == Page.Asks && _overTitle) _behind = Fill(_root, -2, 0, Ink);             // over each edge, since Gum smooths the edges of a shape
         var all = _all = Bare();
         _root.AddChild(all);
         Panel(all, Corner.Window, _palette);
@@ -322,7 +332,12 @@ public sealed class PauseMenu
             name.Anchor(Anchor.Top);
             name.Y = y + 6;
             y += 92;
-            Row("Story Mode", () => { Open = false; _title!.Value.Story(); });
+            if (_title!.Value.Begun())
+            {
+                Row("Continue", () => { Open = false; _title!.Value.Story(); });
+                Row("Restart", AskRestart);
+            }
+            else Row("Story Mode", () => { Open = false; _title!.Value.Story(); });
             Row("Free Mode", () => { Open = false; _title!.Value.Free(); });
             if (_exit != null) Row("Exit", _exit);
         }

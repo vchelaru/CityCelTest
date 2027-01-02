@@ -66,7 +66,7 @@ public sealed class TurnSign : IDisposable
         // text that lies on the game without a plate: white with an outline of ink
         _meters = Panels.Text(Panels.Size.Small, Color.White);
         _meters.Anchor(Anchor.Top);
-        (_meters.Y, _meters.OutlineThickness, _meters.Visible) = (Panels.Turn.Top + Panels.Turn.High, (int)Panels.Turn.Outline, false);
+        (_meters.Y, _meters.OutlineThickness, _meters.Visible) = (Panels.Turn.MetersAt, (int)Panels.Turn.Outline, false);
         Hud.Add(_meters, Layer);
     }
 

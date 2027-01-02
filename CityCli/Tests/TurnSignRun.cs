@@ -6,11 +6,11 @@ using static System.FormattableString;
 using Color = Microsoft.Xna.Framework.Color;
 
 /// <summary>
-/// The sign for the next turn and its chevrons (TurnSign.cs), with a car that drives along the line by itself at 40 km/h. The goal of each drive is a click on the map.
+/// The arrow for the next turn (TurnSign.cs), with a car that drives along the line by itself at 40 km/h. The goal of each drive is a click on the map.
 /// "town [folder]": in the town of TurnSignTests, a drive with a turn to the left and one to the right, one with two turns close together, one around a bend without a
 /// crossing, and a race, whose notice and plate go under the sign. A line for each thing that a test reads. folder: for pictures.
 /// "scan x,y [x,y ...]": in the real city, from where a game begins to each place, each this far from there: where the way turns and by how much.
-/// "film folder x,y from x,y,heading [hour]": one drive in the real city, and of each turn a film (turn0.raw, 640x360 rgb24, 15 pictures a second, from a
+/// "film folder x,y from x,y,heading [hour] [km/h]": one drive in the real city, and of each turn a film (turn0.raw, 640x360 rgb24, 15 pictures a second, from a
 /// second before it shows until two after it went) and pictures (far, near, corner, after).
 /// </summary>
 static class TurnSignRun
@@ -26,6 +26,8 @@ static class TurnSignRun
         public Color[]? Seen;                                            // the last picture, when Sees
 
         public bool Sees;
+        /// <summary>km/h that it drives at.</summary>
+        public float Speed = 40;
 
         public void Frame()
         {
@@ -65,7 +67,7 @@ static class TurnSignRun
         /// <summary>Drives along the line until the car is there, or until one says to stop. each: after every picture, with the seconds of the drive.</summary>
         public string Along(Vector2 goal, Func<float, bool> each, float most = 240)
         {
-            var driver = new Traffic.Driver(new Traffic.RoadMap(Game.Region), Game.Cars, goal, 40 / 3.6f, Game.CarNow);
+            var driver = new Traffic.Driver(new Traffic.RoadMap(Game.Region), Game.Cars, goal, Speed / 3.6f, Game.CarNow);
             for (int step = 0; step < most * 120 && !driver.Arrived && !driver.Lost; step++)
             {
                 var input = driver.Next(Game.CarNow);
@@ -110,12 +112,14 @@ static class TurnSignRun
             var turns = new List<string>();
             (Vector2 Ends, float Angle, float From, float Speed, string First, string Last, float Zero)? now = null;
             int gap = 0, between = -1, shots = 0;
+            float begins = float.NaN, last = 0;                          // degrees that the arrow points to the left where the turn begins, and when it goes
             bool falls = false;
             float before = float.MaxValue;
             void Close()
             {
                 if (now is not { } n) return;
-                turns.Add(Invariant($"{Side(n.Angle)} {MathF.Abs(n.Angle) * 180 / MathF.PI:0} degrees from {n.From:0} m at {n.Speed * 3.6f:0} km/h, says {n.First} to {(n.Last == "" ? "nothing" : n.Last)}, 0 m {(n.Zero < 0 ? "never" : Invariant($"{n.Zero:0} m before it begins"))}, gone {Vector2.Distance(game.Car.InWorld, n.Ends):0} m after its end{(falls ? "" : ", METERS GREW")}"));
+                turns.Add(Invariant($"{Side(n.Angle)} {MathF.Abs(n.Angle) * 180 / MathF.PI:0} degrees from {n.From:0} m at {n.Speed * 3.6f:0} km/h, says {n.First} to {(n.Last == "" ? "nothing" : n.Last)}, 0 m {(n.Zero < 0 ? "never" : Invariant($"{n.Zero:0} m before it begins"))}, gone {Vector2.Distance(game.Car.InWorld, n.Ends):0} m after its end, points {begins:0} where it begins and {last:0} at last{(falls ? "" : ", METERS GREW")}"));
+                begins = float.NaN;
                 (now, between, before) = (null, 0, float.MaxValue);
             }
             string ended = drive.Along(goal, _ =>
@@ -138,6 +142,8 @@ static class TurnSignRun
                 var n = now!.Value;
                 float to = Vector2.Distance(game.Car.InWorld, s.Turn.Begins);
                 now = n with { Last = s.Says, Zero = n.Zero < 0 && s.Turn.Meters == 0 ? to : n.Zero };
+                if (float.IsNaN(begins) && s.Turn.Meters == 0) begins = s.Points;
+                last = s.Points;
                 if (shots == 0) { shots = 1; Save($"{name}_turn{turns.Count}_far"); }
                 if (shots == 1 && s.Turn.Meters < 12) { shots = 2; Save($"{name}_turn{turns.Count}_corner"); }
                 return also?.Invoke() ?? true;
@@ -182,7 +188,7 @@ static class TurnSignRun
             drive.Frames(.2);
             Save("race");
             static string Top(string plate) => plate.Split(" at ") is { Length: 2 } parts ? "at " + parts[1] : "none";
-            lines.Add($"race: sign {(game.TurnShown is { } t ? Side(t.Turn.Angle) + " " + t.Says : "none")}, notice {Top(game.NoticePlate)}, plate of the event {Top(game.EventPlate)}, seams {Panels.Seams()}");
+            lines.Add($"race: sign {(game.TurnShown is { } t ? Side(t.Turn.Angle) + " " + t.Says : "none")}, notice {Top(game.NoticePlate)}, plate of the event {Top(game.EventPlate)}");
         }
         catch (Exception e) { lines.Add("FAILED: " + e); }
         return string.Join('\n', lines);
@@ -198,7 +204,7 @@ static class TurnSignRun
         bool film = a[0] == "film";
         string hour = film && a.Length > 5 ? a[5] : "13:00";
         game.Load(GameState.Parse($"state turn\nhour {hour}\nmode free\n")[0]);
-        var drive = new Drive(game) { Sees = film };
+        var drive = new Drive(game) { Sees = film, Speed = film && a.Length > 6 ? float.Parse(a[6], Plain) : 40 };
         drive.Wait(() => !game.StateComes && game.Cover == 0 && !game.Jumps, 60);
         for (int i = 0; i < 30; i++) game.RunOneFrame();
         var lines = new Said();
@@ -242,9 +248,10 @@ static class TurnSignRun
                 }
                 if (shown is { } now)
                 {
-                    if (++pictures == 8) stills.Add($"turn{turn}_1far");
-                    if (!near && now.Turn.Meters <= 30) { near = true; stills.Add($"turn{turn}_2near"); }
-                    if (!corner && now.Turn.Meters <= 4) { corner = true; stills.Add($"turn{turn}_3corner"); }
+                    if (++pictures == 3) stills.Add($"turn{turn}_1far");
+                    if (!near && now.Turn.Meters <= 80) { near = true; stills.Add($"turn{turn}_2near"); }
+                    // in the middle of the turn: the arrow has half of what it had
+                    if (!corner && now.Turn.Meters == 0 && MathF.Abs(now.Points) < MathF.Abs(now.Turn.Angle) * 90 / MathF.PI) { corner = true; stills.Add($"turn{turn}_3corner"); }
                 }
                 if (gone >= 0 && ++gone == 14) stills.Add($"turn{went}_4after");
                 if (!film || drive.Seen is not { } all) return true;

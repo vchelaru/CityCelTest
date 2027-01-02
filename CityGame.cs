@@ -16,7 +16,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, lightning.txt, traffic.txt, people.txt, paint.txt, shops.txt, faces.txt, city.txt, towns/, buildings/ and talks/ again.
+/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, stars.txt, lightning.txt, traffic.txt, people.txt, paint.txt, shops.txt, faces.txt, city.txt, towns/, buildings/ and talks/ again.
 /// </summary>
 public sealed partial class CityGame : Game, ITogether
 {
@@ -353,6 +353,7 @@ public sealed partial class CityGame : Game, ITogether
         _lightning = new(Load("lightning.txt", LightningSettings.Parse) ?? throw new FormatException(_problem));
         _renderer.Bolts?.Dispose();
         _renderer.Bolts = new(GraphicsDevice, _fx, _lightning);
+        LoadStars();
         if (!LoadClouds() || !LoadShops()) throw new FormatException(_problem);
         Sky.Begin(_cloudPlan!.Sky);
         _changing = null;
@@ -411,7 +412,7 @@ public sealed partial class CityGame : Game, ITogether
         _modMenu ??= new PaintMenu(_dashboard.Count);
         _billMenu ??= new BillMenu(_dashboard.Count);
         _sleepMenu ??= new SleepMenu(_dashboard.Count);
-        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle)) { Restarts = () => !_storyMode };
+        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle, () => StoryBegun, RestartStory)) { Restarts = () => !_storyMode };
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, FreeWeather, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
@@ -596,6 +597,7 @@ public sealed partial class CityGame : Game, ITogether
         _effects.Settings = Load("effects.txt", EffectSettings.Parse) ?? _effects.Settings;
         _lightning.Settings = Load("lightning.txt", LightningSettings.Parse) ?? _lightning.Settings;
         LoadClouds();
+        LoadStars();
         LoadShops();
         if (LoadDay() is { } day)
         {
@@ -630,6 +632,9 @@ public sealed partial class CityGame : Game, ITogether
         _changing = null;
         return true;
     }
+
+    /// <summary>stars.txt. With a mistake the stars from before stay, and the reason is on screen.</summary>
+    void LoadStars() { if (Load("stars.txt", StarPlan.Parse) is { } plan) Night.Stars = plan; }
 
     HillShade? _cloudLand;
 

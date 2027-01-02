@@ -189,29 +189,72 @@ public class TurnAheadTests
         Assert.NotEqual(changed, ahead.Changed);
     }
 
-    [Fact]
-    public void The_chevrons_lie_along_the_line_from_20_m_before_the_middle_of_the_turn_to_15_m_after_it()
+    /// <summary>What the arrow shows is what is left of the turn for a car that heads as it does. way: 1 for a turn to the left, -1 the same mirrored.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void The_arrow_shows_what_is_left_of_the_turn_and_is_straight_when_the_car_faces_the_new_road(int way)
     {
-        var line = new Line().Straight(200).Bend(90).Straight(100);
+        const float first = .25f, quarter = MathF.PI / 2;
+        var line = new Line().Straight(200).Bend(90 * way).Straight(100);
         var ahead = New();
-        Shown(ahead, line, 150);
-        var marks = new List<(Vector2 At, Vector2 Way)>();
-        ahead.Marks(marks);
-        Assert.Equal(8, marks.Count);
-        float middle = (line.Begins(0) + line.Ends(0)) / 2;
-        // the first on the road before the corner, pointing east; the last after it, pointing north
-        Assert.Equal(middle - 20, marks[0].At.X, .1f);
-        Assert.Equal(0, marks[0].At.Y, .01f);
-        Assert.Equal(1, marks[0].Way.X, .01f);
-        Assert.Equal(1, marks[^1].Way.Y, .01f);
-        Assert.Equal(line.Points[^1].X, marks[^1].At.X, .01f);
-        for (int i = 1; i < marks.Count; i++) Assert.InRange(Vector2.Distance(marks[i - 1].At, marks[i].At), 4.2f, 5.01f);
-        // a line that begins in the turn has only those after its beginning
-        var late = new Line().Straight(4).Bend(90).Straight(100);
-        ahead = New();
-        Shown(ahead, late, 1);
-        ahead.Marks(marks);
-        Assert.InRange(marks.Count, 4, 5);
+        float begins = line.Begins(0);
+        // the line leads east and then north or south
+        var far = Shown(ahead, line, begins - 87)!.Value;
+        Assert.Equal(way * quarter, far.Out, .02f);
+        // from the moment it shows a quarter of the turn, so that the side is known, and all of it where the turn begins
+        Assert.Equal(way * quarter * first, TurnAhead.Bend(far, ahead.Near, 0, first), .03f);
+        var half = Shown(ahead, line, begins - 40)!.Value;
+        Assert.InRange(way * TurnAhead.Bend(half, ahead.Near, 0, first), quarter * first + .1f, quarter - .1f);
+        var there = Shown(ahead, line, begins)!.Value;
+        Assert.Equal(way * quarter, TurnAhead.Bend(there, ahead.Near, 0, first), .01f);
+        // halfway through the turn half of it is left, and none once the car faces the new road, up to where the sign goes
+        var inside = Shown(ahead, line, (begins + line.Ends(0)) / 2)!.Value;
+        Assert.Equal(way * quarter / 2, TurnAhead.Bend(inside, ahead.Near, way * quarter / 2, first), .01f);
+        Assert.Equal(0, TurnAhead.Bend(inside, ahead.Near, way * quarter, first), .01f);
+        var after = Shown(ahead, line, line.Ends(0) + 5)!.Value;
+        Assert.Equal(0, TurnAhead.Bend(after, ahead.Near, way * quarter, first), .01f);
+        // turned too far, it points back, and for one that turned the other way by all of the turn and that much again
+        Assert.Equal(-way * .4f, TurnAhead.Bend(inside, ahead.Near, way * (quarter + .4f), first), .01f);
+        Assert.Equal(way * (quarter + .5f), TurnAhead.Bend(inside, ahead.Near, -way * .5f, first), .01f);
+        // before the turn a car that stands across the road is shown the way from how it stands
+        Assert.Equal(way * (quarter - .3f) * first, TurnAhead.Bend(far, 0, way * .3f, first), .01f);
+    }
+
+    [Fact]
+    public void The_arrow_swings_by_no_more_than_it_may_in_a_frame_so_that_it_never_jumps_to_the_next_turn()
+    {
+        Assert.Equal(.2f, TurnAhead.Toward(0, 1.5f, .2f), .0001f);
+        Assert.Equal(-.2f, TurnAhead.Toward(0, -1.5f, .2f), .0001f);
+        Assert.Equal(1.5f, TurnAhead.Toward(1.4f, 1.5f, .2f), .0001f);
+        // from a turn to the left that is done to one to the right 20 m further: step by step
+        float now = 0;
+        for (int frame = 0; frame < 6; frame++)
+        {
+            float before = now;
+            now = TurnAhead.Toward(now, -.4f, 4 / 60f);
+            Assert.InRange(before - now, 0, 4 / 60f + .0001f);
+        }
+        Assert.Equal(-.4f, now, .0001f);
+    }
+
+    /// <summary>The corners of the arrow are made anew for every frame, into the same array.</summary>
+    [Fact]
+    public void Making_the_arrow_allocates_nothing_and_keeps_to_its_array()
+    {
+        var corners = new TurnArrow.Corner[TurnArrow.Most];
+        int most = 0;
+        TurnArrow.Make(corners, .3f, .5f, .2f);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 2000; i++) most = Math.Max(most, TurnArrow.Make(corners, -3.2f + i * .0032f, .3f + i % 7 * .08f, i % 30 / 30f));
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.InRange(most, 100, TurnArrow.Most);
+        Assert.Equal(0, most % 3);
+        // its head is at +y before it is turned, and chevrons lie on its shaft in white, on top of everything
+        int count = TurnArrow.Make(corners, 0, .5f, .5f);
+        Assert.Equal(1, corners[..count].Max(c => c.At.Y), .2f);
+        Assert.Equal(TurnArrow.Paint.White, corners[count - 1].Paint);
+        Assert.InRange(corners[count - 1].At.Y, -1, .4f);
     }
 
     /// <summary>On a straight way with a turn far ahead, and with none at all, a frame looks at no more of the line than the car has passed since the last one.</summary>

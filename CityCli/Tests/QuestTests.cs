@@ -395,6 +395,33 @@ public class QuestTests
             """, told.Text);
     }
 
+    /// <summary>
+    /// The title screen of a player whose story was begun has Continue and Restart in place of Story Mode. Continue goes on with the next quest and all that is kept. Restart asks once, with No chosen:
+    /// No, Esc and B lead back and change nothing, and Yes begins at the first quest with the money of a new player, no quest played and nothing bought. Then the title screen has Story Mode again. PICTURES: a folder for pictures of it.
+    /// </summary>
+    [Theory]
+    [InlineData("keys")]
+    [InlineData("pad")]
+    public void The_title_screen_goes_on_with_a_story_that_was_begun_or_restarts_it_after_asking(string with)
+    {
+        using var f = City();
+        f.Write("quests/a_repair.csv", Repair);
+        f.Write("quests/b_job.csv", Repair.Replace("damage over 8", "\"damage over 8, every time\"").Replace("Repair", "Job"));
+        var told = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["title-story", with, Path.Combine(pictures, with)] : ["title-story", with]);
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal($"""
+            no story: Story Mode, Free Mode, Exit
+            a story: Continue, Restart, Free Mode, Exit, {(with == "pad" ? "D-pad: choose     A: do it" : "W, S: choose     Enter: do it")}
+            Continue: closed, finished night, played b_job 3, money 500, gas 3, plays waking
+            Restart: Asks No, Restart the story? | {CityCelTest.PauseMenu.RestartLoses} | [Yes] | [No], {(with == "pad" ? "D-pad: choose     A: go on     B: back" : "Up, Down: choose     Enter: go on     Esc: back")}
+            No: Title Continue, as before
+            {(with == "pad" ? "B" : "Esc")}: Title Continue, as before
+            up: Asks Yes
+            Yes: closed, finished , played , money 0, gas 0, plays night, the money of a new player True
+            afterwards: Story Mode, Free Mode, Exit
+            """, told.Text);
+    }
+
     /// <summary>Nobody has to work out the line of a new place: P writes it for where the car stands.</summary>
     [Fact]
     public void P_writes_the_line_of_a_place_for_where_the_car_stands_and_talk_names_the_list()

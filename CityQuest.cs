@@ -54,6 +54,26 @@ public sealed partial class CityGame
         else if (quests.Length > 0) PlayQuest(quests[0]);
     }
 
+    /// <summary>The title screen has Continue and Restart in place of Story Mode: a quest was played to its end, a job was done or a line said once, or Story Mode's money or what it bought is kept.</summary>
+    internal bool StoryBegun => _story.Finished.Any() || _story.Played.Any() || _story.SaidOnce.Any() || KeptSettings.HasStory(_settings);
+
+    /// <summary>Restart of the title screen, after Yes: nothing of the story is kept, on this computer or here, and it begins at its first quest with the money of a new player and no paint or parts bought.
+    /// The player's name, the settings and all of Free Mode stay.</summary>
+    internal void RestartStory()
+    {
+        Session?.Note("story restart");
+        KeptSettings.ForgetStory(_settings);
+        if (!_justDriving) NewStory();                                        // or StoryMode makes the new one
+        if (_storyMode)
+        {
+            TakePurse();
+            Recolor();
+            TellPaint();
+            TellLoad();
+        }
+        StoryMode();
+    }
+
     /// <summary>Free Mode of the title screen: the same city without quests and talks.</summary>
     internal void FreeMode()
     {
