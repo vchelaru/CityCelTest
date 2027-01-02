@@ -68,6 +68,7 @@ public sealed class TurnSign : IDisposable
     readonly ContainerRuntime _plate;
     readonly TextRuntime _meters;
     int _said = -1;
+    static readonly string?[] Written = new string?[(int)Panels.Turn.AtMost / 10 + 1];      // the meters in tens, each written once
 
     /// <summary>The meters on the plate.</summary>
     public string Says => _plate.Visible ? _meters.Text ?? "" : "";
@@ -109,7 +110,7 @@ public sealed class TurnSign : IDisposable
         if (_plate.Visible != (shown != null)) _plate.Visible = shown != null;
         if (shown is not { } turn) return;
         // no number from where the turn begins
-        if (DistanceText.Shown(turn.Meters) is var meters && meters != _said) (_said, _meters.Text) = (meters, meters == 0 ? "" : DistanceText.Of(meters));
+        if (DistanceText.Shown(turn.Meters) is var meters && meters != _said) (_said, _meters.Text) = (meters, meters == 0 ? "" : meters / 10 < Written.Length ? Written[meters / 10] ??= DistanceText.Of(meters) : DistanceText.Of(meters));
         Hud.Draw(Layer, picture);
         // on the screen an angle grows to the right. Made anew only when it has turned by a quarter of a degree
         float turned = MathF.Round(-turn.Angle * Share(near) * 229) / 229;

@@ -68,7 +68,10 @@ static class TurnSignRun
             var driver = new Traffic.Driver(new Traffic.RoadMap(Game.Region), Game.Cars, goal, 40 / 3.6f, Game.CarNow);
             for (int step = 0; step < most * 120 && !driver.Arrived && !driver.Lost; step++)
             {
-                Game.Drive(driver.Next(Game.CarNow), (float)CarPhysics.Car.Step, step % Steps == Steps - 1);
+                var input = driver.Next(Game.CarNow);
+                // below 9 km/h the brake is the reverse gear, which brings the mirror: it rolls there, and waits with the brake that holds
+                if (input.Throttle < 0 && MathF.Abs(Game.Car.Speed) < 2.5f) input = input with { Throttle = 0, Stop = input.Throttle < -.3f };
+                Game.Drive(input, (float)CarPhysics.Car.Step, step % Steps == Steps - 1);
                 Game.FollowWay();
                 if (step % Steps != Steps - 1) continue;
                 Frame();
