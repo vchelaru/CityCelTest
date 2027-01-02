@@ -385,6 +385,10 @@ public sealed class CelRenderer : IDisposable
     float[] _splits;                // where each cascade begins and the last one ends, in meters from the eye
     internal static readonly float[] LineBands = { 25, 80, 250, 500, 1000, 1e9f };     // farthest distance of each level of detail
     internal const int FarBand = 3;          // the first with the far models. Beyond it only the outlines get fewer
+    /// <summary>How many times farther than LineBands says a model changes its level, the far model at 250 m included: by as much as the picture is drawn with more pixels than one 720 high through the game's lens, for which the far models were made. Else what a far model leaves out is several pixels wide where it takes over (mark 150: the ribs of a roof at 3840 x 2089). Never closer: a small or soft picture keeps the distances. Above a sharpness of 1 the pixels of the window count, into each of which the drawn ones are mixed, as for the lines that fade (LineVS in Cel.fx). pixelsPerMeter: at 1 m, of the window. super: pixels drawn for each of those.</summary>
+    internal static float Farther(float pixelsPerMeter, float super) => Math.Max(pixelsPerMeter * Math.Min(super, 1) / MadeFor, 1);
+    /// <summary>Pixels for a meter at 1 m in a picture 720 high with the lens of the game, 70 degrees across.</summary>
+    internal const float MadeFor = 360 * (16 / 9f) / CameraAim.Lens;
 
     readonly GraphicsDevice _device;
     internal GraphicsDevice Device => _device;
@@ -658,7 +662,7 @@ public sealed class CelRenderer : IDisposable
         _wireWind.SetValue(Sway.Wires);
         _fronts.SetValue(Sway.Fronts);
         _gusts.SetValue(Sway.Gusts);
-        _culling.Find(batches, new(viewProjection, eye, projection.M22 * _size.Y / 2, (float)_size.X / _size.Y, _origin, _lightView, _sunNow, _cascades, _maps, _night, _old, Sway.Most), Hills, small);
+        _culling.Find(batches, new(viewProjection, eye, projection.M22 * _size.Y / 2, (float)_size.X / _size.Y, _origin, _lightView, _sunNow, _cascades, _maps, _night, _old, Sway.Most, Farther(projection.M22 * _size.Y / 2, super)), Hills, small);
         if (WoodsDraws.Apart) { foreach (var b in batches) if (b.Full > 0 && b.Shown > 0) Fix(b); }
         else if (small == null) _woods.Fit(batches, _origin);
         if (_instances.VertexCount < _culling.Places.Length) MakeRoom(0);              // batches that share their outlines came, see LineKin

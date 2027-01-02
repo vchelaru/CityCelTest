@@ -220,4 +220,43 @@ public class CullingTests
         Assert.True(copies > 100000 && fading > 100, $"{copies} copies, {fading} that change");
         Assert.True(lines > 500, $"{lines} copies whose outlines another batch draws");
     }
+
+    /// <summary>
+    /// A building changes to its far model where what that model leaves out is as small in the picture as at 250 m in one 720 pixels high, for which the
+    /// far models were made: a larger picture changes later, and one with more pixels for each of the window up to one for one: beyond that they are mixed into the window's. At a fixed 250 m the ribs of a roof were pixels wide at 3840 x 2089 and came all at once (mark 150).
+    /// A small or soft picture keeps the 250 m.
+    /// </summary>
+    [Theory]
+    [InlineData(720, .5f)]
+    [InlineData(720, 1f)]
+    [InlineData(1080, .5f)]
+    [InlineData(1080, 1f)]
+    [InlineData(1080, 2f)]
+    [InlineData(2089, .5f)]
+    [InlineData(2089, 1f)]
+    public void A_building_changes_to_its_far_model_by_the_pixels_it_is_drawn_with(int height, float sharpness)
+    {
+        CityFiles.FindRoot();
+        CelModel house = new(null, CityFiles.Model("zakkyo_48x9"), Folder.Materials), far = new(null, CityFiles.Model("far_zakkyo_48x9"), Folder.Materials);
+        Batch houses = new(house, new Copy[1], true, moves: true) { Far = far };
+        Batch[] batches = [houses];
+        Culling culling = new();
+        culling.MakeRoom(1);
+        var look = Look(new(0, 0, 10), Vector3.UnitX, 14, default);
+        float perMeter = look.PixelsPerMeter * height / 720;
+        look = look with { PixelsPerMeter = perMeter, Farther = CelRenderer.Farther(perMeter, sharpness) };
+        const float made = 720 / 2 * (16 / 9f / .7f) / 250;               // pixels for a meter at 250 m in the picture the far models were made for
+        float changes = 0;
+        for (float away = 100; away < 2000 && changes == 0; away += 5)
+        {
+            houses.Move(0, new(new Vector4(away, 0, 0, 0)), default);
+            culling.Find(batches, look, null, null);
+            Assert.Equal(1, houses.ViewCount.Sum());
+            if (houses.ViewCount[CelRenderer.FarBand] == 1) changes = away - houses.Radius;
+        }
+        float drawn = perMeter * Math.Min(sharpness, 1) / changes;                     // pixels for a meter where the far model takes over
+        Assert.InRange(changes, 245, float.MaxValue);
+        Assert.InRange(drawn, 0, made * 1.03f);
+        if (perMeter * Math.Min(sharpness, 1) >= look.PixelsPerMeter * 720 / height) Assert.InRange(drawn, made * .97f, made * 1.03f);       // and no later than it has to
+    }
 }

@@ -4367,7 +4367,7 @@ static string MarkPanel(string? folder)
         game.Hand = new((int)x, (int)y, 0, default, default, default, default, default);
         var before = See();
         int had = ZMark.Read().Length;
-        Z();
+        Z('z');
         var marks = ZMark.Read();
         if (marks.Length == had) { lines.Add($"{name}: no mark"); return; }
         var mark = marks[^1];
@@ -4417,6 +4417,40 @@ static string MarkPanel(string? folder)
         for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < 1; ) game.RunOneFrame();
         Mark("map", 300, 300, street);
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
+        // the name: z is a letter of it while its box is on the screen, and the key of the mark once the question is answered, on the street and in the window of Esc
+        var (before, recordings) = (game.Session, Directory.CreateTempSubdirectory("name-z").FullName);
+        var log = game.Session = new SessionLog(recordings);
+        try
+        {
+            string Name() => ((ITogether)game).Typed[PauseMenu.Name];
+            string Keys() => $"the keys has {game.Pause.Focused ?? (Gum.Wireframe.InteractiveGue.CurrentInputReceiver == null ? "no box" : "something else")}";
+            for (int i = 0; i < 300; i++) game.RunOneFrame();
+            game.Name("Victor");
+            bool answered = false;
+            game.Pause.AskName(() => answered = true);
+            for (int i = 0; i < 5; i++) game.RunOneFrame();
+            int marks = ZMark.Read().Length;
+            Z('z');
+            lines.Add($"z in the box of the name: {Name()}, {ZMark.Read().Length - marks} marks, {Keys()}");
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.Back);
+            PressKey(game, enter);
+            for (int i = 0; i < 5; i++) game.RunOneFrame();
+            lines.Add($"Enter in it: {Name()}, {(answered ? "answered" : "not answered")}, it is {(game.Pause.Open ? "open" : "closed")}, {Keys()}");
+            Z('z');
+            lines.Add($"z on the street after it: {Name()}, {ZMark.Read().Length - marks} marks, box {ZMark.Read()[^1].Box ?? "none"}");
+            for (int i = 0; i < 300; i++) game.RunOneFrame();
+            PressKey(game, escape);
+            Z('z');
+            Z('z');
+            lines.Add($"z twice in the window of Esc after it: {Name()}, {ZMark.Read().Length - marks} marks, panel {ZMark.Read()[^1].Panel}, {Keys()}");
+            PressKey(game, escape);
+        }
+        finally
+        {
+            game.Session = before;
+            log.Dispose();
+        }
+        foreach (string l in File.ReadLines(log.Path).Where(l => l.Contains(" ! box "))) lines.Add("recorded: " + string.Join(' ', l.Split(' ').Skip(2).Where(w => !w.StartsWith("clock="))));
     }
     finally { down.Remove(z); game.Hand = default; Gum.Forms.FormsUtilities.SetCursor(real); }
     return string.Join('\n', lines);

@@ -141,7 +141,7 @@ A frame has 8.3 ms, for 120 frames per second at 1280 x 720 on an M5 Pro. The bu
 - `Cull` picks the copies in view, square by square: 800 m, then 100 m. What stands completely behind large walls is left out (`Occlusion.cs`). A building hides things only with flat walls of 6 square meters or more in its model.
 - A thing is in a shadow cascade only if its shadow can reach the picture there (`Casts`).
 - Solids are drawn without blending, and the reflections on glass after them. Blending on solids makes the GPU color what is hidden, too.
-- Building types that are seen from far away need `far` in their `.txt`, for the simpler model from 250 m on.
+- Building types that are seen from far away need `far` in their `.txt`, for the simpler model from 250 m on, or from farther in a picture drawn more than 720 pixels high (`CelRenderer.Farther`).
 
 ## A large world
 

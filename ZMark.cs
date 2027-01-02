@@ -8,7 +8,7 @@ namespace CityCelTest;
 /// A place where someone saw surfaces flicker: letting go of Z marks what is under the mouse. marks.txt keeps them all, and "citycli mark"
 /// looks at one again. The app only adds to the file. State: open, or what became of it.
 /// </summary>
-public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, float Wide, Point Size, Point Mouse, double Hour, Vector3 Car, string Under, MarkWeather? Weather = null, System.Numerics.Vector2? Shades = null, string? Note = null, string? Panel = null, string? Over = null)
+public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, float Wide, Point Size, Point Mouse, double Hour, Vector3 Car, string Under, MarkWeather? Weather = null, System.Numerics.Vector2? Shades = null, string? Note = null, string? Panel = null, string? Over = null, string? Box = null, float? Sharp = null)
 {
     const string Intro = """
         # Places marked with Z, where surfaces flicker. The app adds to the end. Each begins with its number and its state:
@@ -41,7 +41,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
 
     // way: direction. wide: degrees from left to right. car: x, y and degrees. shades: see CelRenderer.ShadesAround.
     public override string ToString() => $"{Number} {State}\n  under: {Under}\n  view: " +
-        Text($"eye={Text(Eye, "F4")} way={Text(Way, "F6")} wide={Wide:F2} window={Size.X},{Size.Y} mouse={Mouse.X},{Mouse.Y} hour={Hour:F4} car={Text(Car, "F3")}") + (Shades is { } s ? Text($" shades={s.X:0},{s.Y:0}") : "") + (Panel == null ? "" : $" panel={Word(Panel)}") + (Over == null ? "" : $" over={Word(Over)}") + "\n" + (Weather == null ? "" : $"  weather: {Weather}\n");
+        Text($"eye={Text(Eye, "F4")} way={Text(Way, "F6")} wide={Wide:F2} window={Size.X},{Size.Y} mouse={Mouse.X},{Mouse.Y} hour={Hour:F4} car={Text(Car, "F3")}") + (Shades is { } s ? Text($" shades={s.X:0},{s.Y:0}") : "") + (Panel == null ? "" : $" panel={Word(Panel)}") + (Over == null ? "" : $" over={Word(Over)}") + (Box == null ? "" : $" box={Box}") + (Sharp is { } sharp ? Text($" sharp={sharp}") : "") + "\n" + (Weather == null ? "" : $"  weather: {Weather}\n");
 
     public static ZMark[] Read()
     {
@@ -61,7 +61,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
                 && n.All(x => float.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out _)) ? Array.ConvertAll(n, x => float.Parse(x, CultureInfo.InvariantCulture)) : throw Bad(i);
             Vector3 Three(string name) => Numbers(name, 3) is var n ? new(n[0], n[1], n[2]) : default;
             Point Two(string name) => Numbers(name, 2) is var n ? new((int)n[0], (int)n[1]) : default;
-            var mark = new ZMark(number, head[1].Trim(), Three("eye"), Three("way"), Numbers("wide", 1)[0], Two("window"), Two("mouse"), Numbers("hour", 1)[0], Three("car"), under, Shades: view.ContainsKey("shades") && Numbers("shades", 2) is var from ? new(from[0], from[1]) : null, Panel: view.GetValueOrDefault("panel"), Over: view.GetValueOrDefault("over"));
+            var mark = new ZMark(number, head[1].Trim(), Three("eye"), Three("way"), Numbers("wide", 1)[0], Two("window"), Two("mouse"), Numbers("hour", 1)[0], Three("car"), under, Shades: view.ContainsKey("shades") && Numbers("shades", 2) is var from ? new(from[0], from[1]) : null, Panel: view.GetValueOrDefault("panel"), Over: view.GetValueOrDefault("over"), Box: view.GetValueOrDefault("box"), Sharp: view.ContainsKey("sharp") ? Numbers("sharp", 1)[0] : null);
             // the first marks didn't say it
             if (i + 1 < lines.Length && lines[i + 1].StartsWith("  weather: "))
                 try { mark = mark with { Weather = MarkWeather.Parse(lines[++i]["  weather: ".Length..]) }; }
