@@ -2,6 +2,14 @@
 
 [All topics](README.md)
 
+## 2027-01-02
+
+<a href="2027-01-02-maps-and-interface/map-railway-close.jpg"><img src="2027-01-02-maps-and-interface/map-railway-close.jpg" width="480" alt="The same railway from closer by, where it runs under a road"></a><br>
+The same railway from closer by, where it runs under a road
+
+<a href="2027-01-02-maps-and-interface/map-railway-far.jpg"><img src="2027-01-02-maps-and-interface/map-railway-far.jpg" width="480" alt="A railway over the land on the map that M opens: thicker where it has two tracks, dashes in its tunnel"></a><br>
+A railway over the land on the map that M opens: thicker where it has two tracks, dashes in its tunnel
+
 ## 2027-01-01
 
 <a href="2027-01-01-maps-and-interface/clock-money-shop.jpg"><img src="2027-01-01-maps-and-interface/clock-money-shop.jpg" width="480" alt="A shop shows the money in the same plate, without a label"></a><br>

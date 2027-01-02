@@ -234,12 +234,15 @@ public static class CityMap
         foreach (var s in plan.Seas) yield return Between((s.X0, (s.Y0 + s.Y1) / 2), (s.X1, (s.Y0 + s.Y1) / 2), (float)(s.Y1 - s.Y0), On.Ground, Sea);
         foreach (var f in plan.Freeways)
             foreach (var (a, b) in f.Via.Prepend(End(f.From)).Zip(f.Via.Append(End(f.To)))) yield return Between(a, b, 19, On.Road, Road);
+        foreach (var r in plan.Rails)
+            foreach (var (a, b) in r.Stops.Zip(r.Stops.Skip(1))) if (Stop(a) != Stop(b)) yield return Between(Stop(a), Stop(b), 2 * (float)Wide(Railway.Half), On.Road, Rails);
         foreach (var h in plan.Hubs)
             foreach (var r in h.Roads)
                 for (int i = 0, n = r.Course == null ? 1 : (int)Math.Ceiling((r.B - r.A) / 8); i < n; i++)
                     yield return Between(At(h, r, r.A + (r.B - r.A) * i / n), At(h, r, i == n - 1 ? r.B : r.A + (r.B - r.A) * (i + 1) / n), (float)r.Half * 2, On.Road, Road);
 
         static (double X, double Y) At(Plan h, Road r, double u) => r.At(u, 0) is var (x, y) ? (x + h.X, y + h.Y) : default;
+        static (double X, double Y) Stop(RailStop s) => s.Town is { } h ? (h.X, h.Y) : (s.At.X, s.At.Y);
         static (double X, double Y) End(FreewayEnd e) => At(e.Hub, e.Road, e.Side > 0 ? e.Road.B : e.Road.A);
         static Shape Between((double X, double Y) a, (double X, double Y) b, float wide, On on, Color c)
         {
@@ -247,7 +250,26 @@ public static class CityMap
             return new(on, (a.X + b.X) / 2, (a.Y + b.Y) / 2, Vector2.Normalize(way), way.Length(), wide, c);
         }
     }
-    static readonly Color Rails = new(92, 70, 66);
+    public static readonly Color Rails = new(92, 70, 66);
+    /// <summary>Half of what the map shows of a bed with that half: a little wider, or the map of the whole land loses it.</summary>
+    static double Wide(double half) => half + .8;
+
+    /// <summary>The railways over the land, outside of the towns, which have their own. A road that they run under lies over them. over: only where they cross one on it or above it. In a tunnel: pale dashes.</summary>
+    static IEnumerable<Shape> Beds(Region region, bool over)
+    {
+        const double step = 4;
+        foreach (var rail in region.Rails)
+            foreach (var (from, to) in region.Open(rail))
+                for (double a = from; a < to; a += step)
+                {
+                    double b = Math.Min(a + step, to), s = (a + b) / 2;
+                    bool tunnel = rail.Over.Kind(s) == "tunnel";
+                    if (rail.OverRoad(s, 4) != over || tunnel && (int)((a - from) / step) % 4 > 1) continue;
+                    var (x, y) = rail.Line.At(s);
+                    var way = rail.Line.Way(s);
+                    yield return new(On.Road, x, y, new((float)way.X, (float)way.Y), (float)(b - a) + 1.2f, 2 * (float)Wide(rail.Bed.HalfAt(s)), tunnel ? Color.Lerp(Rails, Color.White, .4f) : Rails);
+                }
+    }
     static readonly Color Sea = new(60, 130, 210);
 
     /// <summary>All that a map of the land shows, in the order to paint it. The map that M opens and the small one on the dashboard both draw this.</summary>
@@ -270,7 +292,8 @@ public static class CityMap
                 "pave_stone" => new(236, 220, 190), "pave_asphalt" => new(120, 176, 176), "line" or "dash" or "zebra_x" or "zebra_y" => Road, _ => Ramp(m) ?? new(200, 204, 190),
             }, m.Top);
         foreach (var p in Bent("road")) yield return Lie(On.Road, p, Road);                  // over the sidewalks of the straight ones that it crosses
-        foreach (var p in Bent("ballast").Concat(Bent("deck"))) yield return Lie(On.Road, p.Grow(.8), Rails);      // a little wider, or the map of the whole land loses it
+        foreach (var p in Bent("ballast").Concat(Bent("deck"))) yield return Lie(On.Road, p.Grow(Wide(0)), Rails);
+        foreach (var s in Beds(region, false)) yield return s;
         IEnumerable<Plot> Bent(string kind) => region.Hubs.SelectMany(h => h.Strips).Where(t => t.Kind == kind).SelectMany(t => t.Plots());
         foreach (var kind in new[] { "road", "line" })
             foreach (var t in region.Land.Strips.Where(t => t.Kind == kind))
@@ -284,6 +307,7 @@ public static class CityMap
                     yield return new(kind == "road" ? On.Road : On.Line, x, y, new((float)d.X, (float)d.Y), (float)(e - s) + 1.6f, (float)(left - right), kind != "road" ? Color.White : over?.Kind((s + e) / 2) == "tunnel" ? (int)((s - t.S0) / 8) % 2 == 0 ? Tunnel : Grass : Road);     // over the next one, so that no gap opens in a bend
                 }
             }
+        foreach (var s in Beds(region, true)) yield return s;
         // under the bridges, which are where sidewalks cross it
         foreach (var c in region.Hubs.SelectMany(h => h.Canals))
             foreach (var r in region.All.SelectMany(l => l.Marks).Where(m => m.Kind == "walk").Aggregate(new List<Rect> { c.Area }, (left, m) => left.SelectMany(l => RegionBuilder.Without(l, m.Area)).ToList())) yield return Box(On.Ground, r, new(60, 130, 210));
@@ -356,6 +380,13 @@ public static class CityMap
             var (x, y) = f.Line.At(f.Line.Length / 2, 60);
             var (r, _) = f.Line.Tightest();
             Text($"{f.Plan.Name}: {f.Line.Length:0} m, {f.Line.Length / (100 / 3.6):0} s at 100 km/h, tightest bend {r:0} m", At(x, y), .95f);
+        }
+        foreach (var r in region.Rails)
+        {
+            // beside its longest part outside of the towns
+            var (from, to) = region.Open(r).DefaultIfEmpty((0, r.Length)).MaxBy(o => o.Item2 - o.Item1);
+            var (x, y) = r.Line.At((from + to) / 2, 60);
+            Text($"{r.Plan.Name}: railway, {r.Length:0} m, two tracks on {r.Doubles.Sum(d => d.To - d.From):0} m, tightest bend {r.Line.Tightest().Item1:0} m", At(x, y), .95f);
         }
         // the coordinates of the whole land, for hubs, via points and seas
         void Number(string s, Vector2 at) => sprites.DrawString(font, s, at + new Vector2(3, 1), Color.Black, 0, Vector2.Zero, .8f, SpriteEffects.None, 0);

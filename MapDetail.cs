@@ -109,7 +109,7 @@ sealed class MapDetail(GraphicsDevice device) : IDisposable
             Stroke(d, a, edge, WorldMap.Ink);
         }
         yield return null;
-        WorldMap.Roads(Stroke, region.Freeways, view, unit, size);
+        WorldMap.Ways(Stroke, [region], view, unit, size);
         yield return new(view, size, relief, rough, corners, count);
 
         void Lie(MiniMapLand.Quad q)

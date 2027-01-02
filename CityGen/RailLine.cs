@@ -83,6 +83,9 @@ public sealed class RailLine(RailPlan plan, Curve line, Profile over)
         return (x, y, Over.At(s).Z);
     }
 
+    /// <summary>Whether it crosses a road of the land there, on it or above it, and not below. more: how far beside the road that still counts.</summary>
+    public bool OverRoad(double s, double more) => Meets.Exists(m => m.How != "under" && Math.Abs(m.S - s) < (m.Road.Half + more) / Math.Sin(Math.Max(m.Angle, 15) * Math.PI / 180));
+
     /// <summary>How much the line bends there, in 1/m. To the left it is over 0.</summary>
     public double Bend(double s)
     {
