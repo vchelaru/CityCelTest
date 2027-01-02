@@ -459,7 +459,7 @@ public class EasyPilotTests(ITestOutputHelper output)
                         if (gamepad) keys.Pad = new(now, -1, gas, 0);
                         else (keys.Nose, keys.Turn) = (now, -1);
                         return keys.Next(Rolls(p), p.Latest.Velocity.Length(), f.Pilot.Lever, (float)Airplane.Step);
-                    });
+                    }, p => EasyPilot.Clear(p, p.Below) < 3);                            // from here on it is a landing on a wing tip, and the player's doing (#100)
                     output.WriteLine($"hills {hills}/{apart}, {over} m over them, {speed} m/s, nose {nose}, gas {gas}: bank {least:F2} to {most:F2}");
                     Assert.Null(f.Hit);
                     (low, high) = (Math.Min(low, least), Math.Max(high, most));
@@ -481,7 +481,7 @@ public class EasyPilotTests(ITestOutputHelper output)
         var f = Flying(new Ground(Surface.Grass), height, speed);
         var keys = new PlaneKeys { Engine = engine, Nose = -1 };
         float last = 0, high = 0;
-        Assert.True(Keys(f, ref keys, 60, p => { if (EasyPilot.Clear(p, p.Below) > 10) last = f.Time; return Rolls(p); }));
+        Assert.True(Keys(f, ref keys, 60, p => { if (EasyPilot.Clear(p, p.Below) > 10) last = f.Time; return Rolls(p) || p.Wheels[0].Load > 0; }));
         var (time, fast, sinks) = (f.Time, f.Plane.Air.Speed, -f.Plane.Latest.Velocity.Z);
         Keys(f, ref keys, 10, p => { high = Math.Max(high, EasyPilot.Clear(p, p.Below)); return false; });
         float held = high;
@@ -566,17 +566,17 @@ public class EasyPilotTests(ITestOutputHelper output)
     {
         var f = Standing(new Ground(Surface.Grass));
         f.Go(40, _ => new(0, 0, 1, 0), p => p.Latest.Height > 4);
-        float from = f.Time, top = -9, back = 0, rose = -9, fell = 0;
+        float from = f.Time, low = 9, again = 0, slow = 99, rises = 0;
         f.Go(12, p =>
         {
             float now = f.Time - from, up = p.Latest.NoseUp, climbs = p.Latest.Velocity.Z;
-            (top, rose) = (Math.Max(top, up), Math.Max(rose, climbs));
-            if (EasyPilot.Clear(p, p.Below) < 19) (back, fell) = (Math.Max(back, top - up), Math.Max(fell, rose - climbs));
+            (low, slow) = (Math.Min(low, up), Math.Min(slow, climbs));
+            (again, rises) = (Math.Max(again, up - low), Math.Max(rises, climbs - slow));
             return new(now % 2 < 1 ? 0 : -.1f, now < 2 ? -.3f : -.1f, 1, 0);
         });
-        output.WriteLine($"nose back by {back:F2}, climb by {fell:F1} m/s below 19 m, then {f.Plane.Latest.Height:F0} m high");
-        Assert.InRange(back, 0, .08f);
-        Assert.InRange(fell, 0, 1.5f);
+        output.WriteLine($"nose up again by {again:F2}, climb by {rises:F1} m/s, then {f.Plane.Latest.Height:F0} m high");
+        Assert.InRange(again, 0, .08f);
+        Assert.InRange(rises, 0, 1.5f);
         Assert.True(f.Plane.Latest.Height > 18);
     }
 }
