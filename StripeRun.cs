@@ -14,8 +14,8 @@ namespace CityCelTest;
 /// </summary>
 sealed class StripeRun : Game
 {
-    public const int Wide = 640, High = 360, Row = 320;
-    public const float Speed = 15, Period = 4, Across = 22;
+    public const int Wide = 2560, High = 360, Row = 320;
+    public const float Speed = 15, Period = 11.5f, Across = 63;
 
     readonly record struct Frame(double Update, double Draw, double Handed, double Shown, double Given, double Place, bool Active, bool Read, bool Fixed);
 

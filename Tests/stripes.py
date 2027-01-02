@@ -4,7 +4,7 @@ import sys, os, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 folder = sys.argv[1]
-WIDE, ACROSS, PERIOD, SKIP = 640, 22.0, 4.0, 10          # as in StripeRun.cs; the first frames load
+WIDE, ACROSS, PERIOD, SKIP = 2560, 63.0, 11.5, 10          # as in StripeRun.cs; the first frames load
 lines = open(os.path.join(folder, "frames.csv"), encoding="utf-8").read().splitlines()
 facts = lines[0][2:]
 data = np.array([[float(v) for v in l.split(",")] for l in lines[2:]])
