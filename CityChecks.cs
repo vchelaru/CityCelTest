@@ -27,7 +27,7 @@ public static class CityChecks
             if (wrong.Count > 0) open.LandWrong();
             return wrong;
         }
-        var first = new[] { Ask(() => Dropped(region)), Ask(() => Faceless(region, open)), Ask(() => OffLevel(region.Plan)), Ask(() => Lifted(region.Plan)), Ask(() => Raised(region.Plan)), Ask(() => Buried(region)), Ask(() => Blocked(region, world, open)), Ask(() => Standing(region, map, world, open)), Ask(() => CloseCrossings(map)),
+        var first = new[] { Ask(() => Dropped(region)), Ask(() => RailCheck.Run(region)), Ask(() => Faceless(region, open)), Ask(() => OffLevel(region.Plan)), Ask(() => Lifted(region.Plan)), Ask(() => Raised(region.Plan)), Ask(() => Buried(region)), Ask(() => Blocked(region, world, open)), Ask(() => Standing(region, map, world, open)), Ask(() => CloseCrossings(map)),
             Ask(() => CutOff(map)), Ask(() => StreetChecks.Slow(map)), Ask(() => StreetChecks.Trucks(region, map, world, null, open)), Ask(() => OnRoads(region)), Ask(() => OfLand(() => OverNothing(region))), Ask(() => OfLand(() => ShortRows(region))), Ask(() => OfLand(() => Banks(region))), Ask(() => Jumps(region, map, open).ToList() is var jumps ? jumps.Select(j => j.What).Concat(Uneven(region, map, world, jumps.ConvertAll(j => j.At), open)) : []) };
         Task<List<Mistake>> unreachable = Ask(() => Joined(region, world, open) ? [] : Unreachable(region, world)), escapes = Ask(() => Escapes(region, world, open)), drive = Ask(() => Drive(region, world, values, handling, driven, roads.GetAwaiter().GetResult()));
         var found = first.SelectMany(t => t.GetAwaiter().GetResult()).ToList();

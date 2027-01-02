@@ -103,12 +103,19 @@ public sealed class RegionBuilder
         // finding their ways takes long, and none needs another
         if (Beside.Alone) foreach (var f in _plan.Freeways) { Lay(f, Way(f)); yield return null; }
         else foreach (var (f, on) in _plan.Freeways.Zip(Beside.Each(_plan.Freeways.Count, i => Way(_plan.Freeways[i])))) Lay(f, on);
+        foreach (var r in _plan.Rails)
+        {
+            if (_plan.Land == null) _mistakes.Add(new(r.Line, $"{r.Name} needs a land to run over, and there is no land.txt"));
+            else if (LandRailway.Build(_region, r, _mistakes) is { } rail) _region.Rails.Add(rail);
+            yield return null;
+        }
         _plan.Land?.Pass(_region.Freeways);
         // only now, because that cuts the rivers deeper beside a road, too
         foreach (var _ in LandRails.Lay(_region)) yield return null;
         // those over the land found their way by themselves
         if (_plan.Land == null) foreach (var _ in CheckFreeways()) yield return null;
         for (int i = 0; i < _region.Hubs.Count; i++) foreach (var _ in Clear(i)) yield return null;
+        foreach (var h in _region.Hubs) ClearRails(h);
         // the railings run around what is paved
         if (_plan.Land != null && new LandGround(_region) is var ground) foreach (var h in _region.Hubs) { Trim(h, ground); yield return null; }
         for (int i = 0; i < _region.Hubs.Count; i++) { Close(i); yield return null; }
@@ -574,6 +581,18 @@ public sealed class RegionBuilder
     }
 
     /// <summary>Takes out what stands on a freeway: whole lots, and everything else piece by piece. Nothing else in the hub changes.</summary>
+    /// <summary>Takes away the trees and the far towers at the edge of a town where a railway over the land runs, as a road does. Anything else stays, and "citycli check" tells.</summary>
+    void ClearRails(Layout hub)
+    {
+        foreach (var rail in _region.Rails)
+        {
+            if (!rail.Line.Around.Overlaps(hub.Bounds)) continue;
+            foreach (var s in hub.Sections)
+                s.Pieces.RemoveAll(p => (Catalog.Kind(p.Name) switch { "tree" or "crown" => 1.5, "tower" => 24, _ => 0 }) is var room and > 0 && rail.Line.Locate(p.X, p.Y, out double at, out double off) && Math.Abs(off) < rail.Aside(at) + Railway.Land + room
+                    && rail.Over.Kind(at) != "tunnel" && !rail.Towns.Exists(t => at >= t.From && at <= t.To));
+        }
+    }
+
     IEnumerable<object?> Clear(int hub)
     {
         var layout = _region.Hubs[hub];

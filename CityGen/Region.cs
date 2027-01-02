@@ -34,6 +34,8 @@ public sealed class RegionPlan
     public readonly List<Plan> Hubs = new();
     public readonly List<FreewayPlan> Freeways = new();
     public readonly List<Rect> Seas = new();
+    /// <summary>The railways over the land.</summary>
+    public readonly List<RailPlan> Rails = new();
     /// <summary>The land that all of it lies on, or null where it is level.</summary>
     public Landscape? Land;
     /// <summary>A town that thins out into the land around it has no railings: a car can drive on over the fields.</summary>
@@ -57,10 +59,10 @@ public sealed class RegionPlan
     public static RegionPlan Read(string text, List<Mistake> mistakes, IEnumerable<(string Name, string Text)>? sections = null)
     {
         var region = new RegionPlan();
-        var freeways = new List<(string[] Words, int Line)>();            // they can begin at the street of a section
+        var freeways = new List<(string[] Words, int Line)>();            // they can begin at the street of a section, and a railway runs along one in a town
         foreach (var (w, n) in Lines(text))
         {
-            if (w[0] == "freeway") freeways.Add((w, n));
+            if (w[0] is "freeway" or "rails") freeways.Add((w, n));
             else if (w[0] is "hub" or "sea") region.Read(w, n, mistakes);
             else
             {
@@ -94,6 +96,7 @@ public sealed class RegionPlan
     {
         foreach (var h in Hubs) (h.X, h.Y) = (h.X + x, h.Y + y);
         for (int i = 0; i < Freeways.Count; i++) Freeways[i] = Freeways[i] with { Via = Freeways[i].Via.Select(p => (p.X + x, p.Y + y)).ToList() };
+        for (int i = 0; i < Rails.Count; i++) Rails[i] = Rails[i] with { Stops = Rails[i].Stops.Select(s => s.Town != null ? s : s with { At = s.At + new Spot(x, y) }).ToArray() };
         for (int i = 0; i < Seas.Count; i++) Seas[i] = new(Seas[i].X0 + x, Seas[i].Y0 + y, Seas[i].X1 + x, Seas[i].Y1 + y);
     }
 
@@ -159,6 +162,46 @@ public sealed class RegionPlan
                     if (end != null && Freeways.Find(f => f.From == end || f.To == end) is { } other) Bad($"freeway {other.Name} already begins at the {end.Name} end of {end.Hub.Name}.{end.Road.Name}: use another end");
                 var via = w[Math.Min(6, arrow)..arrow].Select(Point).ToList();
                 if (ok) Freeways.Add(new(w[1], w[2], from!, to!, via, line));
+                break;
+            case "rails":
+                if (w.Length < 6 || w[3] is not ("passenger" or "freight" or "both") || w[^1] == "->") { Bad("write it as: rails <name> <name on signs> <passenger|freight|both> [radius=<m>] [grade=<per mille>] [speed=<km/h>] <hub or x,y> -> [double|double=<m>] [bridge|tunnel] [within=<m>] <hub or x,y> ... With the first place again at the end, it is a loop"); break; }
+                if (Rails.Exists(r => r.Name == w[1])) Bad($"there are two railways named '{w[1]}'");
+                double Size(string s, double least, double most)
+                {
+                    if (double.TryParse(s[(s.IndexOf('=') + 1)..], CultureInfo.InvariantCulture, out double v) && v >= least && v <= most) return v;
+                    Bad(FormattableString.Invariant($"'{s}' needs a number from {least} to {most}"));
+                    return least;
+                }
+                var (radius, grade, speed) = (RailRules.Radius, w[3] == "passenger" ? RailRules.Passenger : RailRules.Freight, 80.0);
+                var stops = new List<RailStop>();
+                var (how, tracks, within) = ("", 0.0, 900.0);
+                foreach (var o in w.Skip(4))
+                {
+                    if (o == "->") continue;
+                    if (o.StartsWith("radius=")) radius = Size(o, RailRules.Turnout, 1200);
+                    else if (o.StartsWith("grade=")) grade = Size(o, 5, 60) / 1000;
+                    else if (o.StartsWith("speed=")) speed = Size(o, 20, 130);
+                    else if (o.StartsWith("within=")) within = Size(o, 50, 5000);
+                    else if (o == "double") tracks = double.PositiveInfinity;
+                    else if (o.StartsWith("double=")) tracks = Size(o, 150, 20000);
+                    else if (o is "bridge" or "tunnel") how = o;
+                    else
+                    {
+                        var town = o.Contains(',') ? null : Hubs.Find(h => h.Name == o);
+                        if (town == null && !o.Contains(',')) Bad($"there is no hub '{o}'. Hubs: {string.Join(", ", Hubs.Select(h => h.Name))}");
+                        else if (town is { Railways.Count: 0 }) Bad($"{o} has no railway for the line to run along: give it a line 'railway <x,y> -> station -> <x,y>'");
+                        else if (stops.Count == 0 && (how != "" || tracks > 0)) Bad("what is said about the way to a place stands before that place, and the first one has no way to it");
+                        var (px, py) = town == null ? Point(o) : default;
+                        stops.Add(new(town, new(px, py), how, tracks, within));
+                        (how, tracks, within) = ("", 0, 900);
+                    }
+                }
+                if (how != "" || tracks > 0) Bad("the last words are about the way to a place, and no place follows");
+                if (stops.Count < 2) Bad("a railway needs two places or more");
+                for (int i = 0; i < stops.Count; i++)
+                    for (int j = 0; j < i; j++)
+                        if (stops[i].Town == stops[j].Town && stops[i].At == stops[j].At && !(j == 0 && i == stops.Count - 1 && i > 1)) Bad($"it passes {stops[i].Town?.Name ?? stops[i].At.ToString()} twice");
+                if (ok) Rails.Add(new(w[1], w[2], w[3], stops.ToArray(), radius, grade, speed, line));
                 break;
             case "sea":
                 if (w.Length != 4 || w[2] != "->") { Bad("write it as: sea <x,y> -> <x,y>"); break; }
@@ -237,6 +280,8 @@ public sealed class Region
     public readonly List<Layout> Hubs = new();
     public readonly List<Freeway> Freeways = new();
     public readonly List<TownMouth> Mouths = new();
+    /// <summary>The railways over the land, each with its way through the towns.</summary>
+    public readonly List<RailLine> Rails = new();
     /// <summary>Landmarks and the like that a freeway took away, whole or in part. No reason not to load the city: only "citycli check" tells.</summary>
     public readonly List<Mistake> Dropped = new();
     /// <summary>What stands by itself on the land, those beside a road with their place and turn.</summary>
