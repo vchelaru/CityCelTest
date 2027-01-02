@@ -147,10 +147,11 @@ static class JobRun
         var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0, Map: true)], "out", null, size: new(1280, 720)) { Traffic = true });
         game.ShowMap(false);
         game.Runs = new CityRuns(Array.Empty<string>());
-        game.Name("Alex");
-        var (story, lines) = (game.Story, new List<string>());
-        var shop = story.Book.Spots.First(s => s.Plays != null);
-        var job = story.Book.Played.Find(q => q.Quest.Name == shop.Plays)!;
+        var lines = new List<string>();
+        var shop = game.Story.Book.Spots.First(s => s.Plays != null);
+        var job = game.Story.Book.Played.Find(q => q.Quest.Name == shop.Plays)!;
+        game.Load(GameState.Parse(F($"state job\nat {shop.Place.X},{shop.Place.Y}\nhour 13:00\nmoney 0\n{(job.Opens!.After.Length > 0 ? $"finished {string.Join(' ', job.Opens.After)}" : "")}"))[0]);
+        var story = game.Story;
         var down = (List<Keys>)typeof(Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
         void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
         void Until(Func<bool> there, string what)
@@ -177,9 +178,7 @@ static class JobRun
         }
         void Say(Action go) { Until(() => game.StoryView.Talks, "a line"); game.StoryView.Finish(); go(); }
 
-        story.Remember(job.Opens!.After);
-        game.Purse.Pay(game.Purse.Money);
-        game.At(13);
+        Until(() => !game.StateComes, "the job");
         Stand(shop.Place);
         Hint();
         See("open");
