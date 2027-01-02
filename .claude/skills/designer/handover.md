@@ -13,6 +13,6 @@ Open with the user: tone of the goodbye, tofu lines, shop distance (3:25 from th
 
 Later the same day:
 - User: "Start with 0 yen, not 999999999, or maybe your parents give you some yen, but if so, put it in the story". Story Mode at 0 is sent to jeremy-claude (task 265). Not on main: in this worktree `quests/aunt.csv` has an uncommitted, unchecked draft (Dad: "Here. It's not much, but it's a start." + `pay | 5000`). Run `citycli talk aunt`, then push or drop it.
-- Task 265 still owes: the offer with Accept / Not now and its pay, money in the Esc window, a wrap-up that shows a few seconds and hides by itself, a full tofu run, Aunt Mari's two repair quests.
+- Task 265 still owes: the offer with Yes / No and its pay, money in the Esc window, a wrap-up that shows a few seconds and hides by itself, a full tofu run, Aunt Mari's two repair quests.
 - The Mac is putting the Stories row back in Esc, Story Mode only (branch stories-row).
 - On main: farm text (rule 10), rule 11, title screen 0bc0f025, tofu first part 41811e5c.
