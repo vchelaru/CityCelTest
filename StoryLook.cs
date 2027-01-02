@@ -117,7 +117,7 @@ public sealed partial class StoryView
         _driving.AddChild(all);
         Panel(all, 12, _palette);
         var stack = Stack(all, 16);
-        var title = Text(17, Yellow);
+        var title = Text(17, Orange);
         var step = Text(16, Color.White);
         foreach (var t in new[] { title, step })
         {
@@ -138,7 +138,7 @@ public sealed partial class StoryView
         Panel(all, 12, _palette);
         var stack = Stack(all, 16);
         stack.StackSpacing = 5;
-        var title = Text(19, Yellow);
+        var title = Text(19, Orange);
         (title.X, title.Width, title.WidthUnits) = (8, -16, DimensionUnitType.RelativeToParent);
         stack.AddChild(title);
         var done = Text(17, Done, "Done!");
