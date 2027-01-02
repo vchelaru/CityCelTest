@@ -3,7 +3,7 @@ using CarPhysics;
 using CityCelTest;
 using Xunit;
 
-/// <summary>When the driving camera looks back by itself, and that it is there in one frame. Speeds in m/s, angles in degrees to the left.</summary>
+/// <summary>When the driving camera looks back by itself, and how it turns there. Speeds in m/s, angles in degrees to the left.</summary>
 public class RearLookTests
 {
     const float Fastest = 20 / 3.6f;
@@ -32,17 +32,19 @@ public class RearLookTests
     [InlineData(20)]
     [InlineData(60)]
     [InlineData(240)]
-    public void Rolling_backward_for_a_quarter_of_a_second_cuts_the_view_to_the_back_at_any_frame_rate_and_driving_ahead_cuts_it_again(float rate)
+    public void Rolling_backward_for_a_quarter_of_a_second_turns_the_view_back_at_any_frame_rate_and_driving_ahead_turns_it_again(float rate)
     {
         var car = new Drive(rate);
         Assert.Equal(0, car.Go(-1, -2, .2f));
-        car.Go(-1, -2, .05f);                                    // the frame in which the wait is over
-        Assert.Equal(180, car.Angle, .01f);
+        car.Go(-1, -2, .2f);
+        Assert.InRange(car.Angle, 20, 90);                       // it began .15 s ago, or up to a frame more
+        car.Go(-1, -2, .6f);
+        Assert.InRange(car.Angle, 170, 180);
         car.Go(-1, 0, 5);                                        // it stands
         Assert.Equal(180, car.Angle, .01f);
         car.Go(1, 2, .2f);
         Assert.Equal(180, car.Angle, .01f);
-        car.Go(1, 2, .05f);
+        car.Go(1, 2, 2);
         Assert.Equal(0, car.Angle);
     }
 

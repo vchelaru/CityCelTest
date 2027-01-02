@@ -14,7 +14,7 @@ public sealed class Costs
     readonly record struct Place(string Name, string Time, double Draws, double Triangles, double Bytes, double Colored, double Calls);
 
     const string Budget = "budget.txt";
-    int Warm => Reverse ? 120 : 8;           // the view is the one to the back after 0.3 s
+    int Warm => Reverse ? 120 : 8;           // the view has turned back after 1.05 s
     const int Counted = 4;                 // after a jump both far shadow maps are drawn at once, and things are made at their first use. Later the maps take turns, so an even number
     readonly Place[] _places = Read(File.ReadAllLines(Path.Combine(CityFiles.FindRoot(), Budget)));
     int _place = -1, _n = 1000;                 // past the last frame of a place

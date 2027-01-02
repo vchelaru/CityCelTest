@@ -96,7 +96,6 @@ public sealed partial class CityGame : Game, ITogether
     readonly RideWatch _ride = new();
     readonly CameraSwing _swing = new();
     readonly RearLook _rear = new();
-    bool _cut;                                                          // the view has changed to back or ahead since the camera was last put
     readonly CameraTilt _tilt = new();
     readonly CameraOrbit _orbit = new();
     readonly PlaneCamera _planeCamera = new();
@@ -972,11 +971,11 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>What the arrow keys do: right and ahead from -1 to 1, seen from the car. up: what Home and End add while one is held, from -1 to 1.</summary>
     internal void LookAround(float right, float ahead, float seconds, float up = 0)
     {
-        _cut |= _swing.Turn(right, ahead, seconds, _rear.On);
+        _swing.Turn(right, ahead, seconds, _rear.On);
         _tilt.Turn(up, seconds);
     }
 
-    /// <summary>In reverse the driving camera looks back by itself, from one frame to the next. A scene shows the car from behind, as it was written, and has the camera to itself.</summary>
+    /// <summary>In reverse the driving camera looks back by itself. A scene shows the car from behind, as it was written, and has the camera to itself.</summary>
     void LookBack(bool held, float seconds)
     {
         bool was = _rear.On;
@@ -1206,13 +1205,7 @@ public sealed partial class CityGame : Game, ITogether
         _rise.Follow(s.Height, s.Speed, Uphill(), seconds);
         _ride.Looks(_rise.Z - s.Height, _car.Contacts);
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
-        if (_cut)                                                        // nothing goes on smoothly from the view before
-        {
-            _ride.Placed();
-            _rays.Jump();
-        }
-        Orbit(_cut ? float.PositiveInfinity : seconds);
-        _cut = false;
+        Orbit(seconds);
     }
 
     /// <summary>Draws a car there. paint: 0 for the color of its model. roof: null when it is as the body. Returns the copy of its body.</summary>
