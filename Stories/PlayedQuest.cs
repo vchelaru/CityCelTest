@@ -130,6 +130,7 @@ public sealed partial record PlayedQuest(Quest Quest, (string Point, QuestAction
                         customers.Add(customer.Is);
                     }
                     if (action is QuestActions.Pay { ByWay: true } && !rows.Exists(r => r.Action is QuestActions.Drive)) throw new FormatException("no drive comes above it that it could pay by: write the yen alone, as 1500");
+                    if (action is QuestActions.Tip && (rows.Count == 0 || rows[^1].Action is not QuestActions.Pay { ByMinute: true })) throw new FormatException("a tip is the row right below a row pay with by the minute");
                     if (action is QuestActions.Start && rows.Count > 0) throw new FormatException("start is there twice, or below something else: it is the first row");
                     if (rows.Count > 0 && rows[^1].Action is QuestActions.End) throw new FormatException("nothing comes after end");
                     if (action is QuestActions.Open && rows.Count != 1) throw new FormatException("open is the row right below start");
@@ -143,6 +144,8 @@ public sealed partial record PlayedQuest(Quest Quest, (string Point, QuestAction
             foreach (var gone in nowhere.GroupBy(n => n.Name))
                 mistakes.Add($"{file}, row {string.Join(", ", gone.Select(n => n.Row))}: {NoPlace} '{gone.Key}' on any map");
             if (namesPay > 0 && !rows.Exists(r => r.Action is QuestActions.Pay)) Wrong(namesPay, $"{Story.PayName} is nothing here: the quest has no row with the action pay");
+            for (int i = 0; i < rows.Count; i++)
+                if (rows[i].Action is QuestActions.SayInTime && !rows.Skip(i + 1).Any(r => r.Action is QuestActions.Tip)) Wrong(lines[i], "nothing is in time here: no row with the action tip comes below it");
             for (int i = 0; i < rows.Count; i++)
                 if (rows[i].Action is QuestBeside && !rows.Skip(i + 1).TakeWhile(r => r.Point == rows[i].Point).Any(r => r.Action is QuestActions.Drive))
                     Wrong(lines[i], "no drive comes below it in its point: it stands above the drive that it is said on, as fail does");

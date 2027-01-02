@@ -131,6 +131,7 @@ public sealed partial class Story
     {
         (Playing, _driveTo, _reached, Inside) = (null, null, false, null);
         (_failed, _passTo, Loaded) = (null, null, null);
+        _tip = null;
         _watches.Clear();
         _besides.Clear();
         _kept.Clear();
@@ -156,6 +157,7 @@ public sealed partial class Story
         while (Doing is { } now)
         {
             if (now.Drives && seconds > 0) foreach (var beside in _besides) beside.Driving(this, seconds);
+            if (now.Drives) _driven += seconds;
             if (now.Drives && _watches.Find(w => w.Failed(this, seconds)) is { } watch) Fail(watch);
             else if (!now.Step(this, seconds)) return;
             else if (_failed is not { } f) Enter(_row + 1);
@@ -227,6 +229,7 @@ public sealed partial class Story
     internal void Lead(QuestActions.Drive to)
     {
         (_driveTo, _reached) = (to.Spot, false);
+        Time();
         _used.Remove(to.Spot);
         _progress[Playing!.Quest.Name] = new() { State = QuestState.Active, Step = Playing.Rows.Take(_row).Count(r => r.Action is QuestActions.Drive) };
         Current = Playing.Quest;

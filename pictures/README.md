@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Marks](marks.md) · [Shops](shops.md) · [Maps and interface](maps-and-interface.md) · [Interface](interface.md) · [Quests](quests.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Quests](quests.md) · [Marks](marks.md) · [Shops](shops.md) · [Maps and interface](maps-and-interface.md) · [Interface](interface.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Quests](quests.md)
+
+<a href="quests.md"><img src="2027-01-02-quests/tip-paid-frames.jpg" width="360" alt="Tip: paid in time, 20 frames of 5 seconds: the pay and the tip are two green lines that count over into the total"></a>
 
 ## [Marks](marks.md)
 
@@ -19,10 +23,6 @@ Click a topic to see all its pictures, newest first.
 ## [Interface](interface.md)
 
 <a href="interface.md"><img src="2027-01-02-interface/digits-before-after-frames.jpg" width="360" alt="Money counting, before and after: the digits stay in place (#111)"></a>
-
-## [Quests](quests.md)
-
-<a href="quests.md"><img src="2027-01-02-quests/riku-map-before-after.jpg" width="360" alt="Riku&#x27;s Pizza on the map: before Mrs. Tomo names it and after"></a>
 
 ## [Night](night.md)
 

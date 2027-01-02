@@ -32,6 +32,7 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 | see a free repair | the row `repair`: the sheet has the shop before, presses Enter as the player does, and has it again with the car repaired |
 | make something depend on how often a job was done, or on the car's paint | the conditions `times <job> from 10` and `the car is <look>` in `open`, `refuse`, `say once` and `end if`, see `quests/README.md`. `citycli talk` lists the conditions and the looks |
 | have a line said one time only in a job (a hint, a welcome) | a row `say once`, with conditions before a colon if it waits for something. `citycli talk <job> --text` lists these rows |
+| pay more for a delivery that arrives in time | a row `tip` with `in time` right below `pay` with `by the minute`, and rows `say in time one of` beside the customer's `say one of`, see `quests/README.md`. `citycli talk <job> --text` lists each customer's tip and time |
 | skip a quest for a player who already has what it sends them for | a row `end if` below `open`: `the car is Pizza blue: pizza_job` |
 | open a spot of `talks/` only after a quest of `quests/` (a bed, a shop) | `if <quest> done` below the spot. `citycli talk <quest>` says in one line each that the spot isn't there before the quest and is there after it |
 | try a point in the game | Page Down and Page Up while the quest plays. H loads the changed file and stays at the point |

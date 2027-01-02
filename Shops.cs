@@ -46,7 +46,7 @@ public sealed partial class CityGame
     void TakePurse()
     {
         string mode = _storyMode ? "story_" : "";
-        _purse = new(_storyMode ? _paintPlan.StoryMoney : _paintPlan.Money, _settings, mode) { Moved = yen => _dashboard.Gain(yen) };
+        _purse = new(_storyMode ? _paintPlan.StoryMoney : _paintPlan.Money, _settings, mode) { Moved = (yen, tip) => _dashboard.Gain(yen, tip) };
         _paintJobs = new(_purse, _settings, _paintPlan.Looks, mode);
         _mods = new(_purse, _settings, mode);
         _dashboard?.Gain(0);                                             // nothing of another purse still counts; at the start there is no dashboard yet
@@ -93,6 +93,12 @@ public sealed partial class CityGame
     {
         _purse.Earn(yen);
         Session?.Note(FormattableString.Invariant($"pay quest={_story.Playing?.Quest.Name} yen={yen} money={_purse.Money} end={(_story.Closing ? 1 : 0)}"));
+    }
+    /// <summary>A row of a quest pays a tip on top.</summary>
+    void EarnTip(long yen)
+    {
+        _purse.Tip(yen);
+        Session?.Note(FormattableString.Invariant($"tip quest={_story.Playing?.Quest.Name} yen={yen} money={_purse.Money}"));
     }
     /// <summary>The shop that a quest opened is still open.</summary>
     internal bool QuestShop => _questShop;

@@ -148,7 +148,7 @@ public sealed partial class StoryView
             var all = new List<string>();
             void See(ContainerRuntime part, string text) { if (part.Visible) all.Add(text); }
             See(_hint.All, $"hint {(_press ? $"[{_hintKey}] " : "")}{_hint.Text.Text}");
-            See(_quest.All, $"quest [{_quest.Title.Text} / {_quest.Step.Text}]");
+            See(_quest.All, $"quest [{_quest.Title.Text} / {_quest.Step.Text}{(_quest.Tip.Row.Visible ? $" / Tip {_quest.Tip.Yen.Text} {_quest.Tip.Time.Text}" : "")}]");
             foreach (var (box, name) in new[] { (_talk, "talk"), (_radio, "radio") })
             {
                 var text = box.Text.Text ?? "";
@@ -190,6 +190,7 @@ public sealed partial class StoryView
         if (_shown != _story.Changes) Refresh();
         if (_story.Talk is { Radio: true } && !_asking && _read > 0 && (_read -= seconds) <= 0) _radio.Dialog.Visual.CallClick();
         if (_tell > 0 && (_tell -= seconds) <= 0) ShowQuest();
+        ShowTip(_quest.All.Visible && _tell <= 0 && _story.Doing is { Drives: true } ? _story.Tipped : null);
         if (_asking && _marked != (Marks ? _chosen : -1)) Mark();
         ShowHint();
         _wraps = _quest.All.Visible ? 0 : Math.Max(_wraps - seconds, 0);       // the next quest says what to do there
