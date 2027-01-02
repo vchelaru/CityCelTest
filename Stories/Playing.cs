@@ -58,7 +58,7 @@ public sealed partial class Story
         _wasDone = State(quest.Quest.Name) == QuestState.Done;
         _progress.Remove(quest.Quest.Name);
         if (Over == quest.Quest) Over = null;
-        Playing = quest;
+        (Playing, Gained) = (quest, 0);
         if (row == 0) Enter(0);
         else (_row, _passTo) = (0, row);
         Changes++;

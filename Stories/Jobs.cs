@@ -53,7 +53,7 @@ public static partial class QuestActions
         /// <summary>As an offer says it: "¥1,500", for one by the minute what this delivery pays (yen), or "¥2,000 + ¥400 per 100 m".</summary>
         public string Offered(long yen) => ByMinute ? Story.Money(yen) : Per100 == 0 ? Story.Money(Always) : $"{Story.Money(Always)} + {Story.Money(Per100)} per 100 m";
 
-        public override void Begin(Story story) => story.Pays(story.Paid(this));
+        public override void Begin(Story story) => story.Pay(story.Paid(this));
         public override void Pass(Story story) { }
     }
 
@@ -120,6 +120,15 @@ public sealed partial class Story
     public Func<int, int> Chance { get; init; } = Random.Shared.Next;
     /// <summary>The player gets so many yen.</summary>
     public Action<long> Pays { get; init; } = _ => { };
+    /// <summary>The quest that plays has no drive left: what changes hands now does so at its end, and only that is for the words about what came of it.</summary>
+    public bool Closing => Playing is { } quest && !quest.Rows.Skip(_row).Any(r => r.Action.Drives);
+    /// <summary>What the quest that plays, or the one that just ended, paid at its end. What it paid before a drive was seen when it was paid.</summary>
+    public long Gained { get; private set; }
+    internal void Pay(long yen)
+    {
+        if (Closing) Gained += yen;
+        Pays(yen);
+    }
     /// <summary>Meters of the way from one place to another. What a quest pays by it is known before it begins, and doesn't change with the way that the player takes.</summary>
     public Func<QuestPlace, QuestPlace, float> Way { get; init; } = (_, _) => 0;
     /// <summary>What a row "pay | by the minute" pays by, as shops.txt has it now.</summary>
