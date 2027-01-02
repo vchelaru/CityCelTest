@@ -11,8 +11,8 @@ public sealed partial class CityGame
 {
     ShopPrices _prices = null!;
     Purse _purse = null!;
-    GasBought _gasBought = null!;
-    string _station = "";                                                // the spot of the gas station that is open
+    Bought _gasBought = null!, _repairsBought = null!;                   // at each gas station in liters, at each repair shop in percent of damage
+    string _station = "";                                                // the spot of the gas station or the repair shop that is open
     BillMenu _billMenu = null!;
     string? _shop;                                                       // the one that is open, as in StoryBook.Opened
     bool _questShop, _repairFree;                                        // a quest opened it, and pays for one repair there
@@ -24,7 +24,8 @@ public sealed partial class CityGame
     string DrivenFile => _cars[_driven].File;
     internal BillMenu BillMenu => _billMenu;
     internal Purse Purse => _purse;
-    internal GasBought GasBought => _gasBought;
+    internal Bought GasBought => _gasBought;
+    internal Bought RepairsBought => _repairsBought;
     internal ShopPrices Prices => _prices;
     /// <summary>Of the driven car, in whole percent, 0 only when it is whole.</summary>
     internal int DamagePercent => Condition < 100 ? Math.Max((int)(100 - Condition), 1) : 0;
@@ -48,7 +49,7 @@ public sealed partial class CityGame
         _purse = new(_storyMode ? _paintPlan.StoryMoney : _paintPlan.Money, _settings, mode);
         _paintJobs = new(_purse, _settings, _paintPlan.Looks, mode);
         _mods = new(_purse, _settings, mode);
-        _gasBought = new(_settings, mode);
+        (_gasBought, _repairsBought) = (new("gas", _settings, mode), new("repair", _settings, mode));
     }
 
     /// <summary>At the gas station that is open: what the player pays for a liter there, and how many percent less than the price of shops.txt that is.</summary>
@@ -67,28 +68,31 @@ public sealed partial class CityGame
     {
         _story.Undo("repair", LeaveShop);
         _repairFree = free;
-        _questShop = Open("repair_shop", _story.Book.Spots.Where(s => s.Opens == "repair_shop").MinBy(s => System.Numerics.Vector2.Distance(s.Place, _car.State.InWorld))?.Called);
+        _questShop = Open("repair_shop", RepairSpot?.Called, RepairSpot?.Name ?? "");
         _repairFree &= _questShop;
         Session?.Note($"quest repair {(free ? "free" : "paid")} open={(_questShop ? 1 : 0)}");
     }
 
-    /// <summary>A row of a quest: somebody else has it repaired, at once and without the shop.</summary>
+    /// <summary>The repair shop nearest to the car: the one a quest opens, and that repairs when somebody else has it done.</summary>
+    Spot? RepairSpot => _story.Book.Spots.Where(s => s.Opens == "repair_shop").MinBy(s => System.Numerics.Vector2.Distance(s.Place, _car.State.InWorld));
+
+    /// <summary>A row of a quest: somebody else has it repaired, at once and without the shop. For the nearest shop it counts as any repair.</summary>
     internal void RepairDone()
     {
         Session?.Note($"quest repair done damage={DamagePercent}");
+        _repairsBought.Buy(RepairSpot?.Name ?? "", DamagePercent);
         Repair();
     }
 
-    /// <summary>The player has the money for a repair of this car as it is. Never for a car that no shop repairs.</summary>
-    internal bool CanPayRepair => _prices.Repair(DrivenFile, DamagePercent) is var costs && costs <= _purse.Money && (costs > 0 || DamagePercent == 0);
+    /// <summary>The player has the money for a repair of this car as it is, at the nearest shop. Never for a car that no shop repairs.</summary>
+    internal bool CanPayRepair => _prices.Repair(DrivenFile, DamagePercent, _repairsBought.At(RepairSpot?.Name ?? "")) is var costs && costs <= _purse.Money && (costs > 0 || DamagePercent == 0);
 
     /// <summary>A row of a quest pays.</summary>
     void Earn(long yen)
     {
         _purse.Earn(yen);
-        _earned += yen;
         _dashboard.Gain(yen);
-        Session?.Note(FormattableString.Invariant($"pay quest={_story.Playing?.Quest.Name} yen={yen} money={_purse.Money}"));
+        Session?.Note(FormattableString.Invariant($"pay quest={_story.Playing?.Quest.Name} yen={yen} money={_purse.Money} end={(_story.Closing ? 1 : 0)}"));
     }
     /// <summary>The shop that a quest opened is still open.</summary>
     internal bool QuestShop => _questShop;
@@ -132,9 +136,11 @@ public sealed partial class CityGame
                 Short: liters < missing ? "Not enough for a full tank" : "");
         }
         int damage = DamagePercent;
-        var (repair, free) = _prices.Repair(DrivenFile, damage, _repairFree);
-        return new("Damage", $"{damage} %", damage / 100f, -damage / 100f, $"−{damage} %", "Repair everything", free ? "This repair is free" : "A percent",
-            free ? "" : ShopPanel.Yen(_prices.Repairs.GetValueOrDefault(DrivenFile)), "Repair", repair, damage == 0 ? "Nothing to repair" : "Not repaired here yet", free);
+        double before = _repairsBought.At(_station);
+        var (repair, free) = _prices.Repair(DrivenFile, damage, before, _repairFree);
+        return new("Damage", $"{damage} %", 1 - damage / 100f, damage / 100f, $"+{damage} %", "Repair everything", free ? "This repair is free" : "A percent",
+            free ? "" : ShopPanel.Yen(_prices.RepairAt(DrivenFile, before)), "Repair", repair, damage == 0 ? "Nothing to repair" : "Not repaired here yet", free,
+            free ? 0 : _prices.RepairOff(before), ShopPanel.Yen(_prices.Repairs.GetValueOrDefault(DrivenFile)));
     }
 
     internal void LeaveShop()
@@ -171,8 +177,10 @@ public sealed partial class CityGame
             }
             else
             {
+                _repairsBought.Buy(_station, DamagePercent);
                 Repair();
-                if (_story.Playing != null) _repaired += bill.Costs;
+                if (_story.Closing) _repaired += bill.Costs;
+                Session?.Note(FormattableString.Invariant($"shop repair shop={_station} yen={bill.Costs} repaired={_repairsBought.At(_station):0.###}"));
                 if (bill.Free) Session?.Note("shop repair free");
                 _repairFree = false;                                     // once
             }

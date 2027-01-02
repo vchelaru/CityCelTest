@@ -188,7 +188,7 @@ public sealed partial class CityGame : Game, ITogether
             for (int n = 0; n < game._barTried.Length; n++) game.TryHealth(n, -1);
             (game.Destination, game._toRoad, game._click) = (null, null, null);
             game._problem = null;                                              // a mistake in the files of the folder before
-            (game._purse, game._paintJobs, game._mods, game._gasBought) = (null!, null!, null!, null!);
+            (game._purse, game._paintJobs, game._mods, game._gasBought, game._repairsBought) = (null!, null!, null!, null!, null!);
             game.LoadShops();
             game.Haze.Set(CityCelTest.Haze.Default);
             Finish(game.LoadCity());
@@ -206,6 +206,10 @@ public sealed partial class CityGame : Game, ITogether
             SynchronizeWithVerticalRetrace = !_runs.Active && !mapOnly && !Hidden.Asked,          // a hidden one would wait forever while the screen is off
         };
         IsFixedTimeStep = false;
+        string[] asked = Web ? [] : Environment.GetCommandLineArgs();           // tools for issue 105, see PopsRun.cs
+        if (asked.Contains("--vsync-off")) _graphics.SynchronizeWithVerticalRetrace = false;
+        if (asked.Contains("--full") || asked.Contains("--full-own")) (_graphics.IsFullScreen, _graphics.HardwareModeSwitch) = (true, asked.Contains("--full-own"));
+        _pops = PopsRun.From(this, asked);
         if (Web) InactiveSleepTime = TimeSpan.Zero;                       // a page can't sleep: without focus it asked for the time for 20 ms in every frame
         _sleeps = InactiveSleepTime;
         IsMouseVisible = true;
@@ -797,6 +801,7 @@ public sealed partial class CityGame : Game, ITogether
         SlowFrames.Begin(Session, _sharpness.Now, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _renderer?.Drawn.X ?? 0, _renderer?.Drawn.Y ?? 0, _ride);
         KeyboardState keys = Keyboard.GetState(), last = _keys;
         if (_robot?.Key is { } pressed) keys = new KeyboardState([.. keys.GetPressedKeys(), pressed]);
+        if (_pops != null) keys = new KeyboardState(_pops.Step(time.ElapsedGameTime.TotalSeconds));
         bool letGoZ = _letGoZ;
         _letGoZ = false;
         bool hidden = _taken || _runs.Active || Hidden.Asked;                                    // then the mouse and the gamepad of this computer are somebody else's: only what a test hands in counts
@@ -1289,6 +1294,9 @@ public sealed partial class CityGame : Game, ITogether
 
     protected override void Draw(GameTime time)
     {
+#if VULKAN
+        if (Hidden.Running) Capture.ToScreen(GraphicsDevice);          // spike of issue 105: from the first draw on
+#endif
         if (_steps != null) { _loading!.Draw(GraphicsDevice, time); return; }          // after the last step the city is drawn below the ring
         if (_mapOnly || _scene == null) return;
         long start = Stopwatch.GetTimestamp();
@@ -1351,6 +1359,8 @@ public sealed partial class CityGame : Game, ITogether
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
         _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung, Sky.Gusts);
         (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted, _renderer.Clouds.Wet, _renderer.Clouds.OnSky) = (Sky.Now.Under(Falls), Sky.Drifted, Haze.OnClouds, Haze.OnSky);
+        var sees = _free ? _fly.Eye : eye;
+        _renderer.Clouds.Above = sees.Z - _near.GroundAt(new Flat(sees.X, sees.Y), sees.Z + 1).Height;
         _renderer.SetTime(_day.Hour, _renderer.Bolts!.Shine(InRain(_day.Look), _day.Hour, _origin));
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour) * (1 - Haze.Wet);
         if (Stage.Now != null) rays = 0;
@@ -1429,6 +1439,9 @@ public sealed partial class CityGame : Game, ITogether
     protected override void EndDraw()
     {
         SlowFrames.Did(FramePart.Hud);                                            // or the map or a shop
+#if VULKAN
+        if (Hidden.Running) GraphicsDevice.SetRenderTarget(null);                 // spike of issue 105: MonoGame hands over the window's own picture, which nobody sees
+#endif
         base.EndDraw();
         SlowFrames.Did(FramePart.Present);
         _queue.Wait();                                                            // before the next frame reads the keys, so that steering shows soon

@@ -212,10 +212,17 @@ sealed class FarBoxes : IDisposable
             _soft.SetValue(2 * Batch.Soft);
             _keep.SetValue(-1f);
             (night ? _night : _day).Apply();
+#if VULKAN
+            (_bind[0], _bind[1]) = (new(_corners), new(_boxes, 0, 1));          // spike of issue 105, as in OwnDraws.Instanced
+            _device.SetVertexBuffers(_bind);
+            _device.Indices = _index;
+            _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, 10, from, t.Boxes.Length);
+#else
             (_bind[0], _bind[1]) = (new(_corners), new(_boxes, from, 1));
             _device.SetVertexBuffers(_bind);
             _device.Indices = _index;
             _device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, 0, 10, t.Boxes.Length);
+#endif
             Draws++;
             Triangles += 10 * t.Boxes.Length;
         }

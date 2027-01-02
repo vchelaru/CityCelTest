@@ -41,7 +41,7 @@ public sealed class RainBuffers : IDisposable
             if (Lines.Length == most) return;
             Places?.Dispose();
             Lines = new RainLine[most];
-            Places = most == 0 ? null : new DynamicVertexBuffer(device, LineLook, most, BufferUsage.WriteOnly);
+            Places = most == 0 ? null : new DynamicVertexBuffer(device, LineLook, VulkanSpike.Some(most), BufferUsage.WriteOnly);
         }
 
         public void Take(int count, System.Numerics.Vector3 color)
@@ -57,9 +57,9 @@ public sealed class RainBuffers : IDisposable
         (_rain, _hail, _color) = (new(device, fx.Techniques["Rain"].Passes[0]), new(device, fx.Techniques["Hail"].Passes[0]), fx.Parameters["RainColor"]);
         (_lies, _white) = (fx.Parameters["HailLies"], fx.Parameters["HailWhite"]);
         (_decksAt, _deckMap) = (fx.Parameters["DecksAt"], fx.Parameters["DeckMap"]);
-        _quad = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
+        _quad = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), VulkanSpike.Some(4), BufferUsage.WriteOnly);
         _quad.SetData(new[] { new Vector3(-1, 0, 0), new Vector3(1, 0, 0), new Vector3(-1, 1, 0), new Vector3(1, 1, 0) });
-        _index = new IndexBuffer(device, IndexElementSize.SixteenBits, 6, BufferUsage.WriteOnly);
+        _index = new IndexBuffer(device, IndexElementSize.SixteenBits, VulkanSpike.Some(6), BufferUsage.WriteOnly);
         _index.SetData(new ushort[] { 0, 1, 2, 2, 1, 3 });
     }
 

@@ -6,7 +6,8 @@
 #                                    The minutes are the meters of its way at 40 km/h
 # gas <yen>                          for a liter
 # tank <liters>                      a gas station counts what the player bought there in these, for every vehicle. Its price falls 3 % for each of the first 5, then 1 % for each
-# repair <file in cars/> <yen>       for each percent of damage. A light bump comes to 1 or 2 %, a hard crash to about 40, a wreck to 100
+# repair <file in cars/> <yen>       for each percent of damage. A light bump comes to 1 or 2 %, a hard crash to about 40, a wreck to 100.
+#                                    A repair shop counts what it repaired for the player, for every car, and its price falls for each 100 % as the gas station's does for each tank
 # mod <name> <yen>                   for one car
 
 delivery 1000 10
@@ -14,12 +15,12 @@ delivery 1000 10
 gas 111
 tank 40
 
-repair kei 20
-repair oldhatch 23
-repair van 30
-repair offroad 38
-repair storm 50
-repair sports 100
-repair super 225
+repair kei 35
+repair oldhatch 40
+repair van 53
+repair offroad 67
+repair storm 88
+repair sports 175
+repair super 394
 
-mod ram_bar 15000
+mod ram_bar 60000

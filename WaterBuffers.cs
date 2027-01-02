@@ -31,10 +31,10 @@ sealed class WaterBuffers : IDisposable
     {
         (_device, _effects) = (device, effects);
         _corners = new WaterVertex[effects.Water.Most];
-        _buffer = new DynamicVertexBuffer(device, Corner, _corners.Length, BufferUsage.WriteOnly);
+        _buffer = new DynamicVertexBuffer(device, Corner, VulkanSpike.Some(_corners.Length), BufferUsage.WriteOnly);
         var index = new ushort[_corners.Length / 4 * 6];
         for (int i = 0; i < index.Length; i++) index[i] = (ushort)(i / 6 * 4 + (i % 6 < 3 ? i % 6 : i % 6 - 2));
-        _index = new IndexBuffer(device, IndexElementSize.SixteenBits, index.Length, BufferUsage.WriteOnly);
+        _index = new IndexBuffer(device, IndexElementSize.SixteenBits, VulkanSpike.Some(index.Length), BufferUsage.WriteOnly);
         _index.SetData(index);
         (_track, _over, _splash) = (fx.Techniques["WaterTrack"].Passes[0], fx.Techniques["WaterOver"].Passes[0], fx.Techniques["Splash"].Passes[0]);
         _color = fx.Parameters["WaterColor"];

@@ -58,17 +58,17 @@ public sealed class EffectBuffers : IDisposable
         _water = new WaterBuffers(device, fx, effects);
         _shards = new ShardBuffers(device, fx, effects.Shards);
         int pieces = effects.Marks.Capacity;
-        _marks = new DynamicVertexBuffer(device, MarkDeclaration, pieces * 4, BufferUsage.WriteOnly);
+        _marks = new DynamicVertexBuffer(device, MarkDeclaration, VulkanSpike.Some(pieces * 4), BufferUsage.WriteOnly);
         _marks.SetData(effects.Marks.Vertices);
         var index = new ushort[pieces * 6];
         for (int i = 0; i < pieces; i++)
             for (int k = 0; k < 6; k++) index[i * 6 + k] = (ushort)(i * 4 + (k < 3 ? k : k - 2));
-        _markIndex = new IndexBuffer(device, IndexElementSize.SixteenBits, index.Length, BufferUsage.WriteOnly);
+        _markIndex = new IndexBuffer(device, IndexElementSize.SixteenBits, VulkanSpike.Some(index.Length), BufferUsage.WriteOnly);
         _markIndex.SetData(index);
-        _quad = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
+        _quad = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), VulkanSpike.Some(4), BufferUsage.WriteOnly);
         _quad.SetData(new[] { new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, -1, 0), new Vector3(1, 1, 0) });
         _copies = new PuffCopy[MostSteam + effects.Puffs.Capacity + MostTrees * Wildfire.Balls];
-        _puffs = new DynamicVertexBuffer(device, PuffDeclaration, _copies.Length, BufferUsage.WriteOnly);
+        _puffs = new DynamicVertexBuffer(device, PuffDeclaration, VulkanSpike.Some(_copies.Length), BufferUsage.WriteOnly);
         (_ball, _ballIndex) = Ball(device);
         (_disc, _discIndex) = Disc(device);
         _smokeCaster = fx.Techniques["SmokeCaster"].Passes[0];
@@ -260,9 +260,9 @@ public sealed class EffectBuffers : IDisposable
 
     static (VertexBuffer, IndexBuffer) Buffers(GraphicsDevice device, List<Vector3> points, List<ushort> index)
     {
-        var vertices = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), points.Count, BufferUsage.WriteOnly);
+        var vertices = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), VulkanSpike.Some(points.Count), BufferUsage.WriteOnly);
         vertices.SetData(points.ToArray());
-        var indices = new IndexBuffer(device, IndexElementSize.SixteenBits, index.Count, BufferUsage.WriteOnly);
+        var indices = new IndexBuffer(device, IndexElementSize.SixteenBits, VulkanSpike.Some(index.Count), BufferUsage.WriteOnly);
         indices.SetData(index.ToArray());
         return (vertices, indices);
     }

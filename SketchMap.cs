@@ -60,7 +60,7 @@ public static class SketchMap
             for (int k = 0; k < cell.Facts.Count; k++) Text(cell.Facts[k], corner + new Vector2(16, 40 + k * 20), 1);
         }
         sprites.End();
-        device.SetRenderTarget(null);
+        Capture.ToScreen(device);
         using var f = File.Create(path);
         target.SaveAsPng(f, w, h);
     }

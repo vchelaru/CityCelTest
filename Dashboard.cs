@@ -607,7 +607,7 @@ public sealed class Dashboard
         renderer.IsDrawingToTransparentTarget = true;                       // so that what lies over each other adds up, and the picture is laid over the scene with AlphaBlend
         Hud.Draw(_keptLayer, size);
         renderer.IsDrawingToTransparentTarget = false;
-        _device.SetRenderTarget(null);
+        Capture.ToScreen(_device);
         _letters = Letters();
         // in pixels, with room for what is drawn beyond a box: the rims of the caps and the outlines of the words
         float unit = size.Y / 720f;

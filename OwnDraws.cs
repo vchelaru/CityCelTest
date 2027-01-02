@@ -35,10 +35,18 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
     {
         if (Draw(vertices, indices, places, start, first, triangles, count)) return true;
         _two[0] = new VertexBufferBinding(vertices);
+#if VULKAN
+        // spike of issue 105: MonoGame's Vulkan takes the offset of a binding, counted in vertices, as bytes (MGG_GraphicsDevice_SetVertexBuffer). The first copy is named at the draw instead.
+        _two[1] = new VertexBufferBinding(places, 0, 1);
+        device.SetVertexBuffers(_two);
+        device.Indices = indices;
+        device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, first, triangles, start, count);
+#else
         _two[1] = new VertexBufferBinding(places, start, 1);
         device.SetVertexBuffers(_two);
         device.Indices = indices;
         device.DrawInstancedPrimitives(PrimitiveType.TriangleList, 0, first, triangles, count);
+#endif
         Drew(vertices, indices, places, start);
         return false;
     }
@@ -47,7 +55,11 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
     /// Off: MonoGame draws everything, also with --monogame-draws. On where it was tried: in a browser, on Windows and on a Mac. --own-draws switches it on elsewhere; on Linux nobody has run
     /// PictureTests.Own_draws_give_the_same_pixels_as_MonoGames_and_are_really_used yet. See PERFORMANCE-TRIED.md.
     /// </summary>
+#if VULKAN
+    internal static bool On = false;          // spike of issue 105: these are calls into OpenGL
+#else
     internal static bool On = OperatingSystem.IsBrowser() || OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+#endif
     /// <summary>What was drawn here since the last Count, which MonoGame's Metrics don't have.</summary>
     internal int Draws, Triangles;
     /// <summary>For tests: whether it drew anything at all, so that nobody thinks it is on while a renamed function has switched it off.</summary>

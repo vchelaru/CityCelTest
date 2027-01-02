@@ -1070,7 +1070,7 @@ static string RainKey(string[] folder)
     game.Runs = new CityRuns(Array.Empty<string>());
     game.Put(StoryPlaces.Find(region.Plan, folder.Length > 1 ? folder[1] : "Alpha.Side at 10")!.Value, MathF.PI / 2);
     var lines = new List<string>();
-    Sliders(game, lines, "clouds", Microsoft.Xna.Framework.Input.Keys.K, game.CloudPanel, () => game.Sky.Now, new(913, 366 + 80 + 50), name =>
+    Sliders(game, lines, "clouds", Microsoft.Xna.Framework.Input.Keys.K, game.CloudPanel, () => game.Sky.Now, new(913, 384 + 80 + 50), name =>
     {
         if (folder.Length == 0 || name is not ("clouds open" or "clouds rain" or "clouds hail" or "clouds reset")) return;
         for (int i = 0; i < 90; i++) game.Drive(default, 1 / 60f);
@@ -3778,7 +3778,7 @@ static void Sliders(CityGame game, List<string> lines, string of, Microsoft.Xna.
     {
         Gum.Forms.FormsUtilities.SetCursor(mouse);
         See("open");
-        At(1108, 207, "", "PrimaryPush");
+        At(1108, 225, "", "PrimaryPush");
         At(1240, 260, "PrimaryDown");
         See("dragged");
         At(1240, 260, "PrimaryClick", "");
@@ -3996,8 +3996,8 @@ static string Story(string[] folder)
 
     Put("Alpha.Side at 10", MathF.PI / 2);
     var (v, k) = (Microsoft.Xna.Framework.Input.Keys.V, Microsoft.Xna.Framework.Input.Keys.K);
-    Sliders(game, lines, "haze", v, game.HazePanel, () => game.Haze.Now, new(1019, 396), Picture);
-    Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, new(913, 366 + 80 + 50), Picture);
+    Sliders(game, lines, "haze", v, game.HazePanel, () => game.Haze.Now, new(1019, 414), Picture);
+    Sliders(game, lines, "clouds", k, game.CloudPanel, () => game.Sky.Now, new(913, 384 + 80 + 50), Picture);
     foreach (var key in new[] { v, k, v, v }) { PressKey(game, key); lines.Add($"panels: haze {game.HazePanel.Open}, clouds {game.CloudPanel.Open}"); }
     Fly(game, lines, See);
     See("away");
@@ -4325,6 +4325,15 @@ static string Shops(string[] folder)
     PressKey(game, d);
     Press(enter, "painted");
     PressKey(game, escape);
+    // a regular: 3 full repairs at this shop by now
+    string shop = game.Story.Book.Spots.Single(p => p.Opens == "repair_shop").Name;
+    game.RepairsBought.Buy(shop, 300 - game.RepairsBought.At(shop));
+    Go("repair_shop", "repair_circle_regular");
+    Hit(1.5f, 20);
+    Press(enter, "repair_regular");
+    Press(enter, "repair_regular_paid");
+    PressKey(game, escape);
+    game.RepairsBought.Buy(shop, -game.RepairsBought.At(shop));
     return string.Join('\n', lines);
 }
 
