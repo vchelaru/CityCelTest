@@ -23,6 +23,9 @@ public sealed partial class CityGame
     TrainBodies? _trainBodies;
     long _stepped;                           // without traffic: since the things began
 
+    /// <summary>For a picture: the trains are drawn where they are at that time, whatever time it is.</summary>
+    public double? TrainsAt { get; set; }
+
     /// <summary>What the trains and the traffic lights go by, in seconds.</summary>
     double Clock => _traffic?.Seconds ?? _stepped * CarPhysics.Car.Step;
 
@@ -33,7 +36,7 @@ public sealed partial class CityGame
     {
         _trafficSettings = Load("traffic.txt", TrafficSettings.Parse) ?? _trafficSettings ?? throw new FormatException(_problem);
         if (OnLand is not { } land) return null;
-        return new Movables(Things.InGame(land.At, (float)(CityFiles.Land(CityFiles.CityTexts())?.Town("Playground")?.Z ?? 0), _runs.Traffic ? _trafficSettings : null, source.Regions.Any(r => r.Plan.Hubs.Exists(h => h.Railways.Count > 0))), Things.Kinds);
+        return new Movables(Things.InGame(land.At, (float)(CityFiles.Land(CityFiles.CityTexts())?.Town("Playground")?.Z ?? 0), _runs.Traffic ? _trafficSettings : null, TrainBodies.For(source.Regions.Select(r => r.Plan))), Things.Kinds);
     }
 
     /// <summary>In the region that is played now, with the things that the car has.</summary>

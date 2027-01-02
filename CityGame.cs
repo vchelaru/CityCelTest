@@ -505,7 +505,7 @@ public sealed partial class CityGame : Game, ITogether
         _around = around;
         if (_car.Things is { } things) _scene.Pushed!.Hide(things, around.Batches);
         _scene.Areas = [.. Shine(around), .. _trains!.Show(around)];
-        _trainBodies?.Use(around.Regions.SelectMany(r => TrainBodies.Of(r.Built.Region)));
+        _trainBodies?.Use(around.Regions.Select(r => r.Built.Region));
         _miniMap.Lands = around.Maps;
         _renderer.Hills.Hills = around.Hills;
         _renderer.Towns.Show(around.FarTowns, around.Towns);
@@ -1162,7 +1162,7 @@ public sealed partial class CityGame : Game, ITogether
             _drawn = _origin;
         }
         DrawTraffic();
-        _trains!.Follow(Math.Max(Clock - CarPhysics.Car.Step * (1 - _car.Share), 0), _origin);
+        _trains!.Follow(TrainsAt ?? Math.Max(Clock - CarPhysics.Car.Step * (1 - _car.Share), 0), _origin);
         DrawPeople();
         _rise.Follow(s.Height, s.Speed, Uphill(), seconds);
         _ride.Looks(_rise.Z - s.Height, _car.Contacts);

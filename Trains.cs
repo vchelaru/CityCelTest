@@ -6,43 +6,71 @@ using Turn = System.Numerics.Quaternion;
 
 namespace CityCelTest;
 
-/// <summary>Draws what moves on the railways of the towns around the car: the trains, and the barriers and lit lamps of the level crossings. Without a railway there it has nothing to draw.</summary>
+/// <summary>
+/// Draws what moves on the railways around the car: the trains of the towns and those that run over the land, and the barriers and lit lamps of the level crossings. Without a railway there it
+/// has nothing to draw.
+/// </summary>
 sealed class Trains(ToGraphics graphics, Palette palette) : IDisposable
 {
-    readonly record struct Post(Timetable Times, int Crossing, double X, double Y, float Height, Turn Turn, bool Signal);
+    readonly record struct Post(IWarns Times, int Crossing, double X, double Y, float Height, Turn Turn, bool Signal);
+    /// <summary>A car of a train and its place in the batch of its model. Line: over the land. Else Way: of a town that stands at X, Y.</summary>
+    readonly record struct Seat(int Batch, int Copy, RailTimes? Line, int Train, Railway? Way, double X, double Y, float Rise, int Number);
 
-    CelModel[]? _models;
-    Batch[] _batches = [];                   // of Railway.Moving
-    readonly List<(Railway Way, double X, double Y, float Rise)> _ways = new();
+    readonly Dictionary<string, CelModel> _models = new();
+    Batch[] _batches = [];                   // of the cars, one for each model, then the barriers and the lamps
+    readonly List<Seat> _seats = new();
     readonly List<Post> _posts = new();
     (double Seconds, Flat Origin) _shown;
 
     /// <summary>What is drawn from now on.</summary>
     public Batch[] Show(Around around)
     {
-        _ways.Clear();
+        _seats.Clear();
         _posts.Clear();
+        var last = _shown;
         _shown = (double.NaN, default);
+        var (models, count) = (new List<string>(), new List<int>());
+        void Sit(string model, Seat seat)
+        {
+            int at = models.IndexOf(model);
+            if (at < 0) { at = models.Count; models.Add(model); count.Add(0); }
+            _seats.Add(seat with { Batch = at, Copy = count[at]++ });
+        }
         foreach (var (_, built, _) in around.Regions)
+        {
             for (int i = 0; i < built.Region.Hubs.Count; i++)
             {
                 var (hub, town) = (built.Region.Plan.Hubs[i], built.Region.Hubs[i]);
                 if (town.Railways.Count == 0 || !around.Towns.Contains(town)) continue;
                 foreach (var way in town.Railways)
                 {
-                    _ways.Add((way, hub.X, hub.Y, (float)town.Rise));       // a railway runs on level ground
+                    // a railway of a town runs on level ground
+                    if (way.Through == null) for (int n = 0; n < Timetable.Cars; n++) Sit(Railway.Moving[n == 0 ? 0 : 1], new(0, 0, null, 0, way, hub.X, hub.Y, (float)town.Rise, n));
                     foreach (var (crossing, p) in way.Posts)
                     {
                         double x = p.X + hub.X, y = p.Y + hub.Y;
                         float height = (float)town.Rise + (built.Region.Ground.IsLow(x, y) ? 0 : GroundMap.Curb);
-                        _posts.Add(new(way.Times, crossing, x, y, height, Turn.CreateFromAxisAngle(Flat3.UnitZ, MathHelper.ToRadians(p.Turn)), Catalog.Kind(p.Name) == "railsignal"));
+                        _posts.Add(new(way.Warns, crossing, x, y, height, Turn.CreateFromAxisAngle(Flat3.UnitZ, MathHelper.ToRadians(p.Turn)), Catalog.Kind(p.Name) == "railsignal"));
                     }
                 }
             }
-        if (_ways.Count == 0) return _batches = [];
-        _models ??= Array.ConvertAll(Railway.Moving, n => new CelModel(graphics, CityFiles.Model(n), palette));
-        int[] count = [_ways.Count, _ways.Count * (Timetable.Cars - 1), _posts.Count, _posts.Count];
-        return _batches = _models.Zip(count).Where(m => m.Second > 0).Select((m, i) => new Batch(m.First, Enumerable.Repeat(Blink.Dark, m.Second).ToArray(), i < 3, moves: true) { Tinted = i < 3 ? Tinted.City : Tinted.Lamp }).ToArray();
+            foreach (var rail in built.Region.Rails)
+                for (int t = 0; t < rail.Times?.Trains.Count; t++)
+                    for (int n = 0; n < rail.Times.Trains[t].Kind.Cars.Length; n++) Sit(rail.Times.Trains[t].Kind.Cars[n].Model, new(0, 0, rail.Times, t, null, 0, 0, 0, n));
+        }
+        if (_seats.Count == 0 && _posts.Count == 0) return _batches = [];
+        Batch Of(string model, int copies, bool shadow, Tinted tinted) => new(Model(model), Enumerable.Repeat(Blink.Dark, Math.Max(copies, 1)).ToArray(), shadow, moves: true) { Tinted = tinted };
+        _batches = [.. models.Select((m, i) => Of(m, count[i], true, Tinted.City)), Of(Railway.Moving[2], _posts.Count, true, Tinted.City), Of(Railway.Moving[3], _posts.Count, false, Tinted.Lamp)];
+        // or they would be gone until the next step
+        if (last.Seconds > 0) Follow(last.Seconds, last.Origin);
+        return _batches;
+    }
+
+    CelModel Model(string name)
+    {
+        if (_models.TryGetValue(name, out var known)) return known;
+        string file = CityFiles.Model(name);
+        return _models[name] = File.Exists(file) ? new(graphics, file, palette) : CityMesh.StandIn(graphics, palette, (float)TrainKind.All.SelectMany(k => k.Cars).First(c => c.Model == name).Half);
     }
 
     /// <summary>Everything where it is at that time of the drive.</summary>
@@ -50,21 +78,19 @@ sealed class Trains(ToGraphics graphics, Palette palette) : IDisposable
     {
         if (_batches.Length == 0 || _shown == (seconds, origin)) return;
         _shown = (seconds, origin);
-        for (int w = 0; w < _ways.Count; w++)
+        foreach (var s in _seats)
         {
-            var (way, hubX, hubY, rise) = _ways[w];
-            for (int i = 0; i < Timetable.Cars; i++)
+            var copy = Blink.Dark;
+            if (s.Line != null)
             {
-                var copy = Blink.Dark;
-                if (way.Times.Car(i, seconds) is { } c)
-                {
-                    // the nose of the model is at -X
-                    copy = new(new Vector4((float)(c.X + hubX - origin.X), (float)(c.Y + hubY - origin.Y), rise + (float)Railway.Stands, MathF.Atan2((float)-c.WayY, (float)-c.WayX)));
-                }
-                if (i == 0) _batches[0].Move(w, copy, origin);
-                else _batches[1].Move(w * (Timetable.Cars - 1) + i - 1, copy, origin);
+                var c = s.Line.Car(s.Train, s.Number, seconds);
+                copy = Copy.Turned(new((float)(c.X - origin.X), (float)(c.Y - origin.Y), (float)(c.Z + Railway.Stands)), Traffic.TrainBodies.Turn(c.WayX, c.WayY, c.WayZ), 0);
             }
+            else if (s.Way!.Times.Car(s.Number, seconds) is { } c)
+                copy = new(new Vector4((float)(c.X + s.X - origin.X), (float)(c.Y + s.Y - origin.Y), s.Rise + (float)Railway.Stands, MathF.Atan2((float)-c.WayY, (float)-c.WayX)));       // the nose of the model is at -X
+            _batches[s.Batch].Move(s.Copy, copy, origin);
         }
+        var (booms, lamps) = (_batches[^2], _batches[^1]);
         for (int i = 0; i < _posts.Count; i++)
         {
             var p = _posts[i];
@@ -73,13 +99,13 @@ sealed class Trains(ToGraphics graphics, Palette palette) : IDisposable
             // as art/japan.py has them: the hinge at the box, on the side that the driver sees. That of the signal swings to the right, and the other one to the left
             const float open = 1.5208f;
             var swing = (p.Signal ? Turn.Identity : Turn.CreateFromAxisAngle(Flat3.UnitZ, MathF.PI)) * Turn.CreateFromAxisAngle(Flat3.UnitY, open * (float)now.Down);
-            _batches[2].Move(i, Copy.Turned(foot + Flat3.Transform(new(p.Signal ? .4f : -.02f, -.28f, 1.05f), p.Turn), p.Turn * swing, 0), origin);
-            _batches[3].Move(i, p.Signal && now.Lit > 0 ? Copy.Turned(foot + Flat3.Transform(new(now.Lit == 1 ? -.34f : .34f, 0, 0), p.Turn), p.Turn, 0) : Blink.Dark, origin);
+            booms.Move(i, Copy.Turned(foot + Flat3.Transform(new(p.Signal ? .4f : -.02f, -.28f, 1.05f), p.Turn), p.Turn * swing, 0), origin);
+            lamps.Move(i, p.Signal && now.Lit > 0 ? Copy.Turned(foot + Flat3.Transform(new(now.Lit == 1 ? -.34f : .34f, 0, 0), p.Turn), p.Turn, 0) : Blink.Dark, origin);
         }
     }
 
     public void Dispose()
     {
-        foreach (var m in _models ?? []) m.Dispose();
+        foreach (var m in _models.Values) m.Dispose();
     }
 }

@@ -260,7 +260,7 @@ public class RailwayTests
         var run = new DriveRun(folder, _ => Ground);
         var at = new Vector2((float)c.Road.At(c.U, 0).X - 1.6f, (float)(c.Road.At(c.U, 0).Y - u));
         run.Begin([("handling.txt", Recording.Read("handling.txt")), ("cars/kei.txt", Recording.Read("cars", "kei.txt"))], [("city.txt", Streets)],
-            Things.InGame(new(5000, 5000), 0, TrafficSettings.Parse(traffic), true), traffic, at, -MathF.PI / 2, _ => 0);
+            Things.InGame(new(5000, 5000), 0, TrafficSettings.Parse(traffic), TrainBodies.Bodies), traffic, at, -MathF.PI / 2, _ => 0);
         for (int i = 0; i < seconds * 120; i++) run.Go(new(gas(i * Car.Step), 0));
         return run;
     }

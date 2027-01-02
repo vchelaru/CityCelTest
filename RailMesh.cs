@@ -35,6 +35,24 @@ sealed partial class CityMesh
         }
     }
 
+    /// <summary>In place of a car whose model isn't made yet: a plain box on its rails, as long as that one will be.</summary>
+    public static CelModel StandIn(ToGraphics graphics, Palette palette, float half)
+    {
+        var mesh = new CityMesh(palette);
+        (Vector3 From, Vector3 To, string Color)[] boxes = [(new(-half + .25f, -1.3f, 1.1f), new(half - .25f, 1.3f, 3.6f), "gray"), (new(-half + 1.5f, -.9f, .25f), new(half - 1.5f, .9f, 1.1f), "black")];
+        foreach (var (a, b, color) in boxes)
+        {
+            Vector3 P(int x, int y, int z) => new(x > 0 ? b.X : a.X, y > 0 ? b.Y : a.Y, z > 0 ? b.Z : a.Z);
+            mesh.Quad(P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1), color);
+            mesh.Quad(P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1), color);
+            mesh.Quad(P(1, 1, 0), P(0, 1, 0), P(0, 1, 1), P(1, 1, 1), color);
+            mesh.Quad(P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), P(1, 0, 1), color);
+            mesh.Quad(P(0, 1, 0), P(0, 0, 0), P(0, 0, 1), P(0, 1, 1), color);
+        }
+        return new(graphics, mesh._v.ToArray(), mesh._i.ToArray(), []);
+    }
+    CityMesh(Palette palette) => (_region, _ground, _palette) = (null!, null!, palette);
+
     /// <summary>A piece of it: ballast, the strip beside it on both sides, and the rails.</summary>
     void Bed(RailLine rail, double s0, double s1, (double From, double To)[] level)
     {

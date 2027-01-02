@@ -8,7 +8,7 @@ public sealed record TrainKind(string Name, TrainCar[] Cars, double Top, double 
 {
     public double Length => Cars.Sum(c => 2 * c.Half);
 
-    static readonly TrainCar Front = new("traincar_front", 7.25, 4.4), Middle = new("traincar", 7.25, 4.4), Wagon = new("flatcar", 10.2, 7);
+    static readonly TrainCar Front = new("traincar_front", Timetable.Apart / 2, 4.4), Middle = new("traincar", Timetable.Apart / 2, 4.4), Wagon = new("flatcar", 10.2, 7);
 
     /// <summary>What the plan can name. A new kind is a line here.</summary>
     public static readonly TrainKind[] All =

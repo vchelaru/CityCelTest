@@ -24,6 +24,10 @@ public sealed class Railway
     /// <summary>The posts of the crossings, each with the number of its crossing. All have a barrier, and those with the sign have lamps. In the plan's coordinates.</summary>
     public readonly List<(int Crossing, Piece Piece)> Posts = new();
     public Timetable Times => _times ??= new(this);
+    /// <summary>Set where a railway over the land with trains of its own runs along these rails: the train of the town doesn't run then, and its crossings wait for those.</summary>
+    public RailCrossings? Through { get; internal set; }
+    /// <summary>When its crossings are shut.</summary>
+    public IWarns Warns => Through != null ? Through : Times;
     Timetable? _times;
 
     /// <summary>How high the rails stand over their bed, and on a level crossing, where they go down to: hardly over the road.</summary>

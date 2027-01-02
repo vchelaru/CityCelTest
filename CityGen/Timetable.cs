@@ -1,19 +1,32 @@
 namespace CityGen;
 
 /// <summary>What a level crossing shows. Lit: which of its two lamps, 1 for the left one as its driver sees it, 2 for the right one, 0 when both are off. Down: how far its barriers are, 0 to 1.</summary>
-public readonly record struct Warning(int Lit, double Down);
+public readonly record struct Warning(int Lit, double Down)
+{
+    const double Blinks = 15, Falls = 4, Falling = 5, Rises = 1, Rising = 4, Beat = .5;       // s: lamps before the train, barriers after the lamps; and after the train
+    /// <summary>s: from so long before a train comes until so long after it has left, it shows something.</summary>
+    internal const double Before = Blinks, After = Rises + Rising;
+
+    /// <summary>At t, for a train that is on the crossing from the one time to the other.</summary>
+    internal static Warning Of(double t, double from, double to)
+    {
+        double since = t - (from - Blinks);
+        if (since < 0 || t > to + Rises + Rising) return default;
+        double down = t > to + Rises ? 1 - (t - to - Rises) / Rising : Math.Clamp((since - Falls) / Falling, 0, 1);
+        return new(t > to + Rises ? 0 : (int)(since / Beat) % 2 + 1, down);
+    }
+}
 
 /// <summary>
 /// When the train of a railway is where. All of it follows from the seconds of the drive, so a recorded drive meets the same train. It comes from one end of the rails, stands at the
 /// station if there is one, and leaves at the other end. At 0 it stands at the station.
 /// </summary>
-public sealed class Timetable
+public sealed class Timetable : IWarns
 {
     /// <summary>Its cars, m from the middle of one to the next, and half of one.</summary>
     public const int Cars = 3;
     public const double Apart = 14.5, Half = 7;
     const double Fast = 14, Rate = 1, Stands = 20, Gap = 60;          // m/s, m/s², and s: at the station, and without a train
-    const double Blinks = 15, Falls = 4, Falling = 5, Rises = 1, Rising = 4, Beat = .5;       // s: lamps before the train, barriers after the lamps; and after the train
     readonly Railway _line;
     readonly double _stop, _stay, _comes, _goes, _period;
     readonly int _way;
@@ -76,9 +89,6 @@ public sealed class Timetable
     public Warning At(int crossing, double seconds)
     {
         var (from, to) = _shut[crossing];
-        double t = Now(seconds), since = t - (from - Blinks);
-        if (since < 0 || t > to + Rises + Rising) return default;
-        double down = t > to + Rises ? 1 - (t - to - Rises) / Rising : Math.Clamp((since - Falls) / Falling, 0, 1);
-        return new(t > to + Rises ? 0 : (int)(since / Beat) % 2 + 1, down);
+        return Warning.Of(Now(seconds), from, to);
     }
 }

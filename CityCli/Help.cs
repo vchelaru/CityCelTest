@@ -152,7 +152,10 @@ static class Help
               <freeway> at <meters> toward <hub> from above
               <hub> from above                             The whole hub, seen from the south.
               <hub> eye <x,y,height> to <x,y,height>       From any place to any other, in the hub's coordinates. The heights count from the sea.
+                                                           With "at <seconds>" behind it, trains and barriers are where they are then.
               land <x,y> <degrees>                         From behind the car, anywhere on the land, in its coordinates. 0 looks east, 90 north.
+              <rails> train <1, 2, ...> at <seconds>       A train of a railway over the land, seen from before it, when the drive is that old. A row of
+                                                           times follows it around.
               map                                          The map that M opens in the game, with the car where the spot before left it.
               map wide <meters>                            The same map with so many meters from left to right. 40000 shows the whole land.
               map click <x,y>                              From behind the car, on the road closest to this place, in the coordinates of the whole land.

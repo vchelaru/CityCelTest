@@ -103,6 +103,7 @@ public sealed class RegionBuilder
         // finding their ways takes long, and none needs another
         if (Beside.Alone) foreach (var f in _plan.Freeways) { Lay(f, Way(f)); yield return null; }
         else foreach (var (f, on) in _plan.Freeways.Zip(Beside.Each(_plan.Freeways.Count, i => Way(_plan.Freeways[i])))) Lay(f, on);
+        foreach (var h in _region.Hubs) foreach (var w in h.Railways) w.Through = null;       // of a town that was built before
         foreach (var r in _plan.Rails)
         {
             if (_plan.Land == null) _mistakes.Add(new(r.Line, $"{r.Name} needs a land to run over, and there is no land.txt"));
@@ -111,6 +112,8 @@ public sealed class RegionBuilder
                 _region.Rails.Add(rail);
                 foreach (var m in rail.Meets.Where(m => m.How == "under").ToArray()) Bridge(rail, m);
                 rail.Times = RailTimes.Build(_region, rail, _mistakes);
+                if (rail.Times is { } times)
+                    foreach (var t in rail.Towns) if (_region.Hubs[t.Hub].Railways[0] is var way) way.Through = RailCrossings.Of(rail, times, t, way, _plan.Hubs[t.Hub].X, _plan.Hubs[t.Hub].Y);
             }
             yield return null;
         }
@@ -594,7 +597,7 @@ public sealed class RegionBuilder
         {
             if (!rail.Line.Around.Overlaps(hub.Bounds)) continue;
             foreach (var s in hub.Sections)
-                s.Pieces.RemoveAll(p => (Catalog.Kind(p.Name) switch { "tree" or "crown" => 1.5, "tower" => 24, _ => 0 }) is var room and > 0 && rail.Line.Locate(p.X, p.Y, out double at, out double off) && Math.Abs(off) < rail.Aside(at) + Railway.Land + room
+                s.Pieces.RemoveAll(p => (Catalog.Kind(p.Name) switch { "tree" or "crown" => 3, "tower" => 24, _ => 0 }) is var room and > 0 && rail.Line.Locate(p.X, p.Y, out double at, out double off) && Math.Abs(off) < rail.Aside(at) + Railway.Land + room
                     && rail.Over.Kind(at) != "tunnel" && !rail.Towns.Exists(t => at >= t.From && at <= t.To));
         }
     }

@@ -137,7 +137,7 @@ public readonly record struct Gate(int Freeway, bool Forward, int Lane);
 public enum Lamp { Red, Yellow, Blue }
 
 /// <summary>Where roads meet: the ways through it, and which of them cars can't use at the same time.</summary>
-public sealed class Crossing(double x, double y, bool lights, bool plain, int number, (Timetable Times, int Number)? rails = null)
+public sealed class Crossing(double x, double y, bool lights, bool plain, int number, (IWarns Times, int Number)? rails = null)
 {
     /// <summary>One where a road runs over rails. Its lights are the lamps and barriers that the train closes.</summary>
     public bool Rails => rails != null;
