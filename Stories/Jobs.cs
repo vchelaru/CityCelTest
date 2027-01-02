@@ -26,6 +26,9 @@ public static partial class QuestActions
         /// <summary>For a drive of so many meters, in whole tens of yen when it goes by them.</summary>
         public long Yen(float meters) => Per100 == 0 ? Always : Always + (long)Math.Round(Per100 * (double)meters / 1000) * 10;
 
+        /// <summary>As an offer says it: "¥1,500", or "¥2,000 + ¥400 per 100 m".</summary>
+        public string Offered => Per100 == 0 ? Story.Money(Always) : $"{Story.Money(Always)} + {Story.Money(Per100)} per 100 m";
+
         public override void Begin(Story story) => story.Pays(story.Paid(this));
         public override void Pass(Story story) { }
     }

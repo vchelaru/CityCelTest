@@ -13,6 +13,12 @@ Open with the user: tone of the goodbye, tofu lines, shop distance (3:25 from th
 
 Later the same day:
 - User: "Start with 0 yen, not 999999999, or maybe your parents give you some yen, but if so, put it in the story". Story Mode at 0 is sent to jeremy-claude (task 265). Not on main: in this worktree `quests/aunt.csv` has an uncommitted, unchecked draft (Dad: "Here. It's not much, but it's a start." + `pay | 5000`). Run `citycli talk aunt`, then push or drop it.
-- Task 265 still owes: the offer with Accept / Not now and its pay, money in the Esc window, a wrap-up that shows a few seconds and hides by itself, a full tofu run, Aunt Mari's two repair quests.
+- Task 265 still owes: the offer with Yes / No and its pay, money in the Esc window, a wrap-up that shows a few seconds and hides by itself, a full tofu run, Aunt Mari's two repair quests.
 - The Mac is putting the Stories row back in Esc, Story Mode only (branch stories-row).
 - On main: farm text (rule 10), rule 11, title screen 0bc0f025, tofu first part 41811e5c.
+
+## Late on 1 January
+- Rules added to CLAUDE.md: the user agrees to the look of new things on the screen first; text that isn't story is as short as it can be. Every offer is title, pay, Yes / No (main c618fedc).
+- Money mock: branch `money-mock`, worktree `../city-wt-money-mock`, pictures in the scratchpad of that session. It waits for the user's verdict; nothing of it is on main. When building it in: `Panels.Plain` is probably not needed (Gum's `TextRuntime.Text` already has no tags on MonoGame), the Esc window shows money twice, and bold can't be seen because all text is bold.
+- Waiting for the user: shorter wordings for goals and spot actions ("Drive to X" to "To X", "Repair your car" to "Repair"); a list, not applied.
+- Gum issue filed: vchelaru/Gum 10072 (values of the Color tag).
