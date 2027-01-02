@@ -376,7 +376,7 @@ public sealed partial class CityGame : Game, ITogether
         _modMenu ??= new PaintMenu();
         _billMenu ??= new BillMenu();
         _sleepMenu ??= new SleepMenu();
-        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle)) { Money = () => _purse.Money, Restarts = () => !_storyMode };
+        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle)) { Restarts = () => !_storyMode };
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
@@ -910,8 +910,13 @@ public sealed partial class CityGame : Game, ITogether
         SlowFrames.Did(FramePart.Input);
         _unseen += seconds;
         var at = _car.State.InWorld;
-        _surroundings!.Follow(new(at, 0), Eye(at));
-        _surroundings.Need(new(at, 0), Eye(at), false);
+        // a plane that crashed looks for its place elsewhere: the land is made there, and nothing moves here meanwhile
+        if (_flight?.Over is { } over) _surroundings!.Follow(new(over, 0), new(over, 0));
+        else
+        {
+            _surroundings!.Follow(new(at, 0), Eye(at));
+            _surroundings.Need(new(at, 0), Eye(at), false);
+        }
         if (Session != null) Session.Input = input;
         SlowFrames.Did(FramePart.Around);
         if (seconds > 0) _braking = Braking(input, _car.State.Speed);      // a picture run draws with a step of no time

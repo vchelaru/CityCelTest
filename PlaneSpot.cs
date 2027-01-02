@@ -118,7 +118,7 @@ public static class PlaneSpot
     }
 
     /// <summary>Whether the plane gets through the piece of Far m around p. In small circles: World looks no farther than 1.5 m around a place, see WorldArea.Widest.</summary>
-    static bool Passes(IWorld near, Vector2 p, Vector2 way, float ground)
+    internal static bool Passes(IWorld near, Vector2 p, Vector2 way, float ground)
     {
         const float radius = 1.45f;
         var side = new Vector2(-way.Y, way.X);

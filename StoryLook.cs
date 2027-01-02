@@ -144,7 +144,7 @@ public sealed partial class StoryView
         var done = Text(17, Done, "Done!");
         done.X = 8;
         stack.AddChild(done);
-        return new(all, title, [Line("Paid to you", Done), Line("Repairs", Failed), Line("Your money", Color.White)]);
+        return new(all, title, [Line("Paid to you", Done), Line("Repairs", Failed)]);
 
         (ContainerRuntime, TextRuntime) Line(string what, Color color)
         {

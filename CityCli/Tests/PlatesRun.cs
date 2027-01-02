@@ -55,7 +55,7 @@ static class PlatesRun
         See("goal");
         story.Leave();
         Frames(30);
-        game.StoryView.WrapUp("Grandma's birthday", 2550, 300, 14550);
+        game.StoryView.WrapUp("Grandma's birthday", 2550, 300);
         See("wrapup");
         return string.Join('\n', lines);
     }
