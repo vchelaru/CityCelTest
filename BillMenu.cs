@@ -14,7 +14,7 @@ namespace CityCelTest;
 /// What the gas station and the repair shop show: one thing to pay for, a bar that says how much of it there is and what paying changes, the total, the price of one,
 /// and the money after it.
 /// </summary>
-public sealed class BillMenu : ShopPanel
+public sealed class BillMenu(MoneyCount count) : ShopPanel(count)
 {
     public enum Order { None, Pay, Leave }
     /// <summary>
@@ -38,6 +38,7 @@ public sealed class BillMenu : ShopPanel
     {
         Color quiet = colors["chrome"].Mid;
         // the window is as high as its lines, which stand under each other, and a line that says nothing takes no room
+        Fills = false;
         _all = Begin(title, 0, money, colors);
         var lines = Bare();
         (_all.HeightUnits, lines.Y, lines.Width, lines.Height, lines.HeightUnits, lines.ChildrenLayout) = (DimensionUnitType.RelativeToChildren, 34, Full, 0, DimensionUnitType.RelativeToChildren, ChildrenLayout.TopToBottomStack);
@@ -97,9 +98,10 @@ public sealed class BillMenu : ShopPanel
     /// <summary>After paying, or when something has happened to the car.</summary>
     public void Change(Bill bill, long money)
     {
+        ShowMoney(money);
+        if (Fills) { _after = (bill, money); return; }
         if (bill == _bill && money == _money && _measure.Text == bill.Measure) return;
         (_bill, _money) = (bill, money);
-        ShowMoney(money);
         bool due = bill.Costs > 0 || bill.Free, enough = bill.Costs <= money, ofOne = bill.Each != "", less = due && bill.Off > 0 && (ofOne ? bill.Price : Yen(bill.Costs)) != bill.Was;
         (_measure.Text, _value.Text, _service.Text, _pay.Text) = (bill.Measure, bill.Value, due ? bill.Service : bill.Done, bill.Pay);
         _service.Color = due ? Color.White : Green;
@@ -115,18 +117,52 @@ public sealed class BillMenu : ShopPanel
         (_each.Parent!.Visible, _left.Parent!.Visible) = (_each.Text != "", _left.Text != "");
         _pay.Parent!.Visible = due && enough;
         // what there is, and after it what changes
-        float from = Math.Min(bill.Has, bill.Has + bill.Adds) * BarWide, to = Math.Max(bill.Has, bill.Has + bill.Adds) * BarWide, gap = from >= 1 ? 2 : 0;
+        float from = Math.Min(bill.Has, bill.Has + bill.Adds) * BarWide, to = Math.Max(bill.Has, bill.Has + bill.Adds) * BarWide;
         Color color = bill.Adds < 0 ? Red : Green;
+        Bar(from, to, due && bill.Adds != 0, color);
+        _change.Visible = due && bill.Adds != 0;
+        (_change.Text, _change.Color, _change.X) = (bill.Change, color, Math.Clamp(Left + 4 + (from + to) / 2, Left + 38, Full - Left - 38));
+    }
+
+    /// <summary>The white part up to from, and if it shows the hatched part from there to to, in units of the bar.</summary>
+    void Bar(float from, float to, bool shown, Color color)
+    {
+        float gap = from >= 1 ? 2 : 0;
         (_has.Width, _has.Visible) = (from, from >= 1);
         (_part.X, _part.Width) = (4 + from + gap, Math.Max(to - from - gap, 4));
         (_around.X, _around.Width, _around.StrokeColor) = (_part.X, _part.Width, color);
         // round only where a part ends the bar; where two parts meet, or the bar goes on empty, the edge is straight
-        bool shown = due && bill.Adds != 0;
         Ends(_has, 4, shown || from < BarWide - .5f ? 0 : 4);
         Ends(_around, from >= 1 ? 0 : 4, to >= BarWide - .5f ? 4 : 0);
         foreach (var stripe in _stripes) stripe.FillColor = color;
-        _part.Visible = _around.Visible = _change.Visible = due && bill.Adds != 0;
-        (_change.Text, _change.Color, _change.X) = (bill.Change, color, Math.Clamp(Left + 4 + (from + to) / 2, Left + 38, Full - Left - 38));
+        _part.Visible = _around.Visible = shown;
+    }
+
+    float _filled, _fillTo;
+    (Bill Bill, long Money) _after;
+    /// <summary>What was paid for comes: the white part grows into the hatched one, and until it is there the panel shows the bill that was paid, without a key to pay.</summary>
+    internal bool Fills { get; private set; }
+
+    /// <summary>The bill on the screen was paid. What Change brings from now on shows when the bar has filled.</summary>
+    public void Paid()
+    {
+        if (_bill.Adds <= 0) return;
+        (Fills, _filled, _fillTo, _after) = (true, _bill.Has, _bill.Has + _bill.Adds, (_bill, _money));
+        _pay.Parent!.Visible = false;
+    }
+
+    /// <summary>How full the white part is so many seconds later, on its way from has to to: Panels.BarFills of the bar each second, and never past.</summary>
+    internal static float Filled(float has, float to, double seconds) => Math.Min(has + (float)(Panels.BarFills * seconds), to);
+
+    protected override void Step(double seconds)
+    {
+        if (!Fills) return;
+        _filled = Filled(_filled, _fillTo, seconds);
+        float from = _filled * BarWide, to = _fillTo * BarWide;
+        Bar(from, to, to - from >= 7, Green);                            // the hatched part with its line around it needs that much
+        if (_filled < _fillTo) return;
+        Fills = false;
+        Change(_after.Bill, _after.Money);
     }
 
     static void Ends(RectangleRuntime part, float left, float right) =>
@@ -135,7 +171,7 @@ public sealed class BillMenu : ShopPanel
     public Order Press(KeyboardState keys, KeyboardState last, PadPress push)
     {
         bool Pressed(Key k) => keys.IsKeyDown(k) && last.IsKeyUp(k);
-        return Pressed(Key.Escape) || push.B ? Order.Leave : Pressed(Key.Enter) || push.A ? Order.Pay : Order.None;
+        return Pressed(Key.Escape) || push.B ? Order.Leave : !Fills && (Pressed(Key.Enter) || push.A) ? Order.Pay : Order.None;
     }
 
     /// <summary>

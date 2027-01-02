@@ -31,8 +31,7 @@ static class ClockMoneyRun
             See(name);
         }
         Say("drive");
-        game.Purse.Earn(2550);
-        game.Dashboard.Gain(2550);
+        game.Purse.Earn(2550);                                              // the purse itself tells the plate
         // the six steps, by the game's own clock: the plate opens, the line appears, stands, is counted over, goes, and the plate closes
         string before = "";
         bool Line() => game.Dashboard.MoneyShown.Contains('+');
