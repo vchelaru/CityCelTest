@@ -6,6 +6,7 @@ using Xunit;
 using Xunit.Abstractions;
 
 /// <summary>Looking left or right beside a building: the camera climbed and looked down at the car, so that nobody saw what came along the cross road.</summary>
+[Collection("pictures")]
 public class SideLookTests(ITestOutputHelper output)
 {
     static readonly Lazy<(World World, CarValues[] Cars)> Real = new(() =>
@@ -79,6 +80,18 @@ public class SideLookTests(ITestOutputHelper output)
             }
         output.WriteLine($"{n} places, {close} with the eye closer");
         Assert.True(n > 40 && close > n / 4, $"{n} places, {close} with the eye closer");
+    }
+
+    /// <summary>The same in the game, with the real keys and the stick.</summary>
+    [Fact]
+    public void In_the_game_an_arrow_key_and_the_stick_look_level_along_the_road_beside_a_house()
+    {
+        using var f = new CityCli.Tests.Folder(CityCli.Tests.Folder.Plan[..CityCli.Tests.Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("side-look");
+        Assert.True(code == 0, text);
+        output.WriteLine(text);
+        Assert.Equal(["ahead: turned 0, 9 down, the eye 2.5 m high and 6 m away", "right arrow: turned -90, 9 down, the eye 2.5 m high and 1 m away", "left arrow: turned 90, 9 down, the eye 2.5 m high and 6 m away",
+            "stick right: turned -90, 9 down, the eye 2.5 m high and 1 m away", "let go: turned 0, 9 down, the eye 2.5 m high and 6 m away"], text.Split('\n'));
     }
 
     [Fact]

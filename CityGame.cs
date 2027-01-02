@@ -955,6 +955,8 @@ public sealed partial class CityGame : Game, ITogether
     internal float LooksAside => _swing.Angle * 180 / MathF.PI;
     /// <summary>For tests: the way from the car to the eye of the driving camera.</summary>
     internal Vector3 EyeFromCar => Follow().Eye - new Vector3(_car.State.Position.X, _car.State.Position.Y, _car.State.Height);
+    /// <summary>For tests: degrees that the driving camera looks down, with a tilt.</summary>
+    internal float LooksDown { get { var (eye, target, _) = Follow(); return MathF.Atan2(eye.Z - target.Z, Flat.Distance(new(eye.X, eye.Y), new(target.X, target.Y))) * 180 / MathF.PI; } }
     /// <summary>For tests: degrees that the driving camera looks up.</summary>
     internal float LooksUp => _tilt.Angle * 180 / MathF.PI;
 
