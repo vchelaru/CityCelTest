@@ -4,6 +4,15 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-towns/paint-shop-watase-proposed.jpg"><img src="2027-01-01-towns/paint-shop-watase-proposed.jpg" width="480" alt="Proposed: Sumi&#x27;s Paint Shop at the white storehouse on Kaido_nishi in Watase"></a><br>
+Proposed: Sumi's Paint Shop at the white storehouse on Kaido_nishi in Watase
+
+<a href="2027-01-01-towns/gas-station-watase-proposed.jpg"><img src="2027-01-01-towns/gas-station-watase-proposed.jpg" width="480" alt="Proposed: Jiro&#x27;s Gas Station at the filling station on Kaido_nishi in Watase"></a><br>
+Proposed: Jiro's Gas Station at the filling station on Kaido_nishi in Watase
+
+<a href="2027-01-01-towns/map-shops-in-watase.jpg"><img src="2027-01-01-towns/map-shops-in-watase.jpg" width="480" alt="Proposed: gas and paint shops in Watase, where Story Mode begins, beside the repair and mod shops it has"></a><br>
+Proposed: gas and paint shops in Watase, where Story Mode begins, beside the repair and mod shops it has
+
 <a href="2027-01-01-towns/repair-shop-watase-stop.jpg"><img src="2027-01-01-towns/repair-shop-watase-stop.jpg" width="480" alt="Repair shop in Watase: the stop before the metal workshop across from the scrap yard (place repair_shop_watase)"></a><br>
 Repair shop in Watase: the stop before the metal workshop across from the scrap yard (place repair_shop_watase)
 

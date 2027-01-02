@@ -88,7 +88,7 @@ static class DerbyRun
         {
             notice.SetValue(game, null);
             tries();
-            return game.Noticed ?? "nothing";
+            return notice.GetValue(game) is ValueTuple<string, double> said ? said.Item1 : "nothing";          // also when a slow frame took longer than the words stay
         }
         // Enter at the spot of a shop, as somebody who stands there
         string Shop(string opens)
@@ -96,6 +96,7 @@ static class DerbyRun
             if (game.Story.Book.Spots.FirstOrDefault(p => p.Opens == opens) is not { } spot) return "no such shop";
             game.Put(spot.Place, 0, "place");
             Frames(.3);
+            Wait(() => game.Story.Inside == spot && game.Story.SlowEnough, 10);          // on a busy computer that time is a frame or two
             string says = Tried(() => Press(Keys.Enter));
             Frames(.2);
             return $"{(game.PaintMenu.Open || game.BillMenu.Open ? "open" : "closed")}, says {says}";
@@ -104,16 +105,23 @@ static class DerbyRun
         string MapJump()
         {
             var before = game.Car.InWorld;
+            int tries = 0;
             Press(Keys.M);
             var at = game.OnMap(before + new Flat(100, 0));
-            string says = Tried(() =>
+            string says = "nothing";
+            for (bool slow = true; slow && says == "nothing"; )
             {
-                foreach (var button in new[] { ButtonState.Pressed, default, ButtonState.Pressed, default })
+                var clicks = System.Diagnostics.Stopwatch.StartNew();
+                says = Tried(() =>
                 {
-                    game.Hand = new(at.X, at.Y, 0, button, default, default, default, default);
-                    Frame();
-                }
-            });
+                    foreach (var button in new[] { ButtonState.Pressed, default, ButtonState.Pressed, default })
+                    {
+                        game.Hand = new(at.X, at.Y, 0, button, default, default, default, default);
+                        Frame();
+                    }
+                });
+                slow = clicks.Elapsed.TotalSeconds > .3 && ++tries < 20;            // on a busy computer they can be two clicks for the game
+            }
             Frames(.3);
             bool jumps = game.Jumps;
             if (game.ShowsMap) Press(Keys.M);
@@ -158,8 +166,11 @@ static class DerbyRun
             lines.Add($"A A: round {Stage()}, in {string.Join("", game.Round?.In.Select(i => i ? 1 : 0) ?? []).TrimEnd('0')}, wall {(game.GateStands ? "stands" : "none")}");
             Wait(() => told != null, 3);
             if (told != null) annAt = (told.Begins(a).At, told.Begins(a).Heading);
-            Wait(() => game.Jumps, 2);
-            Wait(() => !game.Jumps && game.Cover == 0, 10);
+            // the clock of a round is the real one: on a busy computer the countdown could be over before the car is there, and W would drive
+            void Again(Online.Stage stage, float clock) { if (game.Round is { } round && round.Stage == stage) typeof(Round).GetProperty(nameof(Round.Clock))!.SetValue(round, clock); }
+            void CountAgain() => Again(Online.Stage.Ready, derby.Counts);
+            Wait(() => { CountAgain(); return game.Jumps; }, 2);
+            Wait(() => { CountAgain(); return !game.Jumps && game.Cover == 0; }, 10);
             Press(Keys.W, .5);
             lines.Add(F($"placed: {Off(game.Round!.Begins(0))}, the guest {Flat.Distance(annAt.At, game.Car.InWorld):F0} m away, {Dented()}, stage {Stage()}, with W {MathF.Abs(game.Car.Speed):F1} m/s"));
             See("countdown", "The countdown, all in their places");
@@ -255,8 +266,11 @@ static class DerbyRun
             Wait(() => game.Round is { Stage: Online.Stage.Over }, 5);
             annAt = (derby.After(1, 2).At, 0);                            // where the guest would stand afterwards: beside the own car's place
             lines.Add($"left the bowl: stage {Stage()}, winner {(game.Round?.Winner == a ? "the guest" : "another")}, why {game.Round?.Why[0]}");
+            Again(Online.Stage.Over, derby.Shows);                         // or the result is gone before all three were tried
             lines.Add($"out, repair shop: {Shop("repair_shop")}");
+            Again(Online.Stage.Over, derby.Shows);
             lines.Add($"out, paint shop: {Shop("paint_shop")}");
+            Again(Online.Stage.Over, derby.Shows);
             lines.Add($"out, map jump: {MapJump()}");
             Wait(() => game.Round == null && !game.Jumps && game.Cover == 0, 15);
             Frames(.5);

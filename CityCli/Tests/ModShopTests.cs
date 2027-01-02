@@ -10,14 +10,14 @@ public class ModShopTests
     public void A_ram_bar_is_bought_for_one_car_and_keeps_its_nose_whole_against_cars_but_not_against_walls()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")]);
-        f.Write("talks/shops.txt", "spot mods\nplace Alpha.Side at 40\nradius 5\naction Look at mods for your car\nname Yuki's\nopens mod_shop");
+        f.Write("talks/shops.txt", "spot mods\nplace Alpha.Side at 40\nradius 5\naction Mods\nname Yuki's\nopens mod_shop");
         var told = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["mods", pictures] : ["mods"]);
         Assert.True(told.Code == 0, told.Text);
         var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
         void Has(string step, params string[] parts) => Assert.All(parts, p => Assert.True(said[step].Contains(p), $"{step} without '{p}': {said[step]}"));
         int Triangles(string step) => int.Parse(Regex.Match(said[step], @"triangles (\d+)").Groups[1].Value);
 
-        Has("kei", "outside", "[Enter] Look at mods for your car", "money 999999999", "bar False");
+        Has("kei", "outside", "[Enter] Mods", "money 999999999", "bar False");
         Has("open", ">[Ram bar ¥120,000]", "Enter Buy", "money 999999999", "bar False");
         Has("left", "outside", "money 999999999", "bar False");
         Has("bought", ">[Ram bar Owned]", "Enter nothing", "money 999879999", "bar True");

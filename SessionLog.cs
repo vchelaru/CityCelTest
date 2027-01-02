@@ -62,11 +62,14 @@ public sealed class SessionLog : IDisposable
         # "signal": the blinker of the driven car from there on. side: 1 left, -1 right, 0 off. by: a tap of its key or button, steering to the other side, or the end of the turn that it was for. A replay leaves it out.
         # "gas": liters in the tank from there on. Recordings from before there was a tank have none, and their car never runs dry.
         # "sky", "haze": the sliders of the panels on K and V from there on. "strike": a lightning, by the storm or the button. A replay leaves these out, because the car doesn't feel them.
+        # "rain": gone: nearly no drop is in the picture though it rains on, as under a roof, until it is back. usual: how many there were before. land: seconds since a part of the land came or went.
         # "frames": of the last ten seconds, in ms. mean, the worst 1 % and the longest. present: until the screen took it, card: waited for the card, main: all else.
         # sharpness: as chosen in the window of Esc. A replay leaves it out.
         # Then the ride in those ten seconds, which is calm at 0: eye: cm, the most that the way from the car to the camera changed from one frame to the next. look: the same for the
         # height that the camera looks at, above the car's. hops: frames in which no wheel carried, of those with all wheels over road. lost: % of the steps with all
         # wheels over road in which one carried nothing. A car that chatters on a smooth road has lost far above 0, and a camera that jerks has eye and look of several cm.
+        # What held the camera, the most of each: moved: m that a wall, a tunnel or the ground kept the eye from where it wants to be. around: degrees that it went around the car along a wall.
+        # down: degrees that it looked down, 9 with nothing in its way.
         # "hit": of the driven car. speed: what it lost or gained, m/s, and one up to the limit is harmless. at, way: seen from the car, x ahead. wide, high: of what was hit, m.
         # "wheels": of a car that has come to lie on its side, roof or nose (why=lies), or one of whose wheels is drawn beside its arch (why=beside), once each time. car: own, player or thing, and its number
         # (of a thing among all things, as the cars of the traffic are). up: how far its top points up, 1 to -1. Then each wheel, front left, front right, rear left, rear right: where its middle
@@ -107,6 +110,8 @@ public sealed class SessionLog : IDisposable
         # all things, kind: what it is, at: where it lay, x, y in the world, height. Once more after ten seconds without. A replay leaves it out.
         # "world": what it is made of after the start and after H, as three numbers: text (the files of the city, the cars and the weather), land (the ravines and roads as read or made then), code (what builds the
         # world). Whoever joins needs the same three. "differs" at a search, a join or "online other world" names those that are not, with the numbers here and there.
+        # A line with ~ is the plane after the step with that number. nose, turn: the keys held, 1 up and left. pad: the same of the gamepad. stick: what came to the easy flying of it (climb, turn, power, slow). most: the bank
+        # that it may have now, asks: the one it goes for, radians, left above 0. clear: m from the wheels to the ground. So a bank that goes back says whether the key was let go or the easy flying did it.
         # A line with ! is something else that changed the car, before the step with that number: "placed" somewhere (height: of the ground there, if not 0), H, or the text files it
         # runs on from there. A file begins with "> " and its name, and each of its lines with "| ".
 
@@ -185,6 +190,13 @@ public sealed class SessionLog : IDisposable
     {
         if (e.Files.Count > 0) Uses(e.Kind, e.Files);
         else Note(e.Text.Split(" clock=")[0]);
+    }
+
+    /// <summary>The plane after the step that comes next: the car that it carries along writes its own after it.</summary>
+    public void Flies(in PlanePhysics.PlaneKeys keys, in PlanePhysics.Stick stick, in PlanePhysics.EasyPilot pilot, PlanePhysics.Airplane plane)
+    {
+        var s = plane.Latest;
+        Add(new(default, string.Create(CultureInfo.InvariantCulture, $"{_steps + 1} ~ nose={keys.Nose} turn={keys.Turn} pad={keys.Pad.Climb},{keys.Pad.Turn} stick={stick.Climb},{stick.Turn},{stick.Power},{stick.Slow} bank={s.BankLeft:F3} asks={pilot.Asks:F3} most={pilot.Most:F3} up={s.NoseUp:F3} heading={s.Heading:F3} height={s.Height:F2} clear={PlanePhysics.EasyPilot.Clear(plane, plane.Below):F2} air={plane.Air.Speed:F2} climbs={s.Velocity.Z:F2} lever={pilot.Lever:F2}\n")));
     }
 
     /// <summary>Something other than driving, which comes before the next step.</summary>

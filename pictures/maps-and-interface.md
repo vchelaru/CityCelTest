@@ -4,6 +4,21 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-maps-and-interface/today-4-wrap-up.jpg"><img src="2027-01-01-maps-and-interface/today-4-wrap-up.jpg" width="480" alt="Today&#x27;s interface, 4: the wrap-up after a job. It shows for 7 seconds; after a real job the green amount of 2 is there too"></a><br>
+Today's interface, 4: the wrap-up after a job. It shows for 7 seconds; after a real job the green amount of 2 is there too
+
+<a href="2027-01-01-maps-and-interface/today-3-purse-esc.jpg"><img src="2027-01-01-maps-and-interface/today-3-purse-esc.jpg" width="480" alt="Today&#x27;s interface, 3: the money in the window of Esc, its first line"></a><br>
+Today's interface, 3: the money in the window of Esc, its first line
+
+<a href="2027-01-01-maps-and-interface/today-3-purse.jpg"><img src="2027-01-01-maps-and-interface/today-3-purse.jpg" width="480" alt="Today&#x27;s interface, 3: the money under the clock, always there while driving"></a><br>
+Today's interface, 3: the money under the clock, always there while driving
+
+<a href="2027-01-01-maps-and-interface/today-2-paid.jpg"><img src="2027-01-01-maps-and-interface/today-2-paid.jpg" width="480" alt="Today&#x27;s interface, 2: getting paid. The green amount under the money shows for 6 seconds"></a><br>
+Today's interface, 2: getting paid. The green amount under the money shows for 6 seconds
+
+<a href="2027-01-01-maps-and-interface/today-1-offer.jpg"><img src="2027-01-01-maps-and-interface/today-1-offer.jpg" width="480" alt="Today&#x27;s interface, 1: the offer of a job. Stop in the circle and press Enter; it stays until Yes or No"></a><br>
+Today's interface, 1: the offer of a job. Stop in the circle and press Enter; it stays until Yes or No
+
 <a href="2027-01-01-maps-and-interface/esc-story-free.jpg"><img src="2027-01-01-maps-and-interface/esc-story-free.jpg" width="480" alt="The window of Esc: Story Mode has the row Stories with the list of quests, Free Mode doesn&#x27;t"></a><br>
 The window of Esc: Story Mode has the row Stories with the list of quests, Free Mode doesn't
 

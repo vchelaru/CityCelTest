@@ -19,9 +19,9 @@ public sealed class Joining : Party
     double _began = double.NaN, _asked = double.NegativeInfinity;
     long _sent;
 
-    /// <summary>What the host said that it has, when it refused because of that.</summary>
+    /// <summary>What the host said that it has, when it let this one in or refused because of that.</summary>
     public Same? HostHas { get; private set; }
-    /// <summary>The build and the network version of a host that refused because it has another game. Null: it is from before they were sent.</summary>
+    /// <summary>The build and the network version of the host, once it has let this one in, or refused because it has another game. Null: it is from before they were sent.</summary>
     public (Build Built, ushort Version)? HostRuns { get; private set; }
     public bool Joined => _link != null;
     /// <summary>s since the host was heard last. NaN before it let this one in.</summary>
@@ -34,19 +34,23 @@ public sealed class Joining : Party
     /// <param name="code">Empty: to hear whether the host wants one.</param>
     /// <param name="name">Empty: the host gives it one.</param>
     /// <param name="who">See This.</param>
-    public Joining(IWire wire, SocketAddress host, string code, Same same, string name, ulong who) : base(wire)
+    /// <param name="speaks">Another one only in tests.</param>
+    public Joining(IWire wire, SocketAddress host, string code, Same same, string name, ulong who, Build built = default, Speaks? speaks = null) : base(wire)
     {
         _host = host;
+        var (version, oldest) = speaks ?? Speaks.Here;
         var w = new Writer(_ask = new byte[AskSize]);
         w.Byte((byte)Packet.Ask);
         w.Int(Magic);
-        w.Short(Same.Version);
+        w.Short(version);                                               // up to the nonce all versions have the same, so that every host can refuse
         w.Long(_nonce);
+        w.Short(oldest);
         w.Long(who);
         code = Host.Plain(code);
         w.Text(code.Length <= Host.CodeLetters ? code : "");
         w.Long(same.Files);
         w.Text(name.Trim() == "" ? "" : Clean(name, 0));
+        built.Write(ref w);                                             // behind it there is room: 0 there says that nothing was sent
     }
 
     private protected override void Tell(byte[] message) => _link?.Say(message);
@@ -65,14 +69,21 @@ public sealed class Joining : Party
             {
                 var why = (Why)r.Byte();
                 if (why == Why.Files && r.Left >= sizeof(ulong)) HostHas = new(r.Long());
-                if (why is Why.Version or Why.Files && r.Left >= sizeof(ushort) + Build.Size && r.Short() is var version && Build.Read(ref r) is { } built) HostRuns = (built, version);
+                if (why is Why.Version or Why.Files or > Why.Closed && r.Left >= sizeof(ushort) + Build.Size && r.Short() is var version && Build.Read(ref r) is { } built) HostRuns = (built, version);
                 if (why == Why.Full) _refused = why;                    // maybe somebody there is gone, and the host only doesn't know it yet: it asks again
-                else Over = why is Why.Code or Why.Version or Why.Files ? why : Why.NoAnswer;
+                else Over = why is Why.Code or Why.Version or Why.Files ? why : why > Why.Closed ? Why.Version : Why.NoAnswer;                 // one that this game doesn't know: it is too old
             }
             if (kind != Packet.Welcome) return;
             ulong token = r.Long();
             int number = r.Byte();
             if (!r.Ok || number is 0 or >= Players) return;
+            if (r.Left >= 2 * sizeof(ushort) + Build.Size + sizeof(ulong))
+            {
+                ushort version = r.Short();
+                r.Short();                                              // the oldest that it plays with
+                HostRuns = (Build.Read(ref r)!.Value, version);
+                HostHas = new(r.Long());
+            }
             (_link, Number) = (new(Wire, _host, token) { Heard = Now }, number);
             return;
         }
@@ -100,6 +111,7 @@ public sealed class Joining : Party
         double way = r.Byte() * WayStep;                                // of the other one to the host, as the host measured it: one at home and one far away are in one game
         var pose = Pose.Read(ref r);
         if (!r.Ok || !OnLand(pose) || who == Number || this[who] is not { } p) return;
+        p.Rest = RestOf(ref r, p.Rest);
         p.Car.Delay = who == 0 ? _link!.Delay : way + _link!.Delay + Every / 2;                     // and half of the time that it waits at the host for the next packet
         p.Car.Take(stamp, pose, Now);
     }
@@ -113,7 +125,7 @@ public sealed class Joining : Party
         var (kind, old) = ((Kind)(what & ~IsOld), (what & IsOld) != 0);
         var data = message[Head..];
         if (!_may[who].May(kind, Now, old)) return;
-        if (kind == Kind.Comes) All[who] = new(who, Clean(Encoding.UTF8.GetString(data), who));
+        if (kind == Kind.Comes) All[who] = new(who, Clean(Named(data), who), VersionOf(data));
         else if (kind == Kind.Goes)
         {
             if (who != 0 || data.Length < 1 || data[0] is 0 or >= Players || data[0] == Number || All[data[0]] is not { } gone) return;

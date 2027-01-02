@@ -91,14 +91,15 @@ public sealed class SessionTests : IDisposable
     public void Without_a_recording_a_listener_hears_of_the_long_frames_only_and_the_part_of_a_frame_can_be_read_from_outside()
     {
         var told = new List<string>();
-        (SlowFrames.Tells, SlowFrames.TellsFrom) = (told.Add, 100);
+        long now = 0;
+        (SlowFrames.Tells, SlowFrames.TellsFrom, SlowFrames.Clock) = (told.Add, 100, () => now);
         try
         {
             void Frame(int ms)
             {
                 SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440);
                 SlowFrames.Did(FramePart.Input);
-                Thread.Sleep(ms);
+                now += ms * Stopwatch.Frequency / 1000;
                 SlowFrames.Did(FramePart.Jump);
             }
             Frame(1);
@@ -109,9 +110,54 @@ public sealed class SessionTests : IDisposable
             Assert.Equal((frame + 4, (int)FramePart.Jump + 1), (Marshal.ReadInt32(SlowFrames.At), Marshal.ReadInt32(SlowFrames.At, sizeof(int))));
             SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440);
             Assert.Equal(0, Marshal.ReadInt32(SlowFrames.At, sizeof(int)));
-            Assert.Contains("jump:1", Assert.Single(told));
+            Assert.Contains("jump:150 ", Assert.Single(told));
+            Assert.DoesNotContain("longest=", told[0]);
+            // the longest step of a frame is named: a turn of loading is many, and one took 8 s in Firefox (#74)
+            SlowFrames.Did(FramePart.Input);
+            foreach (var (what, at, ms) in new[] { ("city", 612f, 20), ("Caster", float.NaN, 160), ("city", 613f, 5) })
+            {
+                long from = now;
+                now += ms * Stopwatch.Frequency / 1000;
+                SlowFrames.Step(what, at, from);
+            }
+            SlowFrames.Did(FramePart.Loading);
+            Frame(120);
+            Assert.EndsWith(" longest=Caster:160", told[1]);
+            Frame(1);
+            Assert.DoesNotContain("longest=", told[2]);
         }
-        finally { (SlowFrames.Tells, SlowFrames.TellsFrom) = (null, 0); SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440); }
+        finally { (SlowFrames.Tells, SlowFrames.TellsFrom, SlowFrames.Clock) = (null, 0, Stopwatch.GetTimestamp); SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440); }
+    }
+
+    /// <summary>The line of the plane says what was held, what came of it and what the easy flying allowed (#90), and the car's steps are read as before.</summary>
+    [Fact]
+    public void Each_step_of_the_plane_is_written_down_with_its_keys()
+    {
+        string path;
+        using (var log = new SessionLog(_folder))
+        {
+            path = log.Path;
+            var plane = new PlanePhysics.Airplane(PlanePhysics.PlaneValues.Cessna172, new Land());
+            plane.Place(plane.Level(50, 300), default, 300, 0);
+            var pilot = PlanePhysics.EasyPilot.Flying(.6f);
+            var keys = new PlanePhysics.PlaneKeys { Nose = -1, Turn = 1 };
+            var car = new Car(CarValues.Parse(CarText), new Land(), Handling.Parse(Rules)) { Stepped = log.Step };
+            for (int i = 0; i < 3; i++)
+            {
+                var stick = keys.Next(false, 50, pilot.Lever, (float)Car.Step);
+                plane.Next(pilot.Fly(plane, stick, plane.Below, (float)Car.Step));
+                log.Flies(keys, stick, pilot, plane);
+                car.Advance(default, Car.Step);
+                if (i == 1) keys.LetGo();
+            }
+        }
+        var read = Session.Read(path);
+        Assert.Equal(3, read.Steps.Count);
+        Assert.Equal(3, read.Flown.Count);
+        Assert.StartsWith("1 ~ nose=-1 turn=1 pad=0,0 stick=-1,1,0,0 bank=", read.Flown[0]);
+        Assert.Contains(" asks=0.785 most=0.785 ", read.Flown[0]);
+        Assert.StartsWith("3 ~ nose=0 turn=0 pad=0,0 stick=0,0,0,0 bank=", read.Flown[2]);
+        Assert.Contains(" asks=0.000 most=0.785 ", read.Flown[2]);
     }
 
     /// <summary>A turn, then a placement before the big jump, and the jump with another car file. Returns the steps as they were driven.</summary>

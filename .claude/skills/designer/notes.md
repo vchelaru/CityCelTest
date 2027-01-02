@@ -234,3 +234,7 @@ The user, 2026-12-31: "can we get one big city that has everything, small parts,
 - Designer's proposals the user liked as a whole: paid at the customer and not back at the shop, and a different customer each time with pay by distance.
 - This job is the first thing that pays, so money is built with it.
 - What the user missed on first playing it, for every quest and job from now on: a quest that is offered asks before it begins and shows what it pays and needs; the pay is shown before and at the moment it is paid, as a number; the player's money can always be found; every quest ends with a wrap-up of what the player got, shown for a few seconds and hidden by itself, so the player drives on and is never stuck on it.
+
+## Proposing a look
+- What the game has today is one candidate and no default. Judge it, say what is weak, and draw whole alternatives beside it; never ask the user to pick between two of today's pieces. (user, 2027-01-01)
+- The interface has no agreed style yet. Pages: branch `ui-guide`, run `ui-guide` in `CityCli/Tests/UiGuideRun.cs` takes the pictures of every piece.

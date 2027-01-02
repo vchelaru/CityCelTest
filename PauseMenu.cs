@@ -64,6 +64,8 @@ public sealed class PauseMenu
     readonly List<(object Key, RectangleRuntime? Mark, TextRuntime? Text, TextBox? Box, Action Do, Action<int>? Turn)> _rows = new();
     readonly Palette _palette;
     readonly Action _restart;
+    /// <summary>False: the row Restart is not there, as in Story Mode, where it would bring the car back for nothing.</summary>
+    public Func<bool> Restarts { get; init; } = () => true;
     readonly Action? _exit;
     readonly ITogether? _together;
     readonly Sharpness? _sharpness;
@@ -259,7 +261,7 @@ public sealed class PauseMenu
             }
             if (Money is { } money) Words([$"Your money: {ShopPanel.Yen(money())}"], _palette["yellow"].Light);
             Row("Resume", () => Open = false);
-            Row("Restart", () => { Open = false; _restart(); });
+            if (Restarts()) Row("Restart", () => { Open = false; _restart(); });
             var (stories, leave, but) = _stories();
             if (leave is { } way)
             {

@@ -85,7 +85,7 @@ public sealed partial class CityGame
 
     void Roofs()
     {
-        if (_houses?.Of != _around) _houses = new(_around);
+        if (_houses?.Of != _around) (_houses, _landCame) = (new(_around), _stepped);
         _houses.Near = _near;
         _roofs.Use(_near, _origin, _world, _houses);
         if (_hail.Shows(_cloudPlan!.Hail)) (_hailRoofs ??= new()).Use(_near, _origin, _world, _houses);
@@ -107,6 +107,21 @@ public sealed partial class CityGame
         if (_hail.Shows(_cloudPlan.Hail)) _hailRoofs!.Around(eye.ToNumerics(), _runs.Active);
         _rainBuffers.Take(_hail, _cloudPlan.Hail, _cloudPlan.Rain, eye, ahead, _origin, _hailRoofs, car, (float)CarPhysics.Car.Step * (1 - _car.Share), Gray(Daylight.Look.Apply(_day.Look.Light, new(1)), _cloudPlan.Rain.Gray), _free ? default : _rain.Rides, skin, body.ToNumerics());
         _rainBuffers.Cover(_near, _world, eye, _origin, _runs.Active);
+        LogRain(_rainBuffers.Count);
+    }
+
+    float _usualRain;                                  // drops in a picture of the last second or so
+    bool _rainGone;
+    long _landCame;                                    // the step in which the land around the car was another
+
+    /// <summary>Into the recording when nearly all rain is gone from the picture while it rains on, and when it is back.</summary>
+    void LogRain(int drops)
+    {
+        if (Falls < .1f) { (_usualRain, _rainGone) = (0, false); return; }
+        bool gone = drops < _usualRain * (_rainGone ? .5f : .25f);
+        if (gone != _rainGone) Session?.Note(FormattableString.Invariant($"rain {(gone ? "gone" : "back")} drops={drops} usual={_usualRain:F0} land={(_stepped - _landCame) * CarPhysics.Car.Step:F2}"));
+        _rainGone = gone;
+        if (!gone) _usualRain += (drops - _usualRain) * .03f;
     }
 
     /// <summary>For PERFORMANCE-TRIED.md: the milliseconds that finding all drops of a downpour in a wind of 38 m/s takes, for these sizes of blocks. 0: without shelter.</summary>

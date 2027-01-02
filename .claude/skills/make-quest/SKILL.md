@@ -39,7 +39,7 @@ The sheet makes each failure happen by itself. Whether a hit or a detour really 
 
 Each of these was a mistake the user found by playing (1 January 2027). Check them before writing a line.
 
-1. **A quest stands alone.** Whichever way it starts, its first screen has somebody say where we go and why. A goal alone ("Drive to Aunt Mari's house") tells the player nothing: they have never heard of her.
+1. **A quest stands alone.** Whichever way it starts, its first screen has somebody say where we go and why. A goal alone ("To Aunt Mari's") tells the player nothing: they have never heard of her.
 2. **A quest never ends in nothing.** Its last line says what the player can do now, or it ends into the next quest. "Go on, take it for a drive!" followed by nothing leaves them with a car and no idea.
 3. **What a line promises, the quest then does.** If Mom says to take the car for a drive, the next thing is that drive, with a goal.
 4. **A long drive isn't silent by accident.** If nobody speaks during it, the lines before it carry it: the player knows who waits at the end and what the drive means.
@@ -49,7 +49,8 @@ Each of these was a mistake the user found by playing (1 January 2027). Check th
 8. **Nothing about time, distance or what will happen is guessed** (principle 8 of `game-design-principles`). Every such line, goal or hint is written after the quest was run and the hour, the lights, the minutes and the meters were read off it: `citycli talk <quest>` and `citycli drive`. Hours in the table prove nothing.
 9. **Every stop gives the player something, and two stops in a row are one** (principle 7). A quest ends where the car stays, and what it opens (a bed, a shop) is reached from there. Before handing over, list the stops in order with what each one gives; a stop with nothing of its own goes.
 10. **Every point the player reaches says something.** On arriving, a line or an instruction tells them they are in the right place and what comes next ("Return home now", or better a line that fits the moment). A goal that silently changes to the next one isn't enough.
-11. **The player agrees to a quest and sees what it gave.** An offered quest asks first, with what it pays and needs. Pay is a number on the screen before and when it is paid. The quest ends with a wrap-up of what the player got, which shows for a few seconds and hides by itself while the player already drives. Only a story that leads into its next part goes on without asking.
+11. **The player agrees to a quest and sees what it gave.** An offered quest asks first, with what it pays. Pay is a number on the screen before and when it is paid. The quest ends with a wrap-up of what the player got, which shows for a few seconds and hides by itself while the player already drives. Only a story that leads into its next part goes on without asking.
+12. **Text that isn't story is as short as it can be.** Goals, hints, offers, notes and buttons take a few words each; only what people say to each other may take room. Every offer has the same form, made by `OfferLines` in `CityQuest.cs`: the title, the pay, Yes and No. No line says what a button already does or what the player finds out by trying, and nothing is said twice.
 
 ## Writing the lines
 
@@ -73,7 +74,7 @@ Write all lines of a quest in one go, as plain text, before any of them goes int
 | Yes. It's time. | It's time. The baby is coming! | Time for what? |
 | *(the camera jumps next door)* | We need a ride! I'll run next door and ask Mr. Sato. | nobody said where we go |
 | I'm sorry to wake you. The baby is on the way. Will you drive us to the doctor? | Hello? Wake up, please! / The baby is coming! Can you drive us to the hospital? | too calm, and three jobs in one line |
-| Drive your neighbors to the doctor *(the goal)* | Drive to the hospital | the player plays themself and isn't necessarily the neighbor here, so they have no "neighbors" |
+| Drive your neighbors to the doctor *(the goal)* | To the hospital | the player plays themself and isn't necessarily the neighbor here, so they have no "neighbors" |
 | We need a car! | We need a ride! | say what they really want: they ask to be driven, nobody gets a car |
 | Of course. Get in! | Of course! Get your wife, I'll start the car! | says what happens next |
 | Born today | What is your name? | a label of ours |

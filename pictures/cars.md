@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-cars/sidelook.jpg"><img src="2027-01-01-cars/sidelook.jpg" width="480" alt="Looking right while coming out between houses. Before, the camera looked down at the car; now it stays level, comes closer and shows the cross road."></a><br>
+Looking right while coming out between houses. Before, the camera looked down at the car; now it stays level, comes closer and shows the cross road.
+
 <a href="2027-01-01-cars/sheet-brakes.jpg"><img src="2027-01-01-cars/sheet-brakes.jpg" width="480" alt="The driven car&#x27;s brake lamps, by day and at night, braking and rolling"></a><br>
 The driven car's brake lamps, by day and at night, braking and rolling
 

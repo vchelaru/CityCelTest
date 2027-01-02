@@ -43,7 +43,7 @@
             <dt>C</dt><dd>free camera</dd>
             <dt>T</dt><dd>next time of day</dd>
             <dt>R</dt><dd>back to the start</dd>
-            <dt>G</dt><dd>choose another car</dd>
+            <dt>G</dt><dd>choose another car or the plane</dd>
         </dl>Needs a keyboard or a gamepad.</div>
         <div id="status"></div>
     </div>
@@ -132,7 +132,11 @@
         addEventListener("keydown", e => { if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault(); });
         canvas.addEventListener("contextmenu", e => e.preventDefault());
 
-        if (!document.createElement("canvas").getContext("webgl2")) fail("This browser has no WebGL2, or it is switched off. The game needs it. A current Chrome, Edge, Firefox or Safari has it.");
+        // The shadow map is the widest picture the game draws into (CelRenderer: ShadowSize * CascadeCount). Firefox with privacy.resistFingerprinting allows 2048,
+        // and MonoGame then ends with "OpenGL framebuffer incomplete".
+        const Widest = 8192, probe = document.createElement("canvas").getContext("webgl2"), allowed = probe && Math.min(probe.getParameter(probe.MAX_TEXTURE_SIZE), probe.getParameter(probe.MAX_RENDERBUFFER_SIZE));
+        if (!probe) fail("This browser has no WebGL2, or it is switched off. The game needs it. A current Chrome, Edge, Firefox or Safari has it.");
+        else if (allowed < Widest) fail(`The game needs textures ${Widest} pixels wide. This browser allows ${allowed}.${navigator.userAgent.includes("Firefox") ? "\nIn Firefox, switch off privacy.resistFingerprinting." : ""}`);
         else try {
             const { dotnet } = await import("./_framework/dotnet.js");
             const { start } = await import("./_monogame/monogame-web-host.js");

@@ -90,14 +90,25 @@ public sealed partial class CityGame
         _turnBegan = start;
         while (_steps != null && Stopwatch.GetElapsedTime(start).TotalMilliseconds < Turn)
         {
-            if (!_steps.MoveNext())
+            long from = SlowFrames.Clock();
+            bool more = _steps.MoveNext();
+            SlowFrames.Step("city", Counted, from);                           // a frame of a second says which step was its longest
+            if (!more)
             {
-                if (_draws?.MoveNext() == true) continue;
+                if (Draw(_draws)) continue;
                 _nightDraws?.Dispose();                                       // the rest waits for the next start, or for the night
                 _steps = null;
             }
             else if (_steps.Current is { } done) Counted += done;
-            else if (_draws?.MoveNext() != true && _nightDraws?.MoveNext() != true) break;       // while it waits for another thread, the graphics card has nothing to do
+            else if (!Draw(_draws) && !Draw(_nightDraws)) break;              // while it waits for another thread, the graphics card has nothing to do
+        }
+
+        static bool Draw(IEnumerator<string>? draws)
+        {
+            long from = SlowFrames.Clock();
+            if (draws?.MoveNext() != true) return false;
+            SlowFrames.Step(draws.Current, float.NaN, from);
+            return true;
         }
         _worked = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
         if (Loads != null && (int)(100 * Math.Min(Counted / All, 1)) is var percent && percent != _told) Loads(_told = percent);
@@ -107,6 +118,9 @@ public sealed partial class CityGame
         _loading.Dispose();
         _loading = null;
         if (TitleFirst) _pause.ShowTitle();
+        if (_runs.State is { } state)
+            try { Load(GameState.Read(state)); }
+            catch (FormatException e) { Problem(e.Message); }
         Loaded?.Invoke();
     }
 }

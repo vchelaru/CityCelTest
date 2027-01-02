@@ -118,6 +118,170 @@ public class EasyPilotTests(ITestOutputHelper output)
         if (power == 1) Assert.True(f.Plane.Latest.Height > 320);
     }
 
+    /// <summary>A flight by the keys, which hold.</summary>
+    static bool Keys(Flight f, ref PlaneKeys keys, float seconds, Func<Airplane, bool>? until = null)
+    {
+        var k = keys;
+        bool done = f.Go(seconds, p => k.Next(p.Rolls, p.Latest.Velocity.Length(), f.Pilot.Lever, (float)Airplane.Step), until);
+        keys = k;
+        return done;
+    }
+
+    /// <summary>A wing that came down into the crown of a tree is moved out of it over some steps, and the picture doesn't jump.</summary>
+    [Fact]
+    public void It_is_moved_aside_gradually()
+    {
+        var f = Flying(new Ground(), 50);
+        var at = f.Plane.Latest.Position;
+        f.Plane.Aside(new(0, .8f));
+        Assert.Equal(Airplane.AsideAtMost, Vector2.Distance(at, f.Plane.Latest.Position), .001f);
+        at = f.Plane.Latest.Position;
+        f.Plane.Aside(new(0, .01f));
+        Assert.Equal(.01f, Vector2.Distance(at, f.Plane.Latest.Position), .001f);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]                                                                     // pulled since it stood: it takes off and doesn't brake
+    public void Full_power_takes_it_off(float nose)
+    {
+        var f = Standing(new Ground(Surface.Grass));
+        var keys = new PlaneKeys { Nose = nose };
+        keys.More();
+        Assert.True(Keys(f, ref keys, 30, p => p.Latest.Height > 12));
+        output.WriteLine($"{f.Time:F1} s, {f.Plane.Latest.Position.X:F0} m");
+        Assert.InRange(f.Plane.Latest.Position.X, 100, 400);
+        Assert.Null(f.Hit);
+    }
+
+    [Theory]
+    [InlineData(EngineStep.Off, 0)]
+    [InlineData(EngineStep.Off, 1)]
+    [InlineData(EngineStep.Off, -1)]
+    [InlineData(EngineStep.Low, 0)]
+    [InlineData(EngineStep.Low, 1)]
+    [InlineData(EngineStep.Low, -1)]
+    public void With_less_power_it_sinks_without_a_stall(EngineStep engine, float nose)
+    {
+        var f = Flying(new Ground(Surface.Grass), 200, 60);
+        var keys = new PlaneKeys { Engine = engine, Nose = nose };
+        float slow = 99, sinks = 0;
+        int n = 0;
+        Assert.True(Keys(f, ref keys, 400, p => { if (p.Air.Speed > 0) slow = Math.Min(slow, p.Air.Speed); if (f.Time > 30 && p.Latest.Height > 20) (sinks, n) = (sinks - p.Latest.Velocity.Z, n + 1); return Rolls(p); }), $"{f.Plane.Latest.Height}");
+        output.WriteLine($"{engine} {nose}: down after {f.Time:F0} s, sinks {sinks / Math.Max(n, 1):F1} m/s, slowest {slow:F1}, stalled {f.Stalled:F2}");
+        Assert.InRange(slow, 24, 60);
+        Assert.InRange(f.Stalled, 0, .1f);
+        Assert.Null(f.Hit);
+    }
+
+    /// <summary>Down at full power with the nose pushed, or gliding, and then the key for less power is pressed and held.</summary>
+    [Theory]
+    [InlineData(EngineStep.Full)]
+    [InlineData(EngineStep.Low)]
+    [InlineData(EngineStep.Off)]
+    public void After_a_landing_the_key_for_less_power_brings_it_to_a_stand(EngineStep engine)
+    {
+        var f = Flying(new Ground(Surface.Grass), 25, 40);
+        var keys = new PlaneKeys { Engine = engine, Nose = -1 };
+        Assert.True(Keys(f, ref keys, 60, Rolls));
+        var (at, time, fast) = (f.Plane.Latest.Position.X, f.Time, f.Plane.Latest.Velocity.Length());
+        (keys.Nose, keys.Brakes) = (0, true);
+        keys.Less(f.Pilot.Lever);
+        Assert.Equal(engine == EngineStep.Full ? EngineStep.Low : EngineStep.Off, keys.Engine);
+        bool stood = Keys(f, ref keys, 40, p => p.Latest.Velocity.Length() < .1f);
+        Assert.True(stood, $"{engine}: {f.Plane.Latest} hit {f.Hit} rolls {Rolls(f.Plane)}, landed with {fast} after {time}");
+        output.WriteLine($"{engine}: from {fast:F0} m/s in {f.Plane.Latest.Position.X - at:F0} m and {f.Time - time:F1} s");
+        Assert.InRange(f.Time - time, 2, 15);
+        float stands = f.Plane.Latest.Position.X;
+        Keys(f, ref keys, 10);
+        Assert.InRange(f.Plane.Latest.Position.X - stands, -.3f, .3f);                  // while it is held
+        keys.LetGo();
+        Keys(f, ref keys, 6);
+        Assert.Equal(engine == EngineStep.Full, f.Plane.Latest.Velocity.X > 3);           // low taxis on
+        Assert.Null(f.Hit);
+    }
+
+    [Theory]
+    [InlineData(0, Surface.Road)]
+    [InlineData(0, Surface.Grass)]
+    [InlineData(.1f, Surface.Grass)]
+    [InlineData(-.1f, Surface.Grass)]
+    [InlineData(-.2f, Surface.Road)]
+    public void Low_power_taxis_and_never_takes_off(float slope, Surface surface)
+    {
+        var f = Standing(new Ground(surface, new(slope, 0)));
+        var keys = new PlaneKeys { Engine = EngineStep.Low };
+        Keys(f, ref keys, 8);
+        float slow = 99, fast = 0;
+        Keys(f, ref keys, 30, p => { float v = p.Latest.Velocity.Length(); (slow, fast) = (Math.Min(slow, v), Math.Max(fast, v)); return false; });
+        output.WriteLine($"slope {slope}, {surface}: {slow:F1} to {fast:F1} m/s");
+        Assert.InRange(slow, 1.5f, 8);
+        Assert.InRange(fast, 1.5f, 9);
+        // a turn, and S stops it
+        if (slope == 0)
+        {
+            float heading = f.Plane.Latest.Heading, tips = 0;
+            keys.Turn = 1;
+            Keys(f, ref keys, 4, p => { tips = Math.Max(tips, MathF.Abs(p.Latest.BankLeft)); return false; });
+            Assert.True(MathF.Abs(MathF.IEEERemainder(f.Plane.Latest.Heading - heading, MathF.Tau)) > .5f && tips < .15f, $"{f.Plane.Latest.Heading} {tips}");
+            (keys.Turn, keys.Nose) = (0, 1);
+            Assert.True(Keys(f, ref keys, 6, p => p.Latest.Velocity.Length() < .3f));
+        }
+        Assert.Null(f.Hit);
+    }
+
+    [Fact]
+    public void One_press_is_full_power_and_the_other_key_goes_down_step_by_step()
+    {
+        var keys = new PlaneKeys();
+        keys.Less(0);
+        Assert.Equal(EngineStep.Off, keys.Engine);
+        keys.More();
+        Assert.Equal(EngineStep.Full, keys.Engine);
+        Assert.Equal(new Stick(0, 0, 1, 0), keys.Next(false, 50, 1, .01f));
+        keys.Nose = 1;
+        Assert.Equal(new Stick(1, 0, 1, 0), keys.Next(true, 10, 1, .01f));                  // in the take-off run
+        keys.Less(1);
+        Assert.Equal(EngineStep.Low, keys.Engine);
+        for (int i = 0; i < 250; i++) keys.Next(false, 40, 1, .01f);                       // a skip after a landing is over
+        Assert.Equal(1, keys.Next(false, 40, 1, .01f).Climb);
+        Assert.InRange(keys.Next(true, 30, .3f, .01f).Slow, 0, .02f);                       // the same key at the touchdown: gradually
+        for (int i = 0; i < 100; i++) keys.Next(true, 30, 0, .01f);
+        Assert.Equal(new Stick(0, 0, 0, 1), keys.Next(true, 30, 0, .01f));
+        keys.LetGo();
+        keys.Less(.3f);
+        Assert.Equal(new Stick(0, 0, 0, 1), keys.Next(false, 40, .3f, .01f));
+        keys.Pad = new(0, 0, .3f, 0);                                                    // the trigger takes it over
+        Assert.Equal(new Stick(0, 0, .3f, 0), keys.Next(false, 40, .3f, .01f));
+        keys.LetGo();
+        Assert.Equal(default, keys.Next(false, 40, .3f, .01f));
+
+        var f = Standing(new Ground());
+        keys = new() { Nose = 1 };
+        Keys(f, ref keys, 5);
+        Assert.True(f.Plane.Latest.Velocity.X < -.5f, $"{f.Plane.Latest.Velocity}");            // it rolls back
+    }
+
+    /// <summary>A little steeper than the real plane with the gas and the stick held, and no faster in level flight. See PLANE.md.</summary>
+    [Fact]
+    public void Full_gas_climbs_well()
+    {
+        var f = Flying(new Ground(), 250, 60);
+        f.Go(30, _ => new(0, 0, 1, 0));
+        float level = f.Plane.Air.Speed, from = f.Plane.Latest.Height;
+        f.Go(10, _ => new(1, 0, 1, 0));
+        float soon = (f.Plane.Latest.Height - from) / 10;
+        f.Go(60, _ => new(1, 0, 1, 0));                                 // until what it had more of speed is used up
+        float slope = Climbs(f.Plane), rises = f.Plane.Latest.Velocity.Z, speed = f.Plane.Air.Speed;
+        var up = Standing(new Ground(Surface.Grass));
+        up.Go(200, _ => new(1, 0, 1, 0), p => p.Latest.Height > 300);
+        output.WriteLine($"level {level:F1} m/s, {soon:F1} m/s in the first 10 s, then {slope:F1} degrees, {rises:F1} m/s at {speed:F1} m/s, 300 m high {up.Time:F0} s after standing, stalled {Math.Max(f.Stalled, up.Stalled):F2}");
+        Assert.InRange(level, 60, 64.5f);
+        Assert.InRange(slope, 8, 10);
+        Assert.InRange(up.Time, 20, 75);
+        Assert.Null(up.Hit);
+    }
+
     [Theory]
     [InlineData(Surface.Road)]
     [InlineData(Surface.Grass)]
@@ -261,5 +425,47 @@ public class EasyPilotTests(ITestOutputHelper output)
             }
         output.WriteLine($"{stop} of {houses}");
         Assert.True(houses > 3 && stop == houses);
+    }
+
+    /// <summary>Round hills in a row along x, of this height and this far from top to top.</summary>
+    sealed class Hills(float high, float apart) : IWorld
+    {
+        public (float, Surface) GroundAt(Vector2 p) => (At(p).Height, Surface.Grass);
+        public GroundPoint GroundAt(Vector2 p, float below) => At(p);
+        GroundPoint At(Vector2 p) => new(high / 2 * (1 - MathF.Cos(p.X / apart * MathF.Tau)), Surface.Grass, new(high / 2 * MathF.Sin(p.X / apart * MathF.Tau) * MathF.Tau / apart, 0));
+        public Vector2 PushOut(Vector2 c, float r) => default;
+    }
+
+    /// <summary>
+    /// The turn is held, and the nose is pushed or pulled for a while and let go, by the keys and by the gamepad: the bank stays. High up, low, over hills that come close, and until it is slow (#90).
+    /// Before, the bank of 0.8 went back to 0 where the wheels came nearer than 8 m to the ground, and to 0.43 where pulling had made it slow.
+    /// </summary>
+    [Theory, InlineData(false), InlineData(true)]
+    public void A_held_turn_keeps_its_bank_when_the_nose_goes_up_or_down(bool gamepad)
+    {
+        (float low, float high) = (9, 0);
+        foreach (var (hills, apart, over, speed) in new[] { (0f, 600f, 800f, 40f), (0, 600, 800, 62), (0, 600, 15, 50), (30, 600, 3, 40), (30, 600, 3, 62), (30, 600, 12, 40) })
+            foreach (float nose in new[] { -1f, 1 })
+                foreach (float gas in new[] { 0f, 1 })
+                {
+                    if (hills > 0 && speed < 50 && gas == 0) continue;                  // up a hill without power it gets slow, and then banks less instead of stalling
+                    var f = Flying(new Hills(hills, apart), hills + over, speed, new(-60, 0));
+                    var keys = new PlaneKeys { Engine = gas == 1 && !gamepad ? EngineStep.Full : null };
+                    (float least, float most) = (9, 0);
+                    f.Go(30, p =>
+                    {
+                        if (f.Time > 2) (least, most) = (Math.Min(least, -p.Latest.BankLeft), Math.Max(most, -p.Latest.BankLeft));
+                        float now = f.Time is > 2 and < 4 or > 8 and < 10 or > 15 and < 25 ? nose : 0;
+                        if (gamepad) keys.Pad = new(now, -1, gas, 0);
+                        else (keys.Nose, keys.Turn) = (now, -1);
+                        return keys.Next(Rolls(p), p.Latest.Velocity.Length(), f.Pilot.Lever, (float)Airplane.Step);
+                    });
+                    output.WriteLine($"hills {hills}/{apart}, {over} m over them, {speed} m/s, nose {nose}, gas {gas}: bank {least:F2} to {most:F2}");
+                    Assert.Null(f.Hit);
+                    (low, high) = (Math.Min(low, least), Math.Max(high, most));
+                }
+        output.WriteLine($"bank {low:F2} to {high:F2}");
+        Assert.InRange(low, .7f, .8f);
+        Assert.InRange(high, .7f, .9f);
     }
 }

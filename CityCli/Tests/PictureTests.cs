@@ -111,7 +111,7 @@ public class PictureTests
             "there, with the quest: destination none, line 160,50, map False, car is elsewhere", "there, with the quest: 70 m above the round map, below the hints",
             "double click: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True",
             "X: destination none, line 160,50, map False, car is elsewhere", "at the closest road: True",
-            "jumps that were over at once: 0 signs",
+            "in the first half second of a jump: 0 signs",
             "a jump of a second: \"Driving to Alpha\" on every frame from half a second on, 0 without it, gone after it",
             "recorded: jump to=Alpha, with its parts"], text.Split('\n'));
     }
@@ -131,7 +131,7 @@ public class PictureTests
     public void The_map_that_M_opens_has_a_sign_where_a_place_opens_or_a_talk_waits_and_none_for_a_landmark()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0\nlandmark shrine on Main at 30 north\nlandmark school on Main at 90 north", here: false);
-        f.Write("talks/one.txt", "spot mods\n  place Alpha.Main at 20\n  radius 5\n  action Look at mods for your car\n  name Yuki's\n  opens mod_shop\n\nspot first\n  place Alpha.Main at 60\n  radius 6\n  starts begin\n\n"
+        f.Write("talks/one.txt", "spot mods\n  place Alpha.Main at 20\n  radius 5\n  action Mods\n  name Yuki's\n  opens mod_shop\n\nspot first\n  place Alpha.Main at 60\n  radius 6\n  starts begin\n\n"
             + "spot later\n  place Alpha.Main at 100\n  radius 6\n  starts begin\n  if met\n\ntalk begin\nMika: Hello.\nset met\n");
         var (text, code) = f.Draw("map-town", "Alpha");
         Assert.True(code == 0, text);
@@ -207,7 +207,7 @@ public class PictureTests
     public void The_menu_the_map_and_a_shop_are_as_coarse_as_the_scene()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")], here: false);
-        f.Write("talks/shops.txt", "spot mods\nplace Alpha.Side at 40\nradius 5\naction Look at mods for your car\nname Yuki's\nopens mod_shop");
+        f.Write("talks/shops.txt", "spot mods\nplace Alpha.Side at 40\nradius 5\naction Mods\nname Yuki's\nopens mod_shop");
         var (text, code) = f.Draw("menus-in-picture");
         Assert.True(code == 0, text);
         Assert.Equal(["menu: 0 draws after the picture", "the marked row: drawn where the mouse finds it", "map: 0 draws after the picture", "the car: drawn where the mouse finds it", "shop: 0 draws after the picture"], text.Split('\n'));

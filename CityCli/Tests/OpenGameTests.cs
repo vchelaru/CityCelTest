@@ -24,6 +24,10 @@ public class OpenGameTests
     [InlineData(false, "talk", "--dir", "out")]
     [InlineData(false, "talk", "opening", "--alone")]
     [InlineData(false, "talk", "opening", "--help")]
+    [InlineData(true, "state", "offer", "paid")]
+    [InlineData(false, "state")]
+    [InlineData(false, "state", "--dir", "out")]
+    [InlineData(false, "state", "offer", "--alone")]
     [InlineData(false, "check", "Sakura")]
     public void It_takes_the_runs_of_talk_that_show_something(bool takes, params string[] args) => Assert.Equal(takes, OpenGame.Takes(args));
 
@@ -31,6 +35,7 @@ public class OpenGameTests
     [InlineData("quests/night.csv", false)]
     [InlineData("talks/test.txt", false)]
     [InlineData("marks.txt", false)]
+    [InlineData("states.txt", false)]
     [InlineData("out/talks/night_01.png", false)]
     [InlineData("city.txt", true)]
     [InlineData("clouds.txt", true)]

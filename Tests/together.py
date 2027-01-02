@@ -5,6 +5,7 @@ No windows open on a Mac or on Windows. Build before: dotnet build -c Release. E
 --storm: they stand beside each other in storms, and FOLDER gets a picture of each copy at the same moments.
 On several computers, all with the same commit: --copies 0 --host ADDRESS on the host, whose address in the network that is, and --copies 1,2 --host ADDRESS on another one, in any order.
 They play at UDP port 47801, so that 47800 stays free for whoever plays; ADDRESS needs no port.
+--other DIR: the second copy is the build in that checkout, such as one of another network version. Both need the same world.
 --rtc: the guests play through WebRTC channels (Rtc/RtcWire.cs) instead of UDP, with the offers and answers as files in FOLDER. On Windows or a Mac with Apple's chip, and on one computer.
 --lan 1,3: with --signal, these guests join over UDP as at home, and the others through the signaling: a game of both kinds.
 --signal: the guests find the host by its code through Tests/signaling.py, which this starts on 127.0.0.1, and play through WebRTC channels, as over the internet. On Windows or a Mac with Apple's chip, and on one computer.
@@ -22,6 +23,7 @@ args.add_argument("--lan", type=lambda s: [int(c) for c in s.split(",")], defaul
 args.add_argument("--copies", type=lambda s: [int(c) for c in s.split(",")])
 args.add_argument("--host", default="127.0.0.1")
 args.add_argument("--rtc", action="store_true")
+args.add_argument("--other", type=os.path.abspath)
 args.add_argument("--signal", action="store_true")
 args.add_argument("--compare", action="store_true")
 args.add_argument("--with", dest="other", type=os.path.abspath)
@@ -40,12 +42,13 @@ def code():
 def play():
     os.makedirs(folder, exist_ok=True)
     for f in os.listdir(folder): os.remove(os.path.join(folder, f))
-    dll = os.path.join(root, "bin", "Release", "net10.0", "CityCelTest.dll")
+    at = lambda i: args.other if args.other and i == 1 else root
+    dll = lambda i: os.path.join(at(i), "bin", "Release", "net10.0", "CityCelTest.dll")
     standin = subprocess.Popen([sys.executable, os.path.join(root, "Tests", "signaling.py")], stdout=subprocess.PIPE, text=True) if args.signal else None
     signal = ["--signal", f"http://127.0.0.1:{int(standin.stdout.readline())}/citycel.php"] if standin else []
     more = ["--players", str(N)] + (["--port", str(args.port)] if args.port else [])
     more += ["--storm"] * args.storm + ["--plane"] * args.plane + ["--local"] * (args.host == "127.0.0.1") + ["--hidden"] * (sys.platform in ("darwin", "win32")) + ["--rtc", folder] * args.rtc
-    copies = [subprocess.Popen(["dotnet", dll, "--size", "900x560", "--together", folder, str(i), minutes, code(), args.host] + more + (signal if i not in args.lan else []), cwd=root,
+    copies = [subprocess.Popen(["dotnet", dll(i), "--size", "900x560", "--together", folder, str(i), minutes, code(), args.host] + more + (signal if i not in args.lan else []), cwd=at(i),
                                stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in args.copies]
     print("started", [c.pid for c in copies], flush=True)
     try:

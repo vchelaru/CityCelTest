@@ -7,6 +7,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { pastTitle } from "./joins.mjs";
 
 const [site, picture, seconds = "60"] = process.argv.slice(2);
 const firefox = process.env.FIREFOX ?? { darwin: "/Applications/Firefox.app/Contents/MacOS/firefox", win32: "C:/Program Files/Mozilla Firefox/firefox.exe" }[process.platform] ?? "firefox";
@@ -30,7 +31,7 @@ if (!/^https?:/.test(site)) {
 
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "cityfox-"));
 // the page counts as in front, so that the game takes the keys; WebGL also where the graphics card is unknown or missing
-const prefs = { "focusmanager.testmode": true, "webgl.force-enabled": true, "browser.shell.checkDefaultBrowser": false, "browser.aboutwelcome.enabled": false, "datareporting.policy.dataSubmissionEnabled": false, "app.update.auto": false, "media.volume_scale": "0.0" };
+const prefs = { "focusmanager.testmode": true, "webgl.force-enabled": true, "browser.shell.checkDefaultBrowser": false, "browser.aboutwelcome.enabled": false, "datareporting.policy.dataSubmissionEnabled": false, "app.update.auto": false, "media.volume_scale": "0.0", ...JSON.parse(process.env.FIREFOX_PREFS ?? "{}") };   // more settings, for example {"privacy.resistFingerprinting":true}
 fs.writeFileSync(path.join(profile, "user.js"), Object.entries(prefs).map(([k, v]) => `user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join("\n"));
 const browser = spawn(firefox, ["-headless", "-no-remote", "-profile", profile, "--remote-debugging-port=0", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 const errors = [], said = [];                                        // said: the last lines of the console
@@ -80,6 +81,8 @@ try {
     console.log(`Firefox: the city after ${Math.round((Date.now() - began) / 1000)} s, drawn by ${card}`);
     // the game asks the page whether it is in front
     await ask("document.hasFocus = () => true, document.getElementById('canvas').focus(), dispatchEvent(new Event('focus'))");
+    // the title screen, as check.mjs passes it: its keys in Firefox's words
+    await pastTitle((_, k) => key(k.type, { Enter: "\uE007", ArrowDown: "\uE015" }[k.key] ?? k.key), ask);
 
     // M opens the map, the wheel shows all of the land, and a double click far from the start puts the car on the closest road there
     await key("keyDown", "m");

@@ -5,7 +5,7 @@ namespace CityCli.Tests;
 /// <summary>A job that repeats, in a made-up town: nothing in the game knows the tofu shop. The order "job" plays it with the real keys and then with the gamepad.</summary>
 public class JobRunTests(Xunit.Abstractions.ITestOutputHelper output)
 {
-    static Folder Town()
+    internal static Folder Town()
     {
         var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")] + """
             place flowers on Side at 20 west
@@ -51,18 +51,16 @@ public class JobRunTests(Xunit.Abstractions.ITestOutputHelper output)
         var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).Where(l => l.Length == 2).GroupBy(l => l[0]).ToDictionary(g => g.Key, g => g.First()[1]);
         foreach (var with in new[] { "Enter", "A" })
         {
-            Assert.Contains("Roses | From Mika | ", said[$"{with} the offer"]);
-            Assert.Contains("Pays ¥1,", said[$"{with} the offer"]);
-            Assert.Contains("[Accept] | [Not now]", said[$"{with} the offer"]);
+            Assert.StartsWith("Roses | ¥1,000 + ¥100 per 100 m | [Yes] | [No];", said[$"{with} the offer"]);
             Assert.Matches("Take these to (the Old Inn|Cafe Blue). They pay ¥1,", said[$"{with} the load"]);
-            Assert.EndsWith("as the offer said: True", said[with]);
+            Assert.Matches(@"^paid 1\d\d0$", said[with]);
         }
         Assert.Contains("carries Small", said["A the drive"]);
         Assert.Contains("Not in that car!", said["dented without money"]);
         Assert.Equal("no quest", said["after it"]);
         Assert.Contains("[Enter] Take flowers", said["offered again in the same circle"]);
         Assert.Contains("closing: Enter: talk Mika: We're closed.", told.Text);
-        Assert.StartsWith("hint Mika's Flowers: closed. Open 7:00 to 18:00", said["closed"]);           // and no key: nobody is there
+        Assert.StartsWith("hint Mika's Flowers: open 7:00 to 18:00", said["closed"]);           // and no key: nobody is there
     }
 
     [Fact]

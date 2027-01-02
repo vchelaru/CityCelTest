@@ -312,6 +312,14 @@ public sealed partial class World : IWorld
         return best;
     }
 
+    /// <summary>Whether a building is higher than this.</summary>
+    internal bool Reaches(in Plot building, float height)
+    {
+        var box = building.Box;
+        var (x, y) = building.ToLand((box.X0 + box.X1) / 2, (box.Y0 + box.Y1) / 2);
+        return PushOutFlying(new((float)(x - _origin.X), (float)(y - _origin.Y)), .01f, height) != Vector2.Zero;
+    }
+
     /// <summary>All buildings that are this close to a place, each of them once.</summary>
     public void Around(Vector2 p, float reach, List<(Plot Walls, float Eaves)> to)
     {

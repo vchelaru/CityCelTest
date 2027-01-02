@@ -395,9 +395,10 @@ sealed class SharedTraffic
         if (!Tells) traffic.Time(head.Step + (long)(delay / Step));
         while (r.Left > 0)
         {
-            var m = Moving.Read(ref r, head, n => n < traffic.All.Count ? traffic.All[n].Kind.Wheelbase : 0);
+            var read = Moving.Read(ref r, head, n => n < traffic.All.Count ? traffic.All[n].Kind.Wheelbase : 0);
             if (!r.Ok) return;
-            if (m.X < _party.Land.X0 || m.X > _party.Land.X1 || m.Y < _party.Land.Y0 || m.Y > _party.Land.Y1) return;
+            if (read is not { } m) continue;
+            if (m.X < _party.Land.X0 || m.X > _party.Land.X1 || m.Y < _party.Land.Y0 || m.Y > _party.Land.Y1) continue;
             var (c, o) = (traffic.All[m.Number], _all[m.Number]);
             if (o.Stamps[from] is { } last && (int)(head.Stamp - last) is <= 0 and > -10000) continue;       // it came twice, or too late, see Smooth.Take
             o.Stamps[from] = head.Stamp;

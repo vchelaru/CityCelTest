@@ -14,20 +14,45 @@ public class FlyTests
         Assert.True(code == 0, text);
         string Line(string begins) => text.Split('\n').FirstOrDefault(l => l.StartsWith(begins)) ?? throw new Xunit.Sdk.XunitException($"no {begins} in\n{text}");
         float Of(string line, string what) => float.Parse(System.Text.RegularExpressions.Regex.Match(line, what).Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
-        Assert.Contains("J, G, L, F", Line("car:"));
-        Assert.Contains("flies True", Line("L: flies True"));
-        Assert.Equal("hints: W, S, A D, Arrow down, Arrow up, L, M, R, T, C, V, K, I, Esc", Line("hints:"));
-        Assert.StartsWith("W: up True", Line("W: "));
-        Assert.InRange(Of(Line("W Down:"), @"([-\d.]+) m high"), 25, 90);
+        Assert.Contains("J, G, F", Line("car:"));
+        Assert.Equal("L, B: flies False, cars False", Line("L, B:"));
+        Assert.Equal(["0", "plane", "plane", "0", "plane"], text.Split('\n').Where(l => l.StartsWith("marked: ")).Take(5).Select(l => l[8..]));
+        Assert.Contains("flies True", Line("G: flies"));
+        Assert.Equal("plane to plane: flies True", Line("plane to plane"));
+        foreach (string later in new[] { "after: ", "at the end: " }) Assert.Equal(Line("before: ")["before: ".Length..], Line(later)[later.Length..]);      // the same dents and gas
+        Assert.InRange(Of(Line("before:"), @"condition ([\d.]+)"), 1, 99.5f);
+        Assert.Equal("hints: Arrow up, Arrow down, S, W, A D, Arrow left right, G, M, R, T, C, V, K, I, Esc", Line("hints:"));
+        Assert.StartsWith("Up: up True", Line("Up: "));
+        Assert.InRange(Of(Line("S:"), @"([-\d.]+) m high"), 25, 90);
         Assert.InRange(Of(Line("A:"), @"bank ([-\d]+)"), 30, 50);
         Assert.InRange(Of(Line("nothing:"), @"climbs ([-\d.]+)"), -1, 1);
-        Assert.InRange(Of(Line("S:"), @"([\d.]+) m/s"), 0, .5f);
-        Assert.Contains("fades (0, False", Line("S:"));
-        Assert.EndsWith("free", Line("L: flies False"));
-        Assert.Contains("flies True", Line("B: flies True"));
-        Assert.Contains("hints RT, LT, Left stick, Right stick, B", Line("RT:"));
+        Assert.InRange(Of(Line("Down brakes:"), @"([\d.]+) m/s"), 0, .5f);
+        Assert.Contains("fades (0, False", Line("Down brakes:"));
+        Assert.InRange(Of(Line("dial:"), @"(-?\d+) rpm [^;]*;") - Of(Line("dial:"), @"; (-?\d+) over the sea"), -2, 2);
+        Assert.EndsWith("free", Line("G back: flies False"));
+        Assert.Contains("flies True", Line("X: flies"));
+        Assert.Contains("hints RT, LT, Left stick, Right stick, X", Line("RT:"));
         Assert.InRange(Of(Line("stick back:"), @"([-\d.]+) m high"), 25, 90);
         Assert.InRange(Of(Line("stick right:"), @"bank ([-\d]+)"), -50, -30);
-        Assert.Contains(" 0.0 m from where the car was, free", Line("B: flies False"));                  // left in the air: the car stands where it was
+        Assert.Contains(" 0.0 m from where the car was, free", Line("X back: flies False"));             // left in the air: the car stands where it was
+        Assert.EndsWith("free", Line("other on the ground: flies False, car 1"));
+        Assert.InRange(Of(Line("other on the ground"), @"([\d.]+) m from the plane"), 0, 14);
+        Assert.EndsWith("free", Line("own in the air: flies False"));
+        Assert.InRange(Of(Line("own in the air"), @"([\d.]+) m from where"), 0, 14);
+    }
+
+    [Fact]
+    public void A_wreck_of_a_car_leaves_nothing_on_the_plane_and_comes_back_as_it_was_left()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 400,0", here: false);
+        var (text, code) = f.Draw(["fly-wreck", Environment.GetEnvironmentVariable("PICTURES") ?? ""]);
+        Assert.True(code == 0, text);
+        var said = text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
+        // the car smokes, blinks and has hardly any gas: or the rest shows nothing
+        Assert.True(System.Text.RegularExpressions.Regex.IsMatch(said["car"], @"^flies False, steams True, blinks True, dial True, condition [0-4]?\d\.\d, lamps out [123], wheels .*, signal 1, 1\.\d l$"), text);
+        string kept = said["car"][said["car"].IndexOf("condition")..];
+        foreach (string step in new[] { "plane", "after the fade" }) Assert.Equal("flies True, steams False, blinks False, dial False, " + kept, said[step]);
+        foreach (string step in new[] { "back on the ground", "back from the air", "back with R" }) Assert.Equal("flies False, steams True, blinks True, dial True, " + kept, said[step]);
+        Assert.Equal("True", said["a last hit is shown before"]);
     }
 }

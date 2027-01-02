@@ -38,6 +38,9 @@ public sealed partial class Airplane
         return -(v.Pitch + v.PitchSlope * MathF.Sin(attack) + AtFlaps(v.FlapPitch, s.Flaps) + v.PitchDamping * pitches * v.Chord / (2 * Math.Max(speed, 5))) / v.PitchElevator;
     }
 
+    /// <summary>m in a step that it is moved aside at most, which is 6 m/s: faster than any hit that is no crash. A wing that sinks into the crown of a tree is far inside it at once, and the plane jumped by 0.8 m.</summary>
+    public const float AsideAtMost = .05f;
+
     /// <summary>Something that isn't ground holds it: moves it aside, and takes the speed that it had into it.</summary>
     public void Aside(Vector2 by)
     {
@@ -45,6 +48,6 @@ public sealed partial class Airplane
         var way = Vector2.Normalize(by);
         var v = _now.Velocity;
         float into = Math.Min(Vector2.Dot(new(v.X, v.Y), way), 0);
-        _now = _now with { Position = _now.Position + by, Velocity = v - new Vector3(way * into, 0) };
+        _now = _now with { Position = _now.Position + by * Math.Min(AsideAtMost / by.Length(), 1), Velocity = v - new Vector3(way * into, 0) };
     }
 }

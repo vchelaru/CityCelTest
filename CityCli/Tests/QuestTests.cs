@@ -114,9 +114,9 @@ public class QuestTests
         Assert.True(told.Code == 0, told.Text);
         Assert.Equal("""
             a whole car stops at the doctor: damage 0, 0 circles, nothing plays
-            a damaged car stops there: asks Repair | From Aunt | Not now? Stop here again when you want it. | [Accept] | [Not now]
+            a damaged car stops there: asks Repair | [Yes] | [No]
             not now: closed, Offered
-            it comes back: asks Repair | From Aunt | Not now? Stop here again when you want it. | [Accept] | [Not now]
+            it comes back: asks Repair | [Yes] | [No]
             it comes back: damage 12, 0 circles, plays repair; talk Aunt: Oh dear, your car! (more)
             read: nothing plays, Done; over [Repair / Done!]
             it stops there again: damage 12, 0 circles, nothing plays
@@ -140,7 +140,7 @@ public class QuestTests
         Assert.Equal("a whole car stops at doctor with no quest finished: nothing begins, as repair waits for: damage over 40", lines[0]);
         // it was wrecked elsewhere: a line would say so if what it lost lay around it, as it never does for a player who drove there
         Assert.Matches(@"^the car stands at doctor, where repair waits for: damage over 40, with damage (4[1-9]|5\d) %$", lines[1]);
-        Assert.EndsWith("the offer: Repair | From Aunt | Not now? Stop here again when you want it. | [Accept] | [Not now]", lines[2]);
+        Assert.EndsWith("the offer: Repair | [Yes] | [No]", lines[2]);
         Assert.Equal("wait, row 4: Aunt: Oh dear, your car!", lines[3]);
     }
 
@@ -291,16 +291,16 @@ public class QuestTests
             ,,say,,(to write)
             to_doctor,doctor,fail,,hit over 5: (to write)
             ,,fail,,off the way over 100: (to write)
-            ,,drive,,Drive to doctor
+            ,,drive,,To doctor
             at_doctor,,say,,(to write)
             to_home,home,fail,,hit over 5: (to write)
             ,,fail,,off the way over 100: (to write)
-            ,,drive,,Drive to home
+            ,,drive,,To home
             at_home,,say,,(to write)
             ,,end,,
 
             """.ReplaceLineEndings("\n"), written);
-        Assert.Contains(" 11  ,,drive,,Drive to home", text);
+        Assert.Contains(" 11  ,,drive,,To home", text);
         Assert.Contains("the lines in rows 4, 5, 6, 8, 9, 10, 12.", text);
 
         var told = f.Run("talk");
@@ -312,7 +312,7 @@ public class QuestTests
         // and Story Mode of the title screen plays it to its end
         var played = f.Draw("draft");
         Assert.True(played.Code == 0, played.Text);
-        Assert.Equal(["Title Story Mode", "plays: trip (to write)", "says: (to write)", "drive: Drive to doctor", "says: (to write)", "drive: Drive to home", "says: (to write)", "at the end: Done"], played.Text.Split('\n'));
+        Assert.Equal(["Title Story Mode", "plays: trip (to write)", "says: (to write)", "drive: To doctor", "says: (to write)", "drive: To home", "says: (to write)", "at the end: Done"], played.Text.Split('\n'));
 
         // on the sheet each drive has its own two failures, and begins again by itself
         var sheet = f.Draw("talk", "trip", "--dir", Path.Combine(f.Root, "out", "trip"));
@@ -370,7 +370,7 @@ public class QuestTests
 
     /// <summary>
     /// The game opens on its name with Story Mode, Free Mode and Exit. Free Mode is the city with its shops and without quests and talks, Story Mode begins the first quest that wasn't played,
-    /// and never one that lies in wait. The window of Esc has the row Stories only in Story Mode, without a job that can be taken again and again, and its row Title screen leads back. PICTURES: a folder for pictures of it.
+    /// and never one that lies in wait. The window of Esc has the row Stories only in Story Mode, without a job that can be taken again and again, and its row Title screen leads back. The map's jump, R and the row Restart are only in Free Mode, and Story Mode doesn't offer them. PICTURES: a folder for pictures of it.
     /// </summary>
     [Theory]
     [InlineData("keys")]
@@ -382,6 +382,7 @@ public class QuestTests
         f.Write("quests/a_repair.csv", Repair);
         f.Write("quests/b_job.csv", Repair.Replace("damage over 8", "\"damage over 8, every time\"").Replace("Repair", "Job"));
         f.Write("talks/one.txt", "talk hello\nMika: Hi.\nspot mika\n  place Alpha.Main at 60\n  radius 3\n  starts hello\nspot shop\n  place Alpha.Main at 20\n  radius 4\n  action Repair your car\n  name Mori's\n  opens repair_shop\n");
+        string jump = with == "pad" ? "X" : "double click";
         var told = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["title-screen", with, Path.Combine(pictures, with)] : ["title-screen", with]);
         Assert.True(told.Code == 0, told.Text);
         const string rows = "Create a race, Host a game, Join a game, Key hints: on, Sharpness: 2x, Title screen, Exit";
@@ -389,8 +390,8 @@ public class QuestTests
             {(with == "keys" ? "loaded with an argument: closed\n" : "")}loaded after a plain start: Title Story Mode
             {(with == "mouse" ? "" : "rows: Story Mode, Free Mode, Exit\n")}back: Title Story Mode, {(with == "pad" ? "D-pad: choose     A: do it" : "W, S: choose     Enter: do it")}
             Free Mode: closed, just driving, 0 quests, 0 talks, 1 places, nothing plays
-            {(with == "mouse" ? "" : $"{(with == "pad" ? "X" : "G")} in Free Mode: the own car, the cars, another car, hint True\nEsc: Resume, Restart, {rows}\n")}Title screen: Title Story Mode
-            Story Mode: closed, the story, 4 quests, 1 talks, 1 places, plays night{(with == "mouse" ? "" : $"\nEsc in a quest: Resume, Restart, Leave the story: Night, Stories, {rows}\nStories: Night, Morning, Back\nthe second one: closed, the story, 4 quests, 1 talks, 1 places, plays waking\n{(with == "pad" ? "X" : "G")} in Story Mode: the own car, nothing, the own car, hint False")}
+            {(with == "mouse" ? "" : $"{(with == "pad" ? "X" : "G")} in Free Mode: the own car, the cars, another car, hint True\n{jump} on the map in Free Mode: map open, jumps, offered True\n{(with == "pad" ? "" : "R in Free Mode: back at the start, hint True\n")}Esc: Resume, Restart, {rows}\n")}Title screen: Title Story Mode
+            Story Mode: closed, the story, 4 quests, 1 talks, 1 places, plays night{(with == "mouse" ? "" : $"\nEsc in a quest: Resume, Leave the story: Night, Stories, {rows}\nStories: Night, Morning, Back\nthe second one: closed, the story, 4 quests, 1 talks, 1 places, plays waking\n{(with == "pad" ? "X" : "G")} in Story Mode: the own car, nothing, the own car, hint False\n{jump} on the map in Story Mode: map open, no jump, offered False{(with == "pad" ? "" : "\nR in Story Mode: nothing, hint False")}")}
             """, told.Text);
     }
 
@@ -402,7 +403,7 @@ public class QuestTests
         var told = f.Draw("place-key");
         Assert.True(told.Code == 0, told.Text);
         Assert.Equal("""
-            keys: M, J, G, L, F, Q E, R, T, C, Arrow + Home End, V, K, I, P, Esc
+            keys: M, J, G, F, Q E, R, T, C, Arrow + Home End, V, K, I, P, Esc
             screen: place new_place on Side at 20 west   for city.txt, and kept in out/places.txt
             list: # in city.txt: | place new_place on Side at 20 west
             talk: a new place: stop the car before it in the game and press P. Its line for city.txt or towns/ is on the screen and in out/places.txt | place new_place on Side at 20 west   (city.txt)
@@ -527,7 +528,7 @@ public class QuestTests
             out,home,start,,Out and back
             ,,car,,
             ,doctor,drive,,Drive to the doctor
-            back,home,drive,,Drive back home
+            back,home,drive,,Home
             ,,end,,
             """);
         var told = f.Draw("talk", "round", "--dir", Path.Combine(f.Root, "out", "round"));

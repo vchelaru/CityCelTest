@@ -15,18 +15,20 @@ sealed class KeyHints
     /// <summary>What F does, and in Story Mode, where a repair costs money.</summary>
     public const string Repairs = "Repair, fill up", Fills = "Fill up";
 
-    /// <summary>What G does. Not in Story Mode.</summary>
+    /// <summary>What G does, and the plane is among them. Not in Story Mode.</summary>
     public const string Car = "Car";
+
+    /// <summary>What R does. Not in Story Mode.</summary>
+    public const string Restart = "Restart";
 
     public static readonly (string Key, string Text)[] Driving =
     [
         ("M", "Map"),
         ("J", "Quests"),
         ("G", Car),
-        ("L", "Plane"),
         ("F", Repairs),
         ("Q E", "Turn signals"),
-        ("R", "Restart"),
+        ("R", Restart),
         ("T", "Time"),
         ("C", "Camera"),
         ("Arrow + Home End", "Look up, down"),
@@ -44,14 +46,15 @@ sealed class KeyHints
     /// <summary>In the plane, see CityPlane.cs.</summary>
     public static readonly (string Key, string Text)[] Plane =
     [
-        ("W", "Gas"),
-        ("S", "Less gas, brake"),
+        ("Arrow up", "Engine: full"),
+        ("Arrow down", "Engine: low, off. Brake"),
+        ("S", "Nose up, brake"),
+        ("W", "Nose down"),
         ("A D", "Turn"),
-        ("Arrow down", "Pull: climb"),
-        ("Arrow up", "Push: sink"),
-        ("L", "Back to the car"),
+        ("Arrow left right", "Look"),
+        ("G", Car),
         ("M", "Map"),
-        ("R", "Restart"),
+        ("R", Restart),
         ("T", "Time"),
         ("C", "Camera"),
         ("V", "Haze"),
@@ -65,7 +68,7 @@ sealed class KeyHints
         ("LT", "Less gas, brake"),
         ("Left stick", "Turn, pull to climb"),
         ("Right stick", "Look"),
-        ("B", "Back to the car"),
+        ("X", Car),
         ("Back", "Map"),
         ("Y", "Camera"),
         (HintsShown.Button, Hide),
@@ -85,7 +88,7 @@ sealed class KeyHints
         ("M", "Map"),
         ("G", Car),
         ("F", Repairs),
-        ("R", "Restart"),
+        ("R", Restart),
         ("T", "Time"),
         ("V", "Haze"),
         ("K", "Clouds, rain, hail"),
@@ -99,7 +102,6 @@ sealed class KeyHints
         ("Back", "Map"),
         ("D-pad up", "Quests"),
         ("X", Car),
-        ("B", "Plane"),
         ("D-pad down", Repairs),
         ("LB RB", "Turn signals"),
         ("Y", "Camera"),
@@ -138,8 +140,8 @@ sealed class KeyHints
     public static readonly (string Key, string Text)[] SleepingButtons = [("D-pad", "Hour"), ("A", "Sleep"), ("B", "Leave")];
 
     /// <summary>For those in an event: without what is off until it is over, see Online.Held.</summary>
-    public static readonly (string Key, string Text)[] InEvent = [.. Driving.Where(k => k.Key is not ("G" or "L" or "F" or "R"))];
-    public static readonly (string Key, string Text)[] InEventButtons = [.. DrivingButtons.Where(k => k.Key is not ("X" or "B" or "D-pad down"))];
+    public static readonly (string Key, string Text)[] InEvent = [.. Driving.Where(k => k.Key is not ("G" or "F" or "R"))];
+    public static readonly (string Key, string Text)[] InEventButtons = [.. DrivingButtons.Where(k => k.Key is not ("X" or "D-pad down"))];
 
     const int Outline = 3;
     readonly ContainerRuntime _keys, _buttons;

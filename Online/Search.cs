@@ -10,6 +10,8 @@ public sealed record FoundGame(ulong Id, string Name, int Players, int Most, Why
 {
     /// <summary>The network version of its host.</summary>
     public ushort Version { get; init; } = Same.Version;
+    /// <summary>The oldest version that its host plays with.</summary>
+    public ushort Oldest { get; init; } = Same.Oldest;
     /// <summary>Of its host. Null: a game from before builds were sent.</summary>
     public Build? Built { get; init; }
 }
@@ -20,8 +22,8 @@ public sealed record FoundGame(ulong Id, string Name, int Players, int Most, Why
 /// </summary>
 public sealed class Search : IDisposable
 {
-    /// <summary>Bytes. No answer is longer, so nobody can be flooded through a host.</summary>
-    internal const int QuestionSize = 64;
+    /// <summary>Bytes. A host answers no shorter question, and never with more than it, so nobody can be flooded through it. Sends: what this one sends, so that a later host can say more.</summary>
+    internal const int QuestionSize = 64, Sends = 160;
     public const double Patience = 3;                                   // s until it says that there is nothing
     const double Often = .5, Seldom = 2, Gone = 7;                      // s between two questions, at first and after Patience, and until a game that is silent leaves the list
     const int Most = 20;
@@ -37,7 +39,7 @@ public sealed class Search : IDisposable
     readonly Same _here;
     readonly Action<string>? _log;
     readonly ulong _nonce = BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8));
-    readonly byte[] _question = new byte[QuestionSize], _in = new byte[2048];
+    readonly byte[] _question = new byte[Sends], _in = new byte[2048];
     readonly SocketAddress _from = new(AddressFamily.InterNetwork);
     readonly List<(FoundGame Game, double Heard)> _found = [];
     double _began = double.NaN, _asked = double.NegativeInfinity, _now;
@@ -120,19 +122,20 @@ public sealed class Search : IDisposable
         int players = r.Byte(), most = r.Byte();
         string name = r.Text(Party.LongestName);
         var built = r.Ok ? Build.Read(ref r) : null;
+        ushort oldest = r.Ok && r.Left >= sizeof(ushort) ? r.Short() : version;              // before 19 a game played with its own version only
         if (!answers || !r.Ok || players < 1 || players > most)
         {
             if (_bad++ == 0) _log?.Invoke($"search refused from={Home.Text(_from)} why={(!answers ? "no answer to this question" : "bad data")} bytes={packet.Length}");
             return;
         }
         _answers++;
-        var not = version != Same.Version ? Why.Version : files != _here.Files ? Why.Files : players == most ? Why.Full : Why.None;
+        var not = !Speaks.Here.With(new(version, oldest)) ? Why.Version : files != _here.Files ? Why.Files : players == most ? Why.Full : Why.None;
         int i = _found.FindIndex(f => f.Game.Id == id);
         if (i < 0 && _found.Count == Most) return;
         // it answers in each network that both are in, and stays at the first of its addresses
         var at = i < 0 ? new SocketAddress(_from.Family, _from.Size) : _found[i].Game.At;
         if (i < 0) _from.Buffer.Span[.._from.Size].CopyTo(at.Buffer.Span);
-        var game = new FoundGame(id, Party.Clean(name, 0), players, most, not, at) { Version = version, Built = built };
+        var game = new FoundGame(id, Party.Clean(name, 0), players, most, not, at) { Version = version, Oldest = oldest, Built = built };
         if (i < 0 || _found[i].Game != game) _log?.Invoke($"search found at={Home.Text(at)} players={players}/{most} version={version} build={(built is { } b ? $"{b.Commit:x8}@{b.Time}" : "none")} joinable={(not == Why.None ? "yes" : $"no why={not}{(not == Why.Files ? $" differs={_here.Differs(new(files))} here={_here} there={new Same(files)}" : "")}")}");
         if (i < 0) _found.Add((game, _now)); else _found[i] = (game, _now);
     }

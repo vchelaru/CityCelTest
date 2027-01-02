@@ -96,8 +96,10 @@ public sealed partial class CityGame : Game, ITogether
     readonly RideWatch _ride = new();
     readonly CameraSwing _swing = new();
     readonly RearLook _rear = new();
+    bool _cut;                                                          // the view has changed to back or ahead since the camera was last put
     readonly CameraTilt _tilt = new();
     readonly CameraOrbit _orbit = new();
+    readonly PlaneCamera _planeCamera = new();
     KeyboardState _keys;
     MouseState _mouse;
     GamePadState _pad;
@@ -174,7 +176,8 @@ public sealed partial class CityGame : Game, ITogether
         else
         {
             if (!runs.Size.SequenceEqual(game._runs.Size)) throw new InvalidOperationException("all pictures of one process have the same size");
-            (game._runs, game._mapOnly, game._map, game._root, game._free, game._justDriving, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false, false);
+            (game._runs, game._mapOnly, game._map, game._root, game._free, game._justDriving, game._storyMode, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false, false, false);
+            game.JumpAtLeast = 0;
             game._recordedWind = null;
             game.ButtonsLast = false;
             game.HandPadIs = default;
@@ -210,7 +213,7 @@ public sealed partial class CityGame : Game, ITogether
         Window.Title = "City cel test";
         Window.AllowUserResizing = true;
         Window.KeyUp += (_, e) => _letGoZ |= e.Key == Keys.Z;
-        _settings = _runs.Active || mapOnly || Hidden.Asked || Web ? null : Sharpness.File;
+        _settings = _runs.Active || mapOnly || Hidden.Asked || Web || _runs.State != null ? null : Sharpness.File;
         ((ITogether)this).Typed[PauseMenu.Name] = KeptSettings.Read(_settings, "name") ?? "";
         _sharpness = _runs.Active || mapOnly || Hidden.Asked ? new() : new(_settings, Sharpness.Playing);        // pictures and measurements don't depend on what was chosen here, and stay at 2x
         _hints = new(_runs.Active || mapOnly || Hidden.Asked ? null : _settings);
@@ -373,7 +376,7 @@ public sealed partial class CityGame : Game, ITogether
         _modMenu ??= new PaintMenu();
         _billMenu ??= new BillMenu();
         _sleepMenu ??= new SleepMenu();
-        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle)) { Money = () => _purse.Money };
+        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle)) { Money = () => _purse.Money, Restarts = () => !_storyMode };
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
@@ -613,7 +616,7 @@ public sealed partial class CityGame : Game, ITogether
                 AskName(() => { });                                             // a quest that was begun without the one that asks: from the list of stories, or where no name is kept
                 return false;
             },
-            Hour = () => _day.Hour % 24, Pays = Earn, Way = Meters, Ends = WrapUp, Begins = Offer };
+            Hour = () => _day.Hour % 24, Pays = Earn, Way = Meters, Ends = WrapUp, Begins = Offer, Chance = of => _certain ? 0 : Random.Shared.Next(of) };
         _story.Remember((_kept = KeptSettings.Read(_settings, "finished") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
         _storyView.Entered = Enter;
         _storyView.ButtonsLast = () => ButtonsLast;
@@ -627,7 +630,7 @@ public sealed partial class CityGame : Game, ITogether
     /// </summary>
     internal bool AsNew()
     {
-        _story.Leave();
+        Clean();
         _problem = null;
         ((ITogether)this).Typed[PauseMenu.Name] = "";
         if (LoadDay() is { } day) _day = day;
@@ -748,6 +751,7 @@ public sealed partial class CityGame : Game, ITogether
         _put++;
         _car.Place(position, heading, height);
         FromOthers();
+        _signal.Placed(_car.State.Heading);
         _swing.Ahead();
         _rear.Away();
         Recenter();
@@ -792,7 +796,6 @@ public sealed partial class CityGame : Game, ITogether
             if (!_runs.Next(this)) Done = true;
             return;
         }
-        bool closed = !Waits && !_pause.Open && !_storyView.Talks;                                                                 // B also closes each of these
         _search?.Step(System.Diagnostics.Stopwatch.GetElapsedTime(Began).TotalSeconds);
         bool asked = EventKeys(keys, last) | RaceKeys(keys, last);                                                               // Esc may be the answer to its question
         bool menu = IsActive && _shop == null && !asked && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
@@ -823,7 +826,7 @@ public sealed partial class CityGame : Game, ITogether
         if (IsActive && Pressed(Keys.H) && !Web && !menu && !EventOff(Online.Held.Reload)) LoadFiles();                                   // also while somebody talks: the talk begins again
         if (IsActive && !taken)
         {
-            if (Pressed(Keys.R)) BeginAgain();
+            if (Pressed(Keys.R) && !_storyMode) BeginAgain();                   // in the story nothing but driving brings the car somewhere
             if (asked) { }                                                                                  // Esc or B was an answer
             else if (_raceSetup != null) PickForRace(keys, mouse, lastMouse, pad, lastPad, seconds);
             else if (Pressed(Keys.M) || Pushed(Buttons.Back) || _worldMap.Open && Pushed(Buttons.B)) _worldMap.Toggle(!Pressed(Keys.M));
@@ -832,13 +835,13 @@ public sealed partial class CityGame : Game, ITogether
         _aiming = false;
         if (Waits && !Together) { base.Update(time); return; }                             // everything, the car too, unless others play here as well
         taken |= Waits;
+        _flight?.Keys.LetGo();                                                               // while a screen is open and others play, or the camera is free, it flies on
         if (IsActive && !taken)
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
             if (_note.Offers && (Pressed(Keys.N) || Pushed(Buttons.LeftStick) || mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && MarkRooms().Button.Contains(mouse.Position))) _note.Ask();
             if (_note.Opens(_film != null)) _pause.AskNote(_marked!.Number, note => { if (note.Trim() != "") _marked = _marked.AddNote(note); });
             if (!Web && Pressed(Keys.P)) NotePlace();
-            if (closed && !asked && (Pressed(PlaneKey) || Pushed(PlaneButton) && _raceSetup == null)) ChangePlane();
             if (!Flies && (Pressed(Keys.F) || Pushed(Buttons.DPadDown) && _story.Talk == null) && !EventOff(Online.Held.Repair)) { if (!_storyMode) Repair(); FillTank(); }
             if (!OwnSky && (Pressed(Keys.V) || Pressed(Keys.K) || Pressed(Keys.T) || Pressed(Keys.OemPeriod) || Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft) || Pushed(Buttons.DPadRight))) Notify("The host has the time and the weather");
             if (OwnSky && Pressed(Keys.V)) (_hazePanel.Open, _cloudPanel.Open) = (!_hazePanel.Open, false);
@@ -862,9 +865,10 @@ public sealed partial class CityGame : Game, ITogether
                     .Or(DriverInput.FromPad(pad.Triggers.Right, pad.Triggers.Left, pad.ThumbSticks.Left.X, _car.Handling));
                 if (Flies)
                 {
-                    // the arrows and the left stick fly here
-                    (lookRight, lookAhead) = CameraSwing.Toward(0, 0, pad.ThumbSticks.Right.X, pad.ThumbSticks.Right.Y);
-                    (input, lookUp, _flight!.Stick) = (default, 0, StickOf(keys, pad, _car.Handling.DeadZone));
+                    // up and down are the engine here, and the left stick flies
+                    (lookRight, lookAhead) = CameraSwing.Toward(Axis(Keys.Right, Keys.Left), 0, pad.ThumbSticks.Right.X, pad.ThumbSticks.Right.Y);
+                    (input, lookUp) = (default, 0);
+                    Hold(ref _flight!.Keys, _flight.Pilot.Lever, keys, last, pad, _car.Handling.DeadZone);
                 }
                 else (signalLeft, signalRight) = (Pressed(Keys.Q) || Pushed(Buttons.LeftShoulder), Pressed(Keys.E) || Pushed(Buttons.RightShoulder));
             }
@@ -877,6 +881,7 @@ public sealed partial class CityGame : Game, ITogether
         StepSignal(signalLeft, signalRight, input.Steer, seconds);
         Drive(input, seconds);
         TellPose(input);
+        ShowState();
         if (!_free && !Flies && !Sleeps && (_story.Playing != null || _dark == 0 && Cover == 0 && _jump == null)) _story.Drive(_car.State.InWorld, _car.State.Speed);
         base.Update(time);
     }
@@ -912,7 +917,7 @@ public sealed partial class CityGame : Game, ITogether
         if (seconds > 0) _braking = Braking(input, _car.State.Speed);      // a picture run draws with a step of no time
         _car.Advance(input, seconds);
         SlowFrames.Did(FramePart.Physics);
-        LookBack(seconds);
+        LookBack(input.Throttle < 0, seconds);
         Recenter();
         if (seen) Follow(seconds);
     }
@@ -928,19 +933,19 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>What the arrow keys do: right and ahead from -1 to 1, seen from the car. up: what Home and End add while one is held, from -1 to 1.</summary>
     internal void LookAround(float right, float ahead, float seconds, float up = 0)
     {
-        _swing.Turn(right, ahead, seconds, _rear.On);
+        _cut |= _swing.Turn(right, ahead, seconds, _rear.On);
         _tilt.Turn(up, seconds);
     }
 
-    /// <summary>In reverse the driving camera looks back by itself. A scene shows the car from behind, as it was written, and has the camera to itself.</summary>
-    void LookBack(float seconds)
+    /// <summary>In reverse the driving camera looks back by itself, from one frame to the next. A scene shows the car from behind, as it was written, and has the camera to itself.</summary>
+    void LookBack(bool held, float seconds)
     {
         bool was = _rear.On;
         if (_storyView.Talks || _story.Stages || Watches) _rear.Away();
         else
         {
             var (s, v) = (_car.State, _car.Motion.Velocity);
-            _rear.Step(s.Gear, s.Speed, v.Y * MathF.Cos(s.Heading) - v.X * MathF.Sin(s.Heading), _car.Values.ReverseSpeed / 3.6f, seconds);
+            _rear.Step(s.Gear, s.Speed, v.Y * MathF.Cos(s.Heading) - v.X * MathF.Sin(s.Heading), _car.Values.ReverseSpeed / 3.6f, held, seconds);
         }
         if (_rear.On != was) Session?.Note(_rear.On ? "camera looks back" : "camera looks ahead");
         if (_runs.Active) LookAround(0, 0, seconds);                           // a recorded drive is seen as it was
@@ -948,6 +953,10 @@ public sealed partial class CityGame : Game, ITogether
 
     /// <summary>For tests: degrees to the left that the driving camera is turned.</summary>
     internal float LooksAside => _swing.Angle * 180 / MathF.PI;
+    /// <summary>For tests: the way from the car to the eye of the driving camera.</summary>
+    internal Vector3 EyeFromCar => Follow().Eye - new Vector3(_car.State.Position.X, _car.State.Position.Y, _car.State.Height);
+    /// <summary>For tests: degrees that the driving camera looks down, with a tilt.</summary>
+    internal float LooksDown { get { var (eye, target, _) = Follow(); return MathF.Atan2(eye.Z - target.Z, Flat.Distance(new(eye.X, eye.Y), new(target.X, target.Y))) * 180 / MathF.PI; } }
     /// <summary>For tests: degrees that the driving camera looks up.</summary>
     internal float LooksUp => _tilt.Angle * 180 / MathF.PI;
 
@@ -1049,6 +1058,9 @@ public sealed partial class CityGame : Game, ITogether
         (_worldMap.Wide, _worldMap.Open) = (wide, open);
     }
     internal bool ShowsMap => _worldMap.Open;
+    /// <summary>For tests: the line of keys below the map, and how often the car was put somewhere.</summary>
+    internal string MapKeys => _worldMap.Keys;
+    internal int PutTimes => _put;
     internal MapHand MapHand => _worldMap.Hand;
     internal IReadOnlyList<MapTarget> MapTargets => _worldMap.Targets;
     internal bool AllThere => _surroundings!.AllThere;
@@ -1119,7 +1131,7 @@ public sealed partial class CityGame : Game, ITogether
         var body = Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(own.Body), NumberOf(own.Roof));
         WatchWheels(_wheelWatch, "own", Me, _car.Values, body, Damaged, _scene.Cars[_driven]);
         _blinkClock += seconds;
-        if (_scene.Signal is { } lamp) ShowSignal(lamp, _driven, Damaged, _signal.Lit ? _signal.Side : 0, body);
+        if (_scene.Signal is { } lamp) ShowSignal(lamp, _driven, Damaged, _signal.Lit && !HidesCar ? _signal.Side : 0, body);
         if (_scene.Brake is { } brake)
         {
             var lit = BrakesLit ? Damaged != null ? Damaged.Brakes : Brakes(_driven) : null;
@@ -1155,7 +1167,13 @@ public sealed partial class CityGame : Game, ITogether
         _rise.Follow(s.Height, s.Speed, Uphill(), seconds);
         _ride.Looks(_rise.Z - s.Height, _car.Contacts);
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
-        Orbit(seconds);
+        if (_cut)                                                        // nothing goes on smoothly from the view before
+        {
+            _ride.Placed();
+            _rays.Jump();
+        }
+        Orbit(_cut ? float.PositiveInfinity : seconds);
+        _cut = false;
     }
 
     /// <summary>Draws a car there. paint: 0 for the color of its model. roof: null when it is as the body. Returns the copy of its body.</summary>
@@ -1202,20 +1220,29 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>The way from the car to where the eye wants to be.</summary>
     Flat Back => new(-MathF.Cos(_lookYaw + _swing.Angle), -MathF.Sin(_lookYaw + _swing.Angle));
 
-    void Orbit(float seconds) => _orbit.Turn(_near, _car.State.Position, _car.Motion.Velocity, Back, _car.Values, seconds);
+    void Orbit(float seconds)
+    {
+        if (_flight is not { } f) { _orbit.Turn(_near, _car.State.Position, _car.Motion.Velocity, Back, _car.Values, seconds, _swing.Aside); return; }
+        _planeCamera.Turn(_near, _car.State.Position, _rise.Z, f.Gone ? default : PlaneNow.Velocity, Back, PlaneDistance, PlaneHigh, SlopeSeen, seconds);
+    }
+
+    /// <summary>To the side of a hill it is level, and behind it falls.</summary>
+    float SlopeSeen => _rise.Slope * MathF.Cos(_swing.Angle);
 
     (Vector3 Eye, Vector3 Target, float Lens) Follow()
     {
         float distance = Flies ? PlaneDistance : _car.Values.CameraDistance, up = Flies ? PlaneHigh : _car.Values.CameraHeight;
         var (length, width, roof) = Flies ? (8.3f, 11, 2.6f) : (_car.Values.Length, _car.Values.Width, _car.Values.RoofHeight);
         var s = _car.State;
-        float slope = _rise.Slope * MathF.Cos(_swing.Angle);       // to the side of a hill it is level, and behind it falls
+        float slope = SlopeSeen;
         var back = Back;
         var ahead = s.Position - back * (distance / 2);
-        var (eye, moved) = _near.Eye(s.Position, _rise.Z, s.Heading, back, distance, up, slope, _orbit.Angle, _orbit.Below, _orbit.Late);
+        float aside = Flies ? 0 : _swing.Aside;                   // the plane has a camera of its own
+        var (eye, moved) = Flies ? _planeCamera.Eye(s.Position, _rise.Z, back, distance, up, slope) : _near.Eye(s.Position, _rise.Z, s.Heading, back, distance, up, slope, _orbit.Angle, _orbit.Below, _orbit.Late, aside);
         _ride.Eye(new(eye.X - s.Position.X, eye.Y - s.Position.Y, eye.Z - s.Height));
         var size = GraphicsDevice.PresentationParameters;
-        var (target, lens) = CameraAim.At(eye, new(ahead, _rise.Z + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, length, width, roof, (float)size.BackBufferWidth / size.BackBufferHeight);
+        var (target, lens) = CameraAim.At(eye, new(ahead, _rise.Z + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, length, width, roof, (float)size.BackBufferWidth / size.BackBufferHeight, aside, new(s.Position + back * distance, _rise.Z + up - slope * distance));
+        _ride.Held(moved, Flies ? 0 : _orbit.Angle, eye, target);
         if (_tilt.Angle != 0)                                       // around the eye, which stays outside the car and over the ground
         {
             float dx = target.X - eye.X, dy = target.Y - eye.Y, flat = MathF.Max(MathF.Sqrt(dx * dx + dy * dy), 1e-3f);
@@ -1312,13 +1339,13 @@ public sealed partial class CityGame : Game, ITogether
             _dashboard.Quest = (_story.Playing != null, _story.Stages);
             _dashboard.Event = InEvent;
             _dashboard.Plane = Flies;
-            if (Flies) _dashboard.Height = PlaneHeight;
+            if (Flies) _dashboard.Height = PlaneOverSea;
             _dashboard.ShowHints = _hints.On;
             _dashboard.Money = _purse.Money;
             _dashboard.Story = _storyMode;
             bool keys = !stage && !Waits && !paused && _drove < Learned;
             TellHints(keys);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit ? _signal.Side : 0);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit && !Flies ? _signal.Side : 0);
         }
         else if (_flyKeys.All.Visible) Hud.Draw(FlyLayer, picture);
         bool numbers = Stage.Now == null && _runs.Label == null && _loading == null;
@@ -1389,6 +1416,8 @@ public sealed partial class CityGame : Game, ITogether
 
     /// <summary>For a sheet of pictures: written large at the top of the next frames, in the middle, where a quest shows nothing.</summary>
     internal string? Caption;
+    /// <summary>How many pixels from the top it takes.</summary>
+    internal int CaptionHigh => (int)(_font.MeasureString(Caption ?? "").Y * 3) + 12;
 
     void Label(string text, float scale, bool middle = false)
     {

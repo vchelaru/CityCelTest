@@ -37,7 +37,7 @@ public class JobTests
         Ida: Come back tomorrow.
         spot workshop
           place home
-          action Repair your car
+          action Repair
           name Home's Repair Shop
           opens repair_shop
         """;
@@ -199,6 +199,15 @@ public class JobTests
             story.Book = Book();
             Assert.Equal(goal, story.Active(story.Current!)!.Text);
         }
+    }
+
+    [Theory]
+    [InlineData("2000 and 400 per 100 m", "¥2,000 + ¥400 per 100 m")]
+    [InlineData("1500", "¥1,500")]
+    public void An_offer_says_the_pay_as_its_row_has_it(string pay, string offered)
+    {
+        var quest = Book(Job.Replace("2000 and 400 per 100 m", pay)).InOrder.Single(q => q.Quest.Name == "job");
+        Assert.Equal(offered, quest.Rows.Select(r => r.Action).OfType<QuestActions.Pay>().Single().Offered);
     }
 
     [Theory]

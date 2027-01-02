@@ -61,7 +61,7 @@ public sealed partial class CityGame
         if (_wires == null || SignalAt is not { } url) return;
         if (!RtcWire.Works) { Session?.Note("signal no room why=Library"); return; }
         var log = Session;
-        _hostMeets = new(new HttpSignal(url), host.Code, Same.Version, _wires, (at, offer, stun) => new RtcWire(at, offer, Asks(stun)), t => log?.Note(t), stun: StunFor(url));
+        _hostMeets = new(new HttpSignal(url), host.Code, Online.Signal.Net, _wires, (at, offer, stun) => new RtcWire(at, offer, Asks(stun)), t => log?.Note(t), stun: StunFor(url));
     }
 
     void ITogether.Find() => Find(Typed(PauseMenu.Code), Page == null);
@@ -90,7 +90,7 @@ public sealed partial class CityGame
             return;
         }
         _meetsCode = code;
-        _meets = new(Page?.Signal(url) ?? new HttpSignal(url), code, Same.Version, Page?.Offers ?? (stun => new RtcWire(Wires.Address(0), null, Asks(stun))), Told(), StunFor(url));
+        _meets = new(Page?.Signal(url) ?? new HttpSignal(url), code, Online.Signal.Net, Page?.Offers ?? (stun => new RtcWire(Wires.Address(0), null, Asks(stun))), Told(), StunFor(url));
     }
 
     /// <summary>The next game at home that wasn't asked yet, and after the last one the internet.</summary>

@@ -18,6 +18,6 @@ public readonly record struct Shove(int To, Vector2 Change, Vector2 At)
     {
         var r = new Reader(bytes);
         var s = new Shove(r.Byte(), new(r.Small(100), r.Small(100)), new(r.Small(100), r.Small(100)));
-        return r.Ok && r.Left == 0 && s.At.Length() < 10 && s.Change.Length() > .01f ? s : null;
+        return r.Ok && s.At.Length() < 10 && s.Change.Length() > .01f ? s : null;
     }
 }

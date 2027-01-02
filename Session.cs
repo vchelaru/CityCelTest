@@ -22,6 +22,8 @@ public sealed class Session
     public string Header { get; private set; } = "";
     public readonly List<SessionStep> Steps = new();
     public readonly List<Event> Events = new();
+    /// <summary>The lines of the plane, one for each step that it flew.</summary>
+    public readonly List<string> Flown = new();
 
     static float Number(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 
@@ -47,6 +49,7 @@ public sealed class Session
             if (line.StartsWith('#') || line == "") continue;
             if (line.StartsWith("> ")) (name, content) = (line[2..], new());
             else if (line.StartsWith("start=")) session.Header = line;
+            else if (line.Split(' ', 3) is [_, "~", _]) session.Flown.Add(line);
             else if (line.Split(' ', 3) is [var n, "!", var what]) session.Events.Add(new(int.Parse(n, CultureInfo.InvariantCulture), what, new()));
             else
                 try { session.Steps.Add(ReadStep(line)); }

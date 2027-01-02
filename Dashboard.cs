@@ -52,7 +52,7 @@ public sealed class Dashboard
     readonly List<GraphicalUiElement> _low = new();                             // the dials and the map
     KeyHints _planeKeys = null!;
     const float HeightTop = 500;                                                // m
-    /// <summary>m above the ground, for the dial of the plane.</summary>
+    /// <summary>m above the sea, for the dial of the plane. Above HeightTop its needle stays at the end.</summary>
     public float Height;
     bool _plane;
     /// <summary>The player is in the plane: the keys are those for flying.</summary>
@@ -296,7 +296,7 @@ public sealed class Dashboard
         }
     }
     bool _story;
-    /// <summary>Story Mode: F only fills the tank, as a repair is paid there, and no key brings another car.</summary>
+    /// <summary>Story Mode: F only fills the tank, as a repair is paid there, and no key brings another car or puts it back at the start.</summary>
     public bool Story
     {
         set
@@ -306,6 +306,7 @@ public sealed class Dashboard
             {
                 column.Say(value ? KeyHints.Repairs : KeyHints.Fills, value ? KeyHints.Fills : KeyHints.Repairs);
                 column.Show(KeyHints.Car, !value);
+                column.Show(KeyHints.Restart, !value);
             }
             (_story, _stale) = (value, true);
         }

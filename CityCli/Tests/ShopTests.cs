@@ -22,6 +22,18 @@ public class ShopTests
         Has("gas_again", $"money {money},");
         Has("gas_left", "outside", $"money {money},");
 
+        // without money: the price and why not, as in the repair shop, and Enter does nothing
+        foreach (string step in new[] { "gas_none", "gas_none_paid" }) Has(step, "Fill the tank ¥3,2", "You don't have enough money", "Enter nothing", "money 0,", "gas 8.0");
+        Has("repair_none", "Repair everything ¥30,400", "You don't have enough money", "Enter nothing", "money 0,");
+        // a part for what there is, and then the price of the rest
+        Has("gas_drop", "0.6 liters ¥100", "Money left after this ¥0", "Enter Buy");
+        Has("gas_drop_paid", "Fill the tank ¥3,1", "You don't have enough money", "Enter nothing", "money 0,", "gas 8.6");
+        Has("gas_part", "10.0 liters ¥1,700", "Money left after this ¥0", "Enter Buy");
+        Has("gas_part_paid", "Fill the tank ¥1,5", "You don't have enough money", "Enter nothing", "money 0,", "gas 18.0");
+        Has("gas_all", "Fill the tank ¥3,2", "Money left after this ¥1,7", "Enter Buy");
+        Has("gas_all_paid", "The tank is full", "Enter nothing", "gas 27.0");
+        foreach (string step in new[] { "gas_full", "gas_full_paid" }) Has(step, "The tank is full", "Enter nothing", "money 0,");
+
         Has("repair_whole", "Damage 0 %", "Nothing to repair", "Enter nothing");
         Has("repair_whole_paid", $"money {money},");
         Has("repair", "Damage 38 %", "Repair everything ¥30,400", "Enter Repair");
@@ -34,12 +46,31 @@ public class ShopTests
         Has("painted", ">[Milk tea Owned]", $"money {long.Parse(left) - 80000},");
     }
 
+    /// <summary>The shops of Watase, where Story Mode begins, as talks/places.txt has them: their spots with all their lines, moved to a made-up town. Each shows its hint in its circle, and Enter opens its window.</summary>
+    [Fact]
+    public void The_spots_of_the_shops_of_Watase_open_their_windows_with_Enter()
+    {
+        var spots = File.ReadAllText(Path.Combine(CityCelTest.CityFiles.Root, "talks", "places.txt")).ReplaceLineEndings("\n").Split("\n\n");
+        string Moved(string name, int at) => System.Text.RegularExpressions.Regex.Replace(spots.Single(b => b.Contains($"\nspot {name}\n")), @"(?m)^  place .+$", $"  place Alpha.Side at {at}");
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")]);
+        f.Write("talks/shops.txt", string.Join("\n\n", Moved("paint_shop_watase", 40), Moved("repair_shop_watase", 25), Moved("gas_station_watase", 10)));
+        var told = f.Draw("shops");
+        Assert.True(told.Code == 0, told.Text);
+        var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
+        Assert.Contains("[Enter] Buy gas", said["gas_circle"]);
+        Assert.Contains("Fill the tank", said["gas"]);
+        Assert.Contains("[Enter] Repair", said["repair_circle"]);
+        Assert.Contains("Nothing to repair", said["repair_whole"]);
+        Assert.Contains("[Enter] Paint", said["paint_circle"]);
+        Assert.Contains(">[Milk tea ¥80,000]", said["paint_refused"]);
+    }
+
     /// <summary>The row "repair" of a quest, as the mechanic in Watase who repairs for free once.</summary>
     [Fact]
     public void A_quest_opens_the_repair_shop_where_one_repair_is_free()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")] + "place garage on Side at 25 west\n");
-        f.Write("talks/shops.txt", "spot shop\nplace Alpha.Side at 25\nradius 5\naction Repair your car\nname Yuki's\nopens repair_shop");
+        f.Write("talks/shops.txt", "spot shop\nplace Alpha.Side at 25\nradius 5\naction Repair\nname Yuki's\nopens repair_shop");
         f.Write("quests/mend.csv", "point,place,action,who,details\nshop,garage,start,,Mend\n,,car,,\n,,say,Mechanic,This one is on me.\n,,repair,,free\n,,say,Mechanic,Drive safely.\n,,end,,\n");
         var told = f.Draw("quest-repair", "mend");
         Assert.True(told.Code == 0, told.Text);
