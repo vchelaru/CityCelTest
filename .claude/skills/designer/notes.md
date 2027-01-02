@@ -261,3 +261,9 @@ The user, 2026-12-31: "can we get one big city that has everything, small parts,
 - Homes that a job delivers to are called by a family name ("the Mori house"), short and easy for English speakers, with nothing told about the people (user, 2027-01-02). Pizza's: Mori, Sato, Hara, Kato, Abe, Ueda, the Kashiwa flats, the Ono farm.
 - Lines by the time of day (user, 2027-01-02): a shop's owner adds a line that fits the moment when handing over a load (morning and first load, midday, afternoon after a few deliveries, close to closing with the closing time, the last load, after closing). One shared bucket for all shops first; a shop gets its own bucket later, which replaces the shared one moment by moment. The user's example lines are in the issue "Lines by the time of day for a shop's job".
 - The day is 32 real minutes (user, 2027-01-02: 64 "takes too long").
+
+## Weather (user, 2027-01-02, being designed)
+- Weather varies by itself, but not at random: most days are fair, "weather should be kinda rare, severe weather very rare", and free weather never reaches damaging wind (EF0 and up) unless the story asks for it.
+- The story can force weather and time. When a quest ends, the free weather takes over again.
+- It changes gradually and in a natural order: a rain storm builds with clouds, then wind, then rain.
+- The design is being written by an agent; it becomes an issue for the coder.
