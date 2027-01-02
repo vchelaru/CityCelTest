@@ -70,6 +70,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     // ---- only for who prepares
     readonly SortedDictionary<int, Part> _parts = new();
     PieceModels? _models;
+    /// <summary>The batches of the models with all their copies, and of the shop fronts, and what they were made of: the copies and trees of each area, the fronts, and the point they count from.</summary>
+    (List<Array> Of, List<Fronts.Joined> Fronts, Flat From, Batch[] Made)? _joined;
     // ---- from there to the main thread, in this order
     readonly ConcurrentQueue<Action<GraphicsDevice>> _work = new();
     // ---- only for the main thread
@@ -268,22 +270,37 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
         Beside.Doing = "Batches";
         var from = CarPhysics.Car.Near(new(at.Car.X, at.Car.Y));
         var batches = new List<Batch>();
-        foreach (var model in _parts.Values.SelectMany(p => p.Areas).SelectMany(a => (a.Copies ?? []).Concat(a.Trees)).GroupBy(c => c.Item1, c => c.Item2))
+        // Most of the time another square of the land came or went, and no copy of any model: then their batches stay, as those of the ground do.
+        // Putting them together again copied every copy around the car, 4.5 MB each 50 m of a drive, and the collection that follows stops the frame
+        var of = new List<Array>();
+        foreach (var a in _parts.Values.SelectMany(p => p.Areas))
         {
-            batches.Add(new Batch(model.ToArray(), from));
-            yield return false;
+            if (a.Copies is { Length: > 0 } copies) of.Add(copies);
+            if (a.Trees.Length > 0) of.Add(a.Trees);
         }
+        var fronts = new List<Fronts.Joined>();
         foreach (var step in _models.Fronts())
         {
-            foreach (var f in step ?? [])
-                if (batches.Where(b => Array.IndexOf(f.Pieces, b.Model.Name) >= 0).ToArray() is { Length: > 0 } own)
-                    batches.Add(new Batch(f.Model, own, Array.ConvertAll(own, b => f.Of[Array.IndexOf(f.Pieces, b.Model.Name)])) { Far = f.Far });
+            fronts.AddRange(step ?? []);
             yield return false;
         }
-        Beside.Doing = "Kin";
-        CasterKin.Join(batches);                           // before those that are drawn already
-        FarKin.Join(batches);
-        LineKin.Join(batches);
+        if (_joined is var (same, sameFronts, sameFrom, made) && sameFrom == from && same.SequenceEqual(of) && sameFronts.SequenceEqual(fronts)) batches.AddRange(made);
+        else
+        {
+            foreach (var model in _parts.Values.SelectMany(p => p.Areas).SelectMany(a => (a.Copies ?? []).Concat(a.Trees)).GroupBy(c => c.Item1, c => c.Item2))
+            {
+                batches.Add(new Batch(model.ToArray(), from));
+                yield return false;
+            }
+            foreach (var f in fronts)
+                if (batches.Where(b => Array.IndexOf(f.Pieces, b.Model.Name) >= 0).ToArray() is { Length: > 0 } own)
+                    batches.Add(new Batch(f.Model, own, Array.ConvertAll(own, b => f.Of[Array.IndexOf(f.Pieces, b.Model.Name)])) { Far = f.Far });
+            Beside.Doing = "Kin";
+            CasterKin.Join(batches);                       // before those that are drawn already
+            FarKin.Join(batches);
+            LineKin.Join(batches);
+            _joined = (of, fronts, from, batches.ToArray());
+        }
         yield return false;
         var areas = _parts.Values.SelectMany(p => p.Areas).Where(a => a.Own != null).ToArray();
         batches.AddRange(areas.SelectMany(a => a.Own!));
