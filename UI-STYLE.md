@@ -82,6 +82,7 @@ Everything is 14 from the edge of the screen.
 - A gain: the plate opens in 0.25 seconds, eased, the line stands 2 seconds, is counted over in 1, and the plate closes in 0.25 (`Panels.GainGrows`, `GainWaits`, `GainCounts`).
 - Story text appears at 45 letters a second.
 - A notice stays 5 seconds unless its caller asks for more. A wrap-up stays 6.
+- A wrap-up is for a story quest, where it names more than pay. A paid delivery of a job (a quest that opens `every time`) shows none: the gain in the money plate is its only sign.
 
 ## Money
 
