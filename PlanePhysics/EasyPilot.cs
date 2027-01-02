@@ -41,6 +41,11 @@ public struct EasyPilot
     /// <summary>In the last step, for the recording. Radians: the bank that it goes for, left above 0, and the most that speed and ground allow.</summary>
     public float Asks { get; private set; }
     public float Most { get; private set; }
+    /// <summary>In the last step, for the recording. Climbs: how steep it goes for, radians. Floor: the least that the ground below allows, which is what keeps it off the ground. By: what set Climbs: "stick",
+    /// "holds" (the height, with the stick at rest), "gas" (takes off by itself), "rolls", "slow" (no steeper at this speed), "fast" (no steeper down), or "ground" (Floor).</summary>
+    public float Climbs { get; private set; }
+    public float Floor { get; private set; }
+    public string? By { get; private set; }
 
     /// <summary>In the air already, with this much power.</summary>
     public static EasyPilot Flying(float lever) => new() { Lever = lever, _flew = true };
@@ -101,22 +106,27 @@ public struct EasyPilot
         float slowest = Math.Max(Slowest, Carries / MathF.Sqrt(MathF.Cos(turn * Bank)) + .3f);       // in a turn it stays as fast as the bank needs: pulling doesn't take the turn back
         float limit = Math.Min(Steepest, gains + (speed - (power > .5f && clear < GetsTo ? LiftsOff + .5f : slowest)) * .03f);      // away from the ground first, then faster
         float wants;
+        string by = "stick";
         if (MathF.Abs(climb) > .05f) (wants, _hold) = (climb * Steepest, false);
         else
         {
             if (!_hold) (_holds, _hold) = (s.Height + s.Velocity.Z * .8f, true);
             wants = Math.Clamp((_holds - s.Height) * .012f, -.12f, .12f);
-            if (power > .5f && clear < GetsTo) (wants, _hold) = (Math.Max(wants, .09f), false);      // gas alone takes it off, up to this height
+            by = "holds";
+            if (power > .5f && clear < GetsTo) { if (wants < .09f) by = "gas"; (wants, _hold) = (Math.Max(wants, .09f), false); }      // gas alone takes it off, up to this height
         }
         if (_hold && !rolls && slow == 0 && clear > Lands && speed < Slowest + 5) Lever = Math.Min(Lever + Math.Min(Slowest + 5 - speed, 2) * dt * .2f, 1);      // what holding the height takes
-        if (rolls) wants = Math.Max(wants, .08f);
-        if (wants > limit) { wants = limit; if (s.Height < _holds - 3) _holds = s.Height + 3; }     // it doesn't climb back alone to where it was too slow to stay
-        wants = Math.Max(wants, -Math.Max(Fastest - speed, -3) * .03f);
+        if (rolls && wants < .08f) (wants, by) = (.08f, "rolls");
+        if (wants > limit) { (wants, by) = (limit, "slow"); if (s.Height < _holds - 3) _holds = s.Height + 3; }     // it doesn't climb back alone to where it was too slow to stay
+        if (-Math.Max(Fastest - speed, -3) * .03f is var least && wants < least) (wants, by) = (least, "fast");
         float rises = Vector2.Dot(ground.Slope, new(s.Velocity.X, s.Velocity.Y));
         float high = clear - needs - Early, sinks = keeps && needs > 0 ? Math.Min(high * .8f, 2 * MathF.Sqrt(Math.Max(high, 0))) : Touchdown + Rounds * Math.Max(clear, 0);
         _rises = _flew ? _rises + (rises - _rises) * Math.Min(dt / .3f, 1) : rises;
         if (keeps && needs > 0) rises += Math.Clamp((rises - _rises) * 2, -4, 4);                   // where a valley ends the ground will rise more by the time the plane does
-        wants = Math.Clamp(Math.Max(wants, (rises - sinks) / Math.Max(speed, 20)), -.35f, .3f);
+        Floor = (rises - sinks) / Math.Max(speed, 20);
+        if (Floor > wants) by = "ground";
+        wants = Math.Clamp(Math.Max(wants, Floor), -.35f, .3f);
+        (Climbs, By) = (wants, by);
 
         float bends = Math.Clamp((wants - up) * 1.6f, -.25f, .25f);
         float load = Math.Clamp((MathF.Cos(up) + speed * bends / Gravity) / Math.Max(MathF.Cos(bank), .5f), .15f, 2.2f);
