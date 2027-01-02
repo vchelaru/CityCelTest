@@ -52,10 +52,10 @@ sealed class MoneyPlate
     {
         _count = count;
         Box.Anchor(Anchor.TopRight);
-        Panels.Panel(Box, 12, colors);
-        Box.AddChild(_money = Panels.Text(21, Color.White));
-        Box.AddChild(_line = Panels.Text(21, ShopPanel.Green));
-        Box.AddChild(_tip = Panels.Text(21, ShopPanel.Green));
+        Panels.Panel(Box, Panels.Corner.Plate, colors);
+        Box.AddChild(_money = Panels.Text(Panels.Size.Line, Color.White));
+        Box.AddChild(_line = Panels.Text(Panels.Size.Line, Panels.Green));
+        Box.AddChild(_tip = Panels.Text(Panels.Size.Line, Panels.Green));
         foreach (var text in new[] { _money, _line, _tip }) text.Anchor(Anchor.TopRight);
         _line.Visible = _tip.Visible = false;
     }
@@ -69,7 +69,7 @@ sealed class MoneyPlate
         if (shows == _shown && left == _shownLeft && tip == _shownTip && line == _line.Visible) return;
         _money.Text = ShopPanel.Yen(_shown = shows);
         // also before it shows: the plate opens as wide as it needs
-        if (left != 0) (_line.Text, _line.Color) = ((left > 0 ? "+" : "−") + ShopPanel.Yen(Math.Abs(left - tip)), left > 0 ? ShopPanel.Green : ShopPanel.Red);
+        if (left != 0) (_line.Text, _line.Color) = ((left > 0 ? "+" : "−") + ShopPanel.Yen(Math.Abs(left - tip)), left > 0 ? Panels.Green : Panels.Red);
         if (tip != 0) _tip.Text = $"+{ShopPanel.Yen(tip)} tip";
         if (_line.Visible != line) _line.Visible = line;
         if (_tip.Visible != (line && tip != 0)) _tip.Visible = line && tip != 0;

@@ -37,10 +37,10 @@ public sealed class SliderPanel
     SliderPanel(Palette palette, string title, string key, float width, Action usual, float each = 50)
     {
         (_palette, _each) = (palette, each);
-        Panel(_all, 14, palette);
-        Tab(_all, 18, -18, 18, palette).Text = title;
+        Panel(_all, Corner.Sliders, palette);
+        Tab(_all, 18, -18, Panels.Size.SliderTab, palette).Text = title;
         Press("Reset", Edge, 90, usual);
-        var foot = Text(15, palette["chrome"].Mid, $"{key}: close");
+        var foot = Text(Panels.Size.Small, Chrome(palette), $"{key}: close");
         foot.Anchor(Anchor.BottomRight);
         (foot.X, foot.Y) = (-Edge, -25);
         _all.AddChild(foot);
@@ -58,8 +58,8 @@ public sealed class SliderPanel
         var button = new Button { Text = text, Width = width };
         var look = (ButtonVisual)button.Visual;
         (look.HeightUnits, look.Height) = (DimensionUnitType.Absolute, 28);
-        (look.BackgroundColor, look.ForegroundColor) = (_palette["orange"].Mid, Ink);
-        (look.TextInstance.Font, look.TextInstance.IsBold, look.TextInstance.FontSize) = (Latin, true, 15);
+        (look.BackgroundColor, look.ForegroundColor) = (Orange(_palette), Ink);
+        (look.TextInstance.Font, look.TextInstance.IsBold, look.TextInstance.FontSize) = (Latin, true, Panels.Size.Small);
         button.Visual.Anchor(Anchor.BottomLeft);
         (button.X, button.Y) = (x, -20);
         button.Click += (_, _) => act();
@@ -124,14 +124,14 @@ public sealed class SliderPanel
         var slider = new Slider { Minimum = least, Maximum = most, TicksFrequency = step, IsSnapToTickEnabled = true, IsMoveToPointEnabled = true, X = Edge - 4, Y = y + 20, Width = _all.Width - 2 * Edge + 8, Height = 22 };
         var look = (SliderVisual)slider.Visual;
         look.TrackBackgroundColor = Ink;
-        look.ThumbInstance!.BackgroundColor = _palette["orange"].Mid;
+        look.ThumbInstance!.BackgroundColor = Orange(_palette);
         slider.ValueChanged += (_, _) => { if (!_following) set((float)slider.Value); };
         _all.AddChild(slider.Visual);
         foreach (var (at, says) in marks ?? [])
         {
             // on the track, which is as long as the way of the thumb's middle, and placed in % as the thumb is
-            var line = new RectangleRuntime { IsFilled = true, FillColor = _palette["chrome"].Mid, StrokeWidth = 0, Width = 2, Height = 5, Y = 24 };
-            var under = Text(13, _palette["chrome"].Mid, says);
+            var line = new RectangleRuntime { IsFilled = true, FillColor = Chrome(_palette), StrokeWidth = 0, Width = 2, Height = 5, Y = 24 };
+            var under = Text(Panels.Size.Dial, Chrome(_palette), says);
             under.Y = 29;
             foreach (var e in new GraphicalUiElement[] { line, under })
             {
@@ -153,9 +153,9 @@ public sealed class SliderPanel
         {
             var button = new RadioButton { Text = name, X = x, Y = _next, Width = 84, Height = 22 };
             var look = (RadioButtonVisual)button.Visual;
-            (look.BackgroundColor, look.RadioColor, look.ForegroundColor) = (Ink, _palette["orange"].Mid, Color.White);
+            (look.BackgroundColor, look.RadioColor, look.ForegroundColor) = (Ink, Orange(_palette), Color.White);
             (look.RadioBackground.Width, look.RadioBackground.Height) = (20, 20);
-            (look.TextInstance.Font, look.TextInstance.FontSize) = (Latin, 15);
+            (look.TextInstance.Font, look.TextInstance.FontSize) = (Latin, Panels.Size.Small);
             button.Checked += (_, _) => { if (!_following) set(); };
             _all.AddChild(button.Visual);
             _choices.Add((button, now));
@@ -170,10 +170,10 @@ public sealed class SliderPanel
     /// <summary>The name of a row, and room for what it is set to.</summary>
     TextRuntime Head(string name)
     {
-        var label = Text(15, Color.White, name);
+        var label = Text(Panels.Size.Small, Color.White, name);
         (label.X, label.Y) = (Edge, _next);
         _all.AddChild(label);
-        var number = Text(16, _palette["yellow"].Mid);
+        var number = Text(Panels.Size.SliderValue, Yellow(_palette));
         number.Anchor(Anchor.TopRight);
         (number.X, number.Y) = (-Edge, _next);
         _all.AddChild(number);
@@ -210,13 +210,13 @@ public sealed class SliderPanel
             (_says, _heading, _now) = (says, heading, now);
             void Disc(ContainerRuntime on, float r, Color color) => on.AddChild(new CircleRuntime { X = on.Width / 2 - r, Y = on.Height / 2 - r, Width = r * 2, Height = r * 2, IsFilled = true, FillColor = color, StrokeWidth = 0 });
             Disc(Box, Rim + 4, Ink);
-            Disc(Box, Rim + 1, palette["chrome"].Mid);
+            Disc(Box, Rim + 1, Chrome(palette));
             Disc(Box, Rim - 3, Ink);
-            _arrow = new() { X = Middle, Y = Middle, IsFilled = true, FillColor = palette["orange"].Mid, Color = palette["orange"].Mid };
+            _arrow = new() { X = Middle, Y = Middle, IsFilled = true, FillColor = Orange(palette), Color = Orange(palette) };
             Box.AddChild(_arrow);
             Disc(_north, 10, Ink);
-            Disc(_north, 8, palette["chrome"].Mid);
-            var n = Text(12, palette["red"].Mid, "N");
+            Disc(_north, 8, Chrome(palette));
+            var n = Text(Panels.Size.North, palette["red"].Mid, "N");
             _north.AddChild(n);
             n.Anchor(Anchor.Center);
             Box.AddChild(_north);

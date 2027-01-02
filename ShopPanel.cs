@@ -14,7 +14,6 @@ namespace CityCelTest;
 public abstract class ShopPanel
 {
     protected const float Edge = 14, Inside = 26, Wide = 434;
-    protected internal static readonly Color Green = new(120, 214, 150), Red = new(240, 120, 124);
     readonly ContainerRuntime _root = Bare();
     readonly List<GraphicalUiElement> _hidden = [];
     readonly List<(TextRuntime Letters, string Key, string Button)> _caps = [];
@@ -85,8 +84,8 @@ public abstract class ShopPanel
         all.Anchor(Anchor.TopRight);
         (all.X, all.Y) = (-Edge, 112);
         _root.AddChild(all);
-        Panel(all, 16, colors);
-        Tab(all, 22, -22, 24, colors).Text = title;
+        Panel(all, Corner.Window, colors);
+        Tab(all, 22, -22, Size.Row, colors).Text = title;
         return all;
     }
 
@@ -133,16 +132,10 @@ public abstract class ShopPanel
         return Array.ConvertAll(keys, k =>
         {
             var one = Row(line, 24, 8);
-            var cap = Bare();
-            (cap.Width, cap.WidthUnits, cap.Height) = (14, DimensionUnitType.RelativeToChildren, 24);
+            var (cap, letters) = Cap(24, 14, Size.ShopKey, Colors, _buttons ? k.Button : k.Key);
             one.AddChild(cap);
-            Fill(cap, -2.5f, 7, Ink);
-            Fill(cap, 0, 5, Colors["chrome"].Mid);
-            var letters = Text(16, Ink, _buttons ? k.Button : k.Key);
             _caps.Add((letters, k.Key, k.Button));
-            letters.Anchor(Anchor.Center);
-            cap.AddChild(letters);
-            return Say(one, 0, 2, 17, Color.White, k.Text);
+            return Say(one, 0, 2, Size.Label, Color.White, k.Text);
         });
     }
 }
