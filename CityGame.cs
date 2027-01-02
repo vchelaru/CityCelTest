@@ -1409,13 +1409,13 @@ public sealed partial class CityGame : Game, ITogether
         if (Stage.Now != null) rays = 0;
         if (rays > 0) StepRays(view, projection);
         _circles.Follow(CirclesShown(), _world, _runs.Active);
-        var chevrons = FollowTurn();
+        FollowTurn();
         ShowRain(_free ? _fly.Eye : eye, new(-view.M13, -view.M23, -view.M33));
         ShowWater();
         SlowFrames.Did(FramePart.Setup);
-        if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, chevrons, _origin, far, Waits || _story.Talk != null || _story.Stages);
+        if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, far, Waits || _story.Talk != null || _story.Stages);
         SlowFrames.Did(FramePart.Mirror);
-        _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles, more: true, chevrons: chevrons);
+        _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles, more: true);
         SlowFrames.Did(FramePart.Finish);
         _hazePanel.Follow(!Waits && !_storyView.Talks);
         _cloudPanel.Follow(!Waits && !_storyView.Talks);
@@ -1447,7 +1447,7 @@ public sealed partial class CityGame : Game, ITogether
         DrawNames(view * projection, fromWindow);
         DrawHealth(view * projection, picture);
         DrawEvent(picture);
-        if (dials) DrawTurn(picture);
+        if (dials) DrawTurn(picture, _free ? _fly.Eye : eye);
         if (dials) DrawEventKeys(picture);
         if (!Waits) DrawNotice(picture);
         // the dark is one rectangle over all that is drawn before it, so nothing else of the game asks whether it is dark. Over it lie only the mark that the player sets and what is there to be read:

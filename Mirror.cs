@@ -65,7 +65,7 @@ public sealed class Mirror : IDisposable
     public float Bottom => _slide.Share > 0 ? _frame.Y + _frame.Height : 0;
 
     /// <summary>Before the normal view. far: where that one ends, and so this one, or clouds would fade into the sky at another distance. covered: something else is open that takes its place.</summary>
-    public void Draw(CelRenderer renderer, Batch[] batches, Batch own, in CarState car, CarValues values, EffectBuffers effects, SpotCircles circles, TurnSign? turn, System.Numerics.Vector2 origin, float far, bool covered)
+    public void Draw(CelRenderer renderer, Batch[] batches, Batch own, in CarState car, CarValues values, EffectBuffers effects, SpotCircles circles, System.Numerics.Vector2 origin, float far, bool covered)
     {
         bool shown = _slide.Share > 0 && !covered;
         if (_root.Visible != shown) _root.Visible = shown;
@@ -86,7 +86,7 @@ public sealed class Mirror : IDisposable
         var view = Matrix.CreateLookAt(eye, eye + back - new Vector3(0, 0, Down), Vector3.UnitZ);
         const float aspect = Wide / High;
         var projection = Matrix.CreatePerspectiveFieldOfView(2 * MathF.Atan(HalfWidth / aspect), aspect, CelRenderer.Near, far);
-        renderer.Draw(batches, view, projection, eye, effects, origin, circles: circles, small: new(_picture, _finish, own, Reach, Shadows, Inside: true), chevrons: turn);
+        renderer.Draw(batches, view, projection, eye, effects, origin, circles: circles, small: new(_picture, _finish, own, Reach, Shadows, Inside: true));
         _frame.Y = MathHelper.Lerp(-_frame.Height - 4, Top, _slide.Share);
     }
 

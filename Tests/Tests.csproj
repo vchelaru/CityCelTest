@@ -31,7 +31,7 @@
     <Compile Include="../SameWorld.cs;../KeptSettings.cs;../Sharpness.cs;../HintsShown.cs" />
     <Compile Include="../PadNames.cs;../DistanceText.cs;../HeightText.cs;../DialLayout.cs" />
     <Compile Include="../Built.cs" />
-    <Compile Include="../TurnAhead.cs" />
+    <Compile Include="../TurnAhead.cs;../TurnArrow.cs" />
     <Compile Include="../PlaceLine.cs" />
     <Compile Include="../PlaneSpot.cs;../PlaneAgain.cs" />
     <Compile Include="../Crash.cs" />

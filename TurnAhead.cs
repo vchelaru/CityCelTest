@@ -14,11 +14,13 @@ namespace CityCelTest;
 /// <param name="past">Meters after the end of the turn until it goes.</param>
 public sealed class TurnAhead(float seconds, float atLeast, float atMost, float past)
 {
-    /// <summary>Begins, Ends: on the line. Meters: along the line from the car to where it begins, 0 from there on. Angle: radians, left is positive. Height: of the road there, or NaN.</summary>
-    public readonly record struct Turn(Flat Begins, Flat Ends, float Meters, float Angle, float Height);
+    /// <summary>
+    /// Begins, Ends: on the line. Meters: along the line from the car to where it begins, 0 from there on. Angle: radians, left is positive. Height: of the road
+    /// there, or NaN. Out: the heading of the line after the turn, radians from the x axis as a car's heading.
+    /// </summary>
+    public readonly record struct Turn(Flat Begins, Flat Ends, float Meters, float Angle, float Height, float Out);
 
     const float Least = MathF.PI / 6, Close = 1.5f;             // a turn; m from the line within which a place is on it
-    const float Before = 20, After = 15, Apart = 5;             // m of paint before the middle of the turn and after it, and between two marks
 
     IReadOnlyList<Flat> _path = [];
     readonly List<float> _far = new(4096);                      // m along the line from its first point to each, as far as was looked
@@ -69,7 +71,10 @@ public sealed class TurnAhead(float seconds, float atLeast, float atMost, float 
                 (_found, _begins, _ends) = (true, begins, MathF.Max(ends, begins));
                 // the same turn on a new line stays as it is
                 if (!(_shown && Flat.DistanceSquared(_held.Ends, turn.Ends) < 4)) { _shown = false; Changed++; }
-                _held = new(turn.Begins, turn.Ends, 0, turn.Angle, turn.Height);
+                // the way after it: over the next meters of the line
+                for (int last = _seek; last < _path.Count && Far(last) < _ends + 5; last++) { }
+                Flat after = At(_ends + 4) - At(_ends + .5f);
+                _held = new(turn.Begins, turn.Ends, 0, turn.Angle, turn.Height, after.LengthSquared() > .01f ? MathF.Atan2(after.Y, after.X) : float.NaN);
             }
             if (car <= _ends + past) break;
             (_next, _found, _shown) = (_next + 1, false, false);
@@ -130,22 +135,16 @@ public sealed class TurnAhead(float seconds, float atLeast, float atMost, float 
     }
 
     /// <summary>
-    /// Places on the line through the next turn, with the direction of the line at each: for paint on the road, from 20 m before the middle of the turn to 15 m
-    /// after it. Only where the line is. Asked once for each turn, when Changed has counted.
+    /// The radians that the arrow for a turn bends by, left is positive: what is left of the turn for a car that heads this way, so that it is straight once
+    /// the car faces the new road, and points back for one that turned too far or the wrong way. Before the turn begins it shows a part of that, first from
+    /// the moment it shows, so that the side is known at once, and all of it where the turn begins.
     /// </summary>
-    public void Marks(List<(Flat At, Flat Way)> marks)
+    public static float Bend(Turn turn, float near, float heading, float first)
     {
-        marks.Clear();
-        if (!_found) return;
-        float middle = (_begins + _ends) / 2;
-        int last = _seek;
-        while (last < _path.Count - 1 && Far(last) < middle + After + 2) last++;
-        float end = Far(last);
-        for (float m = -Before; m <= After; m += Apart)
-        {
-            float at = middle + m;
-            if (at < 1.5f || at > end - 1.5f) continue;
-            marks.Add((At(at), Flat.Normalize(At(at + 1.5f) - At(at - 1.5f))));
-        }
+        float left = float.IsNaN(turn.Out) ? turn.Angle : MathF.IEEERemainder(turn.Out - heading, MathF.Tau);
+        return left * (turn.Meters > 0 ? first + (1 - first) * near * MathF.Sqrt(near) : 1);
     }
+
+    /// <summary>An angle on its way to another, by at most this many radians: so that the arrow swings and never jumps, also from one turn to the next.</summary>
+    public static float Toward(float now, float to, float most) => now + Math.Clamp(to - now, -most, most);
 }

@@ -6,14 +6,12 @@ using Flat = System.Numerics.Vector2;
 
 namespace CityCelTest;
 
-// The next turn on the line (TurnAhead.cs): chevrons on the road through its corner, and a small sign at the top middle that says early to which side it goes and how far it is.
+// The next turn on the line (TurnAhead.cs): an arrow with depth at the top middle, which lies flat like a mark on the road ahead, points to the side of the turn and
+// straightens as the car takes it, with the meters small under it.
 public sealed partial class CityGame
 {
     readonly TurnAhead _turnAhead = new(Panels.Turn.Seconds, Panels.Turn.AtLeast, Panels.Turn.AtMost, Panels.Turn.Past);
-    readonly List<(Flat At, Flat Way)> _turnMarks = new(8);
     TurnSign? _turnSign;
-    int _turnPainted = -1;
-    World? _turnWorld;
 
     /// <summary>What shows with the dials.</summary>
     bool Dials => !_free && Stage.Now?.Plain != true && !_runs.Plain;
@@ -22,203 +20,87 @@ public sealed partial class CityGame
     TurnAhead.Turn? TurnOnSign => _mirror.Bottom > 0 ? null : _turnAhead.Shown;
 
     /// <summary>Where the sign for a turn ends with the room under it, in 1/720 of the window's height from its top: a notice and the plate of an event begin there. 0 without the sign.</summary>
-    float TurnBottom => TurnOnSign != null ? Panels.Turn.Top + Panels.Turn.High + Panels.Turn.Under : 0;
+    float TurnBottom => TurnOnSign != null ? Panels.Turn.Bottom + Panels.Turn.Under : 0;
 
-    /// <summary>For tests: the turn that shows, how much of it the arrow has turned already (0 to 1), and the meters that the sign says.</summary>
-    internal (TurnAhead.Turn Turn, float Near, string Says)? TurnShown => _turnAhead.Shown is { } t ? (t, _turnAhead.Near, _turnSign?.Says ?? "") : null;
+    /// <summary>For tests: the turn that shows, the degrees that the arrow points to the left now, and the meters that the sign says. No meters while the mirror has its place.</summary>
+    internal (TurnAhead.Turn Turn, float Points, string Says)? TurnShown => _turnAhead.Shown is { } t ? (t, (_turnSign?.Swing ?? 0) * 180 / MathF.PI, _turnSign?.Says ?? "") : null;
 
-    /// <summary>Before the scene is drawn. Returns the chevrons for it, or null while no turn shows.</summary>
-    TurnSign? FollowTurn()
+    /// <summary>Before the scene is drawn.</summary>
+    void FollowTurn() => _turnAhead.Follow(Dials ? Line : null, MathF.Abs(_car.State.Speed));
+
+    /// <summary>With the dials. eye: of the camera, from the origin of what is drawn.</summary>
+    void DrawTurn(Point picture, Vector3 eye)
     {
-        _turnAhead.Follow(Dials ? Line : null, MathF.Abs(_car.State.Speed));
-        if (_turnAhead.Shown is not { } turn) return null;
-        _turnSign ??= new TurnSign(GraphicsDevice, _fx, _scene.Palette);
-        // once for each turn, and again on other ground, as the circles
-        if (_turnPainted != _turnAhead.Changed || _turnWorld != _world)
-        {
-            (_turnPainted, _turnWorld) = (_turnAhead.Changed, _world);
-            _turnAhead.Marks(_turnMarks);
-            _turnSign.Paint(turn, _turnMarks, _world, _car.State.Height);
-        }
-        return _turnSign;
+        if (TurnOnSign is not { } turn) { _turnSign?.Hide(); return; }
+        _turnSign ??= new TurnSign(GraphicsDevice);
+        // as the camera sees a mark on the road some meters ahead of the car
+        var car = _car.State;
+        float down = MathF.Atan2(eye.Z - car.Height, Flat.Distance(new(eye.X, eye.Y), car.Position) + Panels.Turn.Ahead);
+        _turnSign.Draw(turn, TurnAhead.Bend(turn, _turnAhead.Near, car.Heading, Panels.Turn.FirstShare), Math.Clamp(down, Panels.Turn.Flattest, Panels.Turn.Steepest), Clock, picture);
     }
-
-    /// <summary>With the dials.</summary>
-    void DrawTurn(Point picture) => _turnSign?.Draw(TurnOnSign, _turnAhead.Near, picture);
 }
 
-/// <summary>Draws the sign for the next turn, a plate with an arrow whose shaft bends further as the turn comes closer, and the chevrons on the road.</summary>
+/// <summary>Draws the arrow for the next turn over the finished picture, with a camera of its own, and the meters under it.</summary>
 public sealed class TurnSign : IDisposable
 {
-    const int Round = 10;                                       // triangles of the round end of a line
-    const int Most = 8 * 3 * (3 * Round + 2 * 2) * 3;           // corners of eight chevrons of three lines each
-
     readonly GraphicsDevice _device;
-    readonly BasicEffect _flat;
-    readonly EffectPass _road;
-    readonly EffectParameter _at;
-    readonly VertexBuffer _chevrons;
-    readonly VertexPositionColor[] _corners = new VertexPositionColor[Most], _arrow = new VertexPositionColor[1024];
-    VertexPositionColor[] _into;                                // what is made now
-    readonly List<Flat> _line = new(24);
-    int _count, _painted, _arrowCount;                          // corners in what is made now, of the chevrons, of the arrow
-    Flat _around;                                               // the corners of the chevrons count from here
-    (float Turned, Point Picture) _drawn = (float.NaN, default);
+    readonly BasicEffect _paint;
+    readonly TurnArrow.Corner[] _made = new TurnArrow.Corner[TurnArrow.Most];
+    readonly VertexPositionColor[] _corners = new VertexPositionColor[TurnArrow.Most];
+    static readonly Color[] Paints = [Panels.Ink, Color.White, Panels.Turn.Pink, Panels.Turn.PinkSide, Panels.Turn.PinkShade];
     static readonly RenderingLibrary.Graphics.Layer Layer = new();
-    readonly ContainerRuntime _plate;
+    static readonly string?[] Written = new string?[(int)Panels.Turn.AtMost / 10 + 1];      // the meters in tens, each written once
     readonly TextRuntime _meters;
     int _said = -1;
-    static readonly string?[] Written = new string?[(int)Panels.Turn.AtMost / 10 + 1];      // the meters in tens, each written once
+    double _clock = double.NaN;
 
-    /// <summary>The meters on the plate.</summary>
-    public string Says => _plate.Visible ? _meters.Text ?? "" : "";
+    /// <summary>The meters under the arrow.</summary>
+    public string Says => _meters.Visible ? _meters.Text ?? "" : "";
+    /// <summary>Radians that the arrow points to the left now.</summary>
+    public float Swing { get; private set; }
 
-    public TurnSign(GraphicsDevice device, Effect fx, Palette colors)
+    public TurnSign(GraphicsDevice device)
     {
-        (_device, _into) = (device, _corners);
-        _flat = new BasicEffect(device) { VertexColorEnabled = true };
-        (_road, _at) = (fx.Techniques["Chevrons"].Passes[0], fx.Parameters["SpotAt"]);
-        _chevrons = new VertexBuffer(device, VertexPositionColor.VertexDeclaration, VulkanSpike.Some(Most), BufferUsage.WriteOnly);
-        // the plate of the guide, as the notice has it, with the arrow over the meters
-        _plate = Panels.Bare();
-        (_plate.Width, _plate.Height) = (Panels.Turn.Wide, Panels.Turn.High);
-        _plate.Anchor(Anchor.Top);
-        _plate.Y = Panels.Turn.Top;
-        _plate.Visible = false;
-        Panels.Panel(_plate, Panels.Corner.Plate, colors);
+        _device = device;
+        _paint = new BasicEffect(device) { VertexColorEnabled = true };
+        // text that lies on the game without a plate: white with an outline of ink
         _meters = Panels.Text(Panels.Size.Small, Color.White);
-        _meters.Anchor(Anchor.Bottom);
-        _meters.Y = -Panels.Turn.TextUp;
-        _plate.AddChild(_meters);
-        Hud.Add(_plate, Layer);
+        _meters.Anchor(Anchor.Top);
+        (_meters.Y, _meters.OutlineThickness, _meters.Visible) = (Panels.Turn.Top + Panels.Turn.High, (int)Panels.Turn.Outline, false);
+        Hud.Add(_meters, Layer);
     }
 
-    public void Dispose()
+    public void Dispose() => _paint.Dispose();
+
+    public void Hide()
     {
-        _flat.Dispose();
-        _chevrons.Dispose();
+        if (_meters.Visible) _meters.Visible = false;
+        _clock = double.NaN;
     }
 
-    // ------------------------------------------------------------ the sign
-
-    /// <summary>How far the arrow is turned already: a part of the turn from the moment it shows, so that the side is known at once, and all of it where the turn begins.</summary>
-    static float Share(float near) => Panels.Turn.FirstShare + (1 - Panels.Turn.FirstShare) * near * MathF.Sqrt(near);
-
-    /// <summary>shown: null for no sign. near: see TurnAhead.Near.</summary>
-    public void Draw(TurnAhead.Turn? shown, float near, Point picture)
+    /// <summary>bend: radians that the arrow is to point to the left. down: radians that the camera looks down at it. clock: seconds of the game, which it swings and flows by.</summary>
+    public void Draw(TurnAhead.Turn turn, float bend, float down, double clock, Point picture)
     {
-        if (_plate.Visible != (shown != null)) _plate.Visible = shown != null;
-        if (shown is not { } turn) return;
+        if (!_meters.Visible) _meters.Visible = true;
         // no number from where the turn begins
         if (DistanceText.Shown(turn.Meters) is var meters && meters != _said) (_said, _meters.Text) = (meters, meters == 0 ? "" : meters / 10 < Written.Length ? Written[meters / 10] ??= DistanceText.Of(meters) : DistanceText.Of(meters));
         Hud.Draw(Layer, picture);
-        // on the screen an angle grows to the right. Made anew only when it has turned by a quarter of a degree
-        float turned = MathF.Round(-turn.Angle * Share(near) * 229) / 229;
-        if (_drawn != (turned, picture))
-        {
-            _drawn = (turned, picture);
-            float unit = picture.Y / 720f;
-            (_into, _count) = (_arrow, 0);
-            Arrow(new(picture.X / 2f, (Panels.Turn.Top + Panels.Turn.BendDown) * unit), unit, turned);
-            _arrowCount = _count;
-        }
-        _flat.World = _flat.View = Matrix.Identity;
-        _flat.Projection = Matrix.CreateOrthographicOffCenter(0, picture.X, picture.Y, 0, -1, 1);
+        // it comes pointing ahead and swings from there, also from one turn to the next
+        Swing = double.IsNaN(_clock) ? 0 : TurnAhead.Toward(Swing, bend, (float)Math.Clamp(clock - _clock, 0, .1) * Panels.Turn.Swings);
+        _clock = clock;
+        int count = TurnArrow.Make(_made, Swing, down, (float)(clock / Panels.Turn.FlowStep % 1));
+        for (int i = 0; i < count; i++) _corners[i] = new(new(_made[i].At.X, _made[i].At.Y, _made[i].At.Z), Paints[(int)_made[i].Paint]);
+        float unit = picture.Y / 720f;
+        var whole = _device.Viewport;
+        int wide = (int)(Panels.Turn.Wide * unit), high = (int)(Panels.Turn.High * unit);
+        _device.Viewport = new Viewport(picture.X / 2 - wide / 2, (int)(Panels.Turn.Top * unit), wide, high);
+        var eye = TurnArrow.Eye(down);
+        _paint.World = Matrix.CreateRotationZ(Swing);
+        _paint.View = Matrix.CreateLookAt(new(eye.X, eye.Y, eye.Z), Vector3.Zero, Vector3.UnitZ);
+        _paint.Projection = Matrix.CreatePerspectiveFieldOfView(MathHelper.ToRadians(Panels.Turn.Lens), (float)wide / high, .1f, 50);
         (_device.BlendState, _device.DepthStencilState, _device.RasterizerState) = (BlendState.AlphaBlend, DepthStencilState.None, RasterizerState.CullNone);
-        _flat.CurrentTechnique.Passes[0].Apply();
-        _device.DrawUserPrimitives(PrimitiveType.TriangleList, _arrow, 0, _arrowCount / 3);
-    }
-
-    /// <summary>A white arrow whose shaft leads up and then bends. at: where the bend begins. turned: radians to the right.</summary>
-    void Arrow(Flat at, float unit, float turned)
-    {
-        _line.Clear();
-        _line.Add(at + new Flat(0, Panels.Turn.Tail * unit));
-        _line.Add(at);
-        float side = MathF.Sign(turned), bend = MathF.Abs(turned), round = Panels.Turn.Round;
-        for (int i = 1, steps = Math.Max(1, (int)(bend / .2f)); i <= steps && bend > .01f; i++)
-        {
-            var (sin, cos) = MathF.SinCos(bend * i / steps);
-            _line.Add(at + new Flat(side * round * (1 - cos), -round * sin) * unit);
-        }
-        var (s, c) = MathF.SinCos(turned);
-        Flat way = new(s, -c), across = new(c, s), end = _line[^1] + way * Panels.Turn.Straight * unit;
-        _line.Add(end);
-        Stroke(Panels.Turn.Shaft * unit, Color.White);
-        Triangle(end + across * Panels.Turn.HeadHalf * unit, end + way * Panels.Turn.Head * unit, end - across * Panels.Turn.HeadHalf * unit, Color.White);
-    }
-
-    /// <summary>The line as a band with round ends and joints, flat.</summary>
-    void Stroke(float wide, Color color)
-    {
-        for (int i = 0; i < _line.Count; i++)
-        {
-            var p = _line[i];
-            for (int k = 0; k < Round; k++)
-            {
-                var (s1, c1) = MathF.SinCos(MathF.Tau * k / Round);
-                var (s2, c2) = MathF.SinCos(MathF.Tau * (k + 1) / Round);
-                Triangle(p, p + new Flat(c1, s1) * wide / 2, p + new Flat(c2, s2) * wide / 2, color);
-            }
-            if (i + 1 == _line.Count) break;
-            var q = _line[i + 1];
-            if (q == p) continue;
-            var n = Flat.Normalize(new Flat(q.Y - p.Y, p.X - q.X)) * wide / 2;
-            Triangle(p + n, q + n, q - n, color);
-            Triangle(p + n, q - n, p - n, color);
-        }
-    }
-
-    void Triangle(Flat a, Flat b, Flat c, Color color)
-    {
-        if (_count + 3 > _into.Length) return;
-        (_into[_count], _into[_count + 1], _into[_count + 2]) = (new(new(a.X, a.Y, 0), color), new(new(b.X, b.Y, 0), color), new(new(c.X, c.Y, 0), color));
-        _count += 3;
-    }
-
-    // ------------------------------------------------------------ the chevrons
-
-    /// <summary>
-    /// Makes the chevrons of a turn, which lie on the road like paint and are hidden by cars and houses: in the pink of the line on the maps with its white edge, inside a line
-    /// of ink. marks: where on the line, and its direction there. height: of the car, for a turn that doesn't know its own. Once for each turn.
-    /// </summary>
-    public void Paint(TurnAhead.Turn turn, List<(Flat At, Flat Way)> marks, World world, float height)
-    {
-        // the road of the turn, and not a deck above it
-        float below = float.IsNaN(turn.Height) ? height + 4 : turn.Height + 1.5f;
-        (_around, _into, _count) = (turn.Begins, _corners, 0);
-        for (int m = 0; m < marks.Count; m++)
-        {
-            var (at, way) = marks[m];
-            float here = world.GroundAt(at, below).Height, rises = (world.GroundAt(at + way, below).Height - world.GroundAt(at - way, below).Height) / 2;
-            Flat middle = at - _around, across = new(way.Y, -way.X);
-            _line.Clear();
-            _line.Add(middle - way * Panels.Turn.Back + across * Panels.Turn.Across);
-            _line.Add(middle + way * Panels.Turn.Ahead);
-            _line.Add(middle - way * Panels.Turn.Back - across * Panels.Turn.Across);
-            int first = _count;
-            Stroke(Panels.Turn.InkLine, Panels.Ink);
-            Stroke(Panels.Turn.WhiteLine, Color.White);
-            Stroke(Panels.Turn.PinkLine, Panels.Turn.Pink);
-            // each lies in the slope of the road under it
-            for (int i = first; i < _count; i++)
-                _corners[i].Position.Z = here + ((_corners[i].Position.X - middle.X) * way.X + (_corners[i].Position.Y - middle.Y) * way.Y) * rises;
-        }
-        _painted = _count;
-        if (_painted > 0) _chevrons.SetData(_corners, 0, _painted);
-    }
-
-    /// <summary>Into the scene, after the circles on the ground. Returns its draw calls.</summary>
-    public int DrawRoad(Flat origin)
-    {
-        if (_painted == 0) return 0;
-        var culled = _device.RasterizerState;
-        (_device.BlendState, _device.DepthStencilState, _device.RasterizerState) = (BlendState.AlphaBlend, DepthStencilState.DepthRead, RasterizerState.CullNone);
-        _at.SetValue(new Vector3(_around.X - origin.X, _around.Y - origin.Y, 0));
-        _road.Apply();
-        _device.SetVertexBuffer(_chevrons);
-        _device.DrawPrimitives(PrimitiveType.TriangleList, 0, _painted / 3);
-        _device.RasterizerState = culled;
-        return 1;
+        _paint.CurrentTechnique.Passes[0].Apply();
+        _device.DrawUserPrimitives(PrimitiveType.TriangleList, _corners, 0, count / 3);
+        _device.Viewport = whole;
     }
 }
