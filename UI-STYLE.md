@@ -16,7 +16,7 @@ Build nothing in another look: no new color, shape or font. The user agrees to t
 | Chrome | `#DCE4E8` | `chrome` Mid | The rim, a key cap, quiet text (labels, small print). |
 | White | `#FFFFFF` | | Text. |
 | Orange | `#F4882C` | `orange` Mid | The chosen row, the tab of a window, who speaks, the title of a plate. |
-| Yellow | `#F2B02C` | `yellow` Mid | Money, and a value the player sets (a slider's number, the time to wake). The number of an answer and the arrow for "more". |
+| Yellow | `#F2B02C` | `yellow` Mid | Money only. A title is Orange. |
 | Green | `#78D696` | `ShopPanel.Green` | Gained, done. |
 | Red | `#F0787C` | `ShopPanel.Red` | A cost, "can't", failed. |
 
@@ -51,7 +51,7 @@ The rim of the dials (`Panels.Panel(box, corner, colors)`), from outside: Ink 4,
 | Dialog box | What a person says. | Dial rim, corner 16, 194 high, full width. The face round in a dial rim; "?" on Blue for nobody drawn. The name on a tab. Text white 27 beside the face. A yellow arrow at the lower right while there is more. | Talk: `StoryLook.cs` |
 | Note | A line that nobody says. | The dialog box without face and tab; the text starts where the face was. | Talk: `StoryLook.cs` |
 | Answers | What the player can say. | A box of its own above the dialog box, on the right. Rows with a yellow number and white 21. Chosen as a row. | Talk: `StoryLook.cs` |
-| Notice | Who came, who left, what an event does. | A plate, white 21. A countdown in 27. | |
+| Notice | Who came, who left, what an event does. | A plate, white 21, a line of at most 560. A countdown in 27. The clock and the results of an event are one plate under it, a line each. | `Panels.Plate`; `CityOnline.cs` `DrawNotice`, `CityEvent.cs` `DrawEvent` |
 
 Gum's own controls (Button, Slider, RadioButton, TextBox) get these colors once, before any is made, and never show Gum's default look.
 
@@ -65,7 +65,7 @@ Everything is 14 from the edge of the screen.
 | Money | Under the clock. A gain under the money. |
 | Goal | Top left. |
 | Wrap-up, radio | Top, right of the goal. |
-| Notice, then the clock of an event | Top middle. |
+| Notice, then the clock of an event | Top middle: the notice at 14, the event at 72, or 6 under a notice of two lines. |
 | Key hints | Left, in a column above the map. |
 | Map | Bottom left, round, 188 wide. How far it is: above it. |
 | Dials | Bottom right. |
@@ -109,9 +109,9 @@ Everything is 14 from the edge of the screen.
 | Clock | `Dashboard.cs` | Own rim: Ink 4 and a chrome line, corner 9; text 28. |
 | Money | `Dashboard.cs` | Ink 4 alone, corner 9, text 20. |
 | Gain | `Dashboard.cs` | Stays 6 s and isn't counted. Its green is typed out. |
-| Notice | `CityOnline.cs` `DrawNotice` | A flat Ink rectangle in the thin sprite font, not Gum. |
-| Clock and countdown of an event | `CityEvent.cs` `DrawEvent` | The same flat rectangle. |
-| Titles of goal and wrap-up | `StoryLook.cs` | Yellow; sizes 17 and 19. |
+| Notice and event plate | `CityOnline.cs`, `CityEvent.cs` | They lie over the radio and the wrap-up, which reach across the top middle. |
+| Titles of goal and wrap-up | `StoryLook.cs` | Sizes 17 and 19. |
+| Yellow that isn't money | `SliderPanel.cs`, `StoryLook.cs`, `StoryView.cs`, `Panels.cs` | A slider's number, the time to wake, the number of an answer, the arrow for "more", "shown" and the badge of an offered quest, the cap of the prompt. |
 | Loading plate | `Loading.cs` | Corner 13. |
 | Shop's money plate | `ShopPanel.cs` | A second total with the label "Your money", text 25. |
 | Esc money line | `PauseMenu.cs` | A third total, in pale yellow (`yellow` Light) 17, with a label. |
