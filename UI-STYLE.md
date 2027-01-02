@@ -60,6 +60,7 @@ Text on a dial keeps a gap of 4 (3 on a small dial) to every tick, the red arc, 
 | Dialog box | What a person says. | Dial rim, corner 16, 194 high, full width. The face round in a dial rim; `nobody.png` for nobody drawn. The name on a tab. Text white 27 beside the face. A yellow arrow at the lower right while there is more. | Talk: `StoryLook.cs` |
 | Note | A line that nobody says. | The dialog box without face and tab; the text starts where the face was. | Talk: `StoryLook.cs` |
 | Answers | What the player can say. | A box of its own above the dialog box, on the right. Rows with a yellow number and white 21. Chosen as a row. | Talk: `StoryLook.cs` |
+| Turn sign | The next turn of the line, from 8 seconds before it (80 to 250 m) until 6 m after it. | A plate 78 wide and 80 high. A white arrow whose shaft bends by a quarter of the turn at first and by all of it where the turn begins, and under it the meters to there in white 15, none at the turn. Chevrons lie on the road through the corner, in the pink of the line with a white edge inside Ink; the pink keeps its color at night. Not while the mirror of the reverse gear is there. | `TurnSign.cs`; values in `Panels.Turn` |
 | Notice | Who came, who left, what an event does. | A plate, white 21, a line of at most 560. A countdown in 27. The clock and the results of an event are one plate under it, a line each. | `Panels.Plate`; `CityOnline.cs` `DrawNotice`, `CityEvent.cs` `DrawEvent` |
 
 Gum's own controls (Button, Slider, RadioButton, TextBox) get these colors once, before any is made, and never show Gum's default look.
@@ -74,7 +75,7 @@ Everything is 14 from the edge of the screen.
 | Money | 6 under the clock, at the top where the clock hides (story scenes, shops). A gain or a cost inside its plate, under the total. |
 | Goal | Top left. |
 | Wrap-up, radio | Top, right of the goal. |
-| Notice, then the clock of an event | Top middle: the notice at 14, the event at 72, or 6 under a notice of two lines. |
+| Turn sign, then a notice, then the clock of an event | Top middle: the sign at 14. The notice at 14, or 6 under the sign. The event at 72, or 6 under the sign, or 6 under a notice that stands lower. |
 | Key hints | Left, in a column above the map. |
 | Map | Bottom left, round, 188 wide. How far it is: above it. |
 | Dials | Bottom right. |
