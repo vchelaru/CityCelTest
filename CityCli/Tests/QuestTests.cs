@@ -130,7 +130,7 @@ public class QuestTests
         f.Write("quests/repair.csv", Repair.Replace("damage over 8", "after night and money over 8"));
         var wrong = f.Run("talk");
         Assert.Equal(1, wrong.Code);
-        Assert.Contains("quests/repair.csv, row 3: 'money over 8' is no condition: write 'after <quest>', 'before <quest>', 'damage over <percent>', 'damage from <percent>', 'damage under <percent>', 'hour 6:00 to 12:00', 'can pay the repair', 'can't pay the repair', with 'and' between several", wrong.Text);
+        Assert.Contains("quests/repair.csv, row 3: 'money over 8' is no condition: write 'after <quest>', 'before <quest>', 'damage over <percent>', 'damage from <percent>', 'damage under <percent>', 'times <quest> over <number>', 'times <quest> from <number>', 'times <quest> under <number>', 'times <quest> today over <number>', 'times <quest> today from <number>', 'times <quest> today under <number>', 'hour 6:00 to 12:00', 'can pay the repair', 'can't pay the repair', 'the car is <look>', 'the car isn't <look>', with 'and' between several", wrong.Text);
         f.Write("quests/repair.csv", Repair);
         Assert.Contains("quest repair of quests/: Repair. Points: wait (row 2). Waits at doctor: damage over 8", f.Run("talk").Text);
         f.Write("quests/repair.csv", Repair.Replace("over 8", "over 40"));           // so much that it loses parts
@@ -395,6 +395,33 @@ public class QuestTests
             """, told.Text);
     }
 
+    /// <summary>
+    /// The title screen of a player whose story was begun has Continue and Restart in place of Story Mode. Continue goes on with the next quest and all that is kept. Restart asks once, with No chosen:
+    /// No, Esc and B lead back and change nothing, and Yes begins at the first quest with the money of a new player, no quest played and nothing bought. Then the title screen has Story Mode again. PICTURES: a folder for pictures of it.
+    /// </summary>
+    [Theory]
+    [InlineData("keys")]
+    [InlineData("pad")]
+    public void The_title_screen_goes_on_with_a_story_that_was_begun_or_restarts_it_after_asking(string with)
+    {
+        using var f = City();
+        f.Write("quests/a_repair.csv", Repair);
+        f.Write("quests/b_job.csv", Repair.Replace("damage over 8", "\"damage over 8, every time\"").Replace("Repair", "Job"));
+        var told = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["title-story", with, Path.Combine(pictures, with)] : ["title-story", with]);
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal($"""
+            no story: Story Mode, Free Mode, Exit
+            a story: Continue, Restart, Free Mode, Exit, {(with == "pad" ? "D-pad: choose     A: do it" : "W, S: choose     Enter: do it")}
+            Continue: closed, finished night, played b_job 3, money 500, gas 3, plays waking
+            Restart: Asks No, Restart the story? | {CityCelTest.PauseMenu.RestartLoses} | [Yes] | [No], {(with == "pad" ? "D-pad: choose     A: go on     B: back" : "Up, Down: choose     Enter: go on     Esc: back")}
+            No: Title Continue, as before
+            {(with == "pad" ? "B" : "Esc")}: Title Continue, as before
+            up: Asks Yes
+            Yes: closed, finished , played , money 0, gas 0, plays night, the money of a new player True
+            afterwards: Story Mode, Free Mode, Exit
+            """, told.Text);
+    }
+
     /// <summary>Nobody has to work out the line of a new place: P writes it for where the car stands.</summary>
     [Fact]
     public void P_writes_the_line_of_a_place_for_where_the_car_stands_and_talk_names_the_list()
@@ -483,6 +510,20 @@ public class QuestTests
         var told = f.Draw("quest-left");
         Assert.True(told.Code == 0, told.Text);
         Assert.Equal("all as before", told.Text);
+    }
+
+    /// <summary>All tests share one game. What a run did to the car and never gave back is not there in the next one, nor is the shop that it was in, or the hint of that.</summary>
+    [Fact]
+    public void The_next_run_in_the_shared_game_has_nothing_of_a_car_that_the_run_before_left_dented_and_off_in_a_shop()
+    {
+        using var f = City();
+        f.Write("talks/shops.txt", "spot shop\nplace Alpha.Back at 100\nradius 5\naction Go in\nname Yuki's\nopens paint_shop");
+        var told = f.Draw("quest-after");
+        Assert.True(told.Code == 0, told.Text);
+        Assert.Equal("""
+            left: damage some, engine off, hint [Enter] Go in, in the shop
+            the next run: 14:00, rain 0.0, wind 12, car 0, damage 0, traffic normal, dark 0.0, clock goes, lights as ever, engine on, outside
+            """, told.Text);
     }
 
     const string Dusk = """

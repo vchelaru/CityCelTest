@@ -32,14 +32,9 @@ Mr. Riku: The oven is off for today. Come back tomorrow!
 #   The mean pay is 2,110 yen (tofu: 1,320).
 #
 # What the rows can't do yet (each is built for any quest):
-# 1. A condition that counts how often a job was paid: "times tofu_job from 10", with over, from and under as "damage" has them.
-#    For "open" of pizza.csv and for the hint in tofu_job.csv. Until then pizza.csv opens after the first tofu delivery.
-# 2. A row "say once": as "say", but only the first time in a quest that repeats. Its details may begin with conditions and a colon as "refuse" does.
-#    For Mrs. Tomo's hint and for what Mr. Riku says the first time in blue.
-# 3. A condition on the car's paint: "the car is Pizza blue" and "the car isn't Pizza blue", with a look of paint.txt.
-#    For "refuse" of pizza_job.csv. Until then the job opens in any color.
-# 4. The tip, below.
-# 5. Not a row: a pizza board in blue for the shop, and the face pizza_maker.
+# 1. The tip, below.
+# 2. Not a row: a pizza board in blue for the shop, and the face pizza_maker.
+# The count "times tofu_job from 10", the row "say once" and the car's paint "the car is Pizza blue" are in quests/README.md.
 #
 # The tip (the user agreed to it on 2 January 2027; its look is shown to them as a picture before it is built):
 #   A pizza that arrives in time pays 20 % of its pay on top, in whole tens. Being late costs nothing and nobody says a word about it.

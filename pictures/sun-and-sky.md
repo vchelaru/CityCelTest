@@ -2,6 +2,23 @@
 
 [All topics](README.md)
 
+## 2027-01-02
+
+<a href="2027-01-02-sun-and-sky/149-before-after.jpg"><img src="2027-01-02-sun-and-sky/149-before-after.jpg" width="480" alt="Mark 149: the glow of a far town on the horizon at 0:50, before and after it is dimmed in the middle of the night"></a><br>
+Mark 149: the glow of a far town on the horizon at 0:50, before and after it is dimmed in the middle of the night
+
+<a href="2027-01-02-sun-and-sky/stars-4-directx-town-far.jpg"><img src="2027-01-02-sun-and-sky/stars-4-directx-town-far.jpg" width="480" alt="Stars of the middle of the night, now and A, B, C: Shinto from 3 km away at 1:00, DirectX at 3840x2089"></a><br>
+Stars of the middle of the night, now and A, B, C: Shinto from 3 km away at 1:00, DirectX at 3840x2089
+
+<a href="2027-01-02-sun-and-sky/stars-3-town.jpg"><img src="2027-01-02-sun-and-sky/stars-3-town.jpg" width="480" alt="Stars of the middle of the night, now and A, B, C: from a street in Shinto at 1:00"></a><br>
+Stars of the middle of the night, now and A, B, C: from a street in Shinto at 1:00
+
+<a href="2027-01-02-sun-and-sky/stars-2-sea.jpg"><img src="2027-01-02-sun-and-sky/stars-2-sea.jpg" width="480" alt="Stars of the middle of the night, now and A, B, C: over the sea at Minato at 1:00"></a><br>
+Stars of the middle of the night, now and A, B, C: over the sea at Minato at 1:00
+
+<a href="2027-01-02-sun-and-sky/stars-1-mark145.jpg"><img src="2027-01-02-sun-and-sky/stars-1-mark145.jpg" width="480" alt="Mark 145, stars of the middle of the night: now and three strengths A, B, C, in the mark&#x27;s view at 1:00"></a><br>
+Mark 145, stars of the middle of the night: now and three strengths A, B, C, in the mark's view at 1:00
+
 ## 2026-12-30
 
 <a href="2026-12-30-sun-and-sky/beams-bend.mp4"><img src="2026-12-30-sun-and-sky/beams-bend.jpg" width="480" alt="A drive through a long bend at 17:20, before and after"></a><br>

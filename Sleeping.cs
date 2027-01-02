@@ -62,6 +62,10 @@ public sealed partial class CityGame
         double from = _day.Hour, hours = Daylight.Sleep.Lasts(from, choice);
         float seconds = (float)_day.SecondsFor(hours);
         _day.Jump(Daylight.Sleep.Hour(from, choice));
+        if (Daylight.Sleep.NextDay(from, choice)) _story.NewDay();             // what a shop counts by the day begins again, also after a sleep of 24 hours to the same hour
+        _changing?.Slept(_day.Hour, Daylight.Sleep.NextDay(from, choice));
+        if (_changing != null && Daylight.Sleep.NextDay(from, choice)) KeepDay();
+        SkyAtOnce();                                                            // the weather of the hour of waking up: the picture is dark
         Sky.Step(seconds, _car.Wind);
         Haze.Weather(seconds, Falls, _cloudPlan!.Rain, Sky.Now.Hail ? _cloudPlan.Hail.Haze : 1);
         Session?.Note(FormattableString.Invariant($"sleep spot={_bed?.Name} from={from:F2} to={_day.Hour:F2} hours={hours:F2} seconds={seconds:F0} parks={_bed?.Parks is not null}"));

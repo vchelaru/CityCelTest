@@ -189,6 +189,8 @@ public sealed class Plan
     public const string SignRule = "has 12 letters at most, without _ and /";
     public static IEnumerable<LotType> LotTypes => BuiltIn.Concat(Catalog.Own.Where(t => !t.IsLandmark).Select(t => t.Lot));
     public static readonly string[] ShopKinds = { "book", "fruit", "cafe", "fish", "drug", "flower", "bakery", "bento" };
+    /// <summary>Shops that only a lot line orders, with shop=. No street draws one, so a new one changes no other building.</summary>
+    public static readonly string[] OrderedShopKinds = { "pizza" };
     public static readonly string[] AreaTypes = { "shopping", "houses", "oldtown", "downtown", "harbor", "park", "plaza" };
     public static readonly string[] RoadTypes = { "avenue", "main", "street", "lane", "alley", "quiet", "old", "narrow" };
     public static readonly string[] TreeTypes = { "zelkova", "ginkgo", "camphor", "cherry" };
@@ -409,7 +411,7 @@ public sealed class Plan
                     if (!type.Options.Contains(kv[0])) Bad(type.Options.Length == 0 ? $"a {type.Name} takes no options, so leave out '{o}'" : $"a {type.Name} has no option '{kv[0]}'. It has: {string.Join(", ", type.Options)}");
                     else if (kv[0] == "floors" && !(int.TryParse(kv[1], out int n) && n >= type.Least && n <= type.Most)) Bad($"floors of a {type.Name} is a number from {type.Least} to {type.Most}");
                     else if (kv[0] == "name") { if (!FitsSign(kv[1])) Bad($"the name of a {type.Name} {SignRule}"); }
-                    else if (kv[0] == "shop") { if (!ShopKinds.Contains(kv[1])) Bad($"shop is one of: {string.Join(", ", ShopKinds)}"); }
+                    else if (kv[0] == "shop") { if (!ShopKinds.Contains(kv[1]) && !OrderedShopKinds.Contains(kv[1])) Bad($"shop is one of: {string.Join(", ", ShopKinds.Concat(OrderedShopKinds))}"); }
                 }
                 if (ok) Lots.Add(new(spot.Road, spot.At, spot.Side, w[6], options, line, centered));
                 break;

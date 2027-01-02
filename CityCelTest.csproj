@@ -12,7 +12,7 @@
     <!-- Issue 105: -p:VK=true builds the game on MonoGame's Vulkan (the Native platform). Without it, the OpenGL game as before. -->
     <DefineConstants Condition="'$(VK)' == 'true'">$(DefineConstants);VULKAN</DefineConstants>
     <MonoGamePlatform Condition="'$(VK)' == 'true'">DesktopVK</MonoGamePlatform>
-    <!-- Issue 105: -p:DX=true builds the game on MonoGame's DirectX 11 (WindowsDX), for Windows only. Its files are in obj/dx and bin/dx (Directory.Build.props), so both builds stay side by side. -->
+    <!-- Issue 105: DX=true builds the game on MonoGame's DirectX 11 (WindowsDX). On Windows it is that unless -p:DX=false or -p:VK=true is given (Directory.Build.props). Its files are in obj/dx and bin/dx (Directory.Build.props), so both builds stay side by side. -->
     <DefineConstants Condition="'$(DX)' == 'true'">$(DefineConstants);DX</DefineConstants>
     <TargetFramework Condition="'$(DX)' == 'true'">net10.0-windows</TargetFramework>
     <UseWindowsForms Condition="'$(DX)' == 'true'">true</UseWindowsForms>
@@ -64,7 +64,7 @@
        that it reads while running lie beside the exe there. The same list as SiteFile in CityWeb/City.props, and the people, which a browser doesn't draw. -->
   <Target Name="PlayersFiles" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
-      <_Played Include="city.txt;drawn.txt;land.txt;handling.txt;daylight.txt;night.txt;materials.txt;effects.txt;clouds.txt;lightning.txt;traffic.txt;people.txt;paint.txt;shops.txt" />
+      <_Played Include="city.txt;drawn.txt;land.txt;handling.txt;daylight.txt;night.txt;materials.txt;effects.txt;clouds.txt;stars.txt;lightning.txt;traffic.txt;people.txt;paint.txt;shops.txt" />
       <_Played Include="buildings/*.txt;towns/**/*.txt;talks/*.txt;quests/*.csv;cars/*.txt" />
       <_Played Include="Content/Portraits/*.png;Content/Land/*;Content/Models/City/*;Content/Models/People/*" />
       <ResolvedFileToPublish Include="@(_Played)" RelativePath="%(Identity)" CopyToPublishDirectory="PreserveNewest" />

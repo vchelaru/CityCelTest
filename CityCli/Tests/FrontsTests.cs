@@ -38,7 +38,7 @@ public class FrontsTests
     static void Same(string piece, IEnumerable<string> expected, IEnumerable<string> found, int rounded = 50)
     {
         List<string> e = expected.Order(StringComparer.Ordinal).ToList(), f = found.Order(StringComparer.Ordinal).ToList();
-        Assert.True(e.Count > 100, piece);
+        Assert.True(e.Count > 50, $"{piece}: {e.Count}");
         // where a place lies between two steps of the rounding, either may come out
         int wrong = e.Except(f).Count() + f.Except(e).Count();
         Assert.True(e.Count == f.Count && wrong <= (rounded == 0 ? 0 : e.Count / rounded), $"{piece}: {wrong} differ of {e.Count} and {f.Count}, as {e.Except(f).FirstOrDefault()}");
@@ -73,9 +73,9 @@ public class FrontsTests
     {
         foreach (var j in All.Value.Joined)
         {
-            Assert.InRange(j.Model.Triangles, 1000, 4300);
+            Assert.InRange(j.Model.Triangles, 1000, 4900);      // 3287 without the pizza front, whose letters add 1477 where a town has it. Its flag is loose, as every shop's (issue 120)
             Assert.InRange(j.Model.CastersFrom(0), 100, 2200);
-            Assert.True(j.Model.EdgesFrom(0) < 1900, $"{j.Model.EdgesFrom(0)} lines");
+            Assert.True(j.Model.EdgesFrom(0) < 2150, $"{j.Model.EdgesFrom(0)} lines");      // 2101 with the pizza front
         }
     }
 

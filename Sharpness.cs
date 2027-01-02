@@ -6,8 +6,10 @@ namespace CityCelTest;
 public sealed class Sharpness(string? file = null, float first = 2)
 {
     public static readonly float[] Steps = { 2, 1.5f, 1, .75f, .5f };
-    /// <summary>What a player begins with: the fastest one, whose look the user likes.</summary>
+    /// <summary>What a player begins with in a browser, and what marks are drawn with: the fastest one.</summary>
     public const float Playing = .5f;
+    /// <summary>What a player begins with: a pixel for each of the window on every desktop, whatever draws it. A browser keeps Playing (issues 96 and 33). What was chosen and kept on a computer stays.</summary>
+    public static float Begins(bool browser) => browser ? Playing : 1;
 
     /// <summary>Of MSAA for each pixel that is drawn. At 2x two are enough: with the four pixels for each one of the window that makes eight. Below that, four. other: a switch asked for this many.</summary>
     public static int Samples(float sharpness, int? other = null) => other ?? (sharpness >= 2 ? 2 : 4);

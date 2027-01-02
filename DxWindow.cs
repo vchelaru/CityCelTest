@@ -6,7 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace CityCelTest;
 
-/// <summary>Issue 105, the build with -p:DX=true (MonoGame's WindowsDX): what the game's helpers ask SDL and OpenGL elsewhere is asked of Windows and of the swap chain here.
+/// <summary>Issue 105, the game on DirectX (MonoGame's WindowsDX), which Windows builds unless -p:DX=false is given: what the game's helpers ask SDL and OpenGL elsewhere is asked of Windows and of the swap chain here.
 /// Tools/StripesDx uses it too.</summary>
 static class DxWindow
 {
@@ -31,6 +31,18 @@ static class DxWindow
             var chain = (SharpDX.DXGI.SwapChain)typeof(GraphicsDevice).GetField("_swapChain", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(device)!;
             if (chain.Description.SwapEffect != SharpDX.DXGI.SwapEffect.FlipDiscard) Flip(device);
         };
+    }
+
+    static readonly FieldInfo ContextIn = typeof(GraphicsDevice).GetField("_d3dContext", BindingFlags.NonPublic | BindingFlags.Instance)!, ViewIn = typeof(GraphicsDevice).GetField("_renderTargetView", BindingFlags.NonPublic | BindingFlags.Instance)!,
+        DepthIn = typeof(GraphicsDevice).GetField("_depthStencilView", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+    /// <summary>Before each picture. A swap chain of the flip model takes the window's picture out of the card's hands whenever one is handed over, and MonoGame, which
+    /// knows no such chain, doesn't put it back: SetRenderTarget(null) does nothing when no other picture was drawn into since. Then Clear still colors the window,
+    /// and everything drawn after it goes nowhere: a loading screen of one color, in every frame in which loading drew into no picture of its own.</summary>
+    public static void Bound(GraphicsDevice device)
+    {
+        if (!Flips || device.RenderTargetCount != 0) return;
+        ((SharpDX.Direct3D11.DeviceContext)ContextIn.GetValue(device)!).OutputMerger.SetTargets((SharpDX.Direct3D11.DepthStencilView?)DepthIn.GetValue(device), (SharpDX.Direct3D11.RenderTargetView?)ViewIn.GetValue(device));
     }
 
     /// <summary>Replaces MonoGame's swap chain by one of the flip model, once, before the first picture. MonoGame offers no setting for it, so this reaches into its fields.</summary>

@@ -71,7 +71,74 @@ public static partial class QuestActions
     }
 
     /// <summary>As say. Of such rows right below each other one is said, and not the one of the last time.</summary>
-    internal sealed class SayOneOf(QuestRow row) : Say(row);
+    internal class SayOneOf(QuestRow row) : Say(row)
+    {
+        bool _unsaid;                                                           // a drive in time has lines of its own, see SayInTime
+        public override void Begin(Story story)
+        {
+            if (!(_unsaid = story.Unsaid(this))) base.Begin(story);
+        }
+        public override bool Step(Story story, float seconds) => _unsaid || base.Step(story, seconds);
+    }
+
+    /// <summary>
+    /// As say, but said only the first time ever: for a quest that repeats. details: what they say, or "times tofu_job from 10: You're doing well." with conditions as in open, a colon with a space, and the line:
+    /// then it is said the first time that they hold. Such rows below each other are said one after the other.
+    /// </summary>
+    public sealed class SayOnce : QuestAction
+    {
+        public readonly QuestTerms? Terms;
+        public readonly string Line;
+        internal readonly Say Says;
+        readonly string _words;
+        bool _skips;
+
+        public SayOnce(QuestRow row, IReadOnlyDictionary<string, QuestMeasure> measures, IReadOnlyDictionary<string, Func<Story, bool>> facts, IReadOnlyDictionary<string, QuestFactOf>? named = null)
+        {
+            // what stands before a colon with a space is conditions, as in refuse: a word that is none is a mistake, and nobody says it
+            var (terms, line) = row.Details.Split(": ", 2, StringSplitOptions.TrimEntries) is [{ Length: > 0 } a, var b] ? (a, b) : (null, row.Details);
+            (Terms, Line, Says) = (terms == null ? null : new(terms, measures, facts, named), line, new(row with { Details = line }));
+            uint sum = 2166136261;                                              // the same number for the same words on every computer and at every start
+            foreach (char c in line) sum = (sum ^ c) * 16777619;
+            _words = sum.ToString("x8");
+        }
+
+        public override void Begin(Story story)
+        {
+            _skips = story.Said(story.Playing!.Quest.Name, _words) || Terms?.Hold(story) == false;
+            if (!_skips) Says.Begin(story);
+        }
+        public override void Pass(Story story) { }
+        public override bool Step(Story story, float seconds)
+        {
+            if (_skips) return true;
+            if (!Says.Step(story, seconds)) return false;
+            story.Say(story.Playing!.Quest.Name, _words);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// details: "the car is Pizza blue: pizza_job", conditions as in open, a colon with a space, and the quest that begins then, by its file, or nothing after the colon.
+    /// While they hold when its row is reached, the quest ends there as one that was played to its end. Otherwise the next row.
+    /// </summary>
+    public sealed class EndIf : QuestAction
+    {
+        public readonly QuestTerms Terms;
+        public readonly string Next;
+
+        public EndIf(QuestRow row, IReadOnlyDictionary<string, QuestMeasure> measures, IReadOnlyDictionary<string, Func<Story, bool>> facts, IReadOnlyDictionary<string, QuestFactOf>? named = null)
+        {
+            if (row.Details.Split(':', 2, StringSplitOptions.TrimEntries) is not [{ Length: > 0 } terms, var next] || next.Contains(' ')) throw new FormatException($"'{row.Details}' doesn't say when it ends: write '<conditions>: <the quest that begins then>', such as 'the car is Pizza blue: pizza_job', or nothing after the colon");
+            (Terms, Next) = (new(terms, measures, facts, named), next);
+        }
+
+        public override void Begin(Story story)
+        {
+            if (Terms.Hold(story)) story.Finish(Next);
+        }
+        public override void Pass(Story story) { }
+    }
 }
 
 public sealed partial record PlayedQuest
@@ -102,7 +169,7 @@ public sealed partial record PlayedQuest
         var kept = new List<int>();
         for (int i = 0; i < rows.Length; i++)
         {
-            int more = rows.Skip(i).TakeWhile(r => r.Action is QuestActions.SayOneOf && r.Point == rows[i].Point).Count();
+            int more = rows.Skip(i).TakeWhile(r => r.Action is QuestActions.SayOneOf && r.Action.GetType() == rows[i].Action.GetType() && r.Point == rows[i].Point).Count();
             kept.Add(more > 1 ? i + said(more, i) : i);
             i += Math.Max(more, 1) - 1;
         }
@@ -155,8 +222,8 @@ public sealed partial class Story
     /// </summary>
     public bool Delivers => _failed == null && _passTo == null && Playing is { } quest && quest.Rows[_row].Action.Drives
         && (Carries != null || quest.Rows.Skip(_row + 1).Select(r => r.Action).FirstOrDefault(a => a.Drives || a is QuestActions.Pay) is QuestActions.Pay { ByWay: true });
-    /// <summary>What an offer of the quest says, a line for each row "pay". One with customers is dealt first, so that it is the pay of this delivery.</summary>
-    public List<string> Offers(PlayedQuest quest) => [.. PaysOf(quest).Select(p => p.Pay.Offered(p.Yen))];
+    /// <summary>What an offer of the quest says, a line for each row "pay", and one for its tip: "Tip ¥490 in 6:00". One with customers is dealt first, so that it is the pay of this delivery.</summary>
+    public List<string> Offers(PlayedQuest quest) => [.. PaysOf(quest).SelectMany(p => TipOf(quest, p.Pay) is { } tip ? new[] { p.Pay.Offered(p.Yen), $"Tip {Money(tip.Yen)} in {Clock(tip.Within)}" } : [p.Pay.Offered(p.Yen)])];
     internal long Paid(QuestActions.Pay pay) => PaysOf(Playing!).First(p => p.Pay == pay).Yen;
     string Yen(string text) => text.Contains(PayName) && Playing is { } quest && quest.Rows.Skip(_row).Select(r => r.Action).OfType<QuestActions.Pay>().FirstOrDefault() is { } pay ? text.Replace(PayName, Money(Paid(pay))) : text;
     public static string Money(long yen) => "¥" + yen.ToString("N0", CultureInfo.InvariantCulture);

@@ -449,6 +449,22 @@ static class Help
             city.txt or towns/: "citycli talk --places <town> --text" lists them.
             """,
             "citycli new-quest first_delivery village_farm east_store"),
+        new("weather",
+            "Print the calendar of the weather that changes by itself: what each day of a month is, or every hour of one day",
+            "citycli weather [--seed <n>] [--days <n>] [--from <day>] [--hours]",
+            """
+            The weather follows from a seed, a day and an hour alone (WeatherPlan.cs), so this needs no game and says what the game will show.
+            A month is 30 days and one shuffled deck: 20 fine days, 5 cloudy, 1 grey, 2 with light rain, 1 with rain and 1 storm. A line is a
+            day, or a row of fine ones: its weather, how strong its rain or storm is (mild, normal, strong), whether its storm has hail, and the
+            hours at which its clouds come, its peak or its rain begins and ends, and the sky is open again.
+            --seed <n>          Default: "seed" of clouds.txt.
+            --days <n>          So many days. Default: 30, and 1 with --hours.
+            --from <day>        The first day, 1 for that of a new game. Default: 1.
+            --hours             For each day its 24 hours instead: the state, how cloudy, the wind of the clouds and at the ground, the rain,
+                                the share of lightning.txt's flashes, hail, and the degrees that the wind is turned from that of clouds.txt.
+            The states and their numbers are the "weather" lines of clouds.txt.
+            """,
+            "citycli weather --seed 7\ncitycli weather --seed 7 --from 18 --hours"),
         new("rtc",
             "Try the channel that games over the internet go through, between two copies of this command",
             "citycli rtc offer|answer [--stun] [--seconds <n>]",

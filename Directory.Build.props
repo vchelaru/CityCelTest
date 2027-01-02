@@ -6,8 +6,12 @@
     <!-- SessionLog reads the commit from the assembly it is in. In the others it only made every commit compile all of them again. -->
     <EnableSourceControlManagerQueries Condition="'$(MSBuildProjectName)' != 'CityCelTest' and '$(MSBuildProjectName)' != 'Tests' and !$(MSBuildProjectName.StartsWith('CityWeb'))">false</EnableSourceControlManagerQueries>
   </PropertyGroup>
-  <!-- -p:DX=true, the game on DirectX (CityCelTest.csproj): every project keeps what it builds for it apart from the OpenGL build, which then finds its own files unchanged. -->
-  <PropertyGroup Condition="'$(DX)' == 'true'">
+  <!-- The game (CityCelTest.csproj) is on DirectX on Windows and on OpenGL elsewhere. -p:DX=false gives OpenGL on Windows, -p:VK=true Vulkan. CityCli, which runs the game as a library, stays on OpenGL: CityCli/Directory.Build.rsp. -->
+  <PropertyGroup Condition="'$(DX)' == '' and '$(VK)' != 'true' and '$(MSBuildProjectName)' == 'CityCelTest' and '$(OS)' == 'Windows_NT'">
+    <DX>true</DX>
+  </PropertyGroup>
+  <!-- The DirectX game keeps what it builds in obj/dx and bin/dx, apart from the OpenGL build, which then finds its own files unchanged. The other projects are the same for both. -->
+  <PropertyGroup Condition="'$(DX)' == 'true' and '$(MSBuildProjectName)' == 'CityCelTest'">
     <BaseIntermediateOutputPath>obj/dx/</BaseIntermediateOutputPath>
     <BaseOutputPath>bin/dx/</BaseOutputPath>
     <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>

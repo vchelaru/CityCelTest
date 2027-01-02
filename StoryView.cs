@@ -19,7 +19,6 @@ namespace CityCelTest;
 /// </summary>
 public sealed partial class StoryView
 {
-    const float TellFor = 6;                                                    // seconds: a quest that is over
     readonly Palette _palette;
     readonly ContainerRuntime _root = Bare(), _driving = Bare();                // the second: what is on screen while driving, with the dials
     readonly Box _talk, _radio;
@@ -56,7 +55,7 @@ public sealed partial class StoryView
         _list = MakeList();
         foreach (var box in new[] { _talk, _radio })
         {
-            box.Dialog.LettersPerSecond = 45;
+            box.Dialog.LettersPerSecond = LettersASecond;
             box.Dialog.FinishedTypingPage += (_, _) => Typed(box);
             box.Dialog.PageAdvanced += (_, _) => (_typing, _read) = (true, 0);
             box.Dialog.FinishedShowing += (_, _) => { _story.Next(); Refresh(); };
@@ -148,7 +147,7 @@ public sealed partial class StoryView
             var all = new List<string>();
             void See(ContainerRuntime part, string text) { if (part.Visible) all.Add(text); }
             See(_hint.All, $"hint {(_press ? $"[{_hintKey}] " : "")}{_hint.Text.Text}");
-            See(_quest.All, $"quest [{_quest.Title.Text} / {_quest.Step.Text}]");
+            See(_quest.All, $"quest [{_quest.Title.Text} / {_quest.Step.Text}{(_quest.Tip.Row.Visible ? $" / Tip {_quest.Tip.Yen.Text} {_quest.Tip.Time.Text}" : "")}]");
             foreach (var (box, name) in new[] { (_talk, "talk"), (_radio, "radio") })
             {
                 var text = box.Text.Text ?? "";
@@ -190,6 +189,7 @@ public sealed partial class StoryView
         if (_shown != _story.Changes) Refresh();
         if (_story.Talk is { Radio: true } && !_asking && _read > 0 && (_read -= seconds) <= 0) _radio.Dialog.Visual.CallClick();
         if (_tell > 0 && (_tell -= seconds) <= 0) ShowQuest();
+        ShowTip(_quest.All.Visible && _tell <= 0 && _story.Doing is { Drives: true } ? _story.Tipped : null);
         if (_asking && _marked != (Marks ? _chosen : -1)) Mark();
         ShowHint();
         _wraps = _quest.All.Visible ? 0 : Math.Max(_wraps - seconds, 0);       // the next quest says what to do there
@@ -256,7 +256,7 @@ public sealed partial class StoryView
         Write(_quest.Title, quest.Title);
         bool failed = _story.State(quest.Name) == QuestState.Failed;
         Write(_quest.Step, _tell > 0 ? failed ? "Failed" : "Done!" : _story.Active(quest)!.Text);
-        _quest.Step.Color = _tell <= 0 ? Color.White : failed ? Failed : Done;
+        _quest.Step.Color = _tell <= 0 ? Color.White : failed ? Red : Green;
     }
 
     internal void List(bool open)
@@ -297,7 +297,7 @@ public sealed partial class StoryView
             Write(row.Text, quest.Title);
             Write(row.Step, state switch { QuestState.Active => _story.Active(quest)!.Text, QuestState.Offered => quest.Steps[0].Text, _ => "" });
             row.State.Text = state.ToString().ToUpperInvariant();
-            row.Badge.FillColor = state switch { QuestState.Active => Orange, QuestState.Offered => Yellow, QuestState.Done => Done, _ => Failed };
+            row.Badge.FillColor = state switch { QuestState.Active => Orange(_palette), QuestState.Offered => Yellow(_palette), QuestState.Done => Green, _ => Red };
             row.Text.Color = state is QuestState.Active or QuestState.Offered ? Color.White : Pale;
             row.Shown.Visible = quest == _story.Current;
             row.Mark.Visible = _list.First + i == _list.Chosen;

@@ -30,6 +30,11 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 | know that what a quest opens is reached without driving back | its line `spot <name> (opens bed): there after it, and the car stands in its circle`. `SO CLOSE THAT THE PLAYER IS SENT BACK` is a mistake |
 | have somebody say a line during a drive, without stopping the car | a row `on the way` above the `drive`, see `quests/README.md`. The sheet has a picture of each |
 | see a free repair | the row `repair`: the sheet has the shop before, presses Enter as the player does, and has it again with the car repaired |
+| make something depend on how often a job was done, or on the car's paint | the conditions `times <job> from 10` and `the car is <look>` in `open`, `refuse`, `say once` and `end if`, see `quests/README.md`. `citycli talk` lists the conditions and the looks |
+| have a line said one time only in a job (a hint, a welcome) | a row `say once`, with conditions before a colon if it waits for something. `citycli talk <job> --text` lists these rows |
+| pay more for a delivery that arrives in time | a row `tip` with `in time` right below `pay` with `by the minute`, and rows `say in time one of` beside the customer's `say one of`, see `quests/README.md`. `citycli talk <job> --text` lists each customer's tip and time |
+| have the owner of a shop say something that fits the hour (morning, lunch, the last load) | one row `say of the hour` in the job: every load gets a line. The lines are in `talks/job_lines.txt`, or in the shop's own bucket. `citycli talk <job> --text` lists each moment with its hours for this shop and its lines, and says that no hour is without one |
+| skip a quest for a player who already has what it sends them for | a row `end if` below `open`: `the car is Pizza blue: pizza_job` |
 | open a spot of `talks/` only after a quest of `quests/` (a bed, a shop) | `if <quest> done` below the spot. `citycli talk <quest>` says in one line each that the spot isn't there before the quest and is there after it |
 | try a point in the game | Page Down and Page Up while the quest plays. H loads the changed file and stays at the point |
 

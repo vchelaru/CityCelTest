@@ -947,6 +947,13 @@ public class CommandTests
         for (int m = 0; m < 1440; m++) Assert.Equal($"{m / 60}:{m % 60:00}", Dashboard.Clock(Daylight.Day.Clock($"{m / 60}:{m % 60:00}")!.Value));
     }
 
+    [Fact]
+    public void The_clock_of_the_player_shows_every_fifth_minute()
+    {
+        foreach (var (now, shown) in new[] { ("14:00", "14:00"), ("14:04", "14:00"), ("14:05", "14:05"), ("14:09", "14:05"), ("14:10", "14:10"), ("23:59", "23:55") })
+            Assert.Equal(shown, Dashboard.Clock(Daylight.Day.Clock(now)!.Value, Dashboard.Step));
+    }
+
     // two streets of old town, houses behind, with room for some hundred buildings
     static string Town(string first, string second = "") => $"hub Alpha A at 0,0\nroad Main main 0,0 -> 400,0\nroad Back street 0,60 -> 400,60\narea oldtown -20,-40 -> 420,30{first}\narea houses -20,30 -> 420,100{second}";
     static Dictionary<string, int> Counts(string plan, Func<Piece, bool>? where = null) => RegionBuilder.Build(RegionPlan.Parse(plan)).Hubs[0].Pieces.Where(p => Catalog.IsBuilding(p.Name) && (where?.Invoke(p) ?? true))

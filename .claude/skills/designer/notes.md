@@ -159,8 +159,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 
 ## Day, night and sleep
 
-- A day lasts 48 minutes (`daylight.txt`), so set times like a 9:00 job or a dinner invitation work. The aim is 2 real minutes for every game hour, day and night.
-- The clock doesn't do that yet: `Gap` in `Daylight/Day.cs` lets the whole night pass in 2% of the day, about 1 minute, and stretches the daylight hours to about 3.6 minutes each. Evenings and midnight need this changed, together with the night graphics.
+- A day lasts 32 real minutes (`minutes` in `daylight.txt`): the night from sunset to sunrise takes a third of it (`night 0.33`, about 10.5 minutes, 1 for each game hour), and the hours with sun take the other 21.5, about 1.6 minutes each. Set times like a 9:00 job or a dinner invitation work with that. GTA V runs a day in 48 minutes (2 for each game hour all day); Stardew Valley runs its day from 6:00 to 2:00 in about 14 minutes.
 - The player can skip ahead to a chosen time, by napping at home or sitting in a café. The café can count as a visit.
 - There is day and night. Night graphics still have to be worked out.
 - Night looks different from place to place, which makes the world feel real: a glowing city, quiet moonlit areas, and remote places so dark that only the headlights show the way. Coming to the bright city from far away in the dark is a great experience.
@@ -260,3 +259,13 @@ The user, 2026-12-31: "can we get one big city that has everything, small parts,
 - Being drafted on branch `pizza`. Proposed by the designer and not agreed yet: a pizza that arrives in time pays a tip; being late costs nothing.
 - Faces: one generic face for every speaker without a picture, until the game's style is settled (branch `generic-face`).
 - Homes that a job delivers to are called by a family name ("the Mori house"), short and easy for English speakers, with nothing told about the people (user, 2027-01-02). Pizza's: Mori, Sato, Hara, Kato, Abe, Ueda, the Kashiwa flats, the Ono farm.
+- Lines by the time of day (user, 2027-01-02): a shop's owner adds a line that fits the moment when handing over a load (morning and first load, midday, afternoon after a few deliveries, close to closing with the closing time, the last load, after closing). One shared bucket for all shops first; a shop gets its own bucket later, which replaces the shared one moment by moment. The user's example lines are in the issue "Lines by the time of day for a shop's job".
+- The day is 32 real minutes (user, 2027-01-02: 64 "takes too long").
+
+## Weather (user, 2027-01-02, being designed)
+- Weather varies by itself, but not at random: most days are fair, "weather should be kinda rare, severe weather very rare", and free weather never reaches damaging wind (EF0 and up) unless the story asks for it.
+- The story can force weather and time. When a quest ends, the free weather takes over again.
+- It changes gradually and in a natural order: a rain storm builds with clouds, then wind, then rain.
+- The design is being written by an agent; it becomes an issue for the coder.
+- The user doesn't read Japanese (2027-01-02): what a sign says in Japanese is the designer's call. Check that each sign says what the place is, that a driver can read it arriving, and give the meaning in English when showing a picture.
+- What the player enjoys is not rationed (user, 2027-01-02, on the lines by the time of day: "EVERY interaction with the tofu person should have flavor text"). Keep a repeated moment fresh with more lines and no line twice in a row, never with silence.

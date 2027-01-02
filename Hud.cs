@@ -15,6 +15,8 @@ static class Hud
 {
     static readonly List<(Layer Layer, GraphicalUiElement Root)> Roots = new();
     static readonly List<Layer> Now = new() { null! };
+    /// <summary>For tests: every root that was added.</summary>
+    internal static IEnumerable<GraphicalUiElement> Added => Roots.Select(r => r.Root);
     static (float, float) _canvas;
 
     /// <summary>Of the picture that is drawn into now, in pixels.</summary>

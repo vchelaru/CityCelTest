@@ -46,9 +46,10 @@ public sealed partial class CityGame
     void TakePurse()
     {
         string mode = _storyMode ? "story_" : "";
-        _purse = new(_storyMode ? _paintPlan.StoryMoney : _paintPlan.Money, _settings, mode);
+        _purse = new(_storyMode ? _paintPlan.StoryMoney : _paintPlan.Money, _settings, mode) { Moved = (yen, tip) => _dashboard.Gain(yen, tip) };
         _paintJobs = new(_purse, _settings, _paintPlan.Looks, mode);
         _mods = new(_purse, _settings, mode);
+        _dashboard?.Gain(0);                                             // nothing of another purse still counts; at the start there is no dashboard yet
         (_gasBought, _repairsBought) = (new("gas", _settings, mode), new("repair", _settings, mode));
     }
 
@@ -91,8 +92,13 @@ public sealed partial class CityGame
     void Earn(long yen)
     {
         _purse.Earn(yen);
-        _dashboard.Gain(yen);
         Session?.Note(FormattableString.Invariant($"pay quest={_story.Playing?.Quest.Name} yen={yen} money={_purse.Money} end={(_story.Closing ? 1 : 0)}"));
+    }
+    /// <summary>A row of a quest pays a tip on top.</summary>
+    void EarnTip(long yen)
+    {
+        _purse.Tip(yen);
+        Session?.Note(FormattableString.Invariant($"tip quest={_story.Playing?.Quest.Name} yen={yen} money={_purse.Money}"));
     }
     /// <summary>The shop that a quest opened is still open.</summary>
     internal bool QuestShop => _questShop;
@@ -132,7 +138,7 @@ public sealed partial class CityGame
             var (liter, off) = GasPrice;
             string L(double l) => FormattableString.Invariant($"{l:0.0} L");
             return new("Gas", FormattableString.Invariant($"{GasLiters:0.0} of {TankSize:0} L"), GasShare, TankSize > 0 ? (float)(liters / TankSize) : 0, "+" + L(liters),
-                liters < missing ? "Fill " + L(liters) : "Fill the tank", "A liter", ShopPanel.Yen(liter), "Buy", costs, "The tank is full", Off: off, Was: ShopPanel.Yen(_prices.Gas),
+                liters < missing ? "Fill " + L(liters) : "Fill the tank", "Per liter", ShopPanel.Yen(liter), "Buy", costs, "The tank is full", Off: off, Was: ShopPanel.Yen(_prices.Gas),
                 Short: liters < missing ? "Not enough for a full tank" : "");
         }
         int damage = DamagePercent;
@@ -168,6 +174,7 @@ public sealed partial class CityGame
             TakeHits();
             var bill = TheBill();
             if (bill.Costs == 0 && !bill.Free || !_purse.Pay(bill.Costs)) return true;
+            _billMenu.Paid();
             if (_shop == "gas_station")
             {
                 _gasBought.Buy(_station, bill.Adds * TankSize);

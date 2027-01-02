@@ -52,6 +52,8 @@ public sealed partial class CityGame
     /// <summary>The number of the plane on the screen with the cars: the one after them.</summary>
     internal int PlaneCard => _cars.Count;
     internal CarValues Values => _cars[_driven].Values;
+    /// <summary>For tests: the number of the car of this file in cars/.</summary>
+    internal int Card(string name) => _cars.FindIndex(c => c.File == $"cars/{name}.txt");
     internal CarPictures CarPictures => _carPictures;
     internal void ShowCars(bool open)
     {

@@ -572,6 +572,7 @@
 2027-01-02-night/night-cross-hash.jpg	Lit windows now the same on OpenGL and Vulkan: OpenGL before, OpenGL after, Vulkan after
 2027-01-02-quests/maru-noodles-west.jpg	Maru Noodles at its new place at the west end of Showa_dori, the tofu job's farthest customer (1,367 m)
 2027-01-02-quests/wake-after-new-title.jpg	Waking at Aunt Mari's: she speaks and the goal shows, with no offer
+2027-01-02-quests/riku-map-before-after.jpg	Riku's Pizza on the map: before Mrs. Tomo names it and after
 2027-01-02-shops/panel-repair-0-repairs.jpg	Repair shop panel, new customer: the total only, and the bar is one shape
 2027-01-02-shops/panel-repair-3-repairs.jpg	Repair shop panel after 3 full repairs there: the percent off and the usual total beside the total
 2027-01-02-shops/panel-gas-10-tanks.jpg	Gas station panel after 10 tanks: the parts of the bar meet in a straight edge
@@ -584,3 +585,26 @@
 2027-01-02-traffic/freightyard.jpg	A freight yard beside the railway: loading tracks with buffer stops, containers, forklifts, trucks and the office, by day and at night. In the test town Minato of Tests/freight_town.txt
 2027-01-02-traffic/roadcrossing.jpg	A country road crosses a railway over the land at grade: lamps, barriers, stop lines and fences, open and shut, and at night. In the test world Tests/crossing_world.txt
 2027-01-02-traffic/demoloop.jpg	The demo loop through Shinto, Watase and Sakura: a platform in Shinto, the line on the map, a local train on two tracks, and the cut below a road
+2027-01-02-maps-and-interface/clock-width-before-after.jpg	The clock's plate keeps its own width whatever the money plate holds, before and after
+2027-01-02-shops/panel-gas-per-liter.jpg	Gas station panel after 10 tanks: the line says Per liter
+2027-01-02-shops/spend-gas-frames.jpg	Buying gas, 20 frames of 5 seconds: the white part fills the bar, then the cost stands in red under the money and counts down
+2027-01-02-shops/spend-repair-frames.jpg	Paying a repair, 20 frames of 5 seconds: the bar fills, the cost counts down
+2027-01-02-marks/137-before-after.jpg	Mark 137: the circle of a spot on a road ends where the lots begin (before: radius 10 m through the houses)
+2027-01-02-quests/tip-offer.jpg	Tip: the offer of a pizza delivery names the pay and under it the tip with its time
+2027-01-02-quests/tip-drive.jpg	Tip: while driving, the goal plate has the tip, a bar that empties and the time left
+2027-01-02-quests/tip-late.jpg	Tip: when the time is over the line goes, and the goal plate is as without a tip
+2027-01-02-quests/tip-paid-frames.jpg	Tip: paid in time, 20 frames of 5 seconds: the pay and the tip are two green lines that count over into the total
+2027-01-02-towns/138-before-after.jpg	Mark 138: the flags of the shops stand at their fronts, not in the road, and a car knocks them away
+2027-01-02-interface/dials-before-after.jpg	The dials keep a gap between numbers and ticks: before and after
+2027-01-02-interface/dials-others.jpg	The dials of other cars and the plane, in a small and a large window
+2027-01-02-shops/compare-main.jpg	Riku's Pizza has a pizza front, before and after: blue board ピザ, blue and white awning (#113)
+2027-01-02-weather/weather-day17-strip.jpg	The weather that changes by itself: one storm day of the month from morning to evening, with its hail at the peak (issue 121)
+2027-01-02-shops/pizza-flag-from-start.jpg	Riku's Pizza, arriving from the start of Kita_machi, before and after, 14:00 and 17:45: a loose flag ピザ across the sidewalk, and the side sign says ピザ instead of 旅行 (#120)
+2027-01-02-shops/pizza-flag-from-end.jpg	Riku's Pizza, arriving from the far end of Kita_machi, before and after, 14:00 and 17:45: the flag and the side sign read from this end too (#120)
+2027-01-02-shops/pizza-flag-across.jpg	Riku's Pizza from across the street, before and after, 14:00 and 17:45: the flag 宅配 that faced the street is a loose flag ピザ turned across the sidewalk (#120)
+2027-01-02-sun-and-sky/stars-1-mark145.jpg	Mark 145, stars of the middle of the night: now and three strengths A, B, C, in the mark's view at 1:00
+2027-01-02-sun-and-sky/stars-2-sea.jpg	Stars of the middle of the night, now and A, B, C: over the sea at Minato at 1:00
+2027-01-02-sun-and-sky/stars-3-town.jpg	Stars of the middle of the night, now and A, B, C: from a street in Shinto at 1:00
+2027-01-02-sun-and-sky/stars-4-directx-town-far.jpg	Stars of the middle of the night, now and A, B, C: Shinto from 3 km away at 1:00, DirectX at 3840x2089
+2027-01-02-title/title-story-sheet.jpg	Proposal: Continue and Restart on the title screen for a saved story, the question after Restart, and the title as it is today
+2027-01-02-sun-and-sky/149-before-after.jpg	Mark 149: the glow of a far town on the horizon at 0:50, before and after it is dimmed in the middle of the night

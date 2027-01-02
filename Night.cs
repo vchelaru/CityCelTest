@@ -17,6 +17,8 @@ static class Night
     /// <summary>side: 1 the left lamp, -1 the right one.</summary>
     public static bool Out(int lampsOut, int side) => (lampsOut & (side > 0 ? 1 : 2)) != 0;
 
+    /// <summary>stars.txt: the sky of the middle of the night.</summary>
+    public static StarPlan Stars = StarPlan.Now;
     public static bool Windows = true, Pools = true, Beam = true, Far = true, Moon = true, Fires = true;
 
     /// <summary>The night shaders draw between these hours.</summary>
@@ -26,6 +28,13 @@ static class Night
     static double Late(double hour) => hour < 12 ? hour + 24 : hour;                 // 17.4 to 30
 
     public static float Lamps(double hour) => Step(Late(hour), 17.6, 17.9) * (1 - Step(Late(hour), 29, 29.3));
+    /// <summary>
+    /// How far the lamps of a car are on, 0 to strength: with the street lamps. One number for every sign of them, on the driven car as on the others: the glass
+    /// that glows (Windows.z in Cel.fx), the light on the road and in the rain (BeamWay.w) and the tail lamps. strength: 0 for a car that is off.
+    /// </summary>
+    public static float CarLights(double hour, float strength = 1) => At(hour) ? strength * Lamps(hour) : 0;
+    /// <summary>For a mark: whether the lamps of the driven car were on.</summary>
+    public static string AboutLights(float lights) => lights <= 0 ? ", own lights: off" : lights < 1 ? FormattableString.Invariant($", own lights: coming on, {lights * 100:0} %") : ", own lights: on";
     /// <summary>Share of the windows that are lit: most in the evening, few after midnight.</summary>
     public static float Lit(double hour) { double h = Late(hour); return .02f + .56f * Step(h, 17.4, 20) * (1 - .8f * Step(h, 21.5, 25.5)) * (1 - Step(h, 29, 30)); }
     /// <summary>The light of a town on the sky behind it: it falls with the windows after 21:30, to 60 %, because the street lamps stay on.</summary>
@@ -95,7 +104,7 @@ sealed class NightLights : IDisposable
     const float FireReach = 7.5f;            // m
 
     readonly GraphicsDevice _device;
-    readonly EffectParameter _view, _nearView, _shift, _windows, _ambient, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach;
+    readonly EffectParameter _view, _nearView, _shift, _windows, _ambient, _beamAt, _beamWay, _glow, _starLight, _own, _lampLight, _reach, _starDeep, _starBand, _glowLight;
     bool _shines;
     /// <summary>For a mark: HeadlightShade.About for the headlights of the driven car as Cars last drew them. place: from the origin of that call.</summary>
     public string Headlights(Flat place) => _shines ? _shade.About(place) : "";
@@ -115,7 +124,8 @@ sealed class NightLights : IDisposable
     readonly Effect _fx;
     readonly RenderTarget2D _map;
     readonly DynamicVertexBuffer _moving;
-    readonly VertexBuffer _starQuads, _square;               // _square: the corners of every far point
+    VertexBuffer _starQuads;
+    readonly VertexBuffer _square;               // _square: the corners of every far point
     readonly IndexBuffer _squareIndex;
     readonly VertexBufferBinding[] _bind = new VertexBufferBinding[2];
     IndexBuffer _quads;
@@ -148,16 +158,9 @@ sealed class NightLights : IDisposable
         _moving = new DynamicVertexBuffer(device, LightVertex.Declaration, VulkanSpike.Some(_movingNow.Length), BufferUsage.WriteOnly);
         _quads = null!;
         Room(4096);
-        var luck = new Random(5);
-        var stars = new List<LightVertex>();
-        for (int i = 0; i < 420; i++)
-        {
-            double z = .04 + luck.NextDouble() * .9, a = luck.NextDouble() * Math.Tau, r = Math.Sqrt(1 - z * z);
-            float bright = (float)Math.Pow(luck.NextDouble(), 5);
-            Quad(stars, new((float)(r * Math.Cos(a)), (float)(r * Math.Sin(a)), (float)z), Color.Lerp(new(120, 130, 210), new(255, 250, 230), bright), .9f + bright * 1.6f, 0);
-        }
-        _starQuads = new VertexBuffer(device, LightVertex.Declaration, VulkanSpike.Some(stars.Count), BufferUsage.WriteOnly);
-        _starQuads.SetData(stars.ToArray());
+        (_starDeep, _starBand, _glowLight) = (p["StarDeep"], p["StarBand"], p["GlowLight"]);
+        _starBand.SetValue((Vector3)StarPlan.Pole);
+        MakeStars(Night.Stars.Use);
         (_square = new(device, LeafBuffers.CornerDeclaration, 4, BufferUsage.WriteOnly)).SetData(Corners.Select(c => new Vector3(c.X, c.Y, 0)).ToArray());
         (_squareIndex = new(device, IndexElementSize.SixteenBits, 6, BufferUsage.WriteOnly)).SetData(new short[] { 0, 1, 2, 2, 1, 3 });
     }
@@ -182,6 +185,56 @@ sealed class NightLights : IDisposable
         _quads = new IndexBuffer(_device, IndexElementSize.ThirtyTwoBits, VulkanSpike.Some(_most * 6), BufferUsage.WriteOnly);
         _quads.SetData(Enumerable.Range(0, _most).SelectMany(i => new[] { i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3 }).ToArray());
     }
+
+    /// <summary>The stars of every night, and after them those of the deep night that stars.txt asks for. Info.w: 0 of every night, 1 of the deep night, 2 one with a glint.</summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_starQuads))]
+    void MakeStars(StarPlan.Look look)
+    {
+        var luck = new Random(5);
+        var phase = new Random(6);
+        var stars = new List<LightVertex>();
+        for (int i = 0; i < 420; i++)
+        {
+            double z = .04 + luck.NextDouble() * .9, a = luck.NextDouble() * Math.Tau, r = Math.Sqrt(1 - z * z);
+            float bright = (float)Math.Pow(luck.NextDouble(), 5);
+            Quad(stars, new((float)(r * Math.Cos(a)), (float)(r * Math.Sin(a)), (float)z), Color.Lerp(new(120, 130, 210), new(255, 250, 230), bright) with { A = (byte)phase.Next(256) }, .9f + bright * 1.6f, 0);
+        }
+        Vector3 pole = StarPlan.Pole;
+        Vector3 along = Vector3.Normalize(Vector3.Cross(pole, Vector3.UnitZ)), up = Vector3.Cross(along, pole);
+        Vector3[] tints = [new(1, .80f, .62f), new(.66f, .78f, 1), new(1, .95f, .84f), new(.80f, .86f, 1)];
+        luck = new Random(7);
+        for (int i = 0; i < look.More + look.Few; i++)
+        {
+            bool few = i >= look.More;
+            Vector3 way;
+            if (!few && luck.NextDouble() < look.InBand)
+            {
+                // in the band: denser in some stretches of it, and thinning out to both sides
+                double a;
+                do a = luck.NextDouble() * Math.Tau; while (luck.NextDouble() > .3 + .7 * (.5 + .5 * Math.Sin(a * 3 + 1)) * (.6 + .4 * Math.Sin(a * 11)));
+                double off = (luck.NextDouble() + luck.NextDouble() + luck.NextDouble() - 1.5) * .17;
+                way = Vector3.Normalize(along * (float)Math.Cos(a) + up * (float)Math.Sin(a) + pole * (float)off);
+                if (way.Z < .04f) { i--; continue; }
+            }
+            else
+            {
+                double z = (few ? .12 : .04) + luck.NextDouble() * (few ? .7 : .94), a = luck.NextDouble() * Math.Tau, r = Math.Sqrt(1 - z * z);
+                way = new((float)(r * Math.Cos(a)), (float)(r * Math.Sin(a)), (float)z);
+            }
+            float rare = few ? 1 : (float)Math.Pow(luck.NextDouble(), 5), size = few ? look.FewSize * 3 : MathHelper.Lerp(look.Small, look.Large, rare);
+            float light = Math.Max(rare, .3f + .7f * (float)Math.Pow(luck.NextDouble(), 2)) * Math.Clamp((way.Z - .02f) / .14f, .3f, 1);      // faint ones give the sky its depth, and low ones are dimmer
+            var tint = luck.NextDouble() < (few ? .7 : .16) ? tints[luck.Next(tints.Length)] : Vector3.Lerp(new(.55f, .60f, .92f), new(1, .98f, .90f), Math.Max(rare, (float)luck.NextDouble() * .6f));
+            Quad(stars, way, new Color(tint * light) with { A = (byte)luck.Next(256) }, size, few ? 2 : 1);
+        }
+        _starQuads?.Dispose();
+        _starQuads = new VertexBuffer(_device, LightVertex.Declaration, VulkanSpike.Some(stars.Count), BufferUsage.WriteOnly);
+        _starQuads.SetData(stars.ToArray());
+        (_starsOf, _starCount) = (look, stars.Count);
+        Room(stars.Count / 4);
+    }
+
+    StarPlan.Look? _starsOf;
+    int _starCount;
 
     static readonly (float X, float Y)[] Corners = [(-1, -1), (-1, 1), (1, -1), (1, 1)];
     static void Quad(List<LightVertex> to, Vector3 at, Color color, float size, float info)
@@ -478,8 +531,13 @@ sealed class NightLights : IDisposable
                 float big = Math.Clamp(MathF.Sqrt(t.Size / 5000f), .25f, 1.1f), away = Math.Clamp((d - t.Reach * .6f) / 500, 0, 1);
                 _glows[i++] = new Vector4(way, .25f + MathF.Atan(t.Reach * 2.6f / (d + 200)) * big, glow * away * (.35f + .65f * big) * Math.Clamp(6500 / (d + 1), 0, 1) * FarAir.Through(haze, d, eye.Z));
             }
+        for (int k = 0; k < _glows.Length; k++) _glows[k].W *= 1 + (Night.Stars.Use.GlowHigh - 1) * StarPlan.Deep(hour);          // in the deep night the horizon is dark, and a town lights only a little of it
         _glow.SetValue(_glows);
-        _starLight.SetValue(Night.MoonStrength(hour) * MathHelper.Lerp(.45f, 1, Math.Clamp(close / 500, 0, 1)));
+        var stars = Night.Stars.Use;
+        float deep = StarPlan.Deep(hour);
+        _starLight.SetValue(Night.MoonStrength(hour) * MathHelper.Lerp(MathHelper.Lerp(.45f, stars.Town, deep), 1, Math.Clamp(close / 500, 0, 1)));
+        _glowLight.SetValue(1 + (stars.GlowLight - 1) * deep);
+        _starDeep.SetValue(new Vector4(deep, stars.Twinkle * deep, stars.Band * deep, 1 + (stars.Light - 1) * deep));
         // ---- the picture: each part moves in whole texels of its own
         var flat = new Vector2(ahead.X, ahead.Y);
         if (flat.LengthSquared() > .001f) flat.Normalize();
@@ -537,7 +595,7 @@ sealed class NightLights : IDisposable
     public int DrawPoints(Vector3 eye, Flat origin)
     {
         _device.BlendState = BlendState.AlphaBlend;
-        _device.DepthStencilState = DepthStencilState.DepthRead;
+        _device.DepthStencilState = CelRenderer.OffCarLines;
         _device.RasterizerState = RasterizerState.CullNone;
         int draws = 0;
         if (Night.Pools)
@@ -569,7 +627,11 @@ sealed class NightLights : IDisposable
         return draws;
     }
 
-    public int DrawStars() => Draw(_stars, _starQuads, _starQuads.VertexCount);
+    public int DrawStars()
+    {
+        if (_starsOf != Night.Stars.Use) MakeStars(Night.Stars.Use);
+        return Draw(_stars, _starQuads, _starCount);
+    }
 
     public void Dispose()
     {

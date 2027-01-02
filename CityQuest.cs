@@ -17,6 +17,7 @@ public sealed partial class CityGame
     const float Learned = 6;                 // of them, and the keys of a drive aren't shown any more
     int _keptAt;                             // Story.Changes when the finished quests were last looked at
     string _kept = "";                       // the finished quests of quests/, as they are in the file of KeptSettings
+    string _keptPlayed = "", _keptSaid = ""; // Story.Played and Story.SaidOnce, as they are there
     QuestPlace? _look;
     bool _lookOver;
     (Vector3 Eye, Vector3 Target)? _lookFrom;
@@ -51,6 +52,26 @@ public sealed partial class CityGame
         if (quests.FirstOrDefault(q => _story.State(q.Quest.Name) != QuestState.Done) is { } next) PlayQuest(next);
         else if (_story.Waiting.FirstOrDefault(s => s.Parks != null) is { Parks: { } home }) BeginJump(Jump(home));
         else if (quests.Length > 0) PlayQuest(quests[0]);
+    }
+
+    /// <summary>The title screen has Continue and Restart in place of Story Mode: a quest was played to its end, a job was done or a line said once, or Story Mode's money or what it bought is kept.</summary>
+    internal bool StoryBegun => _story.Finished.Any() || _story.Played.Any() || _story.SaidOnce.Any() || KeptSettings.HasStory(_settings);
+
+    /// <summary>Restart of the title screen, after Yes: nothing of the story is kept, on this computer or here, and it begins at its first quest with the money of a new player and no paint or parts bought.
+    /// The player's name, the settings and all of Free Mode stay.</summary>
+    internal void RestartStory()
+    {
+        Session?.Note("story restart");
+        KeptSettings.ForgetStory(_settings);
+        if (!_justDriving) NewStory();                                        // or StoryMode makes the new one
+        if (_storyMode)
+        {
+            TakePurse();
+            Recolor();
+            TellPaint();
+            TellLoad();
+        }
+        StoryMode();
     }
 
     /// <summary>Free Mode of the title screen: the same city without quests and talks.</summary>
@@ -156,7 +177,13 @@ public sealed partial class CityGame
         if (_looked < _lookFor) _looked = Math.Min(_looked + step, _lookFor);
         _story.Step(step);
         if (_questShop && _story.Doing is not SceneActions.Repair) LeaveShop();  // H began its point again
-        if (_story.Changes != _keptAt && (_keptAt = _story.Changes) > 0 && _story.Book.Played.Count > 0 && string.Join(' ', _story.Finished) is var done && done != _kept) KeptSettings.Write(_settings, "finished", _kept = done);
+        if (_story.Changes != _keptAt && (_keptAt = _story.Changes) > 0 && _story.Book.Played.Count > 0)
+        {
+            if (string.Join(' ', _story.Finished) is var done && done != _kept) KeptSettings.Write(_settings, "finished", _kept = done);
+            // how often each job was done and which rows "say once" were said, as the finished quests: lines "played tofu_job 12; pizza_job 3" and "said tofu_job 3fa9c1d2"
+            if (string.Join(';', _story.Played) is var played && played != _keptPlayed) { _keptPlayed = played; CarsKept.Write(_settings, "played", _story.Played); }
+            if (string.Join(';', _story.SaidOnce) is var said && said != _keptSaid) { _keptSaid = said; CarsKept.Write(_settings, "said", _story.SaidOnce); }
+        }
         if (_off && _story.Doing is { Drives: true }) TurnOff(false);
         StepLater();
         _drove = _story.Doing is { Drives: true } ? _drove + (MathF.Abs(_car.State.Speed) > 1 ? step : 0) : 0;
@@ -195,10 +222,23 @@ public sealed partial class CityGame
     // ------------------------------------------------------------ weather, clock and traffic
     internal void SetWeather(string name)
     {
-        var before = Weather;
-        _story.Undo("weather", () => { _weather = null; Restore(before); });
+        if (_changing == null) TakeWeather();
+        var (before, was) = (Weather, _chased);
+        // the story holds the sky at what the row says, and at what it was before when the row is taken back; the quest's end gives it back. The chaser takes it there, or it is there at once while nobody sees the picture
+        _story.Undo("weather", () =>
+        {
+            _weather = null;
+            if (Unseen) { Restore(before); (_chased, _skySet, _hazeSet) = (was, Sky.Now, Haze.Now); }
+            _changing!.Story(was);
+        });
+        // a quest that is left from the window of Esc leaves nothing behind, and the sky is there at once as the hour and the car are
+        _story.Undo("sky", () => { Restore(before); (_chased, _skySet, _hazeSet) = (was, Sky.Now, Haze.Now); }, true);
         _weather = name;
+        _questHolds = true;
+        _changing!.Story(Of(name));
+        if (!Unseen) return;
         Blows(name);
+        (_chased, _skySet, _hazeSet) = (Of(name), Sky.Now, Haze.Now);
     }
 
     void Blows(string weather)

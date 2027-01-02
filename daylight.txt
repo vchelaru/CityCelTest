@@ -1,8 +1,8 @@
-# The time of day. Edit, save, and press H in the running app to load it again. No rebuild. T jumps to the next time below, the , and . keys go an hour back or on.
+# The time of day. Edit, save, and press H in the running app to load it again. No rebuild. T jumps to the next time below, the , and . keys go half an hour back or on.
 
 start     14:00     # when the app starts
-minutes   64        # of real time for a whole day; 0 stops the clock
-night     0.33      # share of these minutes from sunset to sunrise: here 21 minutes, or 2 for each hour
+minutes   32        # of real time for a whole day; 0 stops the clock
+night     0.33      # share of these minutes from sunset to sunrise: here 10.5 minutes, or 1 for each hour
 lamplight 1.0       # at night, on roads and sidewalks: 0 none, 0.5 small dim pools, 1 as made, 1.5 large bright ones
 headlights 1.0 54   # of your car: how bright, and how many meters they reach. They get weaker with distance
 fartowns  0.3       # towns more than 3.4 km away are boxes in the colors of their buildings. So far they turn to one color, far_tower in materials.txt: 0 not at all, 1 a skyline in that color

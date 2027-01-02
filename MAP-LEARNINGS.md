@@ -98,6 +98,7 @@ The tests are in `Tests` and `CityCli/Tests`.
 |---|---|---|
 | Grass, sand and water were empty for long stretches, and rock at road cuts was a flat gray face. | Plan it in layers: painted patches, clusters of things, moving water, broken rock. Keep calm ground between clusters, and room for a car between solid things. | `GroundPaintTests`, `LandGroundTests.OpenRoadsHaveThingsBesideThemAndClearBends`, `ThingsStandWhereTheyMayAndNoCarGetsStuck` |
 | Far ridges had the same colors as near ones and ran together. | Put light air between them from the start: with the distance, colors turn a little toward the sky near the horizon, 14 % at 200 m and up to 45 %. With a yellow sun take the violet higher up, since yellow over dark green turns gray. Lit windows and lamps keep their brightness. | `FarAirTests` |
+| A plaza lay as a stone slab over two lanes of the avenue that bends through it (mark 142). Paving is as high as the curb, and only turned paving was cut where a curved road runs; a plaza and every other paving along x and y was cut by straight roads alone. | Whatever is laid at the height of the curb goes through the cut by the curved roads (`Paved` and `Paving` in `CityMesh.cs`), turned or not. | `PavingTests.Paving_that_is_not_turned_leaves_a_curved_road_free` |
 
 ### Towns
 

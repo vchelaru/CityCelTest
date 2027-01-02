@@ -115,11 +115,23 @@ public sealed partial class Story
         if (Current == quest) Current = Book.Quests.Find(q => Active(q) != null);
     }
 
+    /// <summary>Before another game begins in this one: what the quest that plays changed is given back, and so is what a row changed that was tried without a quest.</summary>
+    public void GiveBack()
+    {
+        if (Playing != null) Leave();
+        else Stop();
+    }
+
     /// <summary>next: another quest that begins now, or empty.</summary>
     internal void Finish(string next)
     {
         var (quest, played) = (Playing!.Quest, Playing);
         Stop(true);
+        if (played.Opens is { EveryTime: true })
+        {
+            _times[quest.Name] = Times(quest.Name) + 1;
+            CountToday(quest.Name);
+        }
         Set(quest, QuestState.Done, null);
         Over = null;                                      // its last lines were the end
         Ends(played);
@@ -130,6 +142,7 @@ public sealed partial class Story
     {
         (Playing, _driveTo, _reached, Inside) = (null, null, false, null);
         (_failed, _passTo, Loaded) = (null, null, null);
+        _tip = null;
         _watches.Clear();
         _besides.Clear();
         _kept.Clear();
@@ -151,10 +164,12 @@ public sealed partial class Story
     /// <summary>Every frame.</summary>
     public void Step(float seconds)
     {
+        SeeClock();
         if (!Pass()) return;
         while (Doing is { } now)
         {
             if (now.Drives && seconds > 0) foreach (var beside in _besides) beside.Driving(this, seconds);
+            if (now.Drives) _driven += seconds;
             if (now.Drives && _watches.Find(w => w.Failed(this, seconds)) is { } watch) Fail(watch);
             else if (!now.Step(this, seconds)) return;
             else if (_failed is not { } f) Enter(_row + 1);
@@ -226,6 +241,7 @@ public sealed partial class Story
     internal void Lead(QuestActions.Drive to)
     {
         (_driveTo, _reached) = (to.Spot, false);
+        Time();
         _used.Remove(to.Spot);
         _progress[Playing!.Quest.Name] = new() { State = QuestState.Active, Step = Playing.Rows.Take(_row).Count(r => r.Action is QuestActions.Drive) };
         Current = Playing.Quest;

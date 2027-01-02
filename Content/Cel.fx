@@ -39,6 +39,7 @@ float PixelsPerMeter;               // at a distance of 1 m
 float2 HalfViewport;
 float Contour;                      // 1: only the lines around cars, 0: all others
 float Behind;                       // meters that they are drawn farther away than they are
+float Solid;                        // lines leave out the pixels that are ink by less than this: .5 where they write depth and no color, see CelRenderer
 float LineScale;                    // viewport height / 720
 float Super;                        // rendered pixels per screen pixel
 float3 Sky[8];                      // bands from the horizon up
@@ -669,7 +670,7 @@ struct LineOut
 {
     float4 Clip : POSITION0;
     float4 Edge : TEXCOORD0;        // signed pixels from the middle, half width, opacity, leaf ink
-    float Air : TEXCOORD1;
+    float4 Air : TEXCOORD1;         // air, then for the round ends: pixels along from the middle times w, w, half the length in pixels
 };
 
 float4 LineClip(float3 p, float bias)
@@ -723,20 +724,25 @@ LineOut LineVS(LineIn i)
     float len = length(dir);
     dir = len > .0001 ? dir / len : float2(1, 0);
     float half0 = width * .5 + .5;                         // half a pixel more for the soft edge
-    float2 px = float2(-dir.y, dir.x) * i.Info.y * half0 + dir * (i.Info.x * 2 - 1) * width * .35;
+    // Both ends reach half a width past the corner, and LinePS rounds them there: square ends stuck out at every corner where lines meet
+    float along = (i.Info.x * 2 - 1) * half0;
+    float2 px = float2(-dir.y, dir.x) * i.Info.y * half0 + dir * along;
     float4 c = i.Info.x < .5 ? da : db;
     c.xy += px / HalfViewport * c.w;
     float open = shown * step(near, max(ca.w, cb.w)) * step(.02, fade) * (dot(abs(a - b), 1) > 0);       // the last: not on a floor that is left out
     o.Clip = open > .5 ? c : float4(0, 0, -2, 1);
     o.Edge = float4(i.Info.y * half0, width * .5, fade, i.Info.z < 0);
-    o.Air = Thick(dist, Eye.z - v.z);
+    // times w and with w, so that the pixel gets it straight on the screen, not in depth
+    o.Air = float4(Thick(dist, Eye.z - v.z), (along + (i.Info.x - .5) * len) * c.w, c.w, len * .5);
     return o;
 }
 
 float4 LinePS(LineOut i) : COLOR0
 {
-    float a = saturate(i.Edge.y + .5 - abs(i.Edge.x)) * i.Edge.z;
-    return float4(lerp(lerp(Ink, LeafInk, i.Edge.w), AirColor, i.Air) * a, a);
+    float past = max(abs(i.Air.y / i.Air.z) - i.Air.w, 0);             // pixels past the end of the edge
+    float a = saturate(i.Edge.y + .5 - length(float2(past, i.Edge.x))) * i.Edge.z;
+    clip(a - Solid);
+    return float4(lerp(lerp(Ink, LeafInk, i.Edge.w), AirColor, i.Air.x) * a, a);
 }
 
 // ------------------------------------------------------------ banded sky
@@ -1100,6 +1106,9 @@ float4 BeamWay;                     // ahead xy, slope, strength
 float BeamReach;                    // meters
 float4 CityGlow[4];                 // on the horizon: way xy, half the width of its glow, strength
 float StarLight;
+float4 StarDeep;                    // the middle of the night, see StarPlan.cs: how much of it there is, how much its stars twinkle, the glow of the band, its star light
+float GlowLight;                    // how much of its color the glow of a town puts on the horizon: 1, and less in the middle of the night
+float3 StarBand;                    // the band of stars lies around this
 
 texture LightMap;
 sampler2D LightSampler = sampler_state
@@ -1427,6 +1436,16 @@ float4 NightSkyPS(SkyOut i) : COLOR0
         float seas = max(max(Hard(-length(m - float2(-.30, .28)), -.34), Hard(-length(m - float2(.22, .42)), -.20)), Hard(-length((m - float2(.28, -.22)) / float2(1.2, 1)), -.26));
         c.rgb = lerp(c.rgb, SkyHazed(SunColor * float3(.86, .84, .90), ray.z), seas * front);
     }
+    if (StarDeep.z > .001)
+    {
+        // the band of stars: a glow that is widest and brightest in some stretches, with a dark lane in it
+        float3 along = normalize(cross(StarBand, float3(0, 0, 1)));
+        float across = dot(ray, StarBand), u = atan2(dot(ray, cross(along, StarBand)), dot(ray, along));
+        float wide = .17 + .05 * sin(u * 5 + 1) + .03 * sin(u * 13), x = across / wide, glow = saturate(1 - x * x);
+        float lane = saturate(1 - abs(across - .025 - .03 * sin(u * 9)) / (wide * .3));
+        glow *= glow * (.8 + .2 * sin(u * 9 + across * 14)) * (1 - .55 * lane * lane);
+        c.rgb += float3(.050, .045, .110) * glow * StarDeep.z * (1 - SkyVeil(ray.z)) * saturate(ray.z * 5 - .25);
+    }
     float2 way = normalize(ray.xy);
     // a low band behind each town that thins out to both sides, in two flat steps
     float high = 0;
@@ -1437,25 +1456,31 @@ float4 NightSkyPS(SkyOut i) : COLOR0
     }
     high = .115 * high / (1 + high * .5) - .035;             // seen from a height the land ends below 0
     float soft = max(fwidth(ray.z), .0002);
-    c.rgb = lerp(c.rgb, float3(.42, .25, .55), saturate((high - ray.z) / soft) * .32);
-    c.rgb = lerp(c.rgb, float3(.66, .36, .54), saturate((high * .5 - .018 - ray.z) / soft) * .30);
+    c.rgb = lerp(c.rgb, float3(.42, .25, .55), saturate((high - ray.z) / soft) * .32 * GlowLight);
+    c.rgb = lerp(c.rgb, float3(.66, .36, .54), saturate((high * .5 - .018 - ray.z) / soft) * .30 * GlowLight);
     return c;
 }
 
+// At.z: over .5 a bright one with a glint, whose square is three times as large as its disc
 float4 StarPS(DotOut i) : COLOR0
 {
-    return float4(i.Color.rgb, 0) * i.Color.a * saturate((1 - length(i.At.xy)) * 2);
+    float d = length(i.At.xy);
+    float2 a = abs(i.At.xy);
+    float glint = max(saturate((.34 - d) * 6), saturate(1 - d) * saturate(1 - min(a.x, a.y) * 10) * .7);
+    return float4(i.Color.rgb, 0) * i.Color.a * (i.At.z > .5 ? glint : saturate((1 - d) * 2));
 }
 
-// position: the way to it
+// position: the way to it. color.a: where it is in its twinkling. info.w: 0 a star of every night, 1 one of the deep night, 2 one of those with a glint
 DotOut StarVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : TEXCOORD0)
 {
     DotOut o;
     o.Clip = ToClip(position * 7000);
     o.Clip.xy += info.xy * info.z * LineScale / HalfViewport * o.Clip.w;
-    o.Clip.z = o.Clip.w * .99999;
-    o.Color = float4(color.rgb, StarLight * (1 - SkyVeil(position.z)));
-    o.At = float4(info.xy, 0, 1);
+    o.Clip.z = o.Clip.w * .9999995;      // just before the sky, which they are drawn on: at .99999 they shone through clouds and mountains over 10 km away
+    float twinkle = 1 - StarDeep.y * (.5 + .5 * sin(Time * (.7 + color.a * .9) + color.a * 40));
+    o.Color = float4(color.rgb, StarLight * StarDeep.w * (info.w > .5 ? StarDeep.x : 1) * twinkle * (1 - SkyVeil(position.z)));
+    if (o.Color.a < .004) o.Clip = float4(0, 0, -2, 1);
+    o.At = float4(info.xy, info.w - 1, 1);
     return o;
 }
 

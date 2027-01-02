@@ -12,9 +12,13 @@ public sealed class CloudPlan
     public sealed record Size(string Name, int Count, (float From, float To) Half, (float From, float To) Foot, float Room, float Apart, float Quiet, float In, (float From, float To) From, float Beside, int[] Models);
 
     public CloudSky Sky;
-    /// <summary>What a quest can name: how many clouds, how hard it rains and how fast the wind is, all by the sky of the start.</summary>
-    public readonly Dictionary<string, (float Much, float Rain, float Wind)> Weathers = new();
-    public CloudSky Under(string weather) => Weathers[weather] is var (much, rain, wind) ? (Sky with { Much = much, Rain = rain, Hail = false }).Blowing(wind) : Sky;
+    /// <summary>What a quest can name: how many clouds, how hard it rains and how fast the wind is, all by the sky of the start. Lightning: its share of lightning.txt's flashes, or null for as many as that file says.</summary>
+    public readonly Dictionary<string, (float Much, float Rain, float Wind, float? Lightning)> Weathers = new();
+    public CloudSky Under(string weather) => Weathers[weather] is var (much, rain, wind, _) ? (Sky with { Much = much, Rain = rain, Hail = false }).Blowing(wind) : Sky;
+    /// <summary>The lines that the weather which changes by itself is made of, in the order of WeatherState.</summary>
+    public static readonly string[] Free = ["bright", "clear", "cloudy", "overcast", "wind", "light rain", "rain", "thunderstorm"];
+    /// <summary>The weather that changes by itself, from those lines.</summary>
+    public WeatherPlan Changing() => new(Free.Select(name => Weathers.TryGetValue(name, out var w) ? new WeatherNow(w.Much, w.Wind, w.Rain, w.Lightning ?? 0) : throw new FormatException($"clouds.txt has no weather '{name}'")).ToArray(), new(Ground, Storm.From, Storm.To));
     /// <summary>The share of the wind that blows at the ground, while the clouds are no faster than Storm.From. From there it grows, to all of it at Storm.To.</summary>
     public float Ground;
     public (float From, float To) Storm;
@@ -74,7 +78,11 @@ public sealed class CloudPlan
                 Sway = (N(w[1]), N(w[2]), N(w[3]), N(w[4]));
                 break;
             case "wires": Wires = (N(w[1]), N(w[2])); break;
-            case "weather": Weathers[w[1]] = (N(w[2]), Math.Clamp(N(w[3]), 0, 1), N(w[4])); break;
+            case "weather":
+                // a name of one or two words
+                int n = w.Length > 2 && !float.TryParse(w[2], NumberStyles.Float, CultureInfo.InvariantCulture, out _) ? 3 : 2;
+                Weathers[string.Join(' ', w[1..n])] = (N(w[n]), Math.Clamp(N(w[n + 1]), 0, 1), N(w[n + 2]), w.Length > n + 3 ? Math.Clamp(N(w[n + 3]), 0, 1) : null);
+                break;
             case "rain": Sky = Sky with { Rain = Math.Clamp(N(w[1]), 0, 1) }; break;
             case "drops":
                 (Rain.Drops, Rain.Reach, Rain.Fall, Rain.Long, Rain.Wide, Rain.Color, Rain.Strength) = ((int)N(w[1]), N(w[2]), Range(w[3]), Range(w[4]), N(w[5]), Hex(w[6]), N(w[7]));
@@ -208,22 +216,10 @@ public sealed class CloudPlan
     public Vector3 Color(int i, float much) => Vector3.Lerp(Colors[i], StormColors[i], Math.Clamp((much - StormFrom) / (1 - StormFrom), 0, 1));
 
     /// <summary>The wind at the ground under clouds that move like this: never more than theirs, and always more when they are faster.</summary>
-    public Vector2 AtGround(Vector2 clouds) => clouds * Share(clouds.Length());
+    public Vector2 AtGround(Vector2 clouds) => clouds * new GroundWind(Ground, Storm.From, Storm.To).Of(clouds.Length());
 
     /// <summary>How fast the clouds are over such a wind at the ground, in m/s.</summary>
-    public float Over(float ground)
-    {
-        if (ground >= Storm.To) return ground;
-        float low = 0, high = Storm.To;
-        for (int i = 0; i < 40; i++)
-        {
-            float middle = (low + high) / 2;
-            if (middle * Share(middle) < ground) low = middle; else high = middle;
-        }
-        return high;
-    }
-
-    float Share(float speed) => float.Lerp(Ground, 1, Math.Clamp((speed - Storm.From) / (Storm.To - Storm.From), 0, 1));
+    public float Over(float ground) => new GroundWind(Ground, Storm.From, Storm.To).Over(ground);
 
     static CloudShape.Ball Ball(string s) => s.Split(',') is [var x, var y, var z, var r] ? new(new(N(x), N(y), N(z)), N(r)) : throw new FormatException($"'{s}' is no ball: x,y,z,radius");
 

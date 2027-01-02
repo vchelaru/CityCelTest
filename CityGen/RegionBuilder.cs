@@ -160,7 +160,7 @@ public sealed class RegionBuilder
             for (int i = s.Pieces.Count - 1; i >= 0; i--)
             {
                 var house = s.Pieces[i];
-                if (!Catalog.IsBuilding(house.Name)) continue;
+                if (!Catalog.IsBuilding(house.Name) && Catalog.Kind(house.Name) != "shop") continue;
                 foreach (var t in Catalog.Before(house.Name))
                 {
                     var (dx, dy) = Piece.Rotate(t.X, t.Y, house.Turn);

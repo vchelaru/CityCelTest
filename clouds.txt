@@ -7,9 +7,20 @@ ground   0.3  12-90      # how much of that wind there is at the ground, where i
 sway     0.02  0.5 2 10000 # how trees and other plants bend in that: leaning by so many m for each m of height and each m/s, 0 not at all. How much they swing, as a share of that. How much more flowers and grass bend. And how far it is seen: so many m from the eye for each m that a tree leans for each m of height. It fades out before, where a tree of 10 m bends by about a pixel. It ends 670 m away in a light wind of 3.6, 3200 at 25, and 5000 at 60, as far as there are trees
 wires    12  0.1         # how power lines swing in that: from how many m/s across them on, and by how much for each m/s more, in radians, less and less near .9. They fade out with the trees
 
-# ---- what a quest in quests/ can ask for by name: clouds, rain and wind, each as in the lines above and below
+# ---- what a quest in quests/ can ask for by name: clouds, rain and wind, each as in the lines above and below. A fourth number: the share of lightning.txt's flashes; without it, as many as that file says
 weather  clear  0.4  0    12
 weather  storm  1    0.8  26
+
+# ---- the weather that changes by itself goes through these and "clear" above, which is its fair day: see WeatherPlan.cs. A quest can ask for them too.
+# From bright to overcast one after the other; from there to light rain and rain, or to wind, and only through wind to the thunderstorm.
+# These are the strongest of each: a day draws how strong its rain or its storm is, and the wind at the ground never passes 14 m/s, the rain never 0.6
+weather  bright        0.15 0    8   0
+weather  cloudy        0.7  0    15  0
+weather  overcast      0.95 0    20  0
+weather  wind          0.95 0    27  0
+weather  light rain    1    0.25 20  0
+weather  rain          1    0.5  24  0
+weather  thunderstorm  1    0.6  30  0.3
 
 # ---- rain. Its slider is on the panel on K, too
 rain     0               # rain or hail when the game begins: 0 none, 1 a downpour
