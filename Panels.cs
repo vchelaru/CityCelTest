@@ -42,6 +42,42 @@ static class Panels
         return r;
     }
 
+    /// <summary>
+    /// For tests: the rounded shapes on the screen that break the rule of UI-STYLE.md, "none" without one. A shape's seam lies its corner radius inside its upper and its lower edge;
+    /// a shape drawn over another must not have a seam on a seam of the lower one. It walks Gum's root and the roots of Hud, each for itself; turned shapes are left out.
+    /// </summary>
+    internal static string Seams()
+    {
+        var shapes = new List<(RectangleRuntime Shape, float Upper, float Lower)>();
+        var found = new List<string>();
+        void Walk(GraphicalUiElement e)
+        {
+            if (!e.Visible) return;
+            if (e is RectangleRuntime { Rotation: 0 } r)
+            {
+                float half = Math.Min(r.GetAbsoluteWidth(), r.GetAbsoluteHeight()) / 2;
+                float up = Math.Min(Math.Max(r.CustomRadiusTopLeft ?? r.CornerRadius, r.CustomRadiusTopRight ?? r.CornerRadius), half), down = Math.Min(Math.Max(r.CustomRadiusBottomLeft ?? r.CornerRadius, r.CustomRadiusBottomRight ?? r.CornerRadius), half);
+                if (up > 0 || down > 0)
+                {
+                    var over = (r, r.AbsoluteTop + up, r.AbsoluteBottom - down);
+                    foreach (var under in shapes)
+                        if (under.Shape.AbsoluteLeft < r.AbsoluteRight && r.AbsoluteLeft < under.Shape.AbsoluteRight && under.Shape.AbsoluteTop < r.AbsoluteBottom && r.AbsoluteTop < under.Shape.AbsoluteBottom)
+                            foreach (float seam in new[] { over.Item2, over.Item3 })
+                                if (Math.Abs(seam - under.Upper) < .05f || Math.Abs(seam - under.Lower) < .05f)
+                                    found.Add(FormattableString.Invariant($"{r.GetAbsoluteWidth():0.#}x{r.GetAbsoluteHeight():0.#} round {Math.Max(up, down):0.#} on {under.Shape.GetAbsoluteWidth():0.#}x{under.Shape.GetAbsoluteHeight():0.#} at y {seam:0.#}"));
+                    shapes.Add(over);
+                }
+            }
+            foreach (var child in e.Children) Walk(child);
+        }
+        foreach (var root in Hud.Added.Prepend(GumService.Default.Root))
+        {
+            shapes.Clear();                                                     // what is under another root is not drawn with it
+            Walk(root);
+        }
+        return found.Count == 0 ? "none" : string.Join(" and ", found.Distinct());
+    }
+
     /// <summary>The rim of the dials around a box.</summary>
     public static void Panel(ContainerRuntime parent, float round, Palette colors)
     {
