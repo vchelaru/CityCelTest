@@ -288,7 +288,7 @@ public sealed class Dashboard
         }
     }
     bool _story;
-    /// <summary>Story Mode: F only fills the tank, as a repair is paid there, and no key brings another car.</summary>
+    /// <summary>Story Mode: F only fills the tank, as a repair is paid there, and no key brings another car or puts it back at the start.</summary>
     public bool Story
     {
         set
@@ -298,6 +298,7 @@ public sealed class Dashboard
             {
                 column.Say(value ? KeyHints.Repairs : KeyHints.Fills, value ? KeyHints.Fills : KeyHints.Repairs);
                 column.Show(KeyHints.Car, !value);
+                column.Show(KeyHints.Restart, !value);
             }
             (_story, _stale) = (value, true);
         }

@@ -32,6 +32,7 @@ place west_factory on Showa_dori at 64 right
 landmark modshop on Showa_dori at 112 right
 
 # on the way in from Shinto: a teahouse that is left from the old road, and a filling station. Both stand south, so that the factory stays in view
+# The filling station sells gas and the storehouse beside the teahouse is the paint shop, see talks/places.txt
 lot on Kaido_nishi centered at 222 left = hiraya wall=wood roof=roof_brown
 lot on Kaido_nishi centered at 229 left = kura
 landmark gasstand on Kaido_nishi at 140 left

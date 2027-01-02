@@ -21,7 +21,7 @@ public readonly record struct Weather(float Hour, float Much, float Foot, Vector
         var w = new Weather(r.Float(24), r.Float(1), r.Float(5000), new(r.Float(2000), r.Float(2000)), r.Float(1), false, new(r.Float(50000), r.Float(50000)), r.Float(5000), r.Float(20000), r.Float(1), r.Float(1), r.Float(1));
         w = w with { Hail = r.Byte() != 0 };
         bool wrong = w.Hour is < 0 or >= 24 || w.Much < 0 || w.Foot < 50 || w.Wind.Length() < 1e-4f || w.Rain < 0 || w.Begins < 0 || w.Deep < 10 || w.Most < 0 || w.Damp < 0 || w.Washed < 0;
-        return r.Ok && r.Left == 0 && !wrong ? w : null;
+        return r.Ok && !wrong ? w : null;
     }
 }
 
@@ -42,6 +42,6 @@ public readonly record struct Bolt(int Of, bool Asked, Vector2 Where, Vector3 He
     {
         var r = new Reader(bytes);
         var b = new Bolt((int)r.Int(), r.Byte() != 0, new(r.Float(1e6f), r.Float(1e6f)), r.Vector(10000), r.Float(10000));
-        return r.Ok && r.Left == 0 && b.Heart.Z - b.Ground > 10 ? b : null;
+        return r.Ok && b.Heart.Z - b.Ground > 10 ? b : null;
     }
 }

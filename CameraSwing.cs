@@ -7,6 +7,12 @@ public sealed class CameraSwing
 
     /// <summary>Radians to the left of straight ahead.</summary>
     public float Angle { get; private set; }
+    /// <summary>
+    /// 0 to 1: how much the view is to a side, all of it from 45 degrees on. Ahead and behind the camera shows the car. To a side the player looks along the road, so there the camera
+    /// keeps its height and its direction when something solid leaves it no room, and only comes closer.
+    /// </summary>
+    public float Aside => AsideAt(Angle);
+    public static float AsideAt(float angle) { float t = Math.Min(MathF.Abs(MathF.Sin(angle)) / .7071f, 1); return t * t * (3 - 2 * t); }
     float _speed;
     bool _back;
 

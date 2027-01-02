@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2027-01-01
+
+<a href="2027-01-01-light-and-shadow/headlights-rounded-top.jpg"><img src="2027-01-01-light-and-shadow/headlights-rounded-top.jpg" width="480" alt="Proposal, not in the game yet: the light of the headlights has a rounded top on a wall and on a road that rises. Left before, right after"></a><br>
+Proposal, not in the game yet: the light of the headlights has a rounded top on a wall and on a road that rises. Left before, right after
+
 ## 2026-12-31
 
 <a href="2026-12-31-light-and-shadow/mark84-before-after.jpg"><img src="2026-12-31-light-and-shadow/mark84-before-after.jpg" width="480" alt="Mark 84: woods beyond the end of the shadow maps no longer go dark in a patch that turns with the camera"></a><br>

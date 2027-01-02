@@ -22,29 +22,33 @@ public class MaterialTests
     [Theory]
     [InlineData("light_red_24", "sig_red")]
     [InlineData("light_red_36", "sig_red")]
+    [InlineData("light_yellow_24", "sig_yellow", "sig_red")]            // those on foot have red by then
+    [InlineData("light_yellow_36", "sig_yellow", "sig_red")]
     [InlineData("light_blue_24", "sig_blue")]
     [InlineData("light_blue_36", "sig_blue")]
-    public void Of_a_traffic_light_only_the_lamp_that_is_on_shines_at_night(string model, string lamp)
+    public void Of_a_traffic_light_only_the_lamp_that_is_on_shines_at_night(string model, params string[] lamps)
     {
         CityFiles.FindRoot();
         var file = new MeshFile(CityFiles.Model(model), Folder.Materials);
         NightPaint.Tag(model, file);
-        Assert.Equal([lamp], file.Corners.Select((c, i) => (c.Shade.A, Material: file.Materials[file.Of[i]])).Where(c => c.A == NightPaint.Sign).Select(c => c.Material).Distinct());
+        Assert.Equal(lamps, file.Corners.Select((c, i) => (c.Shade.A, Material: file.Materials[file.Of[i]])).Where(c => c.A == NightPaint.Sign).Select(c => c.Material).Distinct());
     }
 
     /// <summary>In the sun a lamp that is off looked like one that is on, and a red light seemed to show both colors.</summary>
     [Theory]
     [InlineData("light_red_24", "sig_red")]
     [InlineData("light_red_36", "sig_red")]
+    [InlineData("light_yellow_24", "sig_yellow", "sig_red")]            // those on foot have red by then
+    [InlineData("light_yellow_36", "sig_yellow", "sig_red")]
     [InlineData("light_blue_24", "sig_blue")]
     [InlineData("light_blue_36", "sig_blue")]
-    [InlineData("railsignal", null)]
-    public void Every_lamp_that_is_off_has_a_dark_paint(string model, string? lamp)
+    [InlineData("railsignal")]
+    public void Every_lamp_that_is_off_has_a_dark_paint(string model, params string[] lamps)
     {
         CityFiles.FindRoot();
         var used = new MeshFile(CityFiles.Model(model), Folder.Materials).Materials.Distinct().ToArray();
-        if (lamp != null) Assert.Contains(lamp, used);
-        var off = used.Except([lamp ?? "", "pole", "black", "yellow", "gray"]).ToArray();           // the rest is what holds the lamps
+        Assert.All(lamps, lamp => Assert.Contains(lamp, used));
+        var off = used.Except([.. lamps, "pole", "black", "yellow", "gray"]).ToArray();           // the rest is what holds the lamps
         Assert.NotEmpty(off);
         Assert.All(off, m => Assert.True(Folder.Materials[m].Light is var c && Math.Max(c.R, Math.Max(c.G, c.B)) < 128, $"{m} is bright"));
     }

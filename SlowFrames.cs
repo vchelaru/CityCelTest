@@ -63,8 +63,22 @@ static class SlowFrames
         else (_times, _last) = (new(), Clock());
         (_log, _on, _then, _began) = (log, true, now, _last);
         Array.Clear(_parts);
+        _longest = default;
 
         void Note(string line) { if (log != null) log.Note(line); else Tells!(line); }
+    }
+
+    static (string? What, float At, double Ms) _longest;
+
+    /// <summary>
+    /// One step of the work inside a part, begun at that tick of Clock. The longest of a frame is at the end of its line, as longest=Caster:8000 or longest=city@612:8000.
+    /// A turn of loading is many steps, and in Firefox one of them took 8 s of the 10 after which it offers to end the page (#74). at: how far the loading was (of LoadingCity.All), or NaN.
+    /// </summary>
+    public static void Step(string what, float at, long began)
+    {
+        if (!_on) return;
+        double ms = Stopwatch.GetElapsedTime(began, Clock()).TotalMilliseconds;
+        if (ms > _longest.Ms) _longest = (what, at, ms);
     }
 
     /// <summary>What was done since the last call belongs to this part.</summary>
@@ -84,6 +98,6 @@ static class SlowFrames
         TimeSpan own = now.Own - _then.Own, jit = now.Jit - _then.Jit;
         long ownMethods = now.OwnMethods - _then.OwnMethods, methods = now.Methods - _then.Methods;
         return string.Create(CultureInfo.InvariantCulture,
-            $"slow ms={ms:0} usual={_usual:0} parts={string.Join(',', parts)} jit={own.TotalMilliseconds:0} methods={ownMethods} jitbeside={Math.Max((jit - own).TotalMilliseconds, 0):0} methodsbeside={methods - ownMethods} pause={(now.Pause - _then.Pause).TotalMilliseconds:0} cpu={(now.Cpu - _then.Cpu).TotalMilliseconds:0} beside={Beside.Since(_began)}");
+            $"slow ms={ms:0} usual={_usual:0} parts={string.Join(',', parts)} jit={own.TotalMilliseconds:0} methods={ownMethods} jitbeside={Math.Max((jit - own).TotalMilliseconds, 0):0} methodsbeside={methods - ownMethods} pause={(now.Pause - _then.Pause).TotalMilliseconds:0} cpu={(now.Cpu - _then.Cpu).TotalMilliseconds:0} beside={Beside.Since(_began)}{(_longest.What == null ? "" : $" longest={_longest.What}{(float.IsNaN(_longest.At) ? "" : $"@{_longest.At:0}")}:{_longest.Ms:0}")}");
     }
 }
