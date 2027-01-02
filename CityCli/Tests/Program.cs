@@ -2499,6 +2499,9 @@ static string KeptTalk()
     for (int i = 0; i < 80 && game.Story.Talk != null; i++) Push(Microsoft.Xna.Framework.Input.Buttons.A);
     Frames(30);
     See("after");
+    // the recording's line of that picture: the middle of each dial is covered
+    var middles = game.Dashboard.Drawn!.Split(' ').First(p => p.StartsWith("middles=")).Split('=')[1].Split(',');
+    lines.Add($"recorded: {middles.Count(m => m.EndsWith("ff"))} of {middles.Length} dials covered{(game.Dashboard.Drawn.Contains("broken") ? ", broken" : "")}");
     return string.Join('\n', lines);
 }
 

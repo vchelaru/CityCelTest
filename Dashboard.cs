@@ -547,6 +547,7 @@ public sealed class Dashboard
             Hud.Prepare(_keptLayer, size);
         }
         if (!_stale && made == _made && (!looks || Letters() == _letters)) return;
+        string why = _stale ? "new" : made != _made ? "size" : "letters";
         _made = made;
         if (_picture == null || _picture.Width != size.X || _picture.Height != size.Y)
         {
@@ -569,6 +570,33 @@ public sealed class Dashboard
             return Rectangle.Intersect(new((int)MathF.Floor(left * unit), (int)MathF.Floor(top * unit), (int)MathF.Ceiling((right - left) * unit) + 1, (int)MathF.Ceiling((bottom - top) * unit) + 1), new(0, 0, size.X, size.Y));
         }
         (_hintsAt, _facesAt, _stale) = (Around([Shows.All]), Around(_faces), false);
+        // the middle of each dial, where its disc lets nothing through, so that a picture that came out wrong is in the recording. Three pixels, only when it was drawn again
+        var middles = new Color[_faces.Count];
+        for (int i = 0; i < middles.Length; i++)
+        {
+            var f = _faces[i];
+            var at = new Rectangle(Math.Clamp((int)((f.AbsoluteLeft + f.AbsoluteRight) / 2 * unit), 0, size.X - 1), Math.Clamp((int)((f.AbsoluteTop + f.AbsoluteBottom) / 2 * unit), 0, size.Y - 1), 1, 1);
+            _picture.GetData(0, at, middles, i, 1);
+        }
+        Notes?.Invoke(Drawn = DrawnNote(why, size, middles, Versions()));
+    }
+
+    /// <summary>For the recording: a line each time the picture of the dials was drawn again.</summary>
+    public Action<string>? Notes;
+    /// <summary>For tests: the last of them.</summary>
+    internal string? Drawn { get; private set; }
+
+    /// <summary>middles: the color in the middle of each dial, which its disc covers. versions: of the shader for shapes that have drawn so far.</summary>
+    internal static string DrawnNote(string why, Point size, Color[] middles, string versions) =>
+        $"dials why={why} picture={size.X}x{size.Y} middles={string.Join(',', middles.Select(m => $"{m.R:x2}{m.G:x2}{m.B:x2}{m.A:x2}"))} shapes={versions}{(middles.Any(m => m.A < 255) ? " broken=yes" : "")}";
+
+    /// <summary>Apos.Shapes draws a batch with one of several versions of its shader, by what the batches before it needed: the numbers of those that have drawn, each the sum of its
+    /// ShapeFeatures. It keeps them to itself, so this looks into it, and says ? when it can't.</summary>
+    static string Versions()
+    {
+        var batch = global::Gum.Renderables.ShapeRenderer.Self.ShapeBatch;
+        return batch.GetType().GetField("_compiled", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(batch) is bool[] drew
+            ? string.Join('+', Enumerable.Range(0, drew.Length).Where(i => drew[i])) + $"/{(int)batch.UsedFeatures}" : "?";
     }
 
     int Letters()
