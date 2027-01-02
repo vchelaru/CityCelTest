@@ -40,6 +40,8 @@ Arial Bold for everything (`Panels.Text`). A text with Japanese letters is all i
 
 ## The pieces
 
+A bar of several parts is one shape: only its two outer ends are rounded, and the parts meet in a straight edge.
+
 The rim of the dials (`Panels.Panel(box, corner, colors)`), from outside: Ink 4, Chrome 5, Ink 2, then Navy. It takes 11 on each side.
 
 | Piece | For | Made of | From |
@@ -85,6 +87,7 @@ Everything is 14 from the edge of the screen.
 - A wrap-up is for a story quest, where it names more than pay. Its yen are only what changed hands after the quest's last drive. A paid delivery of a job (a quest that opens `every time`) shows none: the gain in the money plate is its only sign.
 
 ## Money
+- A panel shows the price the player pays and never how it is worked out: no line for the price of a unit (a percent, 100 m) and no formula. A discount stands beside the price it lowers.
 
 - The money plate always shows, also in a shop and in a window, so nothing else repeats the total.
 - `¥12,300`: the sign, a comma, no label. What the player has is white, in the money plate.
