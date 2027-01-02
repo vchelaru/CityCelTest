@@ -68,14 +68,16 @@ public sealed class SessionLog : IDisposable
         # "frames": of the last ten seconds, in ms. mean, the worst 1 % and the longest. present: until the screen took it, card: waited for the card, main: all else.
         # screen: ms that the screen shows one picture for. late: frames that took 1.5 of those or more, so a picture stayed twice. held: how many frames took so many pictures of the screen, rounded,
         # as 1:590,2:10; 0: a frame so short that its picture may never have shown. Waiting for the screen, all are 1. uneven: the mean of what a frame took more or less than the one before:
-        # frames that swing between 12 and 21 ms have 9, and the camera turns in steps of that while the screen shows them evenly.
+        # frames that swing between 12 and 21 ms have 9, and the camera turns in steps of that while the screen shows them evenly. unfocused: how many of the frames ran while the
+        # window had no focus. The game sleeps in each of those for "sleeps" ms of the line "screen", so they read like late frames and say nothing about the computer.
         # sharpness: as chosen in the window of Esc. A replay leaves it out.
         # "late": after "frames", when some of those were late but too short for a line "slow". frames: how many, others: the rest. ms: the mean of the late ones/of the others.
         # parts: as in "slow", the up to four that the late ones spent the most more in, each as its mean in the late ones/in the others. pause, paused: ms of the garbage collector in the
         # late ones, and in how many of them it ran. jit, compiled: the same for .NET compiling on the thread that draws. All 0 and only "present" or "card" longer: the wait for the screen
         # or the card. Only "between" longer: the system or MonoGame between two frames. A replay leaves it out.
         # "screen": once at the start. hz: of the screen that the window is on, 0 if it doesn't say (then "frames" counts against 60). size: of that screen. mode: window, borderless or
-        # fullscreen. vsync: whether the game asked to wait for the screen. swap: what the driver does, 1 waits, 0 doesn't, -1 waits unless the picture is late. card, vendor, driver: as OpenGL
+        # fullscreen. vsync: whether the game asked to wait for the screen. swap: what the driver does, 1 waits, 0 doesn't, -1 waits unless the picture is late. sleeps: ms that the game
+        # sleeps in every frame while its window has no focus, 0 while playing together. card, vendor, driver: as OpenGL
         # names them. A game at 60 on a screen of 144 Hz has held=2:..,3:.. in "frames". A replay leaves it out.
         # Then the ride in those ten seconds, which is calm at 0: eye: cm, the most that the way from the car to the camera changed from one frame to the next. look: the same for the
         # height that the camera looks at, above the car's. hops: frames in which no wheel carried, of those with all wheels over road. lost: % of the steps with all
