@@ -1,10 +1,12 @@
 # The gas station, the repair shop and the shop for mods. Edit, save, and press H in the running app to load it again. No rebuild.
 #
 # gas <yen>                          for a liter
+# tank <liters>                      a gas station counts what the player bought there in these, for every vehicle. Its price falls 3 % for each of the first 5, then 1 % for each
 # repair <file in cars/> <yen>       for each percent of damage. A light bump comes to 1 or 2 %, a hard crash to about 40, a wreck to 100
 # mod <name> <yen>                   for one car
 
 gas 170
+tank 40
 
 repair kei 800
 repair oldhatch 900
