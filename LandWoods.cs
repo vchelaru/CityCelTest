@@ -10,8 +10,8 @@ namespace CityCelTest;
 /// </summary>
 static class LandWoods
 {
-    /// <summary>m. None is drawn farther away.</summary>
-    public const float Reach = 5000;
+    /// <summary>m. None is drawn farther away. A mountain across a valley is 5 to 8 km away, and without its trees it looks bare (mark 151).</summary>
+    public const float Reach = 9000;
     /// <summary>A square farther away than this has only the trees that are drawn there.</summary>
     public const float Thin = 3000;
     /// <summary>All are drawn up to here. A square gets its own trees as a whole, the back of it too: with fewer there, the wood would close up at that moment.</summary>
