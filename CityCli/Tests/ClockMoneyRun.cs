@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework.Input;
 
 /// <summary>
 /// The clock and the money at the top right, in the real city: what shows while money comes in, and where the plates are with and without the clock.
-/// With a folder: pictures at noon and at night, of the corner in every frame of a gain (gain_times.txt: the second of each), with the goal of a quest and a notice, under Esc and while somebody talks.
+/// With a folder: pictures at noon and at night, of the corner in every frame of a gain (gain_times.txt: the second of each), with the goal of a quest and a notice, under Esc and while somebody talks, and with little and with much money (has_5, has_999999999).
 /// </summary>
 static class ClockMoneyRun
 {
@@ -31,8 +31,7 @@ static class ClockMoneyRun
             See(name);
         }
         Say("drive");
-        game.Purse.Earn(2550);
-        game.Dashboard.Gain(2550);
+        game.Purse.Earn(2550);                                              // the purse itself tells the plate
         // the six steps, by the game's own clock: the plate opens, the line appears, stands, is counted over, goes, and the plate closes
         string before = "";
         bool Line() => game.Dashboard.MoneyShown.Contains('+');
@@ -73,6 +72,18 @@ static class ClockMoneyRun
         lines.Add(FormattableString.Invariant($"closed: {clock.Elapsed.TotalSeconds - gone:0.00}"));
         for (int i = 0; i < 30; i++) Frame();
         Say("later");
+        // the clock's plate is its own: it stays as it is at every time and with any money, and only the money's grows
+        foreach (var (hour, yen) in new[] { ("9:59", 5L), ("13:00", 5L), ("20:08", 999_999_999L) })
+        {
+            game.Day.Set(Daylight.Day.Clock(hour)!.Value);
+            game.Purse.Be(yen);
+            Frames(3);
+            Say("has");
+            See($"has_{yen}");
+        }
+        game.Day.Set(Daylight.Day.Clock("13:00")!.Value);                  // as it was, for the pictures that follow
+        game.Purse.Be(14850);
+        Frames(3);
         for (int i = 0; i < kept.Count; i++) Png.Save(Path.Combine(folder!, $"gain_{i:000}.png"), kept[i].Corner, Wide, Tall);
         if (folder != null) File.WriteAllLines(Path.Combine(folder, "gain_times.txt"), kept.Select(k => FormattableString.Invariant($"{k.At:0.000}")));
         if (folder == null) return string.Join('\n', lines);

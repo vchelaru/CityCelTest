@@ -120,6 +120,7 @@ public sealed partial class Story
     {
         var (quest, played) = (Playing!.Quest, Playing);
         Stop(true);
+        if (played.Opens is { EveryTime: true }) _times[quest.Name] = Times(quest.Name) + 1;
         Set(quest, QuestState.Done, null);
         Over = null;                                      // its last lines were the end
         Ends(played);

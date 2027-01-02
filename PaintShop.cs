@@ -53,6 +53,17 @@ public sealed partial class CityGame
     }
 
     /// <summary>The name of the look that a car came with. The car that all begin with has the color of the player's number while playing together.</summary>
+    /// <summary>The name of the look that the car has which the player drives: one that was bought, or the one that the car comes with.</summary>
+    internal string LookWorn => _paintJobs.On(DrivenFile)?.Name ?? _paintPlan.Cars.GetValueOrDefault(DrivenFile, "");
+
+    /// <summary>For tests: the car that the player drives has this look of paint.txt, paid from the purse the first time. False: there is too little money.</summary>
+    internal bool Wear(string look)
+    {
+        bool painted = _paintJobs.Paint(DrivenFile, _paintPlan.Named(look));
+        if (painted) Recolor();
+        return painted;
+    }
+
     internal string FirstName(int car, int player) => PaintOf(car, player) != null ? "Your color" : _paintPlan.Cars[_cars[car].File];
 
     /// <summary>Every hit so far is in the shape of the car.</summary>

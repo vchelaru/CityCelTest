@@ -4,6 +4,15 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-maps-and-interface/clock-width-before-after.jpg"><img src="2027-01-02-maps-and-interface/clock-width-before-after.jpg" width="480" alt="The clock&#x27;s plate keeps its own width whatever the money plate holds, before and after"></a><br>
+The clock's plate keeps its own width whatever the money plate holds, before and after
+
+<a href="2027-01-02-maps-and-interface/minimap-view.jpg"><img src="2027-01-02-maps-and-interface/minimap-view.jpg" width="480" alt="The round map turns with the view: straight, and with the right stick held to the right. The car&#x27;s arrow and the N follow."></a><br>
+The round map turns with the view: straight, and with the right stick held to the right. The car's arrow and the N follow.
+
+<a href="2027-01-02-maps-and-interface/mirror-back.jpg"><img src="2027-01-02-maps-and-interface/mirror-back.jpg" width="480" alt="The rear-view mirror is back in reverse, and the view no longer snaps to the back (DirectX build)"></a><br>
+The rear-view mirror is back in reverse, and the view no longer snaps to the back (DirectX build)
+
 <a href="2027-01-02-maps-and-interface/clock-money-gain-steps.jpg"><img src="2027-01-02-maps-and-interface/clock-money-gain-steps.jpg" width="480" alt="Money comes in: the plate opens, the line appears, stands 2 seconds, is counted over, goes, and the plate closes"></a><br>
 Money comes in: the plate opens, the line appears, stands 2 seconds, is counted over, goes, and the plate closes
 
@@ -59,9 +68,6 @@ The window of Esc before and after: Stories is gone, Title screen leads back to 
 
 <a href="2027-01-01-maps-and-interface/title-screen.jpg"><img src="2027-01-01-maps-and-interface/title-screen.jpg" width="480" alt="The title screen that the game opens on: Story Mode, Free Mode, Exit"></a><br>
 The title screen that the game opens on: Story Mode, Free Mode, Exit
-
-<a href="2027-01-01-maps-and-interface/look-back.jpg"><img src="2027-01-01-maps-and-interface/look-back.jpg" width="480" alt="In reverse the camera looks back in place of the mirror: before the turn, in the middle, looking back"></a><br>
-In reverse the camera looks back in place of the mirror: before the turn, in the middle, looking back
 
 <a href="2027-01-01-maps-and-interface/meeting-by-code.jpg"><img src="2027-01-01-maps-and-interface/meeting-by-code.jpg" width="480" alt="Playing over the internet by the host&#x27;s code: what the host reads under its code, and the joiner&#x27;s page for the code while it connects and when no game has it"></a><br>
 Playing over the internet by the host's code: what the host reads under its code, and the joiner's page for the code while it connects and when no game has it

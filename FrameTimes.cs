@@ -25,7 +25,7 @@ public sealed class FrameTimes
     Garbage _garbage;
 
     /// <summary>After a frame that took so long, in ms. present: of that until the screen took it, card: until the card had few enough left to draw. Gives the line when it is time for one.
-    /// sharpness: as chosen. wide, high: the window. drawnWide, drawnHigh: the picture that the scene and the dials were really drawn into, which the window shows at its own size.
+    /// sharpness: as chosen. wide, high: the window. drawnWide, drawnHigh: the picture that the scene, the mirror and the dials were really drawn into, which the window shows at its own size.
     /// screen: ms that the screen shows one picture for, see ScreenFacts.cs. focus: whether the window had it, because MonoGame sleeps in every frame of one without (InactiveSleepTime).
     /// garbage: what the garbage collector did in this frame.</summary>
     public string? Add(double ms, double present, double card, float sharpness, int wide, int high, int drawnWide, int drawnHigh, double screen = 1000 / 60.0, bool focus = true, Garbage garbage = default)

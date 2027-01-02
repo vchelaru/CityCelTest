@@ -22,6 +22,10 @@ public class ModShopTests
         Has("open", ">[Ram bar ¥60,000]", "Enter Buy", "money 999999999", "bar False");
         Has("left", "outside", "money 999999999", "bar False");
         Has("bought", ">[Ram bar Owned]", "Enter nothing", "money 999939999", "bar True");
+        // the plate of the shop shows the cost as the plate over the road shows a gain: the total holds it until it is counted out
+        Assert.StartsWith("¥999,999,999;", said["bought"]);
+        Assert.StartsWith("¥999,999,999 −¥60,000;", said["bought_line"]);
+        Assert.StartsWith("¥999,939,999;", said["bought_counted"]);
         Has("bought_again", "money 999939999");
         Has("street", "outside", "bar True");
         Assert.Equal(Triangles("kei") + 1084, Triangles("street"));

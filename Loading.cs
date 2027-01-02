@@ -94,7 +94,7 @@ sealed class Loading : IDisposable
                 sprites.Begin(SpriteSortMode.Deferred, Microsoft.Xna.Framework.Graphics.BlendState.Opaque, SamplerState.LinearClamp);
                 sprites.Draw(large, _picture.Bounds, Color.White);
                 sprites.End();
-            }, 200, [CelRenderer.Near, 20, 90]));
+            }, null, 200, [CelRenderer.Near, 20, 90]));
         Capture.ToScreen(device);
     }
 
