@@ -4325,6 +4325,15 @@ static string Shops(string[] folder)
     PressKey(game, d);
     Press(enter, "painted");
     PressKey(game, escape);
+    // a regular: 3 full repairs at this shop by now
+    string shop = game.Story.Book.Spots.Single(p => p.Opens == "repair_shop").Name;
+    game.RepairsBought.Buy(shop, 300 - game.RepairsBought.At(shop));
+    Go("repair_shop", "repair_circle_regular");
+    Hit(1.5f, 20);
+    Press(enter, "repair_regular");
+    Press(enter, "repair_regular_paid");
+    PressKey(game, escape);
+    game.RepairsBought.Buy(shop, -game.RepairsBought.At(shop));
     return string.Join('\n', lines);
 }
 

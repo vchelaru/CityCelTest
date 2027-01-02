@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Shops](shops.md)
 
-<a href="shops.md"><img src="2027-01-02-shops/labeled-repair.jpg" width="360" alt="Repair shop panel in the same layout"></a>
+<a href="shops.md"><img src="2027-01-02-shops/labeled-repair-3-repairs.jpg" width="360" alt="Repair shop panel after 3 full repairs there: 9 % off"></a>
 
 ## [Night](night.md)
 
