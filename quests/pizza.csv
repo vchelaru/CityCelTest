@@ -6,7 +6,7 @@ begin,pizza_shop,start,,Drivers wanted
 ,,look,,
 ,,say,Mr. Riku,You've come about the driving? Good. I need drivers!
 ,,say,Mr. Riku,But every car of Riku's Pizza is blue. People see that blue and know their pizza is coming.
-,,say,Mr. Riku,So your car has to be blue too. Sumi's Paint Shop has my color: Pizza blue. It costs ¥8,500.
+,,say,Mr. Riku,"So your car has to be blue too. Sumi's Paint Shop has my color: Pizza blue. It costs ¥8,500."
 ,,say,Mr. Riku,Come back in blue and the job is yours.
 to_paint_shop,paint_shop_watase,look,,car
 ,,drive,,To Sumi's Paint Shop
