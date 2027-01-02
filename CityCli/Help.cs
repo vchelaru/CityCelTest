@@ -85,6 +85,20 @@ static class Help
             Exit code 0: there are 35 cm everywhere. 1: something is too tight.
             """,
             "citycli tight Jokamachi.Kaji"),
+        new("rails",
+            "Say in one short answer what a railway over the land is like: heights, bends, bridges, trains, crossings, and what is under the standard",
+            "citycli rails [<rails>] [--plan <file>] [--land <file>]",
+            """
+            For a line 'rails <name> ...' of the plan, or for all of them without a name. Places are meters along it, which a spot of "shot" takes too: <rails> at <meters>.
+            It says where the towns lie on it, its heights, the steepest grade and the tightest bend, its bridges and tunnels, and how it meets the roads over the land.
+            Of its trains: how long one is around, where two of them pass, and which way between two such places is the slowest: that one sets how often trains come.
+            Of each level crossing in a town: how much of the time cars wait there.
+            The standard is the Japanese one for ordinary railways. A line may be under it, as a game may, and what a train can't drive is a mistake that "check" names.
+            --plan <file>       Another file in place of city.txt, see "check".
+            --land <file>       Another file in place of land.txt, see "check".
+            Exit code 0: nothing is under the standard. 1: something is.
+            """,
+            "citycli rails Kanjo --plan Tests/rail_world.txt --land Tests/rail_world_land.txt"),
         new("review",
             "Say in one screen how a town is: what is wrong, worst first, how the drives in went, what is boring, and pictures of all its streets",
             "citycli review <hub>[/<section>] [--quick] [--all] [--before <plan>] [--out <folder>] [--plan <file>] [--land <file>]",
@@ -153,7 +167,12 @@ static class Help
               <freeway> at <meters> toward <hub> from above
               <hub> from above                             The whole hub, seen from the south.
               <hub> eye <x,y,height> to <x,y,height>       From any place to any other, in the hub's coordinates. The heights count from the sea.
+                                                           With "at <seconds>" behind it, trains and barriers are where they are then.
               land <x,y> <degrees>                         From behind the car, anywhere on the land, in its coordinates. 0 looks east, 90 north.
+              <rails> at <meters> [back] [from above]      Along a railway over the land, from between its rails, or back the other way. "rails" says what
+                                                           lies at how many meters.
+              <rails> train <1, 2, ...> at <seconds>       A train of a railway over the land, seen from before it, when the drive is that old. A row of
+                                                           times follows it around.
               map                                          The map that M opens in the game, with the car where the spot before left it.
               map wide <meters>                            The same map with so many meters from left to right. 40000 shows the whole land.
               map click <x,y>                              From behind the car, on the road closest to this place, in the coordinates of the whole land.
@@ -339,7 +358,7 @@ static class Help
             that frame (flash), which is not drawn again. The first marks don't say it, and get the weather of clouds.txt.
             --drive: for what comes and goes only while the car drives, which a mark can't show, since it is made standing. The
             camera and the car drive so many meters straight ahead along the ground, from --back meters before the mark's place, a
-            --step (0.1 m) in each frame, at the sharpness of the game. It prints in which frames the model under the mark was in
+            --step (0.1 m) in each frame, at the sharpness of the mark. It prints in which frames the model under the mark was in
             the lists of the culling and in which level of detail, as model:level. NOTHING means that it was not drawn. frames.txt
             in the folder it names has a line for each frame, and the sheets beside it have the pixels around the marked place.
             As in: citycli mark 105 --drive 40 --back 12 --step 0.05

@@ -1,0 +1,11 @@
+# The land of the rail world: as small as it can be with each thing in it once that a railway over the land can meet. See rail_world.txt.
+coast 5000,-6600 5000,8600
+plain 12 20
+ravines 4000 4000 4000
+range Oka 丘 900,-1400,75,320 950,-300,70,320 900,520,55,320
+river Kawa 川 14-22 -3000,1300,40,40 -1200,1150,17,40 0,1000,13,40 900,1000,11,40 1800,1150,9,40 3000,1100,5,60 4900,1000,0,200
+town Asa 朝 0,0 16 -160,-190 310,120
+town Hiru 昼 1700,300 16 -160,-190 310,120
+town Yoru 夜 900,2100 18 -160,-190 310,120
+road Michi 道 country 7 260,0 -> 1640,300
+road Toge 峠 country 7 -60,0 -> 840,2100

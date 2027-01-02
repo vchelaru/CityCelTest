@@ -131,7 +131,7 @@ public sealed class MapLabels
         (_free, _unit) = (Free(width, height), Unit(width, height));
         double step = 4 * _unit / view.Scale;
         var seen = view.Seen(width, height);
-        foreach (var f in regions.SelectMany(r => r.Freeways))
+        foreach (var f in regions.SelectMany(r => r.Ways))
             for (double s = 0; s < f.Line.Length; s += step)
             {
                 var (x, y) = f.Line.At(s);

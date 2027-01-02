@@ -5,7 +5,7 @@ namespace CityCelTest;
 /// <summary>The materials of materials.txt.</summary>
 public sealed class Palette
 {
-    /// <summary>In the alpha of the shadow color: the reflections on glass. At 0 it has stripes that move, see IsGlint in Cel.fx.</summary>
+    /// <summary>In the alpha of the shadow color: the reflections on glass, and what is see-through by itself (Batch.Sheer). At 0 it has stripes that move, see IsGlint in Cel.fx.</summary>
     const byte Glint = 130;
     readonly Dictionary<string, int> _number = new();
     readonly List<(Color Light, Color Mid, Color Shade)> _colors = new();
@@ -27,7 +27,7 @@ public sealed class Palette
             if (!_number.TryAdd(w[0], _number.Count)) throw Bad($"'{w[0]}' is there twice");
             var own = Of(w[1..]);
             if (w[0] == "towerglass") own.Light.A = 0;                       // the sky is mirrored in it
-            if (w[0] == "glint") own.Shade.A = Glint;
+            if (w[0] == "glint" || w[0].StartsWith("blur", StringComparison.Ordinal)) own.Shade.A = Glint;
             if (w[0] == "turning") own.Shade.A = 0;
             _colors.Add(own);
         }

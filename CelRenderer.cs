@@ -149,6 +149,8 @@ public sealed class Batch
     public bool Own;                         // the body of the driven car
     public bool AtNight;                     // it is there only while the night shaders draw
     public float GlintStrength = .6f;        // of the reflections on glass, 0 to 1. Cars and clouds: 1
+    /// <summary>Its reflections lie on nothing: they are see-through by themselves, as much as GlintStrength says, such as a propeller that turns. They are drawn after all that is behind them, the lines too.</summary>
+    public bool Sheer;
     /// <summary>The point of the world that the places count from.</summary>
     public System.Numerics.Vector2 From;
     internal readonly Vector3[] Centers;     // bounding spheres, from the same point
@@ -383,6 +385,10 @@ public sealed class CelRenderer : IDisposable
     float[] _splits;                // where each cascade begins and the last one ends, in meters from the eye
     internal static readonly float[] LineBands = { 25, 80, 250, 500, 1000, 1e9f };     // farthest distance of each level of detail
     internal const int FarBand = 3;          // the first with the far models. Beyond it only the outlines get fewer
+    /// <summary>How many times farther than LineBands says a model changes its level, the far model at 250 m included: by as much as the picture is drawn with more pixels than one 720 high through the game's lens, for which the far models were made. Else what a far model leaves out is several pixels wide where it takes over (mark 150: the ribs of a roof at 3840 x 2089). Never closer: a small or soft picture keeps the distances. Above a sharpness of 1 the pixels of the window count, into each of which the drawn ones are mixed, as for the lines that fade (LineVS in Cel.fx). pixelsPerMeter: at 1 m, of the window. super: pixels drawn for each of those.</summary>
+    internal static float Farther(float pixelsPerMeter, float super) => Math.Max(pixelsPerMeter * Math.Min(super, 1) / MadeFor, 1);
+    /// <summary>Pixels for a meter at 1 m in a picture 720 high with the lens of the game, 70 degrees across.</summary>
+    internal const float MadeFor = 360 * (16 / 9f) / CameraAim.Lens;
 
     readonly GraphicsDevice _device;
     internal GraphicsDevice Device => _device;
@@ -656,7 +662,7 @@ public sealed class CelRenderer : IDisposable
         _wireWind.SetValue(Sway.Wires);
         _fronts.SetValue(Sway.Fronts);
         _gusts.SetValue(Sway.Gusts);
-        _culling.Find(batches, new(viewProjection, eye, projection.M22 * _size.Y / 2, (float)_size.X / _size.Y, _origin, _lightView, _sunNow, _cascades, _maps, _night, _old, Sway.Most), Hills, small);
+        _culling.Find(batches, new(viewProjection, eye, projection.M22 * _size.Y / 2, (float)_size.X / _size.Y, _origin, _lightView, _sunNow, _cascades, _maps, _night, _old, Sway.Most, Farther(projection.M22 * _size.Y / 2, super)), Hills, small);
         if (WoodsDraws.Apart) { foreach (var b in batches) if (b.Full > 0 && b.Shown > 0) Fix(b); }
         else if (small == null) _woods.Fit(batches, _origin);
         if (_instances.VertexCount < _culling.Places.Length) MakeRoom(0);              // batches that share their outlines came, see LineKin
@@ -760,6 +766,7 @@ public sealed class CelRenderer : IDisposable
         Hills.Apply(origin);
         _device.BlendState = BlendState.Opaque;
         bool counts = Coloring != null && small == null;
+        bool sheers = false;                     // something that is see-through by itself is in view
         if (counts) Coloring!.Begin();
         Solids(false);
         if (counts)
@@ -772,9 +779,9 @@ public sealed class CelRenderer : IDisposable
         _device.BlendState = Glass;
         Solids(true);
 
-        void Solids(bool glass)
+        void Solids(bool glass, bool sheer = false)
         {
-            if (Tally != null) _pass = (small != null ? "mirror " : "") + (glass ? "glass" : "solid");
+            if (Tally != null) _pass = (small != null ? "mirror " : "") + (sheer ? "see-through" : glass ? "glass" : "solid");
             int tinted = -1;
             float strength = -1;
             bool own = false, ground = false, rides = false, lies = false, hails = Rain?.Lies > 0;
@@ -782,7 +789,12 @@ public sealed class CelRenderer : IDisposable
             for (int n = 0; n < parts; n++)
             {
                 var (b, part) = glass ? (batches[n], 0) : (batches[(int)(_order[n] >> 8 & 0xffffff)], (int)(_order[n] & 0xff));
-                _device.DepthStencilState = b.Model.Car || b.Tinted == Tinted.Lamp ? Cars : NoCars;      // a lit blinker lies on its car
+                if (glass && b.Sheer != sheer)
+                {
+                    for (int k = 0; k < LineBands.Length && b.Sheer && b.GlintStrength > 0 && !sheers; k++) sheers = b.ViewCount[k] > 0;
+                    continue;
+                }
+                _device.DepthStencilState = sheer ? DepthStencilState.DepthRead : b.Model.Car || b.Tinted == Tinted.Lamp ? Cars : NoCars;      // a lit blinker lies on its car
                 if (glass && b.Model.Reflections == b.Model.Triangles || b.Full > 0 && (glass || b.Shown == 0)) continue;
                 int t = (int)b.Tinted * 3;
                 if (t != tinted || b.GlintStrength != strength || _night && b.Own != own || b.Model.Ground != ground || b.Moves != rides || hails && b.Model.Land != lies)
@@ -796,7 +808,7 @@ public sealed class CelRenderer : IDisposable
                     _tintMid.SetValue(_tints[t + 1]);
                     _tintShade.SetValue(_tints[t + 2]);
                     // the painted reflections show the bright sky of the day
-                    _glintStrength.SetValue(_night && b.Tinted == Tinted.City ? strength * MathHelper.Lerp(1, .22f, CityCelTest.Night.Lamps(_hour)) : strength);
+                    _glintStrength.SetValue(_night && b.Tinted == Tinted.City && !sheer ? strength * MathHelper.Lerp(1, .22f, CityCelTest.Night.Lamps(_hour)) : strength);
                     (ground, lies) = (b.Model.Ground, b.Model.Land);
                     bool white = hails && lies;
                     Apply(glass ? _glass : _night && t == 0 ? (ground || white) && CityCelTest.Night.Pools && CityCelTest.Night.Beam ? white ? _nightHailGround : _nightGround : Night!.Solid : white ? _hailGround : ground ? _ground : _solid);
@@ -935,6 +947,17 @@ public sealed class CelRenderer : IDisposable
         _contour.SetValue(0f);
         Counted("ground circles", circles?.DrawRims(origin) ?? 0);
         Counted("dust", effects?.DrawDust() ?? 0);
+        if (sheers)
+        {
+            // What is see-through by itself comes after all that is seen through it, and hides nothing. Its faces are closed shapes, so without their backs none covers another
+            (_device.BlendState, _device.RasterizerState) = (Glass, FrontFaces);
+            Solids(true, true);
+            (_device.BlendState, _device.RasterizerState, _device.DepthStencilState) = (BlendState.AlphaBlend, AllFaces, DepthStencilState.DepthRead);
+            _aloft.SetValue(0f);
+            _air.SetValue(FarAir.Values(Haze));
+            _tintLight.SetValue(_tints[0]);
+            _tintShade.SetValue(_tints[2]);
+        }
 
         void Outlines(bool contour, DepthStencilState where, float behind)
         {

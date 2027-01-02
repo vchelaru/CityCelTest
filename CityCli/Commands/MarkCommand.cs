@@ -114,7 +114,7 @@ static class MarkCommand
         }
     }
 
-    /// <summary>The view of the mark from a camera that drives, at the sharpness of the game.</summary>
+    /// <summary>The view of the mark from a camera that drives, at the sharpness of the mark (sharp= in its view line), or of a browser for a mark that doesn't say it.</summary>
     static (string, int) Drive(ZMark mark, CityGen.Region region, float far, float back, float step)
     {
         var built = CityGame.Play(region);
@@ -128,7 +128,7 @@ static class MarkCommand
                 if (mark.Shades is { } around) g.Renderer.ShadesAround = around;
                 return true;
             })).ToArray();
-        CityGame.Take(new CityRuns(shots, watch.Folder, mark.Hour, null, mark.Size) { Built = built, Film = true, Super = Sharpness.Playing });
+        CityGame.Take(new CityRuns(shots, watch.Folder, mark.Hour, null, mark.Size) { Built = built, Film = true, Super = mark.Sharp ?? Sharpness.Playing });
         return watch.Report(string.Create(CultureInfo.InvariantCulture, $"{step} m apart, from {back} m before the mark"));
     }
 

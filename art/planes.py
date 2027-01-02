@@ -1,6 +1,6 @@
 """The small plane that the player can fly: a high wing on struts, one propeller, three fixed wheels. It is made up, in the proportions of the four-seaters of the 70s and 80s. Nose toward +X,
 left toward +Y, and 0 is its center of mass, which PlanePhysics counts from: the sizes here are those of PlaneValues.cs. What moves is a piece of its own, with 0 on its hinge:
-plane_prop, plane_aileron, plane_flap, plane_elevator and plane_rudder. CityPlane.cs says where they are (Hinges).
+plane_prop, plane_blades, plane_disc, plane_aileron, plane_flap, plane_elevator and plane_rudder. CityPlane.cs says where they are (Hinges).
 """
 import math
 
@@ -158,18 +158,41 @@ def edge(name, y0, y1, chord, chord1, mat, thick=.07):
     return {PAINT: 1}
 
 
-def prop(name):
-    m = Mesh()
+def hub(m):
     m.cyl((0, 0, 0), (.10, 0, 0), .16, PAINT, seg=16)
     m.cyl((.10, 0, 0), (.24, 0, 0), .16, PAINT, seg=16, r1=.09)
     m.ball((.235, 0, 0), .088, PAINT, 1, 6, 12)
+
+
+def prop(name, black="black", yellow="yellow"):
+    """As it stands. With the see-through materials: as it turns, see PropLook.cs."""
+    m = Mesh()
+    hub(m)
     for s in (-1, 1):                            # twisted blades, with bright tips
         ring = lambda z, c, t: [(.05 - t, -c * s, z * s), (.05 + t * .6, c * s, z * s), (.05 + t * .6 + .018, c * s, z * s), (.05 - t + .018, -c * s, z * s)]
         r0, r1, r2, r3 = ring(.10, .05, .05), ring(.45, .075, .04), ring(.80, .06, .02), ring(.94, .05, .012)
-        for a, b, mat in ((r0, r1, "black"), (r1, r2, "black"), (r2, r3, "yellow")):
+        for a, b, mat in ((r0, r1, black), (r1, r2, black), (r2, r3, yellow)):
             m.hexa(a[::-1], b[::-1], mat)
     m.build(name, "cars")
     return {PAINT: 1}
+
+
+def disc(name, seg=32):
+    """What the blades blur into at speed: a lens as thick as their twist at the hub and closed at the tips, so that it is a thin line from the side. Darker toward the hub,
+    yellow where the tips run, and two darker streaks, which PlaneLook turns slowly. All of it is see-through, see 'blur' in materials.txt."""
+    m = Mesh()
+    radii = (.15, .40, .80, .94)
+    thick = lambda r: .03 * (radii[-1] - r) / (radii[-1] - radii[0])
+    at = lambda side, r, i: (.05 + side * thick(r), r * math.cos(i * math.tau / seg), r * math.sin(i * math.tau / seg))
+    for i in range(seg):
+        streak = i % (seg // 2) < 3
+        for k, mat in enumerate(("blurdark", "blurdark" if streak else "blur", "blurtip")):
+            r0, r1 = radii[k], radii[k + 1]
+            m.face([at(1, r0, i), at(1, r1, i), at(1, r1, i + 1), at(1, r0, i + 1)], mat)
+            m.face([at(-1, r0, i + 1), at(-1, r1, i + 1), at(-1, r1, i), at(-1, r0, i)], mat)
+        m.face([at(1, radii[0], i), at(1, radii[0], i + 1), at(-1, radii[0], i + 1), at(-1, radii[0], i)], "blurdark")      # closed inside, where the hub is
+    m.build(name, "cars")
+    return {}
 
 
 def build(name, part):
@@ -177,6 +200,10 @@ def build(name, part):
         return body(name)
     if part == "prop":
         return prop(name)
+    if part == "blades":
+        return prop(name, "blur", "blurtip")
+    if part == "disc":
+        return disc(name)
     if part == "aileron":
         return edge(name, -1.22, 1.22, .34, .26, WHITE)
     if part == "flap":

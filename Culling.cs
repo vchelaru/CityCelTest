@@ -11,7 +11,7 @@ using Four = System.Runtime.Intrinsics.Vector128<float>;
 namespace CityCelTest;
 
 /// <summary>What culling has to know about a picture. Light: the world as the sun sees it. Cascades: see CelRenderer.FitCascades. Maps: how many of them are in use. Old: those that are not drawn now, see FarMaps; null: every map is drawn in every frame. Bends: see Sway.Most. Origin: the point of the world that all of it counts from.</summary>
-readonly record struct Sights(Matrix ViewProjection, Vector3 Eye, float PixelsPerMeter, float Aspect, System.Numerics.Vector2 Origin, Matrix Light, Vector3 Sun, Vector4[] Cascades, int Maps, bool Night, bool[]? Old = null, float Bends = 0)
+readonly record struct Sights(Matrix ViewProjection, Vector3 Eye, float PixelsPerMeter, float Aspect, System.Numerics.Vector2 Origin, Matrix Light, Vector3 Sun, Vector4[] Cascades, int Maps, bool Night, bool[]? Old = null, float Bends = 0, float Farther = 1)
 {
     /// <summary>How far the wind can move the highest tree of a batch, in meters: about twice as high as its ball reaches.</summary>
     public float Room(Batch b) => b.Sways ? Bends * b.Radius * 2.2f : 0;
@@ -137,7 +137,7 @@ sealed class Culling
                         if (vehicle && IsAround(center)) continue;
                         if (d - room < Closest * wide) Closest = Math.Min(Closest, b.Model.Closest(b.Places[i].By(shift), eye, viewProjection, Closest + room) - room);
                         int k = 0;
-                        float counts = b.Trees ? Math.Min(d * Batch.Counts(b.Places[i]), Batch.Farthermost) : d;
+                        float counts = b.Trees ? Math.Min(d * Batch.Counts(b.Places[i]), Batch.Farthermost) : d / _now.Farther;        // by the pixels it is drawn with, see CelRenderer.Farther
                         if (b.Small && counts > CelRenderer.LineBands[CelRenderer.FarBand] * (1 + Batch.Soft)) continue;
                         while (counts >= CelRenderer.LineBands[k]) k++;
                         for (int c = 0; c < 3 && b.Trees && b.Far != null; c++)
@@ -267,7 +267,7 @@ sealed class Culling
     [MethodImpl(Fast)]
     int TakeView(Batch b, int at)
     {
-        b.FindLevels(_now.PixelsPerMeter);
+        b.FindLevels(_now.PixelsPerMeter / (b.Trees ? 1 : _now.Farther));
         Span<int> next = stackalloc int[CelRenderer.LineBands.Length + 3];
         next.Clear();
         int far = b.Afar == null ? int.MaxValue : b.FarFrom;            // from this level on the copies of its kin, see FarKin
@@ -301,7 +301,7 @@ sealed class Culling
     int TakeLines(Batch b, int at)
     {
         int levels = CelRenderer.LineBands.Length;
-        b.FindLevels(_now.PixelsPerMeter);
+        b.FindLevels(_now.PixelsPerMeter / (b.Trees ? 1 : _now.Farther));
         Span<int> next = stackalloc int[levels];
         next.Clear();
         foreach (var s in b.Outlined!)

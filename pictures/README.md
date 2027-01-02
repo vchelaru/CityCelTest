@@ -2,15 +2,23 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Marks](marks.md) · [Sun and sky](sun-and-sky.md) · [Title](title.md) · [Shops](shops.md) · [Weather](weather.md) · [Interface](interface.md) · [Towns](towns.md) · [Quests](quests.md) · [Maps and interface](maps-and-interface.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Marks](marks.md) · [Planes](planes.md) · [Sun and sky](sun-and-sky.md) · [Maps and interface](maps-and-interface.md) · [Title](title.md) · [Shops](shops.md) · [Weather](weather.md) · [Interface](interface.md) · [Towns](towns.md) · [Quests](quests.md) · [Traffic](traffic.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Countryside](countryside.md)
 
 ## [Marks](marks.md)
 
-<a href="marks.md"><img src="2027-01-02-marks/152-before-after.jpg" width="360" alt="Mark 152: waking up at Aunt Mari&#x27;s begins the tofu quest, and a bed that was slept in has no circle until the car has left"></a>
+<a href="marks.md"><img src="2027-01-02-marks/mark150-before-after.jpg" width="360" alt="Mark 150: a house changed to its near model at 250 m whatever the size of the picture, and at 3840 x 2089 the ribs of its roof came all at once. Now by drawn pixels: 762 m away there"></a>
+
+## [Planes](planes.md)
+
+<a href="planes.md"><img src="2027-01-02-planes/mark147-other-views.jpg" width="360" alt="Mark 147: the turning propeller from the side, through the disc from behind, and as the player flies"></a>
 
 ## [Sun and sky](sun-and-sky.md)
 
-<a href="sun-and-sky.md"><img src="2027-01-02-sun-and-sky/149-before-after.jpg" width="360" alt="Mark 149: the glow of a far town on the horizon at 0:50, before and after it is dimmed in the middle of the night"></a>
+<a href="sun-and-sky.md"><img src="2027-01-02-sun-and-sky/stars-fade.jpg" width="360" alt="The stars of the middle of the night at 23:00, 1:00 and 3:30, and in rain at 1:00: they fade in and out, and rain hides them (DirectX, 3840x2089)"></a>
+
+## [Maps and interface](maps-and-interface.md)
+
+<a href="maps-and-interface.md"><img src="2027-01-02-maps-and-interface/backing-after.jpg" width="360" alt="The rear-view mirror comes once the car really backs up"></a>
 
 ## [Title](title.md)
 
@@ -36,9 +44,9 @@ Click a topic to see all its pictures, newest first.
 
 <a href="quests.md"><img src="2027-01-02-quests/tip-paid-frames.jpg" width="360" alt="Tip: paid in time, 20 frames of 5 seconds: the pay and the tip are two green lines that count over into the total"></a>
 
-## [Maps and interface](maps-and-interface.md)
+## [Traffic](traffic.md)
 
-<a href="maps-and-interface.md"><img src="2027-01-02-maps-and-interface/clock-width-before-after.jpg" width="360" alt="The clock&#x27;s plate keeps its own width whatever the money plate holds, before and after"></a>
+<a href="traffic.md"><img src="2027-01-02-traffic/demoloop.jpg" width="360" alt="The demo loop through Shinto, Watase and Sakura: a platform in Shinto, the line on the map, a local train on two tracks, and the cut below a road"></a>
 
 ## [Night](night.md)
 
@@ -55,10 +63,6 @@ Click a topic to see all its pictures, newest first.
 ## [Multiplayer](multiplayer.md)
 
 <a href="multiplayer.md"><img src="2027-01-01-multiplayer/join-text-wrap.jpg" width="360" alt="A long line in the window of Esc ran beyond the window&#x27;s edge at some window sizes; now it wraps inside"></a>
-
-## [Planes](planes.md)
-
-<a href="planes.md"><img src="2027-01-01-planes/height-dial.jpg" width="360" alt="The dial of the height goes around once in 500 m, and its digits show all of it: 640 m"></a>
 
 ## [Light and shadow](light-and-shadow.md)
 
@@ -167,10 +171,6 @@ Click a topic to see all its pictures, newest first.
 ## [People](people.md)
 
 <a href="people.md"><img src="2026-12-29-people/sakura-at-night.jpg" width="360" alt="People in a quiet street at night (switched off for now)"></a>
-
-## [Traffic](traffic.md)
-
-<a href="traffic.md"><img src="2026-12-29-traffic/blinkers-far.jpg" width="360" alt="Blinkers of the traffic cars from farther away"></a>
 
 ## [Countryside](countryside.md)
 
