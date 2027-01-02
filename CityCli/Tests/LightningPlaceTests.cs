@@ -51,8 +51,8 @@ public class LightningKeyTests
         Assert.Matches(@"^cloudy=0\.6 .* flash=[\d.]+,\d+m,open,button last=0", said["marked"]);
         Assert.Matches(@"^sky cloudy=0 .*; haze most=.*; sky cloudy=0\.6 .*; strike by=button in=open meters=\d+ ", said["recorded"]);
         Assert.Equal(said["marked"].Split(" drifted=")[0], said["again"].Split(" drifted=")[0]);
-        // it hails a little: both say so, and a mark has as much of it again
-        Assert.Matches(@" kind=hail falls=0 hail=0\.[0-4]\d* ", said["marked"]);
+        // it hails a little, up to the .5 that it was set to, which slow frames reach before the mark: both say so, and a mark has as much of it again
+        Assert.Matches(@" kind=hail falls=0 hail=0\.([0-4]\d*|5) ", said["marked"]);
         Assert.Matches(@", surfaces: \w+ of .+ \+0 mm lift \d+ mm", said["under"]);                // read back from the graphics card
         Assert.Contains(" kind=hail", said["recorded"]);
         var flashes = Array.ConvertAll(said["hammered"].Split(' '), Number);

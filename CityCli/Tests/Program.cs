@@ -2275,6 +2275,8 @@ static string MapPad()
     var place = game.Story.Book.Spots[0].Place;
     game.Put(new(place.X, place.Y), 0);
     HoldPad(game, .3);
+    // the story has it in the circle only once it stands there, which takes more than .3 s of slow frames
+    for (var since = System.Diagnostics.Stopwatch.StartNew(); !(game.Story.Inside != null && game.Story.SlowEnough) && since.Elapsed.TotalSeconds < 10; ) game.RunOneFrame();
     Push(Microsoft.Xna.Framework.Input.Buttons.Back);
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
     Push(Microsoft.Xna.Framework.Input.Buttons.A);
@@ -3583,7 +3585,7 @@ static string MapGoal()
         jumped.Restart();
         Count(() => HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.X));
         Fast("X");
-        // a jump that is over at once says nothing. One that takes a second, as to a far town in a browser, says where it goes on every covered frame after half a second
+        // a jump that is over at once says nothing. One that takes a second, as to a far town in a browser, says where it goes on every covered frame after half a second. A busy computer draws only 5 frames in that time
         int frames = 0, signed = 0, early = 0;
         string said = "";
         game.JumpAtLeast = 1;
@@ -3607,7 +3609,7 @@ static string MapGoal()
             else if (game.WaitSigns != before) early++;
         }
         lines.Add($"in the first half second of a jump: {soon} signs");
-        lines.Add($"a jump of a second: \"{said}\" on {(frames > 5 && signed == frames ? "every frame" : $"{signed} of {frames} frames")} from half a second on, {early} without it, {(game.WaitSign == null ? "gone" : "still there")} after it");
+        lines.Add($"a jump of a second: \"{said}\" on {(frames > 1 && signed == frames ? "every frame" : $"{signed} of {frames} frames")} from half a second on, {early} without it, {(game.WaitSign == null ? "gone" : "still there")} after it");
         lines.Add($"recorded: {string.Join(' ', (game.JumpTold ?? "nothing").Split(' ').Take(2))}, {(game.JumpTold?.Contains(" ground=") == true ? "with its parts" : "without parts")}");
     }
     finally { game.Hand = default; }

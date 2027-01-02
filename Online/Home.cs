@@ -17,6 +17,20 @@ public sealed class Home(IReadOnlyList<Home.Net> nets, IReadOnlyCollection<IPAdd
         uint Bits => Number(Mask);
         /// <summary>The address that all in it hear. Null when there is nobody else.</summary>
         public IPAddress? All => Bits is < Wide or >= 0xFFFFFFFE ? null : Address(Number(Own) | ~Bits);
+        /// <summary>
+        /// The other addresses in it, the nearest numbers first, because a router gives them out in a row. Of a large network only the 256 around this computer.
+        /// None in a network that isn't private, in one that a computer made up for itself (169.254), and where there is nobody else.
+        /// </summary>
+        public IEnumerable<IPAddress> Others()
+        {
+            uint own = Number(Own), rest = ~Math.Max(Bits, 0xFFFFFF00), first = own & ~rest, last = own | rest;
+            if (All == null || !(own >> 24 == 10 || own >> 20 == 0xAC1 || own >> 16 == 0xC0A8)) yield break;
+            for (uint d = 1; d < rest; d++)
+            {
+                if (own + d < last) yield return Address(own + d);
+                if (own > first + d) yield return Address(own - d);
+            }
+        }
         internal bool Has(uint address) => Bits >= Wide && ((address ^ Number(Own)) & Bits) == 0;
         public override string ToString() => $"{Name.Replace(' ', '_')}={Own}/{uint.LeadingZeroCount(~Bits)}";
     }
@@ -56,6 +70,8 @@ public sealed class Home(IReadOnlyList<Home.Net> nets, IReadOnlyCollection<IPAdd
     static IPAddress Address(uint number) => new([(byte)(number >> 24), (byte)(number >> 16), (byte)(number >> 8), (byte)number]);
     static uint Number(IPAddress a) => System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(a.GetAddressBytes());
     static uint Number(SocketAddress a) => System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(a.Buffer.Span[4..]);             // after the family and the port
+    /// <summary>Whatever their ports are.</summary>
+    internal static bool SameComputer(SocketAddress a, SocketAddress b) => Number(a) == Number(b);
     public static string Text(SocketAddress a) => $"{Address(Number(a))}:{a.Buffer.Span[2] << 8 | a.Buffer.Span[3]}";
 }
 

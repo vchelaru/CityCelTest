@@ -80,7 +80,7 @@ public sealed partial class CityGame
         if (Page != null || on == (_search != null)) return;
         _search?.Dispose();
         var log = Session;
-        _search = on ? new(Online.Search.Open(HostPort, Local, t => log?.Note(t)), Made(), t => log?.Note(t)) : null;
+        _search = on ? new(Online.Search.Open(HostPort, Local, t => log?.Note(t), _asks?.To), Made(), t => log?.Note(t)) : null;
     }
 
     void ITogether.Forget()
