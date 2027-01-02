@@ -55,7 +55,7 @@ public sealed partial class CityGame
     void LogWeather()
     {
         var now = (Session, Sky.Now, Haze.Now);
-        if (now == _logged || Session == null) return;
+        if (now == _logged || Session == null || _skyMoves) return;                // of a sky that the weather moves, only where it gets to
         if (_logged.To != Session || _logged.Sky != Sky.Now) Session.Note("sky " + MarkWeather.Text(Sky.Now));
         if (_logged.To != Session || _logged.Haze != Haze.Now) Session.Note("haze " + MarkWeather.Text(Haze.Now));
         _logged = now;

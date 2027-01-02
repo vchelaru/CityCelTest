@@ -64,7 +64,7 @@
        that it reads while running lie beside the exe there. The same list as SiteFile in CityWeb/City.props, and the people, which a browser doesn't draw. -->
   <Target Name="PlayersFiles" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
-      <_Played Include="city.txt;drawn.txt;land.txt;handling.txt;daylight.txt;night.txt;materials.txt;effects.txt;clouds.txt;lightning.txt;traffic.txt;people.txt;paint.txt;shops.txt" />
+      <_Played Include="city.txt;drawn.txt;land.txt;handling.txt;daylight.txt;night.txt;materials.txt;effects.txt;clouds.txt;stars.txt;lightning.txt;traffic.txt;people.txt;paint.txt;shops.txt" />
       <_Played Include="buildings/*.txt;towns/**/*.txt;talks/*.txt;quests/*.csv;cars/*.txt" />
       <_Played Include="Content/Portraits/*.png;Content/Land/*;Content/Models/City/*;Content/Models/People/*" />
       <ResolvedFileToPublish Include="@(_Played)" RelativePath="%(Identity)" CopyToPublishDirectory="PreserveNewest" />

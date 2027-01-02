@@ -196,18 +196,26 @@ public class WeatherTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void A_hold_wins_over_the_plan_until_it_is_released()
+    public void A_hold_wins_over_the_plan_and_a_story_over_both_until_each_is_released()
     {
         var plan = Plan();
         int day = Enumerable.Range(1, 60).First(d => plan.Day(7, d).Kind == WeatherKind.Rain);
         double hour = plan.Day(7, day).Peak + 2;
         var free = new FreeWeather(plan, 7, day);
-        Assert.True(free.Wanted(hour)!.Value.Rain > 0);
+        var slider = new WeatherNow(.2f, 5, 0);
+        Assert.True(free.Wanted(hour).Rain > 0);
 
-        free.Hold(StoryStorm);                                                  // a quest with a weather row
+        free.Story(StoryStorm);                                                 // a quest with a weather row
         Assert.Equal(StoryStorm, free.Wanted(hour));
-        free.Hold();                                                            // a quest without one, or a slider: the sky stays as it is
-        Assert.Null(free.Wanted(hour));
+        free.StoryEnds();
+        Assert.Equal(plan.At(7, day, hour), free.Wanted(hour));
+
+        free.Hold(slider);                                                      // a slider, a state or a mark
+        Assert.Equal(slider, free.Wanted(hour));
+        free.Story(StoryStorm);
+        Assert.Equal(StoryStorm, free.Wanted(hour));
+        free.StoryEnds();                                                       // back to what was held, not to the plan
+        Assert.Equal(slider, free.Wanted(hour));
         free.Release();
         Assert.Equal(plan.At(7, day, hour), free.Wanted(hour));
     }
@@ -219,10 +227,32 @@ public class WeatherTests(ITestOutputHelper output)
         var free = new FreeWeather(plan, 7, 3);
         foreach (double hour in new[] { 14, 20, 23.9, .1, 6 }) free.See(hour);
         Assert.Equal(4, free.Day);
-        free.See(23.5);                                                         // the clock was set back past midnight
+        foreach (double hour in new[] { 23.5, 14, 6 }) free.See(hour);          // a story sets the clock and puts it back: no day passes
+        Assert.Equal(4, free.Day);
+        foreach (double hour in new[] { .2, 23.9, 23.5 }) free.See(hour);       // the clock was turned back past midnight, hour by hour
         Assert.Equal(3, free.Day);
-        free.NewDay();                                                          // a sleep of 24 hours
-        Assert.Equal((4, plan.At(7, 4, 23.5)), (free.Day, free.Planned(23.5)));
+        free.Slept(23.5, true);                                                 // a sleep of 24 hours
+        Assert.Equal((4, plan.At(7, 4, 23.5)), (free.Day, free.Wanted(23.5)));
+        free.Slept(7, true);                                                    // and one past midnight, which counts once
+        free.See(7.1);
+        Assert.Equal(5, free.Day);
+    }
+
+    [Fact]
+    public void The_seed_is_kept_at_the_first_start_and_every_start_is_the_next_day_for_each_mode_by_itself()
+    {
+        string file = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        try
+        {
+            Assert.Equal((5, 1), WeatherKept.Start(file, "", 5));
+            Assert.Equal((5, 2), WeatherKept.Start(file, "", 9));                   // clouds.txt has another seed by now: the game keeps its month
+            WeatherKept.Day(file, "", 3);                                           // midnight
+            Assert.Equal((5, 4), WeatherKept.Start(file, "", 9));
+            Assert.Equal((9, 1), WeatherKept.Start(file, "story_", 9));
+            Assert.Equal(("5", "4", "9", "1"), (KeptSettings.Read(file, "weatherseed"), KeptSettings.Read(file, "day"), KeptSettings.Read(file, "story_weatherseed"), KeptSettings.Read(file, "story_day")));
+            Assert.Equal((7, 1), WeatherKept.Start(null, "", 7));                   // pictures and tests keep nothing
+        }
+        finally { File.Delete(file); }
     }
 
     [Fact]
@@ -230,7 +260,7 @@ public class WeatherTests(ITestOutputHelper output)
     {
         var free = new FreeWeather(Plan(), 7);
         float sum = 0;
-        void Go() { for (int day = 1; day <= 60; day++) for (int i = 0; i < 24; i++) sum += free.Plan.At(7, day, i).Much + WeatherChaser.Step(default, free.Wanted(i)!.Value, 1 / 60f).Much; }
+        void Go() { for (int day = 1; day <= 60; day++) for (int i = 0; i < 24; i++) sum += free.Plan.At(7, day, i).Much + WeatherChaser.Step(default, free.Wanted(i), 1 / 60f).Much; }
         Go();
         Assert.Equal(0, Allocations.Least(Go));
     }

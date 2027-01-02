@@ -16,7 +16,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, lightning.txt, traffic.txt, people.txt, paint.txt, shops.txt, faces.txt, city.txt, towns/, buildings/ and talks/ again.
+/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, stars.txt, lightning.txt, traffic.txt, people.txt, paint.txt, shops.txt, faces.txt, city.txt, towns/, buildings/ and talks/ again.
 /// </summary>
 public sealed partial class CityGame : Game, ITogether
 {
@@ -250,6 +250,7 @@ public sealed partial class CityGame : Game, ITogether
         else
         {
             if (!Web) NoteScreen(Session = new SessionLog(SessionLog.Folder));
+            if (Session is { } log) _startWatch = new(log.Note);
             BeginLoading();
         }
     }
@@ -297,6 +298,7 @@ public sealed partial class CityGame : Game, ITogether
         var values = LoadCars(_runs.Car ?? handling.Car);
 
         // ---- layers 1 and 2, with the land that they stand on
+        _startWatch?.Phase("files");
         while (_begun is { IsCompleted: false }) yield return null;
         var (texts, source, built) = _begun?.GetAwaiter().GetResult() ?? BeginCity();
         _begun = null;
@@ -310,8 +312,10 @@ public sealed partial class CityGame : Game, ITogether
             if (CityFiles.OtherPlan != null && source.Regions[0].Plan.Hubs[0] is var first) _start = (new((float)first.X, (float)first.Y), 0);
             around.Follow(new(_start.Position, 0), new(_start.Position, 0));
             yield return 20;
+            _startWatch?.Phase("interface");
             foreach (var step in Dress(palette, values)) yield return step;
         }
+        _startWatch?.Phase("land");
         // nobody knows how many steps it has: each gives a little of what is left
         const float all = 300;
         float given = 0;
@@ -343,13 +347,16 @@ public sealed partial class CityGame : Game, ITogether
         }
 
         // ---- layer 3
+        _startWatch?.Phase("scene");
         var day = LoadDay() ?? throw new FormatException(_problem);
         _effects = new CarEffects(Load("effects.txt", EffectSettings.Parse) ?? throw new FormatException(_problem)) { Ground = p => _leafWorld?.UnderTire(p + _effects.Origin - _leafWorld.Origin) ?? default };
         _lightning = new(Load("lightning.txt", LightningSettings.Parse) ?? throw new FormatException(_problem));
         _renderer.Bolts?.Dispose();
         _renderer.Bolts = new(GraphicsDevice, _fx, _lightning);
+        LoadStars();
         if (!LoadClouds() || !LoadShops()) throw new FormatException(_problem);
         Sky.Begin(_cloudPlan!.Sky);
+        _changing = null;
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
         MadeFrom(texts, region);
@@ -357,6 +364,7 @@ public sealed partial class CityGame : Game, ITogether
         Blow();
         LoadPeople();
         foreach (var step in Show(source, things, _start.Position, palette, around)) yield return step;
+        _startWatch?.Phase("roads");
         NewTraffic();
         while (_traffic?.HasRoads(_start.Position.X, _start.Position.Y) == false) yield return Beside.Step() ? 0 : null;       // or the first step of the drive waits for them
         NewPeople();
@@ -404,9 +412,9 @@ public sealed partial class CityGame : Game, ITogether
         _modMenu ??= new PaintMenu(_dashboard.Count);
         _billMenu ??= new BillMenu(_dashboard.Count);
         _sleepMenu ??= new SleepMenu(_dashboard.Count);
-        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle)) { Restarts = () => !_storyMode };
+        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle, () => StoryBegun, RestartStory)) { Restarts = () => !_storyMode };
         _hazePanel ??= SliderPanel.Of(palette, Haze);
-        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
+        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, FreeWeather, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
         {
             _flyKeys = _dashboard.Keys(KeyHints.Flying, KeyHints.FlyingButtons);
@@ -589,6 +597,7 @@ public sealed partial class CityGame : Game, ITogether
         _effects.Settings = Load("effects.txt", EffectSettings.Parse) ?? _effects.Settings;
         _lightning.Settings = Load("lightning.txt", LightningSettings.Parse) ?? _lightning.Settings;
         LoadClouds();
+        LoadStars();
         LoadShops();
         if (LoadDay() is { } day)
         {
@@ -620,8 +629,12 @@ public sealed partial class CityGame : Game, ITogether
         catch (IOException e) { Problem(e.Message); return false; }          // a model that isn't there
         (_cloudText, _cloudPlan) = (_texts["clouds.txt"], plan);
         Sky.Set(_weather != null && plan.Weathers.ContainsKey(_weather) ? plan.Under(_weather) : plan.Sky);
+        _changing = null;
         return true;
     }
+
+    /// <summary>stars.txt. With a mistake the stars from before stay, and the reason is on screen.</summary>
+    void LoadStars() { if (Load("stars.txt", StarPlan.Parse) is { } plan) Night.Stars = plan; }
 
     HillShade? _cloudLand;
 
@@ -882,7 +895,7 @@ public sealed partial class CityGame : Game, ITogether
             if (!OwnSky && (Pressed(Keys.V) || Pressed(Keys.K) || Pressed(Keys.T) || Pressed(Keys.OemPeriod) || Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft) || Pushed(Buttons.DPadRight))) Notify("The host has the time and the weather");
             if (OwnSky && Pressed(Keys.V)) (_hazePanel.Open, _cloudPanel.Open) = (!_hazePanel.Open, false);
             if (OwnSky && Pressed(Keys.K)) (_cloudPanel.Open, _hazePanel.Open) = (!_cloudPanel.Open, false);
-            if (OwnSky && Pressed(Keys.T)) _day.Next();
+            if (OwnSky && Pressed(Keys.T)) NextTime();
             if (OwnSky && (Pressed(Keys.OemPeriod) || Pushed(Buttons.DPadRight))) _day.Shift(Day.Step);
             if (OwnSky && (Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft))) _day.Shift(-Day.Step);
             if (Pressed(Keys.I) || Pushed(Buttons.RightStick)) _hints.Turn();
@@ -1046,10 +1059,11 @@ public sealed partial class CityGame : Game, ITogether
         LogWeather();
         Session?.Step(car);
         _ride.Step(car.Contacts);
+        StepWeather();
         Sky.Step((float)CarPhysics.Car.Step, _car.Wind);                                              // with the car, so that a recorded drive has the same clouds
         Blow();
         StepRain();
-        Strikes(_lightning.Step(Sky.Now.Under(Falls).Much, Falls));
+        Strikes(Flashes is >= 0 and var share ? _lightning.Step(share) : _lightning.Step(Sky.Now.Under(Falls).Much, Falls), Flashes >= 0);
         StepLeaves();
         StepWildfires();
     }
@@ -1060,12 +1074,12 @@ public sealed partial class CityGame : Game, ITogether
     float Heading() => _free ? MathF.Atan2(_fly.Forward.Y, _fly.Forward.X) : _car.State.Heading;
 
     /// <summary>Puts a new strike around the eye. A sound of thunder would be started here, for strike.ThunderAt.</summary>
-    void Strikes(Strike? strike)
+    void Strikes(Strike? strike, bool far = false)
     {
         if (strike == null) return;
         var (car, clouds) = (_car.Latest.InWorld, _renderer.Clouds!);
         var eye = Eye(car);
-        Bolts.Put(strike, _lightning.Settings, clouds.Field, Sky.Now, Sky.Drifted, clouds.Land, _cloudLand, new(eye.X, eye.Y), Heading(), car);
+        Bolts.Put(strike, _lightning.Settings, clouds.Field, Sky.Now, Sky.Drifted, clouds.Land, _cloudLand, new(eye.X, eye.Y), Heading(), car, far ? WeatherPlan.FlashesFrom : null);
         TellStrike(strike);
         Session?.Note("strike " + MarkWeather.Text(strike));
     }
@@ -1317,6 +1331,9 @@ public sealed partial class CityGame : Game, ITogether
 
     protected override void Draw(GameTime time)
     {
+#if DX
+        DxWindow.Bound(GraphicsDevice);
+#endif
 #if VULKAN
         if (Hidden.Running) Capture.ToScreen(GraphicsDevice);          // spike of issue 105: from the first draw on
 #endif
@@ -1424,7 +1441,7 @@ public sealed partial class CityGame : Game, ITogether
             _dashboard.Story = _storyMode;
             bool keys = !stage && !Waits && !paused && _drove < Learned;
             TellHints(keys);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit && !Flies ? _signal.Side : 0);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : Dashboard.Step, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit && !Flies ? _signal.Side : 0);
             _mirror.DrawGlass();
         }
         else if (_flyKeys.All.Visible) Hud.Draw(FlyLayer, picture);
@@ -1465,6 +1482,9 @@ public sealed partial class CityGame : Game, ITogether
     protected override void EndDraw()
     {
         SlowFrames.Did(FramePart.Hud);                                            // or the map or a shop
+        _startWatch?.Drew(GraphicsDevice, _loading != null ? "loading" : _pause.OnTitle ? "title" : "game");
+        if (_startWatch is { Ends: true }) Done = true;
+        else if (_startWatch is { Over: true }) _startWatch = null;
 #if VULKAN
         if (Hidden.Running) GraphicsDevice.SetRenderTarget(null);                 // spike of issue 105: MonoGame hands over the window's own picture, which nobody sees
 #endif

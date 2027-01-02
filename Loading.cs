@@ -35,7 +35,7 @@ sealed class Loading : IDisposable
     public Loading(GraphicsDevice device, CelRenderer renderer, Palette colors, float from = 0)
     {
         _made = _shown = _from = from;
-        var back = colors["indigo"].Mid;
+        var back = Blue(colors);
         ToGraphics now = work => work(device);
         (_body, _wheel) = (new(now, CityFiles.Model("carbody"), colors), new(now, CityFiles.Model("wheel"), colors));
         int size = Math.Max((int)(Picture * device.PresentationParameters.BackBufferHeight / 720f), 1);
@@ -50,16 +50,16 @@ sealed class Loading : IDisposable
         Ring(Radius + 8, 36, Ink);
         Ring(Radius + 4, 4, Color.White);
         Ring(Radius - 20, 4, Color.White);
-        _arc = new ArcRuntime { Width = 2 * Radius - 4, Height = 2 * Radius - 4, Thickness = 16, Color = colors["orange"].Mid };
+        _arc = new ArcRuntime { Width = 2 * Radius - 4, Height = 2 * Radius - 4, Thickness = 16, Color = Orange(colors) };
         Put(_arc, Middle);
         var plate = Bare();
         (plate.Width, plate.Height) = (240, 76);
-        Panel(plate, 13, colors);
+        Panel(plate, Corner.Loading, colors);
         Put(plate, 628);
-        _text = Text(30, Color.White);
+        _text = Text(Size.Loading, Color.White);
         plate.AddChild(_text);
         _text.Anchor(Anchor.Center);
-        var built = Text(15, colors["chrome"].Mid, Built.Line);
+        var built = Text(Size.Small, Chrome(colors), Built.Line);
         _root.AddChild(built);
         built.Anchor(Anchor.BottomRight);
         (built.X, built.Y) = (-16, -12);
