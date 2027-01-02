@@ -48,11 +48,11 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.300
-      # Outside of the repository, so that the game finds only the files that players get.
+      # Outside of the repository, so that the game finds only the files that players get. -p:DX=false: the download stays the OpenGL game until the DirectX one has been published and started once.
       - name: Publish
         run: |
           dotnet tool restore
-          dotnet publish CityCelTest.csproj -c Release -r win-x64 --self-contained -o "$env:RUNNER_TEMP\CityCelTest"
+          dotnet publish CityCelTest.csproj -c Release -p:DX=false -r win-x64 --self-contained -o "$env:RUNNER_TEMP\CityCelTest"
       # The files, and the line of the loading screen from the exe itself. The game can't go further here: without a graphics card these machines have OpenGL 1.1 only,
       # and MonoGame stops at "requires either ARB_framebuffer_object or EXT_framebuffer_object". With a picture as second argument the same script starts it, on a computer that has one.
       # datachannel.dll needs Microsoft's Visual C++ runtime, which .NET doesn't bring and not every PC has. The files come from this machine's Visual Studio, whose licence

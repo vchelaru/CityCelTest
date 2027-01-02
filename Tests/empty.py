@@ -1,4 +1,4 @@
-"""A picture with nothing in it doesn't stop the game (issue 79): python3 Tests/empty.py [FOLDER of the built game, default bin/Debug/net10.0]
+"""A picture with nothing in it doesn't stop the game (issue 79): python3 Tests/empty.py [FOLDER of the built game, default bin/Debug/net10.0, the OpenGL game: dotnet build -p:DX=false]
 Runs the first test (--pair) without a window. Its last shot, "empty" in Capture.cs, looks from so far up that no copy is in the view or in a shadow map."""
 import os, subprocess, sys, tempfile
 
