@@ -325,6 +325,19 @@ public class PictureTests
         if (with == "keys") Assert.Equal("name ''", f.DrawAnew("first-name"));
     }
 
+    /// <summary>A browser can join by a code alone, so its window offers nothing else. CityWeb/join.mjs does it in a real page.</summary>
+    [Fact]
+    public void The_window_of_a_page_joins_by_a_code_and_offers_nothing_else()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("join-code", "page");
+        Assert.True(code == 0, text);
+        Assert.Equal(["rows: Main Join a game", "rows: Join Back, Join Join with a code, Join box 0", "no such game: Code box 0, says No game has that code. Is it typed right, and is the host still in the game?",
+            "games at home are looked for: False, steps: True", "joined over the internet: True, closed, at the host Victor, ZOE"], text.Split('\n').Where(l => !l.StartsWith("step: ")));
+        Assert.DoesNotContain("home network", text);
+    }
+
     /// <summary>The command "join-code", see Program.cs: the signaling is Tests/signaling.py on this computer, and the channel is a real one, which there is for Windows only.</summary>
     [Theory, InlineData("keys"), InlineData("pad")]
     public void A_code_alone_finds_the_game_at_home_or_through_the_signaling_and_the_host_reads_whether_it_can_be_found(string with)
@@ -352,10 +365,10 @@ public class PictureTests
         var (text, code) = f.Draw("join", "mouse");
         Assert.True(code == 0, text);
         const string noName = "says Type your name first, in English letters or digits.";
-        // which row lies under the mouse after a page changes is the layout's: Exit after Back, so a second click that counted would end the game
+        // which row lies under the mouse after a page changes is the layout's: Exit after Back, so a second click that counted would end the game, and Create a race after Start, where it would open that page
         Assert.Equal([$"a game without a name: Join box 0, {noName}", $"full: Join box 0, says {Online.Party.Players} play there already.", $"the box again: Join box 0, says {Online.Party.Players} play there already.",
             "Back, name 4 letters: Main Exit", "a second click at once after Back: Main Exit, hosts False, the game goes on True", "joined: True, closed", "no address: Address box 0, says That is no address. It looks like 192.168.1.20 or 192.168.1.20:47800.", "Back: Join box 0",
-            "joined with the code: True, closed", $"Start without a name: Host box 0, {noName}", "Start: Main Resume, hosts True", "a second click at once after Start: Main Resume, hosts True, the game goes on True"], text.Split('\n'));
+            "joined with the code: True, closed", $"Start without a name: Host box 0, {noName}", "Start: Main Create a race, hosts True", "a second click at once after Start: Main Create a race, hosts True, the game goes on True"], text.Split('\n'));
     }
 
     /// <summary>Before the name is asked for, and again at Start, because it can be taken in between. The check itself leaves the port free.</summary>

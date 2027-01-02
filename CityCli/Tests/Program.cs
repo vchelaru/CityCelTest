@@ -2857,6 +2857,7 @@ static string Join(string with, string? folder, string size)
         void Write(string text) { foreach (char c in text) Letter(c); }
         string victor = $"Victor's game, 1 of {Online.Party.Players} players", ben = $"Ben's game, {Online.Party.Players} of {Online.Party.Players} players";
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+        float exit = game.Pause.Middle("Exit").Y;
         using (var host = new Hosted(new(new ThreeGames(new Online.UdpWire(at)), same, "Victor", "ACDEFGHJ") { Home = new([], []) }))
         {
             Click("Join a game");
@@ -2870,7 +2871,7 @@ static string Join(string with, string? folder, string size)
             Click("");
             Say("the box again");
             Write("Q");
-            Click("Back", 12);                                                           // where Exit will be, and not the gap above it
+            Click("Back", Math.Clamp(exit - game.Pause.Middle("Back").Y, -24, 24));             // on the part of it where Exit comes to lie
             Say($"Back, name {me.Typed[PauseMenu.Name].Length} letters");
             Again("Back");
             Click("Join a game");
@@ -2924,10 +2925,10 @@ static string Standin([System.Runtime.CompilerServices.CallerFilePath] string he
 
 // Joins by a code alone, with the keys or a gamepad: a wrong code, which no game at home and none at the signaling has; the code of a game at home, which is joined over UDP; and the code of a game that is
 // only found through the signaling (Tests/signaling.py on this computer), which is joined through a WebRTC channel. Then it hosts, and reads what the host is told while the signaling is there and when it is gone.
-// folder: for a picture of each page.
+// page: as in a browser, which has no sockets: nothing but the code, and no game at home. folder: for a picture of each page.
 static string JoinCode(string with, string? folder)
 {
-    bool pad = with == "pad";
+    bool pad = with == "pad", page = with == "page";
     City.Open();
     var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
     game.Runs = new CityRuns(Array.Empty<string>());
@@ -3000,7 +3001,30 @@ static string JoinCode(string with, string? folder)
     using var log = game.Session = new SessionLog(recordings);
     try
     {
-        using (var host = new Hosted(new(new Online.UdpWire(at), same, "Victor", "ACDEFGHJ") { Home = new([], []) }))           // at home for everybody
+        if (page)
+        {
+            int asked = 0;
+            game.Page = new(stun => new Rtc.RtcWire(Online.Wires.Address(0), null, stun == "" ? [] : [stun]), to => new Online.HttpSignal(to), () => asked++);
+            string Rows()
+            {
+                var all = new List<string>();
+                for (int i = 0; i < 20 && !all.Contains(game.Pause.Seen); i++) { all.Add(game.Pause.Seen); Down(); }
+                return string.Join(", ", all.Where(r => r.Contains("game") || r.StartsWith("Join")).Order(StringComparer.Ordinal));
+            }
+            Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.Start);
+            lines.Add($"rows: {Rows()}");
+            To("Join a game");
+            lines.Add($"rows: {Rows()}");
+            Picture("page-join");
+            To("Join with a code");
+            Type("ACDEFGHK");
+            Down(); Ok();
+            Until(() => !me.On);
+            Say("no such game");
+            lines.Add($"games at home are looked for: {me.Looking}, steps: {asked > 0}");
+            Type("ACDEFGHJ");
+        }
+        else using (var host = new Hosted(new(new Online.UdpWire(at), same, "Victor", "ACDEFGHJ") { Home = new([], []) }))           // at home for everybody
         {
             ToCode();
             Say("Join with a code");
@@ -3036,7 +3060,7 @@ static string JoinCode(string with, string? folder)
         var meets = new Online.HostMeeting(new Online.HttpSignal(url), "ACDEFGHJ", Online.Same.Version, wires, (to, offer, _) => new Rtc.RtcWire(to, offer), stun: []);
         using (var host = new Hosted(new(wires, same, "Victor", "ACDEFGHJ"), meets.Step))
         {
-            ToCode();
+            if (!page) ToCode();
             Down(); Ok();
             Until(() =>
             {
@@ -3052,6 +3076,7 @@ static string JoinCode(string with, string? folder)
             me.Leave();
             meets.Dispose();
         }
+        if (page) return string.Join('\n', lines);
         Do(Microsoft.Xna.Framework.Input.Keys.Escape, Microsoft.Xna.Framework.Input.Buttons.Start);
         To("Host a game");
         To("Start");
@@ -3092,7 +3117,7 @@ static string JoinCode(string with, string? folder)
         try { python.Kill(); } catch (InvalidOperationException) { }
         python.Dispose();
         if (game.Pause.Open) game.Pause.Show(false);
-        (game.Session, game.SignalUrl) = (before, null);
+        (game.Session, game.SignalUrl, game.Page) = (before, null, null);
         Gum.Clipboard.ClipboardImplementation.InjectedClipboard = null;
         log.Dispose();
     }

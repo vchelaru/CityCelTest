@@ -373,7 +373,7 @@ public sealed partial class CityGame : Game, ITogether
         _modMenu ??= new PaintMenu();
         _billMenu ??= new BillMenu();
         _sleepMenu ??= new SleepMenu();
-        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, Web ? null : this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle)) { Money = () => _purse.Money };
+        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle)) { Money = () => _purse.Money };
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
@@ -796,6 +796,7 @@ public sealed partial class CityGame : Game, ITogether
         _search?.Step(System.Diagnostics.Stopwatch.GetElapsedTime(Began).TotalSeconds);
         bool asked = EventKeys(keys, last) | RaceKeys(keys, last);                                                               // Esc may be the answer to its question
         bool menu = IsActive && _shop == null && !asked && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
+        TellRow();                                                       // also while nothing else goes on for the window
         if (menu && !Together)
         {
             _aiming = false;

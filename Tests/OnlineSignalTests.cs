@@ -92,6 +92,23 @@ public class OnlineSignalTests : IClassFixture<OnlineSignalTests.Standin>
         await signal.Leave(code, secret);
     }
 
+    /// <summary>In a browser the page brings the answers, and they are trusted no more than those of HttpClient.</summary>
+    [Theory]
+    [InlineData("{\"ok\":true,\"ticket\":\"0123456789abcdef0123456789abcdef\"}", SignalWhy.None)]
+    [InlineData("{\"ok\":false,\"error\":\"none\"}", SignalWhy.NoGame)]
+    [InlineData("{\"ok\":true,\"ticket\":\"<script>\"}", SignalWhy.Unreachable)]
+    [InlineData("<html>", SignalWhy.Unreachable)]
+    [InlineData(null, SignalWhy.Unreachable)]
+    public async Task What_a_page_brings_is_checked_like_any_answer(string? says, SignalWhy why)
+    {
+        string asked = "";
+        using var signal = new HttpSignal(body => { asked = System.Text.Encoding.UTF8.GetString(body); return Task.FromResult(says == null ? null : System.Text.Encoding.UTF8.GetBytes(says)); });
+        Assert.Equal(why, (await signal.Join(Code(), Net, Offer)).Why);
+        Assert.StartsWith("{\"do\":\"join\",\"room\":\"", asked);
+        using var flood = new HttpSignal(_ => Task.FromResult<byte[]?>([.. "{\"ok\":false,\"error\":\"none\"}"u8, .. Enumerable.Repeat((byte)' ', HttpSignal.Longest)]));
+        Assert.Equal(SignalWhy.Unreachable, (await flood.Join(Code(), Net, Offer)).Why);
+    }
+
     [Fact]
     public async Task A_host_that_stops_asking_is_silent_for_its_joiner()
     {

@@ -26,13 +26,13 @@ public class CarLookTests
     static readonly Dictionary<string, CelModel> Models = All.Select(c => c.Name).Distinct().ToDictionary(n => n, n => new CelModel(null, CityFiles.Model(n), Folder.Materials));
 
     [Fact]
-    public void Cars_and_nothing_else_have_the_two_widths_of_line_of_a_car()
+    public void Cars_the_plane_and_nothing_else_have_the_two_widths_of_line_of_a_car()
     {
         foreach (string file in Directory.GetFiles(CityFiles.Models, "*.mesh"))
         {
             string name = Path.GetFileNameWithoutExtension(file);
             var widths = new MeshFile(file, Folder.Materials).Edges.Select(e => e.Width).ToHashSet();
-            bool car = name.Contains("body") || name.StartsWith("wheel") || name.StartsWith("load") || name.StartsWith("bar_") || name is "bar" or "car" or "taxi" or "truck";
+            bool car = name.Contains("body") || name.StartsWith("wheel") || name.StartsWith("load") || name.StartsWith("bar_") || name.StartsWith("plane_") || name is "bar" or "car" or "taxi" or "truck";
             Assert.True(car ? widths.SetEquals([0f]) : !widths.Contains(0), $"{name}: {string.Join(", ", widths)}");
         }
     }

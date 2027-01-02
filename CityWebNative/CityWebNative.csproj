@@ -16,7 +16,7 @@
     <EmccStackSize>5242880</EmccStackSize>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../CityWeb/Program.cs" />
+    <Compile Include="../CityWeb/*.cs" />
     <PackageReference Include="Microsoft.DotNet.ILCompiler.LLVM" Version="$(LlvmVersion)" />
     <PackageReference Include="runtime.$(NETCoreSdkPortableRuntimeIdentifier).Microsoft.DotNet.ILCompiler.LLVM" Version="$(LlvmVersion)" />
   </ItemGroup>
@@ -53,7 +53,7 @@
       <_Runtime Include="$(NativeOutputPath)dotnet*.js;$(NativeOutputPath)dotnet.native.wasm" />
       <_Built Include="wwwroot/Content/**" />
     </ItemGroup>
-    <Copy SourceFiles="../CityWeb/wwwroot/index.html" DestinationFolder="site" />
+    <Copy SourceFiles="../CityWeb/wwwroot/index.html;../CityWeb/wwwroot/net.js" DestinationFolder="site" />
     <Copy SourceFiles="@(_MonoGameScript)" DestinationFolder="site/_monogame" />
     <Copy SourceFiles="@(_Runtime)" DestinationFolder="site/_framework" />
     <Copy SourceFiles="@(_Built)" DestinationFiles="@(_Built->'site/Content/%(RecursiveDir)%(Filename)%(Extension)')" />

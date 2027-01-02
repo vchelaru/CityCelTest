@@ -28,6 +28,8 @@ public interface ITogether
     string[] Typed { get; }
     /// <summary>Whether Host would work now. If not, Lines say why.</summary>
     bool CanHost();
+    /// <summary>It joins with a code and does nothing else, as in a browser, which has no sockets.</summary>
+    bool OnlyByCode { get; }
     void Host();
     /// <summary>Whether games at home are looked for from now on.</summary>
     void Search(bool on);
@@ -272,7 +274,7 @@ public sealed class PauseMenu
             }
             else if (_together != null)
             {
-                Row("Host a game", () => { if (_together.CanHost()) Go(Page.Host); });
+                if (!_together.OnlyByCode) Row("Host a game", () => { if (_together.CanHost()) Go(Page.Host); });
                 Row("Join a game", () => Go(Page.Join));
             }
             if (_hints != null)
@@ -365,11 +367,12 @@ public sealed class PauseMenu
             if (_page == Page.Host) Row("Start", () => With(Name, () => { _together!.Host(); Go(Page.Main); }));
             if (_page == Page.Join)
             {
-                Words([Status], Color.White);
-                foreach (var game in _together!.Games.Take(Shown)) Row(NearbyGames.Title(game), () => With(Name, () => _together.Join(game)), null, game.Id, NearbyGames.Reason(game));
+                bool code = _together!.OnlyByCode;
+                Words([code ? "Somebody hosts a game on a PC or a Mac and sends you its code." : Status], Color.White);
+                foreach (var game in _together.Games.Take(Shown)) Row(NearbyGames.Title(game), () => With(Name, () => _together.Join(game)), null, game.Id, NearbyGames.Reason(game));
                 if (_together.Games.Count() is > Shown and var many) Words([$"and {many - Shown} more"], Color.White);
                 Row("Join with a code", () => With(Name, () => { _together.Forget(); (_finds, _before) = (true, Page.Join); Go(Page.Code); }));
-                Row("Type an address", () => With(Name, () => { _together.Forget(); Go(Page.Address); }));
+                if (!code) Row("Type an address", () => With(Name, () => { _together.Forget(); Go(Page.Address); }));
             }
             if (_page == Page.Address) Row("Join", () => { _together!.Join(); if (!_together.On) Choose(0); });
             if (_page == Page.Code) Row("Join", () => With(Code, _finds ? _together!.Find : _together!.JoinWithCode));
@@ -585,7 +588,7 @@ public sealed class PauseMenu
     internal char? Letter => _letters?.Letter;
     /// <summary>For tests: what a page of its own says beside its box.</summary>
     internal string? Message => !Open || _page == Page.Main ? null : _missing ?? _together?.Lines.FirstOrDefault();
-    /// <summary>For tests: what is on the window, and what is marked.</summary>
+    /// <summary>For tests and CityWeb/joins.mjs: what is on the window, and what is marked.</summary>
     internal string Seen => !Open ? "closed" : _letters != null ? $"{_page} types {_typing}" : $"{_page} {(_rows[_chosen].Text?.Text ?? $"box {_chosen}")}";
 
     /// <summary>Over all else, into the same picture. Only this window gets the mouse, and no time passes for the rest of Gum.</summary>

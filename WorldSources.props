@@ -1,0 +1,8 @@
+<!-- The source files of the game that make the world. They are embedded in it, for the hash of what they make: see Kept, LandKept and SameWorld.
+     One list for the desktop (CityCelTest.csproj) and the browser (CityWeb/City.props), because the two play together only with the same hash. The second line is only for SameWorld: what else a car drives on and into. -->
+<Project>
+  <ItemGroup>
+    <WorldSource Include="$(MSBuildThisFileDirectory)LandFar.cs;$(MSBuildThisFileDirectory)CelModel.cs;$(MSBuildThisFileDirectory)CityFiles.cs;$(MSBuildThisFileDirectory)CityMesh.cs;$(MSBuildThisFileDirectory)GroundPaint.cs;$(MSBuildThisFileDirectory)LandCut.cs;$(MSBuildThisFileDirectory)LandKept.cs;$(MSBuildThisFileDirectory)LandLook.cs;$(MSBuildThisFileDirectory)LandMesh.cs;$(MSBuildThisFileDirectory)LandThings.cs;$(MSBuildThisFileDirectory)LandTile.cs;$(MSBuildThisFileDirectory)LandTrees.cs;$(MSBuildThisFileDirectory)NightPaint.cs;$(MSBuildThisFileDirectory)Palette.cs;$(MSBuildThisFileDirectory)Playground.cs;$(MSBuildThisFileDirectory)CarPhysics/GroundPoint.cs" />
+    <WorldSource Include="$(MSBuildThisFileDirectory)Countryside.cs;$(MSBuildThisFileDirectory)HeightField.cs;$(MSBuildThisFileDirectory)Terrain.cs;$(MSBuildThisFileDirectory)Things.cs;$(MSBuildThisFileDirectory)Works.cs;$(MSBuildThisFileDirectory)World.cs;$(MSBuildThisFileDirectory)WorldArea.cs;$(MSBuildThisFileDirectory)WorldSource.cs" />
+  </ItemGroup>
+</Project>

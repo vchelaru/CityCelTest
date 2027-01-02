@@ -195,6 +195,7 @@ public abstract partial class Party : IDisposable
         _sent = now - _sent > 2 * Every ? now : _sent + Every;
         SayWaiting();
         Send();
+        if (Over == Why.None) Repeat();
     }
 
     /// <summary>What the others did, each thing when their car is seen to do it.</summary>

@@ -53,14 +53,20 @@ public static class Signal
 /// <summary>The signaling file at a URL. Every call is one POST, and whatever goes wrong on the way is Unreachable, never an exception.</summary>
 public sealed class HttpSignal : ISignal, IDisposable
 {
+    public const int Longest = 64 * 1024;                               // bytes of an answer
     readonly HttpClient? _http;
     readonly Uri? _at;
+    readonly Func<byte[], Task<byte[]?>> _post;                         // the body of a request to the body of its answer, if that was OK. Null: none came
+
+    /// <summary>For a program that can't use HttpClient, as in a browser, where the page asks (CityWeb/PageNet.cs). What comes back is checked here all the same.</summary>
+    public HttpSignal(Func<byte[], Task<byte[]?>> post) => _post = post;
 
     /// <param name="url">Empty: there is none.</param>
     public HttpSignal(string url = Signal.Url, double patience = Signal.Patience)
     {
+        _post = Ask;
         if (!Uri.TryCreate(url, UriKind.Absolute, out _at) || _at.Scheme is not ("https" or "http")) { _at = null; return; }
-        _http = new() { Timeout = TimeSpan.FromSeconds(patience), MaxResponseContentBufferSize = 64 * 1024 };
+        _http = new() { Timeout = TimeSpan.FromSeconds(patience), MaxResponseContentBufferSize = Longest };
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("CityCelTest");
     }
 
@@ -114,9 +120,17 @@ public sealed class HttpSignal : ISignal, IDisposable
     static string? Sdp(JsonElement says, string name) =>
         says.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: >= 4 and <= Signal.Sdp } text && text.StartsWith("v=0") && text.All(c => c is >= ' ' and <= '~' or '\r' or '\n') ? text : null;
 
+    async Task<byte[]?> Ask(byte[] body)
+    {
+        if (_http == null) return null;
+        using var content = new ByteArrayContent(body);
+        content.Headers.ContentType = new("application/json");
+        using var answer = await _http.PostAsync(_at, content).ConfigureAwait(false);
+        return answer.StatusCode == System.Net.HttpStatusCode.OK ? await answer.Content.ReadAsByteArrayAsync().ConfigureAwait(false) : null;
+    }
+
     async Task<(SignalWhy Why, JsonElement Says)> Post(string what, Action<Utf8JsonWriter> fields)
     {
-        if (_http == null) return (SignalWhy.Unreachable, default);
         try
         {
             using var body = new MemoryStream();
@@ -127,11 +141,8 @@ public sealed class HttpSignal : ISignal, IDisposable
                 fields(w);
                 w.WriteEndObject();
             }
-            using var content = new ByteArrayContent(body.ToArray());
-            content.Headers.ContentType = new("application/json");
-            using var answer = await _http.PostAsync(_at, content).ConfigureAwait(false);
-            if (answer.StatusCode != System.Net.HttpStatusCode.OK) return (SignalWhy.Unreachable, default);
-            using var json = JsonDocument.Parse(await answer.Content.ReadAsByteArrayAsync().ConfigureAwait(false));
+            if (await _post(body.ToArray()).ConfigureAwait(false) is not { Length: <= Longest } answer) return (SignalWhy.Unreachable, default);
+            using var json = JsonDocument.Parse(answer);
             var says = json.RootElement.Clone();
             if (says.ValueKind != JsonValueKind.Object || !says.TryGetProperty("ok", out var ok)) return (SignalWhy.Unreachable, default);
             if (ok.ValueKind == JsonValueKind.True) return (SignalWhy.None, says);

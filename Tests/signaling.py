@@ -1,5 +1,6 @@
-"""A stand-in for Online/signaling/citycel.php, for tests on a computer without PHP: python3 Tests/signaling.py [PORT] [FAST|steps]
+"""A stand-in for Online/signaling/citycel.php, for tests on a computer without PHP: python3 Tests/signaling.py [PORT] [FAST|steps] [origin=URL]
 It speaks the same JSON on 127.0.0.1 only and prints its port as the first line. PORT 0 or none: a free one. FAST: its clock runs that many times faster.
+origin=URL: pages from there may ask too, beside the game's own, as a page that CityWeb/check.mjs serves on this computer.
 steps: its clock stands still, and each line on its input is seconds that it goes on by, which it answers with a line. So no test depends on how fast the computer is.
 Tests/signaling_check.py holds both to the same rules, so a change goes into both files. Not signal.py: that name would hide Python's own module from every script in this folder."""
 import hashlib, json, re, secrets, sys, threading, time
@@ -7,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.dont_write_bytecode = True
 
 Protocol = 1
+Pages = ["https://vchelaru.github.io"]                  # origins of the game in a browser
 Body, Sdp = 16384, 4096
 HostLife, SdpLife, Window = 15., 60., 60.
 Rooms, Waiting, PerRoom, Addresses = 100, 3, 10, 5000
@@ -96,14 +98,24 @@ class Handler(BaseHTTPRequestHandler):
     def send(self, status, kind, body):
         self.send_response(status)
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Type", kind)
-        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Vary", "Origin")
+        page = self.headers.get("Origin") in Pages
+        if page: self.send_header("Access-Control-Allow-Origin", self.headers["Origin"])
+        if page and self.command == "OPTIONS":
+            self.send_header("Access-Control-Allow-Methods", "POST")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Max-Age", "7200")
+        if status != 204:
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
     def do_GET(self):
         if self.path.split("?")[0].endswith("citycel.php"): self.send(200, "text/plain; charset=utf-8", b"citycel signaling %d\n" % Protocol)
         else: self.send(404, "text/plain", b"")
+
+    def do_OPTIONS(self): self.send(204 if self.path.split("?")[0].endswith("citycel.php") else 404, "text/plain", b"")
 
     def do_PUT(self): self.send(405, "text/plain", b"")
     do_DELETE = do_PATCH = do_PUT
@@ -125,6 +137,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, "application/json", json.dumps(dict(ok=False, **says) if "error" in says else dict(ok=True, **says)).encode())
 
 if __name__ == "__main__":
+    Pages += [a[len("origin="):] for a in sys.argv if a.startswith("origin=")]
+    sys.argv = [a for a in sys.argv if not a.startswith("origin=")]
     if sys.argv[2:] == ["steps"]:
         now = 0.
         clock = lambda: now

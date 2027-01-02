@@ -93,6 +93,8 @@ public interface IWire : IDisposable
     int Receive(Span<byte> packet, SocketAddress from);
     /// <summary>What the system said to the last packet that was sent.</summary>
     SocketError Error => SocketError.Success;
+    /// <summary>For a program with one thread, which a browser doesn't call while its page is in the background: from now on the wire sends this packet by itself whenever nothing else was sent for a while. Other wires need no such thing.</summary>
+    void Repeats(ReadOnlySpan<byte> packet, SocketAddress to) { }
 }
 
 /// <summary>Hears only computers in the same house, for a game whose code can be guessed.</summary>
