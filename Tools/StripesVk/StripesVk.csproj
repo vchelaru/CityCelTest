@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Issue 105: the stripes of StripeRun.cs on MonoGame's Vulkan (the Native platform, DesktopVK), to compare with OpenGL and DirectX in a window. Not part of the game. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);VK</DefineConstants>
+    <MonoGamePlatform>DesktopVK</MonoGamePlatform>
+    <TieredPGO>true</TieredPGO>
+    <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../StripeRun.cs" Link="StripeRun.cs" />
+    <PackageReference Include="MonoGame.Framework.Native" Version="3.8.7-preview.1" />
+    <PackageReference Include="MonoGame.Runtime.Windows.Vulkan" Version="3.8.7-preview.1" />
+    <!-- the font as the game builds it for OpenGL -->
+    <Content Include="../../Content/bin/DesktopGL/Content/Hud.xnb" Link="Content/Hud.xnb" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

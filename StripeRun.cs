@@ -19,6 +19,8 @@ sealed class StripeRun : Game
 
 #if DX
     static string Backend => StripesDx.Flips ? "DIRECTX FLIP" : "DIRECTX BLT";
+#elif VK
+    const string Backend = "VULKAN";
 #else
     const string Backend = "OPENGL";
 #endif
@@ -85,6 +87,8 @@ sealed class StripeRun : Game
         {
 #if DX
             StripesDx.Raise(Window.Handle);
+#elif VK
+            StripesVk.Raise();
 #else
             CityGame.PopsRun.Hint();
             CityGame.PopsRun.Sdl(Window.Handle, "SDL_RaiseWindow");
@@ -93,6 +97,8 @@ sealed class StripeRun : Game
             _begun = true;
 #if DX
             _screen = StripesDx.Facts(Window.Handle, GraphicsDevice, _graphics.SynchronizeWithVerticalRetrace)
+#elif VK
+            _screen = StripesVk.Facts(GraphicsDevice, _graphics.SynchronizeWithVerticalRetrace)
 #else
             _screen = "backend=opengl " + ScreenFacts.Read(Window.Handle, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _graphics.SynchronizeWithVerticalRetrace).Line
 #endif
