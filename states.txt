@@ -5,7 +5,7 @@
 #   label <what its picture says>      without it: the name
 #   at <place>                         a place of city.txt or towns/, <hub> <x,y>, or mark <number> for the view of a mark. Without it: where a game begins
 #   hour <9:30>                        without it: that of a new game
-#   weather <one of clouds.txt>        without it: that of a new game
+#   weather <one of clouds.txt>        without it: that of a new game. Or day <18>: that day of the weather that changes by itself, at the hour above (citycli weather lists the days)
 #   mode story                         or free
 #   money <yen>                        before anything is paid. Without it: what the mode begins with
 #   finished <quest> <quest>           the quests that are done

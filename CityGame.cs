@@ -345,6 +345,7 @@ public sealed partial class CityGame : Game, ITogether
         _renderer.Bolts = new(GraphicsDevice, _fx, _lightning);
         if (!LoadClouds() || !LoadShops()) throw new FormatException(_problem);
         Sky.Begin(_cloudPlan!.Sky);
+        _changing = null;
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
         Session?.Uses("car", CarTexts);
         MadeFrom(texts, region);
@@ -401,7 +402,7 @@ public sealed partial class CityGame : Game, ITogether
         _sleepMenu ??= new SleepMenu(_dashboard.Count);
         _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle)) { Restarts = () => !_storyMode };
         _hazePanel ??= SliderPanel.Of(palette, Haze);
-        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
+        _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, FreeWeather, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
         {
             _flyKeys = _dashboard.Keys(KeyHints.Flying, KeyHints.FlyingButtons);
@@ -615,6 +616,7 @@ public sealed partial class CityGame : Game, ITogether
         catch (IOException e) { Problem(e.Message); return false; }          // a model that isn't there
         (_cloudText, _cloudPlan) = (_texts["clouds.txt"], plan);
         Sky.Set(_weather != null && plan.Weathers.ContainsKey(_weather) ? plan.Under(_weather) : plan.Sky);
+        _changing = null;
         return true;
     }
 
@@ -877,7 +879,7 @@ public sealed partial class CityGame : Game, ITogether
             if (!OwnSky && (Pressed(Keys.V) || Pressed(Keys.K) || Pressed(Keys.T) || Pressed(Keys.OemPeriod) || Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft) || Pushed(Buttons.DPadRight))) Notify("The host has the time and the weather");
             if (OwnSky && Pressed(Keys.V)) (_hazePanel.Open, _cloudPanel.Open) = (!_hazePanel.Open, false);
             if (OwnSky && Pressed(Keys.K)) (_cloudPanel.Open, _hazePanel.Open) = (!_cloudPanel.Open, false);
-            if (OwnSky && Pressed(Keys.T)) _day.Next();
+            if (OwnSky && Pressed(Keys.T)) NextTime();
             if (OwnSky && (Pressed(Keys.OemPeriod) || Pushed(Buttons.DPadRight))) _day.Shift(Day.Step);
             if (OwnSky && (Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft))) _day.Shift(-Day.Step);
             if (Pressed(Keys.I) || Pushed(Buttons.RightStick)) _hints.Turn();
@@ -1041,10 +1043,11 @@ public sealed partial class CityGame : Game, ITogether
         LogWeather();
         Session?.Step(car);
         _ride.Step(car.Contacts);
+        StepWeather();
         Sky.Step((float)CarPhysics.Car.Step, _car.Wind);                                              // with the car, so that a recorded drive has the same clouds
         Blow();
         StepRain();
-        Strikes(_lightning.Step(Sky.Now.Under(Falls).Much, Falls));
+        Strikes(Flashes is >= 0 and var share ? _lightning.Step(share) : _lightning.Step(Sky.Now.Under(Falls).Much, Falls), Flashes >= 0);
         StepLeaves();
         StepWildfires();
     }
@@ -1055,12 +1058,12 @@ public sealed partial class CityGame : Game, ITogether
     float Heading() => _free ? MathF.Atan2(_fly.Forward.Y, _fly.Forward.X) : _car.State.Heading;
 
     /// <summary>Puts a new strike around the eye. A sound of thunder would be started here, for strike.ThunderAt.</summary>
-    void Strikes(Strike? strike)
+    void Strikes(Strike? strike, bool far = false)
     {
         if (strike == null) return;
         var (car, clouds) = (_car.Latest.InWorld, _renderer.Clouds!);
         var eye = Eye(car);
-        Bolts.Put(strike, _lightning.Settings, clouds.Field, Sky.Now, Sky.Drifted, clouds.Land, _cloudLand, new(eye.X, eye.Y), Heading(), car);
+        Bolts.Put(strike, _lightning.Settings, clouds.Field, Sky.Now, Sky.Drifted, clouds.Land, _cloudLand, new(eye.X, eye.Y), Heading(), car, far ? WeatherPlan.FlashesFrom : null);
         TellStrike(strike);
         Session?.Note("strike " + MarkWeather.Text(strike));
     }
