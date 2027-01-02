@@ -6,7 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace CityCelTest;
 
-/// <summary>Issue 105, the build with -p:DX=true (MonoGame's WindowsDX): what the game's helpers ask SDL and OpenGL elsewhere is asked of Windows and of the swap chain here.
+/// <summary>Issue 105, the game on DirectX (MonoGame's WindowsDX), which Windows builds unless -p:DX=false is given: what the game's helpers ask SDL and OpenGL elsewhere is asked of Windows and of the swap chain here.
 /// Tools/StripesDx uses it too.</summary>
 static class DxWindow
 {

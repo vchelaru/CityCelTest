@@ -1,0 +1,20 @@
+# What the owner of a shop adds when the player takes a load, by the moment of the shop's day. A job has them with one row "say of the hour" (quests/README.md).
+# This bucket is for every shop. A shop with a line "bucket <name>" below its spot has its own bucket, a block "lines <name>" like this one: a moment that it has
+# replaces the one here, and a moment that it doesn't have is taken from here. Several rows of one moment: one of them is said.
+# Each moment's line is said once a day, the first time that it fits. "citycli talk <job> --text" says when each moment is for the shop, by its hours.
+#
+#   morning     the first quarter of the shop's open hours, and before 11:30
+#   midday      11:30 to 13:30
+#   afternoon   from 13:30 to the last hour, once there were 3 deliveries today
+#   closing     the last hour before the shop closes
+#   last        a load whose way there and back, at 40 km/h, ends later than 15 minutes before closing on the game's clock. The clock is much faster
+#               than the drive: "citycli talk <job> --text" says for each customer from which hour on its load is the last
+#   closed      Enter at the closed shop while somebody is still inside: in place of the words of its "closed" talk
+#   {closes}    in a line: the hour at which the shop closes, as the clock writes it
+lines job_lines
+  morning: A bright day ahead. Don't you love mornings?
+  midday: It's lunch time. People will be excited for this.
+  afternoon: Great job so far. Keep going!
+  closing: Nice job. Remember we close at {closes}, if you want more deliveries.
+  last: This is probably the last delivery of the day. We close soon.
+  closed: We're closed, so no more deliveries today. See you tomorrow!

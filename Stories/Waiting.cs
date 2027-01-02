@@ -46,10 +46,13 @@ public sealed class QuestTerms
     /// <summary>The measure that Story itself has: how often a quest that opens every time was played to its end.</summary>
     public const string Times = "times";
     public static readonly QuestMeasure TimesPlayed = new("number", 0, float.PositiveInfinity, _ => 0) { Of = ("quest", (story, quest) => story.Times(quest)) };
+    /// <summary>The same for today only, "times tofu_job today from 3": under the word Times and Today.</summary>
+    public const string Today = "today";
+    public static readonly QuestMeasure TimesPlayedToday = new("number", 0, float.PositiveInfinity, _ => 0) { Of = ("quest", (story, quest) => story.TimesToday(quest)) };
 
     /// <summary>Every condition that there is, as who writes a quest writes it.</summary>
     public static string Words(IReadOnlyDictionary<string, QuestMeasure> measures, IReadOnlyDictionary<string, Func<Story, bool>> facts, IReadOnlyDictionary<string, QuestFactOf> named) =>
-        string.Join(", ", new[] { "'after <quest>'", "'before <quest>'" }.Concat(measures.Select(m => (Words: m.Value.Of is { } of ? $"{m.Key} <{of.What}>" : m.Key, m.Value.Unit)).Select(m => $"'{m.Words} over <{m.Unit}>', '{m.Words} from <{m.Unit}>', '{m.Words} under <{m.Unit}>'")).Append("'hour 6:00 to 12:00'").Concat(facts.Keys.SelectMany(f => new[] { $"'{f}'", $"'{Opposite(f)}'" })).Concat(named.SelectMany(f => new[] { $"'{f.Key} <{f.Value.Of}>'", $"'{Opposite(f.Key)} <{f.Value.Of}>'" })));
+        string.Join(", ", new[] { "'after <quest>'", "'before <quest>'" }.Concat(measures.Select(m => (Words: m.Value.Of is { } of ? m.Key.Split(' ', 2) is [var first, var rest] ? $"{first} <{of.What}> {rest}" : $"{m.Key} <{of.What}>" : m.Key, m.Value.Unit)).Select(m => $"'{m.Words} over <{m.Unit}>', '{m.Words} from <{m.Unit}>', '{m.Words} under <{m.Unit}>'")).Append("'hour 6:00 to 12:00'").Concat(facts.Keys.SelectMany(f => new[] { $"'{f}'", $"'{Opposite(f)}'" })).Concat(named.SelectMany(f => new[] { $"'{f.Key} <{f.Value.Of}>'", $"'{Opposite(f.Key)} <{f.Value.Of}>'" })));
 
     /// <summary>facts: by their words, "can pay the repair". With can't in place of can it is the opposite. named: those about something, "the car is" before a look, with isn't for the opposite.</summary>
     public QuestTerms(string text, IReadOnlyDictionary<string, QuestMeasure> measures, IReadOnlyDictionary<string, Func<Story, bool>> facts, IReadOnlyDictionary<string, QuestFactOf>? named = null)
@@ -78,10 +81,11 @@ public sealed class QuestTerms
                 holds.Add(($"{about} {name}", is_));
                 are[$"{about} {name}"] = story => named[about].Is(story, name);
             }
-            else if ((words is [var word, "over" or "from" or "under", _] && measures.GetValueOrDefault(word) is { Of: null } ? word : words is [var of, var thing, "over" or "from" or "under", _] && measures.GetValueOrDefault(of) is { Of: not null } ? $"{of} {thing}" : null) is { } what
+            else if ((words is [var word, "over" or "from" or "under", _] && measures.GetValueOrDefault(word) is { Of: null } ? word : words is [var of, var thing, "over" or "from" or "under", _] && measures.GetValueOrDefault(of) is { Of: not null } ? $"{of} {thing}"
+                : words is [var ofDay, var job, var day, "over" or "from" or "under", _] && measures.GetValueOrDefault($"{ofDay} {day}") is { Of: not null } ? $"{ofDay} {job} {day}" : null) is { } what
                 && float.TryParse(words[^1], CultureInfo.InvariantCulture, out float n))
             {
-                var (measure, second) = (measures[words[0]], words[1]);
+                var (measure, second) = (measures[words.Length == 5 ? $"{words[0]} {words[2]}" : words[0]], words[1]);
                 nows[what] = (measure, measure.Of is { } ofIt ? story => ofIt.Now(story, second) : measure.Now);
                 if (words[0] == Times && measure.Of != null && !counted.Contains(second)) counted.Add(second);
                 words = [what, words[^2], words[^1]];

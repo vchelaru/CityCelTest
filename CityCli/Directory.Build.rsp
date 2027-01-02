@@ -1,0 +1,4 @@
+# CityCli and its tests run the game as a library, on OpenGL on every system: the stored pictures are OpenGL, and a hidden DirectX game fails when it ends (issue 105).
+# The second line is for the restore of dotnet build, run and test, which takes only what it is given as -restoreProperty.
+-p:DX=false
+-restoreProperty:DX=false

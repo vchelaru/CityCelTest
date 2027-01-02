@@ -21,6 +21,7 @@ begin,tofu_shop,start,,Tofu delivery
 ,,say one of,Mrs. Tomo,"Here you go, {player}. It's for {customer}."
 ,,say one of,Mrs. Tomo,Next load! It goes to {customer}.
 ,,say one of,Mrs. Tomo,"Good, you're here. This has to go to {customer}."
+,,say of the hour,Mrs. Tomo,
 ,,carries,,medium
 deliver,{customer},drive,,Deliver to {customer}
 delivered,,say one of,{customer},The tofu from Mrs. Tomo! Thank you.

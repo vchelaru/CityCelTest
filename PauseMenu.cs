@@ -113,6 +113,10 @@ public sealed class PauseMenu
     }
 
     public bool Open { get; private set; }
+    /// <summary>A box of the page that is open has the keys, as Gum says: what is typed is text, and no key of the game.</summary>
+    internal bool Types => Open && _rows.Any(r => r.Box is { IsFocused: true });
+    /// <summary>For a mark: the page that is open.</summary>
+    internal string PageOpen => _page.ToString();
     /// <summary>What the player has, for the first page.</summary>
     internal Func<long>? Money { get; init; }
     /// <summary>The gamepad was used last, so the words name its buttons.</summary>
@@ -410,6 +414,7 @@ public sealed class PauseMenu
         {
             foreach (var line in lines)
             {
+                if (_page == Page.Asks && line.Contains('¥')) { Priced(line, color); continue; }
                 var text = Text(17, color);
                 _said.Add(line);
                 (text.IsBbCodeEnabled, text.Text) = (false, line);              // names are in it, which others chose
@@ -419,6 +424,25 @@ public sealed class PauseMenu
                 y += text.GetAbsoluteHeight() + 4;
             }
             if (lines.Count > 0) y += below;
+        }
+        // a line of an offer that names money: the yen in Yellow, as every pay
+        void Priced(string line, Color color)
+        {
+            var row = Panels.Bare();
+            (row.X, row.Y, row.Width, row.WidthUnits, row.Height, row.HeightUnits, row.ChildrenLayout) = (Edge, y, 0, DimensionUnitType.RelativeToChildren, 0, DimensionUnitType.RelativeToChildren, Gum.Managers.ChildrenLayout.LeftToRightStack);
+            all.AddChild(row);
+            _said.Add(line);
+            bool gap = false;                                                   // a space at an end of a text has no width
+            foreach (string part in System.Text.RegularExpressions.Regex.Split(line, @"(¥[\d,]+)"))
+            {
+                if (part.Trim() == "") { gap |= part != ""; continue; }
+                var text = Text(17, part[0] == '¥' ? _palette["yellow"].Mid : color);
+                (text.IsBbCodeEnabled, text.Text) = (false, part.Trim());
+                if (gap || part[0] == ' ') text.X = 5;
+                gap = part[^1] == ' ';
+                row.AddChild(text);
+            }
+            y += 21 + 4;
         }
         ContainerRuntime Place()
         {
