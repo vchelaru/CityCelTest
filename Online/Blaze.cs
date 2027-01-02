@@ -11,7 +11,7 @@ public sealed record Blaze(int X, int Y, int Trunk, Vector2 Wind, float Age, flo
 
     /// <summary>Trees, and m from the first to any other.</summary>
     public const int Most = 40, Reach = 130;
-    const int Size = 26, OfTree = 21;
+    const int Size = 27, OfTree = 21;
 
     public byte[] Bytes()
     {
@@ -22,6 +22,7 @@ public sealed record Blaze(int X, int Y, int Trunk, Vector2 Wind, float Age, flo
         w.Byte(Trunk);
         foreach (float v in (ReadOnlySpan<float>)[Wind.X, Wind.Y, Age, float.IsFinite(Rain) ? Rain : -1]) w.Float(v);
         w.Byte(Trees.Length);
+        w.Byte(OfTree);                                                 // a later version may say more of each, at its end
         foreach (var t in Trees)
         {
             w.Short((ushort)(short)(t.X - X));
@@ -42,15 +43,16 @@ public sealed record Blaze(int X, int Y, int Trunk, Vector2 Wind, float Age, flo
     {
         var r = new Reader(bytes);
         var b = new Blaze((int)r.Int(), (int)r.Int(), r.Byte(), new(r.Float(200), r.Float(200)), r.Float(1e6f), r.Float(1e6f), []);
-        int n = r.Byte();
-        if (!r.Ok || b.Trunk > 4 || b.Age < 0 || n is 0 or > Most || r.Left != n * OfTree) return null;
+        int n = r.Byte(), each = r.Byte();
+        if (!r.Ok || b.Trunk > 4 || b.Age < 0 || n is 0 or > Most || each < OfTree || r.Left < n * each) return null;
         var trees = new Tree[n];
         for (int i = 0; i < n; i++)
         {
-            int x = (short)r.Short(), y = (short)r.Short();
-            var t = trees[i] = new(b.X + x, b.Y + y, r.Byte(), new(r.Small(100), r.Small(100), r.Float(10000)), r.Small(100), r.Small(100), r.Float(1e4f));
+            var tree = new Reader(r.Bytes(each));
+            int x = (short)tree.Short(), y = (short)tree.Short();
+            var t = trees[i] = new(b.X + x, b.Y + y, tree.Byte(), new(tree.Small(100), tree.Small(100), tree.Float(10000)), tree.Small(100), tree.Small(100), tree.Float(1e4f));
             bool first = (x, y, t.Trunk, t.At) == (0, 0, b.Trunk, 0);
-            if (!r.Ok || Math.Max(Math.Abs(x), Math.Abs(y)) > Reach * 4 || t.Trunk > 4 || new Vector2(t.Foot.X, t.Foot.Y).Length() > 20 || t.High is <= 0 or > 60 || t.Wide is <= 0 or > 30
+            if (!tree.Ok || Math.Max(Math.Abs(x), Math.Abs(y)) > Reach * 4 || t.Trunk > 4 || new Vector2(t.Foot.X, t.Foot.Y).Length() > 20 || t.High is <= 0 or > 60 || t.Wide is <= 0 or > 30
                 || (i == 0 ? !first : t.At < trees[i - 1].At)) return null;
         }
         return b with { Rain = b.Rain < 0 ? float.PositiveInfinity : b.Rain, Trees = trees };

@@ -44,6 +44,8 @@ public sealed partial class CityGame
     bool KeepsRound => _party is null or Host;
     /// <summary>Who is in the game, for a round: alone, the one player.</summary>
     bool IsThere(int player) => _party is { } party ? party[player] != null : player == 0;
+    /// <summary>The game of that player is new enough for this kind of event. Alone everybody's is.</summary>
+    bool Has(int player, Online.Event e) => (_party?[player]?.Version ?? Same.Version) >= e.Since;
     /// <summary>s of the clock that all computers share, which is the host's own, as its packets tell it, see Online.Smooth.There. Null: there is none, and a round's clock is as it is said.</summary>
     double? SharedNow => _party is Host ? _partyTime : _party is Joining ? _party[0]?.Car.There(_partyTime) : null;
     /// <summary>Where the event leads those who take part, as a quest leads somewhere: the line on the maps goes there, and a circle stands there.</summary>
@@ -142,7 +144,7 @@ public sealed partial class CityGame
         _eventSpots ??= [.. _events.Select(e => new Stories.Spot(e.Name, e.Circle, e.Radius, false, null))];
         _circlesShown.Clear();
         _circlesShown.AddRange(_story.Shown);
-        if (_round == null) foreach (var spot in _eventSpots) if (spot.Radius > 0 && Flat.Distance(spot.Place, _car.State.InWorld) < CircleFrom) _circlesShown.Add(spot);
+        if (_round == null) foreach (var (spot, e) in _eventSpots.Zip(_events)) if (spot.Radius > 0 && Has(0, e) && Flat.Distance(spot.Place, _car.State.InWorld) < CircleFrom) _circlesShown.Add(spot);
         if (EventLeads is { } end && _round!.Stage == Online.Stage.On && Flat.Distance(end, _car.State.InWorld) < CircleFrom)
         {
             if (_endSpot?.Place != end) _endSpot = new("End", end, Race.Arrives, true, null);
@@ -158,14 +160,14 @@ public sealed partial class CityGame
         int at = -1;
         bool free = IsActive && !_pause.Open && !Waits && !_free && _story.Talk == null && _story.Playing == null && _round == null && _jump == null;
         for (int i = 0; free && i < _events.Length; i++)
-            if (_events[i].Radius > 0 && Flat.Distance(_events[i].Circle, _car.State.InWorld) < _events[i].Radius && MathF.Abs(_car.State.Speed) < SlowEnough && _circles.Holds(_eventSpots![i], _car.State.InWorld, _car.State.Height)) at = i;
+            if (_events[i].Radius > 0 && Has(0, _events[i]) && Flat.Distance(_events[i].Circle, _car.State.InWorld) < _events[i].Radius && MathF.Abs(_car.State.Speed) < SlowEnough && _circles.Holds(_eventSpots![i], _car.State.InWorld, _car.State.Height)) at = i;
         if (at != _inCircle) (_inCircle, _eventAsked) = (at, false);
         if (at < 0) return false;
         bool yes = Pressed(Keys.Enter) || _push.A;
         if (!_eventAsked)
         {
             if (!yes) return false;
-            if ((_party?.There.Count() ?? 1) < _events[at].Least) Notify($"The {_events[at].Name.ToLowerInvariant()} needs {_events[at].Least} players. Esc: play together", "event refused why=alone");
+            if ((_party?.There.Count(p => Has(p.Number, _events[at])) ?? 1) < _events[at].Least) Notify($"The {_events[at].Name.ToLowerInvariant()} needs {_events[at].Least} players. Esc: play together", "event refused why=alone");
             else _eventAsked = true;
             return false;
         }
@@ -189,7 +191,7 @@ public sealed partial class CityGame
     {
         if (!KeepsRound || _round != null) return false;
         Span<bool> there = stackalloc bool[Party.Players];
-        for (int i = 0; i < Party.Players; i++) there[i] = IsThere(i);
+        for (int i = 0; i < Party.Players; i++) there[i] = IsThere(i) && Has(i, e);
         if (Online.Round.Begin(e, there, ++_rounds, places, setup) is not { } round) { Session?.Note("event refused why=alone"); return false; }
         (_round, _roundOf) = (round, _party);
         SayRound();
@@ -218,14 +220,17 @@ public sealed partial class CityGame
         {
             if (h.From == Me) return;
             if (h.Kind == Kind.Knock) { if (Knock.Read(h.Data) is { } k) Knocked(h.From, k); }
-            else if (h.Data.Length == 1 && h.Data[0] is var number && Array.Find(_events, e => e.Number == number) is { } wished && _party[h.From]?.Car is { Any: true } car
+            else if (h.Data.Length >= 1 && h.Data[0] is var number && Array.Find(_events, e => e.Number == number) is { } wished && _party[h.From]?.Car is { Any: true } car
                 && Flat.Distance(new((float)car.Newest.X, (float)car.Newest.Y), wished.Circle) < wished.Radius + 5) BeginRound(wished);
             return;
         }
         if (h.From != 0 || h.Kind != Kind.Event) return;
         (_round, _roundOf) = (Online.Round.Read(h.Data, _events, SharedNow), _party);
-        if (_round == null && h.Data.Length > 0) Session?.Note($"event unread bytes={h.Data.Length}");
+        if (_round == null && h.Data.Length > 1 && (h.Data[0], h.Data[1]) is var round && round != _unread) Session?.Note($"event unread kind={round.Item1} round={round.Item2} bytes={h.Data.Length}");
+        _unread = _round == null && h.Data.Length > 1 ? (h.Data[0], h.Data[1]) : default;
     }
+
+    (byte Kind, byte Serial) _unread;                                    // the round of the host that this game doesn't know, as from a newer one: recorded once
 
     void Knocked(int player, in Knock k)
     {

@@ -191,10 +191,10 @@ public sealed class RaceTests
             Assert.Equal(Bowl.Begins(i, Party.Players).At, read.Begins(i).At);
             if (i != last) Assert.Equal((false, Knock.Solid), (read.Out[i], read.By[i]));
         }
-        // a player who doesn't exist hit nobody
+        // by a player who is only in a later version: by something
         var bytes = r.Bytes();
-        bytes[6 + 4 * last + 3] = (byte)Party.Players;
-        Assert.Null(Round.Read(bytes, [Bowl]));
+        bytes[8 + 18 * last + 3] = (byte)Party.Players;
+        Assert.Equal((true, Cause.Solid, Knock.Solid), Round.Read(bytes, [Bowl]) is { } other ? (other.Out[last], other.Why[last], other.By[last]) : default);
     }
 
     [Theory]
@@ -231,13 +231,13 @@ public sealed class RaceTests
         Assert.NotNull(Round.Read(good, [Race]));
         Assert.Null(Round.Read(good, [Bowl]));                            // an event that this game doesn't know
         Assert.Null(Round.Read(good.AsSpan(0, good.Length - 1), [Race]));
-        Assert.Null(Round.Read([.. good, 0], [Race]));
+        Assert.NotNull(Round.Read([.. good, 0], [Race]));                 // a later version says more
         Assert.Null(Round.Read([.. good.AsSpan(0, good.Length - 9), 0], [Race]));       // without its end
         var nowhere = good.ToArray();
         BitConverter.TryWriteBytes(nowhere.AsSpan(nowhere.Length - 8), float.NaN);
         Assert.Null(Round.Read(nowhere, [Race]));
         var time = good.ToArray();                                        // a time of somebody who doesn't take part
-        BitConverter.TryWriteBytes(time.AsSpan(6 + 4 * Party.Players + 8 + 14 * (Party.Players - 1)), 5000u);
+        BitConverter.TryWriteBytes(time.AsSpan(8 + 18 * (Party.Players - 1) + 4), 5000u);
         Assert.Null(Round.Read(time, [Race]));
     }
 }

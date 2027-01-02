@@ -363,7 +363,7 @@ public sealed class EventTests
         Assert.NotNull(Round.Read(good, [Bowl]));
         Assert.Null(Round.Read(good, []));
         Assert.Null(Round.Read(good.AsSpan(0, good.Length - 1), [Bowl]));
-        Assert.Null(Round.Read([.. good, 0], [Bowl]));
+        Assert.NotNull(Round.Read([.. good, 0], [Bowl]));               // a later version says more
         byte[] With(int at, byte value) { var b = (byte[])good.Clone(); b[at] = value; return b; }
         Assert.Null(Round.Read(With(0, 9), [Bowl]));                    // an event that nobody knows
         Assert.Null(Round.Read(With(2, 0), [Bowl]));                    // no stage
@@ -371,14 +371,14 @@ public sealed class EventTests
         Assert.Null(Round.Read(With(2, (byte)Stage.Over), [Bowl]));     // over without a winner
         Assert.Null(Round.Read(With(5, 0), [Bowl]));                    // a winner while it goes on
         Assert.Null(Round.Read(With(4, 0x80), [Bowl]));                 // a clock below 0
-        Assert.Null(Round.Read(With(6, 2 | 2 << 2), [Bowl]));           // out without taking part
-        Assert.Null(Round.Read(With(6, 3), [Bowl]));                    // out without a reason
-        Assert.Null(Round.Read(With(6, 1 | 2 << 2), [Bowl]));           // a reason without being out
-        Assert.Null(Round.Read(With(6, 3 | 1 << 2), [Bowl]));           // hit by nobody
-        Assert.Null(Round.Read(With(6, 3 | 7 << 2), [Bowl]));           // no such reason
-        Assert.Null(Round.Read(With(6, 0), [Bowl]));                    // health of one who doesn't take part, and then alone
-        Assert.Null(Round.Read(With(8, 0x7f), [Bowl]));                 // more health than there is
-        Assert.Null(Round.Read(With(8, 0x80), [Bowl]));                 // less than none
+        Assert.Null(Round.Read(With(8, 2 | 2 << 2), [Bowl]));           // out without taking part
+        Assert.Null(Round.Read(With(8, 3), [Bowl]));                    // out without a reason
+        Assert.Null(Round.Read(With(8, 1 | 2 << 2), [Bowl]));           // a reason without being out
+        Assert.Null(Round.Read(With(8, 3 | 1 << 2), [Bowl]));           // hit by nobody
+        Assert.Equal(Cause.Solid, Round.Read(With(8, 3 | 7 << 2), [Bowl])!.Why[0]);       // a reason of a later version
+        Assert.Null(Round.Read(With(8, 0), [Bowl]));                    // health of one who doesn't take part, and then alone
+        Assert.Null(Round.Read(With(10, 0x7f), [Bowl]));                 // more health than there is
+        Assert.Null(Round.Read(With(10, 0x80), [Bowl]));                 // less than none
         var over = On();
         over.Gone(1);
         Assert.Null(Round.Read(over.Bytes().Select((b, i) => i == 5 ? (byte)2 : b).ToArray(), [Bowl]));      // a winner who doesn't take part
@@ -401,7 +401,7 @@ public sealed class EventTests
         Assert.Null(Knock.Read(new Knock(Left, 1, Back, -5).Bytes()));
         Assert.Null(Knock.Read(new Knock(Left, 1, Back, 200).Bytes()));
         Assert.Null(Knock.Read(k.Bytes().AsSpan(0, 10)));
-        Assert.Null(Knock.Read([.. k.Bytes(), 0]));
+        Assert.NotNull(Knock.Read([.. k.Bytes(), 0]));                  // a later version says more
     }
 
     [Fact]

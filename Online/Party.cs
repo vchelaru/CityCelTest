@@ -31,7 +31,11 @@ public enum Kind : byte
     Event,
     /// <summary>To the host alone, during an event: what hit the own car, see Knock.</summary>
     Knock,
-    Comes, Goes,
+    /// <summary>Somebody is there: the name, see Party.Named, and then the network version.</summary>
+    Comes,
+    Goes,
+    /// <summary>From here on up to 127: a host that doesn't know the kind passes it on to all others, when it is short. Those between Goes and this it only skips. See Speaks.</summary>
+    Passed = 64,
 }
 
 /// <summary>Why somebody is not, or no longer, in a game.</summary>
@@ -44,8 +48,10 @@ public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool O
 /// <param name="Files">Hashes of the parts of the world, a few bits of each, so that both sides can say which one differs. See Of.</param>
 public readonly record struct Same(ulong Files)
 {
-    /// <summary>Another number whenever a packet or a message changes.</summary>
-    public const ushort Version = 18;
+    /// <summary>Another number whenever what is sent changes. See Speaks for how it may.</summary>
+    public const ushort Version = 19;
+    /// <summary>The oldest version that this one still plays with. Raised only for a change that can't be made as Speaks says, and the commit says why.</summary>
+    public const ushort Oldest = 19;
 
     const int Bits = 21;
     static readonly string[] Parts = ["text", "land", "code"];
@@ -61,7 +67,19 @@ public readonly record struct Same(ulong Files)
     public override string ToString() => string.Join(',', Parts.Zip(Each(), (name, value) => $"{name}={value:x6}"));
 
     public byte[] Bytes() => BitConverter.GetBytes(Files);
-    public static Same? Read(ReadOnlySpan<byte> bytes) => bytes.Length == 8 ? new(BitConverter.ToUInt64(bytes)) : null;
+    public static Same? Read(ReadOnlySpan<byte> bytes) => bytes.Length >= 8 ? new(BitConverter.ToUInt64(bytes)) : null;
+}
+
+/// <summary>
+/// The network version of a game, and the oldest one that it plays with. From 19 on games of different versions play together, because of these rules for whatever is sent:
+/// - New fields go to the end: of a message, a pose, a car of the traffic, a player of a round. Who reads takes what it knows, and asks Left before what an older game doesn't send.
+/// - Something new that isn't a field is a new Kind, Section or number of an Event, which an older game skips. Nothing that is sent changes its meaning, its unit or its place.
+/// - A value that isn't known is no reason to throw the rest away: it is read as the closest one that is.
+/// </summary>
+public readonly record struct Speaks(ushort Version, ushort Oldest)
+{
+    public static readonly Speaks Here = new(Same.Version, Same.Oldest);
+    public bool With(Speaks other) => Version >= other.Oldest && other.Version >= Oldest;
 }
 
 /// <summary>Which build of the game a computer runs, so that two that differ can say whose is older. It is only added at the end of an answer, where a game from before it doesn't read on.</summary>
@@ -77,8 +95,12 @@ public readonly record struct Build(uint Time, sbyte Zone, uint Commit)
 }
 
 /// <summary>One of those in the game.</summary>
-public sealed class Player(int number, string name)
+public sealed class Player(int number, string name, ushort version = Same.Version)
 {
+    /// <summary>The network version of the game there.</summary>
+    public ushort Version => version;
+    /// <summary>What came behind the last pose that this game doesn't know, from a newer one: no more than Party.MostRest bytes. A host passes it on with the pose.</summary>
+    internal byte[] Rest = [];
     public int Number => number;
     public string Name => name;
     /// <summary>Where the car is, for everybody but the one at this computer.</summary>
@@ -103,6 +125,10 @@ public abstract partial class Party : IDisposable
     /// <summary>Bytes. A longer name of a look is none.</summary>
     internal const int LongestPaint = 64;
     const int MostToDo = 8192;
+    /// <summary>Bytes behind a pose that are kept, and bytes of a guest's message: what is longer is cut, but for a Blaze, which has its own size.</summary>
+    internal const int MostRest = 24, LongestTold = 128;
+    /// <summary>What the own poses have at their end. Nothing in this version.</summary>
+    internal byte[] Rest = [];
     internal const uint Magic = 0x59544943;
 
     private protected readonly IWire Wire;
@@ -227,7 +253,7 @@ public abstract partial class Party : IDisposable
     private protected ReadOnlySpan<byte> Poses(Func<int, (uint Stamp, Pose Pose)?> of, int but, Func<int, double>? way = null)
     {
         var w = new Writer(_loose);
-        Span<byte> one = stackalloc byte[Pose.Size + 6];
+        Span<byte> one = stackalloc byte[Pose.Size + 6 + MostRest];
         for (int i = 0; i < Players; i++)
         {
             if (i == but || of(i) is not var (stamp, pose)) continue;
@@ -236,10 +262,28 @@ public abstract partial class Party : IDisposable
             o.Int(stamp);
             o.Byte((int)Math.Clamp(Math.Round((way?.Invoke(i) ?? 0) / WayStep), 0, 255));
             pose.Write(ref o);
+            o.Bytes(i == Number ? Rest : All[i]?.Rest);
             Link.Put(ref w, Section.Pose, o.Written);
         }
         if (AboutTraffic != null && AboutTraffic(Math.Max(but, 0), MostTraffic) is { Length: > 0 } traffic) Link.Put(ref w, Section.Traffic, traffic);
         return w.Written;
+    }
+
+    /// <summary>The end of a pose that this game doesn't know. was: of the one before, so that nothing is made while it stays the same.</summary>
+    private protected static byte[] RestOf(ref Reader r, byte[] was)
+    {
+        var rest = r.Bytes(Math.Min(r.Left, MostRest));
+        return rest.SequenceEqual(was) ? was : rest.ToArray();
+    }
+
+    /// <summary>The name at the beginning of a message: of a car, a look or a player. It ends with the message or at a 0, behind which there may be more.</summary>
+    public static string Named(ReadOnlySpan<byte> data) => Encoding.UTF8.GetString(data[..NameEnd(data)]);
+    private protected static int NameEnd(ReadOnlySpan<byte> data) => data.IndexOf((byte)0) is >= 0 and var end ? end : data.Length;
+    private protected static byte[] Coming(Player p) => [.. Encoding.UTF8.GetBytes(p.Name), 0, .. BitConverter.GetBytes(p.Version)];
+    private protected static ushort VersionOf(ReadOnlySpan<byte> coming)
+    {
+        var r = new Reader(coming[Math.Min(NameEnd(coming) + 1, coming.Length)..]);
+        return r.Left >= sizeof(ushort) ? r.Short() : Same.Version;
     }
 
     /// <summary>In letters that everybody can read, none that Gum takes for a command, and not too long.</summary>

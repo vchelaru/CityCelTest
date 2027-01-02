@@ -39,7 +39,7 @@ public sealed class Race : Event
         return bytes;
     }
 
-    public override bool Fits(ReadOnlySpan<byte> setup) => setup.Length == 8 && float.IsFinite(End(setup).X) && float.IsFinite(End(setup).Y);
+    public override bool Fits(ReadOnlySpan<byte> setup) => setup.Length >= 8 && float.IsFinite(End(setup).X) && float.IsFinite(End(setup).Y);
     static Vector2 End(ReadOnlySpan<byte> setup) => new(BitConverter.ToSingle(setup), BitConverter.ToSingle(setup[4..]));
     /// <summary>Where this race ends.</summary>
     public static Vector2 End(Round r) => End(r.Setup);
