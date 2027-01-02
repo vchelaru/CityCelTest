@@ -17,6 +17,12 @@ sealed class StripeRun : Game
     public const int Wide = 2560, High = 360, Row = 320;
     public const float Speed = 15, Period = 11.5f, Across = 63;
 
+#if DX
+    const string Backend = "DIRECTX";
+#else
+    const string Backend = "OPENGL";
+#endif
+
     readonly record struct Frame(double Update, double Draw, double Handed, double Shown, double Given, double Place, bool Active, bool Read, bool Fixed);
 
     readonly GraphicsDeviceManager _graphics;
@@ -74,11 +80,19 @@ sealed class StripeRun : Game
         _given = time.ElapsedGameTime.TotalMilliseconds;
         if (!_begun)
         {
+#if DX
+            StripesDx.Raise(Window.Handle);
+#else
             CityGame.PopsRun.Hint();
             CityGame.PopsRun.Sdl(Window.Handle, "SDL_RaiseWindow");
+#endif
             if (!IsActive && (_waited += _given) < 10000) return;              // the run begins when the window has the keyboard
             _begun = true;
-            _screen = ScreenFacts.Read(Window.Handle, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _graphics.SynchronizeWithVerticalRetrace).Line
+#if DX
+            _screen = StripesDx.Facts(Window.Handle, GraphicsDevice, _graphics.SynchronizeWithVerticalRetrace)
+#else
+            _screen = "backend=opengl " + ScreenFacts.Read(Window.Handle, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _graphics.SynchronizeWithVerticalRetrace).Line
+#endif
                 + string.Create(CultureInfo.InvariantCulture, $" fixed={IsFixedTimeStep} interval={GraphicsDevice.PresentationParameters.PresentationInterval} inactiveSleep={InactiveSleepTime.TotalMilliseconds} speed={Speed} period={Period} across={Across} row={Row}");
             Console.WriteLine("stripes: " + _screen);
         }
@@ -112,7 +126,7 @@ sealed class StripeRun : Game
             _sprites.Draw(_dot, new Rectangle(0, 0, Wide, 30), _read ? Color.Red : _fixed ? Color.DodgerBlue : Color.LimeGreen);
             _sprites.End();
             _sprites.Begin();
-            _sprites.DrawString(_font, _read ? "MEASURED TIME, REC" : _fixed ? "FIXED 1/60" : "MEASURED TIME", new Vector2(8, 4), Color.Black);
+            _sprites.DrawString(_font, Backend + (_read ? "  MEASURED TIME, REC" : _fixed ? "  FIXED 1/60" : "  MEASURED TIME"), new Vector2(8, 4), Color.Black);
         }
         _sprites.End();
         base.Draw(time);

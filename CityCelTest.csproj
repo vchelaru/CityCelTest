@@ -19,7 +19,7 @@
     <EmbeddedResource Include="CityChecks.cs;HeadlightShade.cs;Spread.cs;StreetChecks.cs;Tall.cs;Tour.cs" LogicalName="%(Filename)%(Extension).check" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Remove="CityGen/**;CarPhysics/**;PlanePhysics/**;Traffic/**;Online/**;Rtc/**;Daylight/**;Damage/**;Effects/**;Stories/**;Font/**;Tests/**;CityCli/**;LandMaps/**;CityWeb/**;CityWebNative/**;out/**" />
+    <Compile Remove="CityGen/**;CarPhysics/**;PlanePhysics/**;Traffic/**;Online/**;Rtc/**;Daylight/**;Damage/**;Effects/**;Stories/**;Font/**;Tests/**;CityCli/**;LandMaps/**;CityWeb/**;CityWebNative/**;Tools/**;out/**" />
     <InternalsVisibleTo Include="CityCli.Tests" />
     <InternalsVisibleTo Include="citycli" />
     <ProjectReference Include="CityGen/CityGen.csproj" />
