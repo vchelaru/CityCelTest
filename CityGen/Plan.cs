@@ -505,9 +505,11 @@ public sealed class Plan
                 if (ok) Places.Add(new(w[1], stands.Road, stands.At, stands.Side, line));
                 break;
             case "railway":
-                if (!Shape(w.Length >= 3 && w.Count(p => p == "station") <= 1, "railway <x,y> -> <x,y> [-> <x,y> ...], with the word station in place of one point where it runs past the station")) break;
-                var rails = w.Skip(1).Select(p => p == "station" ? ((double, double)?)null : Point(p)).ToArray();
-                if (ok) Railways.Add(new(rails, line));
+                // the name of a landmark in place of a point
+                string[] past = w.Skip(1).Select(p => p == "station" || Catalog.OwnType(p) is { Tracks: > 0 } ? p : "").ToArray();
+                if (!Shape(w.Length >= 3 && past.Where(p => p != "").GroupBy(p => p).All(g => g.Count() == 1), "railway <x,y> -> <x,y> [-> <x,y> ...], with the word station in place of one point where it runs past the station")) break;
+                var rails = w.Skip(1).Select((p, i) => past[i] != "" ? ((double, double)?)null : Point(p)).ToArray();
+                if (ok) Railways.Add(new(rails, past, line));
                 break;
             case "platform":
                 if (!Shape(w.Length is 2 or 3 && w[1] == "side" && (w.Length == 2 || w[2].StartsWith("width=")), "platform side [width=<m>]")) break;

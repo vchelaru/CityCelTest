@@ -125,13 +125,13 @@ def locomotive(name):
     s.done()
 
 
-def container(s, x, z, paint):
-    """A 12-foot container, 3.65 m long, with its doors in the long side."""
+def container(s, x, z, paint, mid=0, doors=(-1, 1)):
+    """A 12-foot container, 3.65 m long, with its doors in the long side. mid: its y, and doors: the long sides that can be seen."""
     long, high, half = 3.64, 2.42, 1.2
-    s.m.box((x, 0, z + high / 2), (long, 2 * half, high), paint)
-    for y in (-1, 1):
+    s.m.box((x, mid, z + high / 2), (long, 2 * half, high), paint)
+    for y in doors:
         o, n = side(y, half)
-        wall = (o + Vector((x, 0, 0)), n)
+        wall = (o + Vector((x, mid, 0)), n)
         for u in (-1.77, 1.77):
             s.slab(wall, u, z + high / 2, .1, high, .05, paint)
         for v in (.06, high - .06):
@@ -146,7 +146,7 @@ def container(s, x, z, paint):
     for way in (-1, 1):
         o, n = end(way, long / 2)
         for u in (-.8, -.4, 0, .4, .8):
-            s.slab((o + Vector((x, 0, 0)), n), u, z + high / 2, .12, high - .3, .03, paint)
+            s.slab((o + Vector((x, mid, 0)), n), u, z + high / 2, .12, high - .3, .03, paint)
 
 
 def flatcar(name, load):
@@ -175,4 +175,111 @@ def flatcar(name, load):
         for a in (-1.5, 1.5):
             for y in (-1, 1):
                 m.box((x + a, y * 1.05, deck + .015), (.26, .2, .06), "gray")            # where one is locked
+    s.done()
+
+
+# ---------------------------------------------------------------- what stands in a container yard, see buildings/freightyard.txt
+# three blocks of containers, four long and two deep: what stands on the ground, and what stands on that. None: nothing there
+BLOCKS = (
+    ((("teal", "vermilion", "teal", "teal"), ("vermilion", "teal", None, None)), (("teal", "teal", "indigo", "vermilion"), ("teal", "vermilion", "teal", None))),
+    ((("vermilion", "teal", "teal", "vermilion"), (None, None, None, "teal")), (("teal", "vermilion", "teal", "teal"), (None, "teal", "vermilion", "vermilion"))),
+    ((("teal", "teal", "vermilion", "indigo"), (None, "vermilion", None, None)), (("vermilion", "teal", "teal", "vermilion"), (None, "vermilion", "teal", None))))
+
+
+def block(name, kind):
+    """A block of containers as they wait in the yard, their doors to both lanes. 15 by 5 m."""
+    s = Site(name, (0, 0, 0))
+    for y, (low, high) in zip((-1, 1), BLOCKS[int(kind) - 1]):
+        for z, row in ((.04, low), (2.5, high)):
+            for k, paint in enumerate(row):
+                if paint:
+                    container(s, (k - 1.5) * 3.78, z, paint, y * 1.27, (y,) if z < 1 else (-1, 1))
+    s.done()
+
+
+def forklift(name, load=None):
+    """One that lifts a 12-foot container by the pockets at its foot. Its forks point to -Y. load: the color of what it carries."""
+    s = Site(name, (0, 0, 0))
+    m = s.m
+    paint = "orange"
+    for x in (-1, 1):
+        m.cyl((x * .62, -.75, .48), (x * 1.08, -.75, .48), .48, "tyre", seg=16)           # the wheels below the mast carry nearly all of it
+        m.cyl((x * 1.05, -.75, .48), (x * 1.1, -.75, .48), .24, "white", seg=12)
+        m.cyl((x * .6, 1.35, .38), (x * .96, 1.35, .38), .38, "tyre", seg=14)
+        m.cyl((x * .94, 1.35, .38), (x * .98, 1.35, .38), .19, "white", seg=12)
+    m.prism([(-.95, .35), (.95, .35), (.95, 1.05), (-.95, 1.05)], -.95, 1.5, paint)
+    m.hexa([(-1.0, 1.35, .42), (1.0, 1.35, .42), (1.0, 2.25, .5), (-1.0, 2.25, .5)], [(-1.0, 1.2, 1.5), (1.0, 1.2, 1.5), (1.0, 2.2, 1.35), (-1.0, 2.2, 1.35)], paint)      # the weight at its back
+    for x in (-1, 1):
+        s.slab((Vector((x * .95, .2, 0)), Vector((x, 0, 0))), 0, .62, 1.9, .16, .02, "black")
+    m.box((0, 2.24, .95), (1.5, .04, .16), "black")
+    # the driver's place under its roof
+    m.box((0, .65, 1.2), (.62, .6, .2), "black")
+    m.box((0, .98, 1.55), (.62, .14, .7), "black")
+    m.cyl((0, -.12, 1.3), (0, .02, 1.42), .2, "black", seg=14)
+    m.box((0, -.35, 1.25), (1.5, .3, .5), paint)
+    for x in (-.82, .82):
+        m.cyl((x, -.5, 1.05), (x, -.25, 2.45), .045, "black", seg=6)
+        m.cyl((x, 1.3, 1.4), (x, 1.1, 2.45), .045, "black", seg=6)
+    m.box((0, .42, 2.5), (1.8, 1.6, .08), paint)
+    m.box((.6, 1.0, 2.62), (.16, .16, .16), "yellow")                                       # its lamp
+    # the mast, and the forks
+    lift = .32 if load else .06
+    for x in (-.5, .5):
+        m.box((x, -1.3, 1.6), (.14, .2, 3.1), "black")
+        m.box((x * .72, -1.34, 1.55 + lift), (.1, .16, 2.9), "gray")
+    for z in (.35, 1.6, 3.05):
+        m.box((0, -1.28, z), (1.1, .12, .14), "black")
+    m.cyl((0, -1.25, .3), (0, -1.25, 2.9), .06, "chrome", seg=8)
+    m.box((0, -1.46, .5 + lift), (1.9, .08, .5), "gray")
+    for x in (-.86, .86):
+        m.box((x, -1.5, .4 + lift), (.16, .08, .8), "gray")
+        m.box((x, -2.6, .03 + lift), (.16, 2.2, .06), "gray")
+    if load:
+        container(s, 0, lift + .07, load, -2.76)
+    s.done()
+
+
+def truck(name, load):
+    """A truck for two 12-foot containers, its nose to -X. load: 0 to 2 of them. 8.6 m long."""
+    s = Site(name, (0, 0, 0))
+    m = s.m
+    m.box((.35, 0, .78), (7.9, .9, .24), "black")                                           # its frame, and the bed
+    m.box((.55, 0, .98), (7.5, 2.34, .14), "gray")
+    for x, twin in ((-3.05, False), (1.9, True), (3.15, True)):
+        for y in (-1, 1):
+            m.cyl((x, y * (.62 if twin else .82), .48), (x, y * 1.14, .48), .48, "tyre", seg=16)
+            m.cyl((x, y * 1.1, .48), (x, y * 1.16, .48), .24, "chrome", seg=12)
+    for y in (-1, 1):
+        m.box((-.5, y * 1.0, .62), (2.6, .08, .42), "white")                                # what keeps others from under it
+        m.box((-1.35, y * .74, .62), (.9, .42, .42), "gray")
+    # the cab, over the front wheels
+    m.hexa([(-4.3, -1.16, .5), (-3.35, -1.16, .5), (-3.35, 1.16, .5), (-4.3, 1.16, .5)], [(-4.3, -1.16, 1.4), (-3.35, -1.16, 1.4), (-3.35, 1.16, 1.4), (-4.3, 1.16, 1.4)], "blue")
+    m.hexa([(-4.3, -1.16, 1.0), (-3.3, -1.16, 1.0), (-3.3, 1.16, 1.0), (-4.3, 1.16, 1.0)][::1], [(-4.1, -1.1, 2.75), (-3.3, -1.1, 2.75), (-3.3, 1.1, 2.75), (-4.1, 1.1, 2.75)], "white")
+    nose = end(-1, 4.3)
+    s.slab(nose, 0, 1.25, 2.2, .3, .03, "blue")
+    s.slab(nose, 0, .72, 2.3, .34, .06, "gray")
+    for u in (-.85, .85):
+        s.slab(nose, u, .98, .36, .2, .05, "headlamp")
+    a, b = Vector((-4.235, 0, 1.55)), Vector((-4.12, 0, 2.55))                              # the windshield leans back with the cab
+    m.face([a + Vector((-.03, 1.02, 0)), a + Vector((-.03, -1.02, 0)), b + Vector((-.03, -.98, 0)), b + Vector((-.03, .98, 0))], "glassdark")
+    for y in (-1, 1):
+        s.slab(side(y, 1.13), y * 3.72, 2.05, .62, .7, .03, "glassdark")
+        m.box((-4.38, y * 1.3, 2.0), (.08, .2, .42), "black")
+    for k in range(int(load)):
+        container(s, -1.15 + k * 3.75, 1.07, ("teal", "vermilion")[k])
+    for y in (-1, 1):
+        s.slab(end(1, 4.3), y * .95, .88, .32, .14, .04, "taillight")
+    s.done()
+
+
+def bufferstop(name):
+    """Where a track ends: a beam on two bent rails, and a mound of ballast behind it. It stops what comes from -X."""
+    s = Site(name, (0, 0, 0))
+    m = s.m
+    for y in (-.62, .62):
+        m.hexa([(-.1, y - .07, 0), (.1, y - .07, 0), (.1, y + .07, 0), (-.1, y + .07, 0)], [(-.1, y - .07, 1.25), (.1, y - .07, 1.25), (.1, y + .07, 1.25), (-.1, y + .07, 1.25)], "gray")
+        m.hexa([(1.3, y - .07, 0), (1.55, y - .07, 0), (1.55, y + .07, 0), (1.3, y + .07, 0)], [(0, y - .07, 1.1), (.2, y - .07, 1.1), (.2, y + .07, 1.1), (0, y + .07, 1.1)], "gray")
+    m.box((-.2, 0, 1.0), (.22, 2.5, .42), "vermilion")
+    for u in (-.85, 0, .85):
+        s.slab(end(-1, .31), u, 1.0, .34, .42, .02, "white")
     s.done()

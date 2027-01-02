@@ -6,10 +6,11 @@ public static class Catalog
     static readonly HashSet<string> BuildingKinds = new() { "zakkyo", "ramen", "konbini", "house", "townhouse", "apartment", "machiya", "kura", "station", "shrine", "office", "warehouse", "pagoda", "school", "home", "rowhome" };
 
     static readonly HashSet<string> OtherKinds = new() { "shop", "blade", "trade", "torii", "lantern", "arch", "pole", "light", "tree", "vending", "guardrail", "railfence", "radiotower", "crane", "containers",
-        "edge", "step", "carport", "gantry", "car", "truck", "taxi", "track", "train", "traincar", "locomotive", "flatcar", "railboom", "raillamp", "rooflamp", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "can", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "mast", "firm", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth", "board", "lettering", "railsignal", "railgate", "tuft", "pampas", "flowers", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence", "skerry", "buoy", "floats", "trawler", "planter", "shopbench", "cumulus", "castle", "culvert" };
+        "edge", "step", "carport", "gantry", "car", "truck", "taxi", "track", "train", "traincar", "locomotive", "flatcar", "bufferstop", "freightbox", "forklift", "freighttruck", "railboom", "raillamp", "rooflamp", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "can", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "mast", "firm", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth", "board", "lettering", "railsignal", "railgate", "tuft", "pampas", "flowers", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence", "skerry", "buoy", "floats", "trawler", "planter", "shopbench", "cumulus", "castle", "culvert" };
     /// <summary>What can stand around a landmark of the buildings folder.</summary>
     public static readonly string[] Things = { "tree_1_7", "tree_2_7", "tree_1_10", "tree_2_10", "tree_1_14", "tree_2_14", "lantern", "torii", "railfence", "guardrail", "vending_red", "vending_blue", "car", "taxi", "truck",
-        "boat", "ship", "containers_1", "containers_2", "containers_3", "planter", "shopbench" };
+        "boat", "ship", "containers_1", "containers_2", "containers_3", "planter", "shopbench",
+        "freightbox_1", "freightbox_2", "freightbox_3", "forklift", "forklift_teal", "freighttruck_0", "freighttruck_1", "freighttruck_2", "lamp" };
     /// <summary>What gives way to a car and to a strong wind and stands before a house: never a part of the house's model. Any building of the buildings folder can put these before its front wall.</summary>
     public static readonly string[] Loose = { "planter", "shopbench" };
     public static bool IsLoose(string name) => Array.IndexOf(Loose, name) >= 0;
@@ -169,6 +170,11 @@ public static class Catalog
             case "radiotower": return new[] { Box(-12, -12, .95, .95), Box(12, -12, .95, .95), Box(-12, 12, .95, .95), Box(12, 12, .95, .95), Box(0, 0, 4.2, 4.2) };
             case "crane": return new[] { Box(-7, -5, .9, .9), Box(7, -5, .9, .9), Box(-7, 5, .9, .9), Box(7, 5, .9, .9) };
             case "containers": return new[] { Box(0, 0, 3.05, 1.22) };
+            case "freightbox": return new[] { Box(0, 0, 7.5, 2.5) };
+            case "forklift": return new[] { part.Length > 1 ? new Rect(-1.83, -4, 1.83, 2.25) : new Rect(-1.1, -3.7, 1.1, 2.25) };
+            case "freighttruck": return new[] { Box(0, 0, 4.35, 1.2) };
+            case "flatcar": return new[] { Box(0, 0, 9.8, 1.25) };           // one that stands. Those of a train are bodies of their own
+            case "bufferstop": return new[] { new Rect(-.35, -1.25, 1.55, 1.25) };
             case "gantry": return new[] { Box(5, 0, .25, .25) };
             case "car": return new[] { Box(0, 0, 1.5, .74) };
             case "truck": return new[] { Box(0, 0, 1.65, .74) };

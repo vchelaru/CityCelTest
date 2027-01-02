@@ -507,6 +507,14 @@ def piece(name):
         freight.locomotive(name)
     elif kind == "flatcar":                      # by what it carries
         freight.flatcar(name, a[0])
+    elif kind == "freightbox":                   # a block of containers in a yard, one of three
+        freight.block(name, a[0])
+    elif kind == "forklift":                     # with a container of this color, or without
+        freight.forklift(name, a[0] if a else None)
+    elif kind == "freighttruck":                 # with so many containers
+        freight.truck(name, a[0])
+    elif kind == "bufferstop":
+        freight.bufferstop(name)
     elif kind in ("railsignal", "railgate"):     # where a street crosses the rails, with the barrier up. Its driver sees it from the south
         japan.crossing(name, 0, 0, 1 if kind == "railsignal" else -1, 3.4, False, kind == "railsignal", arm=False)
     elif kind == "railboom":                     # its barrier, on the hinge

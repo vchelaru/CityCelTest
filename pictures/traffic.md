@@ -4,6 +4,9 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-traffic/freightyard.jpg"><img src="2027-01-02-traffic/freightyard.jpg" width="480" alt="A freight yard beside the railway: loading tracks with buffer stops, containers, forklifts, trucks and the office, by day and at night. In the test town Minato of Tests/freight_town.txt"></a><br>
+A freight yard beside the railway: loading tracks with buffer stops, containers, forklifts, trucks and the office, by day and at night. In the test town Minato of Tests/freight_town.txt
+
 <a href="2027-01-02-traffic/platform.jpg"><img src="2027-01-02-traffic/platform.jpg" width="480" alt="A platform behind the station, as long as the train, with a roof, benches, lamps and the name of the station: by day, with a train, at night and from above. Made from a few numbers, in the test world"></a><br>
 A platform behind the station, as long as the train, with a roof, benches, lamps and the name of the station: by day, with a train, at night and from above. Made from a few numbers, in the test world
 

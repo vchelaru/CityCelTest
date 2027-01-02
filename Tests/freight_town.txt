@@ -1,0 +1,11 @@
+# The freight town of the tests: a small town with a station and a freight yard on one railway. No town of city.txt is in it, and it never changes with them.
+
+hub Minato 港 at 0,0
+road Hon    main   -80,0   -> 560,0
+road Tate   street 40,0    -> 40,-130
+road Ura    street 40,-130 -> 180,-130
+road Mage   street 180,0   -> 180,-130
+landmark station on Hon at 110 south
+platform side
+landmark freightyard on Hon at 360 south
+railway -78,-60 -> station -> 200,-32 -> freightyard -> 500,-41 -> 556,-41

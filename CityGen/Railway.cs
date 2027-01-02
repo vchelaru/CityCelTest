@@ -1,7 +1,13 @@
 namespace CityGen;
 
-/// <summary>A railway as the plan writes it. A point that is null stands for the straight track behind the station.</summary>
-public sealed record RailwayPlan((double X, double Y)?[] Through, Written Line);
+/// <summary>A railway as the plan writes it. A point that is null stands for the straight track behind a landmark, whose type is in Past at the same place: the station, or one with loading tracks.</summary>
+public sealed record RailwayPlan((double X, double Y)?[] Through, string[] Past, Written Line)
+{
+    public bool Station => Past.Contains("station");
+}
+
+/// <summary>A loading track beside a railway: it comes off it, runs along it, and ends in a buffer stop. Wagons stand on it between From and To.</summary>
+public sealed record Siding(Curve Line, double From, double To);
 
 /// <summary>Where a street runs over the rails: at U along the street and V along the rails. Reach: from U to where both curbs are past the bed, and Along: from V to where the bed is past both sidewalks.</summary>
 public sealed record LevelCrossing(Road Road, double U, double Reach, double V, double Along);
@@ -15,7 +21,7 @@ public sealed class Railway
     public const double Half = 1.9, Land = 2.1;
     const double Tightest = 100;
     /// <summary>From the front of the station's land to the middle of the rails: right behind it, or behind its platform.</summary>
-    internal static double Behind(Plan plan) => plan.Platform is { } p ? CityBuilder.StationDepth + p.Width + Platform.Edge : 13.6;
+    internal static double Behind(Plan plan, string type = "station") => Catalog.OwnType(type) is { } own ? own.LandDepth + Half + own.Tracks * RailRules.Apart : plan.Platform is { } p ? CityBuilder.StationDepth + p.Width + Platform.Edge : 13.6;
     /// <summary>Its middle, as a road that isn't one of the town's.</summary>
     public readonly Road Line;
     public readonly List<LevelCrossing> Crossings = new();
@@ -39,21 +45,25 @@ public sealed class Railway
     public const double Stands = Top - .24;
     /// <summary>The plan leads it past the station.</summary>
     internal bool Passes { get; private init; }
+    /// <summary>The landmarks that it leads it past.</summary>
+    internal string[] Past { get; private init; } = [];
+    public readonly List<Siding> Sidings = new();
 
     Railway(Road line) => Line = line;
 
-    /// <summary>station: a place behind the station, by its meters along the front and away from it.</summary>
+    /// <summary>station: a place behind the station or another landmark, by its meters along the front and away from it.</summary>
     internal static Railway? Build(RailwayPlan p, Plan plan, Crossings meetings, Func<LandmarkPlan, double, double, (double X, double Y)> station, List<Mistake> mistakes)
     {
         void Bad(FormattableString why) => mistakes.Add(new(p.Line, FormattableString.Invariant(why)));
-        var stop = plan.Landmarks.Find(l => l.Type == "station");
         var through = new List<(double X, double Y)>();
         for (int i = 0; i < p.Through.Length; i++)
         {
             if (p.Through[i] is { } point) { through.Add(point); continue; }
-            if (stop == null) { Bad($"the railway runs past the station, and this hub has none: add a line 'landmark station on ...'"); return null; }
-            // straight as far as the train stands there, from the end that is closer to where it comes from
-            var track = Enumerable.Range(-2, 6).Select(k => station(stop, k * 10, Behind(plan))).ToList();
+            string type = p.Past[i];
+            if (plan.Landmarks.Find(l => l.Type == type) is not { } stop) { Bad($"the railway runs past the {type}, and this hub has none: add a line 'landmark {type} on ...'"); return null; }
+            // straight as far as the train stands there, or as the land of the landmark reaches, from the end that is closer to where it comes from
+            int reach = Catalog.OwnType(type) is { } its ? (int)Math.Ceiling(its.LandWidth / 20) : 0;
+            var track = (reach > 0 ? Enumerable.Range(-reach, 2 * reach + 1) : Enumerable.Range(-2, 6)).Select(k => station(stop, k * 10, Behind(plan, type))).ToList();
             var (from, to) = (i > 0 ? p.Through[i - 1] : null, i + 1 < p.Through.Length ? p.Through[i + 1] : null);
             if (from is { } f ? Far(f, track[0]) > Far(f, track[^1]) : to is { } t && Far(t, track[0]) < Far(t, track[^1])) track.Reverse();
             through.AddRange(track);
@@ -67,7 +77,7 @@ public sealed class Railway
             return null;
         }
 
-        var made = new Railway(line) { Passes = p.Through.Contains(null) };
+        var made = new Railway(line) { Passes = p.Station, Past = p.Past };
         foreach (var r in plan.Roads)
         {
             foreach (var (u, v) in CityGen.Crossings.Places(r, line))

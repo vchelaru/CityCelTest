@@ -79,6 +79,8 @@
 #   railway -340,-105 -> -45,-23 -> station -> 130,-21 -> 430,-60. Every street that it meets gets a level crossing by itself.
 #   It needs level ground, bends of 100 m radius or more, and 40 degrees or more to the streets. Let its ends lie behind houses or
 #   trees, inside the town. Without this line a station has its own rails, 140 m straight to each side, which no street can cross.
+#   The name of a landmark with loading tracks, such as freightyard, stands for the track behind that one in the same way. Its tracks come off the
+#   railway by themselves, at the end of its land where no street crosses for 75 m. Example: Tests/freight_town.txt
 # platform side [width=<m>]          a platform between the station and those rails, 3 m wide if nothing else is said
 #   As long as the train that stops there, with a roof, benches, lamps and the name of the station. The rails move away from the station for it.
 #
