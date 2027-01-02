@@ -79,6 +79,11 @@ sealed class NightLights : IDisposable
     bool _shines;
     /// <summary>For a mark: HeadlightShade.About for the headlights of the driven car as Cars last drew them. place: from the origin of that call.</summary>
     public string Headlights(Flat place) => _shines ? _shade.About(place) : "";
+    Vector2 _middle;
+    /// <summary>For a mark: how far outside of the picture of the lamp light a place is, where no lamp lights the ground. Nothing inside of it. place: from the origin of the last Prepare.</summary>
+    public string Lamps(Flat place) => Outside(new Vector2((float)place.X, (float)place.Y) - _middle);
+    /// <summary>The same, for a place as seen from the middle of that picture.</summary>
+    public static string Outside(Vector2 place) => MathF.Max(MathF.Abs(place.X), MathF.Abs(place.Y)) - Wide / 2 is > 0 and var far ? FormattableString.Invariant($", lamp light: its picture ends {far:F0} m before this") : "";
     readonly HeadlightShade _shade = new(), _beamShade = new(96, .36f);              // the beams of traffic are nowhere wider than that
     readonly RenderTarget2D _free;
     readonly DynamicVertexBuffer _columns;
@@ -464,6 +469,7 @@ sealed class NightLights : IDisposable
         Vector4 closer = View(1), closest = View(2);
         _nearView.SetValue(new Vector4(closer.X, closer.Y, closest.X, closest.Y));
         _view.SetValue(View(0));
+        _middle = new(View(0).X, View(0).Y);
         int draws = 0;
         if (_shaded)
         {

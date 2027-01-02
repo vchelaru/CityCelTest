@@ -26,6 +26,12 @@ public class FlyTests
         Assert.InRange(Of(Line("S:"), @"([-\d.]+) m high"), 25, 90);
         Assert.InRange(Of(Line("A:"), @"bank ([-\d]+)"), 30, 50);
         Assert.InRange(Of(Line("nothing:"), @"climbs ([-\d.]+)"), -1, 1);
+        // at full engine down to the ground and along it, and up again only when it is pulled (#100)
+        Assert.StartsWith("full W: down True", Line("full W:"));
+        Assert.InRange(Of(Line("full W held:"), @"up to ([-\d.]+) m"), -.3f, .6f);
+        Assert.InRange(Of(Line("stick forward held:"), @"([-\d.]+) m high"), -.3f, .6f);
+        foreach (string pulled in new[] { "full S:", "stick back again:" }) Assert.InRange(Of(Line(pulled), @"([-\d.]+) m high"), 20, 90);
+        foreach (string step in new[] { "full W held:", "full S:", "stick forward held:", "stick back again:" }) Assert.Contains("fades (0, False", Line(step));
         Assert.InRange(Of(Line("Down brakes:"), @"([\d.]+) m/s"), 0, .5f);
         Assert.Contains("fades (0, False", Line("Down brakes:"));
         Assert.InRange(Of(Line("dial:"), @"km/h (-?\d+) m [^;]*;") - Of(Line("dial:"), @"; (-?\d+) over the sea"), -2, 2);
@@ -41,6 +47,24 @@ public class FlyTests
         Assert.InRange(Of(Line("own in the air"), @"([\d.]+) m from where"), 0, 14);
     }
 
+    // the picture and the steps of the plane meet only in a game: no picture may show the hit (#101)
+    [Fact]
+    public void It_is_dark_before_a_hit_and_stays_light_when_a_late_turn_clears_the_house()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50 skyline=towers\nroad Main main 0,0 -> 400,0", here: false);
+        var (text, code) = f.Draw(["fly-late", Environment.GetEnvironmentVariable("PICTURES") ?? ""]);
+        Assert.True(code == 0, text);
+        var said = text.Split('\n').Select(l => l.Split(": ", 2)).Where(l => l.Length == 2).ToDictionary(l => l[0], l => l[1]);
+        foreach (string into in new[] { "wall", "corner without a turn" })
+        {
+            Assert.True(said[into].StartsWith("crash True"), text);
+            Assert.All(said[into].Split("; ").Where(p => p.EndsWith("inside")), p => Assert.Contains("light 0 ", p));
+            Assert.True(said[into].Contains("light 0"), text);
+        }
+        Assert.StartsWith("crash False", said["corner"]);
+        Assert.DoesNotContain("inside", said["corner"]);
+    }
+
     [Fact]
     public void A_wreck_of_a_car_leaves_nothing_on_the_plane_and_comes_back_as_it_was_left()
     {
@@ -54,6 +78,24 @@ public class FlyTests
         foreach (string step in new[] { "plane", "after the fade" }) Assert.Equal("flies True, steams False, blinks False, dial False, " + kept, said[step]);
         foreach (string step in new[] { "back on the ground", "back from the air", "back with R" }) Assert.Equal("flies False, steams True, blinks True, dial True, " + kept, said[step]);
         Assert.Equal("True", said["a last hit is shown before"]);
+    }
+
+    /// <summary>More than 1 km from where the flight began: it stands again beside the crash, twice, and the keys take it off from there.</summary>
+    [Fact]
+    public void After_a_crash_it_stands_near_it_and_takes_off_again()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 400,0", here: false);
+        var (text, code) = f.Draw(["fly-crash", Environment.GetEnvironmentVariable("PICTURES") ?? "", "-600,-600,3.9", "500,200,30,o2u"]);
+        Assert.True(code == 0, text);
+        var lines = text.Split('\n');
+        foreach (string line in lines[1..3])
+        {
+            Assert.True(line.Contains("crash="), text);
+            Assert.Matches(@"crash=(4[89]\d|5[0-4]\d)\.\d,(1[89]\d|2[0-4]\d)\.\d ", line);
+            Assert.InRange(float.Parse(System.Text.RegularExpressions.Regex.Match(line, @" away=(\d+) ").Groups[1].Value), 0, 100);
+            Assert.EndsWith("fades False, 0.0 m/s, 0.0 m high", line);
+        }
+        Assert.StartsWith("up again: True", lines[3]);
     }
 
     [Fact]

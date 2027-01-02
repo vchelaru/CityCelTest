@@ -13,7 +13,7 @@ public sealed class PlaneAhead(PlaneValues values)
     public const float Hard = 4.5f;
     /// <summary>m that a wheel may be below the water.</summary>
     const float Wades = .4f;
-    const int Every = 2, EveryCar = 4;           // steps of the copy from one look at the world, and at the vehicles, to the next: 1 and 2 m at full speed
+    const int Every = 1, EveryCar = 4;           // steps of the copy from one look at the world, and at the vehicles, to the next. At every second step it missed a wing tip that only grazes a corner, which is in it for less than a meter
     /// <summary>s before a hit that the flight ends: 13 m at 65 m/s and 8 m at 40. The picture needs them to get dark in no fewer than four pictures at 30 a second, see CityPlane.Crash.</summary>
     public const float Darkens = .2f;
     const float Late = .13f;                     // s before a hit from which on no hand moves the stick in time, and the picture still gets dark in more than one step

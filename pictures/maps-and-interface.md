@@ -4,6 +4,18 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-maps-and-interface/clock-money-shop.jpg"><img src="2027-01-01-maps-and-interface/clock-money-shop.jpg" width="480" alt="A shop shows the money in the same plate, without a label"></a><br>
+A shop shows the money in the same plate, without a label
+
+<a href="2027-01-01-maps-and-interface/clock-money-talk.jpg"><img src="2027-01-01-maps-and-interface/clock-money-talk.jpg" width="480" alt="While somebody talks the clock hides and the money is at the top"></a><br>
+While somebody talks the clock hides and the money is at the top
+
+<a href="2027-01-01-maps-and-interface/clock-money-whole.jpg"><img src="2027-01-01-maps-and-interface/clock-money-whole.jpg" width="480" alt="The clock and the money beside the goal of a quest and a notice"></a><br>
+The clock and the money beside the goal of a quest and a notice
+
+<a href="2027-01-01-maps-and-interface/clock-money-before-after.jpg"><img src="2027-01-01-maps-and-interface/clock-money-before-after.jpg" width="480" alt="The clock and the money as two plates of one width with the rim of the dials, before and after"></a><br>
+The clock and the money as two plates of one width with the rim of the dials, before and after
+
 <a href="2027-01-01-maps-and-interface/wrapup-title-orange.jpg"><img src="2027-01-01-maps-and-interface/wrapup-title-orange.jpg" width="480" alt="The title of the wrap-up is orange, as that of the goal: yellow is money only. Above: before"></a><br>
 The title of the wrap-up is orange, as that of the goal: yellow is money only. Above: before
 

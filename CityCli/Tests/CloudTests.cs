@@ -346,9 +346,14 @@ public class CloudTests
                     foreach (float up in new[] { 0, .1f, .2f, .4f, .7f, 1 })
                     {
                         float sky = float.Lerp(Bright(look.Sky[(int)Math.Min(up * 20, Look.Bands - 1)]), Bright(air.ToNumerics()), haze.OnSky * float.Lerp(1, Plan.SkyVeil * Clouds.Rains(storm), Rises(.15f, .8f, up)));
-                        float seen = float.Lerp(cloud, Bright(air.ToNumerics()), haze.OnClouds * float.Lerp(1, Plan.Veil, Rises(.04f, .22f, up)));
-                        // as the layer closes there is less and less open sky to see it before
-                        Assert.True(seen <= sky + .02f + .1f * Plan.Closed(now.Much), $"{hour} h, sky {cloudy}, rain {rain}, up {up}: cloud {seen}, sky {sky}");
+                        // at any height it may be close, with little of the haze, or far away, with all of it
+                        foreach (float share in new[] { Plan.Veil, 1 })
+                        {
+                            float seen = float.Lerp(cloud, Bright(air.ToNumerics()), haze.OnClouds * (share < 1 ? share : haze.Shown.Most));
+                            // as the layer closes there is less and less open sky to see it before
+                            // and a hazy one is as bright as the haze, which in light rain is a little brighter than the open sky high up
+                            Assert.True(seen <= sky + (share < 1 ? .02f : .08f) + .1f * Plan.Closed(now.Much), $"{hour} h, sky {cloudy}, rain {rain}, up {up}, share {share}: cloud {seen}, sky {sky}");
+                        }
                     }
                 }
     }
@@ -519,14 +524,15 @@ public class CloudPictureTests
 
     /// <summary>The user: "the hills in the background get foggy when the rain turns on, but the clouds themselves do not".</summary>
     [Fact]
-    public void Rain_hides_low_clouds_as_much_as_the_land_under_them()
+    public void Rain_hides_clouds_as_much_as_land_that_is_as_far_away()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
         var (text, code) = f.Draw("rain-veil");
         Assert.True(code == 0, text);
         var left = text.Split(' ').Select(int.Parse).ToArray();          // percent of the contrast: of the land, the clouds over it, and those high up
         Assert.True(Math.Abs(left[0] - left[1]) < 20, text);          // the haze lies a little thicker in low valleys
-        Assert.True(left[2] > left[1] + 5 && left[2] < 90, text);
+        // mark 127, "Why are these clouds not behind haze?": those overhead are farther away than the end of the rain's haze too, and had a quarter of it
+        Assert.True(Math.Abs(left[2] - left[1]) < 10, text);          // 0 10 8. With a quarter of the haze for those high up: 0 17 78
     }
 
     /// <summary>The user saw shreds of the cloud that the eye was in.</summary>

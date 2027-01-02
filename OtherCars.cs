@@ -41,7 +41,7 @@ sealed class OtherCars(Party party, Car car)
         public readonly List<(double When, Flat Took)> Took = [];                        // by the own car
         public readonly Queue<(double When, double X, double Y)> Was = [];              // told, in the last Steady
         public readonly Queue<(double When, float Speed)> Meets = [];                   // how fast the two came closer to each other, in the last moments
-        public double Shoved = double.NegativeInfinity;
+        public double Shoved = double.NegativeInfinity, Hit = double.NegativeInfinity;      // Hit: its plane was about to touch something here
         public Rate Shoves = new(Hardest / 4, Hardest);
         public double Pushed = double.NegativeInfinity;  // a thing here, the last time
         public (double When, Flat Theirs) Touch = (double.NegativeInfinity, default);   // the last time that the own car met it, and the way of the push into it, in its own directions
@@ -81,6 +81,26 @@ sealed class OtherCars(Party party, Car car)
         for (int n = 0; n < _all.Length; n++) if (n != party.Number) Move(n, _all[n], things, things.GuestAt(n));
     }
 
+    const double HitHides = .3;                          // s
+    const float HitAhead = .06f;                         // s
+    readonly PlanePhysics.PlaneAhead _ahead = new(PlanePhysics.PlaneValues.Cessna172);
+    static readonly float PlaneStands = PlanePhysics.Airplane.StandsOn(PlanePhysics.PlaneValues.Cessna172);
+
+    /// <summary>Whether a plane, where it is shown, is about to hit something hard. Nobody is to see that. Its own computer tells that it is away before, but close by it is shown where it should be by now, guessed,
+    /// and what its pilot didn't see coming is told only with the hit.</summary>
+    bool HitsSoon(in Pose p, Flat origin)
+    {
+        if (p.Velocity.Length() < PlanePhysics.PlaneAhead.Hard) return false;
+        var near = car.World.From(origin);
+        for (float t = 0; t <= HitAhead; t += HitAhead / 3)
+        {
+            var q = p.Later(t);
+            var turn = Turn.CreateFromAxisAngle(Flat3.UnitZ, q.Heading) * Turn.CreateFromAxisAngle(Flat3.UnitY, q.Pitch) * Turn.CreateFromAxisAngle(Flat3.UnitX, q.Roll);
+            if (_ahead.Hit(new(On(q, origin), q.Height + PlaneStands, turn, q.Velocity, default, Origin: origin), near, out _) > PlanePhysics.PlaneAhead.Hard) return true;
+        }
+        return false;
+    }
+
     void Move(int number, One o, Movables things, int body)
     {
         if (party[number]?.Car is not { Any: true } told)
@@ -96,7 +116,8 @@ sealed class OtherCars(Party party, Car car)
         told.Meets(Flat.Distance(On(told.Newest, mine.Origin), mine.Position), car.Motion.Velocity.Length());
         var was = o.Net;
         var net = o.Net = told.Show(_time);
-        if (o.Hides = net.Away || told.Newest.Away)
+        if (net.Flies && HitsSoon(net, mine.Origin)) o.Hit = _time;
+        if (o.Hides = net.Away || told.Newest.Away || net.Flies && _time - o.Hit < HitHides)
         {
             if (!o.There) return;
             things.Settle(body);

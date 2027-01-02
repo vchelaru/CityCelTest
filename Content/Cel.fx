@@ -1183,7 +1183,7 @@ float3 UnderLamps(float3 world, float3 n, float3 painted, float3 color, float fl
     if (pools)
     {
         // a wall takes the light that lies on the ground before it, less the higher it is
-        float2 on = world.xy + n.xy * .9, at = clamp((on - LightView2.xy) * LightView2.z, -.499, .499);
+        float2 on = world.xy + n.xy * .9, wide = (on - LightView2.xy) * LightView2.z, at = clamp(wide, -.499, .499);
         float2 closer = (on - LightNear.xy) * LightView2.z * 4, closest = (on - LightNear.zw) * LightView2.z * 16;
         float part = 0;
         if (max(abs(closer.x), abs(closer.y)) < .49) { at = closer; part = 1; }
@@ -1193,6 +1193,8 @@ float3 UnderLamps(float3 world, float3 n, float3 painted, float3 color, float fl
         float f = max(l.r, max(l.g, l.b));
         float3 hue = l.rgb / max(f, .004);
         f *= saturate(1.15 - max(up, 0) / 4.6) * step(-2.5, up) * step(-.4, n.z) * Windows.z;
+        // the picture ends, and the light with it over its last 16 m: what lies farther out would take the pixel at its edge, and a lamp there lit a streak to the horizon
+        f *= saturate((.5 - max(abs(wide.x), abs(wide.y))) * 32);
         float less = (1 - LampLight) * .34;
         // some of the night stays in it: light alone, this dim, would be brown
         lamp = (paint * hue * float3(1.05, 1, .90) * (Hard(f, .12 + less) * .31 + Hard(f, .52 + less) * .27) + color * .34) * lerp(.65, 1, min(LampLight, 1.6)) * step(.12 + less, f + fwidth(f));
@@ -1827,12 +1829,12 @@ CloudOut CloudVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 pl
     return o;
 }
 
-float4 CloudWet;                    // the haze of the rain on them, as Air is on the land, w: how much of it there is high overhead. z is 0 without rain
+float3 CloudWet;                    // the haze of the rain on them, as Air is on the land. z is 0 without rain
 
-// How much haze lies over a cloud. In rain as much as over a hill at the same distance, and less high up, so that the large shapes stay
-float CloudHaze(float d, float up)
+// How much haze lies over a cloud. In rain as much as over a hill at the same distance, wherever it stands in the picture and from any height of the eye
+float CloudHaze(float d)
 {
-    float wet = (1 - exp(min(CloudWet.x - d, 0) * CloudWet.y)) * CloudWet.z * lerp(1, CloudWet.w, smoothstep(.04, .22, up));
+    float wet = (1 - exp(min(CloudWet.x - d, 0) * CloudWet.y)) * CloudWet.z;
     return max((1 - exp(min(CloudAir.x - d, 0) * CloudAir.y)) * CloudAir.z, wet);
 }
 
@@ -1840,7 +1842,7 @@ float CloudHaze(float d, float up)
 float3 CloudFar(float3 c, float3 p)
 {
     float d = length(p);
-    c = lerp(c, AirColor, CloudHaze(d, p.z / d));
+    c = lerp(c, AirColor, CloudHaze(d));
     return lerp(c, lerp(SkyHazed(SkyBands(p / d), p.z / d), AirColor, saturate(CoverFrom.w / 1.1)), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
 }
 
@@ -2037,7 +2039,7 @@ float4 CoverPS(SkyOut i) : COLOR0
     color = Flashed(color, Eye + ray * d);
     // the line around a gap, as around a cloud
     color = lerp(CloudRim, color, max(saturate(edge / e - 1.5 * LineScale * 2), smoothstep(2500, 7000, d)));
-    color = lerp(color, AirColor, CloudHaze(d, ray.z));
+    color = lerp(color, AirColor, CloudHaze(d));
     // far away it is all haze, over as much of the sky as it covers: there clouds turn into the same, see CloudFar
     float far = smoothstep(CloudAir.w * .3, CloudAir.w * .62, d);
     return float4(lerp(color, AirColor, far), lerp(saturate(edge / e + .5), saturate(CoverFrom.w / 1.1), far));

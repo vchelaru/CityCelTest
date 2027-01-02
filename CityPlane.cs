@@ -9,7 +9,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The plane that the player can choose with G, as another car. It flies by PlanePhysics. The car is carried along, unseen, see Car.Carried: so the land, the traffic, the weather and the map go by the plane without knowing of it.
-/// A crash is never shown: PlaneAhead sees it coming, the picture is black before, and then the plane stands whole where this flight began. PLANE.md has what was decided.
+/// A crash is never shown: PlaneAhead sees it coming, the picture is black before, and then the plane stands whole on the nearest place from which it can take off, see PlaneAgain. PLANE.md has what was decided.
 /// </summary>
 public sealed partial class CityGame
 {
@@ -27,7 +27,7 @@ public sealed partial class CityGame
         public EasyPilot Pilot;
         public PlaneKeys Keys;
         public Stick Stick;                                             // what they came to in the last step
-        public (Flat Position, float Heading, float Height) Home;       // where the plane stood last, in the world: there it stands again after a crash
+        public (Flat Position, float Heading, float Height) Home;       // where the plane stood last, in the world: there it stands again after a crash when no place is found
         public (Flat Position, float Heading, float Height) CarLeft;    // where the player left the car
         public long Steps;
         public int Helps;                                               // lines "plane help" since the last line "plane at"
@@ -38,6 +38,12 @@ public sealed partial class CityGame
         public float Darkens;                                           // how much darker it gets in a second, once a crash is coming
         public float Black;                                             // s that it is black already
         public bool Gone;                                               // nobody sees it: between the crash and the new start
+        public IEnumerator<bool>? Again;                                // looks for the place where it stands again, see AfterCrash
+        public ((Flat Position, float Heading, float Height) Spot, string Said) Next;      // in the world: what it found, and its line in the recording
+        public double Took;                                             // ms of work for it, and in how many frames
+        public int Frames;
+        public string Did = "";                                     // what was done by which second of black, for the recording
+        public Flat? Over;                                              // in the world: where it looks now, if that is far from the crash. The land is made there
     }
     Flight? _flight;
     float _planeDark;                                                   // 0 to 1, as _dark
@@ -122,7 +128,8 @@ public sealed partial class CityGame
         var f = _flight!;
         f.Plane.World = _car.World;
         f.Plane.Place(spot.Position, spot.Heading, spot.Height, _origin);
-        (f.Pilot, f.Keys, f.Stick, f.Darkens, f.Black, f.Gone) = (default, default, default, 0, 0, false);         // the engine is off
+        (f.Pilot, f.Keys, f.Stick, f.Darkens, f.Black, f.Gone) = (default, default, default, 0, 0, false);
+        (f.Again, f.Over, f.Took, f.Frames, f.Did) = (null, null, 0, 0, "");         // the engine is off
         f.Home = (f.Plane.Latest.InWorld, spot.Heading, spot.Height);
         _put++;
         _effects.Clear();
@@ -130,7 +137,8 @@ public sealed partial class CityGame
         float low = p.Height - f.Plane.Stands;
         _rise.Place(low, 0);
         _lookYaw = spot.Heading;
-        Orbit(float.PositiveInfinity);
+        // not by Orbit: the car comes here only with the next step, and a mountain where it still is would lift the eye as high
+        _planeCamera.Turn(_near, spot.Position, low, default, -new Flat(MathF.Cos(spot.Heading), MathF.Sin(spot.Heading)), PlaneDistance, PlaneHigh, 0, float.PositiveInfinity);
         _ride.Placed();
         _rays.Jump();
     }
@@ -273,14 +281,131 @@ public sealed partial class CityGame
             if (f.Darkens == 0 && _planeDark > 0) _planeDark = Math.Max(_planeDark - step / PlaneComesBack, 0);
             return;
         }
-        if ((f.Black += step) < StaysBlack) return;
-        // PROVISIONAL, see PLANE.md: back to where this flight began
+        f.Black += step;
+        f.Again ??= AfterCrash(f).GetEnumerator();
+        // nobody sees these frames, but the others in a game together wait for them
+        long from = System.Diagnostics.Stopwatch.GetTimestamp();
+        bool more;
+        while ((more = f.Again.MoveNext()) && !f.Again.Current && System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds < SearchesEach) { }
+        f.Took += System.Diagnostics.Stopwatch.GetElapsedTime(from).TotalMilliseconds;
+        f.Frames++;
+        if (more || f.Black < StaysBlack) return;
+        var (spot, said) = f.Next;
+        f.Over = null;
+        PlaneStoodAgain = FormattableString.Invariant($"{said} took={f.Took:F0} frames={f.Frames} black={f.Black:F1}{(f.Did == "" ? "" : " done=" + f.Did[1..])}");
+        StandPlane((spot.Position - _origin, spot.Heading, spot.Height));
+        Session?.Note("plane again " + PlaneStoodAgain);
+    }
+
+    /// <summary>For tests: the line of the recording about the last place after a crash.</summary>
+    internal string? PlaneStoodAgain;
+    const int Elsewhere = 4;                                            // places of each kind around which it looks when there is none near the crash
+    const float AroundField = 200;                                     // m
+    const float SearchesMost = 5;                                       // s of black after which it begins with no other place, and goes back to where it stood last
+
+    /// <summary>Looks for the place after a crash, in short steps, and leaves it in Next. True: no more in this frame, the land is being made.
+    /// Around the crash first. Then around the closest land that is level by its plan, then around the closest roads. At last where the plane stood before.</summary>
+    IEnumerable<bool> AfterCrash(Flight f)
+    {
+        var s = f.Plane.Latest;
+        var crash = s.InWorld;
+        bool Land(Flat origin, Flat p) => _source.Regions.Any(r => r.Land.Grow(-12).Contains((double)p.X + origin.X, (double)p.Y + origin.Y));
+        IEnumerable<PlaneAgain.Place?> Around(Flat origin, Flat at) =>
+            PlaneAgain.Search(_car.World, _car.Things, origin, at, s.Heading, f.Plane.Values, f.Plane.Wind, [.. OtherPlaces().Select(o => o + (_origin - origin))], p => Land(origin, p));
+        void Did(string what) => f.Did += FormattableString.Invariant($",{what.Replace(' ', '_')}:{f.Black:F1}");
+        bool Take(PlaneAgain.Place? found, Flat origin, string step)
+        {
+            if (found is not { } p) return false;
+            var at = origin + p.Position;
+            f.Next = ((at, p.Heading, p.Height), FormattableString.Invariant($"crash={crash.X:F1},{crash.Y:F1} at={at.X:F1},{at.Y:F1} away={Flat.Distance(crash, at):F0} free={p.Free:F0} step={step}{p.Step}{(p.Road ? " road" : "")}"));
+            return true;
+        }
+        // where it isn't there yet the land looks level and empty
+        while (!_surroundings!.Comes(new(crash, 0))) yield return true;
+        foreach (var place in Around(s.Origin, s.Position))
+        {
+            if (Take(place, s.Origin, "")) yield break;
+            yield return false;
+        }
+        Did("near");
+        foreach (string kind in new[] { "field", "road" })
+        {
+            var looked = new List<Flat> { crash };
+            foreach (var places in kind == "field" ? LevelLand(f, crash, s.Heading) : Spots(crash).Select(found => found == null ? null : Array.ConvertAll([.. found.OrderBy(p => p.Far)], p => p.Spot.Position)))
+            {
+                if (f.Black > SearchesMost) break;
+                if (places == null) { yield return true; continue; }
+                Did($"{kind}s {places.Length}");
+                foreach (var there in places)
+                {
+                    if (looked.Count > Elsewhere || f.Black > SearchesMost) break;
+                    if (kind == "road" && looked.Any(l => Flat.Distance(l, there) < PlaneAgain.Reach * .8f)) continue;
+                    looked.Add(there);
+                    f.Over = there;
+                    while (!_surroundings!.Comes(new(there, 0))) yield return true;
+                    Did("land");
+                    var origin = CarPhysics.Car.Near(there);
+                    foreach (var place in Around(origin, there - origin))
+                    {
+                        if (Take(place, origin, FormattableString.Invariant($"{kind}{looked.Count - 1}-"))) yield break;
+                        yield return false;
+                    }
+                    Did($"{kind}{looked.Count - 1}");
+                }
+            }
+        }
         var (at, heading, height) = f.Home;
-        Need(at);
-        var near = _car.World.From(_origin);
-        var spot = PlaneSpot.Find(near, _car.Things, _origin, at - _origin, heading, height, f.Plane.Values, OtherPlaces());
-        StandPlane(spot ?? (at - _origin, heading, height));
-        Session?.Note(FormattableString.Invariant($"plane again at={f.Home.Position.X:F1},{f.Home.Position.Y:F1}"));
+        f.Over = at;
+        while (!_surroundings!.Comes(new(at, 0))) yield return true;
+        var from = CarPhysics.Car.Near(at);
+        var stands = PlaneSpot.Find(_car.World.From(from), _car.Things, from, at - from, heading, height, f.Plane.Values, [.. OtherPlaces().Select(o => o + (_origin - from))]) ?? (at - from, heading, height);
+        var back = from + stands.Position;
+        f.Next = ((back, stands.Heading, stands.Height), FormattableString.Invariant($"crash={crash.X:F1},{crash.Y:F1} at={back.X:F1},{back.Y:F1} away={Flat.Distance(crash, back):F0} free={PlaneSpot.Free(_car.World.From(from), stands.Position, stands.Heading, stands.Height):F0} step=back"));
+    }
+
+    /// <summary>The closest place out of reach, by the plan of the land and then by its ground and trees alone, without what is drawn there. Beside the game: getting all of the land somewhere takes 2 s, so it is done once for a place that is good.
+    /// None where the world has no such plan.</summary>
+    IEnumerable<Flat[]?> LevelLand(Flight f, Flat crash, float heading)
+    {
+        if (_around.Regions.Select(r => r.Built).MinBy(r => Surroundings.Distance(r.Region.Land.Bounds, crash)) is not { Tiles.Look.Ground: { } land } built) yield break;
+        float? At(Flat p)
+        {
+            if (!land.Bounds.Grow(-PlaneAgain.Run).Contains(p.X, p.Y) || land.InTown(p.X, p.Y)) return null;
+            var shape = land.Natural(p.X, p.Y);
+            return shape.Water > shape.Z ? null : (float)shape.Z;
+        }
+        var wind = f.Plane.Wind;
+        var kinds = new float[LandLook.Values];
+        bool Open(Flat p)
+        {
+            foreach (var _ in built.Tiles.Look.Lie(p.X, p.Y, 1, 1, 1, kinds)) { }
+            return kinds[LandLook.Woods] + LandLook.Loose < -.25f;                 // see LandTrees.Grows
+        }
+        IEnumerable<Flat[]?> Steps()
+        {
+            foreach (var fields in PlaneAgain.Fields(At, crash, Open))
+            {
+                yield return null;
+                if (fields != null) f.Did += FormattableString.Invariant($",fields_{fields.Length}:{f.Black:F1}");
+                foreach (var there in fields ?? [])
+                {
+                    if (f.Black > SearchesMost) break;
+                    var origin = CarPhysics.Car.Near(there);
+                    var world = new World(WorldArea.LandAround(built, there, Surroundings.Solid));
+                    world.Make([.. from x in new[] { -1, 0, 1 } from y in new[] { -1, 0, 1 } select there + new Flat(x, y) * PlaneAgain.Looks]);
+                    f.Did += FormattableString.Invariant($",ground:{f.Black:F1}");
+                    foreach (var place in PlaneAgain.Search(world, null, origin, there - origin, heading, f.Plane.Values, wind, null, p => At(origin + p) != null, AroundField))
+                    {
+                        if (place is { } p) { yield return [origin + p.Position]; yield break; }
+                        yield return null;
+                    }
+                }
+            }
+            yield return [];
+        }
+        var finds = CityGen.Beside.Do(Steps());
+        while (!finds.IsCompleted) { CityGen.Beside.Step(); yield return null; }
+        yield return finds.GetAwaiter().GetResult();
     }
 
     // ------------------------------------------------------------ what is seen

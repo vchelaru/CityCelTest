@@ -42,11 +42,11 @@ public class StateTests(Xunit.Abstractions.ITestOutputHelper output)
         var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
         Assert.StartsWith("1 THE OFFER: [Roses | ¥1,000 + ¥100 per 100 m | [Yes] | [No]]", said["offer"]);
         Assert.Contains("money ¥3,990; 9:30; story, , hints M,", said["offer"]);
-        Assert.StartsWith("esc: [Main Resume: Your money: ¥120", said["esc"]);
+        Assert.StartsWith("esc: [Main Resume: ]; money ¥120;", said["esc"]);          // no second total in the window: the plate of the money shows beside it
         Assert.Contains("; story, , hints", said["esc"]);
         Assert.StartsWith("over: [A load of roses / Done! / Paid to you +¥6,720 / ", said["over"]);
         Assert.Contains("21:0", said["over"]);
-        Assert.Contains("paid: money ¥1,500 +¥500;", told.Text);
+        Assert.Contains("paid: money ¥1,000 +¥500;", told.Text);
         Assert.StartsWith("plain: money ¥999,999,999; 11:00; free, , hints M, J, G,", said["plain"]);          // no window, no plate, no gain, the other purse
         Assert.Contains("Roses | ¥1,000", said["--state"]);
         Assert.Contains("money ¥3,990", said["--state"]);

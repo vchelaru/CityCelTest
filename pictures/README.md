@@ -2,11 +2,19 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Maps and interface](maps-and-interface.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Quests](quests.md) · [Wrecks and damage](wrecks-and-damage.md) · [Night](night.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Night](night.md) · [Maps and interface](maps-and-interface.md) · [Clouds](clouds.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Quests](quests.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Night](night.md)
+
+<a href="night.md"><img src="2027-01-01-night/mark135-before-after.jpg" width="360" alt="Mark 135, before and after: pampas grass in the headlights at midnight is lit up to the top of the beam, not only below the lamps"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
-<a href="maps-and-interface.md"><img src="2027-01-01-maps-and-interface/wrapup-title-orange.jpg" width="360" alt="The title of the wrap-up is orange, as that of the goal: yellow is money only. Above: before"></a>
+<a href="maps-and-interface.md"><img src="2027-01-01-maps-and-interface/clock-money-shop.jpg" width="360" alt="A shop shows the money in the same plate, without a label"></a>
+
+## [Clouds](clouds.md)
+
+<a href="clouds.md"><img src="2027-01-01-clouds/cloud-haze-day-car.jpg" width="360" alt="A downpour at 14:00 from a car: the clouds overhead are behind the rain&#x27;s haze now"></a>
 
 ## [Multiplayer](multiplayer.md)
 
@@ -39,10 +47,6 @@ Click a topic to see all its pictures, newest first.
 ## [Wrecks and damage](wrecks-and-damage.md)
 
 <a href="wrecks-and-damage.md"><img src="2027-01-01-wrecks-and-damage/wheels-before-after.jpg" width="360" alt="The wheels of a crushed car stay in their arches when it rolls over and lies on its side, and the body is drawn where the car is. Above before, below after"></a>
-
-## [Night](night.md)
-
-<a href="night.md"><img src="2027-01-01-night/headwall.jpg" width="360" alt="Headlights now reach the side wall of a house: before, the light ended 0.9 m before it, at the line of the garden wall"></a>
 
 ## [Sharpness](sharpness.md)
 
@@ -123,10 +127,6 @@ Click a topic to see all its pictures, newest first.
 ## [Flicker](flicker.md)
 
 <a href="flicker.md"><img src="2026-12-31-flicker/marks76-78-before-after.jpg" width="360" alt="Marks 76 to 78: cars that drive away from the sun flickered far away. Before and after, six frames in a row"></a>
-
-## [Clouds](clouds.md)
-
-<a href="clouds.md"><img src="2026-12-30-clouds/mark73-before-after.jpg" width="360" alt="Mark 73: in light rain the sky has the haze too, and no cloud is brighter than it"></a>
 
 ## [Rain](rain.md)
 
