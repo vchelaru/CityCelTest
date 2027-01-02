@@ -94,7 +94,7 @@ A tear line is dashed, 2 thick, Ink at 45%. Nothing red or thick lies against it
 
 Not agreed. Ask before building any of these; don't copy what the first pictures showed.
 
-- The speedometer with gear and gas, and whether revs show at all.
+- The instruments are agreed as a drawing, the "wide protractor" (user, 2027-01-01): one paper half dial with a red needle on a brass pin that comes out from under a cover sheet; the sheet carries the speed numbers, a small rev dial, a small gas dial and the gear on a seal, so the needle crosses nothing; turn signals and the speed as a number in the foot. They are real instruments made of paper: speedometer, rev counter, gas gauge, turn signals. Still open: the small print on the dials (10 to 14 in the drawing, under the smallest size here), reverse, and the plane's dials.
 - How the chosen answer of a slip looks. Decided so far: it has a mark of its own (a sign or a change of place), never color alone, so that it reads without seeing colors; and no outline beside a dashed or dotted line. The drawing is still to be agreed.
 - All times under "Coming and going": proposed, not yet seen moving.
 - How paper looks at night.
