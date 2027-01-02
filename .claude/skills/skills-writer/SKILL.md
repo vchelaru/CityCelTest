@@ -83,25 +83,11 @@ Before writing anything, identify where the ground truth already lives:
 2. Check `CLAUDE.md` and the docs above for existing coverage of the topic, including whether the finding is one instance of a general principle another skill already documents (see "Converging pull").
 3. Skim a few existing skills in `.claude/skills/` (`citycli`, `make-quest`, `grow-town`) to match style and depth.
 4. Draft only the non-obvious distillation.
-5. **Show the draft to the user and wait for approval** before writing anything (see below).
+5. Write it, and name the change in your report (see below).
 
-## Approval Before Edits
+## No Approval Step
 
-**Do not create, modify, or delete skill files until the user approves the proposed change.** An agent working from a brief shows the draft to the agent that briefed it, which asks the user.
-
-This applies to everything under `.claude/skills/`: new `SKILL.md` files, edits to existing skills, sibling files, and removals.
-
-Before touching disk:
-
-1. State which skill(s) would change and why.
-2. Show the **full proposed text** for a new skill, or a clear **before/after** for updates, including anything you intend to delete.
-3. Stop and wait for explicit approval. If the user revises the draft, show the updated proposal again before writing.
-
-**Exception:** the user asked for a specific change in the same message. That is approved only for what they described.
-
-**Corrections need no approval.** Fixing text that is wrong, or that a code change made untrue (a moved file, a renamed symbol, a behavior that no longer holds), is applied directly and mentioned afterwards. Only net-new additions wait for approval.
-
-**`CLAUDE.md` wins.** Where it or a skill says to record something in the same change (a learning in `MAP-LEARNINGS.md`, a process improvement in `grow-town`), write it directly and name it in the report.
+Write a skill change directly, push it with the work it belongs to, and name it in the commit and in your report: which file, what was added or removed, and why. Nobody waits for the user first.
 
 ## File Structure
 
