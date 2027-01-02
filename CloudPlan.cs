@@ -182,7 +182,7 @@ public sealed class CloudPlan
     /// <summary>The light on the land under a closed sky: how much is left, and how gray it is.</summary>
     public (float Left, float Gray) Gloom;
 
-    /// <summary>How much of the rain's haze there is on clouds right overhead, for those low over the land.</summary>
+    /// <summary>The least of the rain's haze that a cloud has, which is close: Clouds.Kept counts on it. How much one really has comes from its distance, as on the land.</summary>
     public float Veil;
     /// <summary>The same for the open sky.</summary>
     public float SkyVeil;
