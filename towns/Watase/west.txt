@@ -37,6 +37,8 @@ lot on Kaido_nishi centered at 222 left = hiraya wall=wood roof=roof_brown
 lot on Kaido_nishi centered at 229 left = kura
 landmark gasstand on Kaido_nishi at 140 left
 place west_gasstand on Kaido_nishi at 140 left
+# for quests: the paint shop (the spot paint_shop_watase of talks/places.txt)
+place paint_shop_watase on Kaido_nishi at 229 left
 
 # the depot, where goods wait for the freeway, and across from it the restaurant of the truck drivers
 lot on Showa_dori centered at 222 left = warehouse wall=wall_blue roof=roof_gray

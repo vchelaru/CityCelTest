@@ -60,3 +60,6 @@ landmark radiotower on Kita_machi at 725 left
 trees Yamate cherry from=60 to=150
 trees Sakura cherry
 trees Shinmei zelkova
+
+# Blue Slice Pizza (draft name), see quests/pizza.csv
+place pizza_shop on Shinmei at 145 right
