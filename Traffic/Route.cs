@@ -21,7 +21,7 @@ public sealed class Route(RoadMap map, float around = 60, bool shortest = false,
     Task<WaysTo>? _ways;
     Vector2? _goal;                                              // that _ways leads to
     Vector2 _looked;
-    bool _new;
+    bool _new, _paid;
     Vector2 _start;
 
     /// <summary>Whether there is a line to show.</summary>
@@ -37,11 +37,17 @@ public sealed class Route(RoadMap map, float around = 60, bool shortest = false,
     public float Left => Leads ? Vector2.Distance(_start, _way[First]) + _after[First] + Vector2.Distance(_way[^1], Goal) : 0;
 
     /// <summary>Every frame. goal: null when no quest leads anywhere. height: of the car, or null for a place that is only known from above. wait: until the line is there, for pictures.</summary>
-    public void Follow(Vector2? goal, Vector2 car, float? height, float heading, bool wait = false)
+    /// <summary>pays: for a delivery of a quest, the Route that measures what one is paid by. The line is then that way from where the car is, see Paid, and leads back where the car faces the longer one.</summary>
+    public void Follow(Vector2? goal, Vector2 car, float? height, float heading, bool wait = false, Route? pays = null)
     {
         if (goal != _goal)
         {
             (_goal, _ways) = (goal, null);
+            _way.Clear();
+        }
+        if (_paid != (pays != null))
+        {
+            (_paid, _new) = (pays != null, true);
             _way.Clear();
         }
         if (goal is not { } to) return;
@@ -51,7 +57,7 @@ public sealed class Route(RoadMap map, float around = 60, bool shortest = false,
         if (_way.Count > 1 && Along(car) && !Against(heading)) return;
         if (!_new && Vector2.DistanceSquared(car, _looked) < Again * Again) return;
         (_looked, _new, First) = (car, false, 1);
-        if (!_ways.Result.From(car, height, heading, _way, around) || _way.Count < 2) { _way.Clear(); return; }
+        if (!(pays != null ? pays.Paid(to, car, height, heading, _way) : _ways.Result.From(car, height, heading, _way, around)) || _way.Count < 2) { _way.Clear(); return; }
         _start = _way[0];
         _after.Clear();
         for (int i = 0; i < _way.Count; i++) _after.Add(0);
@@ -70,31 +76,57 @@ public sealed class Route(RoadMap map, float around = 60, bool shortest = false,
         return _ways!.Result.From(place, height, heading, way, before);
     }
 
-    /// <summary>
-    /// The way that a quest pays by, from a place to another: the shorter of the two that a car has from there, facing one way on the road or the other. So the
-    /// same drive always pays the same, however the player has parked. front: what the car stands before.
-    /// </summary>
+    /// <summary>The way that a quest pays by, in m, from a place to another: see Paid. front: what the car stands before. Straight where no road leads there.</summary>
     public float Meters(Vector2 from, Vector2 front, Vector2 to)
     {
-        float heading = MathF.Atan2(from.X - front.X, front.Y - from.Y);
-        return MathF.Min(Meters(from, null, heading, to), Meters(from, null, heading + MathF.PI, to));
+        var way = new List<Vector2>();
+        return Paid(to, from, null, MathF.Atan2(from.X - front.X, front.Y - from.Y), way) ? Length(way, to) : Vector2.Distance(from, to);
     }
 
     /// <summary>
-    /// How long the way is for a car that stands at a place and faces a way, as a Driver drives it from there: it doesn't turn around on the spot, and on a road
-    /// without lanes it can only go on the way that it faces. height: of the car, or null for a place that is only known from above. Straight where no road leads there.
+    /// The way that a quest pays by, and that the line on the map shows for such a drive: the shorter of the two that a car has from a place, facing one way on
+    /// its road or the other, each as Drives lays it. So the same drive always pays the same, however the player has parked. heading: one of the two ways.
+    /// False when no road leads there.
     /// </summary>
+    public bool Paid(Vector2 to, Vector2 from, float? height, float heading, List<Vector2> way)
+    {
+        var other = new List<Vector2>();
+        bool one = Drives(to, from, height, heading, way), back = Drives(to, from, height, heading + MathF.PI, other);
+        if (back && (!one || Length(other, to) < Length(way, to)))
+        {
+            way.Clear();
+            way.AddRange(other);
+        }
+        return one || back;
+    }
+
+    /// <summary>How long the way is for a car that stands at a place and faces a way, as Drives lays it. Straight where no road leads there.</summary>
     public float Meters(Vector2 from, float? height, float heading, Vector2 to)
     {
-        bool Lanes(Vector2 goal, Vector2 place, float faces, List<Vector2> line) => From(goal, place, height, faces, line, Driver.Around);
         var way = new List<Vector2>();
+        return Drives(to, from, height, heading, way) ? Length(way, to) : Vector2.Distance(from, to);
+    }
+
+    /// <summary>
+    /// The way of a car that stands at a place and faces a way, as a Driver drives it from there: it doesn't turn around on the spot, and on a road without
+    /// lanes it can only go on the way that it faces. height: of the car, or null for a place that is only known from above. False when no road leads there.
+    /// </summary>
+    bool Drives(Vector2 to, Vector2 from, float? height, float heading, List<Vector2> way)
+    {
+        bool Lanes(Vector2 goal, Vector2 place, float faces, List<Vector2> line) => From(goal, place, height, faces, line, Driver.Around);
+        way.Clear();
         if (OffLanes.Between(map, to, from, heading, Lanes) is { } off)
         {
             // as the Driver: with no way from a road without lanes it is lost, and to one it drives as far as the lanes lead
-            if (off.Way.Count < 2 && off.Here) return Vector2.Distance(from, to);
-            way = off.Way;
+            if (off.Way.Count < 2 && off.Here) return false;
+            way.AddRange(off.Way);
         }
-        if (way.Count < 2 && (!Lanes(to, from, heading, way) || way.Count < 2)) return Vector2.Distance(from, to);
+        return way.Count > 1 || Lanes(to, from, heading, way) && way.Count > 1;
+    }
+
+    /// <summary>Meters along a way, and from its end on a road to the place itself.</summary>
+    static float Length(List<Vector2> way, Vector2 to)
+    {
         float meters = Vector2.Distance(way[^1], to);
         for (int i = 1; i < way.Count; i++) meters += Vector2.Distance(way[i - 1], way[i]);
         return meters;

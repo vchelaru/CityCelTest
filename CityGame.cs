@@ -1307,7 +1307,7 @@ public sealed partial class CityGame : Game, ITogether
         var picture = _renderer.Picture;
         var fromWindow = Matrix.CreateScale((float)picture.X / WindowSize.X, (float)picture.Y / WindowSize.Y, 1);
         Hud.Into = picture;
-        Line?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active);
+        Line?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active, PaidWay);
         if (_worldMap.Open)
         {
             var car = _car.State;
