@@ -540,7 +540,7 @@ sealed class NightLights : IDisposable
     public int DrawPoints(Vector3 eye, Flat origin)
     {
         _device.BlendState = BlendState.AlphaBlend;
-        _device.DepthStencilState = DepthStencilState.DepthRead;
+        _device.DepthStencilState = CelRenderer.OffCarLines;
         _device.RasterizerState = RasterizerState.CullNone;
         int draws = 0;
         if (Night.Pools)
