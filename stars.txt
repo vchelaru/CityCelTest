@@ -4,7 +4,7 @@
 # Mark 145 (2027-01-02): "I want middle of the night to really exaggerate stars. A deep starry sky is beautiful and romantic.
 # let's do a pass on this. Darken horizon too". Three strengths to choose from, and "now" for the sky as it was.
 
-use  now      # now, A, B or C
+use  B      # now, A, B or C
 
 # more     stars that come with the deep night, besides the 420 of every night. And the share of them that lies in the band
 # sizes    their radius in pixels of a window 720 high: most are near the first, the rarest reach the second
