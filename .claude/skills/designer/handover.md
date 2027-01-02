@@ -29,3 +29,9 @@ Later the same day:
 - Then: offer slip, clock, key hints, Esc and the rest in paper, on that branch; one values file (`UiStyle.cs` proposed) and a test against colors and sizes elsewhere; fonts for the web build.
 - Gum issues filed: vchelaru/Gum 10072, 10075, 10076.
 - Pages: scratchpad of that session, folders ui-guide, ui-directions, ui-speedo, ui-cluster, paper-money, paper-cluster.
+
+## 2 January
+- Paper is dropped (see notes.md). `UI-STYLE.md` is written from the old look. On main: rimmed plates for notices and events, orange titles (yellow is money only), clock and money as two plates with the gain counting over. Being built: the gain in six steps (grow, appear, 2 s still, count, disappear, shrink).
+- The user wants to talk about the economy: bring it up as the next topic.
+- Waiting for the user: the hint "Stop to mods" reads wrong; proposed "Stop: Mods" for every shop.
+- Coder issue: vchelaru/CityCelTest 98 (interface values in one place).
