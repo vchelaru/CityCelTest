@@ -54,7 +54,7 @@ public abstract class ShopPanel
     private protected string MoneyShown => _money.Text!;
 
     /// <summary>An empty panel with its title. It takes the mouse, so that it is for nothing behind it. money: null where nothing is paid for.</summary>
-    protected ContainerRuntime Begin(string title, float high, long? money, Palette colors)
+    protected ContainerRuntime Begin(string title, float high, long? money, Palette colors, string? costs = null)
     {
         Colors = colors;
         for (int i = _root.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_root.Children[i]).Parent = null;
@@ -62,7 +62,7 @@ public abstract class ShopPanel
         _caps.Clear();
         if (money is { } has)
         {
-            MakeMoney();
+            MakeMoney(costs);
             ShowMoney(has);
         }
         var all = new ContainerRuntime { Width = Wide + 2 * Inside, Height = high };
@@ -85,7 +85,7 @@ public abstract class ShopPanel
         _hidden.Clear();
     }
 
-    void MakeMoney()
+    void MakeMoney(string? costs = null)
     {
         var all = Bare();
         (all.Width, all.WidthUnits, all.Height) = (38, DimensionUnitType.RelativeToChildren, 52);
@@ -95,9 +95,19 @@ public abstract class ShopPanel
         Panel(all, 12, Colors);
         all.AddChild(_money = Text(21, Color.White));        // as the plate of the dashboard, which a shop hides
         _money.Anchor(Anchor.Center);
+        if (costs != null)                                   // MOCK: what this purchase takes, under the total
+        {
+            all.Height = 80;
+            var line = Text(21, Red, costs);
+            all.AddChild(line);
+            line.Anchor(Anchor.Top);
+            line.Y = 42;
+            _money.Anchor(Anchor.Top);
+            _money.Y = 14;
+        }
     }
 
-    static ContainerRuntime Row(ContainerRuntime parent, float high, float between)
+    protected static ContainerRuntime Row(ContainerRuntime parent, float high, float between)
     {
         var row = Bare();
         (row.Width, row.WidthUnits, row.Height, row.ChildrenLayout, row.StackSpacing) = (0, DimensionUnitType.RelativeToChildren, high, ChildrenLayout.LeftToRightStack, between);

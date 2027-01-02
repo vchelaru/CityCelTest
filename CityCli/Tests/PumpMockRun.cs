@@ -24,19 +24,22 @@ static class PumpMockRun
         Until(() => game.Cover == 0 && !game.Jumps);
         Until(() => game.StoryView.Seen.Contains("hint"), 20);
         var seen = new List<string>();
-        foreach (int look in new[] { 0, 1, 2, 3 })
-            foreach (int tanks in look == 0 ? new[] { 0 } : new[] { 0, 5, 30 })
+        var states = new (string Name, double Tanks, double Liters, long Money)[] { ("new", 0, 12, 12300), ("five", 5, 12, 12300), ("nearfull", 0, 25.5, 12300), ("poor", 0, 12, 1200) };
+        foreach (int look in new[] { 0, 1, 2, 3, 4 })
+            foreach (var state in states)
             {
-                (BillMenu.Look, game.MockTanks) = (look, tanks);
-                game.TakeGas(12);
+                (BillMenu.Look, game.MockTanks) = (look, state.Tanks);
+                game.MockMoney(state.Money);
+                game.TakeGas(state.Liters);
                 Press(Keys.Enter);
                 Frames(90);
-                Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"look{look}_tanks{tanks}.png"));
-                seen.Add($"{look} {tanks}");
+                Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"look{look}_{state.Name}.png"));
+                seen.Add($"{look} {state.Name}");
                 Press(Keys.Escape);
                 Frames(40);
                 Until(() => game.StoryView.Seen.Contains("hint"), 10);
             }
+        game.MockMoney(12300);
         BillMenu.Look = 0;
         game.MockTanks = 0;
         return string.Join('\n', seen);
