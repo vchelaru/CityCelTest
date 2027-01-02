@@ -28,6 +28,7 @@ public class FlyTests
         Assert.InRange(Of(Line("nothing:"), @"climbs ([-\d.]+)"), -1, 1);
         Assert.InRange(Of(Line("Down brakes:"), @"([\d.]+) m/s"), 0, .5f);
         Assert.Contains("fades (0, False", Line("Down brakes:"));
+        Assert.InRange(Of(Line("dial:"), @"(-?\d+) rpm [^;]*;") - Of(Line("dial:"), @"; (-?\d+) over the sea"), -2, 2);
         Assert.EndsWith("free", Line("G back: flies False"));
         Assert.Contains("flies True", Line("X: flies"));
         Assert.Contains("hints RT, LT, Left stick, Right stick, X", Line("RT:"));

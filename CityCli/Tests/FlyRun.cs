@@ -145,6 +145,7 @@ static class FlyRun
             Hold(3);
             float height = game.PlaneHeight + 0;
             lines.Add($"nothing: {Now()}");
+            lines.Add(F($"dial: {game.Status}; {game.Plane!.Latest.Height - game.Plane.Stands:F0} over the sea, {game.PlaneHeight:F0} over the ground"));
             Press(Keys.Down);
             lines.Add($"low: {Now()}");
             Press(Keys.Down);

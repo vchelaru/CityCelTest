@@ -1331,7 +1331,7 @@ public sealed partial class CityGame : Game, ITogether
             _dashboard.Quest = (_story.Playing != null, _story.Stages);
             _dashboard.Event = InEvent;
             _dashboard.Plane = Flies;
-            if (Flies) _dashboard.Height = PlaneHeight;
+            if (Flies) _dashboard.Height = PlaneOverSea;
             _dashboard.ShowHints = _hints.On;
             _dashboard.Money = _purse.Money;
             _dashboard.Story = _storyMode;

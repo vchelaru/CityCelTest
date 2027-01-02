@@ -52,6 +52,8 @@ public sealed partial class CityGame
     /// <summary>For tests: ms and frames that the search for its place took, m free ahead of it, and m from the car.</summary>
     internal (double Took, int Frames, float Free, float Away) PlaneFound;
     PlaneState PlaneNow => _flight!.Plane.At(_car.Share);
+    /// <summary>m above the sea, of the wheels, for the dial: in level flight it stays, whatever the land below does.</summary>
+    internal float PlaneOverSea => _flight is { } f ? PlaneNow.Height - f.Plane.Stands : 0;
     /// <summary>m above the ground, of the wheels.</summary>
     internal float PlaneHeight => _flight is { } f ? Math.Max(PlaneNow.Height - f.Plane.Stands - f.Plane.Below.Height, 0) : 0;
 
