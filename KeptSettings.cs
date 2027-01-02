@@ -16,6 +16,20 @@ public static class KeptSettings
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
+    /// <summary>The lines of the story: the quests that were played, and the money of Story Mode with all that it bought. Not the player's name, the sharpness, the hints, or anything of Free Mode.</summary>
+    static bool OfStory(string line) => line.Split(' ', 2) is [var what, var value] && value.Trim() != "" && (what is "finished" or "played" or "said" || what.StartsWith("story_"));
+
+    /// <summary>A story was begun on this computer, and can go on.</summary>
+    public static bool HasStory(string? file) => Lines(file).Exists(OfStory);
+
+    /// <summary>The story begins anew: its lines go, and every other line stays.</summary>
+    public static void ForgetStory(string? file)
+    {
+        if (file == null || !HasStory(file)) return;
+        try { File.WriteAllLines(file, Lines(file).Where(l => !OfStory(l))); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
     static List<string> Lines(string? file)
     {
         try { return file != null && File.Exists(file) ? [.. File.ReadAllLines(file)] : []; }
