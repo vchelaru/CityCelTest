@@ -187,53 +187,75 @@ public sealed class Dashboard
         _root.AddChild(_dry);                                               // above the hint of a circle
         NameDry();      // above the hint of a circle
 
-        var plate = _plate = new RectangleRuntime { Width = 116, Height = 50, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
-        plate.Anchor(Anchor.TopRight);
-        (plate.X, plate.Y) = (-Margin, Margin);
-        _root.AddChild(plate);
-        var rim = new RectangleRuntime { Width = 108, Height = 42, CornerRadius = 6, IsFilled = false, StrokeColor = Color("chrome"), StrokeWidth = 4 };
-        plate.AddChild(rim);
-        rim.Anchor(Anchor.Center);
-        _clock = Text(Times[_shownTime], 28, Microsoft.Xna.Framework.Color.White);
-        plate.AddChild(_clock);
-        _clock.Anchor(Anchor.Center);
-
-        // the player's money below the clock, as wide as its number, and for a while what came in
-        var purse = _purse = new RectangleRuntime { WidthUnits = Gum.DataTypes.DimensionUnitType.RelativeToChildren, Width = 24, Height = 38, CornerRadius = 9, IsFilled = true, FillColor = _palette["indigo"].Shade, StrokeColor = Ink, StrokeWidth = 4 };
-        purse.Anchor(Anchor.TopRight);
-        (purse.X, purse.Y) = (-Margin, Margin + 56);
-        _root.AddChild(purse);
-        purse.AddChild(_money = Text("", 20, Microsoft.Xna.Framework.Color.White));
-        _money.Anchor(Anchor.Center);
-        _root.AddChild(_gain = Text("", 24, new(120, 214, 150)));
-        _gain.Anchor(Anchor.TopRight);
-        (_gain.X, _gain.Y, _gain.OutlineThickness, _gain.Visible) = (-Margin - 6, Margin + 98, 2, false);
-        _shownMoney = -1;
+        // the clock and under it the money, two plates of one width; what comes in is a line under the money for a while
+        (_shownMoney, _shownGain) = (-1, 0);
+        _root.AddChild(_plate = Panels.Bare());
+        _root.AddChild(_purse = Panels.Bare());
+        foreach (var box in new[] { _plate, _purse })
+        {
+            box.Anchor(Anchor.TopRight);
+            (box.X, box.Y) = (-Margin, Margin);
+            Panels.Panel(box, 12, _palette);
+        }
+        _plate.AddChild(_clock = Panels.Text(27, Microsoft.Xna.Framework.Color.White, Times[_shownTime]));
+        _purse.AddChild(_money = Panels.Text(21, Microsoft.Xna.Framework.Color.White));
+        _purse.AddChild(_gain = Panels.Text(21, ShopPanel.Green));
+        foreach (var text in new[] { _clock, _money, _gain }) text.Anchor(Anchor.TopRight);
+        (_gain.Visible, _arrange) = (false, true);
     }
 
-    RectangleRuntime _purse = null!;
+    bool _arrange;
+    /// <summary>Sizes both plates to the widest of their texts, which are 8 from the rim. Without the clock the money is at the top.</summary>
+    void Arrange()
+    {
+        _arrange = false;
+        const float pad = 19, up = 14, gap = 3;
+        bool gain = _gain.Visible;
+        float wc = _clock.GetAbsoluteWidth(), hc = _clock.GetAbsoluteHeight(), wm = _money.GetAbsoluteWidth(), hm = _money.GetAbsoluteHeight();
+        float sums = Math.Max(wm, gain ? _gain.GetAbsoluteWidth() : 0), wide = Math.Max(sums, wc) + 2 * pad, right = (wide - sums) / 2;
+        (_plate.Width, _plate.Height) = (wide, hc + 2 * up);
+        (_clock.X, _clock.Y) = (-(wide - wc) / 2, up);
+        (_purse.Width, _purse.Height, _purse.Y) = (wide, hm + 2 * up + (gain ? gap + hm : 0), _plate.Visible ? Margin + _plate.Height + Between : Margin);
+        (_money.X, _money.Y, _gain.X, _gain.Y) = (-right, up, -right, up + hm + gap);
+    }
+    const float Between = 6;
+    /// <summary>For tests: where the plates of the clock and the money are, "none" for one that doesn't show.</summary>
+    internal string CornerShown => string.Join("; ", new[] { _plate, _purse }.Select(b => b.Visible ? FormattableString.Invariant($"{b.GetAbsoluteWidth():0}x{b.GetAbsoluteHeight():0} at {b.AbsoluteTop:0}") : "none"));
+
+    ContainerRuntime _purse = null!;
     TextRuntime _money = null!, _gain = null!;
-    long _shownMoney = -1, _gained;
-    double _gainUntil;
+    internal const double GainWaits = 1, GainCounts = 1;
+    long _has, _shownMoney = -1, _coming, _shownGain;
+    double _gainAt;
     /// <summary>What the player has.</summary>
-    public long Money
-    {
-        set { if (value != _shownMoney) _money.Text = ShopPanel.Yen(_shownMoney = value); }
-    }
-    /// <summary>So much came in: it shows for some seconds.</summary>
-    public void Gain(long yen)
-    {
-        (_gained, _gainUntil) = (yen, -1);
-        if (yen == 0) _gain.Visible = false;
-    }
+    public long Money { set => _has = value; }
+    /// <summary>So much came in, and the purse has it already: it shows under the money for a second, then goes over into it. 0: nothing shows.</summary>
+    public void Gain(long yen) => (_coming, _gainAt) = (yen == 0 ? 0 : _shownGain + yen, -1);
     /// <summary>For tests: the money on the screen, and what came in while that shows.</summary>
     internal string MoneyShown => _money.Text + (_gain.Visible ? " " + _gain.Text : "");
 
-    void ShowGain(double now)
+    /// <summary>How much of what came in still stands on its line so long after: all of it for a second, then less each moment, and nothing after another second. The total shows the money without it.</summary>
+    internal static long GainLeft(long coming, double seconds)
     {
-        if (_gained == 0) return;
-        if (_gainUntil < 0) (_gainUntil, _gain.Text, _gain.Visible) = (now + 6, "+" + ShopPanel.Yen(_gained), true);
-        else if (now > _gainUntil) (_gained, _gain.Visible) = (0, false);
+        double counted = (seconds - GainWaits) / GainCounts;
+        return counted >= 1 ? 0 : (long)Math.Ceiling(coming * (1 - Math.Max(counted, 0)));
+    }
+
+    void ShowMoney(double now)
+    {
+        long left = 0;
+        if (_coming > 0)
+        {
+            if (_gainAt < 0) _gainAt = now;
+            left = GainLeft(_coming, now - _gainAt);
+            if (left == 0) _coming = 0;
+        }
+        long shows = _has - left;
+        if (shows == _shownMoney && left == _shownGain) return;
+        _money.Text = ShopPanel.Yen(_shownMoney = shows);
+        if (left > 0) _gain.Text = "+" + ShopPanel.Yen(left);
+        if (_gain.Visible != left > 0) _gain.Visible = left > 0;
+        (_shownGain, _arrange) = (left, true);
     }
 
     /// <summary>A column of keys at its place above the map.</summary>
@@ -284,9 +306,7 @@ public sealed class Dashboard
     {
         set
         {
-            if (_plate.Visible == value.Stages) _plate.Visible = !value.Stages;
-            bool money = !value.Stages || _gain.Visible;
-            if (_purse.Visible != money) _purse.Visible = money;
+            if (_plate.Visible == value.Stages) (_plate.Visible, _arrange) = (!value.Stages, true);
             if (_questKeys.All.Visible == value.Plays) return;
             (_questKeys.All.Visible, _keys.All.Visible, _stale) = (value.Plays, !value.Plays, true);
         }
@@ -307,7 +327,7 @@ public sealed class Dashboard
             (_story, _stale) = (value, true);
         }
     }
-    RectangleRuntime _plate = null!;                                            // of the clock
+    ContainerRuntime _plate = null!;                                              // of the clock
     internal string DryKey => _dryKey.Children.OfType<TextRuntime>().First().Text!;
     void NameDry() => Panels.Name(_dryKey, _buttons ? "D-pad down" : "F");
 
@@ -688,9 +708,10 @@ public sealed class Dashboard
         bool dry = !_plane && gas <= 0 && keys;
         if (_dry.Visible != dry) _dry.Visible = dry;
         if (car.Gear != _shownGear) _gear.Text = GearNames[Math.Max(_shownGear = car.Gear, 0)];
-        ShowGain(time.TotalGameTime.TotalSeconds);
+        ShowMoney(time.TotalGameTime.TotalSeconds);
         int now = Minute(hour, step);
-        if (now != _shownTime) _clock.Text = Times[_shownTime = now];
+        if (now != _shownTime) (_clock.Text, _arrange) = (Times[_shownTime = now], true);
+        if (_arrange) Arrange();
         Hud.Draw(Layer, new(window.Width, window.Height));
     }
 }

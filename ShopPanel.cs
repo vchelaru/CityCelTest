@@ -14,7 +14,7 @@ namespace CityCelTest;
 public abstract class ShopPanel
 {
     protected const float Edge = 14, Inside = 26, Wide = 434;
-    protected static readonly Color Green = new(120, 214, 150), Red = new(240, 120, 124);
+    protected internal static readonly Color Green = new(120, 214, 150), Red = new(240, 120, 124);
     readonly ContainerRuntime _root = Bare();
     readonly List<GraphicalUiElement> _hidden = [];
     readonly List<(TextRuntime Letters, string Key, string Button)> _caps = [];
@@ -88,15 +88,13 @@ public abstract class ShopPanel
     void MakeMoney()
     {
         var all = Bare();
-        (all.Width, all.WidthUnits, all.Height) = (40, DimensionUnitType.RelativeToChildren, 52);
+        (all.Width, all.WidthUnits, all.Height) = (38, DimensionUnitType.RelativeToChildren, 52);
         all.Anchor(Anchor.TopRight);
         (all.X, all.Y) = (-Edge, Edge);
         _root.AddChild(all);
         Panel(all, 12, Colors);
-        var line = Row(all, 30, 12);
-        line.Anchor(Anchor.Center);
-        Say(line, 0, 8, 15, Colors["yellow"].Mid).Text = "Your money";
-        _money = Say(line, 0, 1, 25, Color.White);
+        all.AddChild(_money = Text(21, Color.White));        // as the plate of the dashboard, which a shop hides
+        _money.Anchor(Anchor.Center);
     }
 
     static ContainerRuntime Row(ContainerRuntime parent, float high, float between)
