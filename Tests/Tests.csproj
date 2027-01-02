@@ -31,6 +31,7 @@
     <Compile Include="../PadNames.cs;../DistanceText.cs;../HeightText.cs" />
     <Compile Include="../Built.cs" />
     <Compile Include="../PlaceLine.cs" />
+    <Compile Include="../PlaneSpot.cs;../PlaneAgain.cs" />
     <Compile Include="../Crash.cs" />
     <Compile Include="../Covers.cs" />
     <Compile Include="../PlayerPaints.cs" />
