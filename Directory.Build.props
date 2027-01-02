@@ -6,6 +6,12 @@
     <!-- SessionLog reads the commit from the assembly it is in. In the others it only made every commit compile all of them again. -->
     <EnableSourceControlManagerQueries Condition="'$(MSBuildProjectName)' != 'CityCelTest' and '$(MSBuildProjectName)' != 'Tests' and !$(MSBuildProjectName.StartsWith('CityWeb'))">false</EnableSourceControlManagerQueries>
   </PropertyGroup>
+  <!-- -p:DX=true, the game on DirectX (CityCelTest.csproj): every project keeps what it builds for it apart from the OpenGL build, which then finds its own files unchanged. -->
+  <PropertyGroup Condition="'$(DX)' == 'true'">
+    <BaseIntermediateOutputPath>obj/dx/</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin/dx/</BaseOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
+  </PropertyGroup>
   <!-- Built.cs shows when the commit was made. The SDK reads the commit itself but not its time, so git is asked, in the projects that have Built.cs. A batch file of Windows needs each % twice. -->
   <Target Name="CommitTime" BeforeTargets="GetAssemblyAttributes" Condition="'$(MSBuildProjectName)' == 'CityCelTest' or $(MSBuildProjectName.StartsWith('CityWeb'))">
     <PropertyGroup>
