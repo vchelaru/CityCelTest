@@ -217,7 +217,7 @@ public sealed class Dashboard
         float sums = wm + Math.Max(_gainWide - wm, 0) * open, wide = Math.Max(sums, wc) + 2 * pad, right = (wide - sums) / 2;
         (_plate.Width, _plate.Height) = (wide, hc + 2 * up);
         (_clock.X, _clock.Y) = (-(wide - wc) / 2, up);
-        (_purse.Width, _purse.Height, _purse.Y) = (wide, hm + 2 * up + (gap + hm) * open, _plate.Visible ? Margin + _plate.Height + Between : Margin);
+        (_purse.Width, _purse.Height, _purse.Y) = (wide, hm + 2 * up + (gap + (TipMock.Gain != null ? _gain.GetAbsoluteHeight() : hm)) * open, _plate.Visible ? Margin + _plate.Height + Between : Margin);
         (_money.X, _money.Y, _gain.X, _gain.Y) = (-right, up, -right, up + hm + gap);
     }
     const float Between = 6;
@@ -280,7 +280,8 @@ public sealed class Dashboard
         bool line = _steps.Shows;
         if (shows == _shownMoney && left == _shownGain && line == _gain.Visible) return;
         _money.Text = ShopPanel.Yen(_shownMoney = shows);
-        if (left > 0) _gain.Text = "+" + ShopPanel.Yen(left);               // also before it shows: the plate opens as wide as it needs
+        if (left > 0) _gain.Text = TipMock.Gain ?? "+" + ShopPanel.Yen(left);       // MOCK: the tip
+        _gain.HorizontalAlignment = HorizontalAlignment.Right;               // also before it shows: the plate opens as wide as it needs
         if (_gain.Visible != line) _gain.Visible = line;
         (_shownGain, _arrange) = (left, true);
     }

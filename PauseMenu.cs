@@ -410,6 +410,7 @@ public sealed class PauseMenu
         {
             foreach (var line in lines)
             {
+                if (TipMock.Line(all, line, Edge, y, _palette) is > 0 and var mock) { _said.Add(line); y += mock + 4; continue; }       // MOCK: the tip in an offer
                 var text = Text(17, color);
                 _said.Add(line);
                 (text.IsBbCodeEnabled, text.Text) = (false, line);              // names are in it, which others chose
