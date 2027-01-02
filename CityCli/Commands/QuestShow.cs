@@ -83,7 +83,14 @@ static class QuestShow
         string Of(Stories.Spot s) => $"spot {s.Name}{(s.Opens == null ? "" : $" (opens {s.Opens})")}";
         foreach (var s in later) taken.Add($"{Of(s)} waits for {name}: {(story.Waiting.Contains(s) ? "it is THERE before it" : "not there before it")}");
         int jumped = game.Jumped;
-        game.PlayQuest(playing, from);
+        if (playing.Opens != null && from == null)                              // it asks first, as for a player
+        {
+            if (!game.Pause.Open) story.Begin(playing);
+            Picture($"the offer: {game.Pause.Words}");
+            Accept();
+        }
+        else game.PlayQuest(playing, from);
+        playing = story.Playing ?? playing;                                     // one with customers: for the one that it goes to
         for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Passes; game.RunOneFrame())
             if (since.Elapsed.TotalMinutes > 3) throw new CliError($"{name} stopped in the rows above {from}");
         if (again && from != null && game.Jumped == jumped && playing.Opens == null)                     // no row above put the car anywhere: it stands where the run before left it
@@ -91,8 +98,10 @@ static class QuestShow
             game.ToStart();
             for (int i = 0; i < 30; i++) game.RunOneFrame();
         }
+        int lastRow = -1;
         for (var since = System.Diagnostics.Stopwatch.StartNew(); story.Playing is { } now; game.RunOneFrame())
         {
+            if (story.Row != lastRow) { lastRow = story.Row; since.Restart(); }     // what counts is one row: on a busy computer a whole quest takes longer
             if (story.Passes) continue;
             if (only && (now != playing || now.Rows[story.Row].Point != from)) break;
             if (now != playing)
@@ -175,6 +184,18 @@ static class QuestShow
         if (timed) taken.Add(FormattableString.Invariant($"seconds: {string.Join(", ", times.Where(t => t.Value >= .5).Select(t => $"{t.Key} {t.Value:0}"))}"));
         return string.Join('\n', taken);
 
+        // with the real key or button: the row Accept is the first
+        void Accept()
+        {
+            var down = (List<Microsoft.Xna.Framework.Input.Keys>)typeof(Microsoft.Xna.Framework.Input.Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+            if (pad) game.HandPad = new(default, default, 0, 0, [Microsoft.Xna.Framework.Input.Buttons.A]);
+            else down.Add(Microsoft.Xna.Framework.Input.Keys.Enter);
+            game.RunOneFrame();
+            down.Remove(Microsoft.Xna.Framework.Input.Keys.Enter);
+            game.HandPad = default;
+            if (story.Playing == null) throw new CliError($"{name} doesn't begin after its offer: {game.Pause.Seen}");
+        }
+
         // A quest that lies in wait begins where the player's own car stopped, in the state that it waits for. First the car stops there as a new game has it, and nothing may begin.
         // It is wrecked where a new game begins and carried to the place then: what it lost lies there, as a player's car lost it on the way.
         void Fit(QuestActions.Open open)
@@ -189,8 +210,9 @@ static class QuestShow
             {
                 Carry();
                 for (int i = 0; i < 30; i++) game.RunOneFrame();
-                taken.Add($"a whole car stops at {open.Spot.Name} with no quest finished: {(story.Playing is { } began ? $"{began.Quest.Name} BEGINS, though {name} waits for: {open.Text}" : $"nothing begins, as {name} waits for: {open.Text}")}");
+                taken.Add($"a whole car stops at {open.Spot.Name} with no quest finished: {((story.Playing?.Quest.Name ?? (game.Pause.Open ? game.Pause.Words.Split(" | ")[0] : null)) is { } began ? $"{began} BEGINS, though {name} waits for: {open.Text}" : $"nothing begins, as {name} waits for: {open.Text}")}");
                 story.Leave();
+                game.Pause.Show(false);
                 game.ToStart();
             }
             foreach (var (what, over, _) in open.States)

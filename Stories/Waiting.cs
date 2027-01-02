@@ -61,15 +61,19 @@ public sealed class QuestTerms
         (After, Before, States, _measures, Facts, _facts) = ([.. after], [.. before], [.. states], [.. states.Select(s => measures[s.What])], [.. holds], [.. holds.Select(h => facts[h.What])]);
     }
 
+    /// <summary>Whether what it says about the player would hold, with the quests and the hour left out. measure: how much each is. fact: what can be so or not.</summary>
+    public bool Would(Func<string, float> measure, Func<string, bool> fact) => States.All(s => !(measure(s.What) <= s.Over) && !(measure(s.What) >= s.Under)) && Facts.All(f => fact(f.What) == f.Is);
+
     static string Opposite(string fact) => fact.Replace("can ", "can't ");
 
-    public bool Hold(Story story)
+    /// <summary>anyHour: whatever the clock says.</summary>
+    public bool Hold(Story story, bool anyHour = false)
     {
         foreach (var quest in After) if (story.State(quest) != QuestState.Done) return false;
         foreach (var quest in Before) if (story.State(quest) == QuestState.Done) return false;
         for (int i = 0; i < States.Length; i++)
             if (_measures[i].Now(story) is var now && (now <= States[i].Over || now >= States[i].Under)) return false;
-        if (Hours is { } hours && !hours.Has(story.Hour())) return false;
+        if (!anyHour && Hours is { } hours && !hours.Has(story.Hour())) return false;
         for (int i = 0; i < Facts.Length; i++) if (_facts[i](story) != Facts[i].Is) return false;
         return true;
     }
@@ -135,8 +139,16 @@ public sealed partial class Story
     PlayedQuest[] _waits = [];
     StoryBook? _waitsOf;
 
-    /// <summary>A quest that lay in wait begins now: the game makes room for it and plays it. Without it, it just plays.</summary>
+    /// <summary>A quest that lay in wait could begin now: the game asks the player and plays it. Without a game it just plays.</summary>
     public Action<PlayedQuest>? Begins { get; init; }
+
+    /// <summary>As when the car stops where it waits, or Enter is pressed at a spot that plays it.</summary>
+    public void Begin(PlayedQuest quest)
+    {
+        quest = Dealt(quest);                             // the player is told who it goes to
+        if (Begins != null) Begins(quest);
+        else Play(quest);
+    }
 
     /// <summary>It lies in wait: nothing shows or names it until it has been played to its end.</summary>
     public bool Hides(PlayedQuest quest) => quest.Opens is { } open && (open.EveryTime || State(quest.Quest.Name) != QuestState.Done);
@@ -150,7 +162,7 @@ public sealed partial class Story
     public bool Closes(Spot spot) => spot.ClosedTalk != null && !IsOpen(spot) && new Hours(spot.Hours!.Value.To, spot.ClosedUntil).Has(Hour());
 
     /// <summary>The quest that Enter begins at a spot now, or null: it has none, or that one still waits for something.</summary>
-    public PlayedQuest? Offers(Spot spot) => spot.Plays is { } name && Book.Played.Find(q => q.Quest.Name == name) is { } quest && (quest.Opens?.Terms.Hold(this) ?? true) && (State(name) != QuestState.Done || quest.Opens is { EveryTime: true }) ? quest : null;
+    public PlayedQuest? Offers(Spot spot) => spot.Plays is { } name && Book.Played.Find(q => q.Quest.Name == name) is { } quest && Opens(quest) && (State(name) != QuestState.Done || quest.Opens is { EveryTime: true }) ? quest : null;
 
     /// <summary>Whether it is there as things are now: its "if" holds, and it has more to do than to begin a quest that still waits for something.</summary>
     bool There(Spot spot) => Holds(spot.If) && (spot.Plays == null || spot.Talk != null || Offers(spot) != null);
@@ -172,10 +184,9 @@ public sealed partial class Story
         foreach (var quest in _waits)
         {
             var open = quest.Opens!;
-            if (Vector2.Distance(open.Spot.Place, car) > open.Spot.Radius + Around || _used.Contains(open.Spot) || State(quest.Quest.Name) == QuestState.Done && !open.EveryTime || !open.Terms.Hold(this)) continue;
+            if (Vector2.Distance(open.Spot.Place, car) > open.Spot.Radius + Around || _used.Contains(open.Spot) || State(quest.Quest.Name) == QuestState.Done && !open.EveryTime || !Opens(quest)) continue;
             _used.Add(open.Spot);
-            if (Begins != null) Begins(quest);
-            else Play(quest);
+            Begin(quest);
             return;
         }
     }

@@ -10,9 +10,12 @@ public static partial class QuestActions
     {
         /// <summary>Yen in any case, and for each 100 m.</summary>
         public readonly int Always, Per100;
+        /// <summary>As it is written.</summary>
+        public readonly string Text;
 
         public Pay(QuestRow row)
         {
+            Text = row.Details;
             var w = row.Details.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             static bool Yen(string word, out int yen) => int.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out yen) && yen > 0;
             if (w is [var all] && Yen(all, out Always)) return;
@@ -23,7 +26,7 @@ public static partial class QuestActions
         /// <summary>For a drive of so many meters, in whole tens of yen when it goes by them.</summary>
         public long Yen(float meters) => Per100 == 0 ? Always : Always + (long)Math.Round(Per100 * (double)meters / 1000) * 10;
 
-        public override void Begin(Story story) => story.Pays(Yen(story.Way()));
+        public override void Begin(Story story) => story.Pays(story.Paid(this));
         public override void Pass(Story story) { }
     }
 
@@ -90,8 +93,40 @@ public sealed partial class Story
     public Func<int, int> Chance { get; init; } = Random.Shared.Next;
     /// <summary>The player gets so many yen.</summary>
     public Action<long> Pays { get; init; } = _ => { };
-    /// <summary>Meters of the way that the last drive of the quest had when it began.</summary>
-    public Func<float> Way { get; init; } = () => 0;
+    /// <summary>Meters of the way from one place to another. What a quest pays by it is known before it begins, and doesn't change with the way that the player takes.</summary>
+    public Func<QuestPlace, QuestPlace, float> Way { get; init; } = (_, _) => 0;
+    /// <summary>In a line: what the next row "pay" pays.</summary>
+    public const string PayName = "{pay}";
+
+    /// <summary>What each row "pay" of a quest pays, in its order. One with customers is dealt first.</summary>
+    public IEnumerable<(QuestActions.Pay Pay, long Yen, float Meters)> PaysOf(PlayedQuest quest)
+    {
+        QuestPlace? from = null, to = null;
+        foreach (var (_, action) in quest.Rows)
+        {
+            if (action is QuestActions.Drive) (from, to) = (to, action.CarAt);
+            else if (action.CarAt is { } at) (from, to) = (null, at);
+            if (action is not QuestActions.Pay pay) continue;
+            float meters = pay.Per100 > 0 && from != null ? Way(from, to!) : 0;
+            yield return (pay, pay.Yen(meters), meters);
+        }
+    }
+    internal long Paid(QuestActions.Pay pay) => PaysOf(Playing!).First(p => p.Pay == pay).Yen;
+    string Yen(string text) => text.Contains(PayName) && Playing is { } quest && quest.Rows.Skip(_row).Select(r => r.Action).OfType<QuestActions.Pay>().FirstOrDefault() is { } pay ? text.Replace(PayName, Money(Paid(pay))) : text;
+    public static string Money(long yen) => "¥" + yen.ToString("N0", CultureInfo.InvariantCulture);
+
+    /// <summary>It would only say why it doesn't begin now.</summary>
+    public bool Refuses(PlayedQuest quest) => quest.Rows.TakeWhile(r => !r.Action.Drives).Any(r => r.Action is QuestActions.Refuse no && no.Terms.Hold(this));
+
+    readonly HashSet<string> _declined = new();
+    /// <summary>The player doesn't want it now. It is offered at each new visit, whatever the hour, and stands in the list of quests meanwhile.</summary>
+    public void Decline(PlayedQuest quest)
+    {
+        _declined.Add(quest.Quest.Name);
+        if (quest.Opens is not { EveryTime: true } && State(quest.Quest.Name) == QuestState.None) _progress[quest.Quest.Name] = new() { State = QuestState.Offered };
+        Changes++;
+    }
+    bool Opens(PlayedQuest quest) => quest.Opens?.Terms.Hold(this, _declined.Contains(quest.Quest.Name)) ?? true;
     /// <summary>What the quest that plays has put on the car.</summary>
     internal LoadSize? Loaded { get; set; }
 

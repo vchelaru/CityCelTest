@@ -65,7 +65,7 @@ def read(i):
     """second -> what copy i saw then"""
     all, now = {}, {}
     for line in open(os.path.join(folder, f"copy{i}.txt")):
-        w = line.split()
+        w = line.split(" hit ")[0].split()                       # how long ago the own car was hit is for together.py
         if w[0] == "at": now = all[int(w[1])] = dict(here=float(w[3]), players={}, cars={})
         elif w[0] == "player": now["players"][int(w[1])] = (float(w[-5]), float(w[-4]), float(w[-2]), int(w[-7]), w[-9])
         elif w[0] == "car": now["cars"][int(w[1])] = dict(came=w[4], doing=w[2], x=float(w[8]), y=float(w[9]), speed=float(w[12]), dents=int(w[14]))
