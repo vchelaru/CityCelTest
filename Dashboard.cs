@@ -217,7 +217,11 @@ public sealed class Dashboard
         set { if (value != _shownMoney) _money.Text = ShopPanel.Yen(_shownMoney = value); }
     }
     /// <summary>So much came in: it shows for some seconds.</summary>
-    public void Gain(long yen) => (_gained, _gainUntil) = (yen, -1);
+    public void Gain(long yen)
+    {
+        (_gained, _gainUntil) = (yen, -1);
+        if (yen == 0) _gain.Visible = false;
+    }
     /// <summary>For tests: the money on the screen, and what came in while that shows.</summary>
     internal string MoneyShown => _money.Text + (_gain.Visible ? " " + _gain.Text : "");
 

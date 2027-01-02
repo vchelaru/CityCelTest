@@ -14,20 +14,29 @@ public class FlyTests
         Assert.True(code == 0, text);
         string Line(string begins) => text.Split('\n').FirstOrDefault(l => l.StartsWith(begins)) ?? throw new Xunit.Sdk.XunitException($"no {begins} in\n{text}");
         float Of(string line, string what) => float.Parse(System.Text.RegularExpressions.Regex.Match(line, what).Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
-        Assert.Contains("J, G, L, F", Line("car:"));
-        Assert.Contains("flies True", Line("L: flies True"));
-        Assert.Equal("hints: W, S, A D, Arrow down, Arrow up, L, M, R, T, C, V, K, I, Esc", Line("hints:"));
+        Assert.Contains("J, G, F", Line("car:"));
+        Assert.Equal("L, B: flies False, cars False", Line("L, B:"));
+        Assert.Equal(["0", "plane", "plane", "0", "plane"], text.Split('\n').Where(l => l.StartsWith("marked: ")).Take(5).Select(l => l[8..]));
+        Assert.Contains("flies True", Line("G: flies"));
+        Assert.Equal("plane to plane: flies True", Line("plane to plane"));
+        foreach (string later in new[] { "after: ", "at the end: " }) Assert.Equal(Line("before: ")["before: ".Length..], Line(later)[later.Length..]);      // the same dents and gas
+        Assert.InRange(Of(Line("before:"), @"condition ([\d.]+)"), 1, 99.5f);
+        Assert.Equal("hints: W, S, A D, Arrow down, Arrow up, G, M, R, T, C, V, K, I, Esc", Line("hints:"));
         Assert.StartsWith("W: up True", Line("W: "));
         Assert.InRange(Of(Line("W Down:"), @"([-\d.]+) m high"), 25, 90);
         Assert.InRange(Of(Line("A:"), @"bank ([-\d]+)"), 30, 50);
         Assert.InRange(Of(Line("nothing:"), @"climbs ([-\d.]+)"), -1, 1);
         Assert.InRange(Of(Line("S:"), @"([\d.]+) m/s"), 0, .5f);
         Assert.Contains("fades (0, False", Line("S:"));
-        Assert.EndsWith("free", Line("L: flies False"));
-        Assert.Contains("flies True", Line("B: flies True"));
-        Assert.Contains("hints RT, LT, Left stick, Right stick, B", Line("RT:"));
+        Assert.EndsWith("free", Line("G back: flies False"));
+        Assert.Contains("flies True", Line("X: flies"));
+        Assert.Contains("hints RT, LT, Left stick, Right stick, X", Line("RT:"));
         Assert.InRange(Of(Line("stick back:"), @"([-\d.]+) m high"), 25, 90);
         Assert.InRange(Of(Line("stick right:"), @"bank ([-\d]+)"), -50, -30);
-        Assert.Contains(" 0.0 m from where the car was, free", Line("B: flies False"));                  // left in the air: the car stands where it was
+        Assert.Contains(" 0.0 m from where the car was, free", Line("X back: flies False"));             // left in the air: the car stands where it was
+        Assert.EndsWith("free", Line("other on the ground: flies False, car 1"));
+        Assert.InRange(Of(Line("other on the ground"), @"([\d.]+) m from the plane"), 0, 14);
+        Assert.EndsWith("free", Line("own in the air: flies False"));
+        Assert.InRange(Of(Line("own in the air"), @"([\d.]+) m from where"), 0, 14);
     }
 }

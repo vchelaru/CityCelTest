@@ -212,7 +212,7 @@ public sealed partial class CityGame : Game, ITogether
         Window.Title = "City cel test";
         Window.AllowUserResizing = true;
         Window.KeyUp += (_, e) => _letGoZ |= e.Key == Keys.Z;
-        _settings = _runs.Active || mapOnly || Hidden.Asked || Web ? null : Sharpness.File;
+        _settings = _runs.Active || mapOnly || Hidden.Asked || Web || _runs.State != null ? null : Sharpness.File;
         ((ITogether)this).Typed[PauseMenu.Name] = KeptSettings.Read(_settings, "name") ?? "";
         _sharpness = _runs.Active || mapOnly || Hidden.Asked ? new() : new(_settings, Sharpness.Playing);        // pictures and measurements don't depend on what was chosen here, and stay at 2x
         _hints = new(_runs.Active || mapOnly || Hidden.Asked ? null : _settings);
@@ -615,7 +615,7 @@ public sealed partial class CityGame : Game, ITogether
                 AskName(() => { });                                             // a quest that was begun without the one that asks: from the list of stories, or where no name is kept
                 return false;
             },
-            Hour = () => _day.Hour % 24, Pays = Earn, Way = Meters, Ends = WrapUp, Begins = Offer };
+            Hour = () => _day.Hour % 24, Pays = Earn, Way = Meters, Ends = WrapUp, Begins = Offer, Chance = of => _certain ? 0 : Random.Shared.Next(of) };
         _story.Remember((_kept = KeptSettings.Read(_settings, "finished") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
         _storyView.Entered = Enter;
         _storyView.ButtonsLast = () => ButtonsLast;
@@ -629,7 +629,7 @@ public sealed partial class CityGame : Game, ITogether
     /// </summary>
     internal bool AsNew()
     {
-        _story.Leave();
+        Clean();
         _problem = null;
         ((ITogether)this).Typed[PauseMenu.Name] = "";
         if (LoadDay() is { } day) _day = day;
@@ -794,7 +794,6 @@ public sealed partial class CityGame : Game, ITogether
             if (!_runs.Next(this)) Done = true;
             return;
         }
-        bool closed = !Waits && !_pause.Open && !_storyView.Talks;                                                                 // B also closes each of these
         _search?.Step(System.Diagnostics.Stopwatch.GetElapsedTime(Began).TotalSeconds);
         bool asked = EventKeys(keys, last) | RaceKeys(keys, last);                                                               // Esc may be the answer to its question
         bool menu = IsActive && _shop == null && !asked && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
@@ -834,13 +833,13 @@ public sealed partial class CityGame : Game, ITogether
         _aiming = false;
         if (Waits && !Together) { base.Update(time); return; }                             // everything, the car too, unless others play here as well
         taken |= Waits;
+        if (_flight != null) _flight.Stick = default;                                      // while a screen is open and others play, it flies level
         if (IsActive && !taken)
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
             if (_note.Offers && (Pressed(Keys.N) || Pushed(Buttons.LeftStick) || mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && MarkRooms().Button.Contains(mouse.Position))) _note.Ask();
             if (_note.Opens(_film != null)) _pause.AskNote(_marked!.Number, note => { if (note.Trim() != "") _marked = _marked.AddNote(note); });
             if (!Web && Pressed(Keys.P)) NotePlace();
-            if (closed && !asked && (Pressed(PlaneKey) || Pushed(PlaneButton) && _raceSetup == null)) ChangePlane();
             if (!Flies && (Pressed(Keys.F) || Pushed(Buttons.DPadDown) && _story.Talk == null) && !EventOff(Online.Held.Repair)) { if (!_storyMode) Repair(); FillTank(); }
             if (!OwnSky && (Pressed(Keys.V) || Pressed(Keys.K) || Pressed(Keys.T) || Pressed(Keys.OemPeriod) || Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft) || Pushed(Buttons.DPadRight))) Notify("The host has the time and the weather");
             if (OwnSky && Pressed(Keys.V)) (_hazePanel.Open, _cloudPanel.Open) = (!_hazePanel.Open, false);
@@ -879,6 +878,7 @@ public sealed partial class CityGame : Game, ITogether
         StepSignal(signalLeft, signalRight, input.Steer, seconds);
         Drive(input, seconds);
         TellPose(input);
+        ShowState();
         if (!_free && !Flies && !Sleeps && (_story.Playing != null || _dark == 0 && Cover == 0 && _jump == null)) _story.Drive(_car.State.InWorld, _car.State.Speed);
         base.Update(time);
     }
@@ -1399,6 +1399,8 @@ public sealed partial class CityGame : Game, ITogether
 
     /// <summary>For a sheet of pictures: written large at the top of the next frames, in the middle, where a quest shows nothing.</summary>
     internal string? Caption;
+    /// <summary>How many pixels from the top it takes.</summary>
+    internal int CaptionHigh => (int)(_font.MeasureString(Caption ?? "").Y * 3) + 12;
 
     void Label(string text, float scale, bool middle = false)
     {

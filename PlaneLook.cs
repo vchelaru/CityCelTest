@@ -13,6 +13,9 @@ sealed class PlaneLook
     static readonly Vector3 Prop = new(1.98f, 0, -.12f), Aileron = new(-.50f, 3.95f, .82f), Flap = new(-.50f, 1.62f, .77f), Elevator = new(-5.36f, 0, .12f), Rudder = new(-5.42f, 0, .70f);
     const float ElevatorUp = .45f, ElevatorDown = .36f, AileronTurns = .33f, RudderTurns = .32f, FlapTurns = .52f;       // radians
 
+    /// <summary>Where each part hangs on it, by the number of its model.</summary>
+    public static readonly (int Model, Vector3 At)[] Hinges = [(0, default), (1, Prop), (2, Aileron), (2, Aileron * new Vector3(1, -1, 1)), (3, Flap), (3, Flap * new Vector3(1, -1, 1)), (4, Elevator), (5, Rudder)];
+
     public readonly Batch[] Batches;
     public bool Seen { get; private set; }
 

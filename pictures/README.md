@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Maps and interface](maps-and-interface.md)
 
-<a href="maps-and-interface.md"><img src="2027-01-01-maps-and-interface/today-4-wrap-up.jpg" width="360" alt="Today&#x27;s interface, 4: the wrap-up after a job. It shows for 7 seconds, together with the green amount of 2"></a>
+<a href="maps-and-interface.md"><img src="2027-01-01-maps-and-interface/today-4-wrap-up.jpg" width="360" alt="Today&#x27;s interface, 4: the wrap-up after a job. It shows for 7 seconds; after a real job the green amount of 2 is there too"></a>
 
 ## [Quests](quests.md)
 

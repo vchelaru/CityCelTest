@@ -45,6 +45,7 @@ public sealed partial class CityGame
         ForMode(true);
         _story.Leave();
         ShowCars(false);
+        LeavePlane();                                                         // no G in the story, so no way out of it
         if (_driven != _first) Change(_first);                                // chosen in Free Mode: nothing in the story could bring the player's own car back
         var quests = _story.Book.InOrder.Where(q => !_story.Hides(q)).ToArray();
         if (quests.FirstOrDefault(q => _story.State(q.Quest.Name) != QuestState.Done) is { } next) PlayQuest(next);
@@ -197,7 +198,12 @@ public sealed partial class CityGame
         var before = Weather;
         _story.Undo("weather", () => { _weather = null; Restore(before); });
         _weather = name;
-        Sky.Set(_cloudPlan!.Under(name));
+        Blows(name);
+    }
+
+    void Blows(string weather)
+    {
+        Sky.Set(_cloudPlan!.Under(weather));
         Blow();
         BeginRain();
     }

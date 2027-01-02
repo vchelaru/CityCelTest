@@ -20,6 +20,8 @@ description: "Making and changing the scenes of the city with the citycli tool. 
 
 If the user has the game open, they see your change by pressing H.
 
+**A picture of the interface is a state, and nobody plays to it:** `state offer paid purse_esc` takes one of each in one run, with its label, in `out/states`. `state` alone lists them. A new one is a few lines in `states.txt`, whose first lines say what can stand there: a place or a mark, the hour, the weather, the mode, the money, the finished quests, and one thing that shows. The first run starts the hidden game, and each one after it takes a few seconds. `--state <name>` begins the game itself in it, with nothing read from or written to the player's own game.
+
 ## What makes a hub good
 
 The tool only reports facts. These are for you to judge in the pictures:

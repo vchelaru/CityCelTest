@@ -8,13 +8,11 @@ using Flat3 = System.Numerics.Vector3;
 namespace CityCelTest;
 
 /// <summary>
-/// The plane that the player can change to from the car. It flies by PlanePhysics. The car is carried along, unseen, see Car.Carried: so the land, the traffic, the weather and the map go by the plane without knowing of it.
+/// The plane that the player can choose with G, as another car. It flies by PlanePhysics. The car is carried along, unseen, see Car.Carried: so the land, the traffic, the weather and the map go by the plane without knowing of it.
 /// A crash is never shown: PlaneAhead sees it coming, the picture is black before, and then the plane stands whole where this flight began. PLANE.md has what was decided.
 /// </summary>
 public sealed partial class CityGame
 {
-    public const Keys PlaneKey = Keys.L;
-    public const Buttons PlaneButton = Buttons.B;
     const float Foresees = .75f, BlackBefore = .12f;         // s ahead that it looks for a crash, and that the picture is black before one
     const float StaysBlack = .4f, PlaneComesBack = .8f;      // s
     const float MostWind = 8;                                // m/s that the plane feels: in a storm it would be blown away where it stands
@@ -57,10 +55,10 @@ public sealed partial class CityGame
     internal float PlaneHeight => _flight is { } f ? Math.Max(PlaneNow.Height - f.Plane.Stands - f.Plane.Below.Height, 0) : 0;
 
     // ------------------------------------------------------------ changing
-    /// <summary>What L and B do.</summary>
-    internal void ChangePlane()
+    /// <summary>The plane was chosen, see CarChoice.cs.</summary>
+    void ToPlane()
     {
-        if (_flight != null) { if (_planeDark == 0) ToCar(); return; }
+        if (_flight != null) return;
         if (EventOff(Online.Held.Car)) return;
         if (_story.Playing != null) { Notify("First finish this quest, or leave it with Esc", "plane quest"); return; }
         if (_planeSearch != null) return;
@@ -70,7 +68,7 @@ public sealed partial class CityGame
     IEnumerator<object?>? _planeSearch;
     const double SearchesEach = 6;                                      // ms in a frame
 
-    /// <summary>After L: looks for a place in the next frames, some ms in each, and then the player is in the plane.</summary>
+    /// <summary>Looks for a place in the next frames, some ms in each, and then the player is in the plane.</summary>
     IEnumerable<object?> PlaceForPlane()
     {
         var (s, origin, near, scene) = (_car.Latest, _origin, _near, _scene);
@@ -125,9 +123,10 @@ public sealed partial class CityGame
         _rays.Jump();
     }
 
-    /// <summary>On the ground the car stands where the plane was. In the air, it is where the player left it.</summary>
-    void ToCar()
+    /// <summary>to: which car. On the ground it stands where the plane was. In the air, it is where the player left the one before.</summary>
+    void ToCar(int to)
     {
+        if (_planeDark > 0) return;                                     // a crash comes: the plane stands again first
         var f = _flight!;
         bool lands = PlaneHeight < 2;
         var s = f.Plane.Latest;
@@ -135,17 +134,19 @@ public sealed partial class CityGame
         if (lands)
         {
             LeavePlane();
-            var spot = CarSwap.Spot(_car, _car.Values);
+            var spot = CarSwap.Spot(_car, _cars[to].Values);
+            if (to != _driven) TakeNoted(to);
             var (at, heading) = spot is { } free ? (free.Position, free.Heading) : LaneSpots.Nearest(Region, _world, _car.Values, s.InWorld);
             Put(at, heading, "plane", spot?.Height);
         }
-        else BeginJump(ToLeftCar(f.CarLeft));
+        else BeginJump(ToLeftCar(f.CarLeft, to));
     }
 
     /// <summary>Under the dark cover of a jump: the land there may have to be made again. Something else may stand there by now.</summary>
-    IEnumerable<(Flat Position, float Heading, float? Height)?> ToLeftCar((Flat Position, float Heading, float Height) left)
+    IEnumerable<(Flat Position, float Heading, float? Height)?> ToLeftCar((Flat Position, float Heading, float Height) left, int to)
     {
-        while (!Comes(left.Position)) yield return null;
+        while (!Comes(left.Position) || to != _driven && Cover < 1) yield return null;
+        if (to != _driven) TakeNoted(to);                               // nobody sees the plane change its dials
         var there = new Car(_car.Values, _car.World, _car.Handling) { Things = _car.Things };
         there.Place(left.Position, left.Heading, left.Height);
         if (CarSwap.Spot(there, _car.Values) is { } spot) yield return (spot.Position, spot.Heading, spot.Height);

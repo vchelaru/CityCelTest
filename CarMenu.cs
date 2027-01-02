@@ -7,6 +7,7 @@ using Gum.Managers;
 using Gum.Wireframe;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using PlanePhysics;
 using static CityCelTest.Panels;
 using KeyboardState = Microsoft.Xna.Framework.Input.KeyboardState;
 using Key = Microsoft.Xna.Framework.Input.Keys;
@@ -14,7 +15,7 @@ using Key = Microsoft.Xna.Framework.Input.Keys;
 namespace CityCelTest;
 
 /// <summary>
-/// The screen that G opens: every car with its picture, its name and four bars. Drawn with Gum, in the units and colors of the dashboard. Four cards beside each other, and with more cars more rows.
+/// The screen that G opens: every car, and the plane after them, with its picture, its name and four bars. Drawn with Gum, in the units and colors of the dashboard. Four cards beside each other, and with more cars more rows.
 /// From the third row on it scrolls down.
 /// </summary>
 public sealed class CarMenu
@@ -45,7 +46,7 @@ public sealed class CarMenu
     public bool Open => _root.Visible;
     public int Chosen { get; private set; }
 
-    /// <summary>What a car can do, each from 0 to 1, the most that one of them has: in the order of the bars.</summary>
+    /// <summary>What a car can do, each from 0 to 1, the most that one of them has: in the order of the bars. The last is the plane.</summary>
     public static float[][] Shares(IReadOnlyList<CarValues> cars, Handling handling)
     {
         // how it accelerates, and not its engine alone: gears and grip count too
@@ -57,8 +58,21 @@ public sealed class CarMenu
             for (; steps < 120 * 20 && car.Latest.Speed < 50 / 3.6f; steps++) car.Advance(new(1, 0), Car.Step);
             return 1f / steps;
         }
-        var all = cars.Select(v => new[] { v.TopSpeed, Quick(v), v.Grip * Math.Min(v.LooseGrip * handling.GrassGrip, 1), v.Mass }).ToArray();
+        var all = cars.Select(v => new[] { v.TopSpeed, Quick(v), v.Grip * Math.Min(v.LooseGrip * handling.GrassGrip, 1), v.Mass }).Append(OfPlane(PlaneValues.Cessna172)).ToArray();
         return all.Select(a => a.Select((x, i) => x / all.Max(o => o[i])).ToArray()).ToArray();
+    }
+
+    /// <summary>The same four of the plane: level flight at full throttle, the start as the player has it, its wheels on grass, and its weight.</summary>
+    static float[] OfPlane(PlaneValues v)
+    {
+        var plane = new Airplane(v, new Level());
+        float fastest = 30;
+        while (plane.Steady(fastest + .5f, 0, 1).Climbs > 0 && fastest < 200) fastest += .5f;
+        plane.Place(default, 0);
+        var pilot = new EasyPilot();
+        int steps = 0;
+        for (; steps < 120 * 30 && plane.Latest.Velocity.Length() < 50 / 3.6f; steps++) plane.Next(pilot.Fly(plane, new(0, 0, 1, 0), plane.Below, (float)Car.Step));
+        return [fastest * 3.6f, 1f / steps, v.Grip * v.BrakingGrass / v.Braking, v.Mass];
     }
 
     /// <summary>A road without an end.</summary>
@@ -69,21 +83,21 @@ public sealed class CarMenu
     }
 
     /// <summary>Opens it. The cards are there already, unless the window has another shape by now or a file was loaded again.</summary>
-    public void Show(CarValues[] cars, Handling handling, int driven, Palette palette, Func<CarValues, Texture2D?> picture)
+    public void Show(CarValues[] cars, Handling handling, int driven, Palette palette, Func<CarValues, Texture2D?> picture, Func<Texture2D?> plane)
     {
         _root.Visible = true;
         _clicked = false;
-        if (_made is not { } m || !m.Cars.SequenceEqual(cars) || m.Handling != handling || m.Palette != palette || m.Room != _root.AbsoluteWidth) Make(cars, handling, palette, picture);
+        if (_made is not { } m || !m.Cars.SequenceEqual(cars) || m.Handling != handling || m.Palette != palette || m.Room != _root.AbsoluteWidth) Make(cars, handling, palette, picture, plane);
         Choose(driven);
     }
 
     /// <summary>Makes the cards. It takes some ms for each car, so it is done while the city loads.</summary>
-    internal void Make(CarValues[] cars, Handling handling, Palette palette, Func<CarValues, Texture2D?> picture)
+    internal void Make(CarValues[] cars, Handling handling, Palette palette, Func<CarValues, Texture2D?> picture, Func<Texture2D?> plane)
     {
         _made = (cars, handling, _palette = palette, _root.AbsoluteWidth);
         for (int i = _root.Children.Count - 1; i >= 0; i--) ((GraphicalUiElement)_root.Children[i]).Parent = null;
         _cards.Clear();
-        int across = Math.Min(cars.Length, Across), rows = (cars.Length + Across - 1) / Across;
+        int count = cars.Length + 1, across = Math.Min(count, Across), rows = (count + Across - 1) / Across;
         float beside = rows > Rows ? Between + Bar : 0, wide = Math.Min((_root.AbsoluteWidth - 2 * Edge - 28 - beside - Between * (across - 1)) / across, Widest);
         float whole = across * (wide + Between) - Between, view = Math.Min(rows, Rows) * (High + Between) - Between + (rows > Rows ? Next : 0);
 
@@ -101,8 +115,9 @@ public sealed class CarMenu
         _grid = Grid(whole + beside, view, rows > Rows);
         all.AddChild(_grid.Visual);
         var shares = Shares(cars, handling);
-        for (int i = 0; i < cars.Length; i++) _cards.Add(Make(i, wide, cars[i], shares[i], picture(cars[i])));
-        Choose(Math.Min(Chosen, cars.Length - 1));
+        for (int i = 0; i < cars.Length; i++) _cards.Add(Make(i, wide, cars[i].Name.Replace('_', ' '), shares[i], picture(cars[i])));
+        _cards.Add(Make(cars.Length, wide, "Plane", shares[^1], plane()));
+        Choose(Math.Min(Chosen, count - 1));
         _grid.ScrollChanged += (_, _) => Follow();
     }
 
@@ -125,7 +140,7 @@ public sealed class CarMenu
         return grid;
     }
 
-    Card Make(int number, float wide, CarValues car, float[] shares, Texture2D? picture)
+    Card Make(int number, float wide, string called, float[] shares, Texture2D? picture)
     {
         var card = new ContainerRuntime { Width = wide, Height = High };
         // not RollOn, which also comes when the grid scrolls below a mouse that lies still. With the button down it drags the scroll bar
@@ -133,7 +148,7 @@ public sealed class CarMenu
         card.Click += (_, _) => { Mark(number); _clicked = true; };
         _grid.AddChild(card);
         var mark = Fill(card, 0, 10, _palette["orange"].Mid);
-        var name = Text(21, Color.White, car.Name.Replace('_', ' '));
+        var name = Text(21, Color.White, called);
         (name.X, name.Y) = (Inside + 2, 9);
         card.AddChild(name);
         SpriteRuntime? shown = null;
@@ -171,7 +186,7 @@ public sealed class CarMenu
             if (_made != null) SayKeys();
         }
     }
-    void SayKeys() => _foot.Text = _buttons ? "D-pad: choose     A: drive it     B: close" : (_made!.Value.Cars.Length > Across ? "W, A, S, D: choose" : "A, D: choose") + "     Click or Enter: drive it     G: close";
+    void SayKeys() => _foot.Text = _buttons ? "D-pad: choose     A: drive it     B: close" : (_made!.Value.Cars.Length >= Across ? "W, A, S, D: choose" : "A, D: choose") + "     Click or Enter: drive it     G: close";
     internal string Foot => _foot.Text!;
 
     public void Close() => _root.Visible = false;
