@@ -1,5 +1,11 @@
 // Cel shading, geometric outlines and cascaded hard shadows. World space is Blender's: meters, +Z up.
 #define CASCADES 4
+// For a pixel shader that takes one value of a vertex shader which returns the place in the picture: DirectX hands the place over first and wants it taken, OpenGL goes by the names.
+#ifdef DX
+#define PLACE float4 place : SV_POSITION,
+#else
+#define PLACE
+#endif
 #define DepthRange 1200.0            // meters along the sunbeams, as in CelRenderer
 #define TreeInk 173.0                // meters where the outlines of trees end, before the first of them changes its model, see Batch.Spread
 #define CarInside .8                 // width of the lines on a car, in pixels at 7 m in a picture 720 high. Those of everything else are in its model
@@ -841,7 +847,7 @@ float4 BallPS(BallOut i) : COLOR0
     return float4(Aired(color, i.World.xyz), 1);
 }
 
-float4 BallInkPS(float air : TEXCOORD0) : COLOR0
+float4 BallInkPS(PLACE float air : TEXCOORD0) : COLOR0
 {
     return float4(lerp(Ink, AirColor, air), 1);
 }
@@ -1307,7 +1313,7 @@ float4 ColumnVS(float3 position : POSITION0, float4 info : TEXCOORD0, out float 
     far = info.z;
     return float4(position.xy, .5, 1);
 }
-float4 ColumnPS(float far : TEXCOORD0) : COLOR0 { return far; }
+float4 ColumnPS(PLACE float far : TEXCOORD0) : COLOR0 { return far; }
 
 // ---- the picture of the lamp light on the ground: color times strength, and the height of the ground
 struct PoolOut
@@ -1998,7 +2004,7 @@ float4 RainVS(float3 corner : POSITION0, float4 from : TEXCOORD1, float4 way : T
     return ToClip(p + aside * (corner.x * .5 * wide * (1 - .7 * corner.y)));
 }
 
-float4 RainPS(float4 color : TEXCOORD0) : COLOR0
+float4 RainPS(PLACE float4 color : TEXCOORD0) : COLOR0
 {
     return color;
 }
