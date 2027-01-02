@@ -793,7 +793,6 @@ public sealed partial class CityGame : Game, ITogether
             if (!_runs.Next(this)) Done = true;
             return;
         }
-        bool closed = !Waits && !_pause.Open && !_storyView.Talks;                                                                 // B also closes each of these
         _search?.Step(System.Diagnostics.Stopwatch.GetElapsedTime(Began).TotalSeconds);
         bool asked = EventKeys(keys, last) | RaceKeys(keys, last);                                                               // Esc may be the answer to its question
         bool menu = IsActive && _shop == null && !asked && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
@@ -833,13 +832,13 @@ public sealed partial class CityGame : Game, ITogether
         _aiming = false;
         if (Waits && !Together) { base.Update(time); return; }                             // everything, the car too, unless others play here as well
         taken |= Waits;
+        if (_flight != null) _flight.Stick = default;                                      // while a screen is open and others play, it flies level
         if (IsActive && !taken)
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
             if (_note.Offers && (Pressed(Keys.N) || Pushed(Buttons.LeftStick) || mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && MarkRooms().Button.Contains(mouse.Position))) _note.Ask();
             if (_note.Opens(_film != null)) _pause.AskNote(_marked!.Number, note => { if (note.Trim() != "") _marked = _marked.AddNote(note); });
             if (!Web && Pressed(Keys.P)) NotePlace();
-            if (closed && !asked && (Pressed(PlaneKey) || Pushed(PlaneButton) && _raceSetup == null)) ChangePlane();
             if (!Flies && (Pressed(Keys.F) || Pushed(Buttons.DPadDown) && _story.Talk == null) && !EventOff(Online.Held.Repair)) { if (!_storyMode) Repair(); FillTank(); }
             if (!OwnSky && (Pressed(Keys.V) || Pressed(Keys.K) || Pressed(Keys.T) || Pressed(Keys.OemPeriod) || Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft) || Pushed(Buttons.DPadRight))) Notify("The host has the time and the weather");
             if (OwnSky && Pressed(Keys.V)) (_hazePanel.Open, _cloudPanel.Open) = (!_hazePanel.Open, false);

@@ -3446,6 +3446,16 @@ static string MapGoal()
     }
     static string At(System.Numerics.Vector2? p) => p is { } d ? FormattableString.Invariant($"{d.X:0},{d.Y:0}") : "none";
     void Say(string what) => lines.Add($"{what}: destination {At(game.Destination)}, line {At(game.LineTo)}, map {game.ShowsMap}, car {(System.Numerics.Vector2.Distance(game.Car.InWorld, start) < 1 ? "stands" : "is elsewhere")}");
+    // the ring is moved until it is there and not for a time: how far it comes in a second depends on the frames
+    void Steer(System.Numerics.Vector2 place)
+    {
+        HoldPad(game, .1, x: .3f);
+        for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < 20 && game.OnMap(place) is var to && new System.Numerics.Vector2(to.X, to.Y) - game.MapHand.Ring is var off && off.Length() > 6; )
+        {
+            off *= Math.Clamp(off.Length() / 60, .35f, 1) / off.Length();
+            HoldPad(game, 0, off.X, -off.Y);
+        }
+    }
     try
     {
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
@@ -3472,7 +3482,7 @@ static string MapGoal()
         Say("quest");
         Far("quest");
         HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.Back);
-        HoldPad(game, .7, x: 1);
+        Steer(new(228, 48));
         HoldPad(game, .5, button: Microsoft.Xna.Framework.Input.Buttons.A);
         lines.Add($"A: {(game.Destination != null && game.LineTo == game.Destination ? "the line leads there" : "wrong")}");
         var own = game.Destination ?? default;
@@ -3496,12 +3506,7 @@ static string MapGoal()
         game.Put(start, 0);
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
         Click(new(190, 70));
-        HoldPad(game, .1, x: .3f);
-        for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < 10 && game.OnMap(new(190, 70)) is var to && new System.Numerics.Vector2(to.X, to.Y) - game.MapHand.Ring is var off && off.Length() > 6; )
-        {
-            off *= Math.Clamp(off.Length() / 60, .35f, 1) / off.Length();
-            HoldPad(game, 0, off.X, -off.Y);
-        }
+        Steer(new(190, 70));
         jumped.Restart();
         Count(() => HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.X));
         Fast("X");
@@ -3929,7 +3934,7 @@ static string CarMenus(string keys, string[] folder)
     var game = CityGame.Take(new CityRuns(new[] { new CityRuns.Shot("", "", 0, 0, 0, Map: true) }, "out", null, size: new(1280, 720)));
     game.ShowMap(false);
     game.Runs = new CityRuns(Array.Empty<string>());
-    var (lines, menu, count) = (new List<string>(), game.CarMenu, CityFiles.Cars().Length);
+    var (lines, menu, count) = (new List<string>(), game.CarMenu, CityFiles.Cars().Length + 1);           // with the plane
     void See(string name)
     {
         var (card, view, first) = (menu.Place(menu.Chosen), menu.View, menu.Place(0));
@@ -3966,9 +3971,8 @@ static string CarMenus(string keys, string[] folder)
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
     lines.Add($"Enter: {game.CarsOpen} {game.Driven == chosen}");
     // how much of each picture is a car, in %, and how much of its edge, where nothing of the car may be
-    foreach (var car in CityFiles.Cars().Select(c => CarPhysics.CarValues.Parse(File.ReadAllText(c))))
+    foreach (var texture in CityFiles.Cars().Select(c => game.CarPictures[CarPhysics.CarValues.Parse(File.ReadAllText(c))]!).Append(game.CarPictures.Plane!))
     {
-        var texture = game.CarPictures[car]!;
         var pixels = new Microsoft.Xna.Framework.Color[texture.Width * texture.Height];
         texture.GetData(pixels);
         int edge = pixels.Where((p, i) => p != pixels[0] && (i < texture.Width || i >= pixels.Length - texture.Width || i % texture.Width == 0 || i % texture.Width == texture.Width - 1)).Count();
@@ -5601,7 +5605,8 @@ static void MouseOnCars(CityGame game, List<string> lines, int count)
     }
     void See(string name)
     {
-        lines.Add($"mouse, {name}: {menu.Chosen} {game.Driven} {game.CarsOpen}");
+        while (game.Searches) game.RunOneFrame();
+        lines.Add($"mouse, {name}: {menu.Chosen} {(game.Flies ? "plane" : game.Driven)} {game.CarsOpen}");
         if (!game.CarsOpen) PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
     }
     (float X, float Y) Middle(int car) => menu.Place(car) is var p ? ((p.Left + p.Right) / 2, (p.Top + p.Bottom) / 2) : default;

@@ -45,6 +45,17 @@ static class FlyRun
             Frame();
             while (game.Searches) Frame();
         }
+        // with G and the keys of that screen to this card, or with X, the d-pad and A
+        void Choose(int card, bool pad = false, string? see = null)
+        {
+            if (pad) Pad(Buttons.X); else Press(Keys.G);
+            if (!game.CarsOpen) { lines.Add($"the screen with the cars is closed, {game.Noticed}"); return; }
+            lines.Add($"marked: {(game.CarMenu.Chosen == game.PlaneCard ? "plane" : game.CarMenu.Chosen)}");
+            for (int i = 0; i < 20 && game.CarMenu.Chosen != card; i++) if (pad) Pad(Buttons.DPadLeft); else Press(Keys.A);
+            if (see != null) See(see);
+            if (pad) Pad(Buttons.A); else Press(Keys.Enter);
+        }
+        string Kept() => F($"car {game.Driven}, condition {game.Condition:F1}, {game.GasLiters:F1} l");
         string Now() => game.Plane is not { } p ? F($"car at {game.Car.InWorld.X:F0}, {game.Car.InWorld.Y:F0}")
             : F($"{p.Latest.InWorld.X:F0}, {p.Latest.InWorld.Y:F0}, {game.PlaneHeight:F1} m high, {new Flat(p.Latest.Velocity.X, p.Latest.Velocity.Y).Length():F1} m/s, heading {p.Latest.Heading * 57.3f:F0}, bank {p.Latest.BankLeft * 57.3f:F0}, climbs {p.Latest.Velocity.Z:F1}");
         int shot = 0;
@@ -62,8 +73,19 @@ static class FlyRun
             for (int i = 0; i < 20; i++) Frame();
             lines.Add($"car: {Now()}, hints {game.Hints}");
             var left = game.Car.InWorld;
-            Press(Keys.L);
-            lines.Add(F($"L: flies {game.Flies}, {game.Noticed ?? "no notice"}, {Now()}, car was {Flat.Distance(left, game.Car.InWorld):F0} m away"));
+            if (at?.Contains(';') != true && at?.EndsWith("time") != true)
+            {
+                // L and B were for the plane once
+                Press(Keys.L);
+                Pad(Buttons.B);
+                lines.Add($"L, B: flies {game.Flies}, cars {game.CarsOpen}");
+                game.Struck(new CarPhysics.Blow(new(0, .7f, .5f), new(0, -1, 0), 9, 1, 1));
+                game.AddGas(-10);
+                for (int i = 0; i < 600 && game.Condition == 100; i++) Frame();
+                lines.Add($"before: {Kept()}");
+            }
+            Choose(game.PlaneCard, see: "choice");
+            lines.Add(F($"G: flies {game.Flies}, {game.Noticed ?? "no notice"}, {Now()}, car was {Flat.Distance(left, game.Car.InWorld):F0} m away"));
             if (at?.EndsWith("time") == true)
             {
                 // the same place from the car and from 300 m: ms of a frame with the card's work, draws, for PLANE.md
@@ -80,11 +102,11 @@ static class FlyRun
                     return F($"time {what}: median {took[took.Count / 2]:F1} ms, p95 {took[took.Count * 95 / 100]:F1} ms, {draws} draws, {Now()}");
                 }
                 game.IsFixedTimeStep = false;
-                Press(Keys.L);
+                Choose(game.Driven);
                 Hold(1);
                 for (int i = 0; i < 100; i++) Frame();
                 lines.Add(Time("car"));
-                Press(Keys.L);
+                Choose(game.PlaneCard);
                 var s = game.Plane!.Latest;
                 game.Plane.Place(new(new(left.X - s.Origin.X - 300, left.Y - s.Origin.Y), s.Height + 300, PlanePhysics.PlaneState.Facing(0), new(45, 0, 0), default, Origin: s.Origin));
                 down.Add(Keys.W);
@@ -100,7 +122,7 @@ static class FlyRun
                     var v = one.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
                     game.Put(new(v[0], v[1]), v[2]); lines.Add($"at {game.Car.InWorld}");
                     for (int i = 0; i < 5; i++) Frame();
-                    game.ChangePlane();
+                    game.Choose(game.PlaneCard);
                     for (int i = 0; i < 400 && !game.Flies && game.Searches; i++) Frame();
                     lines.Add(F($"{one}: {game.Flies} {game.PlaneFound} {game.Noticed}"));
                 }
@@ -128,23 +150,40 @@ static class FlyRun
             See("down");
             Until(30, () => game.Plane?.Latest.Velocity.Length() < .1f || game.PlaneFades.Coming, Keys.S);
             lines.Add($"S: {Now()}, fades {game.PlaneFades}");
-            Press(Keys.L);
-            lines.Add($"L: flies {game.Flies}, {Now()}, {(game.CarNow.Blocked() ? "in something" : "free")}");
+            Choose(game.PlaneCard);
+            lines.Add($"plane to plane: flies {game.Flies}");
+            Choose(game.Driven);
+            lines.Add($"after: {Kept()}");
+            lines.Add($"G back: flies {game.Flies}, {Now()}, {(game.CarNow.Blocked() ? "in something" : "free")}");
             See("car");
 
             // the same with the gamepad, and out of it in the air
             left = game.Car.InWorld;
-            Pad(Buttons.B);
-            lines.Add(F($"B: flies {game.Flies}, {game.Noticed ?? "no notice"}, {Now()}"));
+            Choose(game.PlaneCard, pad: true);
+            lines.Add(F($"X: flies {game.Flies}, {game.Noticed ?? "no notice"}, {Now()}"));
             for (int i = 0; i < 40 && game.Flies && game.PlaneHeight < 15 && !game.PlaneFades.Coming; i++) Pad(0, gas: 1, seconds: 1);
             lines.Add($"RT: {Now()}, hints {game.Hints}");
             Pad(0, new(0, -1), 1, 5);
             lines.Add($"stick back: {Now()}");
             Pad(0, new(1, 0), .5f, 4);
             lines.Add($"stick right: {Now()}");
-            Pad(Buttons.B);
+            Choose(game.Driven, pad: true);
             for (int i = 0; i < 90; i++) Frame();
-            lines.Add(F($"B: flies {game.Flies}, {Now()}, {Flat.Distance(left, game.Car.InWorld):F1} m from where the car was, {(game.CarNow.Blocked() ? "in something" : "free")}"));
+            lines.Add(F($"X back: flies {game.Flies}, {Now()}, {Flat.Distance(left, game.Car.InWorld):F1} m from where the car was, {(game.CarNow.Blocked() ? "in something" : "free")}"));
+
+            // out of it into another car, on the ground and in the air, and then the first car as it was
+            int own = game.Driven, other = own == 1 ? 2 : 1;
+            Choose(game.PlaneCard);
+            var stood = game.Plane!.Latest.InWorld;
+            Choose(other);
+            lines.Add(F($"other on the ground: flies {game.Flies}, {Kept()}, {Flat.Distance(stood, game.Car.InWorld):F1} m from the plane, {(game.CarNow.Blocked() ? "in something" : "free")}"));
+            left = game.Car.InWorld;
+            Choose(game.PlaneCard);
+            Until(40, () => game.PlaneHeight > 15 || game.PlaneFades.Coming, Keys.W);
+            Choose(own);
+            for (int i = 0; i < 90; i++) Frame();
+            lines.Add(F($"own in the air: flies {game.Flies}, {Flat.Distance(left, game.Car.InWorld):F1} m from where the car was, {(game.CarNow.Blocked() ? "in something" : "free")}"));
+            lines.Add($"at the end: {Kept()}");
             return string.Join('\n', lines);
         }
         finally { down.Clear(); game.HandPad = default; }

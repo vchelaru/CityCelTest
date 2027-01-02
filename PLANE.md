@@ -2,13 +2,13 @@
 
 A small plane that the player can fly: physics in `PlanePhysics/`, the game's side in `CityPlane.cs`. What was decided, what is provisional and what is missing is at the end.
 
-**Try it:** **L** (gamepad B) changes from the car to the plane and back. W (RT) gas, S (LT) less gas, and on the ground the brake and back. A D or the left stick turns. Arrow down, or the stick pulled back, climbs;
+**Try it:** **G** (gamepad X) opens the screen with the cars, and the plane is the last card. The same key leads from the plane to any car. Free Mode only. W (RT) gas, S (LT) less gas, and on the ground the brake and back. A D or the left stick turns. Arrow down, or the stick pulled back, climbs;
 Arrow up sinks. Gas alone takes it off after about 150 m.
 
 - `EasyPilot` turns stick and gas into what the surfaces do: bank and climb from the stick, level and at its height without it, rudder, flaps, no stall, no steep climb, a soft touchdown. On the ground it keeps straight and
   helps the engine with 1.5 m/s² at full gas up to 20 m, fading out at 40 m: the engine alone needs 300 m of rolling, more than most places have. It also helps the brakes after the touchdown. `Tests/EasyPilotTests.cs`
 - `PlaneAhead` flies a copy of the plane 0.75 s ahead. If that hits something at more than 4.5 m/s, the picture goes black before the contact.
-- `PlaneSpot` finds the place where the plane stands after L: level, in nothing, with up to 400 m free ahead. Close to the car if it can, otherwise on the next field within 700 m.
+- `PlaneSpot` finds the place where the plane stands once it is chosen: level, in nothing, with up to 400 m free ahead. Close to the car if it can, otherwise on the next field within 700 m.
 - `PlaneLook` draws it: `art/planes.py` makes the six pieces in Blender.
 - Playing together: a plane is a `Pose` like a car, with `Flies` set, and has its player's color. Before a crash `Away` is set while the picture here is still getting dark, so the others see the plane vanish in the air and stand
   again at its place. To their cars it is a body of its own, `Movables.GuestPlane`. `Tests/PlaneOnlineTests.cs`, and three real copies with `python3 Tests/together.py FOLDER 1.1 --plane`.
@@ -60,7 +60,7 @@ The figures of the model are those that `Steady` calculates, and the runs on the
 ## Decided
 
 1. A small high-wing plane of no real make. Its numbers are those of the 172P.
-2. No airfield. The player changes to it anywhere, drives it on the ground and takes off when fast enough.
+2. No airfield. The player chooses it anywhere, as one more car on the screen that G opens, with no key of its own, drives it on the ground and takes off when fast enough.
 3. Only the easy way of flying. There is no realistic setting.
 4. Pulling back lifts.
 5. The camera is behind it as behind the car, and tilts with the plane with some delay. None in the cabin.
@@ -85,7 +85,9 @@ Not measured on the Lenovo. No ceiling is needed for it here.
 ## Provisional
 
 - After a fade the plane stands whole where it took off last, or where the player changed to it.
-- Changing back on the ground puts the car where the plane is. In the air, the car is back where the player left it.
+- A car chosen on the ground stands where the plane is. In the air, it is where the player left the car before. Each car keeps its color, mods, dents and gas.
+- No plane in Story Mode, where G is off.
+- On its card, speed is level flight at full throttle, acceleration is the start with `EasyPilot` to 50 km/h, grip is that of its brakes on grass. None of them is the most of all, so the bars of the cars are as before.
 - Who joins a game while flying arrives in the car, beside the host. If the host flies, on the closest road below.
 - No plane while a quest or an event plays.
 - It flies at most 4000 m high, because a place sent to other players can't be above 5000 m. Wind counts up to 8 m/s.
