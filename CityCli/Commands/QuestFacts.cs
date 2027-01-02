@@ -39,7 +39,7 @@ static class QuestFacts
             var (at, heading) = LaneSpots.Nearest(region, world, values, from.Stop);
             car.Place(at, heading, world.StreetAt(at));
             var line = new Traffic.Route(map);
-            line.Follow(to.Stop, at, world.StreetAt(at), heading, true, ways);
+            line.Follow(to.Stop, at, world.StreetAt(at), heading, true, true);
             var driver = new Traffic.Driver(map, null, to.Stop, Speed, car);
             driver.Next(car);
             return (line.Left, driver.Left);
