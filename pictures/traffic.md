@@ -4,6 +4,9 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-traffic/trains-together.jpg"><img src="2027-01-02-traffic/trains-together.jpg" width="480" alt="One train over the land as three players see it at the same moment, each 8 m further along the track"></a><br>
+One train over the land as three players see it at the same moment, each 8 m further along the track
+
 <a href="2027-01-02-traffic/freight-train.jpg"><img src="2027-01-02-traffic/freight-train.jpg" width="480" alt="The freight train: a diesel locomotive of the 1990s with its cab in the middle, and flat wagons with 12-foot containers"></a><br>
 The freight train: a diesel locomotive of the 1990s with its cab in the middle, and flat wagons with 12-foot containers
 

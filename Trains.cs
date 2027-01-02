@@ -104,6 +104,11 @@ sealed class Trains(ToGraphics graphics, Palette palette) : IDisposable
         }
     }
 
+    /// <summary>For tests that compare two computers: the time that is drawn, and where each car over the land is drawn then.</summary>
+    internal (double Seconds, (RailTimes Line, int Train, int Number, double X, double Y, double Z)[] Cars, CityGen.Warning[] Crossings) Drawn => (_shown.Seconds,
+        [.. _seats.Where(s => s.Line != null).Select(s => (s.Line!, s.Train, s.Number, _batches[s.Batch].Places[s.Copy].Place)).Select(s => (s.Item1, s.Train, s.Number, s.Place.X + (double)_shown.Origin.X, s.Place.Y + (double)_shown.Origin.Y, (double)s.Place.Z))],
+        [.. _posts.Select(p => p.Times.At(p.Crossing, _shown.Seconds))]);
+
     public void Dispose()
     {
         foreach (var m in _models.Values) m.Dispose();
