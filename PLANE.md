@@ -48,6 +48,12 @@ The figures of the model are those that `Steady` calculates, and the runs on the
   The handbook's 10 % is a cautious rule for pilots, so the test expects the physics.
 - It climbs best at 81 knots instead of 75, but at 75 it is only 5 % slower.
 
+**Where the game leaves these figures**, for an easy and lively flight. `PlaneValues` stays as it is, the help is in `EasyPilot`:
+
+- `ClimbHelps`: with the stick pulled at more than half power it is pushed forward by up to 0.7 m/s² besides its engine. At full gas it climbs at 9 degrees and 5 m/s for as long as the stick is held, instead of 5 degrees and 3 m/s,
+  and is 300 m high 67 s after standing instead of 105 s. Level flight, turns without climbing and the landing get nothing of it. 12 degrees (`Steepest`) stay the most that the stick asks for.
+- `Helps`: 1.5 m/s² at the take-off, see above.
+
 ## Left out
 
 - **Spins, and a wing that drops in the stall.** Both wings always stall together. The nose drops and it recovers.

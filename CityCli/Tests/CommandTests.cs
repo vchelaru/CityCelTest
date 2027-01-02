@@ -654,6 +654,46 @@ public class CommandTests
         Assert.True(bad.Length == 0, $"export these again: {string.Join(", ", bad)}");
     }
 
+    /// <summary>Whatever is seen of the plane first, from any side, faces the eye: the game doesn't draw the back of a face, and one sees through it. The two sides of a
+    /// twisted blade may cross by less than a centimeter.</summary>
+    [Fact]
+    public void Nobody_sees_through_the_plane()
+    {
+        var ways = new[] { new Vector3(1, 0, 0), new(-1, 0, 0), new(0, 1, 0), new(0, -1, 0), new(0, 0, -1), new(-1, -.5f, .3f) };
+        foreach (var name in CityFiles.Plane)
+        {
+            var model = new CelModel(null, Path.Combine(Folder.Real, "Content", "Models", "City", name + ".mesh"), Folder.Materials);
+            var faces = Enumerable.Range(0, model.Triangles).Select(model.Triangle).Select(t => (t.A, U: t.B - t.A, V: t.C - t.A, N: Vector3.Cross(t.B - t.A, t.C - t.A))).ToArray();
+            var (middle, size) = ((model.Box.Min + model.Box.Max) / 2, (model.Box.Max - model.Box.Min).Length());
+            int hits = 0;
+            foreach (var way in ways.Select(Vector3.Normalize))
+            {
+                var right = Vector3.Normalize(Vector3.Cross(way, MathF.Abs(way.Z) > .9f ? Vector3.UnitX : Vector3.UnitZ));
+                var up = Vector3.Cross(right, way);
+                for (int i = 0; i < 900; i++)
+                {
+                    var eye = middle - way * size + right * (((i % 30) + .37f) / 30 - .5f) * size + up * ((i / 30 + .41f) / 30 - .5f) * size;
+                    float first = float.MaxValue, front = float.MaxValue;
+                    foreach (var f in faces)
+                    {
+                        float det = Vector3.Dot(way, f.N);
+                        if (MathF.Abs(det) < 1e-9f) continue;
+                        var from = eye - f.A;
+                        var q = Vector3.Cross(from, way);
+                        float far = -Vector3.Dot(from, f.N) / det, u = Vector3.Dot(f.V, q) / -det, v = -Vector3.Dot(f.U, q) / -det;
+                        if (u < 0 || v < 0 || u + v > 1) continue;
+                        first = Math.Min(first, far);
+                        if (det < 0) front = Math.Min(front, far);
+                    }
+                    if (first == float.MaxValue) continue;
+                    hits++;
+                    Assert.True(front < first + .01f, $"{name}: from {-way} at {eye + way * first} the back of a face");
+                }
+            }
+            Assert.True(hits > 20, $"{name} {hits}");
+        }
+    }
+
     static List<Mistake> Look(string plan) { Assert.Empty(PlanCheck.Run(plan, null, out var region)); return CityChecks.Run(region!, City.Car().Values, City.Car().Handling); }
 
     [Fact]

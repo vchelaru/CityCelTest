@@ -58,7 +58,7 @@ def surface(m, ribs, mat):
 
 
 def body(name):
-    m, k = loft([(x, section(w, z0, z1, min(.10, w * .5, (z1 - z0) * .3))) for x, w, z0, z1 in STATIONS])
+    m, k = loft([(x, section(w, z0, z1, min(.10, w * .5, (z1 - z0) * .3))) for x, w, z0, z1 in reversed(STATIONS)])          # loft wants them from the tail on: the other way around every face looks inward
     skin(m, k, WHITE).build(name, "cars", bevel=.02)
 
     d = Mesh()
@@ -118,9 +118,9 @@ def body(name):
         a, b = Vector((.02, s * .50, -.56)), Vector((.02, s * 2.55, WING_Z - .02))
         f, u = Vector((.075, 0, 0)), Vector((0, .016, .016))
         ring = lambda p: [p - f - u, p + f - u, p + f + u, p - f + u]
-        e.hexa(ring(a), ring(b), WHITE)
+        e.hexa(ring(a)[::-s], ring(b)[::-s], WHITE)          # mirrored corners run the other way around
         # the main wheels on their springs of steel
-        e.hexa(*[[(x + dx, s * y, z + dz) for dx, dz in order] for x, y, z, order in (
+        e.hexa(*[[(x + dx, s * y, z + dz) for dx, dz in order[::s]] for x, y, z, order in (
             (-.44, 1.02, -1.16, ((-.06, -.02), (.06, -.02), (.06, .02), (-.06, .02))), (-.44, .36, -.60, ((-.09, -.03), (.09, -.03), (.09, .03), (-.09, .03))))], "chrome")
         wheel(e, -.437, s * 1.092, -1.321 + .07, .21)
     e.cyl((1.214, 0, -1.10), (1.17, 0, -.50), .035, "chrome", seg=8)
@@ -167,7 +167,7 @@ def prop(name):
         ring = lambda z, c, t: [(.05 - t, -c * s, z * s), (.05 + t * .6, c * s, z * s), (.05 + t * .6 + .018, c * s, z * s), (.05 - t + .018, -c * s, z * s)]
         r0, r1, r2, r3 = ring(.10, .05, .05), ring(.45, .075, .04), ring(.80, .06, .02), ring(.94, .05, .012)
         for a, b, mat in ((r0, r1, "black"), (r1, r2, "black"), (r2, r3, "yellow")):
-            m.hexa(a if s > 0 else a[::-1], b if s > 0 else b[::-1], mat)
+            m.hexa(a[::-1], b[::-1], mat)
     m.build(name, "cars")
     return {PAINT: 1}
 
@@ -187,7 +187,7 @@ def build(name, part):
         m = Mesh()
         b = lambda z, x, c, t: [(x, -t / 2, z), (x - c, 0, z), (x, t / 2, z)]
         m.v += b(-.55, .05, .42, .06) + b(.64, -.05, .34, .045)
-        for f in ((2, 1, 0), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)):
+        for f in ((0, 1, 2), (5, 4, 3), (3, 4, 1, 0), (4, 5, 2, 1), (5, 3, 0, 2)):
             m._f(f, PAINT)
         m.build(name, "cars")
         return {PAINT: 1}
