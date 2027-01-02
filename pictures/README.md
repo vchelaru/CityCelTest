@@ -2,11 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Roads](roads.md) · [Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Planes](planes.md) · [Wrecks and damage](wrecks-and-damage.md) · [Night](night.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Multiplayer](multiplayer.md) · [Cars](cars.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Roads](roads.md) · [Cars](cars.md) · [Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Planes](planes.md) · [Wrecks and damage](wrecks-and-damage.md) · [Night](night.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Multiplayer](multiplayer.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
 
 ## [Roads](roads.md)
 
 <a href="roads.md"><img src="2027-01-01-roads/yellow-night.jpg" width="360" alt="The same light at night, each lamp shining alone"></a>
+
+## [Cars](cars.md)
+
+<a href="cars.md"><img src="2027-01-01-cars/sidelook.jpg" width="360" alt="Looking right while coming out between houses. Before, the camera looked down at the car; now it stays level, comes closer and shows the cross road."></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
@@ -43,10 +47,6 @@ Click a topic to see all its pictures, newest first.
 ## [Multiplayer](multiplayer.md)
 
 <a href="multiplayer.md"><img src="2027-01-01-multiplayer/six-players.jpg" width="360" alt="Six players in one game, each car in its own color (red, teal, yellow, blue, white, black), with names and health bars; seen from the blue car"></a>
-
-## [Cars](cars.md)
-
-<a href="cars.md"><img src="2027-01-01-cars/sheet-brakes.jpg" width="360" alt="The driven car&#x27;s brake lamps, by day and at night, braking and rolling"></a>
 
 ## [Hail ground](hail-ground.md)
 
