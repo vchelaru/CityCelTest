@@ -9,6 +9,8 @@ public sealed class Day
     const double Gap = .02;                                                 // share of a whole day that the hours without sun take when the night isn't drawn
     double _night = Gap;
     const double GlideTime = .6;                                            // seconds
+    /// <summary>Hours that one press of a time key moves the clock.</summary>
+    public const double Step = .5;
     readonly List<(double Hour, string Name, Look Look)> _times = new();
 
     double _glide, _glideLeft;                                              // hours still to go, and seconds left for them

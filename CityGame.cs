@@ -878,8 +878,8 @@ public sealed partial class CityGame : Game, ITogether
             if (OwnSky && Pressed(Keys.V)) (_hazePanel.Open, _cloudPanel.Open) = (!_hazePanel.Open, false);
             if (OwnSky && Pressed(Keys.K)) (_cloudPanel.Open, _hazePanel.Open) = (!_cloudPanel.Open, false);
             if (OwnSky && Pressed(Keys.T)) _day.Next();
-            if (OwnSky && (Pressed(Keys.OemPeriod) || Pushed(Buttons.DPadRight))) _day.Shift(1);
-            if (OwnSky && (Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft))) _day.Shift(-1);
+            if (OwnSky && (Pressed(Keys.OemPeriod) || Pushed(Buttons.DPadRight))) _day.Shift(Day.Step);
+            if (OwnSky && (Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft))) _day.Shift(-Day.Step);
             if (Pressed(Keys.I) || Pushed(Buttons.RightStick)) _hints.Turn();
             if (Pressed(Keys.C) || Pushed(Buttons.Y))
             {
