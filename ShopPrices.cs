@@ -7,7 +7,17 @@ public sealed class Purse(long money, string? file = null, string mode = "")
 {
     public long Money { get; private set; } = long.TryParse(KeptSettings.Read(file, mode + "money"), NumberStyles.None, CultureInfo.InvariantCulture, out long kept) ? kept : money;
 
-    public void Earn(long yen) => Set(Money + yen);
+    /// <summary>Hears of every gain, and of every cost as a number below 0, so that the money on the screen shows it. Not of what a state sets.</summary>
+    public Action<long>? Moved { get; set; }
+
+    public void Earn(long yen) => Move(Money + yen);
+
+    void Move(long to)
+    {
+        long was = Money;
+        Set(to);
+        if (Money != was) Moved?.Invoke(Money - was);
+    }
 
     /// <summary>For a state of states.txt: so much is in it.</summary>
     internal void Be(long yen) => Set(yen);
@@ -23,7 +33,7 @@ public sealed class Purse(long money, string? file = null, string mode = "")
     public bool Pay(long costs)
     {
         if (costs > Money) return false;
-        Set(Money - costs);
+        Move(Money - costs);
         return true;
     }
 }

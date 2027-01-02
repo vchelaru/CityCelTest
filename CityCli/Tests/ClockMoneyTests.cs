@@ -14,6 +14,59 @@ public class GainCountTests
     [InlineData(60, 0)]
     public void What_came_in_stands_two_seconds_and_is_counted_over_in_another(double seconds, long left) => Assert.Equal(left, Dashboard.GainLeft(2550, seconds));
 
+    /// <summary>What was paid stands below 0, and the total loses it as the line does.</summary>
+    [Theory]
+    [InlineData(0, -1366)]
+    [InlineData(1.99, -1366)]
+    [InlineData(2.5, -683)]
+    [InlineData(2.999, -2)]
+    [InlineData(3, 0)]
+    public void What_was_paid_stands_two_seconds_and_is_counted_out_in_another(double seconds, long left) => Assert.Equal(left, Dashboard.GainLeft(-1366, seconds));
+
+    [Fact]
+    public void A_cost_takes_the_six_steps_of_a_gain()
+    {
+        var steps = new Dashboard.GainSteps();
+        steps.Add(-1366);
+        Assert.Equal((0, -1366, false), (steps.Open, steps.Left, steps.Shows));
+        steps = After(steps, .25);                                                      // 1 the plate is open, 2 the line appears
+        Assert.Equal((1, -1366, true), (steps.Open, steps.Left, steps.Shows));
+        steps = After(steps, 127 / 64.0);                                               // 3 it stands
+        Assert.Equal((1, -1366, true), (steps.Open, steps.Left, steps.Shows));
+        steps = After(steps, 33 / 64.0);                                                // 4 it is counted out
+        Assert.Equal((1, -683, true), (steps.Open, steps.Left, steps.Shows));
+        steps = After(steps, .5);                                                       // 5 it is gone, in a plate that is still open
+        Assert.Equal((1, 0, false), (steps.Open, steps.Left, steps.Shows));
+        Assert.Equal(0, After(steps, .25).Open);                                        // 6 which closes as it opened
+    }
+
+    [Fact]
+    public void A_gain_and_a_cost_together_add_up_and_stand_anew()
+    {
+        var steps = new Dashboard.GainSteps();
+        steps.Add(2000);
+        steps = After(steps, .25 + 2.5);
+        Assert.Equal(1000, steps.Left);
+        steps.Add(-1366);                                                               // more was paid than is left of the gain
+        steps = After(steps, 127 / 64.0);
+        Assert.Equal((-366, true), (steps.Left, steps.Shows));
+        steps.Add(500);
+        Assert.Equal((134, true), (steps.Left, steps.Shows));
+        steps.Add(-134);                                                                // as much as is left: nothing stands, and the plate closes as slowly as ever
+        Assert.Equal((1, 0, false), (steps.Open, steps.Left, steps.Shows));
+        Assert.Equal(.5, Math.Round(After(steps, .125).Open, 2));
+    }
+
+    /// <summary>The white part of a shop's bar grows by 30 % of the bar each second into what was paid for, and stops exactly there.</summary>
+    [Theory]
+    [InlineData(.25, 1, 0, .25)]
+    [InlineData(.25, 1, 1, .55)]
+    [InlineData(.25, 1, 2.5, 1)]
+    [InlineData(.25, 1, 60, 1)]
+    [InlineData(.5, .62, .5, .62)]
+    public void What_was_paid_for_fills_the_bar_by_30_percent_of_it_each_second(float has, float to, double seconds, float filled) =>
+        Assert.Equal(filled, BillMenu.Filled(has, to, seconds), 5);
+
     static Dashboard.GainSteps After(Dashboard.GainSteps steps, double seconds)
     {
         for (int i = 0, frames = (int)Math.Round(seconds * 64); i < frames; i++) steps.Step(1 / 64.0);      // steps that add up without a rest
