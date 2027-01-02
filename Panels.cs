@@ -73,6 +73,9 @@ static class Panels
         public const float Across = 1.1f, Back = .9f, Ahead = .7f, InkLine = .8f, WhiteLine = .66f, PinkLine = .4f;
         /// <summary>It shows this many seconds before the turn at the speed of the car, at least and at most this many m before it, and goes this many m after its end.</summary>
         public const float Seconds = 8, AtLeast = 80, AtMost = 250, Past = 6;
+        /// <summary>MOCK of the flowing looks: seconds in which a chevron flows on by the room to the next, the shades of the pink on their sides, and where the meters stand under them.</summary>
+        public const float FlowStep = .3f, FlowMetersAt = 108;
+        public static readonly Color PinkMid = new(178, 0, 110), PinkShade = new(118, 0, 82);
     }
 
     /// <summary>Starts Gum, before anything is made with it. Its units are 1/720 of the window's height.</summary>

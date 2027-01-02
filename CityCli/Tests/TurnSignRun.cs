@@ -197,6 +197,7 @@ static class TurnSignRun
         game.Runs = new CityRuns(Array.Empty<string>());
         bool film = a[0] == "film";
         string hour = film && a.Length > 5 ? a[5] : "13:00";
+        if (film && a.Length > 6) game.TurnLook = int.Parse(a[6]);              // MOCK
         game.Load(GameState.Parse($"state turn\nhour {hour}\nmode free\n")[0]);
         var drive = new Drive(game) { Sees = film };
         drive.Wait(() => !game.StateComes && game.Cover == 0 && !game.Jumps, 60);

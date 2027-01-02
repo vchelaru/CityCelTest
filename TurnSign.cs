@@ -15,6 +15,9 @@ public sealed partial class CityGame
     int _turnPainted = -1;
     World? _turnWorld;
 
+    /// <summary>MOCK: 0 the plate and the chevrons on the road; 1 a row of chevrons with depth that flow toward the turn; 2 one arrow with depth, with chevrons that flow along its shaft.</summary>
+    internal int TurnLook;
+
     /// <summary>What shows with the dials.</summary>
     bool Dials => !_free && Stage.Now?.Plain != true && !_runs.Plain;
 
@@ -34,6 +37,7 @@ public sealed partial class CityGame
         if (_turnAhead.Shown is not { } turn) return null;
         _turnSign ??= new TurnSign(GraphicsDevice, _fx, _scene.Palette);
         // once for each turn, and again on other ground, as the circles
+        if (TurnLook != 0) return null;                                    // MOCK: no paint on the road
         if (_turnPainted != _turnAhead.Changed || _turnWorld != _world)
         {
             (_turnPainted, _turnWorld) = (_turnAhead.Changed, _world);
@@ -44,7 +48,11 @@ public sealed partial class CityGame
     }
 
     /// <summary>With the dials.</summary>
-    void DrawTurn(Point picture) => _turnSign?.Draw(TurnOnSign, _turnAhead.Near, picture);
+    void DrawTurn(Point picture)
+    {
+        if (_turnSign != null) (_turnSign.Look, _turnSign.Clock) = (TurnLook, Clock);
+        _turnSign?.Draw(TurnOnSign, _turnAhead.Near, picture);
+    }
 }
 
 /// <summary>Draws the sign for the next turn, a plate with an arrow whose shaft bends further as the turn comes closer, and the chevrons on the road.</summary>
@@ -107,6 +115,8 @@ public sealed class TurnSign : IDisposable
     /// <summary>shown: null for no sign. near: see TurnAhead.Near.</summary>
     public void Draw(TurnAhead.Turn? shown, float near, Point picture)
     {
+        if (Look != 0) { Flow(shown, near, picture); return; }
+        if (_free != null) _free.Visible = false;
         if (_plate.Visible != (shown != null)) _plate.Visible = shown != null;
         if (shown is not { } turn) return;
         // no number from where the turn begins
@@ -174,6 +184,131 @@ public sealed class TurnSign : IDisposable
         if (_count + 3 > _into.Length) return;
         (_into[_count], _into[_count + 1], _into[_count + 2]) = (new(new(a.X, a.Y, 0), color), new(new(b.X, b.Y, 0), color), new(new(c.X, c.Y, 0), color));
         _count += 3;
+    }
+
+    // ------------------------------------------------------------ MOCK: two looks with depth that flow, drawn over the picture with a camera of their own
+
+    public int Look;
+    /// <summary>Seconds of the game, which the flow goes by.</summary>
+    public double Clock;
+    TextRuntime? _free;
+    static readonly RenderingLibrary.Graphics.Layer FreeLayer = new();
+    readonly VertexPositionColor[] _solid = new VertexPositionColor[6000];
+    int _solids;
+    Matrix _world3;
+    static readonly Vector3 Eye3 = new(0, -5.4f, 3.1f);
+
+    static readonly Flat[] Arrow3 = [new(-.2f, -1), new(.2f, -1), new(.2f, .12f), new(.62f, .12f), new(0, 1), new(-.62f, .12f), new(-.2f, .12f)];
+    static readonly int[] ArrowFaces = [0, 1, 2, 0, 2, 6, 3, 4, 5];
+    static readonly Flat[] Chevron3 = [new(-1, -1.1f), new(0, -.1f), new(1, -1.1f), new(1, -.3f), new(0, .7f), new(-1, -.3f)];
+    static readonly int[] ChevronFaces = [0, 1, 4, 0, 4, 5, 1, 2, 3, 1, 3, 4];
+
+    static Flat[] Grown(Flat[] shape, float by)
+    {
+        var grown = new Flat[shape.Length];
+        for (int i = 0; i < shape.Length; i++)
+        {
+            Flat before = shape[(i + shape.Length - 1) % shape.Length], here = shape[i], after = shape[(i + 1) % shape.Length];
+            Flat n1 = Flat.Normalize(new(here.Y - before.Y, before.X - here.X)), n2 = Flat.Normalize(new(after.Y - here.Y, here.X - after.X));
+            grown[i] = here + (n1 + n2) * by / (1 + Flat.Dot(n1, n2));
+        }
+        return grown;
+    }
+
+    static readonly Flat[][] ArrowParts = [Grown(Arrow3, .075f), Arrow3, Grown(Arrow3, -.03f), Grown(Arrow3, -.095f)];
+    static readonly Flat[][] ChevronParts = [Grown(Chevron3, .12f), Chevron3, Grown(Chevron3, -.08f), Grown(Chevron3, -.19f)];
+
+    void Flow(TurnAhead.Turn? shown, float near, Point picture)
+    {
+        if (_plate.Visible) _plate.Visible = false;
+        if (_free == null)
+        {
+            _free = Panels.Text(Panels.Size.Small, Color.White);
+            _free.Anchor(Anchor.Top);
+            (_free.Y, _free.OutlineThickness) = (Panels.Turn.FlowMetersAt, 3);
+            Hud.Add(_free, FreeLayer);
+        }
+        if (_free.Visible != (shown != null)) _free.Visible = shown != null;
+        if (shown is not { } turn) return;
+        if (DistanceText.Shown(turn.Meters) is var meters && meters != _said) (_said, _free.Text, _meters.Text) = (meters, meters == 0 ? "" : DistanceText.Of(meters), "");
+        Hud.Draw(FreeLayer, picture);
+        float unit = picture.Y / 720f, swing = turn.Angle * Share(near), rise = MathHelper.ToRadians(62) * near;
+        float flow = (float)(Clock / Panels.Turn.FlowStep % 1);
+        var whole = _device.Viewport;
+        int wide = (int)(250 * unit), high = (int)(112 * unit);
+        _device.Viewport = new Viewport(picture.X / 2 - wide / 2, (int)(4 * unit), wide, high);
+        _world3 = Matrix.CreateRotationZ(swing) * Matrix.CreateRotationX(rise);
+        _flat.World = _world3;
+        _flat.View = Matrix.CreateLookAt(Eye3, new Vector3(0, 0, .12f), Vector3.UnitZ);
+        _flat.Projection = Matrix.CreatePerspectiveFieldOfView(MathHelper.ToRadians(19), (float)wide / high, .1f, 50);
+        _solids = 0;
+        if (Look == 1)
+        {
+            // three chevrons in a row that flow ahead: each comes small at the tail and goes small at the tip. The far ones first
+            const int count = 3;
+            const float room = .75f;
+            Span<(float Far, float Y, float Size)> row = stackalloc (float, float, float)[count];
+            for (int k = 0; k < count; k++)
+            {
+                float along = (k + flow) / count, y = (along - .5f) * count * room, size = .4f * MathF.Min(1, MathF.Min(along, 1 - along) * 4);
+                row[k] = (Vector3.Distance(Eye3, Vector3.Transform(new Vector3(0, y, 0), _world3)), y, size);
+            }
+            row.Sort((a, b) => b.Far.CompareTo(a.Far));
+            foreach (var (_, y, size) in row) if (size > .02f) Solid(ChevronParts, ChevronFaces, new(0, y + .15f), size, .1f, Panels.Turn.Pink);
+        }
+        else
+        {
+            Solid(ArrowParts, ArrowFaces, default, 1, .13f, Panels.Turn.Pink);
+            // white chevrons that flow along its shaft, on its top
+            for (int k = 0; k < 3; k++)
+            {
+                float along = (k + flow) / 3, y = -.92f + along * 1.25f, size = MathF.Min(1, MathF.Min(along, 1 - along) * 5);
+                if (size > .05f) Top(ChevronParts[1], ChevronFaces, new(0, y), .105f * size, .135f, Color.White);
+            }
+        }
+        (_device.BlendState, _device.DepthStencilState, _device.RasterizerState) = (BlendState.AlphaBlend, DepthStencilState.None, RasterizerState.CullNone);
+        _flat.CurrentTechnique.Passes[0].Apply();
+        if (_solids > 0) _device.DrawUserPrimitives(PrimitiveType.TriangleList, _solid, 0, _solids / 3);
+        _device.Viewport = whole;
+        _flat.World = Matrix.Identity;
+    }
+
+    /// <summary>A shape with depth: a line of ink around it, its sides in two shades, and its top in its color with a white edge.</summary>
+    void Solid(Flat[][] parts, int[] faces, Flat at, float size, float thick, Color color)
+    {
+        Top(parts[0], faces, at, size, thick + .075f * size, Panels.Ink);
+        for (int i = 0; i < parts[0].Length; i++) Side(parts[0], i, at, size, thick + .075f * size, Panels.Ink);
+        var light = Vector3.Normalize(new Vector3(-.55f, -.35f, .75f));
+        Span<(float Far, int Edge, bool Lit)> sides = stackalloc (float, int, bool)[parts[1].Length];
+        int n = 0;
+        for (int i = 0; i < parts[1].Length; i++)
+        {
+            Flat a = at + parts[1][i] * size, b = at + parts[1][(i + 1) % parts[1].Length] * size;
+            var out_ = Vector3.TransformNormal(Vector3.Normalize(new Vector3(b.Y - a.Y, a.X - b.X, 0)), _world3);
+            var middle = Vector3.Transform(new Vector3((a.X + b.X) / 2, (a.Y + b.Y) / 2, 0), _world3);
+            if (Vector3.Dot(out_, Eye3 - middle) <= 0) continue;
+            sides[n++] = (Vector3.Distance(Eye3, middle), i, Vector3.Dot(out_, light) > .1f);
+        }
+        sides = sides[..n];
+        sides.Sort((x, y) => y.Far.CompareTo(x.Far));
+        foreach (var (_, edge, lit) in sides) Side(parts[1], edge, at, size, thick, lit ? Panels.Turn.PinkMid : Panels.Turn.PinkShade);
+        Top(parts[1], faces, at, size, thick, Panels.Ink);
+        Top(parts[2], faces, at, size, thick, Color.White);
+        Top(parts[3], faces, at, size, thick, color);
+    }
+
+    void Corner3(Vector3 p, Color color) { if (_solids < _solid.Length) _solid[_solids++] = new(p, color); }
+
+    void Top(Flat[] shape, int[] faces, Flat at, float size, float z, Color color)
+    {
+        foreach (int i in faces) Corner3(new(at.X + shape[i].X * size, at.Y + shape[i].Y * size, z), color);
+    }
+
+    void Side(Flat[] shape, int i, Flat at, float size, float z, Color color)
+    {
+        Flat a = at + shape[i] * size, b = at + shape[(i + 1) % shape.Length] * size;
+        Corner3(new(a.X, a.Y, z), color); Corner3(new(b.X, b.Y, z), color); Corner3(new(b.X, b.Y, -z), color);
+        Corner3(new(a.X, a.Y, z), color); Corner3(new(b.X, b.Y, -z), color); Corner3(new(a.X, a.Y, -z), color);
     }
 
     // ------------------------------------------------------------ the chevrons
