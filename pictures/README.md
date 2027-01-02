@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Night](night.md)
 
-<a href="night.md"><img src="2027-01-01-night/mark135-before-after.jpg" width="360" alt="Mark 135, before and after: pampas grass in the headlights at midnight is lit up to the top of the beam, not only below the lamps"></a>
+<a href="night.md"><img src="2027-01-02-night/lamps-from-above-before-after.jpg" width="360" alt="Street lamps&#x27; light on the ground from 50, 70 and 150 m above a street of Sakura at 22:00, before and after: from about 74 m up it all went out at once, now it stays"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 

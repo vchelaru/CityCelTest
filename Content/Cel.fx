@@ -1317,7 +1317,7 @@ PoolOut PoolVS(float3 position : POSITION0, float4 color : COLOR0, float4 info :
     PoolOut o;
     float3 p = position + LightShift;
     o.Clip = float4((p.xy - LightView2.xy) * LightView2.z * 2, .5, 1);
-    o.Color = float4(color.rgb, saturate((p.z - LightView2.w) / 128));
+    o.Color = float4(color.rgb, (p.z - LightView2.w) / 128);            // below 0 too: under a plane the ground is far below the height that the eye gives
     o.Info = info;
     return o;
 }
