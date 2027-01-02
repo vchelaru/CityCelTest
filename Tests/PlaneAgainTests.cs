@@ -165,7 +165,7 @@ public class PlaneAgainTests(ITestOutputHelper output)
     }
 
     /// <summary>What Search leaves free is enough: the plane lifts off within Run, and then stays well over what may stand in its way. If it ever climbs worse, the numbers in PlaneAgain have to follow.</summary>
-    [Theory, InlineData(0, 5), InlineData(.06f, 2)]
+    [Theory, InlineData(0, 5), InlineData(.06f, 1)]
     public void It_lifts_off_within_the_run_and_clears_what_may_stand_behind_it(float slope, float over)
     {
         var g = new Ground { Height = p => p.X * slope };

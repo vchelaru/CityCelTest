@@ -11,7 +11,7 @@ public static class PlaneAgain
     public const float Reach = 650, Looks = 450;
     /// <summary>m that it has to itself on the ground: on level grass it lifts off after 169.</summary>
     public const float Run = 210;
-    const float Rises = .1f;                                // from Run on, what is ahead may be so much higher with each m: the plane is at least 5 m over that
+    const float Rises = .1f;                                // from Run on, what is ahead may be so much higher with each m: the plane stays 9 m over that, and after the steepest run 1.6 m
     const float Close = 100, Apart = 10, FarApart = 20;     // m from one place to the next, up to Close and beyond
     /// <summary>m that a place beside the road may be farther away than one on it, where the traffic is.</summary>
     public const float OffRoad = 150;
