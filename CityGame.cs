@@ -174,7 +174,8 @@ public sealed partial class CityGame : Game, ITogether
         else
         {
             if (!runs.Size.SequenceEqual(game._runs.Size)) throw new InvalidOperationException("all pictures of one process have the same size");
-            (game._runs, game._mapOnly, game._map, game._root, game._free, game._justDriving, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false, false);
+            (game._runs, game._mapOnly, game._map, game._root, game._free, game._justDriving, game._storyMode, game.Done) = (runs, map != null, map, CityFiles.FindRoot(), false, false, false, false);
+            game.JumpAtLeast = 0;
             game._recordedWind = null;
             game.ButtonsLast = false;
             game.HandPadIs = default;
