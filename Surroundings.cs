@@ -9,11 +9,14 @@ using Flat3 = System.Numerics.Vector3;
 namespace CityCelTest;
 
 /// <summary>What there is of the world at one moment. It never changes: another one takes its place, between two frames.</summary>
-sealed class Around(IReadOnlyList<(int Index, BuiltRegion Built, bool[] Complete)> regions, IReadOnlyList<(RegionPlan Plan, Rect Land)> all, Batch[] batches, World world, MiniMapLand[] maps, SteamOutlet[] steam, IReadOnlySet<Layout> towns, FarTown[] farTowns, HillShade? hills)
+sealed class Around(IReadOnlyList<(int Index, BuiltRegion Built, bool[] Complete)> regions, IReadOnlyList<(RegionPlan Plan, Rect Land)> all, Batch[] batches, Batch[] models, World world, MiniMapLand[] maps, SteamOutlet[] steam, IReadOnlySet<Layout> towns, FarTown[] farTowns, HillShade? hills)
 {
     /// <summary>Of the closest region that lies on a land.</summary>
     public HillShade? Hills => hills;
     public Batch[] Batches => batches;
+    /// <summary>Those of Batches that are copies of the shared models, with the shop fronts. The same array as before while none of them has changed: what is made of them alone can stay too.</summary>
+    public Batch[] Models => models;
+    /// <summary>The same one as before while it is made of the same areas.</summary>
     public World World => world;
     public MiniMapLand[] Maps => maps;
     public SteamOutlet[] Steam => steam;
@@ -72,6 +75,8 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
     PieceModels? _models;
     /// <summary>The batches of the models with all their copies, and of the shop fronts, and what they were made of: the copies and trees of each area, the fronts, and the point they count from.</summary>
     (List<Array> Of, List<Fronts.Joined> Fronts, Flat From, Batch[] Made)? _joined;
+    /// <summary>The world of the areas that have their ground, and those areas. Putting it together sorts every area into its squares again, 1.9 MB each time.</summary>
+    (WorldArea[] Of, World Made)? _world;
     // ---- from there to the main thread, in this order
     readonly ConcurrentQueue<Action<GraphicsDevice>> _work = new();
     // ---- only for the main thread
@@ -301,6 +306,7 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
             LineKin.Join(batches);
             _joined = (of, fronts, from, batches.ToArray());
         }
+        var shared = _joined.Value.Made;
         yield return false;
         var areas = _parts.Values.SelectMany(p => p.Areas).Where(a => a.Own != null).ToArray();
         batches.AddRange(areas.SelectMany(a => a.Own!));
@@ -311,8 +317,10 @@ sealed class Surroundings(IWorldSource source, Palette palette, bool lights, Gra
                 batches[at0] = new Batch(whole.Model, whole.Places, false) { From = whole.From, Sights = whole.Sights, Hidden = Array.ConvertAll(part.Areas[(part.Task.Result.Region.Hubs.Count + 1)..], a => a.Own != null) };
         yield return false;
         Beside.Doing = "Around";
-        var next = new Around(_parts.Select(p => (p.Key, p.Value.Task.Result, Array.ConvertAll(p.Value.Areas, a => a.Own != null))).ToArray(), source.Regions, batches.ToArray(),
-            new World(areas.Select(a => a.World!)), _parts.Values.Select(p => p.Map).OfType<MiniMapLand>().ToArray(), areas.SelectMany(a => a.Steam).ToArray(),
+        var solid = Array.ConvertAll(areas, a => a.World!);
+        if (_world is not var (sameAreas, world) || !sameAreas.AsSpan().SequenceEqual(solid)) _world = (solid, world = new World(solid));
+        var next = new Around(_parts.Select(p => (p.Key, p.Value.Task.Result, Array.ConvertAll(p.Value.Areas, a => a.Own != null))).ToArray(), source.Regions, batches.ToArray(), shared,
+            world, _parts.Values.Select(p => p.Map).OfType<MiniMapLand>().ToArray(), areas.SelectMany(a => a.Steam).ToArray(),
             _parts.Values.SelectMany(p => p.Task.Result.Region.Hubs.Where((_, i) => p.Areas[i].Copies != null)).ToHashSet(), _parts.Values.SelectMany(p => p.Scene.Towns).ToArray(),
             wanted.Select(r => _parts[r.Index].Scene.Hills).FirstOrDefault(h => h != null));
         yield return false;
