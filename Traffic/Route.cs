@@ -22,6 +22,8 @@ public sealed class Route(RoadMap map, float around = 60, bool shortest = false,
     Vector2? _goal;                                              // that _ways leads to
     Vector2 _looked;
     bool _new, _paid;
+    (Task<List<Vector2>> Way, Vector2 Goal)? _paying;             // the way of a delivery, looked for beside the game
+    Route? _pays;                                                // what looks for it there, and nothing else: one search at a time
     Vector2 _start;
 
     /// <summary>Whether there is a line to show.</summary>
@@ -37,18 +39,29 @@ public sealed class Route(RoadMap map, float around = 60, bool shortest = false,
     public float Left => Leads ? Vector2.Distance(_start, _way[First]) + _after[First] + Vector2.Distance(_way[^1], Goal) : 0;
 
     /// <summary>Every frame. goal: null when no quest leads anywhere. height: of the car, or null for a place that is only known from above. wait: until the line is there, for pictures.</summary>
-    /// <summary>pays: for a delivery of a quest, the Route that measures what one is paid by. The line is then that way from where the car is, see Paid, and leads back where the car faces the longer one.</summary>
-    public void Follow(Vector2? goal, Vector2 car, float? height, float heading, bool wait = false, Route? pays = null)
+    /// <summary>
+    /// delivers: the drive is a delivery of a quest. The line is then the way that one is paid by, from where the car is, see Paid, and leads back where the car
+    /// faces the longer one. It is looked for beside the game, as the ways of every line are: a search of its own for each look, since it can lead over
+    /// roads without lanes. Until one is done the line stays as it is, and without wait it is there in a later call at the earliest.
+    /// </summary>
+    public void Follow(Vector2? goal, Vector2 car, float? height, float heading, bool wait = false, bool delivers = false)
     {
         if (goal != _goal)
         {
             (_goal, _ways) = (goal, null);
             _way.Clear();
         }
-        if (_paid != (pays != null))
+        if (_paid != delivers)
         {
-            (_paid, _new) = (pays != null, true);
+            (_paid, _new) = (delivers, true);
             _way.Clear();
+        }
+        if (_paying is { } found)
+        {
+            if (wait) Beside.Wait(found.Way);
+            if (!found.Way.IsCompleted) return;
+            _paying = null;
+            if (found.Way.IsCompletedSuccessfully && _paid && found.Goal == goal) { Lay(found.Way.Result, car); return; }
         }
         if (goal is not { } to) return;
         if (_ways == null && !Begin(to, wait)) return;
@@ -56,8 +69,37 @@ public sealed class Route(RoadMap map, float around = 60, bool shortest = false,
         if (!_ways!.IsCompletedSuccessfully) return;
         if (_way.Count > 1 && Along(car) && !Against(heading)) return;
         if (!_new && Vector2.DistanceSquared(car, _looked) < Again * Again) return;
-        (_looked, _new, First) = (car, false, 1);
-        if (!(pays != null ? pays.Paid(to, car, height, heading, _way) : _ways.Result.From(car, height, heading, _way, around)) || _way.Count < 2) { _way.Clear(); return; }
+        (_looked, _new) = (car, false);
+        if (delivers)
+        {
+            _paying = (Beside.Do(Pays(_pays ??= new(map), to, car, height, heading)), to);
+            if (wait) Follow(goal, car, height, heading, true, true);
+            return;
+        }
+        First = 1;
+        if (!_ways.Result.From(car, height, heading, _way, around) || _way.Count < 2) { _way.Clear(); return; }
+        Laid(car);
+    }
+
+    static IEnumerable<List<Vector2>?> Pays(Route by, Vector2 to, Vector2 car, float? height, float heading)
+    {
+        var way = new List<Vector2>();
+        if (!by.Paid(to, car, height, heading, way)) way.Clear();
+        yield return way;
+    }
+
+    void Lay(List<Vector2> way, Vector2 car)
+    {
+        _way.Clear();
+        First = 1;
+        if (way.Count < 2) return;
+        _way.AddRange(way);
+        Laid(car);
+    }
+
+    /// <summary>The line is new: from where the car is.</summary>
+    void Laid(Vector2 car)
+    {
         _start = _way[0];
         _after.Clear();
         for (int i = 0; i < _way.Count; i++) _after.Add(0);

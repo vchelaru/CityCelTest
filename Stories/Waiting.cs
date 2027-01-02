@@ -84,14 +84,17 @@ public static partial class QuestActions
     /// <summary>
     /// The row below start of a quest that lies in wait: it begins by itself when the car stops at the row's place while all of details holds, or when Enter is pressed at a spot that plays it. Until then nothing shows it.
     /// details: see QuestTerms. Nothing: at the first stop there. With ", every time" at the end it can begin again and again, and is never in a list.
+    /// With ", without asking" as the last words the game plays it at once, with no offer: for what the story gives the player at a moment that they didn't choose, such as waking up.
     /// </summary>
     public sealed class Open : QuestAction
     {
-        const string Again = "every time";
+        const string Again = "every time", Unasked = "without asking";
         /// <summary>Where it waits.</summary>
         public readonly Spot Spot;
         public readonly QuestTerms Terms;
         public readonly bool EveryTime;
+        /// <summary>No offer comes before it.</summary>
+        public readonly bool WithoutAsking;
         public string Text => Terms.Text;
         public string[] After => Terms.After;
         public (string What, float? Over, float? Under)[] States => Terms.States;
@@ -100,8 +103,15 @@ public static partial class QuestActions
         {
             Spot = new(row.Place.Name, row.Place.Stop, 8, false, null) { OfStep = true };
             var text = row.Details.Trim();
-            EveryTime = text == Again || text.EndsWith(", " + Again);
-            Terms = new(EveryTime ? text[..^Again.Length].TrimEnd(' ', ',') : text, measures, facts ?? new Dictionary<string, Func<Story, bool>>());
+            bool Ends(string word)
+            {
+                if (text != word && !text.EndsWith(", " + word)) return false;
+                text = text[..^word.Length].TrimEnd(' ', ',');
+                return true;
+            }
+            WithoutAsking = Ends(Unasked);
+            EveryTime = Ends(Again);
+            Terms = new(text, measures, facts ?? new Dictionary<string, Func<Story, bool>>());
         }
     }
 
@@ -139,7 +149,7 @@ public sealed partial class Story
     PlayedQuest[] _waits = [];
     StoryBook? _waitsOf;
 
-    /// <summary>A quest that lay in wait could begin now: the game asks the player and plays it. Without a game it just plays.</summary>
+    /// <summary>A quest that lay in wait could begin now: the game asks the player and plays it, or plays it at once when its row open ends in "without asking". Without a game it just plays.</summary>
     public Action<PlayedQuest>? Begins { get; init; }
 
     /// <summary>As when the car stops where it waits, or Enter is pressed at a spot that plays it.</summary>

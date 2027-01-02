@@ -122,7 +122,7 @@ static class TalkCommand
     static IEnumerable<string> Words(StoryBook book, IEnumerable<string> places)
     {
         foreach (var q in book.InOrder)
-            yield return $"quest {q.Quest.Name} of quests/: {q.Quest.Title}. Points: {string.Join(", ", Story.Points(q).Select(p => $"{p} (row {q.Lines[Array.FindIndex(q.Rows, r => r.Point == p)]})"))}{(q.Next == "" ? "" : $". Then {q.Next}")}{(q.Opens is { } open ? $". Waits at {open.Spot.Name}{(open.Text == "" ? "" : $": {open.Text}")}{(open.EveryTime ? ", every time" : "")}" : "")}";
+            yield return $"quest {q.Quest.Name} of quests/: {q.Quest.Title}. Points: {string.Join(", ", Story.Points(q).Select(p => $"{p} (row {q.Lines[Array.FindIndex(q.Rows, r => r.Point == p)]})"))}{(q.Next == "" ? "" : $". Then {q.Next}")}{(q.Opens is { } open ? $". Waits at {open.Spot.Name}{(open.Text == "" ? "" : $": {open.Text}")}{(open.EveryTime ? ", every time" : "")}{(open.WithoutAsking ? ", without asking" : "")}" : "")}";
         if (book.Played.Count == 0) yield break;
         string Files(string folder, string ending) => Path.Combine(CityFiles.Root, folder) is var f && Directory.Exists(f) ? string.Join(", ", Directory.GetFiles(f, "*" + ending).Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal)) : "";
         yield return $"  place: {string.Join(", ", places)}";

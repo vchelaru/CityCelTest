@@ -83,7 +83,12 @@ static class QuestShow
         string Of(Stories.Spot s) => $"spot {s.Name}{(s.Opens == null ? "" : $" (opens {s.Opens})")}";
         foreach (var s in later) taken.Add($"{Of(s)} waits for {name}: {(story.Waiting.Contains(s) ? "it is THERE before it" : "not there before it")}");
         int jumped = game.Jumped;
-        if (playing.Opens != null && from == null)                              // it asks first, as for a player
+        if (playing.Opens is { WithoutAsking: true } && from == null)           // it begins where the car stopped, with no offer, as for a player
+        {
+            if (story.Playing == null) story.Begin(playing);
+            taken.Add(game.Pause.Open ? $"{name} ASKS, though it opens without asking: {game.Pause.Words}" : $"{name} begins without asking");
+        }
+        else if (playing.Opens != null && from == null)                         // it asks first, as for a player
         {
             if (!game.Pause.Open) story.Begin(playing);
             Picture($"the offer: {game.Pause.Words}");
