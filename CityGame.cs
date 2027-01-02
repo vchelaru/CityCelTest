@@ -1226,6 +1226,15 @@ public sealed partial class CityGame : Game, ITogether
         _planeCamera.Turn(_near, _car.State.Position, _rise.Z, f.Gone ? default : PlaneNow.Velocity, Back, PlaneDistance, PlaneHigh, SlopeSeen, seconds);
     }
 
+    /// <summary>Of the frame that is drawn, and of no other call of Follow: how far the eye went against the car since the frame before.</summary>
+    void WatchEye(Vector3 eye)
+    {
+        var s = _car.State;
+        System.Numerics.Vector3 seen = new(eye.X - s.Position.X, eye.Y - s.Position.Y, eye.Z - s.Height);
+        var was = _ride.Eye(seen);
+        if (_flight is { } f) PlaneEye(f, was, seen, s.Heading);
+    }
+
     /// <summary>To the side of a hill it is level, and behind it falls.</summary>
     float SlopeSeen => _rise.Slope * MathF.Cos(_swing.Angle);
 
@@ -1239,7 +1248,6 @@ public sealed partial class CityGame : Game, ITogether
         var ahead = s.Position - back * (distance / 2);
         float aside = Flies ? 0 : _swing.Aside;                   // the plane has a camera of its own
         var (eye, moved) = Flies ? _planeCamera.Eye(s.Position, _rise.Z, back, distance, up, slope) : _near.Eye(s.Position, _rise.Z, s.Heading, back, distance, up, slope, _orbit.Angle, _orbit.Below, _orbit.Late, aside);
-        _ride.Eye(new(eye.X - s.Position.X, eye.Y - s.Position.Y, eye.Z - s.Height));
         var size = GraphicsDevice.PresentationParameters;
         var (target, lens) = CameraAim.At(eye, new(ahead, _rise.Z + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, length, width, roof, (float)size.BackBufferWidth / size.BackBufferHeight, aside, new(s.Position + back * distance, _rise.Z + up - slope * distance));
         _ride.Held(moved, Flies ? 0 : _orbit.Angle, eye, target);
@@ -1292,6 +1300,7 @@ public sealed partial class CityGame : Game, ITogether
         SlowFrames.Did(FramePart.Move);
         if (!_free) _miniMap.Prepare(_car.State);
         var (eye, target, lens) = Follow();
+        WatchEye(eye);
         if (Watches) ((eye, target), lens) = (View(), _looked < _lookFor && _look == null ? float.Lerp(CameraAim.Lens, lens, _looked / _lookFor) : CameraAim.Lens);
         var view = _free ? _fly.View : Matrix.CreateLookAt(eye, target, Vector3.UnitZ);
         float halfWidth = Stage.Now?.Lens ?? (_free ? CameraAim.Lens : lens);
