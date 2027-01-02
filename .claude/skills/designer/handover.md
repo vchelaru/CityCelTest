@@ -33,5 +33,4 @@ Later the same day:
 ## 2 January
 - Paper is dropped (see notes.md). `UI-STYLE.md` is written from the old look. On main: rimmed plates for notices and events, orange titles (yellow is money only), clock and money as two plates with the gain counting over. Being built: the gain in six steps (grow, appear, 2 s still, count, disappear, shrink).
 - The user wants to talk about the economy: bring it up as the next topic.
-- Waiting for the user: the hint "Stop to mods" reads wrong; proposed "Stop: Mods" for every shop.
 - Coder issue: vchelaru/CityCelTest 98 (interface values in one place).
