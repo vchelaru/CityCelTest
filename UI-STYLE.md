@@ -2,7 +2,7 @@
 
 The interface is the dashboard of the car: navy plates with an ink edge and a chrome rim, like the dials, in bold white letters. Orange marks what is chosen or named, yellow is money.
 
-Sizes are for a screen 720 high and scale with it (Gum's unit is 1/720 of the window's height). Colors, fonts and the builders live in `Panels.cs`; no other file writes a color, a font, a text size, a corner or a time. What still has to move there is under "To bring in line".
+Sizes are for a screen 720 high and scale with it (Gum's unit is 1/720 of the window's height). Colors, fonts, sizes, corners, times and the builders live in `Panels.cs`; no other file writes a color, a font, a text size, a corner or a time (`InterfaceValueTests`). A value the guide doesn't have yet has a name of its own there (`Panels.Size`, `Panels.Corner`) until its piece is brought in line.
 
 Build nothing in another look: no new color, shape or font. The user agrees to the look of anything new on the screen before it is built.
 
@@ -11,14 +11,14 @@ Build nothing in another look: no new color, shape or font. The user agrees to t
 | Color | Hex | In code | Job |
 |---|---|---|---|
 | Ink | `#1A1C2C` | `Panels.Ink` | Edges. Text on orange and on chrome. |
-| Navy | `#222F64` | `indigo` Shade | The fill of every plate and window. |
-| Blue | `#34488C` | `indigo` Mid | A row that isn't chosen. The face of nobody drawn yet. |
-| Chrome | `#DCE4E8` | `chrome` Mid | The rim, a key cap, quiet text (labels, small print). |
+| Navy | `#222F64` | `Panels.Navy` | The fill of every plate and window. |
+| Blue | `#34488C` | `Panels.Blue` | A row that isn't chosen. The face of nobody drawn yet. |
+| Chrome | `#DCE4E8` | `Panels.Chrome` | The rim, a key cap, quiet text (labels, small print). |
 | White | `#FFFFFF` | | Text. |
-| Orange | `#F4882C` | `orange` Mid | The chosen row, the tab of a window, who speaks, the title of a plate. |
-| Yellow | `#F2B02C` | `yellow` Mid | Money only. A title is Orange. |
-| Green | `#78D696` | `ShopPanel.Green` | Gained, done. |
-| Red | `#F0787C` | `ShopPanel.Red` | A cost, "can't", failed. |
+| Orange | `#F4882C` | `Panels.Orange` | The chosen row, the tab of a window, who speaks, the title of a plate. |
+| Yellow | `#F2B02C` | `Panels.Yellow` | Money only. A title is Orange. |
+| Green | `#78D696` | `Panels.Green` | Gained, done. |
+| Red | `#F0787C` | `Panels.Red` | A cost, "can't", failed. |
 
 The named ones come from `materials.txt` through `Palette`. Dials, lamps and health bars are instruments and keep their own lamp colors (`Dashboard.cs`, `HealthBars.cs`).
 
@@ -56,7 +56,7 @@ Text on a dial keeps a gap of 4 (3 on a small dial) to every tick, the red arc, 
 | Window | Something to answer: Esc, an offer, a shop, a list, a panel. | Dial rim, corner 16. Its title on a tab: `Panels.Tab(box, 22, -22, 24, colors)`, Orange with an Ink edge of 4, corner 10, Ink text. Content 26 from the edge. At the bottom a foot of key hints. | Esc: `PauseMenu.cs` |
 | Row | A thing to choose in a window. A button is a row. | Blue, corner 10, 52 high, 6 apart, white 24 in the middle. Chosen: Orange with Ink text. Why a row can't be used: 15 under its name. | Esc: `PauseMenu.cs` |
 | Bill | One thing to pay for in a shop: gas, a repair. | A window as high as its lines, which are stacked: 284 with all of them, 26 less for each that says nothing. A label in Chrome 17 with its value in white 17 at the right. One bar, Ink, corner 8, 28 high: what there is solid white (the gas in the tank, the part of the car that is whole); what paying changes hatched with a line of 3 around it, Green for what is added (the liters, the percent a repair gives back) and Red for what is taken away, and that amount in the same color 17 under its middle. The service in white 24 with the total in Yellow 24 at the right (Red when the money is short, "Free" in Green). The white part and the hatched part meet in a straight edge, 2 apart, and are round only where one ends the bar (Gum's corner radius for each corner). For a lower price than usual "14 % off" in Green 17 and the usual price in Red 17 (struck through once Gum can, issue 107) stand before the price they lower: the total, as at the repair shop, or at the gas station the price of a liter in the line under it, Chrome words and Yellow price in 17. "Money after" in Chrome 17 with the amount in white; a reason why not, in Red, takes its place. Nothing to do: one line in Green 24. No color of the bar means money. | `BillMenu.cs` |
-| Key hint | What a key or button does. | A cap: Chrome, corner 5, with an Ink edge of 2.5, as high as its line (21 over the game, 24 in a window), the key in Ink 15. Then one or two words in white 17, 7 to the right. Hints are 4 apart in a column, 18 in a line. | `KeyHints.cs`, `ShopPanel.Keys` |
+| Key hint | What a key or button does. | A cap: Chrome, corner 5, with an Ink edge of 2.5, as high as its line (21 over the game, 24 in a window), the key in Ink 15. Then one or two words in white 17, 7 to the right. Hints are 4 apart in a column, 18 in a line. | `Panels.Cap`; `KeyHints.cs`, `ShopPanel.Keys` |
 | Dialog box | What a person says. | Dial rim, corner 16, 194 high, full width. The face round in a dial rim; `nobody.png` for nobody drawn. The name on a tab. Text white 27 beside the face. A yellow arrow at the lower right while there is more. | Talk: `StoryLook.cs` |
 | Note | A line that nobody says. | The dialog box without face and tab; the text starts where the face was. | Talk: `StoryLook.cs` |
 | Answers | What the player can say. | A box of its own above the dialog box, on the right. Rows with a yellow number and white 21. Chosen as a row. | Talk: `StoryLook.cs` |
@@ -138,6 +138,4 @@ Everything is 14 from the edge of the screen.
 | Foot of a window | `PauseMenu.cs` `Foot` | "Up, Down: choose   Enter: go on" in Chrome words. |
 | Foot of the quest list and the car choice | `StoryLook.cs`, `CarMenu.cs` | Words. |
 | Foot of the map | `WorldMap.cs` | Words in the thin sprite font on a dark strip. |
-| Key cap | `KeyHints.cs`, `ShopPanel.cs` | Built twice; key in 15 and 16, words 16 and 17. |
-| `Ink`, `Text()` | `Dashboard.cs` | Second copies of `Panels.Ink` and `Panels.Text`. |
-| Color names | `StoryLook.cs`, `ShopPanel.cs` | `Navy`, `Bright`, `Orange`, `Yellow`, `Rim`, `Pale`, `Done`, `Failed`, `Green`, `Red` belong in `Panels.cs`, as do the row, the key cap, the sizes, the corners and the times (`TellFor`, the 5 s of a notice; those of a gain are there). |
+| Key cap | `KeyHints.cs`, `ShopPanel.cs` | Key in 15 and 16, words 16 and 17. |

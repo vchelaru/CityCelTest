@@ -47,8 +47,8 @@ public sealed class Mirror : IDisposable
         stem.Anchor(Anchor.Top);
         (stem.Width, stem.Height, stem.Y) = (44, 40, -24);
         _frame.AddChild(stem);
-        Fill(stem, 0, 6, Ink);
-        Fill(stem, 4, 3, colors["chrome"].Shade);
+        Fill(stem, 0, Corner.MirrorStem, Ink);
+        Fill(stem, 4, Corner.MirrorStem - 3, colors["chrome"].Shade);
         Fill(_frame, 0, Round + Rim, Ink);
         Fill(_frame, 4, Round + Rim - 5, colors["chrome"].Mid);
         Fill(_frame, 9, Round + Rim - 11, Ink);

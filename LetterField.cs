@@ -27,8 +27,8 @@ sealed class LetterField(string letters, int wide, Palette palette)
             var cell = Bare();
             (cell.X, cell.Y, cell.Width, cell.Height) = (edge + i % wide * each, y + i / wide * Tall, each - 4, Tall - 4);
             window.AddChild(cell);
-            var mark = Fill(cell, 0, 7, palette["indigo"].Mid);
-            var text = letters[i] == ' ' ? Text(11, Color.White, "space") : Text(20, Color.White, letters[i].ToString());
+            var mark = Fill(cell, 0, Corner.Letter, Blue(palette));
+            var text = letters[i] == ' ' ? Text(Size.Space, Color.White, "space") : Text(Size.Letter, Color.White, letters[i].ToString());
             cell.AddChild(text);
             text.Anchor(Anchor.Center);
             _cells.Add((mark, text));
@@ -57,6 +57,6 @@ sealed class LetterField(string letters, int wide, Palette palette)
 
     void Mark()
     {
-        for (int i = 0; i < _cells.Count; i++) (_cells[i].Mark.FillColor, _cells[i].Text.Color) = i == _at ? (palette["orange"].Mid, Ink) : (palette["indigo"].Mid, Color.White);
+        for (int i = 0; i < _cells.Count; i++) (_cells[i].Mark.FillColor, _cells[i].Text.Color) = i == _at ? (Orange(palette), Ink) : (Blue(palette), Color.White);
     }
 }

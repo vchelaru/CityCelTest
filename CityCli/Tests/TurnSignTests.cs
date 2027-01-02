@@ -41,7 +41,7 @@ public class TurnSignTests
         Assert.Equal("no turn; never without a sign between two; arrived", said["straight to the goal"]);
         // the mirror of the reverse gear takes its place
         Is("reverse", @"^forward the sign says \d+ m, with the mirror no sign$");
-        // a notice begins 6 under the sign, at 14 + 80 + 6, and the plate of an event 6 under the notice
-        Is("race", @"^sign left \d+ m, notice at 100, plate of the event at 158$");
+        // a notice begins 6 under the sign, at 14 + 80 + 6, and the plate of an event 6 under the notice. No shape of them shows through at a corner
+        Is("race", @"^sign left \d+ m, notice at 100, plate of the event at 158, seams none$");
     }
 }

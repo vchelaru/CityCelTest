@@ -539,7 +539,7 @@ public sealed partial class CityGame
 
     // ------------------------------------------------------------ words on the screen
     /// <summary>records: for the recording, which gets no names.</summary>
-    internal void Notify(string text, string? records = null, float seconds = 5)
+    internal void Notify(string text, string? records = null, float seconds = Panels.NoticeFor)
     {
         _notice = (text, _drawnFor + seconds);
         Tell($"online: {records ?? text}");
@@ -574,7 +574,7 @@ public sealed partial class CityGame
     void MakeNotice(Palette palette)
     {
         if (_noticePlate != null) return;
-        _noticePlate = Panels.Plate(1, 21, NoticeTop, palette, NoticeWide);
+        _noticePlate = Panels.Plate(1, Panels.Size.Line, NoticeTop, palette, NoticeWide);
         Hud.Add(_noticePlate.Value.All, NoticeLayer);
     }
 

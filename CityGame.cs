@@ -1437,7 +1437,7 @@ public sealed partial class CityGame : Game, ITogether
             _dashboard.Story = _storyMode;
             bool keys = !stage && !Waits && !paused && _drove < Learned;
             TellHints(keys);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit && !Flies ? _signal.Side : 0);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : Dashboard.Step, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit && !Flies ? _signal.Side : 0);
             _mirror.DrawGlass();
         }
         else if (_flyKeys.All.Visible) Hud.Draw(FlyLayer, picture);

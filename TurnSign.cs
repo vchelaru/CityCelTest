@@ -85,8 +85,8 @@ public sealed class TurnSign : IDisposable
         _plate.Anchor(Anchor.Top);
         _plate.Y = Panels.Turn.Top;
         _plate.Visible = false;
-        Panels.Panel(_plate, Panels.Turn.Corner, colors);
-        _meters = Panels.Text(Panels.Turn.Text, Color.White);
+        Panels.Panel(_plate, Panels.Corner.Plate, colors);
+        _meters = Panels.Text(Panels.Size.Small, Color.White);
         _meters.Anchor(Anchor.Bottom);
         _meters.Y = -Panels.Turn.TextUp;
         _plate.AddChild(_meters);

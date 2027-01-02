@@ -182,7 +182,7 @@ static class TurnSignRun
             drive.Frames(.2);
             Save("race");
             static string Top(string plate) => plate.Split(" at ") is { Length: 2 } parts ? "at " + parts[1] : "none";
-            lines.Add($"race: sign {(game.TurnShown is { } t ? Side(t.Turn.Angle) + " " + t.Says : "none")}, notice {Top(game.NoticePlate)}, plate of the event {Top(game.EventPlate)}");
+            lines.Add($"race: sign {(game.TurnShown is { } t ? Side(t.Turn.Angle) + " " + t.Says : "none")}, notice {Top(game.NoticePlate)}, plate of the event {Top(game.EventPlate)}, seams {Panels.Seams()}");
         }
         catch (Exception e) { lines.Add("FAILED: " + e); }
         return string.Join('\n', lines);

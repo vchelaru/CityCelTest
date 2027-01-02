@@ -126,7 +126,7 @@ public sealed partial class CityGame
     {
         if (_eventKeys != null) return;
         MakeNotice(palette);
-        _eventPlate = Panels.Plate(Party.Players, 21, NoticeTop + 58, palette);
+        _eventPlate = Panels.Plate(Party.Players, Panels.Size.Line, NoticeTop + 58, palette);
         Hud.Add(_eventPlate.Value.All, EventPlateLayer);
         _eventKeys = [.. _events.Select(e => (Make(KeyHints.Event(e.Name), KeyHints.EventButtons(e.Name)), Make(KeyHints.EventAsked, KeyHints.EventAskedButtons)))];
 
@@ -337,7 +337,7 @@ public sealed partial class CityGame
         bool shows = lines is { Count: > 0 };
         if (all.Visible != shows) all.Visible = shows;
         if (!shows) return;
-        int size = _round!.Stage == Online.Stage.Ready ? 27 : 21;               // a countdown
+        int size = _round!.Stage == Online.Stage.Ready ? Panels.Size.Story : Panels.Size.Line;               // a countdown
         for (int i = 0; i < texts.Length; i++)
         {
             bool has = i < lines!.Count;
