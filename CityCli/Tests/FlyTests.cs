@@ -59,7 +59,7 @@ public class FlyTests
         {
             Assert.True(said[into].StartsWith("crash True"), text);
             Assert.All(said[into].Split("; ").Where(p => p.EndsWith("inside")), p => Assert.Contains("light 0 ", p));
-            Assert.Contains("light 0", said[into]);
+            Assert.True(said[into].Contains("light 0"), text);
         }
         Assert.StartsWith("crash False", said["corner"]);
         Assert.DoesNotContain("inside", said["corner"]);

@@ -281,7 +281,7 @@ static class FlyRun
                     var (dark, coming, what) = game.PlaneFades;
                     bool near = p.Latest.InWorld.X > to.X - 30 && p.Latest.InWorld.X < to.X + 20;
                     came |= coming;
-                    if (!near || seen > 40) return;
+                    if (!near || seen > 300) return;          // a fast computer draws one every .5 m
                     bool inside = ahead.Hit(p.Latest, p.World.From(p.Latest.Origin), out _) > PlanePhysics.PlaneAhead.Hard;
                     hits |= inside;
                     game.GraphicsDevice.GetBackBufferData(pixels);
