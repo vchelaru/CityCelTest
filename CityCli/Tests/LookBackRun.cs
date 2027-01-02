@@ -46,7 +46,7 @@ static class LookBackRun
 
             // a short roll, and the gas that stops it
             down.Add(Keys.S);
-            float moment = Most(.25);
+            float moment = Most(.2);
             down.Remove(Keys.S);
             down.Add(Keys.W);
             lines.Add(FormattableString.Invariant($"S for a moment, then W: {Math.Max(moment, Most(.5)):0}"));
