@@ -231,6 +231,9 @@ public sealed partial class CityGame : Game, ITogether
     protected override void LoadContent()
     {
         _queue = new();
+#if DX
+        DxWindow.Flipped(GraphicsDevice);
+#endif
         _sprites = new SpriteBatch(GraphicsDevice);
         _font = Content.Load<SpriteFont>("Hud");
         _dot = new Texture2D(GraphicsDevice, 1, 1);

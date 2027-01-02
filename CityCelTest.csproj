@@ -12,6 +12,11 @@
     <!-- Issue 105: -p:VK=true builds the game on MonoGame's Vulkan (the Native platform). Without it, the OpenGL game as before. -->
     <DefineConstants Condition="'$(VK)' == 'true'">$(DefineConstants);VULKAN</DefineConstants>
     <MonoGamePlatform Condition="'$(VK)' == 'true'">DesktopVK</MonoGamePlatform>
+    <!-- Issue 105: -p:DX=true builds the game on MonoGame's DirectX 11 (WindowsDX), for Windows only. Its files are in obj/dx and bin/dx (Directory.Build.props), so both builds stay side by side. -->
+    <DefineConstants Condition="'$(DX)' == 'true'">$(DefineConstants);DX</DefineConstants>
+    <TargetFramework Condition="'$(DX)' == 'true'">net10.0-windows</TargetFramework>
+    <UseWindowsForms Condition="'$(DX)' == 'true'">true</UseWindowsForms>
+    <MonoGamePlatform Condition="'$(DX)' == 'true'">Windows</MonoGamePlatform>
     <!-- a long loop is compiled for speed the first time, so that no frame of a drive waits for it -->
     <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
   </PropertyGroup>
@@ -22,6 +27,7 @@
     <EmbeddedResource Include="CityChecks.cs;HeadlightShade.cs;Spread.cs;StreetChecks.cs;Tall.cs;Tour.cs" LogicalName="%(Filename)%(Extension).check" />
   </ItemGroup>
   <ItemGroup>
+    <Using Remove="System.Drawing;System.Windows.Forms" />          <!-- of UseWindowsForms, under DX -->
     <Compile Remove="CityGen/**;CarPhysics/**;PlanePhysics/**;Traffic/**;Online/**;Rtc/**;Daylight/**;Damage/**;Effects/**;Stories/**;Font/**;Tests/**;CityCli/**;LandMaps/**;CityWeb/**;CityWebNative/**;Tools/**;out/**" />
     <InternalsVisibleTo Include="CityCli.Tests" />
     <InternalsVisibleTo Include="citycli" />
@@ -40,7 +46,8 @@
     <PackageReference Include="Gum.MonoGame" Version="2026.12.26.1-preview.1" />
     <PackageReference Include="Gum.Shapes.MonoGame" Version="2026.12.26.1-preview.1" />
     <PackageReference Include="KernSmith.MonoGameGum" Version="2026.12.26.1-preview.1" />
-    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.7-preview.1" Condition="'$(VK)' != 'true'" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.7-preview.1" Condition="'$(VK)' != 'true' and '$(DX)' != 'true'" />
+    <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.7-preview.1" Condition="'$(DX)' == 'true'" />
     <PackageReference Include="MonoGame.Framework.Native" Version="3.8.7-preview.1" Condition="'$(VK)' == 'true'" />
     <PackageReference Include="MonoGame.Runtime.Windows.Vulkan" Version="3.8.7-preview.1" Condition="'$(VK)' == 'true'" />
     <PackageReference Include="MonoGame.Runtime.Mac.Vulkan" Version="3.8.7-preview.1" Condition="'$(VK)' == 'true'" />
@@ -48,7 +55,8 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content/Models/*.mesh" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="Content/Cel.mgfx" CopyToOutputDirectory="Always" Condition="'$(VK)' != 'true'" />
+    <Content Include="Content/Cel.mgfx" CopyToOutputDirectory="Always" Condition="'$(VK)' != 'true' and '$(DX)' != 'true'" />
+    <Content Include="obj/CelDx.mgfx" Link="Content/Cel.mgfx" CopyToOutputDirectory="Always" Condition="'$(DX)' == 'true'" />
     <Content Include="obj/CelVk.mgfx" Link="Content/Cel.mgfx" CopyToOutputDirectory="Always" Condition="'$(VK)' == 'true'" />
     <Content Include="$(JapaneseFont)" Link="Content/NotoSansJP-Bold.otf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
@@ -86,5 +94,11 @@
   <Target Name="CompileShaderVk" BeforeTargets="AssignTargetPaths;BeforeBuild" Inputs="Content/Cel.fx" Outputs="obj/CelVk.mgfx" Condition="'$(VK)' == 'true'">
     <Exec Command="dotnet tool restore" />
     <Exec Command="dotnet tool run ShadowDuskCLI Content/Cel.fx obj/CelVk.mgfx /Profile:Vulkan" />
+  </Target>
+  <Target Name="CompileShaderDx" BeforeTargets="AssignTargetPaths;BeforeBuild" Inputs="Content/Cel.fx" Outputs="obj/CelDx.mgfx" Condition="'$(DX)' == 'true'">
+    <Exec Command="dotnet tool restore" />
+    <!-- DirectX 11 takes no shader below model 4, and a #define doesn't reach the name after "compile". So a copy with the other names is compiled, and Cel.fx stays as OpenGL has it. -->
+    <WriteLinesToFile File="obj/CelDx.fx" Lines="$([System.IO.File]::ReadAllText('Content/Cel.fx').Replace('vs_3_0', 'vs_4_0').Replace('ps_3_0', 'ps_4_0'))" Overwrite="true" />
+    <Exec Command="dotnet tool run ShadowDuskCLI obj/CelDx.fx obj/CelDx.mgfx /Profile:DirectX_11 /Defines:DX" />
   </Target>
 </Project>
