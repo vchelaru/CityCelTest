@@ -45,7 +45,7 @@ A row whose first cell begins with `#` is a comment.
 
 ## Prices
 
-Everything is counted in minutes of deliveries. `delivery 1000 10` in `shops.txt` is the whole rule: a delivery of one minute pays ¥1,000, and each further minute adds 10 % to all of it, so `pay | by the minute` pays 1000 × m × (1 + 0.10 × (m − 1)), in whole tens. The minutes m are the meters of the way at 40 km/h (667 m a minute), never the time the player took. `citycli talk <quest> --text` lists what each customer pays.
+Everything is counted in minutes of deliveries. `delivery 1000 10` in `shops.txt` is the whole rule: a delivery of one minute pays ¥1,000, and each further minute adds 10 % to all of it, so `pay | by the minute` pays 1000 × m × (1 + 0.10 × (m − 1)), in whole tens. The minutes m are the meters of the way at 40 km/h (667 m a minute), never the time the player took. The way is the shorter of the two that a car has from the first place, facing one way on its road or the other, driven without turning around on the spot: the same delivery always pays the same, however the player has parked. `citycli talk <quest> --text` lists what each customer pays and, beside it, the meters that a run of `citycli talk` drives there, with `PAID FOR` and the percent where the two are more than 10 % apart.
 
 | thing | minutes | yen | where |
 |---|---|---|---|
