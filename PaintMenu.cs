@@ -132,7 +132,7 @@ public sealed class PaintMenu(MoneyCount count) : ShopPanel(count)
         (tag.X, tag.Y) = (-9, 6);
         card.AddChild(tag);
         Fill(tag, 0, 6, Ink);
-        Fill(tag, 2, 4, Green);
+        Fill(tag, 2, 3, Green);
         var owned = Text(13, Ink, "Owned");
         tag.AddChild(owned);
         owned.Anchor(Anchor.Center);

@@ -93,7 +93,7 @@ static class TipRun
             lines.Add($"{when}, after 4 s: {Goal()}");
             if (when == "in time") See("drive_start");
             Wait(tip.Within * 2 / 3f - 4);
-            lines.Add($"{when}, a third is left: {Goal()}, white {game.StoryView.TipBar}");
+            lines.Add($"{when}, a third is left: {Goal()}, seams {Panels.Seams()}, white {game.StoryView.TipBar}");
             if (when == "in time") See("drive_third");
             if (when == "late")
             {
