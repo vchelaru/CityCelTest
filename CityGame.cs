@@ -1314,7 +1314,7 @@ public sealed partial class CityGame : Game, ITogether
             if (Flies) _dashboard.Height = PlaneHeight;
             _dashboard.ShowHints = _hints.On;
             _dashboard.Money = _purse.Money;
-            _dashboard.FillsOnly = _storyMode;
+            _dashboard.Story = _storyMode;
             bool keys = !stage && !Waits && !paused && _drove < Learned;
             TellHints(keys);
             _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit ? _signal.Side : 0);

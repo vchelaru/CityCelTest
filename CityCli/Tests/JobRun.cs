@@ -55,6 +55,10 @@ static class JobRun
             Press(Keys.Enter);
             Frames(30);
             See("accepted");
+            Press(Keys.Escape);
+            lines.Add($"Esc: {string.Join(" | ", game.Pause.Said)}");
+            See("Esc");
+            Press(Keys.Escape);
         }
         var aunt = game.Story.Book.Played.Find(q => q.Quest.Name == "aunt")!;
         game.PlayQuest(aunt, Stories.Story.Points(aunt).Last());
@@ -84,7 +88,7 @@ static class JobRun
         See($"Story Mode, purse {game.Purse.Money}, free {free}");
         void Dent()
         {
-            while (game.DamagePercent < 45)
+            while (game.DamagePercent < 40)                                      // from 40 on somebody may ask at once, and the game waits
             {
                 float was = game.Condition;
                 game.Struck(new(new(1.5f, .3f, .6f), new(-1, 0, 0), 7, 9, 9));
@@ -171,6 +175,10 @@ static class JobRun
         game.Purse.Pay(game.Purse.Money);
         game.At(13);
         Stand(shop.Place);
+        var came = System.Diagnostics.Stopwatch.StartNew();
+        int waits = 0;
+        Until(() => { waits++; return game.StoryView.Seen.Contains("hint"); }, "the hint");
+        if (waits > 60) lines.Add(F($"the hint came after {waits} more frames, {came.ElapsedMilliseconds} ms"));
         See("open");
         foreach (bool pad in new[] { false, true })
         {
@@ -227,7 +235,7 @@ static class JobRun
         game.StoryView.Finish();
         See("dented without money");
         Press(Keys.Enter);
-        Frames(3);
+        Frames(30);
         lines.Add($"offered again in the same circle: {game.StoryView.Seen}");
         lines.Add($"after it: {(story.Playing == null ? "no quest" : "THE QUEST PLAYS")}");
         game.Purse.Earn(1000000);

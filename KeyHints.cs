@@ -15,11 +15,14 @@ sealed class KeyHints
     /// <summary>What F does, and in Story Mode, where a repair costs money.</summary>
     public const string Repairs = "Repair, fill up", Fills = "Fill up";
 
+    /// <summary>What G does. Not in Story Mode.</summary>
+    public const string Car = "Car";
+
     public static readonly (string Key, string Text)[] Driving =
     [
         ("M", "Map"),
         ("J", "Quests"),
-        ("G", "Car"),
+        ("G", Car),
         ("L", "Plane"),
         ("F", Repairs),
         ("Q E", "Turn signals"),
@@ -80,7 +83,7 @@ sealed class KeyHints
         ("Shift", "Faster"),
         ("C", "Back to the car"),
         ("M", "Map"),
-        ("G", "Car"),
+        ("G", Car),
         ("F", Repairs),
         ("R", "Restart"),
         ("T", "Time"),
@@ -95,7 +98,7 @@ sealed class KeyHints
     {
         ("Back", "Map"),
         ("D-pad up", "Quests"),
-        ("X", "Car"),
+        ("X", Car),
         ("B", "Plane"),
         ("D-pad down", Repairs),
         ("LB RB", "Turn signals"),
@@ -114,7 +117,7 @@ sealed class KeyHints
         ("RB", "Faster"),
         ("Y", "Back to the car"),
         ("Back", "Map"),
-        ("X", "Car"),
+        ("X", Car),
         ("D-pad down", Repairs),
         (HintsShown.Button, Hide),
         ("Start", Menu),
@@ -171,6 +174,12 @@ sealed class KeyHints
             foreach (var (cap, letter, button) in _caps) Name(cap, letter, PadNames.Of(button, value));
         }
     }
+    /// <summary>Whether the row with these words is there.</summary>
+    public void Show(string text, bool on)
+    {
+        foreach (var column in new[] { _keys, _buttons })
+            foreach (var row in column.Children.Cast<GraphicalUiElement>().Where(r => ((TextRuntime)r.Children[1]).Text == text)) row.Visible = on;
+    }
     /// <summary>A row that says something else from now on.</summary>
     public void Say(string was, string now)
     {
@@ -179,7 +188,7 @@ sealed class KeyHints
     }
 
     /// <summary>For tests: the caps in view.</summary>
-    internal string Seen => string.Join(", ", (_buttons.Visible ? _buttons : _keys).Children.Select(r => ((GraphicalUiElement)((GraphicalUiElement)r).Children[0]).Children.OfType<TextRuntime>().First().Text));
+    internal string Seen => string.Join(", ", (_buttons.Visible ? _buttons : _keys).Children.Where(r => ((GraphicalUiElement)r).Visible).Select(r => ((GraphicalUiElement)((GraphicalUiElement)r).Children[0]).Children.OfType<TextRuntime>().First().Text));
 
     /// <summary>A cap is a square around one letter, and as wide as it takes around more.</summary>
     static void Name(ContainerRuntime cap, TextRuntime letter, string key)

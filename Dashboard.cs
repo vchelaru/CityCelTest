@@ -172,7 +172,7 @@ public sealed class Dashboard
         _columns.Remove(_eventKeys);
         _columns.Remove(_planeKeys);
         _kept.AddChild((_keys = Keys(KeyHints.Driving, KeyHints.DrivingButtons)).All);
-        _fillsOnly = false;
+        _story = false;
         _kept.AddChild((_questKeys = Keys(KeyHints.Quest, KeyHints.QuestButtons)).All);
         _questKeys.All.Visible = false;
         _kept.AddChild((_eventKeys = Keys(KeyHints.InEvent, KeyHints.InEventButtons)).All);
@@ -283,15 +283,19 @@ public sealed class Dashboard
             (_questKeys.All.Visible, _keys.All.Visible, _stale) = (value.Plays, !value.Plays, true);
         }
     }
-    bool _fillsOnly;
-    /// <summary>F only fills the tank, as in Story Mode: a repair is paid there.</summary>
-    public bool FillsOnly
+    bool _story;
+    /// <summary>Story Mode: F only fills the tank, as a repair is paid there, and no key brings another car.</summary>
+    public bool Story
     {
         set
         {
-            if (value == _fillsOnly) return;
-            foreach (var column in _columns) column.Say(value ? KeyHints.Repairs : KeyHints.Fills, value ? KeyHints.Fills : KeyHints.Repairs);
-            (_fillsOnly, _stale) = (value, true);
+            if (value == _story) return;
+            foreach (var column in _columns)
+            {
+                column.Say(value ? KeyHints.Repairs : KeyHints.Fills, value ? KeyHints.Fills : KeyHints.Repairs);
+                column.Show(KeyHints.Car, !value);
+            }
+            (_story, _stale) = (value, true);
         }
     }
     RectangleRuntime _plate = null!;                                            // of the clock

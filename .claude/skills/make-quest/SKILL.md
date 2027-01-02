@@ -112,4 +112,6 @@ Fix what fails before handing over. What only the user can judge, such as the to
 
 A quest isn't done until what got in the way is a line here, a check in the tool, or an issue.
 
+**A job that repeats is text only:** a quest with `, every time`, its customers and its pay (`quests/README.md`, "A job that repeats"), and a spot that `plays` it. Look at the pay, the ways and the damage gate with `citycli talk <job> --text` first, and play it once after that.
+
 **Reuse first, and leave every new piece reusable.** Before a quest needs something new, look for a row or spot line that already does it. What is new is built for any quest: a row or spot line with an example in `quests/README.md`, never code that names this quest. A quest of a new kind (a job that repeats, a shop with opening hours) leaves the steps for the next one of its kind here. When the user finds something that the questions above should have caught, sharpen the question.

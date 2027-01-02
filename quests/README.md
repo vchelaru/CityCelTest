@@ -19,7 +19,12 @@ In the game, Story Mode of the title screen starts the first quest in the order 
 | Action | Details | |
 |---|---|---|
 | start | the quest's title | always the first row |
-| open | `after aunt and damage over 40`: the quests that are finished before it, and the car's damage `over` or `under` a percent, with `and` between them | the row below `start`. The quest lies in wait: it is in no list, and begins by itself, once, when the car stops at the row's place while all of it holds. No `car` row: the player's car stays as it is |
+| open | `after aunt and damage from 40 and hour 6:00 to 12:00`: conditions with `and` between them. `after` or `before` a quest: it is finished, or it isn't. The car's damage `over`, `from` (the number itself counts) or `under` a percent. `hour 6:00 to 12:00`. `can pay the repair` or `can't pay the repair`: the player's money and the damage of the car. `, every time` at the end: again and again, not once | the row below `start`. The quest lies in wait: when the car stops at the row's place while all of it holds, a box offers it with its title, who it is from, the first drive and its pay, and the player chooses Accept or Not now. After Not now it is offered at each new stop there, at any hour. No `car` row: the player's car stays as it is. Only a quest that the row `end` of another one names begins without asking |
+| pay | `1500`, or `2000 and 400 per 100 m`: of the way between the two places of the `drive` above it, measured along the streets, so a detour pays no more | the player has the money at once, and the offer says it before. `{pay}` in a line above it is the same yen: `They pay you {pay} at the door.` |
+| carries | `small`, `medium` or `large`: a package lies on the car until the quest ends. `nothing`: it is gone | `,,carries,,medium` |
+| customer | the name in a text, with a place in the column place: `shrine_inn,customer,,the Crane Inn` | several such rows above the first line: each time the quest goes to one of them, and never to the one of the last time. `{customer}` below is that one, as a place, as `who` and in a text |
+| say one of | as `say` | of such rows right below each other one is said, and not the one of the last time: `,,say one of,Mrs. Tomo,This one goes to {customer}.` |
+| refuse | `damage from 40 and can pay the repair: I can't send tofu out in a car like that.`: conditions as in `open`, a colon with a space, and the line | above the first `drive`. While it holds, `who` says the line and the quest doesn't begin, and nothing is offered |
 | say | the line. Without `who` it is a note, in a box with no name and no face, for a point the player reaches alone: `,,say,,The farm. As quiet as Dad said.` | `{player}` is the player's name. A player who has none yet is asked for it before the first line that says it; the sheet says Alex |
 | drive | what the quest box says | until the car stops at the place |
 | wait | `1.5` | seconds |
@@ -31,11 +36,15 @@ In the game, Story Mode of the title screen starts the first quest in the order 
 | traffic | `none`, `normal` | |
 | car | a file of `cars/`. Nothing: the player's own car | it stands at the place |
 | ask | `name` | one screen: typed with the keys and Enter, or chosen from letters with a gamepad. It goes on only with a name |
-| repair | `free` | the repair shop's screen opens for the car where it stands, and one repair costs nothing. The next row comes when the player leaves it. A place for it in Watase: `repair_shop_watase` |
+| repair | `free`, `paid`: the player pays the price of the shop, or `done`: the car is whole without a screen, and nobody pays | the repair shop's screen opens for the car where it stands, and one repair costs nothing. The next row comes when the player leaves it. A place for it in Watase: `repair_shop_watase` |
 | fail | `hit over 5: Careful! Please drive safely.` (percent of damage) or `off the way over 100: ...` (meters) | stands above the `drive`, in the same point. That point starts over. It holds to the end of its point only |
 | on the way | `after 20: Nice evening, isn't it?` (seconds of the drive) or `passing <place>: We're halfway.` (within 40 m of a place, at any speed). `who` says it. At most 70 letters | stands above the `drive`, in the same point, as `fail` does. The line shows in the small box at the top while the player drives on, and goes by itself. Once each time the point begins, one line at a time, and it is gone when the drive ends |
 | end | nothing, or the quest that starts next | always the last row |
 
-When a quest ends or is left, everything it changed is as before.
+A row whose first cell begins with `#` is a comment.
+
+When a quest ends or is left, everything it changed is as before. After its end a small plate says what was paid and how much money there is now. It goes by itself after a few seconds, and at once when the next quest begins.
+
+**A job that repeats** is a quest with `open` ending in `, every time`, rows `customer`, `carries` and `pay`, and a spot in `talks/places.txt` that `plays` it, with `hours` and a `closed` talk (`talks/sample.txt` says how). `tofu_job.csv` and the spot `tofu_shop` are the example. Nothing else has to be written. `citycli talk <job> --text` answers without a game: the hours, each customer with meters, seconds and pay, and what happens at `--damage 10,25,40,60` with and without the money for the repair. The prices of repairs and the money at the start are in `paint.txt`.
 
 A home with a bed is a spot in `talks/` that `opens bed`: the player sleeps there and chooses the hour to wake up at. `if <quest> done` below it keeps it until the quest is over. `talks/sample.txt` says how.

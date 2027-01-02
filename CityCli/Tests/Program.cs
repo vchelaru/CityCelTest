@@ -4832,6 +4832,22 @@ static string TitleScreen(string with, string? folder)
         To("Free Mode");
         On();
         lines.Add($"Free Mode: {game.Pause.Seen}, {Mode()}");
+        int own = game.Driven;
+        void Car(string mode)
+        {
+            for (int i = 0; i < 3; i++) game.RunOneFrame();
+            string was = game.Driven == own ? "the own car" : "another car";
+            Push(Microsoft.Xna.Framework.Input.Buttons.X, Microsoft.Xna.Framework.Input.Keys.G);
+            bool opens = game.CarsOpen;
+            if (opens)
+            {
+                Push(Microsoft.Xna.Framework.Input.Buttons.DPadRight, Microsoft.Xna.Framework.Input.Keys.D);
+                On();
+            }
+            for (int i = 0; i < 3; i++) game.RunOneFrame();
+            lines.Add($"{(pad ? "X" : "G")} in {mode}: {was}, {(opens ? "the cars" : "nothing")}, {(game.Driven == own ? "the own car" : "another car")}, hint {game.Dashboard.Hints.Split(", ").Contains(pad ? "X" : "G")}");
+        }
+        if (with != "mouse") Car("Free Mode");
         if (with == "mouse") PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
         else Push(Microsoft.Xna.Framework.Input.Buttons.Start, Microsoft.Xna.Framework.Input.Keys.Escape);
         if (with != "mouse") lines.Add($"Esc: {Rows()}");
@@ -4864,6 +4880,7 @@ static string TitleScreen(string with, string? folder)
             Esc();
             Picture("esc-story");
             game.Pause.Show(false);
+            Car("Story Mode");
         }
         game.Story.Leave();
         game.RunOneFrame();

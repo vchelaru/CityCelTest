@@ -389,8 +389,8 @@ public class QuestTests
             {(with == "keys" ? "loaded with an argument: closed\n" : "")}loaded after a plain start: Title Story Mode
             {(with == "mouse" ? "" : "rows: Story Mode, Free Mode, Exit\n")}back: Title Story Mode, {(with == "pad" ? "D-pad: choose     A: do it" : "W, S: choose     Enter: do it")}
             Free Mode: closed, just driving, 0 quests, 0 talks, 1 places, nothing plays
-            {(with == "mouse" ? "" : $"Esc: Resume, Restart, {rows}\n")}Title screen: Title Story Mode
-            Story Mode: closed, the story, 4 quests, 1 talks, 1 places, plays night{(with == "mouse" ? "" : $"\nEsc in a quest: Resume, Restart, Leave the story: Night, Stories, {rows}\nStories: Night, Morning, Back\nthe second one: closed, the story, 4 quests, 1 talks, 1 places, plays waking")}
+            {(with == "mouse" ? "" : $"{(with == "pad" ? "X" : "G")} in Free Mode: the own car, the cars, another car, hint True\nEsc: Resume, Restart, {rows}\n")}Title screen: Title Story Mode
+            Story Mode: closed, the story, 4 quests, 1 talks, 1 places, plays night{(with == "mouse" ? "" : $"\nEsc in a quest: Resume, Restart, Leave the story: Night, Stories, {rows}\nStories: Night, Morning, Back\nthe second one: closed, the story, 4 quests, 1 talks, 1 places, plays waking\n{(with == "pad" ? "X" : "G")} in Story Mode: the own car, nothing, the own car, hint False")}
             """, told.Text);
     }
 
