@@ -51,11 +51,9 @@ public class JobRunTests(Xunit.Abstractions.ITestOutputHelper output)
         var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).Where(l => l.Length == 2).GroupBy(l => l[0]).ToDictionary(g => g.Key, g => g.First()[1]);
         foreach (var with in new[] { "Enter", "A" })
         {
-            Assert.Contains("Roses | From Mika | ", said[$"{with} the offer"]);
-            Assert.Contains("Pays ¥1,", said[$"{with} the offer"]);
-            Assert.Contains("[Accept] | [Not now]", said[$"{with} the offer"]);
+            Assert.StartsWith("Roses | ¥1,000 + ¥100 per 100 m | [Yes] | [No];", said[$"{with} the offer"]);
             Assert.Matches("Take these to (the Old Inn|Cafe Blue). They pay ¥1,", said[$"{with} the load"]);
-            Assert.EndsWith("as the offer said: True", said[with]);
+            Assert.Matches(@"^paid 1\d\d0$", said[with]);
         }
         Assert.Contains("carries Small", said["A the drive"]);
         Assert.Contains("Not in that car!", said["dented without money"]);
