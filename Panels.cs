@@ -222,7 +222,10 @@ static class Panels
     /// <summary>
     /// Every text of the interface. A number in it stands still while it counts: Gum measures the last letter of a line by its ink and not by its step,
     /// so that a text ending in 1 is narrower than one ending in 0 and a number that is held at its right or its middle jumps with its last digit (vchelaru/Gum#10079).
-    /// A text that ends in a digit is therefore made as much wider as that digit's step is. <see cref="Figures"/> does the rest, in the fonts.
+    /// A text that ends in a digit is therefore made as much wider as that digit's step is. Gum also puts a line into its box by its ink: at the right
+    /// (which Anchor and Dock choose for a text at the right) the ink of the last digit touches the edge, and the room that was added lies before the first letter.
+    /// So a line that ends in a digit is drawn from the left of its box, which is as wide as the line and where left, middle and right are the same place.
+    /// <see cref="Figures"/> does the rest, in the fonts.
     /// </summary>
     public static TextRuntime Text(int size, Color color, string text = "")
     {
@@ -232,24 +235,31 @@ static class Panels
             WidthUnits = DimensionUnitType.RelativeToChildren, HeightUnits = DimensionUnitType.RelativeToChildren, Width = 0, Height = 0,
         };
         float more = 0;
+        var asked = made.HorizontalAlignment;                               // by whoever placed it, for when it holds words again
+        bool held = false, fits = false;
         void Fit()
         {
-            if (made.WidthUnits != DimensionUnitType.RelativeToChildren || made.Width != more) return;       // somebody gave it a width of its own
-            float now = made.Text is { Length: > 0 } says && says[^1] is >= '0' and <= '9' and var last ? Behind(made, last) : 0;
-            if (now != more) made.Width = more = now;
+            if (fits) return;
+            fits = true;
+            if (!held || made.HorizontalAlignment != RenderingLibrary.Graphics.HorizontalAlignment.Left) asked = made.HorizontalAlignment;
+            bool ours = made.WidthUnits == DimensionUnitType.RelativeToChildren && made.Width == more;       // or somebody gave it a width of its own
+            held = ours && made.Text is { Length: > 0 } says && says[^1] is >= '0' and <= '9' && !says.Contains('\n');       // of several lines each is put by itself
+            float now = held ? Behind(made) : 0;
+            var from = held ? RenderingLibrary.Graphics.HorizontalAlignment.Left : asked;
+            if (made.HorizontalAlignment != from) made.HorizontalAlignment = from;
+            if (ours && now != more) made.Width = more = now;
+            fits = false;
         }
-        made.PropertyChanged += (_, changed) => { if (changed.PropertyName is nameof(TextRuntime.Text) or nameof(TextRuntime.FontSize)) Fit(); };
+        made.PropertyChanged += (_, changed) => { if (changed.PropertyName is nameof(TextRuntime.Text) or nameof(TextRuntime.FontSize) or nameof(TextRuntime.HorizontalAlignment)) Fit(); };
         Fit();
         return made;
     }
 
-    static readonly string[] Digits = [.. "0123456789".Select(d => d.ToString())];
-
     /// <summary>How much of a digit's step lies behind its ink, in the text's units: what Gum leaves out of the width of a line that ends in it.</summary>
-    static float Behind(TextRuntime text, char digit)
+    static float Behind(TextRuntime text)
     {
         var shown = (RenderingLibrary.Graphics.Text)text.RenderableComponent;
-        return shown.MeasureString(Digits[digit - '0'], RenderingLibrary.Graphics.HorizontalMeasurementStyle.Full) - shown.MeasureString(Digits[digit - '0'], RenderingLibrary.Graphics.HorizontalMeasurementStyle.TrimRight);
+        return shown.MeasureString(text.Text[^1..], RenderingLibrary.Graphics.HorizontalMeasurementStyle.Full) - shown.MeasureString(text.Text[^1..], RenderingLibrary.Graphics.HorizontalMeasurementStyle.TrimRight);
     }
 
     /// <summary>
