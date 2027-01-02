@@ -1270,7 +1270,7 @@ public sealed partial class CityGame : Game, ITogether
             var car = _car.State;
             _worldMap.Draw(GraphicsDevice, _sprites, _font, _dot, _source, _around, car.InWorld, car.Heading, Goal is { } g ? (g, _story.Current!.Title) : null, _raceSetup?.Way ?? Line, OnMaps(), Openings(), EventLeads ?? Destination, _runs.Active, _renderer.Blank, fromWindow);
             if (_runs.Label == null) { DrawHud(time, fromWindow); DrawProblem(fromWindow); }
-            DrawNotice(fromWindow);
+            DrawNotice(picture);
             DrawJump(fromWindow);
             if (paused) _pause.Draw(time);
             _renderer.ToWindow();
@@ -1282,7 +1282,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_shop != null && _shop != StoryBook.Bed)                            // the bed has no room of its own: its panel is over the street
         {
             DrawShop(time);
-            DrawNotice(fromWindow);
+            DrawNotice(picture);
             _renderer.ToWindow();
             if (_runs.Label is { } inside) Label(inside, 1.5f);
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
@@ -1353,9 +1353,9 @@ public sealed partial class CityGame : Game, ITogether
         if (_marking) Mark(_free ? _fly.Eye : eye, view, projection, MathHelper.ToDegrees(2 * MathF.Atan(halfWidth)));
         DrawNames(view * projection, fromWindow);
         DrawHealth(view * projection, picture);
-        DrawEvent(fromWindow);
+        DrawEvent(picture);
         if (dials) DrawEventKeys(picture);
-        if (!Waits) DrawNotice(fromWindow);
+        if (!Waits) DrawNotice(picture);
         // the dark is one rectangle over all that is drawn before it, so nothing else of the game asks whether it is dark. Over it lie only the mark that the player sets and what is there to be read:
         // the talk of a scene, a menu, what is wrong with a file
         _darkCover.Draw(Math.Max(_dark, _planeDark), picture);
@@ -1374,7 +1374,7 @@ public sealed partial class CityGame : Game, ITogether
         }
         else if (_free) (_cloudPanel.Open ? _cloudPanel : _hazePanel).DrawAlone(time, paused);
         if (numbers) DrawProblem(fromWindow);
-        if (Waits) DrawNotice(fromWindow);
+        if (Waits) DrawNotice(picture);
         DrawJump(fromWindow);
         if (paused) _pause.Draw(time);
         SlowFrames.Did(FramePart.Hud);

@@ -73,6 +73,33 @@ static class Panels
         return (all, key, text);
     }
 
+    /// <summary>
+    /// A few words over the drive: the rim of the dials around lines of white text, as wide as they are, in the middle of the screen this far from the top. Hidden at first.
+    /// widest: a longer line is broken.
+    /// </summary>
+    public static (ContainerRuntime All, TextRuntime[] Lines) Plate(int lines, int size, float top, Palette colors, float widest = 0)
+    {
+        var all = Bare();
+        (all.Width, all.WidthUnits, all.Height, all.HeightUnits) = (38, DimensionUnitType.RelativeToChildren, 28, DimensionUnitType.RelativeToChildren);
+        all.Anchor(Anchor.Top);
+        all.Y = top;
+        all.Visible = false;
+        Panel(all, 12, colors);
+        var stack = Bare();
+        (stack.Width, stack.WidthUnits, stack.Height, stack.HeightUnits) = (0, DimensionUnitType.RelativeToChildren, 0, DimensionUnitType.RelativeToChildren);
+        (stack.ChildrenLayout, stack.StackSpacing) = (ChildrenLayout.TopToBottomStack, 3);
+        stack.Anchor(Anchor.Center);
+        all.AddChild(stack);
+        var texts = new TextRuntime[lines];
+        for (int i = 0; i < lines; i++)
+        {
+            texts[i] = Text(size, Color.White);
+            if (widest > 0) texts[i].MaxWidth = widest;
+            stack.AddChild(texts[i]);
+        }
+        return (all, texts);
+    }
+
     /// <summary>Another name on the key of a prompt.</summary>
     public static void Name(ContainerRuntime key, string name) => key.Children.OfType<TextRuntime>().First().Text = name;
 
