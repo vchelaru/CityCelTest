@@ -669,7 +669,7 @@ struct LineOut
 {
     float4 Clip : POSITION0;
     float4 Edge : TEXCOORD0;        // signed pixels from the middle, half width, opacity, leaf ink
-    float4 Air : TEXCOORD1;         // air, then for the round ends: pixels along from the middle times w, w, half the length in pixels
+    float Air : TEXCOORD1;
 };
 
 float4 LineClip(float3 p, float bias)
@@ -723,24 +723,20 @@ LineOut LineVS(LineIn i)
     float len = length(dir);
     dir = len > .0001 ? dir / len : float2(1, 0);
     float half0 = width * .5 + .5;                         // half a pixel more for the soft edge
-    // Both ends reach half a width past the corner, and LinePS rounds them there: square ends stuck out at every corner where lines meet
-    float along = (i.Info.x * 2 - 1) * half0;
-    float2 px = float2(-dir.y, dir.x) * i.Info.y * half0 + dir * along;
+    float2 px = float2(-dir.y, dir.x) * i.Info.y * half0 + dir * (i.Info.x * 2 - 1) * width * .35;
     float4 c = i.Info.x < .5 ? da : db;
     c.xy += px / HalfViewport * c.w;
     float open = shown * step(near, max(ca.w, cb.w)) * step(.02, fade) * (dot(abs(a - b), 1) > 0);       // the last: not on a floor that is left out
     o.Clip = open > .5 ? c : float4(0, 0, -2, 1);
     o.Edge = float4(i.Info.y * half0, width * .5, fade, i.Info.z < 0);
-    // times w and with w, so that the pixel gets it straight on the screen, not in depth
-    o.Air = float4(Thick(dist, Eye.z - v.z), (along + (i.Info.x - .5) * len) * c.w, c.w, len * .5);
+    o.Air = Thick(dist, Eye.z - v.z);
     return o;
 }
 
 float4 LinePS(LineOut i) : COLOR0
 {
-    float past = max(abs(i.Air.y / i.Air.z) - i.Air.w, 0);             // pixels past the end of the edge
-    float a = saturate(i.Edge.y + .5 - length(float2(past, i.Edge.x))) * i.Edge.z;
-    return float4(lerp(lerp(Ink, LeafInk, i.Edge.w), AirColor, i.Air.x) * a, a);
+    float a = saturate(i.Edge.y + .5 - abs(i.Edge.x)) * i.Edge.z;
+    return float4(lerp(lerp(Ink, LeafInk, i.Edge.w), AirColor, i.Air) * a, a);
 }
 
 // ------------------------------------------------------------ banded sky
@@ -1072,26 +1068,6 @@ float4 SpotPS(SpotOut i) : COLOR0
 }
 
 technique Spot { pass P { VertexShader = compile vs_3_0 SpotVS(); PixelShader = compile ps_3_0 SpotPS(); } }
-
-// ------------------------------------------------------------ the chevrons on the road at the next turn (TurnSign.cs): the colors of their corners, from SpotAt
-struct ChevronOut
-{
-    float4 Clip : POSITION0;
-    float4 Color : COLOR0;
-};
-
-ChevronOut ChevronVS(float4 position : POSITION0, float4 color : COLOR0)
-{
-    ChevronOut o;
-    o.Clip = ToClip(position.xyz + float3(0, 0, .03) + SpotAt - Eye);
-    o.Clip.z -= Near * .2 * .08;                           // above the circles
-    o.Color = color;
-    return o;
-}
-
-float4 ChevronPS(ChevronOut i) : COLOR0 { return float4(Tint(i.Color.rgb, TintLight) * i.Color.a, i.Color.a); }
-
-technique Chevrons { pass P { VertexShader = compile vs_3_0 ChevronVS(); PixelShader = compile ps_3_0 ChevronPS(); } }
 technique PuffInk { pass P { VertexShader = compile vs_3_0 BallInkVS(); PixelShader = compile ps_3_0 BallInkPS(); } }
 technique PuffFill { pass P { VertexShader = compile vs_3_0 BallVS(); PixelShader = compile ps_3_0 BallPS(); } }
 technique Shards { pass P { VertexShader = compile vs_3_0 ShardVS(); PixelShader = compile ps_3_0 ShardPS(); } }
@@ -1435,6 +1411,33 @@ float4 DotPS(DotOut i) : COLOR0
     float core = saturate((.3125 / (1.5 - .5 * i.At.w) - d) / soft + .5) * i.At.w, ring = saturate((.6 - d) / soft + .5), wide = saturate((1 - d) / soft);
     return float4(lerp(i.Color.rgb * (ring * .16 + wide * .10), lerp(i.Color.rgb, 1, .55), core), core) * i.Color.a;
 }
+
+// ------------------------------------------------------------ the chevrons on the road at the next turn (TurnSign.cs): the colors of their corners, from SpotAt
+struct ChevronOut
+{
+    float4 Clip : POSITION0;
+    float4 Color : COLOR0;
+};
+
+ChevronOut ChevronVS(float4 position : POSITION0, float4 color : COLOR0)
+{
+    ChevronOut o;
+    o.Clip = ToClip(position.xyz + float3(0, 0, .03) + SpotAt - Eye);
+    o.Clip.z -= Near * .2 * .08;                           // above the circles
+    o.Color = color;
+    return o;
+}
+
+// The pink of the line keeps its own color at night, as a sign that shines in its own color does in NightColor. Its white edge and the ink around it have no color
+// of their own and take the night, so that nothing of it glows like a lamp.
+float4 ChevronPS(ChevronOut i) : COLOR0
+{
+    float own = saturate((max(i.Color.r, max(i.Color.g, i.Color.b)) - min(i.Color.r, min(i.Color.g, i.Color.b))) * 2) * Windows.z;
+    float3 color = lerp(Tint(i.Color.rgb, TintLight), min(i.Color.rgb * 1.08 + .03, 1), own);
+    return float4(color * i.Color.a, i.Color.a);
+}
+
+technique Chevrons { pass P { VertexShader = compile vs_3_0 ChevronVS(); PixelShader = compile ps_3_0 ChevronPS(); } }
 
 // ---- the sky, with the glow of towns below the horizon, in flat steps
 float4 NightSkyPS(SkyOut i) : COLOR0

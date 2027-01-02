@@ -156,7 +156,7 @@ public sealed partial class StoryView
         var has = Bare();
         (has.X, has.Y, has.Height, has.ClipsChildren) = (3, 3, BarHigh - 6, true);
         bar.AddChild(has);
-        var white = new RectangleRuntime { CornerRadius = 4, IsFilled = true, FillColor = Color.White, StrokeWidth = 0, Height = BarHigh - 6 };
+        var white = new RectangleRuntime { CornerRadius = 3, IsFilled = true, FillColor = Color.White, StrokeWidth = 0, Height = BarHigh - 6 };
         has.AddChild(white);
         return new(row, yen, bar, has, white, time);
     }
