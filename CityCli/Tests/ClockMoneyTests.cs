@@ -6,13 +6,60 @@ namespace CityCli.Tests;
 public class GainCountTests
 {
     [Theory]
-    [InlineData(0, 2550)]          // it stands for a second
-    [InlineData(.99, 2550)]
-    [InlineData(1.5, 1275)]        // then it counts down, and the total up by as much
-    [InlineData(1.999, 3)]
-    [InlineData(2, 0)]             // and is gone
+    [InlineData(0, 2550)]          // it stands for two seconds
+    [InlineData(1.99, 2550)]
+    [InlineData(2.5, 1275)]        // then it counts down, and the total up by as much
+    [InlineData(2.999, 3)]
+    [InlineData(3, 0)]             // and is gone
     [InlineData(60, 0)]
-    public void What_came_in_stands_a_second_and_is_counted_over_in_another(double seconds, long left) => Assert.Equal(left, Dashboard.GainLeft(2550, seconds));
+    public void What_came_in_stands_two_seconds_and_is_counted_over_in_another(double seconds, long left) => Assert.Equal(left, Dashboard.GainLeft(2550, seconds));
+
+    static Dashboard.GainSteps After(Dashboard.GainSteps steps, double seconds)
+    {
+        for (int i = 0, frames = (int)Math.Round(seconds * 64); i < frames; i++) steps.Step(1 / 64.0);      // steps that add up without a rest
+        return steps;
+    }
+
+    [Fact]
+    public void The_plate_opens_before_the_line_shows_and_closes_as_slowly_after_it_went()
+    {
+        var steps = new Dashboard.GainSteps();
+        steps.Add(2550);
+        Assert.Equal((0, 2550, false), (steps.Open, steps.Left, steps.Shows));          // not in the total yet, and no line
+        steps = After(steps, .125);
+        Assert.Equal((.5, 2550, false), (Math.Round(steps.Open, 2), steps.Left, steps.Shows));
+        steps = After(steps, .125);                                                     // 1 the plate is open, 2 the line appears
+        Assert.Equal((1, 2550, true), (steps.Open, steps.Left, steps.Shows));
+        steps = After(steps, 127 / 64.0);                                               // 3 it stands
+        Assert.Equal((1, 2550, true), (steps.Open, steps.Left, steps.Shows));
+        steps = After(steps, 33 / 64.0);                                                    // 4 it is counted over
+        Assert.Equal((1, 1275, true), (steps.Open, steps.Left, steps.Shows));
+        steps = After(steps, .5);                                                       // 5 it is gone, in a plate that is still open
+        Assert.Equal((1, 0, false), (steps.Open, steps.Left, steps.Shows));
+        steps = After(steps, .125);                                                     // 6 which closes as it opened
+        Assert.Equal((.5, 0, false), (Math.Round(steps.Open, 2), steps.Left, steps.Shows));
+        Assert.Equal(0, After(steps, .125).Open);
+    }
+
+    [Fact]
+    public void More_that_comes_in_joins_what_is_left_and_stands_anew_and_reopens_a_plate_that_closes()
+    {
+        var steps = new Dashboard.GainSteps();
+        steps.Add(1000);
+        steps = After(steps, .25 + 2.5);
+        Assert.Equal(500, steps.Left);
+        steps.Add(200);
+        steps = After(steps, 127 / 64.0);
+        Assert.Equal((700, true), (steps.Left, steps.Shows));
+        steps = After(steps, 65 / 64.0 + .125);
+        Assert.Equal((.5, 0), (Math.Round(steps.Open, 2), steps.Left));
+        steps.Add(300);                                                                 // while it closes: it opens again from where it is
+        Assert.Equal((.5, 300, false), (Math.Round(steps.Open, 2), steps.Left, steps.Shows));
+        steps = After(steps, .125);
+        Assert.Equal((1, 300, true), (Math.Round(steps.Open, 2), steps.Left, steps.Shows));
+        steps.Add(0);                                                                   // a loaded game: nothing shows, at once
+        Assert.Equal((0, 0), (steps.Open, steps.Left));
+    }
 }
 
 [Collection("pictures")]
@@ -30,7 +77,21 @@ public class ClockMoneyTests
         Assert.True(drive.Success, text);
         Assert.Equal(drive.Groups[1].Value, drive.Groups[3].Value);                                               // one width
         Assert.Equal(14 + int.Parse(drive.Groups[2].Value) + 6, int.Parse(drive.Groups[4].Value));                // 6 under the clock
-        Assert.Matches(@"^paid: ¥12,300 \+¥2,550 \| \d+x\d+ at 14; \d+x79 at \d+$", lines[1]);                    // the total without what stands under it, in a plate one line higher
-        Assert.Matches(@"^later: ¥14,850 \| \d+x\d+ at 14; \d+x52 at \d+$", lines[2]);
+        string wide = drive.Groups[1].Value, clock = $@"{wide}x{drive.Groups[2].Value} at 14; {wide}x", at = drive.Groups[4].Value;
+        var opens = System.Text.RegularExpressions.Regex.Match(lines[1], $@"^opens: ¥12,300 \| {clock}(\d+) at {at}$");     // no line yet, nothing in the total, and the plate on its way
+        Assert.True(opens.Success && int.Parse(opens.Groups[1].Value) is >= 52 and < 79, text);
+        var open = System.Text.RegularExpressions.Regex.Match(lines[2], $@"^open: {clock}(\d+) at {at}$");                  // 1 the plate was open before 2 the line showed
+        Assert.True(open.Success && int.Parse(open.Groups[1].Value) >= 78, text);
+        Assert.Equal($"paid: ¥12,300 +¥2,550 | {clock}79 at {at}", lines[3]);                                            // the total without what stands under it, in a plate one line higher
+        var stood = System.Text.RegularExpressions.Regex.Match(lines[4], @"^stood: (\d\.\d)$");                              // 3 two seconds
+        Assert.True(stood.Success && double.Parse(stood.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) is >= 1.9 and <= 2.4, text);
+        var counts = System.Text.RegularExpressions.Regex.Match(lines[5], $@"^counts: ¥([\d,]+) \+¥([\d,]+) \| {clock}79 at {at}$");   // 4 what the total gets, the line loses
+        Assert.True(counts.Success, text);
+        Assert.Equal(14850, int.Parse(counts.Groups[1].Value.Replace(",", "")) + int.Parse(counts.Groups[2].Value.Replace(",", "")));
+        Assert.Matches(@"^counted: \d\.\d, least 79$", lines[6]);                                                         // the plate kept its size while the line showed
+        Assert.Matches($@"^gone: ¥14,850 \| (\d+)x\d+ at 14; \1x79 at {at}$", lines[7]);                                                    // 5 the line goes in a plate that is still open
+        var closed = System.Text.RegularExpressions.Regex.Match(lines[8], @"^closed: (\d\.\d\d)$");                         // 6 which takes its time to close
+        Assert.True(closed.Success && double.Parse(closed.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) is >= .15 and <= .6, text);
+        Assert.Matches($@"^later: ¥14,850 \| (\d+)x\d+ at 14; \1x52 at {at}$", lines[9]);
     }
 }

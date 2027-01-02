@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2027-01-02
+
+<a href="2027-01-02-maps-and-interface/clock-money-gain-steps.jpg"><img src="2027-01-02-maps-and-interface/clock-money-gain-steps.jpg" width="480" alt="Money comes in: the plate opens, the line appears, stands 2 seconds, is counted over, goes, and the plate closes"></a><br>
+Money comes in: the plate opens, the line appears, stands 2 seconds, is counted over, goes, and the plate closes
+
 ## 2027-01-01
 
 <a href="2027-01-01-maps-and-interface/clock-money-shop.jpg"><img src="2027-01-01-maps-and-interface/clock-money-shop.jpg" width="480" alt="A shop shows the money in the same plate, without a label"></a><br>

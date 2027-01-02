@@ -205,17 +205,19 @@ public sealed class Dashboard
     }
 
     bool _arrange;
-    /// <summary>Sizes both plates to the widest of their texts, which are 8 from the rim. Without the clock the money is at the top.</summary>
+    float _gainWide;
+    /// <summary>Sizes both plates to the widest of their texts, which are 8 from the rim. Without the clock the money is at the top. For a gain the money plate opens by a line, and as wide as that line needs, before the line shows.</summary>
     void Arrange()
     {
-        _arrange = false;
         const float pad = 19, up = 14, gap = 3;
-        bool gain = _gain.Visible;
+        float open = MathHelper.SmoothStep(0, 1, (float)_steps.Open);
+        _arrange = _steps.Open > 0;                                         // it moves, or the line in it counts
+        _gainWide = _steps.Open > 0 ? Math.Max(_gainWide, _gain.GetAbsoluteWidth()) : 0;      // as wide as it was at most, so that nothing twitches while it counts
         float wc = _clock.GetAbsoluteWidth(), hc = _clock.GetAbsoluteHeight(), wm = _money.GetAbsoluteWidth(), hm = _money.GetAbsoluteHeight();
-        float sums = Math.Max(wm, gain ? _gain.GetAbsoluteWidth() : 0), wide = Math.Max(sums, wc) + 2 * pad, right = (wide - sums) / 2;
+        float sums = wm + Math.Max(_gainWide - wm, 0) * open, wide = Math.Max(sums, wc) + 2 * pad, right = (wide - sums) / 2;
         (_plate.Width, _plate.Height) = (wide, hc + 2 * up);
         (_clock.X, _clock.Y) = (-(wide - wc) / 2, up);
-        (_purse.Width, _purse.Height, _purse.Y) = (wide, hm + 2 * up + (gain ? gap + hm : 0), _plate.Visible ? Margin + _plate.Height + Between : Margin);
+        (_purse.Width, _purse.Height, _purse.Y) = (wide, hm + 2 * up + (gap + hm) * open, _plate.Visible ? Margin + _plate.Height + Between : Margin);
         (_money.X, _money.Y, _gain.X, _gain.Y) = (-right, up, -right, up + hm + gap);
     }
     const float Between = 6;
@@ -224,37 +226,62 @@ public sealed class Dashboard
 
     ContainerRuntime _purse = null!;
     TextRuntime _money = null!, _gain = null!;
-    internal const double GainWaits = 1, GainCounts = 1;
-    long _has, _shownMoney = -1, _coming, _shownGain;
-    double _gainAt;
+    long _has, _shownMoney = -1, _shownGain;
+    GainSteps _steps;
+    double _moneyAt = -1;
     /// <summary>What the player has.</summary>
     public long Money { set => _has = value; }
-    /// <summary>So much came in, and the purse has it already: it shows under the money for a second, then goes over into it. 0: nothing shows.</summary>
-    public void Gain(long yen) => (_coming, _gainAt) = (yen == 0 ? 0 : _shownGain + yen, -1);
+    /// <summary>So much came in, and the purse has it already: the plate opens, it shows under the money, goes over into it, and the plate closes. 0: nothing shows.</summary>
+    public void Gain(long yen) => _steps.Add(yen);
+    /// <summary>Whether the plate still opens for a gain that doesn't show yet.</summary>
+    internal bool GainComes => _steps.Left > 0 && !_steps.Shows;
     /// <summary>For tests: the money on the screen, and what came in while that shows.</summary>
     internal string MoneyShown => _money.Text + (_gain.Visible ? " " + _gain.Text : "");
 
-    /// <summary>How much of what came in still stands on its line so long after: all of it for a second, then less each moment, and nothing after another second. The total shows the money without it.</summary>
+    /// <summary>How much of what came in still stands on its line so long after it appeared: all of it while it waits, then less each moment, and nothing after the count. The total shows the money without it.</summary>
     internal static long GainLeft(long coming, double seconds)
     {
-        double counted = (seconds - GainWaits) / GainCounts;
+        double counted = (seconds - Panels.GainWaits) / Panels.GainCounts;
         return counted >= 1 ? 0 : (long)Math.Ceiling(coming * (1 - Math.Max(counted, 0)));
+    }
+
+    /// <summary>The steps of a gain: the plate opens, the line appears and stands, it is counted over, it goes, the plate closes.</summary>
+    internal struct GainSteps
+    {
+        long _coming;
+        double _stood;
+        /// <summary>How far the plate is open for the line, 0 to 1 evenly over time; the plate eases it.</summary>
+        public double Open { get; private set; }
+        /// <summary>What isn't in the total yet.</summary>
+        public long Left { get; private set; }
+        /// <summary>Whether the line shows: only in a plate that is fully open.</summary>
+        public bool Shows => Left > 0 && Open >= 1;
+
+        /// <summary>More came in: it joins what is left, and that stands anew. 0: nothing shows, at once.</summary>
+        public void Add(long yen)
+        {
+            if (yen == 0) Open = 0;
+            (_coming, _stood) = (Left = yen == 0 ? 0 : Left + yen, 0);
+        }
+
+        public void Step(double seconds)
+        {
+            if (Left == 0) Open = Math.Max(Open - seconds / Panels.GainGrows, 0);
+            else if (Open < 1) Open = Math.Min(Open + seconds / Panels.GainGrows, 1);
+            else Left = GainLeft(_coming, _stood += seconds);
+        }
     }
 
     void ShowMoney(double now)
     {
-        long left = 0;
-        if (_coming > 0)
-        {
-            if (_gainAt < 0) _gainAt = now;
-            left = GainLeft(_coming, now - _gainAt);
-            if (left == 0) _coming = 0;
-        }
-        long shows = _has - left;
-        if (shows == _shownMoney && left == _shownGain) return;
+        _steps.Step(_moneyAt < 0 ? 0 : Math.Clamp(now - _moneyAt, 0, .1));
+        _moneyAt = now;
+        long left = _steps.Left, shows = _has - left;
+        bool line = _steps.Shows;
+        if (shows == _shownMoney && left == _shownGain && line == _gain.Visible) return;
         _money.Text = ShopPanel.Yen(_shownMoney = shows);
-        if (left > 0) _gain.Text = "+" + ShopPanel.Yen(left);
-        if (_gain.Visible != left > 0) _gain.Visible = left > 0;
+        if (left > 0) _gain.Text = "+" + ShopPanel.Yen(left);               // also before it shows: the plate opens as wide as it needs
+        if (_gain.Visible != line) _gain.Visible = line;
         (_shownGain, _arrange) = (left, true);
     }
 

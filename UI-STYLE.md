@@ -45,7 +45,7 @@ The rim of the dials (`Panels.Panel(box, corner, colors)`), from outside: Ink 4,
 | Piece | For | Made of | From |
 |---|---|---|---|
 | Plate | A few words over the drive: goal, prompt, clock, money, notice, wrap-up. | Dial rim, corner 12. As wide as its text, text 8 from the rim. A title in Orange 17 over white 17. | Goal and prompt: `StoryLook.cs`, `Panels.Prompt` |
-| Clock and money | The time, and under it what the player has. | Two plates of one width, the wider text decides, 6 apart. The clock white 27, the money white 21, each in the middle. A gain is a second line in the money plate, which grows by it. Without the clock the money plate is at the top. | `Dashboard.cs` `Arrange`; in a shop `ShopPanel.MakeMoney` |
+| Clock and money | The time, and under it what the player has. | Two plates of one width, the wider text decides, 6 apart. The clock white 27, the money white 21, each in the middle. A gain is a second line in the money plate, which opens for it before it shows and closes after it went. Without the clock the money plate is at the top. | `Dashboard.cs` `Arrange`; in a shop `ShopPanel.MakeMoney` |
 | Window | Something to answer: Esc, an offer, a shop, a list, a panel. | Dial rim, corner 16. Its title on a tab: `Panels.Tab(box, 22, -22, 24, colors)`, Orange with an Ink edge of 4, corner 10, Ink text. Content 26 from the edge. At the bottom a foot of key hints. | Esc: `PauseMenu.cs` |
 | Row | A thing to choose in a window. A button is a row. | Blue, corner 10, 52 high, 6 apart, white 24 in the middle. Chosen: Orange with Ink text. Why a row can't be used: 15 under its name. | Esc: `PauseMenu.cs` |
 | Key hint | What a key or button does. | A cap: Chrome, corner 5, with an Ink edge of 2.5, as high as its line (21 over the game, 24 in a window), the key in Ink 15. Then one or two words in white 17, 7 to the right. Hints are 4 apart in a column, 18 in a line. | `KeyHints.cs`, `ShopPanel.Keys` |
@@ -77,7 +77,8 @@ Everything is 14 from the edge of the screen.
 
 ## How long
 
-- Nothing fades, slides or bounces: a piece is there or not. Only money being counted moves.
+- Nothing fades, slides or bounces: a piece is there or not. Only money being counted moves, and the money plate that opens for it.
+- A gain: the plate opens in 0.25 seconds, eased, the line stands 2 seconds, is counted over in 1, and the plate closes in 0.25 (`Panels.GainGrows`, `GainWaits`, `GainCounts`).
 - Story text appears at 45 letters a second.
 - A notice stays 5 seconds unless its caller asks for more. A wrap-up stays 6.
 
@@ -86,7 +87,7 @@ Everything is 14 from the edge of the screen.
 - The money plate always shows, also in a shop and in a window, so nothing else repeats the total.
 - `¥12,300`: the sign, a comma, no label. What the player has is white, in the money plate.
 - A price or pay is Yellow, also inside a story line (`[Color=#F2B02C]`; the quest files keep writing plain `¥2,550`).
-- Gained money appears under the total in Green with `+` for 1 second, then counts down for 1 second while the total counts up (`Dashboard.GainLeft`).
+- Gained money: the money plate first opens to the size that holds the line. Then the line appears under the total in Green with `+`, stands 2 seconds, and counts down for 1 second while the total counts up (`Dashboard.GainSteps`). At 0 it goes, and the plate closes as it opened. More money meanwhile joins what is left, which stands anew.
 - A cost is Red with `−`. A price the player can't pay is Red, with a line that says so.
 
 ## Words
@@ -126,4 +127,4 @@ Everything is 14 from the edge of the screen.
 | Foot of the map | `WorldMap.cs` | Words in the thin sprite font on a dark strip. |
 | Key cap | `KeyHints.cs`, `ShopPanel.cs` | Built twice; key in 15 and 16, words 16 and 17. |
 | `Ink`, `Text()` | `Dashboard.cs` | Second copies of `Panels.Ink` and `Panels.Text`. |
-| Color names | `StoryLook.cs`, `ShopPanel.cs` | `Navy`, `Bright`, `Orange`, `Yellow`, `Rim`, `Pale`, `Done`, `Failed`, `Green`, `Red` belong in `Panels.cs`, as do the row, the key cap, the sizes, the corners and the times (`TellFor`, the 6 s of a gain, the 5 s of a notice). |
+| Color names | `StoryLook.cs`, `ShopPanel.cs` | `Navy`, `Bright`, `Orange`, `Yellow`, `Rim`, `Pale`, `Done`, `Failed`, `Green`, `Red` belong in `Panels.cs`, as do the row, the key cap, the sizes, the corners and the times (`TellFor`, the 5 s of a notice; those of a gain are there). |

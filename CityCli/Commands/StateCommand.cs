@@ -29,7 +29,7 @@ static class StateCommand
         game.Load(state);
         for (var since = System.Diagnostics.Stopwatch.StartNew(); game.StateComes; game.RunOneFrame())
             if (since.Elapsed.TotalMinutes > 3) throw new CliError($"{state.Name}: the land there didn't come");
-        for (int i = 0; i < 12 || game.Story.Passes || game.Jumps || game.Cover > 0 || game.Darkens; i++) game.RunOneFrame();      // rain shows only after some
+        for (int i = 0; i < 12 || game.Story.Passes || game.Jumps || game.Cover > 0 || game.Darkens || game.Dashboard.GainComes; i++) game.RunOneFrame();      // rain shows only after some, a gain after its plate has opened
         game.StoryView.Finish();
         game.RunOneFrame();
         var picture = Capture.Pixels(game.GraphicsDevice);
