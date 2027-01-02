@@ -15,6 +15,7 @@ use  B      # now, A, B or C
 # top      the brightness of the sky high up, 1 as night.txt paints it
 # twinkle  0 still, 0.5 each star loses up to half its light, in 4 to 9 seconds
 # town     star light left inside a town, 0.45 as before
+# glow     what is left of the glow that a town far away puts on the horizon: of its height, and of its light. 1 1 as in the evening
 
 look A
   more     2000 0
@@ -22,6 +23,7 @@ look A
   light    1.3
   horizon  1.5
   town     0.6
+  glow     0.45 0.55
 
 look B
   more     3600 0.45
@@ -32,6 +34,7 @@ look B
   horizon  2.5
   twinkle  0.25
   town     0.7
+  glow     0.45 0.55
 
 look C
   more     6000 0.55
@@ -43,3 +46,4 @@ look C
   top      0.7
   twinkle  0.4
   town     0.8
+  glow     0.45 0.55

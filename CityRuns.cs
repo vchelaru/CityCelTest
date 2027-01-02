@@ -610,6 +610,17 @@ public sealed class CityRuns
         if (Array.IndexOf(args, "--hour") is >= 0 and var h) Hour = Day.Clock(args[h + 1]) ?? throw new ArgumentException("--hour needs a time as 14:00");
         if (Array.IndexOf(args, "--sharpness") is >= 0 and var u) Super = float.Parse(args[u + 1], System.Globalization.CultureInfo.InvariantCulture);
         if (Array.IndexOf(args, "--only") is >= 0 and var o) _only = args[o + 1].Split(',');
+        // --turn night_far1,24,0.01: so many pictures from that place's eye, each turned so many degrees further to the right, as <name>_00 and on. A fourth number: each is taken so many seconds later than the one before, for what moves by itself
+        if (Array.IndexOf(args, "--turn") is >= 0 and var tu && args[tu + 1].Split(',') is [var from, var count, var step, ..] turn && Array.Find(_shots, s => s.Name == from) is { Eye: { } eye } turned)
+        {
+            var more = Enumerable.Range(0, int.Parse(count)).Select(k =>
+            {
+                var (sin, cos) = Math.SinCos(-k * double.Parse(step, System.Globalization.CultureInfo.InvariantCulture) * Math.PI / 180);
+                var to = turned.Target - eye;
+                return turned with { Name = $"{from}_{k:D2}", Seconds = turn.Length > 3 ? k * float.Parse(turn[3], System.Globalization.CultureInfo.InvariantCulture) : 0, Target = eye + new Vector3((float)(to.X * cos - to.Y * sin), (float)(to.X * sin + to.Y * cos), to.Z) };
+            }).ToArray();
+            (_shots, _only) = (_shots.Concat(more).ToArray(), more.Select(s => s.Name).ToArray());
+        }
     }
 
     // ---- --drive: a recorded drive again, from which every so many steps a place is drawn some times
