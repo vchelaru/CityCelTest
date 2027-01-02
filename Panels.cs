@@ -21,6 +21,7 @@ static class Panels
         if (GumService.Default.IsInitialized) return;
         TextRuntime.UseFontOversampling = true;                                 // sharp numbers when the window is enlarged
         GumService.Default.Initialize(game);
+        if (CustomSetPropertyOnRenderable.InMemoryFontCreator is { } fonts and not Figures) CustomSetPropertyOnRenderable.InMemoryFontCreator = new Figures(fonts);
         // shapes and text come in turns in the dials and the key hints, and each change is a draw: Gum puts what doesn't overlap together, for the same pixels
         RenderingLibrary.Graphics.Renderer.SiblingOrdering = RenderingLibrary.Graphics.BatchKeyGroupedOrderer.Instance;
         RenderingLibrary.Graphics.Renderer.TextureFilter = Microsoft.Xna.Framework.Graphics.TextureFilter.Linear;          // the pictures of the cars are drawn smaller than they are
@@ -131,9 +132,80 @@ static class Panels
         return (shown.WrappedText.Select(l => font.MeasureString(l.TrimEnd())).DefaultIfEmpty().Max() * scale, scale);
     }
 
-    public static TextRuntime Text(int size, Color color, string text = "") => new()
+    /// <summary>
+    /// Every text of the interface. A number in it stands still while it counts: Gum measures the last letter of a line by its ink and not by its step,
+    /// so that a text ending in 1 is narrower than one ending in 0 and a number that is held at its right or its middle jumps with its last digit (vchelaru/Gum#10079).
+    /// A text that ends in a digit is therefore made as much wider as that digit's step is. <see cref="Figures"/> does the rest, in the fonts.
+    /// </summary>
+    public static TextRuntime Text(int size, Color color, string text = "")
     {
-        Font = Latin, IsBold = true, FontSize = size, Color = color, Text = text,
-        WidthUnits = DimensionUnitType.RelativeToChildren, HeightUnits = DimensionUnitType.RelativeToChildren, Width = 0, Height = 0,
-    };
+        var made = new TextRuntime
+        {
+            Font = Latin, IsBold = true, FontSize = size, Color = color, Text = text,
+            WidthUnits = DimensionUnitType.RelativeToChildren, HeightUnits = DimensionUnitType.RelativeToChildren, Width = 0, Height = 0,
+        };
+        float more = 0;
+        void Fit()
+        {
+            if (made.WidthUnits != DimensionUnitType.RelativeToChildren || made.Width != more) return;       // somebody gave it a width of its own
+            float now = made.Text is { Length: > 0 } says && says[^1] is >= '0' and <= '9' and var last ? Behind(made, last) : 0;
+            if (now != more) made.Width = more = now;
+        }
+        made.PropertyChanged += (_, changed) => { if (changed.PropertyName is nameof(TextRuntime.Text) or nameof(TextRuntime.FontSize)) Fit(); };
+        Fit();
+        return made;
+    }
+
+    static readonly string[] Digits = [.. "0123456789".Select(d => d.ToString())];
+
+    /// <summary>How much of a digit's step lies behind its ink, in the text's units: what Gum leaves out of the width of a line that ends in it.</summary>
+    static float Behind(TextRuntime text, char digit)
+    {
+        var shown = (RenderingLibrary.Graphics.Text)text.RenderableComponent;
+        return shown.MeasureString(Digits[digit - '0'], RenderingLibrary.Graphics.HorizontalMeasurementStyle.Full) - shown.MeasureString(Digits[digit - '0'], RenderingLibrary.Graphics.HorizontalMeasurementStyle.TrimRight);
+    }
+
+    /// <summary>
+    /// Gum's maker of fonts, with digits that all take the same room in every font it makes: the same step (Gum's MakeNumbersMonospaced; Arial's are alike already)
+    /// and no pair of digits that is drawn closer together. Arial draws 11 closer than 10, by a pixel and more in a large window, which moved every digit before it.
+    /// </summary>
+    sealed class Figures(RenderingLibrary.Graphics.Fonts.IInMemoryFontCreator makes) : RenderingLibrary.Graphics.Fonts.IInMemoryFontCreator, RenderingLibrary.Graphics.Fonts.IGrowableFontCreator,
+        RenderingLibrary.Graphics.Fonts.IPremultipliableFontCreator, RenderingLibrary.Graphics.Fonts.IGlyphQueryFontCreator<RenderingLibrary.Graphics.BitmapFont>
+    {
+        readonly List<WeakReference<RenderingLibrary.Graphics.BitmapFont>> _made = new();     // letters that one font gets later reach the others of its kind too
+
+        public RenderingLibrary.Graphics.BitmapFont? TryCreateFont(RenderingLibrary.Graphics.Fonts.BmfcSave save)
+        {
+            var font = makes.TryCreateFont(save);
+            if (font == null) return null;
+            _made.RemoveAll(f => !f.TryGetTarget(out _));
+            _made.Add(new(font));
+            Even(font);
+            return font;
+        }
+
+        public IReadOnlyList<int>? TryAddGlyphs(RenderingLibrary.Graphics.BitmapFont font, RenderingLibrary.Graphics.Fonts.BmfcSave save, string characters)
+        {
+            var failed = ((RenderingLibrary.Graphics.Fonts.IGrowableFontCreator)makes).TryAddGlyphs(font, save, characters);
+            foreach (var each in _made) if (each.TryGetTarget(out var one)) Even(one);
+            return failed;
+        }
+
+        public bool PremultiplyAlpha
+        {
+            get => ((RenderingLibrary.Graphics.Fonts.IPremultipliableFontCreator)makes).PremultiplyAlpha;
+            set => ((RenderingLibrary.Graphics.Fonts.IPremultipliableFontCreator)makes).PremultiplyAlpha = value;
+        }
+
+        public bool? ContainsGlyph(RenderingLibrary.Graphics.BitmapFont font, int codepoint) => ((RenderingLibrary.Graphics.Fonts.IGlyphQueryFontCreator<RenderingLibrary.Graphics.BitmapFont>)makes).ContainsGlyph(font, codepoint);
+
+        internal static void Even(RenderingLibrary.Graphics.BitmapFont font)
+        {
+            if (font.HasCharacter('0')) font.MakeNumbersMonospaced();       // without a 0 it would take the step of the sign for a missing letter
+            for (int first = '0'; first <= '9'; first++)
+                if (font.HasCharacter(first) && font.Characters[first].SecondLetterKearning is { Count: > 0 } pairs)
+                    for (int second = '0'; second <= '9'; second++) pairs.Remove(second);
+            if (font.ShadowFont is { } shadow) Even(shadow);
+        }
+    }
 }

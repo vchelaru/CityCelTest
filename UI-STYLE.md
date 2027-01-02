@@ -26,7 +26,7 @@ Whatever is chosen, on, off or wrong shows by a mark or a place as well as by it
 
 ## Fonts
 
-Arial Bold for everything (`Panels.Text`). A text with Japanese letters is all in Noto Sans JP, which comes with the game. Text that lies on the game without a plate is white with an Ink outline of 3.
+Arial Bold for everything (`Panels.Text`). A text with Japanese letters is all in Noto Sans JP, which comes with the game. Text that lies on the game without a plate is white with an Ink outline of 3. A number keeps its digits in place while it counts: every digit takes the same room, also as the last letter and in pairs like 11 (`Panels.Text` and `Panels.Figures`; `DigitWidthTests`).
 
 | Size | Job |
 |---|---|
@@ -87,7 +87,7 @@ Everything is 14 from the edge of the screen.
 - A wrap-up is for a story quest, where it names more than pay. Its yen are only what changed hands after the quest's last drive. A paid delivery of a job (a quest that opens `every time`) shows none: the gain in the money plate is its only sign.
 
 ## Money
-- A panel shows the price the player pays and never how it is worked out: no line for the price of a unit (a percent, 100 m) and no formula. The one exception is the liter at a gas station, as a real pump shows it. A discount stands beside the price it lowers.
+- A panel shows the price the player pays and never how it is worked out: no line for the price of a unit (a percent, 100 m) and no formula. The one exception is gas, which people know by the liter: its line reads "Per liter". A discount stands beside the price it lowers.
 
 - The money plate always shows, also in a shop and in a window, so nothing else repeats the total.
 - `¥12,300`: the sign, a comma, no label. What the player has is white, in the money plate.
