@@ -22,12 +22,12 @@ sealed class ShardBuffers : IDisposable
     public ShardBuffers(GraphicsDevice device, Effect fx, Shards shards)
     {
         (_device, _shards, _copies) = (device, shards, new BitCopy[shards.Capacity]);
-        _places = new DynamicVertexBuffer(device, LeafBuffers.BitDeclaration, _copies.Length, BufferUsage.WriteOnly);
-        _lying = new DynamicVertexBuffer(device, LeafBuffers.BitDeclaration, shards.MostLying, BufferUsage.WriteOnly);
-        _cube = new VertexBuffer(device, LeafBuffers.CornerDeclaration, 8, BufferUsage.WriteOnly);
+        _places = new DynamicVertexBuffer(device, LeafBuffers.BitDeclaration, VulkanSpike.Some(_copies.Length), BufferUsage.WriteOnly);
+        _lying = new DynamicVertexBuffer(device, LeafBuffers.BitDeclaration, VulkanSpike.Some(shards.MostLying), BufferUsage.WriteOnly);
+        _cube = new VertexBuffer(device, LeafBuffers.CornerDeclaration, VulkanSpike.Some(8), BufferUsage.WriteOnly);
         _cube.SetData(Enumerable.Range(0, 8).Select(i => new Vector3(i & 1, i >> 1 & 1, i >> 2) * 2 - Vector3.One).ToArray());
         ushort[] index = [0, 1, 3, 0, 3, 2, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 3, 7, 1, 7, 5];
-        _index = new IndexBuffer(device, IndexElementSize.SixteenBits, index.Length, BufferUsage.WriteOnly);
+        _index = new IndexBuffer(device, IndexElementSize.SixteenBits, VulkanSpike.Some(index.Length), BufferUsage.WriteOnly);
         _index.SetData(index);
         (_pass, _night) = (fx.Techniques["Shards"].Passes[0], fx.Techniques["NightShards"].Passes[0]);
     }

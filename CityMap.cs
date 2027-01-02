@@ -141,7 +141,7 @@ public static class CityMap
         sprites.Draw(dot, new Rectangle(0, 0, w, 40), Color.Black);
         sprites.DrawString(font, ground != null ? $"{plan.Name} on its land, north up. Numbers: height of the ground without the town, blue: of the water. Red: made level in land.txt. Orange: its slope ends." : lanes != null ? $"{plan.Name}: the lanes that traffic uses, north up. Blue: lane, with its direction. Orange: turn. Green: into and out of a parking space (white square). Red square: crossing with traffic lights." : $"{plan.Name} from above, north up. Yellow: position along a road, as in city.txt. Dark edge of a building: its front. x5: five floors. Orange: zakkyo, blue: office, red: landmarks. Purple line: railing.", new Vector2(10, 10), Color.White);
         sprites.End();
-        device.SetRenderTarget(null);
+        Capture.ToScreen(device);
         using var f = File.Create(path);
         target.SaveAsPng(f, w, h);
     }
@@ -377,7 +377,7 @@ public static class CityMap
         Text("The plan from above, north up. Red: landmarks. Green squares on the road: signs. White line at the bottom: 500 m", new(w / 2, 14), 1);
         Box(new(land.X0 + 60, land.Y0 + 40, land.X0 + 560, land.Y0 + 46), Color.White);
         sprites.End();
-        device.SetRenderTarget(null);
+        Capture.ToScreen(device);
         using var file = File.Create(path);
         target.SaveAsPng(file, w, h);
     }

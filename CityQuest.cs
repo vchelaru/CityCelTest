@@ -95,7 +95,7 @@ public sealed partial class CityGame
         ShowCars(false);
         _storyView.List(false);
         _free = _worldMap.Open = _hazePanel.Open = _cloudPanel.Open = false;
-        (_earned, _repaired) = (0, 0);
+        _repaired = 0;
         (Destination, _toRoad) = (null, null);                                // the line on the map leads where the quest does
         _story.Play(quest, from);
     }
@@ -121,13 +121,15 @@ public sealed partial class CityGame
     }
 
 
-    long _earned, _repaired;                                                    // in the quest that plays
+    long _repaired;                                                             // at the end of the quest that plays
 
-    /// <summary>A quest is over: for some seconds the screen says what came of it, while the player drives on. Not after a job: the gain in the money plate is its only sign.</summary>
+    /// <summary>A quest is over: for some seconds the screen says what came of it, while the player drives on. Only the money of its end: what was paid before a drive was in the money plate then. Not after a job: the gain in the money plate is its only sign.</summary>
     void WrapUp(PlayedQuest quest)
     {
-        if (quest.Opens is not { EveryTime: true }) _storyView.WrapUp(quest.Quest.Title, _earned, _repaired);
-        (_earned, _repaired) = (0, 0);
+        bool shows = quest.Opens is not { EveryTime: true };
+        Session?.Note(FormattableString.Invariant($"quest over={quest.Quest.Name} wrapup={(shows ? 1 : 0)} paid={_story.Gained} repairs={_repaired} money={_purse.Money}"));
+        if (shows) _storyView.WrapUp(quest.Quest.Title, _story.Gained, _repaired);
+        _repaired = 0;
     }
 
     /// <summary>While the rows above a point are passed over: a fade and a move of the camera are over at once. True: no car is on its way to where a row puts it.</summary>

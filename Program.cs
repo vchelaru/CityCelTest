@@ -25,6 +25,12 @@ if (Array.IndexOf(args, "--damage") is >= 0 and var at)      // pictures of dama
     Hidden.Run(damage, () => damage.Done);
     return;
 }
+if (Array.IndexOf(args, "--stripes") is >= 0 and var stripes)      // issue 105: striped ground under a car at a constant speed, see StripeRun.cs
+{
+    using var run = new StripeRun(double.Parse(args[stripes + 1], System.Globalization.CultureInfo.InvariantCulture), args[stripes + 2]);
+    run.Run();
+    return;
+}
 if (Array.IndexOf(args, "--plan") is >= 0 and var p) CityFiles.OtherPlan = Path.GetFullPath(args[p + 1]);      // another file in place of city.txt, as in citycli
 bool pair = args.Contains("--pair"), hidden = args.Contains("--shots") || args.Contains("--bench") || args.Contains("--costs") || args.Contains("--turns") || args.Contains("--memory") || args.Contains("--night-bench") || args.Contains("--sharpness-bench") || args.Contains("--night-drive") || args.Contains("--drive") || args.Contains("--cross") || args.Contains("--map") || args.Contains("--follow") || Hidden.Asked;
 if (hidden) Hidden.Prepare();

@@ -717,15 +717,15 @@ public sealed class CelModel : IDisposable
         yield return null;
         if (ix.Length > 0)
         {
-            graphics(d => Solid = new VertexBuffer(d, SolidVertex.Declaration, v.Length, BufferUsage.None) { Name = Name });
+            graphics(d => Solid = new VertexBuffer(d, SolidVertex.Declaration, VulkanSpike.Some(v.Length), BufferUsage.None) { Name = Name });
             Portions(v.Length, 32, (from, n) => Solid.SetData(from * 32, v, from, n, 32));
-            graphics(d => SolidIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, ix.Length, BufferUsage.WriteOnly));
+            graphics(d => SolidIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, VulkanSpike.Some(ix.Length), BufferUsage.WriteOnly));
             Portions(ix.Length, 4, (from, n) => SolidIndex.SetData(from * 4, ix, from, n));
             if (_shared)
             {
                 yield return null;
                 var joined = ByPlace(v, _casters ?? ix);
-                graphics(d => _casterIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, joined.Length, BufferUsage.WriteOnly));
+                graphics(d => _casterIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, VulkanSpike.Some(joined.Length), BufferUsage.WriteOnly));
                 Portions(joined.Length, 4, (from, n) => _casterIndex!.SetData(from * 4, joined, from, n));
             }
         }
@@ -745,9 +745,9 @@ public sealed class CelModel : IDisposable
             int i = n * 6, o = n * 4;
             li[i] = o; li[i + 1] = o + 1; li[i + 2] = o + 2; li[i + 3] = o + 2; li[i + 4] = o + 1; li[i + 5] = o + 3;
         }
-        graphics(d => Lines = new VertexBuffer(d, LineVertex.Declaration, lv.Length, BufferUsage.WriteOnly) { Name = Name });
+        graphics(d => Lines = new VertexBuffer(d, LineVertex.Declaration, VulkanSpike.Some(lv.Length), BufferUsage.WriteOnly) { Name = Name });
         Portions(lv.Length, 56, (from, n) => Lines!.SetData(from * 56, lv, from, n, 56));
-        graphics(d => LineIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, li.Length, BufferUsage.WriteOnly));
+        graphics(d => LineIndex = new IndexBuffer(d, IndexElementSize.ThirtyTwoBits, VulkanSpike.Some(li.Length), BufferUsage.WriteOnly));
         Portions(li.Length, 4, (from, n) => LineIndex!.SetData(from * 4, li, from, n));
 
         void Portions(int count, int size, Action<int, int> set)

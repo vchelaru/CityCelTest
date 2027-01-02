@@ -478,7 +478,7 @@ public sealed class CelRenderer : IDisposable
     {
         if (!_culling.MakeRoom(copies) && _instances != null && _instances.VertexCount >= _culling.Places.Length) return;
         _instances?.Dispose();
-        _instances = new DynamicVertexBuffer(_device, PlaceDeclaration, _culling.Places.Length, BufferUsage.WriteOnly);
+        _instances = new DynamicVertexBuffer(_device, PlaceDeclaration, VulkanSpike.Some(_culling.Places.Length), BufferUsage.WriteOnly);
     }
 
     public CelRenderer(GraphicsDevice device, Effect fx, int maxCopies, float sharp = 13)
@@ -489,7 +489,7 @@ public sealed class CelRenderer : IDisposable
         _sprites = new SpriteBatch(device);
         (_white = new Texture2D(device, 1, 1)).SetData(new[] { Color.White });
         MakeRoom(maxCopies);
-        _screen = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), 4, BufferUsage.WriteOnly);
+        _screen = new VertexBuffer(device, new VertexDeclaration(new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0)), VulkanSpike.Some(4), BufferUsage.WriteOnly);
         _screen.SetData(new[] { new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, -1, 0), new Vector3(1, 1, 0) });
         _streaks = new RayStreaks(device, fx);
         Hills = new HillMap(device, fx);
@@ -961,7 +961,7 @@ public sealed class CelRenderer : IDisposable
         {
             _device.SetRenderTarget(small.Into);
             small.Finish(big);
-            _device.SetRenderTarget(null);
+            Capture.ToScreen(_device);
             Counted("small to its picture", 2);
             return;
         }
@@ -986,7 +986,7 @@ public sealed class CelRenderer : IDisposable
     public void ToWindow()
     {
         var size = _device.PresentationParameters;
-        _device.SetRenderTarget(null);
+        Capture.ToScreen(_device);
         if (_big.Width < size.BackBufferWidth)
         {
             (_device.BlendState, _device.DepthStencilState, _device.RasterizerState) = (BlendState.Opaque, DepthStencilState.None, RasterizerState.CullNone);
@@ -1186,7 +1186,7 @@ public sealed class CelRenderer : IDisposable
         var shift = new Vector3(b.From.X - _origin.X, b.From.Y - _origin.Y, 0);
         var places = new Copy[b.Places.Length];
         for (int i = 0; i < places.Length; i++) places[i] = b.Places[i].By(shift);
-        (b.Fixed ??= new VertexBuffer(_device, PlaceDeclaration, places.Length, BufferUsage.WriteOnly)).SetData(places);
+        (b.Fixed ??= new VertexBuffer(_device, PlaceDeclaration, VulkanSpike.Some(places.Length), BufferUsage.WriteOnly)).SetData(places);
         b.FixedFrom = _origin;
     }
 

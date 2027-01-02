@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Issue 105: the stripes of StripeRun.cs on MonoGame's DirectX 11 in place of OpenGL, to compare how evenly a window gets its pictures. Not part of the game. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);DX</DefineConstants>
+    <TieredPGO>true</TieredPGO>
+    <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Drawing;System.Windows.Forms" />
+    <Compile Include="../../StripeRun.cs" Link="StripeRun.cs" />
+    <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.7-preview.1" />
+    <!-- the font as the game builds it for OpenGL; its picture isn't compressed, so DirectX reads it too -->
+    <Content Include="../../Content/bin/DesktopGL/Content/Hud.xnb" Link="Content/Hud.xnb" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

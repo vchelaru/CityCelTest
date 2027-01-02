@@ -243,6 +243,27 @@ public class JobTests
         Assert.Contains(message, Assert.Throws<FormatException>(() => Book(job.Replace(what, wrong))).Message);
     }
 
+    [Theory]
+    [InlineData("a,home,start,,Leaving\n,,pay,,5000\ngo,mill,drive,,To the mill\n,,end,,", 0)]                       // paid at the door, before the drive
+    [InlineData("a,home,start,,Leaving\ngo,mill,drive,,To the mill\n,,pay,,5000\n,,end,,", 5000)]
+    [InlineData("a,home,start,,Leaving\n,,pay,,300\ngo,mill,drive,,To the mill\n,,pay,,1000\nback,home,drive,,Home\n,,pay,,20\n,,pay,,5\n,,end,,", 25)]
+    public void What_a_quest_says_it_paid_when_it_is_over_is_only_the_pay_after_its_last_drive(string quest, long gained)
+    {
+        var book = StoryBook.Parse([], p => Places.GetValueOrDefault(p)?.Stop, ["leaving"]);
+        PlayedQuest.Read(book, [("quests/leaving.csv", "point,place,action,who,details\n" + quest)], QuestActions.Kinds.ToDictionary(k => k.Key, k => k.Value), Places);
+        long total = quest.Split('\n').Where(r => r.StartsWith(",,pay,,")).Sum(r => long.Parse(r[7..]));
+        List<long> over = [];
+        Story story = null!;
+        story = new Story(book) { Pays = _purse.Earn, Ends = _ => over.Add(story.Gained) };
+        story.Play(book.Played[0]);
+        for (int i = 0; i < 20 && story.Playing != null; i++)
+        {
+            if (story.DrivesTo is { } to) story.Drive(to.Place, 0);
+            story.Step(.1f);
+        }
+        Assert.Equal((total, gained), (_purse.Money, Assert.Single(over)));     // the purse has all of it at once
+    }
+
     [Fact]
     public void Money_and_what_it_bought_are_there_the_next_time()
     {
