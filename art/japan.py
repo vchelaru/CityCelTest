@@ -285,9 +285,18 @@ def shopfront(site, wall, w, kind):
         site.crates(wall, -w * .2, .25, ("pink", "yellow", "white"))
     elif kind == "fish":
         site.crates(wall, -w * .2, .25, ("white", "blue", "white"))
-    else:
-        site.banner(wall, {"book": "古本", "drug": "お薬", "cafe": "ケーキ", "bakery": "焼きたて", "bento": "からあげ"}[kind],
-                    -w * .42, 1.15, board, ink)
+
+
+NOBORI = {"book": "古本", "drug": "お薬", "cafe": "ケーキ", "bakery": "焼きたて", "bento": "からあげ"}
+
+
+def nobori(name, kind):
+    """The flag on a pole before a shop that shows no goods, in a foot that holds it. It is loose, so no shop front has it in its own model: see Nobori in CityGen/Catalog.cs."""
+    s = Site(name, (0, 0, 0), "props")
+    board, ink = SHOPS[kind][2:4]
+    s.banner(walls(1, 1)[0], NOBORI[kind], .1, -.01, board, ink)
+    s.m.box((-.17, 0, .05), (.36, .3, .1), "concrete")
+    s.done()
 
 
 # ---------------------------------------------------------------- buildings
