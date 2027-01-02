@@ -238,7 +238,7 @@ public sealed partial class CityGame : Game, ITogether
         }
         else
         {
-            if (!Web) Session = new SessionLog(SessionLog.Folder);
+            if (!Web) NoteScreen(Session = new SessionLog(SessionLog.Folder));
             BeginLoading();
         }
     }
@@ -246,9 +246,21 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>Loads the city and records from there on what happens to the car.</summary>
     internal void Record()
     {
-        Session = new SessionLog(SessionLog.Folder);
+        NoteScreen(Session = new SessionLog(SessionLog.Folder));
         Finish(LoadCity());
     }
+
+    /// <summary>The screen, the card and how the picture gets there, once in each recording. "frames" counts late pictures against that screen.</summary>
+    void NoteScreen(SessionLog log)
+    {
+        if (Web) return;
+        var facts = Screen;
+        SlowFrames.Screen = facts.Period;
+        log.Note(facts.Line);
+    }
+
+    /// <summary>As it is at this moment. On the thread that draws.</summary>
+    internal ScreenFacts Screen => ScreenFacts.Read(Window.Handle, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _graphics.SynchronizeWithVerticalRetrace);
 
     protected override void Dispose(bool disposing)
     {
