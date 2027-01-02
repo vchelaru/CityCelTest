@@ -267,7 +267,11 @@ public sealed partial class CityGame : Game, ITogether
     }
 
     /// <summary>As it is at this moment. On the thread that draws.</summary>
+#if DX
+    internal ScreenFacts Screen => DxWindow.Screen(Window.Handle, GraphicsDevice, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _graphics.SynchronizeWithVerticalRetrace) with { Sleeps = InactiveSleepTime.TotalMilliseconds };
+#else
     internal ScreenFacts Screen => ScreenFacts.Read(Window.Handle, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _graphics.SynchronizeWithVerticalRetrace) with { Sleeps = InactiveSleepTime.TotalMilliseconds };
+#endif
 
     protected override void Dispose(bool disposing)
     {
