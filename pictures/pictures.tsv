@@ -576,3 +576,4 @@
 2027-01-02-maps-and-interface/mirror-back.jpg	The rear-view mirror is back in reverse, and the view no longer snaps to the back (DirectX build)
 2027-01-02-maps-and-interface/minimap-view.jpg	The round map turns with the view: straight, and with the right stick held to the right. The car's arrow and the N follow.
 2027-01-02-interface/digits-before-after-frames.jpg	Money counting, before and after: the digits stay in place (#111)
+2027-01-02-maps-and-interface/clock-width-before-after.jpg	The clock's plate keeps its own width whatever the money plate holds, before and after

@@ -188,7 +188,7 @@ public sealed class Dashboard
         _root.AddChild(_dry);                                               // above the hint of a circle
         NameDry();      // above the hint of a circle
 
-        // the clock and under it the money, two plates of one width; what comes in is a line under the money for a while
+        // the clock and under it the money, each plate as wide as its own text needs; what comes in is a line under the money for a while
         (_shownMoney, _shownGain) = (-1, 0);
         _root.AddChild(_plate = Panels.Bare());
         _root.AddChild(_purse = Panels.Bare());
@@ -202,12 +202,15 @@ public sealed class Dashboard
         _purse.AddChild(_money = Panels.Text(21, Microsoft.Xna.Framework.Color.White));
         _purse.AddChild(_gain = Panels.Text(21, ShopPanel.Green));
         foreach (var text in new[] { _clock, _money, _gain }) text.Anchor(Anchor.TopRight);
+        _clockWide = 0;                                                     // the widest time there is, so that the plate stays as it is from minute to minute
+        for (char d = '0'; d <= '9'; d++) { _clock.Text = $"{d}{d}:{d}{d}"; _clockWide = Math.Max(_clockWide, _clock.GetAbsoluteWidth()); }
+        _clock.Text = Times[_shownTime];
         (_gain.Visible, _arrange) = (false, true);
     }
 
     bool _arrange;
-    float _gainWide;
-    /// <summary>Sizes both plates to the widest of their texts, which are 8 from the rim. Without the clock the money is at the top. For a gain the money plate opens by a line, and as wide as that line needs, before the line shows.</summary>
+    float _gainWide, _clockWide;
+    /// <summary>Sizes each plate to its own text, which is 8 from the rim: the clock's to the widest time, the money's to what it holds. They share their right edge. Without the clock the money is at the top. For a gain the money plate opens by a line, and as wide as that line needs, before the line shows.</summary>
     void Arrange()
     {
         const float pad = 19, up = 14, gap = 3;
@@ -215,11 +218,11 @@ public sealed class Dashboard
         _arrange = _steps.Open > 0;                                         // it moves, or the line in it counts
         _gainWide = _steps.Open > 0 ? Math.Max(_gainWide, _gain.GetAbsoluteWidth()) : 0;      // as wide as it was at most, so that nothing twitches while it counts
         float wc = _clock.GetAbsoluteWidth(), hc = _clock.GetAbsoluteHeight(), wm = _money.GetAbsoluteWidth(), hm = _money.GetAbsoluteHeight();
-        float sums = wm + Math.Max(_gainWide - wm, 0) * open, wide = Math.Max(sums, wc) + 2 * pad, right = (wide - sums) / 2;
-        (_plate.Width, _plate.Height) = (wide, hc + 2 * up);
-        (_clock.X, _clock.Y) = (-(wide - wc) / 2, up);
+        float sums = wm + Math.Max(_gainWide - wm, 0) * open, wide = sums + 2 * pad, time = _clockWide + 2 * pad;
+        (_plate.Width, _plate.Height) = (time, hc + 2 * up);
+        (_clock.X, _clock.Y) = (-(time - wc) / 2, up);
         (_purse.Width, _purse.Height, _purse.Y) = (wide, hm + 2 * up + (gap + hm) * open, _plate.Visible ? Margin + _plate.Height + Between : Margin);
-        (_money.X, _money.Y, _gain.X, _gain.Y) = (-right, up, -right, up + hm + gap);
+        (_money.X, _money.Y, _gain.X, _gain.Y) = (-pad, up, -pad, up + hm + gap);
     }
     const float Between = 6;
     /// <summary>For tests: where the plates of the clock and the money are, "none" for one that doesn't show.</summary>
