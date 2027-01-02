@@ -12,7 +12,7 @@ public sealed class Driver
     const float Dt = (float)Car.Step;
     const float Brakes = 1.8f, Gains = 1.8f, Hardest = 7;          // m/s2: for what it sees coming, to get faster, and at most
     const float Aside = 2.3f;                                       // m/s2 to the side in a bend
-    const float Around = 3000;                                      // m that it drives rather than turn around, for which a street is too narrow
+    public const float Around = 3000;                               // m that it drives rather than turn around, for which a street is too narrow
     const float HalfParked = .75f, HalfLong = 1.6f;                 // m, half the width and the length of a parked car
     const float Passing = 1.75f;                                    // m that another car needs between a parked one and this one
     const float Over = 12;                                          // m before and behind a parked car where it is not in the middle of its lane
@@ -146,31 +146,9 @@ public sealed class Driver
     /// <summary>When it stands on a road without lanes or goes to one: lays the shortest way, and keeps to it. False when lanes lead all the way.</summary>
     bool OffLane(Vector2 goal, in CarState s, CarValues values)
     {
-        var (here, there) = (OffLanes.Of(_map, s.InWorld), OffLanes.Of(_map, goal));
-        if (here == null && there == null) return false;
-        var ahead = new Vector2(MathF.Cos(s.Heading), MathF.Sin(s.Heading));
-        var firsts = here?.Ways(ahead, false, there) ?? [new([], (s.InWorld, ahead))];
-        var lasts = there?.Ways(null, true) ?? [new([], (goal, default))];
-        var (best, least, first, last) = (new List<Vector2>(), float.MaxValue, 0f, 0f);
-        foreach (var a in firsts)
-        {
-            if (a.Lane is not { } from)
-            {
-                if (a.Length < least) (best, least, first, last) = (a.Way, a.Length, a.Length, 0);
-                continue;
-            }
-            foreach (var b in lasts)
-            {
-                var way = new List<Vector2>();
-                if (b.Lane is not { } to || !_route.From(to.At, from.At, s.Height, MathF.Atan2(from.Goes.Y, from.Goes.X), way) || way.Count < 2) continue;
-                // it must come to the corner from the side that the turn begins on
-                if (there != null && Vector2.Dot(Vector2.Normalize(way[^1] - way[^2]), to.Goes) > 0) continue;
-                List<Vector2> all = [.. a.Way, .. way.Where(p => (a.Way.Count == 0 || Vector2.Distance(p, a.Way[^1]) > 1) && (b.Way.Count == 0 || Vector2.Distance(p, b.Way[^1]) > 1)), .. Enumerable.Reverse(b.Way)];
-                float length = all.Zip(all.Skip(1)).Sum(p => Vector2.Distance(p.First, p.Second));
-                if (length < least) (best, least, first, last) = (all, length, a.Length, b.Length);
-            }
-        }
-        if (best.Count < 2) return Lost = here != null;              // there is no room to turn around on such a road
+        float? height = s.Height;
+        if (OffLanes.Between(_map, goal, s.InWorld, s.Heading, (to, from, heading, way) => _route.From(to, from, height, heading, way)) is not var (best, first, last, here)) return false;
+        if (best.Count < 2) return Lost = here;                      // there is no room to turn around on such a road
         Lay(s, values, best, first, last);
         return true;
     }
