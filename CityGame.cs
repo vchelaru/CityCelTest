@@ -25,6 +25,11 @@ public sealed partial class CityGame : Game, ITogether
 
     /// <summary>In a browser nothing is recorded, marked or written.</summary>
     static readonly bool Web = OperatingSystem.IsBrowser();
+#if DX
+    const bool DirectX = true;
+#else
+    const bool DirectX = false;
+#endif
 
     string _root = CityFiles.FindRoot();
     readonly GraphicsDeviceManager _graphics;
@@ -218,7 +223,7 @@ public sealed partial class CityGame : Game, ITogether
         Window.KeyUp += (_, e) => _letGoZ |= e.Key == Keys.Z;
         _settings = _runs.Active || mapOnly || Hidden.Asked || Web || _runs.State != null ? null : Sharpness.File;
         ((ITogether)this).Typed[PauseMenu.Name] = KeptSettings.Read(_settings, "name") ?? "";
-        _sharpness = _runs.Active || mapOnly || Hidden.Asked ? new() : new(_settings, Sharpness.Playing);        // pictures and measurements don't depend on what was chosen here, and stay at 2x
+        _sharpness = _runs.Active || mapOnly || Hidden.Asked ? new() : new(_settings, Sharpness.Begins(DirectX));        // pictures and measurements don't depend on what was chosen here, and stay at 2x
         _hints = new(_runs.Active || mapOnly || Hidden.Asked ? null : _settings);
         if (!_runs.Active && !mapOnly && !Beside.Alone)
         {
