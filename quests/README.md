@@ -54,7 +54,7 @@ Everything is counted in minutes of deliveries. `delivery 1000 10` in `shops.txt
 | a full tank of the kei (27 l) | 3 | 3,000 | `shops.txt`, `gas 111` for a liter |
 | a full repair of the kei | 2 | 2,000 | `shops.txt`, `repair kei 20` for a percent; the other cars keep their ratio to it, up to 22,500 for the super |
 | the cheapest paint | 5 | 5,000 | `paint.txt`; each next one in the list costs more, in clear numbers with no formula to see: 6,000, 7,000, 8,500, 10,000, and further ones 12,000, 14,500, 17,500, 21,000, 25,000 |
-| a mod (the ram bar) | 15 | 15,000 | `shops.txt`, `mod` |
+| a mod (the ram bar) | 60 | 60,000 | `shops.txt`, `mod` |
 
 When a quest ends or is left, everything it changed is as before. After its end a small plate says what was paid and how much money there is now. It goes by itself after a few seconds, and at once when the next quest begins.
 
