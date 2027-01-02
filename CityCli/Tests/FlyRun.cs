@@ -264,6 +264,15 @@ static class FlyRun
             float height = game.PlaneHeight + 0;
             lines.Add($"nothing: {Now()}");
             lines.Add(F($"dial: {game.Status}; {game.Plane!.Latest.Height - game.Plane.Stands:F0} over the sea, {game.PlaneHeight:F0} over the ground"));
+            // at full engine down to the ground and along it, and up again (#100)
+            bool landed = Until(60, () => game.PlaneHeight < .3f || game.PlaneFades.Coming, Keys.W);
+            lines.Add($"full W: down {landed && !game.PlaneFades.Coming}, {Now()}");
+            See("full-down");
+            float high = 0;
+            Until(2, () => { high = Math.Max(high, game.PlaneHeight); return game.PlaneFades.Coming; }, Keys.W);
+            lines.Add(F($"full W held: up to {high:F1} m, {Now()}, fades {game.PlaneFades}"));
+            Until(20, () => game.PlaneHeight > 60 || game.PlaneFades.Coming, Keys.S);
+            lines.Add($"full S: {Now()}, fades {game.PlaneFades}");
             Press(Keys.Down);
             lines.Add($"low: {Now()}");
             Press(Keys.Down);
@@ -292,6 +301,12 @@ static class FlyRun
             lines.Add($"stick back: {Now()}");
             Pad(0, new(1, 0), .5f, 4);
             lines.Add($"stick right: {Now()}");
+            for (int i = 0; i < 240 && game.PlaneHeight > .3f && !game.PlaneFades.Coming; i++) Pad(0, new(0, 1), 1, .25);
+            lines.Add($"stick forward, RT: {Now()}, fades {game.PlaneFades}");
+            Pad(0, new(0, 1), 1, 1);
+            lines.Add($"stick forward held: {Now()}, fades {game.PlaneFades}");
+            Pad(0, new(0, -1), 1, 6);
+            lines.Add($"stick back again: {Now()}, fades {game.PlaneFades}");
             Choose(game.Driven, pad: true);
             for (int i = 0; i < 90; i++) Frame();
             lines.Add(F($"X back: flies {game.Flies}, {Now()}, {Flat.Distance(left, game.Car.InWorld):F1} m from where the car was, {(game.CarNow.Blocked() ? "in something" : "free")}"));
