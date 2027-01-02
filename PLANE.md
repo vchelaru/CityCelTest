@@ -13,6 +13,8 @@ On the ground with the engine off S brakes and then goes back. Arrow left and ri
   helps the engine with 1.5 m/s² at full gas up to 20 m, fading out at 40 m: the engine alone needs 300 m of rolling, more than most places have. It also helps the brakes after the touchdown. `Tests/EasyPilotTests.cs`
 - `PlaneAhead` flies a copy of the plane 0.75 s ahead. If that hits something at more than 4.5 m/s, the picture goes black before the contact.
 - `PlaneSpot` finds the place where the plane stands once it is chosen: level, in nothing, with up to 400 m free ahead. Close to the car if it can, otherwise on the next field within 700 m.
+- `PlaneCamera` holds the eye behind it. The camera of a car takes every house for higher than itself, and jumped by meters over roofs and between towers (#89). Here only a house that reaches up to the plane brings the eye closer
+  and higher, and a slope lifts it, both seen 1 s ahead and at no more than about 13 m/s. Rather than jump, the eye goes through the corner of a house. The recording's `plane at` says what holds it.
 - `PlaneLook` draws it: `art/planes.py` makes the six pieces in Blender.
 - Playing together: a plane is a `Pose` like a car, with `Flies` set, and has its player's color. Before a crash `Away` is set while the picture here is still getting dark, so the others see the plane vanish in the air and stand
   again at its place. To their cars it is a body of its own, `Movables.GuestPlane`. `Tests/PlaneOnlineTests.cs`, and three real copies with `python3 Tests/together.py FOLDER 1.1 --plane`.
