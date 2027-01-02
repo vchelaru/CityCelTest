@@ -159,7 +159,7 @@ sealed class MapDetail(GraphicsDevice device) : IDisposable
         (_paint.TextureEnabled, _paint.Texture, _paint.VertexColorEnabled) = (false, null, true);
         _paint.CurrentTechnique.Passes[0].Apply();
         if (made.Count > 0) device.DrawUserPrimitives(PrimitiveType.TriangleList, made.Corners, 0, made.Count / 3);
-        device.SetRenderTarget(null);
+        Capture.ToScreen(device);
     }
 
     public void Dispose()

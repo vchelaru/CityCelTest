@@ -960,7 +960,7 @@ public sealed class CelRenderer : IDisposable
         {
             _device.SetRenderTarget(small.Into);
             small.Finish(big);
-            _device.SetRenderTarget(null);
+            Capture.ToScreen(_device);
             Counted("small to its picture", 2);
             return;
         }
@@ -985,7 +985,7 @@ public sealed class CelRenderer : IDisposable
     public void ToWindow()
     {
         var size = _device.PresentationParameters;
-        _device.SetRenderTarget(null);
+        Capture.ToScreen(_device);
         if (_big.Width < size.BackBufferWidth)
         {
             (_device.BlendState, _device.DepthStencilState, _device.RasterizerState) = (BlendState.Opaque, DepthStencilState.None, RasterizerState.CullNone);

@@ -88,7 +88,7 @@ static class FirstDraws
                     else device.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, 1);
                     device.SetVertexBuffer(null);
                     device.Indices = null;
-                    device.SetRenderTarget(null);                            // a frame may be drawn before the next one
+                    Capture.ToScreen(device);                            // a frame may be drawn before the next one
                     yield return name;
                 }
         }

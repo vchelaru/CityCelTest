@@ -1285,6 +1285,9 @@ public sealed partial class CityGame : Game, ITogether
 
     protected override void Draw(GameTime time)
     {
+#if VULKAN
+        if (Hidden.Running) Capture.ToScreen(GraphicsDevice);          // spike of issue 105: from the first draw on
+#endif
         if (_steps != null) { _loading!.Draw(GraphicsDevice, time); return; }          // after the last step the city is drawn below the ring
         if (_mapOnly || _scene == null) return;
         long start = Stopwatch.GetTimestamp();
@@ -1425,6 +1428,9 @@ public sealed partial class CityGame : Game, ITogether
     protected override void EndDraw()
     {
         SlowFrames.Did(FramePart.Hud);                                            // or the map or a shop
+#if VULKAN
+        if (Hidden.Running) GraphicsDevice.SetRenderTarget(null);                 // spike of issue 105: MonoGame hands over the window's own picture, which nobody sees
+#endif
         base.EndDraw();
         SlowFrames.Did(FramePart.Present);
         _queue.Wait();                                                            // before the next frame reads the keys, so that steering shows soon

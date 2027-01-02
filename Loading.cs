@@ -95,7 +95,7 @@ sealed class Loading : IDisposable
                 sprites.Draw(large, _picture.Bounds, Color.White);
                 sprites.End();
             }, 200, [CelRenderer.Near, 20, 90]));
-        device.SetRenderTarget(null);
+        Capture.ToScreen(device);
     }
 
     /// <summary>So much is loaded, of 1. Less than before changes nothing.</summary>

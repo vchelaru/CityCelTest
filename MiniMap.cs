@@ -100,7 +100,7 @@ public sealed class MiniMap : IDisposable
         (_device.BlendState, _device.DepthStencilState, _device.RasterizerState) = (BlendState.AlphaBlend, DepthStencilState.None, RasterizerState.CullNone);
         _paint.CurrentTechnique.Passes[0].Apply();
         if (_count > 0) _device.DrawUserPrimitives(PrimitiveType.TriangleList, _corners, 0, _count / 3);
-        _device.SetRenderTarget(null);
+        Capture.ToScreen(_device);
 
         // edge: only its dark edge. strong: less than 1 lets what is below show through
         void Fill(int level, bool edge, float strong)
