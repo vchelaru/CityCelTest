@@ -250,6 +250,7 @@ public sealed partial class CityGame : Game, ITogether
         else
         {
             if (!Web) NoteScreen(Session = new SessionLog(SessionLog.Folder));
+            if (Session is { } log) _startWatch = new(log.Note);
             BeginLoading();
         }
     }
@@ -297,6 +298,7 @@ public sealed partial class CityGame : Game, ITogether
         var values = LoadCars(_runs.Car ?? handling.Car);
 
         // ---- layers 1 and 2, with the land that they stand on
+        _startWatch?.Phase("files");
         while (_begun is { IsCompleted: false }) yield return null;
         var (texts, source, built) = _begun?.GetAwaiter().GetResult() ?? BeginCity();
         _begun = null;
@@ -310,8 +312,10 @@ public sealed partial class CityGame : Game, ITogether
             if (CityFiles.OtherPlan != null && source.Regions[0].Plan.Hubs[0] is var first) _start = (new((float)first.X, (float)first.Y), 0);
             around.Follow(new(_start.Position, 0), new(_start.Position, 0));
             yield return 20;
+            _startWatch?.Phase("interface");
             foreach (var step in Dress(palette, values)) yield return step;
         }
+        _startWatch?.Phase("land");
         // nobody knows how many steps it has: each gives a little of what is left
         const float all = 300;
         float given = 0;
@@ -343,6 +347,7 @@ public sealed partial class CityGame : Game, ITogether
         }
 
         // ---- layer 3
+        _startWatch?.Phase("scene");
         var day = LoadDay() ?? throw new FormatException(_problem);
         _effects = new CarEffects(Load("effects.txt", EffectSettings.Parse) ?? throw new FormatException(_problem)) { Ground = p => _leafWorld?.UnderTire(p + _effects.Origin - _leafWorld.Origin) ?? default };
         _lightning = new(Load("lightning.txt", LightningSettings.Parse) ?? throw new FormatException(_problem));
@@ -357,6 +362,7 @@ public sealed partial class CityGame : Game, ITogether
         Blow();
         LoadPeople();
         foreach (var step in Show(source, things, _start.Position, palette, around)) yield return step;
+        _startWatch?.Phase("roads");
         NewTraffic();
         while (_traffic?.HasRoads(_start.Position.X, _start.Position.Y) == false) yield return Beside.Step() ? 0 : null;       // or the first step of the drive waits for them
         NewPeople();
@@ -1317,6 +1323,9 @@ public sealed partial class CityGame : Game, ITogether
 
     protected override void Draw(GameTime time)
     {
+#if DX
+        DxWindow.Bound(GraphicsDevice);
+#endif
 #if VULKAN
         if (Hidden.Running) Capture.ToScreen(GraphicsDevice);          // spike of issue 105: from the first draw on
 #endif
@@ -1465,6 +1474,9 @@ public sealed partial class CityGame : Game, ITogether
     protected override void EndDraw()
     {
         SlowFrames.Did(FramePart.Hud);                                            // or the map or a shop
+        _startWatch?.Drew(GraphicsDevice, _loading != null ? "loading" : _pause.OnTitle ? "title" : "game");
+        if (_startWatch is { Ends: true }) Done = true;
+        else if (_startWatch is { Over: true }) _startWatch = null;
 #if VULKAN
         if (Hidden.Running) GraphicsDevice.SetRenderTarget(null);                 // spike of issue 105: MonoGame hands over the window's own picture, which nobody sees
 #endif
