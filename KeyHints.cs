@@ -21,12 +21,16 @@ sealed class KeyHints
     /// <summary>What R does. Not in Story Mode.</summary>
     public const string Restart = "Restart";
 
+    /// <summary>What Space does while it is held: the hand brake.</summary>
+    public const string Drift = "Drift";
+
     public static readonly (string Key, string Text)[] Driving =
     [
         ("M", "Map"),
         ("J", "Quests"),
         ("G", Car),
         ("F", Repairs),
+        ("Space", Drift),
         ("Q E", "Turn signals"),
         ("R", Restart),
         ("T", "Time"),
@@ -103,6 +107,7 @@ sealed class KeyHints
         ("D-pad up", "Quests"),
         ("X", Car),
         ("D-pad down", Repairs),
+        ("B", Drift),
         ("LB RB", "Turn signals"),
         ("Y", "Camera"),
         ("Right stick + left stick", "Look up, down"),

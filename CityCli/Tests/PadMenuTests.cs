@@ -33,8 +33,8 @@ public class PadMenuTests
         var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
         void Has(string step, params string[] parts) => Assert.All(parts, p => Assert.True(said[step].Contains(p), $"{step} without '{p}': {said[step]}"));
 
-        Has("keys", "outside, M, J, G, F, Q E, R");
-        Has("street", "outside, Back, D-pad up, X, D-pad down, LB RB, Y, Right stick + left stick, Press right stick, Start;", "gas 8.0");
+        Has("keys", "outside, M, J, G, F, Space, Q E, R");
+        Has("street", "outside, Back, D-pad up, X, D-pad down, B, LB RB, Y, Right stick + left stick, Press right stick, Start;", "gas 8.0");
         Has("filled", "gas 27.0", "money 999999999");
 
         Has("gas_keys", "Enter Buy", "gas 8.0");
@@ -74,21 +74,22 @@ public class PadMenuTests
         Has("signal_steered", "signal 0 none");
         Has("signal_key", "signal -1");
         Has("signal_key_off", "signal 0 none");
+        Assert.Equal("Space True, then False, B True, then False", said["hand_brake"]);
         Has("pause", "pause, D-pad: choose     A: do it     B: resume");
         Has("pause_closed", "outside");
         Has("quests_keys", "list, ", "J: close");
 
         // the hints are in the way of a picture: I, the right stick and the window of Esc take them away and bring them back, and the screen says how
         Assert.Equal("hints '', on screen False, says Key hints are off. I: show them, out of gas message, menu Main Key hints: off", said["hints_key"]);
-        Assert.StartsWith("hints 'M, J, G, F, Q E, R, T, C, Arrow + Home End, V, K, I, ", said["hints_key_again"]);
+        Assert.StartsWith("hints 'M, J, G, F, Space, Q E, R, T, C, Arrow + Home End, V, K, I, ", said["hints_key_again"]);
         Assert.EndsWith("on screen True, says , out of gas message, menu Main Key hints: on", said["hints_key_again"]);
         Assert.Equal("hints '', on screen False, says Key hints are off. Press right stick: show them, out of gas message, menu Main Key hints: off", said["hints_stick"]);
         Assert.EndsWith("Press right stick, Start', on screen True, says , out of gas message, menu Main Key hints: on", said["hints_stick_again"]);
         Assert.Equal("Main Key hints: off, W, S: choose     A, D: change     Esc: resume; closed: hints '', on screen False, says Key hints are off. I: show them, out of gas message, menu Main Key hints: off", said["hints_menu"]);
-        Assert.Equal("Main Key hints: on; closed: hints 'M, J, G, F, Q E, R, T, C, Arrow + Home End, V, K, I, P, Esc', on screen True, says , out of gas message, menu Main Key hints: on", said["hints_menu_D"]);
+        Assert.Equal("Main Key hints: on; closed: hints 'M, J, G, F, Space, Q E, R, T, C, Arrow + Home End, V, K, I, P, Esc', on screen True, says , out of gas message, menu Main Key hints: on", said["hints_menu_D"]);
 
-        Has("nintendo", "outside, -, D-pad up, X, D-pad down, L R, Y, Right stick + left stick, Press right stick, +;");               // the names that are printed on it
-        Has("xbox_again", "outside, Back, D-pad up, X, D-pad down, LB RB, Y, Right stick + left stick, Press right stick, Start;");
+        Has("nintendo", "outside, -, D-pad up, X, D-pad down, B, L R, Y, Right stick + left stick, Press right stick, +;");               // the names that are printed on it
+        Has("xbox_again", "outside, Back, D-pad up, X, D-pad down, B, LB RB, Y, Right stick + left stick, Press right stick, Start;");
         Assert.Equal("gamepad name=\"Nintendo Switch Pro Controller\" id=00000003-057e-0000-0920-000000000000 type=made up kind=Nintendo / gamepad button reported=Y / gamepad button reported=A"
             + " / gamepad name=\"Xbox One Controller\" id=00000003-045e-0000-ea02-000000000000 type=made up kind=Xbox", said["recorded"]);
     }

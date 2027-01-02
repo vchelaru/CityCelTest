@@ -861,7 +861,7 @@ public sealed partial class CityGame : Game, ITogether
                 float Axis(Keys plus, Keys minus) => (keys.IsKeyDown(plus) ? 1 : 0) - (keys.IsKeyDown(minus) ? 1 : 0);
                 (lookRight, lookAhead) = CameraSwing.Toward(Axis(Keys.Right, Keys.Left), Axis(Keys.Up, Keys.Down), pad.ThumbSticks.Right.X, pad.ThumbSticks.Right.Y);
                 lookUp = CameraTilt.Toward(Axis(Keys.Home, Keys.End), Axis(Keys.Right, Keys.Left) != 0 || Axis(Keys.Up, Keys.Down) != 0, pad.ThumbSticks.Right.X, pad.ThumbSticks.Right.Y, pad.ThumbSticks.Left.Y);
-                input = new DriverInput(Axis(Keys.W, Keys.S), Axis(Keys.A, Keys.D))
+                input = new DriverInput(Axis(Keys.W, Keys.S), Axis(Keys.A, Keys.D), Hand: keys.IsKeyDown(Keys.Space) || pad.IsButtonDown(Buttons.B))
                     .Or(DriverInput.FromPad(pad.Triggers.Right, pad.Triggers.Left, pad.ThumbSticks.Left.X, _car.Handling));
                 if (Flies)
                 {

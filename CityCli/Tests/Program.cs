@@ -4451,6 +4451,24 @@ static string Pad(string[] folder)
         See("signal_key");
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.E);
         See("signal_key_off");
+        // the hand brake, as the physics gets it while the key or the button is down and after it
+        var keysDown = (List<Microsoft.Xna.Framework.Input.Keys>)typeof(Microsoft.Xna.Framework.Input.Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        var (sessionWas, drives) = (game.Session, Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()));
+        using (var drive = new SessionLog(drives))
+        {
+            game.Session = drive;
+            bool Hand() { Frames(2); return drive.Input.Hand; }
+            keysDown.Add(Microsoft.Xna.Framework.Input.Keys.Space);
+            bool key = Hand();
+            keysDown.Remove(Microsoft.Xna.Framework.Input.Keys.Space);
+            bool keyUp = Hand();
+            game.HandPad = new(default, default, 0, 0, [b]);
+            bool button = Hand();
+            game.HandPad = default;
+            lines.Add($"hand_brake: Space {key}, then {keyUp}, B {button}, then {Hand()}");
+            game.Session = sessionWas;
+        }
+        Directory.Delete(drives, true);
         Push("pause", start);
         Push("pause_closed", b);
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.J);

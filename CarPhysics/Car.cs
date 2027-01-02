@@ -5,8 +5,9 @@ namespace CarPhysics;
 /// <summary>
 /// Pedals and wheel. Throttle: -1 (back) to 1 (forward). Steer: -1 (right) to 1 (left). Direct: from a stick, which the hand already
 /// moves gradually, so the wheels follow it at once. Stop: brakes to a halt and stands, on a slope too, whatever the pedals say.
+/// Hand: the hand brake. It locks the rear wheels, so that the tail comes around while the front wheels still steer and, in a car that they drive, pull.
 /// </summary>
-public readonly record struct DriverInput(float Throttle, float Steer, bool Direct = false, bool Stop = false)
+public readonly record struct DriverInput(float Throttle, float Steer, bool Direct = false, bool Stop = false, bool Hand = false)
 {
     /// <summary>From the raw values of a gamepad: triggers 0 to 1, stick -1 (left) to 1 (right).</summary>
     public static DriverInput FromPad(float gas, float brake, float stick, Handling h)
@@ -17,7 +18,7 @@ public readonly record struct DriverInput(float Throttle, float Steer, bool Dire
     }
 
     /// <summary>Keys win over the pad, for the pedals and the wheel each.</summary>
-    public DriverInput Or(DriverInput pad) => new(Throttle != 0 ? Throttle : pad.Throttle, Steer != 0 ? Steer : pad.Steer, Steer == 0 && pad.Direct);
+    public DriverInput Or(DriverInput pad) => new(Throttle != 0 ? Throttle : pad.Throttle, Steer != 0 ? Steer : pad.Steer, Steer == 0 && pad.Direct, Hand: Hand || pad.Hand);
 }
 
 /// <summary>
@@ -514,7 +515,10 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         // ---- steering: less lock the faster it goes; the wheels also turn a little into a slide by themselves
         float lockAngle = float.Lerp(h.SteerSlow, h.SteerAtSpeed, Math.Clamp(MathF.Sqrt(MathF.Abs(speed) / Math.Max(h.SteerSpeed * Kmh, .1f)), 0, 1)) * Degrees;
         float slide = runs ? MathF.Atan2(sideways - ToRear * _turning, speed) : 0;
-        float target = Math.Clamp(Math.Clamp(input.Steer, -1, 1) * lockAngle + slide * h.Caster, -h.SteerSlow * Degrees, h.SteerSlow * Degrees);
+        bool hand = input.Hand && !input.Stop;
+        // the hand brake brings the tail around, and the driver then holds the slide instead of steering further into it
+        float asked = Math.Clamp(input.Steer, -1, 1) * lockAngle * (hand && input.Steer * slide < 0 ? 1 - Caught(MathF.Abs(slide)) : 1);
+        float target = Math.Clamp(asked + slide * h.Caster, -h.SteerSlow * Degrees, h.SteerSlow * Degrees);
         _steer = Turned(_steer, target);
         _drawn = Turned(_drawn, Math.Clamp(input.Steer, -1, 1) * h.SteerSlow * Degrees);
         float Turned(float angle, float to)
@@ -529,7 +533,7 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         var front = Axle(0, Gravity * h.FrontWeight + _shifted, new Vector2(speed, sideways + ToFront * _turning), _steer,
             h.RearDrive > 0 ? drive * (1 - h.RearDrive) : drive, brake * toFront + engineBrake, 1, pushed, brake > 0 ? h.FrontWeight : 1, Gravity * DownFront * pressed, dt);
         var rear = Axle(2, Gravity * (1 - h.FrontWeight) - _shifted, new Vector2(speed, sideways - ToRear * _turning), 0,
-            h.RearDrive > 0 ? drive * h.RearDrive : 0, brake * (1 - toFront), rearHolds, pushed, 1 - h.FrontWeight, Gravity * (1 - DownFront) * pressed, dt);
+            h.RearDrive > 0 ? drive * h.RearDrive : 0, brake * (1 - toFront), rearHolds, pushed, 1 - h.FrontWeight, Gravity * (1 - DownFront) * pressed, dt, hand);
         _pull = front + rear;
         float uphill = throttle > 0 && speed >= 0 ? Uphill(hill.X) * throttle : 0;
         Tank?.Burn(h, dry ? 0 : MathF.Abs(drive) + uphill, speed, dt);
@@ -559,11 +563,21 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
     }
 
     /// <summary>
+    /// How much of a slide with the hand brake on is caught, from 0 to 1 as it gets deeper: the rear wheels roll and hold again, and the driver steers no further into it.
+    /// So the brake can be held all the way through a turn, and no car spins. Wheels that stay locked turn it around within two seconds.
+    /// </summary>
+    static float Caught(float slide)
+    {
+        const float from = 15, to = 35;             // degrees between the nose and the way the rear goes
+        return Math.Clamp((slide / Degrees - from) / (to - from), 0, 1);
+    }
+
+    /// <summary>
     /// Force of an axle on the car, ahead and left. wheel: number of its left wheel. moving: how its middle moves over the ground.
     /// hill: what gravity does along the ground, and stops: the share of it that the brakes of this axle hold.
-    /// pressed: what the air adds to the weight on it. Only the tires feel it, the springs don't.
+    /// pressed: what the air adds to the weight on it. Only the tires feel it, the springs don't. locked: its wheels don't turn, so they hold against the way they slide and no longer to the side.
     /// </summary>
-    Vector2 Axle(int wheel, float weight, Vector2 moving, float angle, float drive, float brake, float balance, Vector2 hill, float stops, float pressed, float dt)
+    Vector2 Axle(int wheel, float weight, Vector2 moving, float angle, float drive, float brake, float balance, Vector2 hill, float stops, float pressed, float dt, bool locked = false)
     {
         var h = Values;
         // wheels that are light over a bump carry less than their share, and hold less
@@ -595,6 +609,15 @@ public sealed partial class Car(CarValues values, IWorld world, Handling handlin
         {
             float slip = (1 - MathF.Sqrt(1 - Math.Min(MathF.Abs(pull) / budget, 1))) * MathF.Tan(h.SlipPeak * Degrees) + (1 - fits) * MathF.Abs(pull) / wanted;
             _slips[wheel / 2] = drive != 0 ? slip * Math.Max(MathF.Abs(rolling), 3) * MathF.Sign(drive) : -slip * rolling;
+        }
+        if (locked)
+        {
+            var stop = new Vector2(rolling * share / dt + hill.X, slips);
+            var slides = stop == default ? default : -stop * Math.Min(budget * (1 - h.GripLoss) / stop.Length(), 1);
+            float caught = Caught(x * h.SlipPeak * Degrees);
+            var force = Vector2.Lerp(slides, new Vector2(pull, side) * fits, caught);
+            _slips[wheel / 2] = -rolling * (1 - caught);
+            return along * force.X + across * force.Y;
         }
         return (along * pull + across * side) * fits;
     }
