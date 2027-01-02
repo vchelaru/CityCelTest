@@ -4309,6 +4309,13 @@ static string Shops(string[] folder)
     string station = game.Story.Book.Spots.Single(p => p.Opens == "gas_station").Name;
     game.GasBought.Buy(station, 10 * game.Prices.Tank - game.GasBought.At(station));
     Gas("gas_regular", 8, 5000);
+    // the shape of the bar with a thin part at either end and with two halves
+    foreach (int missing in new[] { 2, 50, 98 })
+    {
+        game.TakeGas(.27 * (100 - missing));
+        Press(enter, $"gas_bar_{missing}");
+        PressKey(game, escape);
+    }
     game.Purse.Be(had);
 
     Go("repair_shop", "repair_circle");

@@ -42,6 +42,12 @@ static class PumpRun
             game.TakeGas(12);
             Shop("gas_station", $"gas_{tanks}_tanks", $"Gas station: {tanks} tanks bought here, {game.Prices.GasOff(game.GasBought.At(station))} % off");
         }
+        // the bar with a thin part at either end: 2 % of the tank missing, and 2 % left in it
+        foreach (var (percent, name) in new[] { (98, "gas_2_percent_missing"), (2, "gas_2_percent_left") })
+        {
+            game.TakeGas(.27 * percent);
+            Shop("gas_station", name, $"Gas station: the tank {percent} % full, 10 tanks bought here");
+        }
         game.GasBought.Buy(station, -game.GasBought.At(station));
         game.Purse.Be(1200);
         game.TakeGas(12);
