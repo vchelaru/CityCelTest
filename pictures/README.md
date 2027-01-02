@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Shops](shops.md) · [Maps and interface](maps-and-interface.md) · [Interface](interface.md) · [Quests](quests.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Marks](marks.md) · [Shops](shops.md) · [Maps and interface](maps-and-interface.md) · [Interface](interface.md) · [Quests](quests.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Marks](marks.md)
+
+<a href="marks.md"><img src="2027-01-02-marks/137-before-after.jpg" width="360" alt="Mark 137: the circle of a spot on a road ends where the lots begin (before: radius 10 m through the houses)"></a>
 
 ## [Shops](shops.md)
 
@@ -67,10 +71,6 @@ Click a topic to see all its pictures, newest first.
 ## [Race](race.md)
 
 <a href="race.md"><img src="2027-01-01-race/race-steps.jpg" width="360" alt="The host creates a race: the row in the window of Esc, the map asks for the start and the end, the page asks whether to start, the grid with the countdown, and the times at the end"></a>
-
-## [Marks](marks.md)
-
-<a href="marks.md"><img src="2027-01-01-marks/mark-note-sheet.jpg" width="360" alt="After Z a button under &#x27;Marked N&#x27; offers a note: keyboard, mouse over it, gamepad, and the box it opens with OK and Cancel or with letters for the gamepad"></a>
 
 ## [Hail ground](hail-ground.md)
 
