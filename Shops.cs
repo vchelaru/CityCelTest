@@ -138,9 +138,8 @@ public sealed partial class CityGame
         int damage = DamagePercent;
         double before = _repairsBought.At(_station);
         var (repair, free) = _prices.Repair(DrivenFile, damage, before, _repairFree);
-        return new("Damage", $"{damage} %", 1 - damage / 100f, damage / 100f, $"+{damage} %", "Repair everything", free ? "This repair is free" : "A percent",
-            free ? "" : ShopPanel.Yen(_prices.RepairAt(DrivenFile, before)), "Repair", repair, damage == 0 ? "Nothing to repair" : "Not repaired here yet", free,
-            free ? 0 : _prices.RepairOff(before), ShopPanel.Yen(_prices.Repairs.GetValueOrDefault(DrivenFile)));
+        return new("Damage", $"{damage} %", 1 - damage / 100f, damage / 100f, $"+{damage} %", "Repair everything", "", "", "Repair", repair, damage == 0 ? "Nothing to repair" : "Not repaired here yet", free,
+            free ? 0 : _prices.RepairOff(before), ShopPanel.Yen(_prices.Repair(DrivenFile, damage, 0)));
     }
 
     internal void LeaveShop()

@@ -506,7 +506,6 @@
 2027-01-01-quests/aunt-welcome-parking.jpg	aunt, the welcome: the parking spot, beside the car park
 2027-01-01-quests/aunt-sleep-hint.jpg	aunt, after the quest: Enter Sleep where the car stopped, without moving it
 2027-01-01-quests/aunt-bed.jpg	aunt, after the quest: Enter opens the bed at the parking spot
-2027-01-01-maps-and-interface/look-back.jpg	In reverse the camera looks back in place of the mirror: before the turn, in the middle, looking back
 2027-01-01-wrecks-and-damage/wheels-before-after.jpg	The wheels of a crushed car stay in their arches when it rolls over and lies on its side, and the body is drawn where the car is. Above before, below after
 2027-01-01-quests/tofu-shop-street.jpg	Tomo's Tofu, the tofu shop on the old road in Watase, from the street
 2027-01-01-quests/tofu-map.jpg	The map at the tofu shop: its sign on Uo kaido
@@ -571,3 +570,11 @@
 2027-01-02-quests/maru-noodles-west.jpg	Maru Noodles at its new place at the west end of Showa_dori, the tofu job's farthest customer (1,367 m)
 2027-01-02-quests/wake-after-new-title.jpg	Waking at Aunt Mari's: she speaks and the goal shows, with no offer
 2027-01-02-quests/riku-map-before-after.jpg	Riku's Pizza on the map: before Mrs. Tomo names it and after
+2027-01-02-shops/panel-repair-0-repairs.jpg	Repair shop panel, new customer: the total only, and the bar is one shape
+2027-01-02-shops/panel-repair-3-repairs.jpg	Repair shop panel after 3 full repairs there: the percent off and the usual total beside the total
+2027-01-02-shops/panel-gas-10-tanks.jpg	Gas station panel after 10 tanks: the parts of the bar meet in a straight edge
+2027-01-02-shops/panel-gas-2-percent-missing.jpg	Gas station panel with 2 % of the tank missing: a thin green part at the end of the bar
+2027-01-02-maps-and-interface/mirror-back.jpg	The rear-view mirror is back in reverse, and the view no longer snaps to the back (DirectX build)
+2027-01-02-maps-and-interface/minimap-view.jpg	The round map turns with the view: straight, and with the right stick held to the right. The car's arrow and the N follow.
+2027-01-02-interface/digits-before-after-frames.jpg	Money counting, before and after: the digits stay in place (#111)
+2027-01-02-maps-and-interface/clock-width-before-after.jpg	The clock's plate keeps its own width whatever the money plate holds, before and after

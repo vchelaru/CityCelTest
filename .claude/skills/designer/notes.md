@@ -159,8 +159,7 @@ Co-op belongs in this list too, proposed for the top next to night lighting, bec
 
 ## Day, night and sleep
 
-- A day lasts 48 minutes (`daylight.txt`), so set times like a 9:00 job or a dinner invitation work. The aim is 2 real minutes for every game hour, day and night.
-- The clock doesn't do that yet: `Gap` in `Daylight/Day.cs` lets the whole night pass in 2% of the day, about 1 minute, and stretches the daylight hours to about 3.6 minutes each. Evenings and midnight need this changed, together with the night graphics.
+- A day lasts 64 real minutes (`minutes` in `daylight.txt`): the night from sunset to sunrise takes a third of it (`night 0.33`, about 21 minutes, 2 for each game hour), and the hours with sun take the other 43, about 3 minutes each. Set times like a 9:00 job or a dinner invitation work with that. GTA V, which the 48 minutes came from, runs a day in 48 minutes (2 for each game hour all day); Stardew Valley runs its day from 6:00 to 2:00 in about 14 minutes.
 - The player can skip ahead to a chosen time, by napping at home or sitting in a café. The café can count as a visit.
 - There is day and night. Night graphics still have to be worked out.
 - Night looks different from place to place, which makes the world feel real: a glowing city, quiet moonlit areas, and remote places so dark that only the headlights show the way. Coming to the bright city from far away in the dark is a great experience.
@@ -259,3 +258,4 @@ The user, 2026-12-31: "can we get one big city that has everything, small parts,
 - Pizza is tied to painting: the shop hires a car in its blue ("Pizza blue" in the paint shop).
 - Being drafted on branch `pizza`. Proposed by the designer and not agreed yet: a pizza that arrives in time pays a tip; being late costs nothing.
 - Faces: one generic face for every speaker without a picture, until the game's style is settled (branch `generic-face`).
+- Homes that a job delivers to are called by a family name ("the Mori house"), short and easy for English speakers, with nothing told about the people (user, 2027-01-02). Pizza's: Mori, Sato, Hara, Kato, Abe, Ueda, the Kashiwa flats, the Ono farm.

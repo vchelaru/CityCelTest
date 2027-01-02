@@ -76,5 +76,7 @@ public class DerbyEventTests
         Assert.Equal("stage Over, winner the guest, why Left", said["left the bowl"]);
         Assert.Equal("round none, 0.0 m and 0 degrees off, whole", said["after the second"]);
         Assert.Equal("stage Over, winner 0, why Gone", said["the guest left"]);
+        Assert.InRange(int.Parse(said["plate"].Split(' ')[1]), 60, 120);                  // under a notice
+        Assert.Equal("top 192, gear -1", said["plate in reverse"]);                       // under the mirror, which ends there
     }
 }
