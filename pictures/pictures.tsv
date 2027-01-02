@@ -577,3 +577,6 @@
 2027-01-02-maps-and-interface/minimap-view.jpg	The round map turns with the view: straight, and with the right stick held to the right. The car's arrow and the N follow.
 2027-01-02-interface/digits-before-after-frames.jpg	Money counting, before and after: the digits stay in place (#111)
 2027-01-02-maps-and-interface/clock-width-before-after.jpg	The clock's plate keeps its own width whatever the money plate holds, before and after
+2027-01-02-shops/panel-gas-per-liter.jpg	Gas station panel after 10 tanks: the line says Per liter
+2027-01-02-shops/spend-gas-frames.jpg	Buying gas, 20 frames of 5 seconds: the white part fills the bar, then the cost stands in red under the money and counts down
+2027-01-02-shops/spend-repair-frames.jpg	Paying a repair, 20 frames of 5 seconds: the bar fills, the cost counts down
