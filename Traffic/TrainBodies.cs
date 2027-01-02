@@ -15,11 +15,12 @@ public sealed class TrainBodies
     public static readonly MovableKind Car = new("traincar", 1, Solid.Box(14, 2.7f, 3.55f)) { Fixed = true, Grip = .2f, Bounce = .1f };
     /// <summary>A barrier that is down, and the room below it: no car gets through there.</summary>
     public static readonly MovableKind Barrier = new("railboom", 1, Solid.Box(3.4f, .12f, 1.15f)) { Fixed = true, Grip = .2f, Bounce = .1f };
-    /// <summary>The other cars that run over the land, by the kind of their model, whatever they carry: as wide and high as that one.</summary>
-    static readonly Dictionary<string, MovableKind> Long = TrainKind.All.SelectMany(k => k.Cars).Where(c => c.Half != Timetable.Apart / 2).DistinctBy(c => Catalog.Kind(c.Model))
-        .ToDictionary(c => Catalog.Kind(c.Model), c => new MovableKind(Catalog.Kind(c.Model), 1, Solid.Box((float)(2 * c.Half) - .5f, 2.7f, 3.55f)) { Fixed = true, Grip = .2f, Bounce = .1f });
-    static MovableKind Of(TrainCar car) => Long.GetValueOrDefault(Catalog.Kind(car.Model), Car);
-    public static IEnumerable<MovableKind> Kinds => Long.Values.Prepend(Barrier).Prepend(Car);
+    /// <summary>The other cars that run over the land, by their model: as wide and high as that one. Wagons that differ only in what they carry are one kind.</summary>
+    static readonly Dictionary<string, MovableKind> Long = TrainKind.All.SelectMany(k => k.Cars).Where(c => c.Half != Timetable.Apart / 2).DistinctBy(c => c.Model).GroupBy(c => Catalog.Kind(c.Model))
+        .Select(g => (Cars: g.ToArray(), Kind: new MovableKind(g.Key, 1, Solid.Box((float)(2 * g.First().Half) - .5f, 2.7f, 3.55f)) { Fixed = true, Grip = .2f, Bounce = .1f }))
+        .SelectMany(g => g.Cars.Select(c => (c.Model, g.Kind))).ToDictionary(p => p.Model, p => p.Kind);
+    static MovableKind Of(TrainCar car) => Long.GetValueOrDefault(car.Model, Car);
+    public static IEnumerable<MovableKind> Kinds => Long.Values.Distinct().Prepend(Barrier).Prepend(Car);
     const int Barriers = 8, Near = 6;                       // of the crossings around the car; and of each kind of car, where trains run over the land
     const double Reach = 150;                               // m from the car: what is farther away can't be hit in the next step
     const float Nowhere = -1000, Closed = .7f, Outside = .5f;   // Closed: how far down it stops a car. Outside: m before it that the middle of the car is then

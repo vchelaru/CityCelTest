@@ -70,7 +70,7 @@ public sealed class RailLine(RailPlan plan, Curve line, Profile over)
     {
         s = Within(s);
         foreach (var (from, to) in Doubles)
-            foreach (double at in Plan.Loop ? new[] { s, s + Length } : [s])
+            for (double at = s; at <= s + (Plan.Loop ? Length : 0); at += Length)          // no list: each axle of each train asks in every frame
                 if (at > from && at < to) { double t = Math.Clamp(Math.Min(at - from, to - at) / RailRules.Parts, 0, 1); return RailRules.Apart / 2 * t * t * (3 - 2 * t); }
         return 0;
     }

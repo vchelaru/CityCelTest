@@ -19,6 +19,21 @@ public class RailTimesTests
     /// <summary>Where a train begins and ends on the line, by its middle.</summary>
     static (double From, double To) Body(RailTimes times, int train, double t) => times.At(train, t).S is var s && times.Trains[train].Kind.Length / 2 is var half ? (s - half, s + half) : default;
 
+    /// <summary>Every frame and every step of the physics asks for each car of each train, so what that leaves for the collector adds up to a pause.</summary>
+    [Theory]
+    [InlineData("loop"), InlineData("ends")]
+    public void Where_the_cars_are_leaves_nothing_for_the_collector(string which)
+    {
+        var times = Of(which).Times!;
+        double sum = 0;
+        void Frame(double t) { for (int i = 0; i < times.Trains.Count; i++) for (int n = 0; n < times.Trains[i].Kind.Cars.Length; n++) sum += times.Car(i, n, t).X; }
+        for (int f = 0; f < 200; f++) Frame(f * 1.7);
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int f = 0; f < 200; f++) Frame(f * 1.7);
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.NotEqual(0, sum);
+    }
+
     /// <summary>A whole period and a bit more, so that its end runs into its beginning. Two trains never come closer than two tracks lie apart, and never have the same single part.</summary>
     [Theory]
     [InlineData("loop", 4), InlineData("ends", 2), InlineData("odd", 2)]

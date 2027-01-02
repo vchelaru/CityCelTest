@@ -46,6 +46,23 @@ public class RailTrainsTests
         Assert.True(met > 50 && most >= 4, $"{met} cars, {most} at once");
     }
 
+    /// <summary>Beside the line, while trains pass, and with the crossings of a town around the car.</summary>
+    [Fact]
+    public void A_step_with_trains_near_leaves_nothing_for_the_collector()
+    {
+        var bodies = new TrainBodies(new Movables([.. TrainBodies.For([World.Value.Plan])], Things.Kinds));
+        bodies.Use(World.Value);
+        foreach (double s in new[] { Loop.Length * .1, (Loop.Towns[1].From + Loop.Towns[1].To) / 2 })
+        {
+            var (x, y, _) = Loop.At(s, 0);
+            void Round() { for (double t = 0; t < Times.Period; t += .9) bodies.Move(t, x, y); }
+            Round();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Round();
+            Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+    }
+
     [Fact]
     public void A_towns_crossings_are_shut_while_a_train_of_the_line_is_on_them_and_open_between()
     {

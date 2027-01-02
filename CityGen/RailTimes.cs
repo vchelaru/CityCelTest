@@ -6,7 +6,8 @@ public sealed record TrainCar(string Model, double Half, double Axle, bool Turne
 /// <summary>A kind of train, as numbers. Top in km/h, Start and Brake in m/s². Stops: at the stations. Freight: for lines that carry freight, the others for lines that carry passengers.</summary>
 public sealed record TrainKind(string Name, TrainCar[] Cars, double Top, double Start, double Brake, bool Stops, bool Freight)
 {
-    public double Length => Cars.Sum(c => 2 * c.Half);
+    /// <summary>Asked for each car in every frame, so without Sum, which leaves something for the collector.</summary>
+    public double Length { get { double all = 0; foreach (var c in Cars) all += 2 * c.Half; return all; } }
 
     static readonly TrainCar Front = new("traincar_front", Timetable.Apart / 2, 4.4), Middle = new("traincar", Timetable.Apart / 2, 4.4);
     /// <summary>A flat wagon with containers: load 1 to 3, as art/freight.py has them.</summary>
