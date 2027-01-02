@@ -49,7 +49,7 @@ public class PadMenuTests
         Has("circle_pause_A", "outside");
         Has("paint_in", ">[Plain red Owned]", "money 999997889");              // the A that went in bought nothing
         Has("paint_right", ">[Milk tea ¥5,000]", "A Buy");
-        Has("paint_stick_down", ">[Night taxi ¥7,200]");                      // a row down, once
+        Has("paint_stick_down", ">[Night taxi ¥7,000]");                      // a row down, once
         Has("paint_stick_left", ">[Mint ice ¥6,000]");
         Has("paint_bought", ">[Mint ice Owned]", "A nothing");
         Has("paint_left", "outside");

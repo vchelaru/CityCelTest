@@ -698,6 +698,7 @@ public sealed class CelRenderer : IDisposable
                     var model = b.Caster(c).Model;
                     Tally?.By(b, b.Casters);
                     if (model.Sections.Length == 0) Instanced(model.Solid, model.CasterIndex, model.CastersFrom(_cascades[c].W), b.ShadowStart[c], b.ShadowCount[c]);        // nothing smaller than a texel
+                    else if (model.Ground && NoLandShadows) { }
                     else if (model.Ground)
                     {
                         _sunk.SetValue(Batch.SetLand);
@@ -1191,6 +1192,8 @@ public sealed class CelRenderer : IDisposable
 
     /// <summary>For tests: also what stands in the shade of hills throws a shadow.</summary>
     internal static bool AllShadows;
+    /// <summary>For tests: the land throws no shadows, so that a picture with them shows which ones it does throw.</summary>
+    internal static bool NoLandShadows;
 
     /// <summary>
     /// Can a ball throw a shadow on something in the view that takes its shadows from cascade c? at: as the sun sees it. Pixels take the sharpest cascade

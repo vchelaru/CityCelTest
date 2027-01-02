@@ -50,6 +50,26 @@ public class HillShadeTests
         Assert.True(lit[4] == 0, $"its own shade on its sunny side: {text}");
     }
 
+    /// <summary>
+    /// The user saw a dark band in the sea along a beach that grew as a plane flew on (mark 134). Sand knows how far the shore is, where a decal has how far it floats, and decals
+    /// throw no shadow: sand from 6.4 m inland on went to one point of the shadow map, and each triangle across that line reached there from the beach, over the water.
+    /// </summary>
+    [Fact]
+    public void The_sand_of_a_flat_beach_throws_no_shadow()
+    {
+        using var f = new Folder("hub Alpha A町 at 2000,50\nroad Main main 0,0 -> 120,0\n");
+        f.Write("land.txt", """
+            coast 5000,-6600 5000,8600
+            plain 3 5
+            ravines 1500 330 170
+            town Alpha A町 2000,50 4 -60,-60 180,60
+            town Yatsuda 谷津田 -1660,-3560 5 -200,-200 200,200
+            town Playground 練習場 2450,-1850 5 -80,-255 190,230
+            """);
+        var (text, code) = f.Draw("beach-shade");
+        Assert.True(code == 0 && int.Parse(text) < 500, text);                 // 14, and 6952 with the sand that went to that point
+    }
+
     /// <summary>The user saw a sunny stripe between the dark bank of a road and its shadow (mark 85): the land lies 1 m down the beam in the shadow maps, so its shadow began behind the foot.</summary>
     [Fact]
     public void The_shadow_of_a_bank_begins_at_its_foot()

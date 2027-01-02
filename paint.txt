@@ -12,9 +12,9 @@ limit 20
 
 look Milk tea: wall_cream wood 5000
 look Mint ice: teal white 6000
-look Night taxi: black yellow 7200
-look Pizza blue: blue white 8600
-look Cherry: pink white 10400
+look Night taxi: black yellow 7000
+look Pizza blue: blue white 8500
+look Cherry: pink white 10000
 
 car kei: Plain red
 car sports: Plain blue

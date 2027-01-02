@@ -25,8 +25,8 @@ public class PaintShopTests
         Has("street", "outside", "paused False", "money 999993999");
         Has("first_again", ">[Plain red Owned]", "Your car has it now", "money 999993999");
         Has("back_to_it", ">[Mint ice Owned]", "Your car has it now", "money 999993999");
-        Has("mouse_over", ">[Cherry ¥10,400]", "money 999993999");
-        Has("mouse_click", ">[Cherry Owned]", "money 999983599");
+        Has("mouse_over", ">[Cherry ¥10,000]", "money 999993999");
+        Has("mouse_click", ">[Cherry Owned]", "money 999983999");
         Assert.Equal(string.Join("; ", Enumerable.Repeat("0 pixels see-through, True", 5)), said["pictures"]);
         Assert.Equal("True True", said["dented pictures"]);          // of the whole car
         Assert.Equal("True", said["hit inside"]);

@@ -49,7 +49,6 @@ public class JobRunTests(Xunit.Abstractions.ITestOutputHelper output)
         output.WriteLine(told.Text);
         Assert.True(told.Code == 0, told.Text);
         var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).Where(l => l.Length == 2).GroupBy(l => l[0]).ToDictionary(g => g.Key, g => g.First()[1]);
-        long all = 0;
         foreach (var with in new[] { "Enter", "A" })
         {
             var offer = System.Text.RegularExpressions.Regex.Match(said[$"{with} the offer"], @"^Roses \| (¥[\d,]+) \| \[Yes\] \| \[No\];");     // one number: what this delivery pays
@@ -57,7 +56,7 @@ public class JobRunTests(Xunit.Abstractions.ITestOutputHelper output)
             string pay = offer.Groups[1].Value;
             Assert.Matches($"Take these to (the Old Inn|Cafe Blue). They pay {pay}\\.", said[$"{with} the load"]);
             Assert.Equal($"paid {pay.Replace("¥", "").Replace(",", "")}", said[with]);
-            Assert.EndsWith($" +¥{all += long.Parse(pay.Replace("¥", "").Replace(",", ""))}", said[$"{with} the gain"]);      // and the money plate shows that gain, on top of one that still stands there
+            Assert.Matches($@"^none; shows ¥\S+ \+{System.Text.RegularExpressions.Regex.Escape(pay)}$", said[$"{with} the wrap-up"]);          // a job's only sign is the gain in the money plate, the number of the offer
         }
         Assert.Contains("carries Small", said["A the drive"]);
         Assert.Contains("Not in that car!", said["dented without money"]);
