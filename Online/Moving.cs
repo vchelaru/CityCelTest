@@ -20,10 +20,15 @@ public readonly record struct Moving(int Number, Does Does, int Signal, int Came
     /// <summary>What all cars in a packet share: when it was, in ms of the clock there, the steps of the traffic, and a place near all of them.</summary>
     public readonly record struct Head(uint Stamp, uint Step, int X, int Y, int Height)
     {
-        public const int Size = 18;
+        public const int Size = 20;
+        /// <summary>Bytes of one car in this packet, of the two kinds. A later version may say more of each, at its end.</summary>
+        public int OfShort { get; init; } = Moving.Short;
+        public int OfLong { get; init; } = Moving.Long;
 
         public void Write(ref Writer to)
         {
+            to.Byte(OfShort);
+            to.Byte(OfLong);
             to.Int(Stamp);
             to.Int(Step);
             to.Int((uint)X);
@@ -31,7 +36,12 @@ public readonly record struct Moving(int Number, Does Does, int Signal, int Came
             to.Short((ushort)(short)Height);
         }
 
-        public static Head Read(ref Reader from) => new(from.Int(), from.Int(), (int)from.Int(), (int)from.Int(), (short)from.Short());
+        public static Head Read(ref Reader from)
+        {
+            int one = from.Byte(), other = from.Byte();
+            if (one < Moving.Short || other < Moving.Long) from.Wrong();
+            return new(from.Int(), from.Int(), (int)from.Int(), (int)from.Int(), (short)from.Short()) { OfShort = one, OfLong = other };
+        }
     }
 
     const double Cm = 100;
@@ -67,13 +77,15 @@ public readonly record struct Moving(int Number, Does Does, int Signal, int Came
         }
     }
 
-    /// <summary>wheelbase: of car n, or 0 when there is none with that number.</summary>
-    public static Moving Read(ref Reader from, in Head head, Func<int, float> wheelbase)
+    /// <summary>wheelbase: of car n, or 0 when there is none with that number. Null: no car is like that. The next one may be good, as long as the packet is Ok.</summary>
+    public static Moving? Read(ref Reader packet, in Head head, Func<int, float> wheelbase)
     {
-        int number = from.Byte(), state = from.Byte();
+        int number = packet.Byte(), state = packet.Byte();
+        var from = new Reader(packet.Bytes(((Does)(state & 3) is Does.Hit or Does.Lies ? head.OfLong : head.OfShort) - 2));
+        if (!packet.Ok) return null;
         double x = head.X + Three(ref from), y = head.Y + Three(ref from);
         float height = head.Height + (float)((short)from.Short() / Cm), heading = from.Angle(), length = wheelbase(number);
-        var m = new Moving(number, (Does)(state & 3), (state >> 2 & 3) - 1, state >> 4 & 3, 0, x, y, height, heading, 0, 0, default, 0, 0);
+        var m = new Moving(number, (Does)(state & 3), (state >> 2 & 3) is var signal and < 3 ? signal - 1 : 0, state >> 4 & 3, 0, x, y, height, heading, 0, 0, default, 0, 0);
         if (m.Hit) m = m with { Pitch = from.Angle(), Roll = from.Angle(), Velocity = new(from.Small(100), from.Small(100), from.Small(100)), Turning = (sbyte)from.Byte() / 10f, By = from.Byte() };
         else
         {
@@ -81,8 +93,7 @@ public readonly record struct Moving(int Number, Does Does, int Signal, int Came
             float speed = from.Small(100), steer = (sbyte)from.Byte() / 100f;
             m = m with { Steer = steer, Turning = length == 0 ? 0 : speed * MathF.Tan(steer) / length, Velocity = new(MathF.Cos(heading) * speed, MathF.Sin(heading) * speed, -MathF.Sin(m.Pitch) * speed) };
         }
-        if (length == 0 || m.Signal > 1 || state > 63 || m.By >= Party.Players || m.Velocity.Length() > Fastest) from.Wrong();
-        return m;
+        return length == 0 || m.By >= Party.Players || m.Velocity.Length() > Fastest ? null : m;
 
         static double Three(ref Reader from) => ((from.Byte() | from.Short() << 8) << 8 >> 8) / 1000.0;
     }

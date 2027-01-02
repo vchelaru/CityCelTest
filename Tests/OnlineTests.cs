@@ -376,8 +376,7 @@ public class OnlineTests
         Assert.Equal("0:Skyrain", Seen(All(a)));
         a.Say(Kind.Sky, Text("sun"));
         Run(net, 1, null, host, a);
-        Assert.Equal(Why.Closed, a.Over);
-        Assert.Single(host.There);
+        Assert.Equal((Why.None, 2), (a.Over, host.There.Count()));        // it is only skipped: a newer game may have a reason to say it
         Assert.Equal("", Seen(All(host)));
     }
 
@@ -463,7 +462,7 @@ public class OnlineTests
         var (atHost, atB) = (All(host), All(b));
         Assert.Equal(Seen(atHost), Seen(atB));
         Assert.InRange(atHost.Count, 1, 20);
-        foreach (var (said, heard) in new[] { (new byte[900], ""), ([0xff, 0xfe, 0x5b, 0], null), ([], "") })
+        foreach (var (said, heard) in new[] { (Text(new('a', 900)), ""), ([0xff, 0xfe, 0x5b, 0], null), ([], "") })
         {
             Run(net, 2, null, host, a, b);
             Force(a, Kind.Paint, said);
@@ -760,7 +759,7 @@ public class WildfireOnlineTests
         for (int i = 0; i < wrong.Length; i++) Assert.True(Blaze.Read(wrong[i].Bytes()) == null, $"number {i}");
         var right = Fire.Bytes();
         for (int n = 0; n < right.Length; n++) Assert.Null(Blaze.Read(right.AsSpan(0, n)));
-        Assert.Null(Blaze.Read([.. right, 0]));
+        Assert.NotNull(Blaze.Read([.. right, 0]));                       // a later version says more
     }
 
     [Fact]

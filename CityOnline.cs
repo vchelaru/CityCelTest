@@ -154,7 +154,7 @@ public sealed partial class CityGame
         _asks = (to, by, code != "");
         Tell($"join asks at={Home.Text(to)} by={by} code={(code != "" ? "yes" : "no")}");
         // from 127.0.0.1 to 127.0.0.1, so that no firewall has to be asked
-        Begin(new Joining(new UdpWire(new(to.Buffer.Span[4] == 127 ? IPAddress.Loopback : IPAddress.Any, 0)), to, code, Made(), Typed(PauseMenu.Name), Joining.This));
+        Begin(new Joining(new UdpWire(new(to.Buffer.Span[4] == 127 ? IPAddress.Loopback : IPAddress.Any, 0)), to, code, Made(), Typed(PauseMenu.Name), Joining.This, Built.Here));
     }
 
     void ITogether.Leave()
@@ -330,7 +330,7 @@ public sealed partial class CityGame
             _finds = null;
             bool wants = party.Over == Why.Code && _asks is { Code: false };
             if (joined && party is Joining) Ended(party.Over.ToString());
-            else Tell($"{(joined ? "online over" : "join failed")} why={(wants ? "wants a code" : party.Over)}{(party is Joining { HostHas: { } has } && Made() is var here ? $" differs={here.Differs(has)} here={here} there={has}" : "")}{(party is Joining { HostRuns: var (build, net) } ? $" hostbuild={build.Commit:x8}@{build.Time} hostversion={net}" : "")}");
+            else Tell($"{(joined ? "online over" : "join failed")} why={(wants ? "wants a code" : party.Over)}{(party is Joining { HostHas: { } has } && Made() is var here ? $" differs={here.Differs(has)} here={here} there={has}" : "")}{(party is Joining { HostRuns: not null } asked ? " " + HostSays(asked) : "")}");
             var says = Says(party.Over, (party as Joining)?.HostRuns?.Built, (party as Joining)?.HostRuns?.Version ?? 0);
             if (!_pause.Open) Notify(says[^1]);                          // that window says it too
             Over(wants ? [] : !joined && party.Over == Why.NoAnswer && _asks is { By: "list" } ? ["That game doesn't answer any more."] : says);
@@ -346,7 +346,7 @@ public sealed partial class CityGame
             ShareTraffic();
             AllWhole();
             _pause.Show(false);
-            Tell(FormattableString.Invariant($"joined wire={(_asks is { By: "rtc" or "signal" } ? "rtc" : "udp")} by={_asks?.By}{(double.IsNaN(_wasOver) ? "" : $" follows={_wasWhy} before={_partyTime - _wasOver:F1}")}"));
+            Tell(FormattableString.Invariant($"joined wire={(_asks is { By: "rtc" or "signal" } ? "rtc" : "udp")} by={_asks?.By}{(double.IsNaN(_wasOver) ? "" : $" follows={_wasWhy} before={_partyTime - _wasOver:F1}")} version={Same.Version} {HostSays((Joining)party)}"));
             if (_finds is { Searches: true }) ((ITogether)this).Search(false);
             _finds = null;
             int basic = _cars.FindIndex(c => c.File == Basic);
@@ -366,6 +366,9 @@ public sealed partial class CityGame
             BeginJump(ToHost(host.Newest));
         }
     }
+
+    /// <summary>For the recording: which game the host has.</summary>
+    static string HostSays(Joining to) => to.HostRuns is var (build, net) ? $"hostbuild={build.Commit:x8}@{build.Time} hostversion={net}" : "hostbuild=none";
 
     const float CarApart = 7;                                            // m from the middle of one car to the next
 
@@ -387,6 +390,7 @@ public sealed partial class CityGame
         switch (h.Kind)
         {
             case Kind.Comes:
+                if (h.From != Me && _party[h.From]?.Version is { } version && version != Same.Version) Tell($"online player={h.From} version={version} here={Same.Version}");
                 if (h.Old || h.From == Me) break;
                 Notify($"{name} is here", $"player {h.From + 1} is here");
                 _shared?.Tell(h.From);

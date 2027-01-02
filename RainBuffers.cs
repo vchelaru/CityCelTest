@@ -24,6 +24,9 @@ public sealed class RainBuffers : IDisposable
     /// <summary>How much hail lies on the ground, 0 to 1. More than 0: the ground gets white, also far away, see Hailed in Cel.fx.</summary>
     public float Lies { get; private set; }
 
+    /// <summary>How many drops, grains and splashes there are in the picture.</summary>
+    public int Count => _rain.Count + _hail.Count;
+
     /// <summary>What falls, and how it is drawn.</summary>
     sealed class Kind(GraphicsDevice device, EffectPass pass)
     {

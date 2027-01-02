@@ -48,7 +48,8 @@ public class RamBarTests
                 Assert.Equal(load == null && !bar ? 0 : 1, bytes.Length);
                 Assert.Equal(new(load, bar), Extras.Read(bytes, kei));
             }
-        foreach (var bad in new byte[][] { [], [0], [8], [255], [4, 4] }) Assert.Equal(default, Extras.Read(bad, kei));
+        foreach (var bad in new byte[][] { [], [0], [8] }) Assert.Equal(default, Extras.Read(bad, kei));
+        Assert.Equal(new(null, true), Extras.Read([4 | 128, 9], kei));      // what a later version says besides is left out
     }
 
     [Fact]

@@ -39,12 +39,14 @@ sealed class Limits
         _rates[(int)Kind.Blaze] = Of(1, 3);
         _rates[(int)Kind.Event] = Of(8, 16);
         _rates[(int)Kind.Knock] = Of(10, 20);
+        _rates[0] = Of(20, 40);                         // all that are Passed, together
         _rates[(int)Kind.Comes] = _rates[(int)Kind.Goes] = Of(1, 8);
     }
 
     /// <summary>old: from before somebody came, so all of it arrives at once.</summary>
     public bool May(Kind kind, double now, bool old = false)
     {
+        if (kind >= Kind.Passed) return (int)kind < 128 && _rates[0].May(now);
         if (kind == 0 || (int)kind >= _rates.Length) return false;
         if (kind == Kind.Hit && _hits >= Party.MostHits) return false;
         if (!(old && kind is Kind.Hit or Kind.Dent or Kind.Mends or Kind.Blaze) && !_rates[(int)kind].May(now)) return false;

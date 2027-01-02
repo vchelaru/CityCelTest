@@ -565,7 +565,7 @@ public class SharedTrafficTests(ITestOutputHelper output)
             Assert.Equal(Moving.Head.Size + m.Size, w.Count);
             var r = new Reader(w.Written);
             Assert.Equal(head, Moving.Head.Read(ref r));
-            var n = Moving.Read(ref r, head, _ => 2);
+            var n = Moving.Read(ref r, head, _ => 2)!.Value;
             Assert.True(r.Ok && r.Left == 0);
             Assert.Equal((m.Number, m.Does, m.Signal, m.Came, m.By), (n.Number, n.Does, n.Signal, n.Came, n.By));
             Assert.True(Math.Abs(m.X - n.X) + Math.Abs(m.Y - n.Y) < .003 && MathF.Abs(m.Height - n.Height) < .01f && MathF.Abs(m.Heading - n.Heading) < .001f && MathF.Abs(m.Pitch - n.Pitch) < .005f && MathF.Abs(m.Roll - n.Roll) < .001f);

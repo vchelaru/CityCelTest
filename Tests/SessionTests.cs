@@ -111,6 +111,20 @@ public sealed class SessionTests : IDisposable
             SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440);
             Assert.Equal(0, Marshal.ReadInt32(SlowFrames.At, sizeof(int)));
             Assert.Contains("jump:150 ", Assert.Single(told));
+            Assert.DoesNotContain("longest=", told[0]);
+            // the longest step of a frame is named: a turn of loading is many, and one took 8 s in Firefox (#74)
+            SlowFrames.Did(FramePart.Input);
+            foreach (var (what, at, ms) in new[] { ("city", 612f, 20), ("Caster", float.NaN, 160), ("city", 613f, 5) })
+            {
+                long from = now;
+                now += ms * Stopwatch.Frequency / 1000;
+                SlowFrames.Step(what, at, from);
+            }
+            SlowFrames.Did(FramePart.Loading);
+            Frame(120);
+            Assert.EndsWith(" longest=Caster:160", told[1]);
+            Frame(1);
+            Assert.DoesNotContain("longest=", told[2]);
         }
         finally { (SlowFrames.Tells, SlowFrames.TellsFrom, SlowFrames.Clock) = (null, 0, Stopwatch.GetTimestamp); SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440); }
     }
