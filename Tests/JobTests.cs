@@ -230,7 +230,31 @@ public class JobTests
         Assert.Equal(2200, _purse.Money);
     }
 
+    /// <summary>The words after the conditions of a row open: ", every time" and, last, ", without asking".</summary>
     [Theory]
+    [InlineData("after first", "after first", false, false)]
+    [InlineData("after first, every time", "after first", true, false)]
+    [InlineData("after first, without asking", "after first", false, true)]
+    [InlineData("after first and hour 6:00 to 12:00, every time, without asking", "after first and hour 6:00 to 12:00", true, true)]
+    [InlineData("without asking", "", false, true)]
+    [InlineData("every time, without asking", "", true, true)]
+    public void A_row_open_says_whether_the_quest_begins_again_and_whether_it_asks_first(string details, string terms, bool again, bool unasked)
+    {
+        var open = Book(Job.Replace("after first, every time", details)).Played.Find(q => q.Quest.Name == "job")!.Opens!;
+        Assert.Equal((terms, again, unasked), (open.Text, open.EveryTime, open.WithoutAsking));
+    }
+
+    [Fact]
+    public void A_quest_that_begins_without_asking_needs_somebody_who_says_why_above_its_first_drive()
+    {
+        const string quiet = "begin,shop,start,,Flowers\n,,open,,\"after first, without asking\"\ngo,mill,drive,,To the mill\n,,say,Ida,Here we are.\n,,end,,";
+        Assert.Contains("quests/job.csv, row 3: it begins without asking, and nobody says why: write a row say above its first drive", Assert.Throws<FormatException>(() => Book(quiet, "")).Message);
+        Book(quiet.Replace("go,mill,drive", ",,say,Ida,Take these to the mill!\ngo,mill,drive"), "");
+        Book(quiet.Replace(", without asking", ""), "");
+    }
+
+    [Theory]
+    [InlineData("after first, every time", "after first, without asking, every time", "'after first, without asking' is no condition")]
     [InlineData("2000 and 400 per 100 m", "much", "'much' is no pay: write the yen, as 1500, or with the way: by the minute")]
     [InlineData("the Old Mill", "the Extraordinarily Long Name", "the name of the customer has 29 letters")]
     [InlineData(",,say one of,Ida,To {customer}!\n", ",nowhere,say one of,Ida,To {customer}!\n", "there is no place 'nowhere'")]
