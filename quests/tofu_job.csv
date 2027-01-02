@@ -1,5 +1,5 @@
 ﻿point,place,action,who,details
-begin,tofu_shop,start,,A load of tofu
+begin,tofu_shop,start,,Tofu delivery
 ,,open,,"after tofu, every time"
 ,,refuse,Mrs. Tomo,"damage from 40 and can pay the repair: I can't send tofu out in a car like that, {player}. Mr. Oki will fix it. Then come back!"
 ,,refuse,Mrs. Tomo,"damage from 40 and can't pay the repair: I can't send tofu out in a car like that, {player}. Go and ask Mari. She'll help you."

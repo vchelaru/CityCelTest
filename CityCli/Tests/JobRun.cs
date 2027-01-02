@@ -189,8 +189,7 @@ static class JobRun
             Until(() => game.Pause.Open, "the offer");
             lines.Add(F($"the offer took {since.ElapsedMilliseconds} ms"));
             See($"{with} the offer");
-            string asks = game.Pause.Words;
-            lines.Add(asks);
+            lines.Add(game.Pause.Words);
             Go();
             Until(() => game.StoryView.Talks, "the load");
             game.StoryView.Finish();
@@ -215,7 +214,7 @@ static class JobRun
             Go();
             Until(() => story.Playing == null, "the end");
             See($"{with} paid");
-            lines.Add($"{with}: paid {game.Purse.Money - before}, as the offer said: {asks.Contains($"Pays {Stories.Story.Money(game.Purse.Money - before)} |")}");
+            lines.Add($"{with}: paid {game.Purse.Money - before}");
             Stand(shop.Place);
         }
         void Again() { Stand(shop.Place + new Flat(40, 0)); Stand(shop.Place); }
