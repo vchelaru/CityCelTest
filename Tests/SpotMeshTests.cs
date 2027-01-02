@@ -13,7 +13,7 @@ public class SpotMeshTests
 
     static SpotMesh Make(Vector2 at, float radius, bool deck = false)
     {
-        var mesh = new SpotMesh(World, StoryBook.Parse([("t", $"talk t\nA: Hi\nspot s\nplace x\nradius {radius}\nstarts t{(deck ? "\ndeck" : "")}")], _ => at).Spots[0]);
+        var mesh = new SpotMesh(World, StoryBook.Parse([("t", $"talk t\nA: Hi\nspot s\nplace x\nradius {radius}\nstarts t{(deck ? "\ndeck" : "")}")], _ => at).Spots[0], radius);          // as it says: how it fits a road is in SpotFitTests
         foreach (bool _ in mesh.Steps()) { }
         return mesh;
     }

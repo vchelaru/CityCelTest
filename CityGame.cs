@@ -522,7 +522,7 @@ public sealed partial class CityGame : Game, ITogether
         _renderer.SetPaints(palette.Paints);
         _dashboard.Palette = palette;
         _circles?.Dispose();
-        _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid, s => _story.IsOpen(s));
+        _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid, s => _story.IsOpen(s), s => SpotFit.Radius(RegionAt(s.Place), s));
         _effectBuffers?.Dispose();
         _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects);
         foreach (var step in MakeCarMenu(palette)) yield return step;             // before the hills are there
