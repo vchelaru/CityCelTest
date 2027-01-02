@@ -275,7 +275,48 @@ public class PictureTests
         var times = new CityCelTest.FrameTimes();
         string? line = null;
         for (int i = 0; line == null; i++) line = times.Add(i % 10 == 9 ? 210 : 10, 1, i % 10 == 9 ? 201 : 1, .5f, 1280, 720, 640, 360);
-        Assert.Equal("frames mean=30.0 worst1%=210.0 longest=210.0 main=8.0 present=1.0 card=21.0 sharpness=0.5 window=1280x720 picture=640x360", line);
+        Assert.Equal("frames mean=30.0 worst1%=210.0 longest=210.0 main=8.0 present=1.0 card=21.0 screen=16.7 late=34 uneven=39.4 held=1:306,4+:34 sharpness=0.5 window=1280x720 picture=640x360", line);
+    }
+
+    /// <summary>Pops that no frame is long enough to show: the mean and the worst are the same in both, and fine.</summary>
+    [Theory]
+    [InlineData(144, 16.7, 16.7, " screen=6.9 late=599 uneven=0.0 held=2:599 ")]              // steady, but every picture stays two or three times on a fast screen
+    [InlineData(60, 12, 21, " screen=16.7 late=0 uneven=9.0 held=1:607 ")]                    // no picture is late, and the camera turns in uneven steps
+    [InlineData(60, 16.7, 16.7, " screen=16.7 late=0 uneven=0.0 held=1:599 ")]
+    [InlineData(120, 8.3, 16.6, " screen=8.3 late=402 uneven=8.3 held=1:402,2:402 ")]         // every second picture stays twice
+    [InlineData(120, 8.3, 2, " screen=8.3 late=0 uneven=6.3 held=0:971,1:971 ")]              // every second one is so short that it may never show
+    public void The_recording_counts_the_frames_that_a_screen_shows_late_and_how_uneven_they_are(int hz, double one, double other, string says)
+    {
+        var times = new CityCelTest.FrameTimes();
+        string? line = null;
+        for (int i = 0; line == null; i++) line = times.Add(i % 2 == 0 ? one : other, 1, 1, 1, 1280, 720, 1280, 720, new CityCelTest.ScreenFacts { Hz = hz }.Period);
+        Assert.Contains(says, line);
+    }
+
+    [Fact]
+    public void The_line_of_the_screen_names_it_and_the_card_and_a_screen_that_does_not_say_counts_as_60()
+    {
+        var facts = new CityCelTest.ScreenFacts(165, 2560, 1440, 1280, 720, CityCelTest.ScreenFacts.ModeOf(0), true, 1, "NVIDIA GeForce RTX 4070/PCIe/SSE2", "NVIDIA Corporation", "4.6.0 NVIDIA 566.03");
+        Assert.Equal("screen hz=165 size=2560x1440 window=1280x720 mode=window vsync=on swap=1 card=\"NVIDIA GeForce RTX 4070/PCIe/SSE2\" vendor=\"NVIDIA Corporation\" driver=\"4.6.0 NVIDIA 566.03\"", facts.Line);
+        Assert.Equal(1000 / 165.0, facts.Period);
+        Assert.Equal(1000 / 60.0, (facts with { Hz = 0 }).Period);
+        Assert.EndsWith(" swap=unknown card=\"\" vendor=\"\" driver=\"\"", (facts with { Swap = null, Card = null, Vendor = null, Driver = null }).Line);
+        Assert.Equal(["window", "fullscreen", "borderless", "borderless", "window"], new uint[] { 4, 1 | 4, 0x1001, 0x10 | 4, 8 }.Select(CityCelTest.ScreenFacts.ModeOf));
+    }
+
+    /// <summary>Against the real SDL and OpenGL of this computer: a wrong call gives nonsense only there.</summary>
+    [Fact]
+    public void The_game_reads_its_screen_and_its_card()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")]);
+        var (text, code) = f.Draw("screen", "Alpha.Side at 40 north");
+        Assert.True(code == 0, text);
+        var said = new CityCelTest.Session.Event(0, text, []);
+        Assert.Equal(("screen", "1280x720", "window", "off"), (said.Kind, said.Value("window"), said.Value("mode"), said.Value("vsync")));       // a hidden game doesn't wait for the screen
+        Assert.Contains(said.Value("swap"), new[] { "0", "1", "-1" });
+        Assert.InRange(int.Parse(said.Value("hz")!), 24, 1000);
+        Assert.All(said.Value("size")!.Split('x'), n => Assert.InRange(int.Parse(n), 480, 20000));
+        Assert.Matches(" card=\"[^\"]+\" vendor=\"[^\"]+\" driver=\"[0-9][^\"]+\"$", text);
     }
 
     [Fact]
