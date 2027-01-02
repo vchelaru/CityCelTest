@@ -114,7 +114,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
 
     /// <summary>
     /// For light that looks wrong: how much the surface faces the sun, by its normal and by how it really lies (1: straight at it), and what stands before the sun there. Something close
-    /// by, and the picture is bright: its shadow is missing. The two numbers far apart: the normal is wrong. sun: the way to it.
+    /// by, and the picture is bright: its shadow is missing. The two numbers far apart: the normal is wrong, unless it is a blade of grass, which has the normal of the ground on purpose (NightPaint.Flat). sun: the way to it.
     /// </summary>
     public static string Light(IReadOnlyCollection<Batch> batches, Vector3 eye, Vector3 way, Hit? hit, Vector3 sun)
     {
@@ -130,7 +130,7 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
                     {
                         var local = Vector3.Normalize(Vector3.TransformNormal(sun, b.Places[i].Back));
                         var n = corner.Normal.ToVector4();
-                        faces = Text($"faces the sun {Vector3.Dot(new(n.X, n.Y, n.Z), local):F2}, lies {Vector3.Dot(lies, local):F2}, ");
+                        faces = Text($"faces the sun {Vector3.Dot(new(n.X, n.Y, n.Z), local):F2}, lies {Vector3.Dot(lies, local):F2}, {(n.Z > .999f && MathF.Abs(lies.Z) < .98f ? "a blade with the normal of the ground, " : "")}");
                         break;
                     }
         }

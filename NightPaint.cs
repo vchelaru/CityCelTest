@@ -95,7 +95,14 @@ static class NightPaint
             else if (shop && n.Y < -.9f && c.Position.Z > 1.8f && signs[of[i]]) c.Shade.A = Sign;
         }
         if (car) return;
-        // each side of each pane
+        // a blade of grass stands, and has the normal of the ground under it so that the sun lights it as that: light from a car lies on it as on rock, or all above the lamps stayed dark
+        for (int i = 0; i < ix.Length; i += 3)
+        {
+            var face = Vector3.Cross(v[ix[i + 1]].Position - v[ix[i]].Position, v[ix[i + 2]].Position - v[ix[i]].Position);
+            if (MathF.Abs(face.Z) > .98f * face.Length()) continue;
+            for (int k = i; k < i + 3; k++)
+                if (v[ix[k]].Normal.ToVector4().Z > .999f && !Palette.IsReflection(v[ix[k]])) v[ix[k]].Shade.A = Flat;
+        }
         var sides = new Dictionary<(int, int, int), (Vector3 Min, Vector3 Max, Vector3 Out)>();
         for (int i = 0; i < v.Length; i++)
         {
