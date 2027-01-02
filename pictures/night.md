@@ -4,6 +4,12 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-night/nightflash-133.jpg"><img src="2027-01-01-night/nightflash-133.jpg" width="480" alt="Mark 133: the same streaks on the bridge, before and after"></a><br>
+Mark 133: the same streaks on the bridge, before and after
+
+<a href="2027-01-01-night/nightflash-132.jpg"><img src="2027-01-01-night/nightflash-132.jpg" width="480" alt="Mark 132: a street lamp at the edge of the lamp-light picture lit a streak along the ground; after, its light ends with the picture"></a><br>
+Mark 132: a street lamp at the edge of the lamp-light picture lit a streak along the ground; after, its light ends with the picture
+
 <a href="2027-01-01-night/headwall.jpg"><img src="2027-01-01-night/headwall.jpg" width="480" alt="Headlights now reach the side wall of a house: before, the light ended 0.9 m before it, at the line of the garden wall"></a><br>
 Headlights now reach the side wall of a house: before, the light ended 0.9 m before it, at the line of the garden wall
 
