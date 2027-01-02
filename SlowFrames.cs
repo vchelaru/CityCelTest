@@ -6,8 +6,8 @@ using CityGen;
 
 namespace CityCelTest;
 
-/// <summary>What a frame does, in this order. A part that comes twice, as with a picture for a menu, counts together. Loading: a turn of it, in place of all others. Jump: its work of a frame, see MapJump.cs. Card: the wait for it, see FrameQueue.cs. Between: from one frame to the next.</summary>
-enum FramePart { Loading, Input, Jump, Around, Physics, Hit, Dress, Upload, Fall, Others, Move, Setup, Find, Shadows, Solids, Marks, Clouds, Sky, Puffs, Leaves, Shards, Lines, Rain, Finish, Hud, Present, Card, Between }
+/// <summary>What a frame does, in this order. A part that comes twice, as in the mirror, counts together. Loading: a turn of it, in place of all others. Jump: its work of a frame, see MapJump.cs. Card: the wait for it, see FrameQueue.cs. Between: from one frame to the next.</summary>
+enum FramePart { Loading, Input, Jump, Around, Physics, Hit, Dress, Upload, Fall, Others, Move, Setup, Mirror, Find, Shadows, Solids, Marks, Clouds, Sky, Puffs, Leaves, Shards, Lines, Rain, Finish, Hud, Present, Card, Between }
 
 /// <summary>
 /// Writes a line into the recording for every frame that somebody sees as a stutter, with where its time went. In all other frames it only reads the clock once

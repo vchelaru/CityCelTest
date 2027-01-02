@@ -5,14 +5,14 @@ begin,pizza_shop,start,,Pizza delivery
 #,,refuse,Mr. Riku,"the car isn't Pizza blue: That's not my blue, {player}. Sumi's Paint Shop has it: Pizza blue."
 ,,refuse,Mr. Riku,"damage from 40 and can pay the repair: Not in that car, {player}. Oki's Repair Shop will fix it. Then come back!"
 ,,refuse,Mr. Riku,"damage from 40 and can't pay the repair: Not in that car, {player}. It needs a repair. Ask at home, they'll help you."
-,merchants_townhouse,customer,,Showa-dori 865
-,between_house,customer,,Naka-fumikiri 400
-,riverside_ferryman,customer,,Naka-bashi 292
-,west_flats,customer,,the flats on Nishi-Kashiwa
-,village_farm,customer,,the farm on Mura-michi
-,east_house_azuma,customer,,Higashi-Azuma 97
-,south_last_house,customer,,Kashiwa 322
-,east_house_suzuki,customer,,Higashi-Suzuki 186
+,merchants_townhouse,customer,,the Mori house
+,between_house,customer,,the Sato house
+,riverside_ferryman,customer,,the Hara house
+,west_flats,customer,,the Kashiwa flats
+,village_farm,customer,,the Ono farm
+,east_house_azuma,customer,,the Kato house
+,south_last_house,customer,,the Abe house
+,east_house_suzuki,customer,,the Ueda house
 # to come, once a line can be said one time only: what he says the first time the car comes back in blue
 #,pizza_shop,say once,Mr. Riku,"That's my blue! The job is yours, {player}."
 #,,say once,Mr. Riku,"The farther a pizza goes, the more it pays."

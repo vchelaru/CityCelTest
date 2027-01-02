@@ -98,7 +98,7 @@ sealed class Culling
                 // ---- the view: which copies, and in which band
                 b.Found = (all, all);
                 Array.Fill(b.Near, float.MaxValue);
-                if (b.AtNight && !_now.Night) continue;
+                if (small?.Without == b || b.AtNight && !_now.Night) continue;
                 bool vehicle = _around.Count > 0 && !b.Own && (b.Model.Car || b.Tinted == Tinted.Lamp);
                 for (int g = 0, next = 0; g < Math.Max(b.Groups.Length, 1); g++)
                 {
@@ -220,7 +220,7 @@ sealed class Culling
     List<Vehicle> _around = new(), _aroundMain = new(), _aroundSmall = new(), _spare = new();
 
     /// <summary>Finds the vehicles that the eye is in, or so close to that the near plane would cut them open. One that is left out comes back only a little farther away, so that it doesn't flicker while it creeps there.
-    /// In a small picture only the eye itself counts.</summary>
+    /// In the mirror one that touches the car is as close as that and has to stay, so there only the eye itself counts.</summary>
     void FindAround(Batch[] batches, Vector3 eye, SmallPicture? small, float wide)
     {
         const float more = .2f;
@@ -230,7 +230,7 @@ sealed class Culling
         _around.Clear();
         foreach (var b in batches)
         {
-            if (!b.Model.Car || b.Own) continue;
+            if (!b.Model.Car || b.Own || small?.Without == b) continue;
             var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);
             for (int g = 0; g < Math.Max(b.Groups.Length, 1); g++)
             {

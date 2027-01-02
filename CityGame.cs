@@ -67,6 +67,7 @@ public sealed partial class CityGame : Game, ITogether
     SliderPanel _hazePanel = null!, _cloudPanel = null!;                                       // one of them is open at most
     KeyHints? _flyKeys;
     internal static readonly RenderingLibrary.Graphics.Layer FlyLayer = new();
+    Mirror _mirror = null!;
     Story _story = null!;
     Car _car = null!;
     Day _day = null!;
@@ -95,8 +96,6 @@ public sealed partial class CityGame : Game, ITogether
     readonly CameraRise _rise = new();
     readonly RideWatch _ride = new();
     readonly CameraSwing _swing = new();
-    readonly RearLook _rear = new();
-    bool _cut;                                                          // the view has changed to back or ahead since the camera was last put
     readonly CameraTilt _tilt = new();
     readonly CameraOrbit _orbit = new();
     readonly PlaneCamera _planeCamera = new();
@@ -393,6 +392,7 @@ public sealed partial class CityGame : Game, ITogether
         yield return 130;
         _storyView.Prepare(StoryPlaces.Texts().Concat(StoryPlaces.Quests()).SelectMany(t => t.Text));
         yield return 40;
+        _mirror ??= new Mirror(GraphicsDevice, palette);
         _carMenu ??= new CarMenu();
         _carPictures ??= new CarPictures(GraphicsDevice, (car, bar) => bar ? WithBar(car) : Whole(car));
         _paintMenu ??= new PaintMenu();
@@ -784,8 +784,7 @@ public sealed partial class CityGame : Game, ITogether
         _car.Place(position, heading, height);
         FromOthers();
         _signal.Placed(_car.State.Heading);
-        _swing.Ahead();
-        _rear.Away();
+        _mirror.Away();
         Recenter();
         _lookYaw = heading;
         _rise.Place(_car.State.Height, Uphill());
@@ -959,7 +958,7 @@ public sealed partial class CityGame : Game, ITogether
         if (seconds > 0) _braking = Braking(input, _car.State.Speed);      // a picture run draws with a step of no time
         _car.Advance(input, seconds);
         SlowFrames.Did(FramePart.Physics);
-        LookBack(input.Throttle < 0, seconds);
+        _mirror.Step(_car.State, seconds);
         Recenter();
         if (seen) Follow(seconds);
     }
@@ -975,26 +974,13 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>What the arrow keys do: right and ahead from -1 to 1, seen from the car. up: what Home and End add while one is held, from -1 to 1.</summary>
     internal void LookAround(float right, float ahead, float seconds, float up = 0)
     {
-        _cut |= _swing.Turn(right, ahead, seconds, _rear.On);
+        _swing.Turn(right, ahead, seconds);
         _tilt.Turn(up, seconds);
     }
-
-    /// <summary>In reverse the driving camera looks back by itself, from one frame to the next. A scene shows the car from behind, as it was written, and has the camera to itself.</summary>
-    void LookBack(bool held, float seconds)
-    {
-        bool was = _rear.On;
-        if (_storyView.Talks || _story.Stages || Watches) _rear.Away();
-        else
-        {
-            var (s, v) = (_car.State, _car.Motion.Velocity);
-            _rear.Step(s.Gear, s.Speed, v.Y * MathF.Cos(s.Heading) - v.X * MathF.Sin(s.Heading), _car.Values.ReverseSpeed / 3.6f, held, seconds);
-        }
-        if (_rear.On != was) Session?.Note(_rear.On ? "camera looks back" : "camera looks ahead");
-        if (_runs.Active) LookAround(0, 0, seconds);                           // a recorded drive is seen as it was
-    }
-
     /// <summary>For tests: degrees to the left that the driving camera is turned.</summary>
     internal float LooksAside => _swing.Angle * 180 / MathF.PI;
+    /// <summary>For tests: where a place of the land is on the round map, as MiniMap.ToDial.</summary>
+    internal Flat OnMiniMap(Flat land) => _miniMap.ToDial(_car.State, land);
     /// <summary>For tests: the way from the car to the eye of the driving camera.</summary>
     internal Vector3 EyeFromCar => Follow().Eye - new Vector3(_car.State.Position.X, _car.State.Position.Y, _car.State.Height);
     /// <summary>For tests: degrees that the driving camera looks down, with a tilt.</summary>
@@ -1209,13 +1195,7 @@ public sealed partial class CityGame : Game, ITogether
         _rise.Follow(s.Height, s.Speed, Uphill(), seconds);
         _ride.Looks(_rise.Z - s.Height, _car.Contacts);
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
-        if (_cut)                                                        // nothing goes on smoothly from the view before
-        {
-            _ride.Placed();
-            _rays.Jump();
-        }
-        Orbit(_cut ? float.PositiveInfinity : seconds);
-        _cut = false;
+        Orbit(seconds);
     }
 
     /// <summary>Draws a car there. paint: 0 for the color of its model. roof: null when it is as the body. Returns the copy of its body.</summary>
@@ -1348,6 +1328,7 @@ public sealed partial class CityGame : Game, ITogether
         WatchEye(eye);
         if (Watches) ((eye, target), lens) = (View(), _looked < _lookFor && _look == null ? float.Lerp(CameraAim.Lens, lens, _looked / _lookFor) : CameraAim.Lens);
         var view = _free ? _fly.View : Matrix.CreateLookAt(eye, target, Vector3.UnitZ);
+        _miniMap.Looks = MathF.Atan2(target.Y - eye.Y, target.X - eye.X);       // up on the round map is what is ahead in the picture, whatever turned the view
         float halfWidth = Stage.Now?.Lens ?? (_free ? CameraAim.Lens : lens);
         var size = GraphicsDevice.PresentationParameters;
         float aspect = (float)size.BackBufferWidth / size.BackBufferHeight;
@@ -1379,6 +1360,8 @@ public sealed partial class CityGame : Game, ITogether
         ShowRain(_free ? _fly.Eye : eye, new(-view.M13, -view.M23, -view.M33));
         ShowWater();
         SlowFrames.Did(FramePart.Setup);
+        if (!_free) _mirror.Draw(_renderer, _scene.Batches, _scene.Cars[_driven].Body, _car.State, _car.Values, _effectBuffers, _circles, _origin, far, Waits || _story.Talk != null || _story.Stages);
+        SlowFrames.Did(FramePart.Mirror);
         _renderer.Draw(_scene.Batches, view, projection, _free ? _fly.Eye : eye, _effectBuffers, _origin, _rays, rays, _circles, more: true);
         SlowFrames.Did(FramePart.Finish);
         _hazePanel.Follow(!Waits && !_storyView.Talks);
@@ -1402,6 +1385,7 @@ public sealed partial class CityGame : Game, ITogether
             bool keys = !stage && !Waits && !paused && _drove < Learned;
             TellHints(keys);
             _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit && !Flies ? _signal.Side : 0);
+            _mirror.DrawGlass();
         }
         else if (_flyKeys.All.Visible) Hud.Draw(FlyLayer, picture);
         bool numbers = Stage.Now == null && _runs.Label == null && _loading == null;

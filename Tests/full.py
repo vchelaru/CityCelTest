@@ -17,7 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "out" / "tests"
 TESTS, CITYCLI = ROOT / "Tests" / "Tests.csproj", ROOT / "CityCli" / "Tests" / "CityCli.Tests.csproj"
 # Each half has some of the collection "pictures", which runs beside its other tests
-HALF = ["LandGroundTests", "TreeSwitchTests", "NightPictureTests", "WindowStripesTests", "FadeTests"]
+HALF = ["LandGroundTests", "TreeSwitchTests", "NightPictureTests", "MirrorTests"]
 RUNS = {
     "Tests": (TESTS, None),
     "CityCli-1": (CITYCLI, "|".join(f"FullyQualifiedName~{c}." for c in HALF)),

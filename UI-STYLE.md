@@ -26,7 +26,7 @@ Whatever is chosen, on, off or wrong shows by a mark or a place as well as by it
 
 ## Fonts
 
-Arial Bold for everything (`Panels.Text`). A text with Japanese letters is all in Noto Sans JP, which comes with the game. Text that lies on the game without a plate is white with an Ink outline of 3.
+Arial Bold for everything (`Panels.Text`). A text with Japanese letters is all in Noto Sans JP, which comes with the game. Text that lies on the game without a plate is white with an Ink outline of 3. A number keeps its digits in place while it counts: every digit takes the same room, also as the last letter and in pairs like 11 (`Panels.Text` and `Panels.Figures`; `DigitWidthTests`).
 
 | Size | Job |
 |---|---|
@@ -47,7 +47,7 @@ The rim of the dials (`Panels.Panel(box, corner, colors)`), from outside: Ink 4,
 | Piece | For | Made of | From |
 |---|---|---|---|
 | Plate | A few words over the drive: goal, prompt, clock, money, notice, wrap-up. | Dial rim, corner 12. As wide as its text, text 8 from the rim. A title in Orange 17 over white 17. | Goal and prompt: `StoryLook.cs`, `Panels.Prompt` |
-| Clock and money | The time, and under it what the player has. | Two plates of one width, the wider text decides, 6 apart. The clock white 27, the money white 21, each in the middle. A gain is a second line in the money plate, which opens for it before it shows and closes after it went. Without the clock the money plate is at the top. | `Dashboard.cs` `Arrange`; in a shop `ShopPanel.MakeMoney` |
+| Clock and money | The time, and under it what the player has. | Two plates with one right edge, 6 apart, each as wide as its own text: the clock's for the widest time, so that it never changes, the money's for what it holds. The clock white 27, the money white 21, each in the middle. A gain is a second line in the money plate, which opens for it before it shows and closes after it went. Without the clock the money plate is at the top. | `Dashboard.cs` `Arrange`; in a shop `ShopPanel.MakeMoney` |
 | Window | Something to answer: Esc, an offer, a shop, a list, a panel. | Dial rim, corner 16. Its title on a tab: `Panels.Tab(box, 22, -22, 24, colors)`, Orange with an Ink edge of 4, corner 10, Ink text. Content 26 from the edge. At the bottom a foot of key hints. | Esc: `PauseMenu.cs` |
 | Row | A thing to choose in a window. A button is a row. | Blue, corner 10, 52 high, 6 apart, white 24 in the middle. Chosen: Orange with Ink text. Why a row can't be used: 15 under its name. | Esc: `PauseMenu.cs` |
 | Bill | One thing to pay for in a shop: gas, a repair. | A window as high as its lines, which are stacked: 284 with all of them, 26 less for each that says nothing. A label in Chrome 17 with its value in white 17 at the right. One bar, Ink, corner 8, 28 high: what there is solid white (the gas in the tank, the part of the car that is whole); what paying changes hatched with a line of 3 around it, Green for what is added (the liters, the percent a repair gives back) and Red for what is taken away, and that amount in the same color 17 under its middle. The service in white 24 with the total in Yellow 24 at the right (Red when the money is short, "Free" in Green). The white part and the hatched part meet in a straight edge, 2 apart, and are round only where one ends the bar (Gum's corner radius for each corner). For a lower price than usual "14 % off" in Green 17 and the usual price in Red 17 (struck through once Gum can, issue 107) stand before the price they lower: the total, as at the repair shop, or at the gas station the price of a liter in the line under it, Chrome words and Yellow price in 17. "Money after" in Chrome 17 with the amount in white; a reason why not, in Red, takes its place. Nothing to do: one line in Green 24. No color of the bar means money. | `BillMenu.cs` |
@@ -87,7 +87,7 @@ Everything is 14 from the edge of the screen.
 - A wrap-up is for a story quest, where it names more than pay. Its yen are only what changed hands after the quest's last drive. A paid delivery of a job (a quest that opens `every time`) shows none: the gain in the money plate is its only sign.
 
 ## Money
-- A panel shows the price the player pays and never how it is worked out: no line for the price of a unit (a percent, 100 m) and no formula. The one exception is the liter at a gas station, as a real pump shows it. A discount stands beside the price it lowers.
+- A panel shows the price the player pays and never how it is worked out: no line for the price of a unit (a percent, 100 m) and no formula. The one exception is gas, which people know by the liter: its line reads "Per liter". A discount stands beside the price it lowers.
 
 - The money plate always shows, also in a shop and in a window, so nothing else repeats the total.
 - `¥12,300`: the sign, a comma, no label. What the player has is white, in the money plate.

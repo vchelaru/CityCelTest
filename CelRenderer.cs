@@ -353,9 +353,10 @@ public sealed class Batch
     public void Move(int i, Copy copy, System.Numerics.Vector2 from) => (Places[i], Centers[i], From) = (copy, Center(copy), from);
 }
 
-/// <summary>A small picture for a menu besides the main one, drawn before it, and larger than Into. Finish makes it from the large one, in Into. Reach: how far it shows the city, in meters.
-/// Shadows: where each of its shadow maps begins and the last one ends; beyond, everything is in the sun.</summary>
-public sealed record SmallPicture(RenderTarget2D Into, Action<Texture2D> Finish, float Reach, float[] Shadows);
+/// <summary>A small picture besides the main one, drawn before it. Finish makes it from the large one, in Into. Without: what isn't in it. Reach: how far it shows the city, in meters.
+/// Shadows: where each of its shadow maps begins and the last one ends; beyond, everything is in the sun.
+/// Inside: it becomes a part of the main one, pixel for pixel. Without it is for a menu, and drawn larger than Into.</summary>
+public sealed record SmallPicture(RenderTarget2D Into, Action<Texture2D> Finish, Batch? Without, float Reach, float[] Shadows, bool Inside = false);
 
 /// <summary>Draws instanced batches: four shadow cascades, solids, sky, then outlines.</summary>
 public sealed class CelRenderer : IDisposable
@@ -366,9 +367,9 @@ public sealed class CelRenderer : IDisposable
     internal const float DepthStart = 4;              // where depth begins at the latest
     /// <summary>The picture has so many times the size of the window, on top of MSAA. Twice keeps thin road lines whole far away.</summary>
     public float Super { get; set; } = 2;
-    /// <summary>How large the one picture is that everything is drawn into: the scene, the dials, the menus and the map. ToWindow brings it to the size of the window.</summary>
+    /// <summary>How large the one picture is that everything is drawn into: the scene, the mirror, the dials, the menus and the map. ToWindow brings it to the size of the window.</summary>
     public Point Picture => new((int)MathF.Round(_device.PresentationParameters.BackBufferWidth * Super), (int)MathF.Round(_device.PresentationParameters.BackBufferHeight * Super));
-    /// <summary>Of MSAA, for each pixel that is drawn.</summary>
+    /// <summary>Of MSAA, for each pixel that is drawn, the mirror's too.</summary>
     internal int Samples => Sharpness.Samples(Super, OtherSamples);
     /// <summary>Another number than Sharpness.Samples, for measurements and pictures: --msaa, --no-msaa.</summary>
     internal int? OtherSamples;
@@ -376,6 +377,8 @@ public sealed class CelRenderer : IDisposable
     internal int DrawnSamples => _big?.MultiSampleCount ?? 0;
     /// <summary>For tests: the size that the scene was drawn at.</summary>
     internal Point Drawn => _big == null ? default : new(_big.Width, _big.Height);
+    /// <summary>And the last small picture.</summary>
+    internal Point SmallDrawn => _bigSmall == null ? default : new(_bigSmall.Width, _bigSmall.Height);
     internal const float DepthRange = 1200;
     float[] _splits;                // where each cascade begins and the last one ends, in meters from the eye
     internal static readonly float[] LineBands = { 25, 80, 250, 500, 1000, 1e9f };     // farthest distance of each level of detail
@@ -614,9 +617,9 @@ public sealed class CelRenderer : IDisposable
         if (!_more && Tally is { Alone: true }) Tally.Clear();
         if (!_more) _own.Count();
         _more = small != null;
-        float super = small != null ? Math.Clamp(Super, 1, 2) : Super;
+        float super = small is { Inside: false } ? Math.Clamp(Super, 1, 2) : Super;
         _size = small == null ? new(_device.PresentationParameters.BackBufferWidth, _device.PresentationParameters.BackBufferHeight)
-            : new(small.Into.Width, small.Into.Height);
+            : small.Inside ? new((int)MathF.Round(small.Into.Width / super), (int)MathF.Round(small.Into.Height / super)) : new(small.Into.Width, small.Into.Height);
         _splits = small?.Shadows ?? _mainSplits;
         _maps = _splits.Length - 1;
         if (origin != _origin)
@@ -679,7 +682,7 @@ public sealed class CelRenderer : IDisposable
         {
             if (_old[c]) continue;
             _device.Viewport = new Viewport(c * ShadowSize, 0, ShadowSize, ShadowSize);
-            if (Tally != null) _pass = (small != null ? "small shadow " : "shadow ") + c;
+            if (Tally != null) _pass = (small != null ? "mirror shadow " : "shadow ") + c;
             if (some) Empty();
             _device.BlendState = BlendState.Opaque;
             _device.DepthStencilState = DepthStencilState.Default;
@@ -716,7 +719,7 @@ public sealed class CelRenderer : IDisposable
 
         SlowFrames.Did(FramePart.Shadows);
         // ---- the scene
-        var (across, down) = small == null ? Picture : new((int)MathF.Round(_size.X * super), (int)MathF.Round(_size.Y * super));
+        var (across, down) = small == null ? Picture : small.Inside ? new(small.Into.Width, small.Into.Height) : new((int)MathF.Round(_size.X * super), (int)MathF.Round(_size.Y * super));
         ref var big = ref small == null ? ref _big : ref _bigSmall;
         if (big == null || big.Width != across || big.Height != down || big.MultiSampleCount != Samples)
         {
@@ -763,7 +766,7 @@ public sealed class CelRenderer : IDisposable
 
         void Solids(bool glass)
         {
-            if (Tally != null) _pass = (small != null ? "small " : "") + (glass ? "glass" : "solid");
+            if (Tally != null) _pass = (small != null ? "mirror " : "") + (glass ? "glass" : "solid");
             int tinted = -1;
             float strength = -1;
             bool own = false, ground = false, rides = false, lies = false, hails = Rain?.Lies > 0;
@@ -837,7 +840,7 @@ public sealed class CelRenderer : IDisposable
         void Fading()
         {
             _device.DepthStencilState = NoCars;
-            if (Tally != null) _pass = small != null ? "small fading" : "fading";
+            if (Tally != null) _pass = small != null ? "mirror fading" : "fading";
             if (!Array.Exists(batches, b => b.ViewCount[^1] + b.ViewCount[^2] + b.ViewCount[^3] > 0)) return;
             _tintLight.SetValue(_tints[0]);
             _tintMid.SetValue(_tints[1]);
@@ -916,7 +919,7 @@ public sealed class CelRenderer : IDisposable
 
         void Outlines(bool contour, DepthStencilState where, float behind)
         {
-            if (Tally != null) _pass = (small != null ? "small " : "") + (contour ? "lines of cars" : "lines");
+            if (Tally != null) _pass = (small != null ? "mirror " : "") + (contour ? "lines of cars" : "lines");
             _device.DepthStencilState = where;
             _behind.SetValue(behind);
             Apply(_outline);
@@ -962,7 +965,7 @@ public sealed class CelRenderer : IDisposable
             _device.SetRenderTarget(small.Into);
             small.Finish(big);
             Capture.ToScreen(_device);
-            Counted("small to its picture", 2);
+            Counted("mirror to the picture", 2);
             return;
         }
 

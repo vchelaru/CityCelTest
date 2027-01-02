@@ -20,14 +20,14 @@ Mr. Riku: The oven is off for today. Come back tomorrow!
 # The customers, from "citycli talk pizza_job --text". The time for the tip and the tip are the proposal below, not built.
 #
 #   customer                     place                 meters   s at 40 km/h   pay      time for the tip   tip
-#   Showa-dori 865               merchants_townhouse      702        63        1,060        3:10            210
-#   Naka-fumikiri 400            between_house            880        79        1,360        3:50            270
-#   Naka-bashi 292               riverside_ferryman     1,018        92        1,610        4:20            320
-#   the flats on Nishi-Kashiwa   west_flats             1,243       112        2,030        5:10            410
-#   the farm on Mura-michi       village_farm           1,466       132        2,460        6:00            490
-#   Higashi-Azuma 97             east_house_azuma       1,471       132        2,470        6:00            490
-#   Kashiwa 322                  south_last_house       1,604       144        2,740        6:30            550
-#   Higashi-Suzuki 186           east_house_suzuki      1,798       162        3,150        7:20            630
+#   the Mori house               merchants_townhouse      702        63        1,060        3:10            210
+#   the Sato house            between_house            880        79        1,360        3:50            270
+#   the Hara house               riverside_ferryman     1,018        92        1,610        4:20            320
+#   the Kashiwa flats   west_flats             1,243       112        2,030        5:10            410
+#   the Ono farm       village_farm           1,466       132        2,460        6:00            490
+#   the Kato house             east_house_azuma       1,471       132        2,470        6:00            490
+#   the Abe house                  south_last_house       1,604       144        2,740        6:30            550
+#   the Ueda house           east_house_suzuki      1,798       162        3,150        7:20            630
 #
 #   The mean pay is 2,110 yen (tofu: 1,320).
 #

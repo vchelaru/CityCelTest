@@ -4,7 +4,7 @@ using CityGen;
 namespace CityCelTest;
 
 /// <summary>
-/// Which land is where on the round map of the dashboard: the way the car points is up, and the car is below the middle. On the dial, x is to the
+/// Which land is where on the round map of the dashboard: the way the picture looks is up (Heading), and the car is below the middle. On the dial, x is to the
 /// right and y down, and the rim is at 1. Car: counted from any point, which is best a near one. Ahead: meters from the car to the rim before it. No graphics.
 /// </summary>
 public readonly record struct MiniMapView(Vector2 Car, float Heading, float Ahead)
@@ -29,7 +29,7 @@ public readonly record struct MiniMapView(Vector2 Car, float Heading, float Ahea
     }
 
     /// <summary>How far to turn an arrow that points right so that it points on the dial where something with this heading points in the world,
-    /// in degrees against the clock. own: the heading of the car, which is up.</summary>
+    /// in degrees against the clock. own: the way that is up.</summary>
     public static float Turn(float own, float heading) => 90 + (heading - own) * 180 / MathF.PI;
 
     /// <summary>The place on the rim that lies north of the middle.</summary>
