@@ -7,16 +7,19 @@ public sealed class Purse(long money, string? file = null, string mode = "")
 {
     public long Money { get; private set; } = long.TryParse(KeptSettings.Read(file, mode + "money"), NumberStyles.None, CultureInfo.InvariantCulture, out long kept) ? kept : money;
 
-    /// <summary>Hears of every gain, and of every cost as a number below 0, so that the money on the screen shows it. Not of what a state sets.</summary>
-    public Action<long>? Moved { get; set; }
+    /// <summary>Hears of every gain, and of every cost as a number below 0, so that the money on the screen shows it. True: the gain is a tip, which it shows on a line of its own. Not of what a state sets.</summary>
+    public Action<long, bool>? Moved { get; set; }
 
     public void Earn(long yen) => Move(Money + yen);
 
-    void Move(long to)
+    /// <summary>As Earn, and the money on the screen shows it as a tip.</summary>
+    public void Tip(long yen) => Move(Money + yen, true);
+
+    void Move(long to, bool tip = false)
     {
         long was = Money;
         Set(to);
-        if (Money != was) Moved?.Invoke(Money - was);
+        if (Money != was) Moved?.Invoke(Money - was, tip);
     }
 
     /// <summary>For a state of states.txt: so much is in it.</summary>
@@ -60,7 +63,7 @@ public sealed class Bought(string what, string? file = null, string mode = "")
 /// shops.txt: what gas costs for a liter, how many liters count as a tank at every gas station, a repair for each percent of damage, by the file of the car, and each of the mods, by its name there. And what the prices are counted in: what a delivery of a minute pays, and how much more a longer one does.
 /// Gas and repairs cost a player less at a shop the more they bought there: Share.
 /// </summary>
-public sealed record ShopPrices(int Gas, double Tank, Dictionary<string, int> Repairs, Dictionary<string, int> Mods, Stories.MinutePay Delivery)
+public sealed record ShopPrices(int Gas, double Tank, Dictionary<string, int> Repairs, Dictionary<string, int> Mods, Stories.MinutePay Delivery, Stories.TipPay Tip)
 {
     /// <summary>Throws a FormatException that names the line.</summary>
     public static ShopPrices Parse(string text)
@@ -70,6 +73,7 @@ public sealed record ShopPrices(int Gas, double Tank, Dictionary<string, int> Re
         var repairs = new Dictionary<string, int>();
         var mods = new Dictionary<string, int>();
         Stories.MinutePay? delivery = null;
+        Stories.TipPay? tip = null;
         int number = 0;
         foreach (var raw in text.Split('\n'))
         {
@@ -80,15 +84,23 @@ public sealed record ShopPrices(int Gas, double Tank, Dictionary<string, int> Re
             if (words is ["gas", var liter]) gas = Yen(liter);
             else if (words is ["tank", var liters]) tank = double.TryParse(liters, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double l) && l > 0 ? l : throw new FormatException($"shops.txt, line {number}: a tank is a number of liters above 0, not '{liters}'");
             else if (words is ["delivery", var minute, var more]) delivery = new(Yen(minute), int.TryParse(more, NumberStyles.None, CultureInfo.InvariantCulture, out int percent) ? percent : throw new FormatException($"shops.txt, line {number}: what a further minute adds is a whole number of percent, not '{more}'"));
+            else if (words is ["tip", var share, var times, var longer])
+            {
+                FormatException Not(string what, string word) => new($"shops.txt, line {number}: {what}, not '{word}'");
+                tip = new(int.TryParse(share, NumberStyles.None, CultureInfo.InvariantCulture, out int of) ? of : throw Not("a tip is a whole number of percent of the pay", share),
+                    double.TryParse(times, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double t) && t > 0 ? t : throw Not("the time for a tip is so many times that of the way, a number above 0", times),
+                    int.TryParse(longer, NumberStyles.None, CultureInfo.InvariantCulture, out int seconds) ? seconds : throw Not("what the time for a tip has on top is a whole number of seconds", longer));
+            }
             else if (words is ["repair", var car, var percent]) repairs[$"cars/{car}.txt"] = Yen(percent);
             else if (words is ["mod", var mod, var price]) mods[CityCelTest.Mods.All.Any(m => m.Id == mod) ? mod : throw new FormatException($"shops.txt, line {number}: there is no mod '{mod}'")] = Yen(price);
-            else throw new FormatException($"shops.txt, line {number}: write gas <yen>, tank <liters>, delivery <yen> <percent>, repair <car> <yen>, or mod <name> <yen>");
+            else throw new FormatException($"shops.txt, line {number}: write gas <yen>, tank <liters>, delivery <yen> <percent>, tip <percent> <times> <seconds>, repair <car> <yen>, or mod <name> <yen>");
         }
         if (gas == null) throw new FormatException("shops.txt has no price of gas");
         if (tank == null) throw new FormatException("shops.txt has no liters of a tank");
         foreach (var (id, _, _) in CityCelTest.Mods.All) if (!mods.ContainsKey(id)) throw new FormatException($"shops.txt has no price of the mod {id}");
         if (delivery == null) throw new FormatException("shops.txt has no pay of a delivery");
-        return new(gas.Value, tank.Value, repairs, mods, delivery.Value);
+        if (tip == null) throw new FormatException("shops.txt has no tip of a delivery");
+        return new(gas.Value, tank.Value, repairs, mods, delivery.Value, tip.Value);
     }
 
     /// <summary>
