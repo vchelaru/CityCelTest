@@ -37,6 +37,22 @@ public class NightPictureTests
         Assert.True(code == 0 && text.Split(' ').Max(int.Parse) < 5, text);                // up to 1, and 32 to 38 in four of the five views with the pixel at the edge
     }
 
+    /// <summary>
+    /// The picture of the lamp light held no ground more than 64 m below the eye: from a plane about 74 m above a town, the light under all its lamps went out at once (issue 103).
+    /// From any height it lies on as much of the town as from 50 m, so on fewer pixels only as the town gets smaller.
+    /// </summary>
+    [Fact]
+    public void Lamps_light_the_ground_below_a_plane_at_any_height()
+    {
+        using var f = new Folder(File.ReadAllText(Path.Combine(Folder.Real, "Tests", "tiny_town.txt")), here: false);
+        var (text, code) = f.Draw("lamp-high");
+        Assert.True(code == 0, text);
+        var lit = text.Split(' ').Select(int.Parse).ToArray();
+        Assert.True(lit[0] > 2000, text);
+        float[] high = [50, 70, 150, 600];                                                 // as in LampHigh
+        for (int i = 1; i < lit.Length; i++) Assert.True(lit[i] * MathF.Pow(high[i] / high[0], 2) > lit[0] * .5f, text);
+    }
+
     /// <summary>The faces of the rock beside a road only look turned. Each of them was lit or dark as if it were, in cut-off pieces.</summary>
     [Fact]
     public void Headlights_lie_on_broken_rock_as_on_a_flat_wall()

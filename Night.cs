@@ -69,6 +69,7 @@ sealed class NightLights : IDisposable
 {
     const int Size = 1024, Parts = 3;        // of the picture of the light on the ground: as wide as it says below, a quarter and a sixteenth of that, side by side
     const float Wide = 512;                  // meters
+    const float Below = -500;                // in the picture where no light is: a height under every ground (times 128 m, from the height that the eye gives), so that the ground of a lamp far below a plane is still above it
     static readonly BlendState Most = new() { ColorBlendFunction = BlendFunction.Max, AlphaBlendFunction = BlendFunction.Max, ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One, AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One };
     static readonly Color Warm = new(255, 226, 168), Sodium = new(255, 212, 150), Cool = new(196, 240, 255), Beam = new(255, 244, 200), Fire = new(255, 150, 62), Ahead = new(238, 255, 186);
 
@@ -480,7 +481,7 @@ sealed class NightLights : IDisposable
         }
         if (!Night.Pools) return draws;
         _device.SetRenderTarget(_map);
-        _device.Clear(Color.Transparent);
+        _device.Clear(ClearOptions.Target, new Vector4(0, 0, 0, Below), 1, 0);
         _device.BlendState = Most;
         _device.DepthStencilState = DepthStencilState.None;
         _device.RasterizerState = RasterizerState.CullNone;
