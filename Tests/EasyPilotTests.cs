@@ -496,6 +496,22 @@ public class EasyPilotTests(ITestOutputHelper output)
         Assert.True(Keys(f, ref keys, 10, p => p.Latest.Height > 15));
     }
 
+    /// <summary>Let go in a dive above the ground, it levels off or lands softly, and is no crash.</summary>
+    [Theory, InlineData(6), InlineData(10), InlineData(20)]
+    public void Let_go_above_the_ground_it_is_no_crash(float above)
+    {
+        foreach (var engine in new[] { EngineStep.Off, EngineStep.Low, EngineStep.Full })
+        {
+            var f = Flying(new Ground(Surface.Grass), 100, 55);
+            var keys = new PlaneKeys { Engine = engine, Nose = -1 };
+            Assert.True(Keys(f, ref keys, 60, p => EasyPilot.Clear(p, p.Below) < above));
+            keys.Nose = 0;
+            Keys(f, ref keys, 15);
+            output.WriteLine($"{engine}, let go at {above} m: {EasyPilot.Clear(f.Plane, f.Plane.Below):F1} m, hit {f.Hit}");
+            Assert.Null(f.Hit);
+        }
+    }
+
     /// <summary>A plain that becomes a mountain at x = 1000.</summary>
     sealed class Mountain(float steep) : IWorld
     {
