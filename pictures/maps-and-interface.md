@@ -4,6 +4,9 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-maps-and-interface/mirror-back.jpg"><img src="2027-01-02-maps-and-interface/mirror-back.jpg" width="480" alt="The rear-view mirror is back in reverse, and the view no longer snaps to the back (DirectX build)"></a><br>
+The rear-view mirror is back in reverse, and the view no longer snaps to the back (DirectX build)
+
 <a href="2027-01-02-maps-and-interface/clock-money-gain-steps.jpg"><img src="2027-01-02-maps-and-interface/clock-money-gain-steps.jpg" width="480" alt="Money comes in: the plate opens, the line appears, stands 2 seconds, is counted over, goes, and the plate closes"></a><br>
 Money comes in: the plate opens, the line appears, stands 2 seconds, is counted over, goes, and the plate closes
 

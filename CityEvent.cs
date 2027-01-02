@@ -349,6 +349,7 @@ public sealed partial class CityGame
         // under a notice, also one of two lines
         float top = NoticeTop + 58;
         if (_noticePlate is var (notice, _) && notice.Visible) top = Math.Max(top, NoticeTop + notice.GetAbsoluteHeight() + 6);
+        top = Math.Max(top, _mirror.Bottom);                                    // and under the mirror while that is there
         if (all.Y != top) all.Y = top;
         Hud.Draw(EventPlateLayer, picture);
     }

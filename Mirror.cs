@@ -61,6 +61,8 @@ public sealed class Mirror : IDisposable
 
     public void Step(in CarState car, float seconds) => _slide.Step(car.Gear < 0, seconds);
     public void Away() => _slide.Away();
+    /// <summary>Where the frame ends, in 1/720 of the window's height from its top: what stands below the mirror begins there. 0 or less without the mirror.</summary>
+    public float Bottom => _slide.Share > 0 ? _frame.Y + _frame.Height : 0;
 
     /// <summary>Before the normal view. far: where that one ends, and so this one, or clouds would fade into the sky at another distance. covered: something else is open that takes its place.</summary>
     public void Draw(CelRenderer renderer, Batch[] batches, Batch own, in CarState car, CarValues values, EffectBuffers effects, SpotCircles circles, System.Numerics.Vector2 origin, float far, bool covered)
