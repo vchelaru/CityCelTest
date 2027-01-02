@@ -1201,10 +1201,11 @@ float3 UnderLamps(float3 world, float3 n, float3 painted, float3 color, float fl
     {
         float3 d = world - BeamAt.xyz;
         float ahead = dot(d.xy, BeamWay.xy), side = dot(d.xy, float2(-BeamWay.y, BeamWay.x)), up = d.z - ahead * BeamWay.z;
-        // long drops inside each other that all begin at the bumper, the shortest one the brightest. They end in a line on what stands ahead
-        float x = max(ahead, .05), y = max(abs(side) - .5, 0) / (.27 * x) + OneLamp(side, x, BeamAt.w);
-        float f = 1 - x / max(1 - y * y, .001) / BeamReach;
-        f = min(f, (.35 + ahead * .055 - up) * 2) * max(step(dot(n, d), 0), step(flat_, -.5)) * step(.02, ahead);
+        // long drops inside each other that all begin at the bumper, the shortest one the brightest. Their upper side is as round as
+        // their end: a flat top made a rectangle on a wall, and a straight edge across a road that rises
+        float x = max(ahead, .05), y = max(abs(side) - .5, 0) / (.27 * x) + OneLamp(side, x, BeamAt.w), z = max(up, 0) / (.35 + .055 * x);
+        float f = 1 - x / max(1 - y * y - z * z, .001) / BeamReach;
+        f *= max(step(dot(n, d), 0), step(flat_, -.5)) * step(.02, ahead);
         // nothing gets past the first thing in the way, see HeadlightShade.cs
         float way = side / (max(ahead, 0) + 1);
         f *= step(ahead + 1, tex2D(FreeSampler, float2(way / 2.2 + .5, .5)).r + .3) * step(abs(way), 1.1);
@@ -1965,8 +1966,8 @@ float4 RainColor;
 float3 RainLit(float3 p, float bright)
 {
     float3 d = p + Eye - BeamAt.xyz;
-    float ahead = dot(d.xy, BeamWay.xy), side = dot(d.xy, float2(-BeamWay.y, BeamWay.x)), y = max(abs(side) - .5, 0) / (.27 * max(ahead, .05)) + OneLamp(side, max(ahead, .05), BeamAt.w);
-    float f = min(1 - ahead / max(1 - y * y, .001) / BeamReach, (.35 + ahead * .055 - d.z + ahead * BeamWay.z) * 2) * step(.02, ahead);
+    float ahead = dot(d.xy, BeamWay.xy), side = dot(d.xy, float2(-BeamWay.y, BeamWay.x)), y = max(abs(side) - .5, 0) / (.27 * max(ahead, .05)) + OneLamp(side, max(ahead, .05), BeamAt.w), z = max(d.z - ahead * BeamWay.z, 0) / (.35 + .055 * max(ahead, .05));
+    float f = (1 - ahead / max(1 - y * y - z * z, .001) / BeamReach) * step(.02, ahead);
     float night = saturate((.7 - RainColor.g) * 5), lit = saturate(f * 4) * BeamWay.w * night;
     return lerp(RainColor.rgb * lerp(1, max(bright, 1), night), float3(1, .96, .78), lit * .8);
 }
