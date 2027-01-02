@@ -2,6 +2,17 @@
 
 [All topics](README.md)
 
+## 2027-01-01
+
+<a href="2027-01-01-clouds/cloud-haze-day-car.jpg"><img src="2027-01-01-clouds/cloud-haze-day-car.jpg" width="480" alt="A downpour at 14:00 from a car: the clouds overhead are behind the rain&#x27;s haze now"></a><br>
+A downpour at 14:00 from a car: the clouds overhead are behind the rain's haze now
+
+<a href="2027-01-01-clouds/cloud-haze-day-plane.jpg"><img src="2027-01-01-clouds/cloud-haze-day-plane.jpg" width="480" alt="The same view at 14:00 in a downpour: clouds fade as the land does"></a><br>
+The same view at 14:00 in a downpour: clouds fade as the land does
+
+<a href="2027-01-01-clouds/cloud-haze-night.jpg"><img src="2027-01-01-clouds/cloud-haze-night.jpg" width="480" alt="Clouds in a downpour at night, from the plane, before and after they take the haze of the rain for their distance (mark 127)"></a><br>
+Clouds in a downpour at night, from the plane, before and after they take the haze of the rain for their distance (mark 127)
+
 ## 2026-12-30
 
 <a href="2026-12-30-clouds/mark73-before-after.jpg"><img src="2026-12-30-clouds/mark73-before-after.jpg" width="480" alt="Mark 73: in light rain the sky has the haze too, and no cloud is brighter than it"></a><br>

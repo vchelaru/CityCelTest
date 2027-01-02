@@ -143,7 +143,7 @@ public sealed class Clouds : IDisposable
     {
         var air = FarAir.Values(haze);
         _onSky.SetValue(new Vector2(OnSky, _plan.SkyVeil * Rains(Sky.Stormy)));
-        _wet.SetValue(new Vector4(air.X, air.Y, air.Z * Wet, _plan.Veil));
+        _wet.SetValue(new Vector3(air.X, air.Y, air.Z * Wet));
         var (way, longer) = Way(sun);
         origin -= Drifted;
         _from.SetValue(new Vector4(CloudField.Wrap(origin.X) / CloudField.Tile, CloudField.Wrap(origin.Y) / CloudField.Tile, 1 / CloudField.Tile, Sky.Foot + Middle));

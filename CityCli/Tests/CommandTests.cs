@@ -558,6 +558,8 @@ public class CommandTests
         var read = marks[1].Weather!;
         Assert.Equal((.43f, .58f, .52f, .71f, .6f, new System.Numerics.Vector2(1234.5f, 77)), (read.Sky.Much, read.Sky.Rain, read.Falls, read.Damp, read.Washed, read.Drifted));
         Assert.Equal(new MarkWeather.Flash(.79f, 911, false, true), read.Flashes.Single());
+        // the haze that the rain makes of it, which clouds and land fade into (mark 127)
+        Assert.True(read.Shown is { } shown && Math.Abs(shown.Most - haze.Shown.Most) < .001f && Math.Abs(shown.Deep - haze.Shown.Deep) < .1f && shown.Most > read.Haze.Most, text[1]);
     }
 
     /// <summary>Which kind falls and how hard, in the line of a mark and in a recording. A line from before there was hail reads as rain.</summary>
