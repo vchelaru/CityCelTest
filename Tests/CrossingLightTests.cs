@@ -41,4 +41,21 @@ public class CrossingLightTests
                 Assert.DoesNotContain(lights, p => (p.X - x) * (p.X - x) + (p.Y - y) * (p.Y - y) < street.Half * street.Half);
             }
     }
+
+    /// <summary>The blue lamp stayed on until the red one came. As in Japan the yellow one in the middle is lit between them, for both roads.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_light_goes_from_blue_over_yellow_to_red(bool vertical)
+    {
+        var x = new Traffic.Crossing(130, -70, true, false, 0);
+        var seen = new List<(Traffic.Lamp Lamp, double Since)>();
+        for (double t = 0; t < 120; t += .25) if (seen.Count == 0 || seen[^1].Lamp != x.Lamp(t, vertical)) seen.Add((x.Lamp(t, vertical), t));
+        Assert.True(seen.Count > 6);
+        for (int i = 1; i < seen.Count; i++)
+            Assert.Equal(seen[i - 1].Lamp switch { Traffic.Lamp.Blue => Traffic.Lamp.Yellow, Traffic.Lamp.Yellow => Traffic.Lamp.Red, _ => Traffic.Lamp.Blue }, seen[i].Lamp);
+        for (int i = 2; i < seen.Count; i++) if (seen[i - 1].Lamp == Traffic.Lamp.Yellow) Assert.Equal(5, seen[i].Since - seen[i - 1].Since);
+        // cars may start only at blue, and nobody has to have stopped before red
+        for (double t = 0; t < 120; t += .25) Assert.Equal((x.Green(t, vertical), x.Blue(t, vertical)), (x.Lamp(t, vertical) == Traffic.Lamp.Blue, x.Lamp(t, vertical) != Traffic.Lamp.Red));
+    }
 }

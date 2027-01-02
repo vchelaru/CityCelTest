@@ -8,13 +8,11 @@ using Flat3 = System.Numerics.Vector3;
 namespace CityCelTest;
 
 /// <summary>
-/// The plane that the player can change to from the car. It flies by PlanePhysics. The car is carried along, unseen, see Car.Carried: so the land, the traffic, the weather and the map go by the plane without knowing of it.
+/// The plane that the player can choose with G, as another car. It flies by PlanePhysics. The car is carried along, unseen, see Car.Carried: so the land, the traffic, the weather and the map go by the plane without knowing of it.
 /// A crash is never shown: PlaneAhead sees it coming, the picture is black before, and then the plane stands whole where this flight began. PLANE.md has what was decided.
 /// </summary>
 public sealed partial class CityGame
 {
-    public const Keys PlaneKey = Keys.L;
-    public const Buttons PlaneButton = Buttons.B;
     const float Foresees = .75f, BlackBefore = .12f;         // s ahead that it looks for a crash, and that the picture is black before one
     const float StaysBlack = .4f, PlaneComesBack = .8f;      // s
     const float MostWind = 8;                                // m/s that the plane feels: in a storm it would be blown away where it stands
@@ -27,10 +25,12 @@ public sealed partial class CityGame
         public readonly Airplane Plane = plane;
         public readonly PlaneAhead Ahead = new(plane.Values);
         public EasyPilot Pilot;
-        public Stick Stick;
+        public PlaneKeys Keys;
+        public Stick Stick;                                             // what they came to in the last step
         public (Flat Position, float Heading, float Height) Home;       // where the plane stood last, in the world: there it stands again after a crash
         public (Flat Position, float Heading, float Height) CarLeft;    // where the player left the car
         public long Steps;
+        public float Pushed;                                            // m that something solid wanted to move it in a step, the most since the last line of the recording
         public float Prop, PropBefore;
         public float Darkens;                                           // how much darker it gets in a second, once a crash is coming
         public float Black;                                             // s that it is black already
@@ -53,14 +53,16 @@ public sealed partial class CityGame
     /// <summary>For tests: ms and frames that the search for its place took, m free ahead of it, and m from the car.</summary>
     internal (double Took, int Frames, float Free, float Away) PlaneFound;
     PlaneState PlaneNow => _flight!.Plane.At(_car.Share);
+    /// <summary>m above the sea, of the wheels, for the dial: in level flight it stays, whatever the land below does.</summary>
+    internal float PlaneOverSea => _flight is { } f ? PlaneNow.Height - f.Plane.Stands : 0;
     /// <summary>m above the ground, of the wheels.</summary>
     internal float PlaneHeight => _flight is { } f ? Math.Max(PlaneNow.Height - f.Plane.Stands - f.Plane.Below.Height, 0) : 0;
 
     // ------------------------------------------------------------ changing
-    /// <summary>What L and B do.</summary>
-    internal void ChangePlane()
+    /// <summary>The plane was chosen, see CarChoice.cs.</summary>
+    void ToPlane()
     {
-        if (_flight != null) { if (_planeDark == 0) ToCar(); return; }
+        if (_flight != null) return;
         if (EventOff(Online.Held.Car)) return;
         if (_story.Playing != null) { Notify("First finish this quest, or leave it with Esc", "plane quest"); return; }
         if (_planeSearch != null) return;
@@ -70,7 +72,7 @@ public sealed partial class CityGame
     IEnumerator<object?>? _planeSearch;
     const double SearchesEach = 6;                                      // ms in a frame
 
-    /// <summary>After L: looks for a place in the next frames, some ms in each, and then the player is in the plane.</summary>
+    /// <summary>Looks for a place in the next frames, some ms in each, and then the player is in the plane.</summary>
     IEnumerable<object?> PlaceForPlane()
     {
         var (s, origin, near, scene) = (_car.Latest, _origin, _near, _scene);
@@ -97,6 +99,9 @@ public sealed partial class CityGame
         }
         var left = _car.Latest;
         ShowCars(false);
+        // a hit that isn't shown yet is the car's: what falls off lies beside it and not below the plane
+        Finish();
+        if (_hits.Count > 0) { Dress(); Finish(); }
         _flight = new(new(PlaneValues.Cessna172, _car.World)) { CarLeft = (left.InWorld, left.Heading, left.Height) };
         StandPlane((found.Position + (origin - _origin), found.Heading, found.Height));
         _car.Carried = Carry;
@@ -114,7 +119,7 @@ public sealed partial class CityGame
         var f = _flight!;
         f.Plane.World = _car.World;
         f.Plane.Place(spot.Position, spot.Heading, spot.Height, _origin);
-        (f.Pilot, f.Stick, f.Darkens, f.Black, f.Gone) = (default, default, 0, 0, false);
+        (f.Pilot, f.Keys, f.Stick, f.Darkens, f.Black, f.Gone) = (default, default, default, 0, 0, false);         // the engine is off
         f.Home = (f.Plane.Latest.InWorld, spot.Heading, spot.Height);
         _put++;
         _effects.Clear();
@@ -122,12 +127,15 @@ public sealed partial class CityGame
         float low = p.Height - f.Plane.Stands;
         _rise.Place(low, 0);
         _lookYaw = spot.Heading;
+        Orbit(float.PositiveInfinity);
+        _ride.Placed();
         _rays.Jump();
     }
 
-    /// <summary>On the ground the car stands where the plane was. In the air, it is where the player left it.</summary>
-    void ToCar()
+    /// <summary>to: which car. On the ground it stands where the plane was. In the air, it is where the player left the one before.</summary>
+    void ToCar(int to)
     {
+        if (_planeDark > 0) return;                                     // a crash comes: the plane stands again first
         var f = _flight!;
         bool lands = PlaneHeight < 2;
         var s = f.Plane.Latest;
@@ -135,17 +143,19 @@ public sealed partial class CityGame
         if (lands)
         {
             LeavePlane();
-            var spot = CarSwap.Spot(_car, _car.Values);
+            var spot = CarSwap.Spot(_car, _cars[to].Values);
+            if (to != _driven) TakeNoted(to);
             var (at, heading) = spot is { } free ? (free.Position, free.Heading) : LaneSpots.Nearest(Region, _world, _car.Values, s.InWorld);
             Put(at, heading, "plane", spot?.Height);
         }
-        else BeginJump(ToLeftCar(f.CarLeft));
+        else BeginJump(ToLeftCar(f.CarLeft, to));
     }
 
     /// <summary>Under the dark cover of a jump: the land there may have to be made again. Something else may stand there by now.</summary>
-    IEnumerable<(Flat Position, float Heading, float? Height)?> ToLeftCar((Flat Position, float Heading, float Height) left)
+    IEnumerable<(Flat Position, float Heading, float? Height)?> ToLeftCar((Flat Position, float Heading, float Height) left, int to)
     {
-        while (!Comes(left.Position)) yield return null;
+        while (!Comes(left.Position) || to != _driven && Cover < 1) yield return null;
+        if (to != _driven) TakeNoted(to);                               // nobody sees the plane change its dials
         var there = new Car(_car.Values, _car.World, _car.Handling) { Things = _car.Things };
         there.Place(left.Position, left.Heading, left.Height);
         if (CarSwap.Spot(there, _car.Values) is { } spot) yield return (spot.Position, spot.Heading, spot.Height);
@@ -166,16 +176,21 @@ public sealed partial class CityGame
     }
 
     // ------------------------------------------------------------ flying
-    /// <summary>The keys and the gamepad. Pulled back, the stick lifts.</summary>
-    static Stick StickOf(KeyboardState keys, GamePadState pad, float deadZone)
+    /// <summary>The keys and the gamepad: S W and the stick pulled or pushed for the nose. Arrow up and down: the engine.</summary>
+    static void Hold(ref PlaneKeys held, float lever, KeyboardState keys, KeyboardState last, GamePadState pad, float deadZone)
     {
-        float Axis(Keys plus, Keys other, Keys minus, Keys otherMinus) => (keys.IsKeyDown(plus) || keys.IsKeyDown(other) ? 1 : 0) - (keys.IsKeyDown(minus) || keys.IsKeyDown(otherMinus) ? 1 : 0);
+        float Axis(Keys plus, Keys minus) => (keys.IsKeyDown(plus) ? 1 : 0) - (keys.IsKeyDown(minus) ? 1 : 0);
         float Stick(float v) => MathF.Abs(v) <= deadZone ? 0 : MathF.Sign(v) * (MathF.Abs(v) - deadZone) / (1 - deadZone);
-        float climb = Axis(Keys.Down, Keys.Down, Keys.Up, Keys.Up), turn = Axis(Keys.A, Keys.Left, Keys.D, Keys.Right);
         float Trigger(float v) => v < .05f ? 0 : v;
-        return new(climb != 0 ? climb : -Stick(pad.ThumbSticks.Left.Y), turn != 0 ? turn : -Stick(pad.ThumbSticks.Left.X),
-            keys.IsKeyDown(Keys.W) ? 1 : Trigger(pad.Triggers.Right), keys.IsKeyDown(Keys.S) ? 1 : Trigger(pad.Triggers.Left));
+        if (keys.IsKeyDown(Keys.Up) && last.IsKeyUp(Keys.Up)) held.More();
+        if (keys.IsKeyDown(Keys.Down) && last.IsKeyUp(Keys.Down)) held.Less(lever);
+        held.Brakes = keys.IsKeyDown(Keys.Down);
+        (held.Nose, held.Turn) = (Axis(Keys.S, Keys.W), Axis(Keys.A, Keys.D));
+        held.Pad = new(-Stick(pad.ThumbSticks.Left.Y), -Stick(pad.ThumbSticks.Left.X), Trigger(pad.Triggers.Right), Trigger(pad.Triggers.Left));
     }
+
+    /// <summary>Radians per second of the propeller as it is drawn. Without gas it stands, which the others see too: they are told the throttle.</summary>
+    static float PropTurns(float throttle) => Idles * Math.Clamp(throttle * 10, 0, 1) + Turns * Math.Clamp(throttle, 0, 1);
 
     /// <summary>One step of the plane, in place of one of the car.</summary>
     Car.Carriage Carry(float dt)
@@ -186,6 +201,7 @@ public sealed partial class CityGame
         if (!f.Gone)
         {
             plane.Wind = _car.Wind.Length() is var blows && blows > MostWind ? _car.Wind * (MostWind / blows) : _car.Wind;
+            f.Stick = f.Keys.Next(plane.Rolls, plane.Latest.Velocity.Length(), f.Pilot.Lever, dt);
             var near = plane.World.From(plane.Latest.Origin);
             Func<PlaneState, bool>? meets = _car.Things is { } things && PlaneHeight < 12 ? s => s.Velocity.Length() > PlaneAhead.Hard && PlaneSpot.Meets(things, s, plane.Values) : null;
             if (f.Darkens == 0 && f.Steps % 4 == 0 && f.Ahead.Hits(plane, f.Pilot, f.Stick, near, Foresees, meets) is { } left) Crash(left, "ahead");
@@ -193,6 +209,7 @@ public sealed partial class CityGame
             if (plane.Latest.Height > Highest) f.Stick = f.Stick with { Climb = Math.Min(f.Stick.Climb, -.1f) };
             plane.Next(f.Pilot.Fly(plane, f.Stick, ground, dt));
             f.Steps++;
+            Session?.Flies(f.Keys, f.Stick, f.Pilot, plane);
             // what it didn't see coming, as when the stick is thrown about right before a wall: black at once, so that the picture never has it
             float sinks = 0;
             foreach (var w in plane.Wheels) sinks = Math.Max(sinks, w.Sinks);
@@ -204,18 +221,20 @@ public sealed partial class CityGame
                 (_planeDark, f.Gone, f.Darkens) = (1, true, 1);
             }
             plane.Aside(aside);
+            f.Pushed = Math.Max(f.Pushed, aside.Length());
             if (f.Darkens > 0 && (_planeDark = Math.Min(_planeDark + f.Darkens * dt, 1)) == 1) f.Gone = true;
             var s = plane.Latest;
             if (s.Velocity.Length() < .5f && plane.Wheels[1].Load > 0 && plane.Wheels[2].Load > 0 && f.Darkens == 0) f.Home = (s.InWorld, s.Heading, ground.Height);
-            (f.PropBefore, f.Prop) = (f.Prop, f.Prop + (Idles + Turns * s.Throttle) * dt);
+            (f.PropBefore, f.Prop) = (f.Prop, f.Prop + PropTurns(s.Throttle) * dt);
             if (f.Steps % 120 == 0)
-                Session?.Note(FormattableString.Invariant($"plane at={s.InWorld.X:F1},{s.InWorld.Y:F1},{s.Height:F1} speed={plane.Air.Speed:F1} climbs={s.Velocity.Z:F1} bank={s.BankLeft:F2} nose={s.NoseUp:F2} lever={f.Pilot.Lever:F2} stick={f.Stick.Climb:F1},{f.Stick.Turn:F1},{f.Stick.Power:F1},{f.Stick.Slow:F1}"));
+                Session?.Note(FormattableString.Invariant($"plane at={s.InWorld.X:F1},{s.InWorld.Y:F1},{s.Height:F1} speed={plane.Air.Speed:F1} climbs={s.Velocity.Z:F1} bank={s.BankLeft:F2} nose={s.NoseUp:F2} engine={f.Keys.Engine?.ToString().ToLowerInvariant() ?? "none"} lever={f.Pilot.Lever:F2} stick={f.Stick.Climb:F1},{f.Stick.Turn:F1},{f.Stick.Power:F1},{f.Stick.Slow:F1} camera={_planeCamera.Held} eye={EyeFromCar.X:F1},{EyeFromCar.Y:F1},{EyeFromCar.Z:F1} pushed={f.Pushed:F2}"));
+            if (f.Steps % 120 == 0) f.Pushed = 0;
         }
         var now = plane.Latest;
         return new(now.Position, now.Origin, now.Height - plane.Stands, now.Heading, f.Gone ? default : now.Velocity, f.Gone ? 0 : Flat3.Transform(now.Turning, now.Attitude).Z);
     }
 
-    void Crash(float left, string how)
+    internal void Crash(float left, string how)
     {
         _flight!.Darkens = 1 / Math.Max(left - BlackBefore, .05f);
         var s = _flight.Plane.Latest;
@@ -296,7 +315,7 @@ public sealed partial class CityGame
     void ShowPlaneOf(int number, Other o)
     {
         var p = o.Now;
-        o.Prop = (o.Prop + (Idles + Turns * Math.Clamp(p.Spin, 0, 1)) * (float)Math.Clamp(_partyTime - o.PropAt, 0, .1)) % MathF.Tau;
+        o.Prop = (o.Prop + PropTurns(p.Spin) * (float)Math.Clamp(_partyTime - o.PropAt, 0, .1)) % MathF.Tau;
         o.PropAt = _partyTime;
         var turn = System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitZ, p.Heading) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitY, p.Pitch) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitX, p.Roll);
         PlaneLookOf(number).Put(new(new((float)(p.X - _origin.X), (float)(p.Y - _origin.Y), p.Height + PlaneStands), turn, Math.Clamp(p.Stands.X, -1, 1), Math.Clamp(p.Stands.Y, -1, 1), Math.Clamp(p.WheelAngle, -1, 1), p.Held, o.Prop),

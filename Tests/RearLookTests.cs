@@ -1,7 +1,9 @@
+using System.Numerics;
+using CarPhysics;
 using CityCelTest;
 using Xunit;
 
-/// <summary>When the driving camera looks back by itself, and how it turns there. Speeds in m/s, angles in degrees to the left.</summary>
+/// <summary>When the driving camera looks back by itself, and that it is there in one frame. Speeds in m/s, angles in degrees to the left.</summary>
 public class RearLookTests
 {
     const float Fastest = 20 / 3.6f;
@@ -18,7 +20,7 @@ public class RearLookTests
             float most = 0;
             for (int i = 0; i < MathF.Round(seconds * rate); i++)
             {
-                Rear.Step(gear, speed, sideways, Fastest, 1 / rate);
+                Rear.Step(gear, speed, sideways, Fastest, gear < 0, 1 / rate);
                 Swing.Turn(right, ahead, 1 / rate, Rear.On);
                 most = Math.Max(most, MathF.Abs(Angle));
             }
@@ -30,19 +32,17 @@ public class RearLookTests
     [InlineData(20)]
     [InlineData(60)]
     [InlineData(240)]
-    public void Rolling_backward_for_half_a_second_turns_the_view_back_at_any_frame_rate_and_driving_ahead_turns_it_again(float rate)
+    public void Rolling_backward_for_a_quarter_of_a_second_cuts_the_view_to_the_back_at_any_frame_rate_and_driving_ahead_cuts_it_again(float rate)
     {
         var car = new Drive(rate);
-        Assert.Equal(0, car.Go(-1, -2, .45f));
-        car.Go(-1, -2, .2f);
-        Assert.InRange(car.Angle, 20, 90);                       // it began .15 s ago, or up to a frame more
-        car.Go(-1, -2, .6f);
-        Assert.InRange(car.Angle, 170, 180);
+        Assert.Equal(0, car.Go(-1, -2, .2f));
+        car.Go(-1, -2, .05f);                                    // the frame in which the wait is over
+        Assert.Equal(180, car.Angle, .01f);
         car.Go(-1, 0, 5);                                        // it stands
         Assert.Equal(180, car.Angle, .01f);
-        car.Go(1, 2, .45f);
+        car.Go(1, 2, .2f);
         Assert.Equal(180, car.Angle, .01f);
-        car.Go(1, 2, 2);
+        car.Go(1, 2, .05f);
         Assert.Equal(0, car.Angle);
     }
 
@@ -55,16 +55,52 @@ public class RearLookTests
         Assert.Equal(0, Math.Max(most, car.Go(-1, 0, 3)));
     }
 
+    sealed class Level : IWorld
+    {
+        public Vector2 PushOut(Vector2 c, float r) => default;
+        public (float, Surface) GroundAt(Vector2 p) => (0, Surface.Road);
+    }
+
+    /// <summary>The real car brakes to a stop, and the brake stays down a little longer, so it begins to roll back in reverse gear. then: the throttle after that.</summary>
+    [Theory]
+    [InlineData("kei", 0)]
+    [InlineData("kei", 1)]
+    [InlineData("super", 0)]              // the quickest in reverse
+    [InlineData("super", 1)]
+    public void A_brake_let_go_a_moment_after_the_stop_turns_nothing(string name, float then)
+    {
+        var values = CarValues.Parse(Recording.Read("cars", name + ".txt"));
+        var car = new Car(values, new Level(), Handling.Parse(Recording.Read("handling.txt")));
+        car.Place(Vector2.Zero, 0);
+        var rear = new RearLook();
+        float back = 0;
+        void Go(float throttle, float seconds)
+        {
+            for (int i = 0; i < seconds * 60; i++)
+            {
+                car.Advance(new(throttle, 0), 1 / 60f);
+                rear.Step(car.State.Gear, car.State.Speed, 0, values.ReverseSpeed / 3.6f, throttle < 0, 1 / 60f);
+                back = Math.Min(back, car.State.Speed);
+                Assert.False(rear.On);
+            }
+        }
+        Go(1, 1.5f);
+        for (int i = 0; i < 600 && car.State.Speed > .02f; i++) Go(-1, 1 / 60f);
+        Go(-1, .2f);
+        Go(then, 2);
+        Assert.True(back < -.3f, "it never rolled back");
+    }
+
     [Fact]
     public void A_three_point_turn_with_short_rolls_keeps_the_view()
     {
         var car = new Drive();
-        for (int i = 0; i < 4; i++) Assert.Equal(0, Math.Max(car.Go(-1, -1.5f, .4f), car.Go(1, 1.5f, .4f)));
+        for (int i = 0; i < 4; i++) Assert.Equal(0, Math.Max(car.Go(-1, -1.5f, .2f), car.Go(1, 1.5f, .2f)));
         car.Go(-1, -1.5f, 2);
         for (int i = 0; i < 4; i++)
         {
-            car.Go(1, 1.5f, .4f);
-            car.Go(-1, -1.5f, .4f);
+            car.Go(1, 1.5f, .2f);
+            car.Go(-1, -1.5f, .2f);
             Assert.Equal(180, car.Angle, .01f);
         }
     }

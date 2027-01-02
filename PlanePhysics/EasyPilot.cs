@@ -21,8 +21,13 @@ public struct EasyPilot
     public const float LiftsOff = 28;
     const float MostAttack = .235f;              // radians: the wing stalls from about .29 on
     const float Lands = 10;                      // m above the ground, below which it adds no power by itself
+    const float Carries = 1.12f * 27.3f;         // m/s: from here on the wing carries it, with some to spare
+    const float Banks = 8;                       // m above the ground, below which it banks less when it starts and lands
+    const float Early = 4;                       // m more than a turn needs: a hill is steeper soon than it is right below
     const float GetsTo = 20;                     // m: gas alone takes it up to here
     const float Helps = 1.5f;                    // m/s²: on the ground with full gas, and fading out above it. With the engine alone it needs 300 m, more than most places have
+    /// <summary>m/s² more at full power while the stick is pulled: it climbs at 9 degrees instead of the 5 of the real plane. Level flight gets nothing of it.</summary>
+    public const float ClimbHelps = .7f;
     const float Leans = 2.2f;                    // m/s² to the side in a turn on the ground: with more it falls onto a wing
     const float Touchdown = .7f, Rounds = .35f;  // m/s that it sinks at the ground at most, and more for each m above it
 
@@ -31,9 +36,14 @@ public struct EasyPilot
     float _holds, _more;                         // the height to hold; radians of attack that it takes more than calculated
     float _heads;                                // on the ground: where it looks without the stick
     bool _hold, _back;
+    float _rises;                                // m/s that the ground below rises, as it was a moment ago
+    bool _flew;                                  // it was well above the ground since it last rolled
+    /// <summary>In the last step, for the recording. Radians: the bank that it goes for, left above 0, and the most that speed and ground allow.</summary>
+    public float Asks { get; private set; }
+    public float Most { get; private set; }
 
     /// <summary>In the air already, with this much power.</summary>
-    public static EasyPilot Flying(float lever) => new() { Lever = lever };
+    public static EasyPilot Flying(float lever) => new() { Lever = lever, _flew = true };
 
     /// <summary>The next step of dt. ground: below the plane.</summary>
     public PilotInput Fly(Airplane plane, Stick stick, in GroundPoint ground, float dt)
@@ -41,16 +51,21 @@ public struct EasyPilot
         var s = plane.Latest;
         var v = plane.Values;
         float climb = Math.Clamp(stick.Climb, -1, 1), turn = Math.Clamp(stick.Turn, -1, 1), power = Math.Clamp(stick.Power, 0, 1), slow = Math.Clamp(stick.Slow, 0, 1);
-        bool rolls = plane.Wheels[1].Load + plane.Wheels[2].Load > 0;
+        bool rolls = plane.Wheels[1].Load + plane.Wheels[2].Load > 0 || slow > .02f && power == 0 && plane.Rolls;
         var through = s.Velocity - new Vector3(plane.Wind, 0);
         float speed = through.Length(), over = new Vector2(s.Velocity.X, s.Velocity.Y).Length();
         Lever = Math.Clamp(rolls ? power > Lever ? Math.Min(Lever + dt * 1.5f, power) : Math.Max(Lever - dt * 1.5f, power) : Lever + (power - slow) * dt * .6f, 0, 1);
 
         // ---- to the sides
-        float carries = speed / (1.12f * 27.3f), most = Math.Clamp(MathF.Acos(Math.Min(1 / Math.Max(carries * carries, 1), 1)), 15 * Degrees, Bank);
+        float carries = speed / Carries, most = Math.Clamp(MathF.Acos(Math.Min(1 / Math.Max(carries * carries, 1), 1)), 15 * Degrees, Bank);
         float clear = Clear(plane, ground);
-        if (clear < 8) most = Math.Min(most, (6 + 4 * Math.Max(clear, 0)) * Degrees);               // the wing tips stay off the ground
-        float bank = s.BankLeft, rollsLeft = (Math.Clamp(rolls ? 0 : turn * most, -most, most) - bank) * 2.2f;
+        // the wing tips stay off the ground. In a turn it keeps high enough for the bank that the player asks for, unless it is to land
+        float side = Vector2.Dot(ground.Slope, new Vector2(-s.Ahead.Y, s.Ahead.X) * MathF.Sign(turn)), needs = TipsClear(v, MathF.Abs(turn) * most, side);
+        _flew = !rolls && (_flew || clear > Banks);
+        bool keeps = _flew && slow == 0 && Lever >= .02f;
+        if (clear < (keeps ? needs : Banks)) most = Math.Min(most, Math.Max((6 + 4 * Math.Max(clear, 0)) * Degrees, keeps ? most * Math.Clamp(1 - (needs - clear), 0, 1) : 0));
+        (Asks, Most) = (rolls ? 0 : turn * most, most);
+        float bank = s.BankLeft, rollsLeft = (Asks - bank) * 2.2f;
         float fastest = Math.Max(.144f * 2 * speed / v.Span, .1f), roll = rollsLeft / fastest + (rollsLeft + s.Turning.X) * .5f;
         float yaw = Math.Clamp(-plane.Air.Slip * 4, -1, 1);
         if (rolls)
@@ -63,7 +78,8 @@ public struct EasyPilot
         }
 
         if (!rolls) _heads = s.Heading;
-        float help = power > .5f ? Helps * Math.Clamp(2 - clear / GetsTo, 0, 1) : rolls && slow > 0 && power == 0 ? -3.5f * slow : 0;      // a fast touchdown leaves little weight for the brakes
+        float help = power > .5f ? Helps * Math.Clamp(2 - clear / GetsTo, 0, 1) : rolls && slow > 0 && power == 0 ? -5 * slow : 0;      // a fast touchdown leaves little weight for the brakes
+        if (!rolls && climb > 0) help = Math.Max(help, ClimbHelps * climb * Math.Clamp(Lever * 2 - 1, 0, 1));
         bool leaves = speed > LiftsOff && (climb > .1f || power > .5f);
         float flaps = rolls || speed < 38 && (Lever < .7f || clear < GetsTo) ? 1 / 3f : 0;
         if (!rolls && Lever < .02f && slow > 0) flaps = 1;                                          // the brake in the air, when there is no more power to take
@@ -75,13 +91,15 @@ public struct EasyPilot
             _back = slow > 0 && power == 0 && (_back || ahead < .2f) && ahead < 1;
             if (_back) return new(0, roll, yaw, 0, flaps, 0, Back: slow);
             bool parks = power == 0 && over < 1.5f;
-            return new(speed > 15 && power == 0 ? .25f : 0, roll, yaw, Lever, flaps, parks ? 1 : Math.Max(slow, power == 0 ? .12f : 0), Help: help);
+            bool presses = slow > 0 && power == 0 && speed > LiftsOff;                              // onto its wheels, as long as it could fly off again
+            return new(presses ? -.15f : speed > 15 && power == 0 ? .25f : 0, roll, yaw, Lever, presses ? 0 : flaps, parks ? 1 : Math.Max(slow, power == 0 ? .12f : 0), Help: help);
         }
 
         // ---- up and down
         float up = MathF.Asin(Math.Clamp(through.Z / Math.Max(speed, 1), -1, 1));
         float gains = plane.Gains(s, speed) + Math.Max(help, 0) * s.Throttle / Gravity;                                                        // how steep it climbs at a speed that stays
-        float limit = Math.Min(Steepest, gains + (speed - (power > .5f && clear < GetsTo ? LiftsOff + .5f : Slowest)) * .03f);      // away from the ground first, then faster
+        float slowest = Math.Max(Slowest, Carries / MathF.Sqrt(MathF.Cos(turn * Bank)) + .3f);       // in a turn it stays as fast as the bank needs: pulling doesn't take the turn back
+        float limit = Math.Min(Steepest, gains + (speed - (power > .5f && clear < GetsTo ? LiftsOff + .5f : slowest)) * .03f);      // away from the ground first, then faster
         float wants;
         if (MathF.Abs(climb) > .05f) (wants, _hold) = (climb * Steepest, false);
         else
@@ -95,7 +113,10 @@ public struct EasyPilot
         if (wants > limit) { wants = limit; if (s.Height < _holds - 3) _holds = s.Height + 3; }     // it doesn't climb back alone to where it was too slow to stay
         wants = Math.Max(wants, -Math.Max(Fastest - speed, -3) * .03f);
         float rises = Vector2.Dot(ground.Slope, new(s.Velocity.X, s.Velocity.Y));
-        wants = Math.Clamp(Math.Max(wants, (rises - Touchdown - Rounds * Math.Max(clear, 0)) / Math.Max(speed, 20)), -.35f, .3f);
+        float high = clear - needs - Early, sinks = keeps && needs > 0 ? Math.Min(high * .8f, 2 * MathF.Sqrt(Math.Max(high, 0))) : Touchdown + Rounds * Math.Max(clear, 0);
+        _rises = _flew ? _rises + (rises - _rises) * Math.Min(dt / .3f, 1) : rises;
+        if (keeps && needs > 0) rises += Math.Clamp((rises - _rises) * 2, -4, 4);                   // where a valley ends the ground will rise more by the time the plane does
+        wants = Math.Clamp(Math.Max(wants, (rises - sinks) / Math.Max(speed, 20)), -.35f, .3f);
 
         float bends = Math.Clamp((wants - up) * 1.6f, -.25f, .25f);
         float load = Math.Clamp((MathF.Cos(up) + speed * bends / Gravity) / Math.Max(MathF.Cos(bank), .5f), .15f, 2.2f);
@@ -104,6 +125,14 @@ public struct EasyPilot
         float pitches = Gravity / Math.Max(speed, 20) * (load - MathF.Cos(bank) * MathF.Cos(up));
         float edge = plane.ElevatorFor(attack, pitches, s, speed) - (attack - plane.Air.Attack) * .9f + (-s.Turning.Y - pitches) * .12f;
         return new(edge < 0 ? -edge / v.ElevatorUp : -edge / v.ElevatorDown, roll, yaw, Lever, flaps, rolls ? slow : 0, Help: help);
+    }
+
+    /// <summary>m that the wheels have to be above the ground, so that the lower wing tip stays Spare above it. side: how steep the ground rises to that side.</summary>
+    static float TipsClear(PlaneValues v, float bank, float side)
+    {
+        const float Spare = 1;
+        var (sin, cos) = MathF.SinCos(bank);
+        return Math.Max(v.Span / 2 * (sin + cos * Math.Max(side, 0)) - v.WingHeight * cos - Airplane.StandsOn(v) + Spare, 0);
     }
 
     /// <summary>m between the wheels and the ground.</summary>

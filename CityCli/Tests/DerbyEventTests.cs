@@ -10,7 +10,7 @@ public class DerbyEventTests
     public void A_derby_from_the_circle_to_the_place_afterwards_with_a_second_player()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
-        f.Write("talks/shops.txt", "spot shop0\nplace Alpha.Main at 40\nradius 5\naction Paint your car\nname Yuki's\nopens paint_shop\nspot shop1\nplace Alpha.Main at 80\nradius 5\naction Repair your car\nname Yuki's\nopens repair_shop");
+        f.Write("talks/shops.txt", "spot shop0\nplace Alpha.Main at 40\nradius 5\naction Paint\nname Yuki's\nopens paint_shop\nspot shop1\nplace Alpha.Main at 80\nradius 5\naction Repair\nname Yuki's\nopens repair_shop");
         var (text, code) = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["derby-event", pictures] : ["derby-event"]);
         Assert.True(code == 0, text);
         File.WriteAllText(Path.Combine(Path.GetTempPath(), "derby-event.txt"), text);                  // every line of the run, for when something below fails
@@ -50,7 +50,7 @@ public class DerbyEventTests
         Assert.Equal("stage Over, winner 0, why Hit by 0, says You win the demolition derby, bars 0, wall none", said["out"]);
         Assert.Equal("the guest is a wreck that burns ahead of the windshield, the own car whole", said["wreck"]);
         // afterwards in the middle, whole, with all keys again
-        Assert.Equal("round none, 0.0 m and 0 degrees off, whole, the guest is whole, hints M, J, G, L, F, Q E, R, T, C, Arrow + Home End, V, K, I, P, Esc", said["after"]);
+        Assert.Equal("round none, 0.0 m and 0 degrees off, whole, the guest is whole, hints M, J, G, F, Q E, R, T, C, Arrow + Home End, V, K, I, P, Esc", said["after"]);
         Assert.Equal("whole", said["F afterwards"]);
         // a guest starts one from the circle only, and everybody is whole at their places again; who leaves the game has lost
         Assert.Equal("round none", said["the guest asks from afar"]);

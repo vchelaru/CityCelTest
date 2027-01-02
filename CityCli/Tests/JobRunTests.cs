@@ -5,7 +5,7 @@ namespace CityCli.Tests;
 /// <summary>A job that repeats, in a made-up town: nothing in the game knows the tofu shop. The order "job" plays it with the real keys and then with the gamepad.</summary>
 public class JobRunTests(Xunit.Abstractions.ITestOutputHelper output)
 {
-    static Folder Town()
+    internal static Folder Town()
     {
         var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")] + """
             place flowers on Side at 20 west
@@ -60,7 +60,7 @@ public class JobRunTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal("no quest", said["after it"]);
         Assert.Contains("[Enter] Take flowers", said["offered again in the same circle"]);
         Assert.Contains("closing: Enter: talk Mika: We're closed.", told.Text);
-        Assert.StartsWith("hint Mika's Flowers: closed. Open 7:00 to 18:00", said["closed"]);           // and no key: nobody is there
+        Assert.StartsWith("hint Mika's Flowers: open 7:00 to 18:00", said["closed"]);           // and no key: nobody is there
     }
 
     [Fact]

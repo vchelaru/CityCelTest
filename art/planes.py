@@ -58,7 +58,7 @@ def surface(m, ribs, mat):
 
 
 def body(name):
-    m, k = loft([(x, section(w, z0, z1, min(.10, w * .5, (z1 - z0) * .3))) for x, w, z0, z1 in STATIONS])
+    m, k = loft([(x, section(w, z0, z1, min(.10, w * .5, (z1 - z0) * .3))) for x, w, z0, z1 in reversed(STATIONS)])          # loft wants them from the tail on: the other way around every face looks inward
     skin(m, k, WHITE).build(name, "cars", bevel=.02)
 
     d = Mesh()
@@ -88,14 +88,14 @@ def body(name):
         # the air comes in beside the propeller
         d.box((1.97, s * .20, -.10), (.03, .17, .13), "black")
     # windshield and rear window
-    for (x0, x1), lift in (((.42, -.16), .012), ((-1.33, -2.25), .012)):
+    (_, _, t0), (_, _, t1), (_, _, t2) = at(-1.50), at(-1.75), at(-2.00)      # the rear one in two, because the roof bends there
+    for (x0, z0, w0), (x1, z1, w1) in (((-1.50, t0, .34), (-1.75, t1, .31)), ((-1.75, t1, .31), (-2.00, t2, .25))):
+        d.panel([(x0, -w0, z0), (x0, w0, z0), (x1, w1, z1), (x1, -w1, z1)], [(0, 0), (1, 0), (1, 1), (0, 1)], "glassdark", .012)
+    for (x0, x1), lift in (((.42, -.16), .012),):
         (w0, _, t0), (w1, _, t1) = at(x0), at(x1)
         a, b = (x0, w0 - .07, t0), (x1, w1 - .07, t1)
         quad = [(a[0], a[1], a[2]), (a[0], -a[1], a[2]), (b[0], -b[1], b[2]), (b[0], b[1], b[2])]
-        if x0 > 0:
-            d.panel([quad[1], quad[0], quad[3], quad[2]], [(.03, .05), (.97, .05), (.97, .96), (.03, .96)], "glassdark", lift)
-        else:
-            d.panel([quad[1], quad[0], quad[3], quad[2]], [(.06, .18), (.94, .18), (.9, .72), (.1, .72)], "glassdark", lift)
+        d.panel([quad[1], quad[0], quad[3], quad[2]], [(.03, .05), (.97, .05), (.97, .96), (.03, .96)], "glassdark", lift)
     for s in (-1, 1):
         d.cyl((.40, s * .47, .28), (-.14, s * .47, .705), .03, WHITE, seg=6)
     d.cyl((.42, 0, .285), (-.15, 0, .715), .018, WHITE, seg=6)
@@ -118,9 +118,9 @@ def body(name):
         a, b = Vector((.02, s * .50, -.56)), Vector((.02, s * 2.55, WING_Z - .02))
         f, u = Vector((.075, 0, 0)), Vector((0, .016, .016))
         ring = lambda p: [p - f - u, p + f - u, p + f + u, p - f + u]
-        e.hexa(ring(a), ring(b), WHITE)
+        e.hexa(ring(a)[::-s], ring(b)[::-s], WHITE)          # mirrored corners run the other way around
         # the main wheels on their springs of steel
-        e.hexa(*[[(x + dx, s * y, z + dz) for dx, dz in order] for x, y, z, order in (
+        e.hexa(*[[(x + dx, s * y, z + dz) for dx, dz in order[::s]] for x, y, z, order in (
             (-.44, 1.02, -1.16, ((-.06, -.02), (.06, -.02), (.06, .02), (-.06, .02))), (-.44, .36, -.60, ((-.09, -.03), (.09, -.03), (.09, .03), (-.09, .03))))], "chrome")
         wheel(e, -.437, s * 1.092, -1.321 + .07, .21)
     e.cyl((1.214, 0, -1.10), (1.17, 0, -.50), .035, "chrome", seg=8)
@@ -167,7 +167,7 @@ def prop(name):
         ring = lambda z, c, t: [(.05 - t, -c * s, z * s), (.05 + t * .6, c * s, z * s), (.05 + t * .6 + .018, c * s, z * s), (.05 - t + .018, -c * s, z * s)]
         r0, r1, r2, r3 = ring(.10, .05, .05), ring(.45, .075, .04), ring(.80, .06, .02), ring(.94, .05, .012)
         for a, b, mat in ((r0, r1, "black"), (r1, r2, "black"), (r2, r3, "yellow")):
-            m.hexa(a if s > 0 else a[::-1], b if s > 0 else b[::-1], mat)
+            m.hexa(a[::-1], b[::-1], mat)
     m.build(name, "cars")
     return {PAINT: 1}
 
@@ -187,7 +187,7 @@ def build(name, part):
         m = Mesh()
         b = lambda z, x, c, t: [(x, -t / 2, z), (x - c, 0, z), (x, t / 2, z)]
         m.v += b(-.55, .05, .42, .06) + b(.64, -.05, .34, .045)
-        for f in ((2, 1, 0), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)):
+        for f in ((0, 1, 2), (5, 4, 3), (3, 4, 1, 0), (4, 5, 2, 1), (5, 3, 0, 2)):
             m._f(f, PAINT)
         m.build(name, "cars")
         return {PAINT: 1}

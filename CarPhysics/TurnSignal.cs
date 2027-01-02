@@ -28,6 +28,9 @@ public sealed class TurnSignal
     /// <summary>What changed Side last: "tap", "steering" to the other side, or the "turn" that it was for.</summary>
     public string By { get; private set; } = "";
 
+    /// <summary>The car was put elsewhere, which is no turn.</summary>
+    public void Placed(float heading) => _heading = heading;
+
     /// <summary>left, right: the button of that side was pushed in this frame. steer: 1 all the way to the left. heading: of the car, radians, more to the left. Whether Side is another one now.</summary>
     public bool Step(bool left, bool right, float steer, float seconds, float heading = 0)
     {

@@ -25,7 +25,7 @@ public sealed partial class CityGame
     /// <summary>What the window of Esc offers: every quest, but none in Free Mode, and to leave the one that plays.</summary>
     ((string Title, Action Do)[] All, (string Title, Action Do)? Leave, string? But) StoriesNow() => _story == null || _justDriving ? ([], null, null) :
         (_story.Book.InOrder.Where(q => !_story.Hides(q)).Select(q => (q.Quest.Title, (Action)(() => PlayQuest(q)))).ToArray(),
-        _story.Playing is { } now ? ($"Leave the story: {now.Quest.Title}", _story.Leave) : null, Together ? "Only when you play alone" : null);
+        _story.Playing is { } now ? ($"Leave the story: {now.Quest.Title}", _story.Leave) : null, Together ? "Single player only" : null);
 
     /// <summary>A plain start by a player opens on the title screen. Every argument asks for something else: a run, a test, a game with others, a game without a window.</summary>
     internal static bool OpensOnTitle(string[] args) => args.Length == 0;
@@ -45,6 +45,7 @@ public sealed partial class CityGame
         ForMode(true);
         _story.Leave();
         ShowCars(false);
+        LeavePlane();                                                         // no G in the story, so no way out of it
         if (_driven != _first) Change(_first);                                // chosen in Free Mode: nothing in the story could bring the player's own car back
         var quests = _story.Book.InOrder.Where(q => !_story.Hides(q)).ToArray();
         if (quests.FirstOrDefault(q => _story.State(q.Quest.Name) != QuestState.Done) is { } next) PlayQuest(next);
@@ -104,7 +105,7 @@ public sealed partial class CityGame
     {
         if (Together)
         {
-            if (_story.Book.Spots.Exists(s => s.Plays == quest.Quest.Name)) Notify("Only when you play alone");
+            if (_story.Book.Spots.Exists(s => s.Plays == quest.Quest.Name)) Notify("Single player only");
             return;
         }
         bool refuses = _story.Refuses(quest);
@@ -197,7 +198,12 @@ public sealed partial class CityGame
         var before = Weather;
         _story.Undo("weather", () => { _weather = null; Restore(before); });
         _weather = name;
-        Sky.Set(_cloudPlan!.Under(name));
+        Blows(name);
+    }
+
+    void Blows(string weather)
+    {
+        Sky.Set(_cloudPlan!.Under(weather));
         Blow();
         BeginRain();
     }

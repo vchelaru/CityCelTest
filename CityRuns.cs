@@ -575,10 +575,14 @@ public sealed class CityRuns
         .Select(n => new Shot("change_" + n, "changed to " + n, 0, 0, 0, 1.2f, 1, To: n, In: "Sakura", Street: ("Ekimae", 740, true)))
         .Append(new("change_curb", "changed to the van, one side on the sidewalk", 2.6f, 0, 0, .3f, .3f, To: "van", In: "Sakura", Street: ("Shotengai", 40, false)));
 
+    /// <summary>A state of states.txt that the game begins in, with a story and a purse of its own. Or null.</summary>
+    public string? State { get; }
+
     public CityRuns(string[] args)
     {
         if (Array.IndexOf(args, "--drive") is >= 0 and var d) _driveFile = args[d + 1];
         if (Array.IndexOf(args, "--car") is >= 0 and var c) Car = args[c + 1];
+        if (Array.IndexOf(args, "--state") is >= 0 and var st && st + 1 < args.Length) State = args[st + 1];
         _alone = args.Contains("--no-traffic") || _driveFile != null && !Session.Read(_driveFile).Events.Exists(e => e.Kind == "traffic");
         if (Array.IndexOf(args, "--follow") is >= 0 and var t) Directory.CreateDirectory(_follow = args[t + 1]);
         if (Array.IndexOf(args, "--every") is >= 0 and var e) _every = int.Parse(args[e + 1]);

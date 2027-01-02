@@ -52,7 +52,7 @@ public sealed class Dashboard
     readonly List<GraphicalUiElement> _low = new();                             // the dials and the map
     KeyHints _planeKeys = null!;
     const float HeightTop = 500;                                                // m
-    /// <summary>m above the ground, for the dial of the plane.</summary>
+    /// <summary>m above the sea, for the dial of the plane. Above HeightTop its needle stays at the end.</summary>
     public float Height;
     bool _plane;
     /// <summary>The player is in the plane: the keys are those for flying.</summary>
@@ -217,7 +217,11 @@ public sealed class Dashboard
         set { if (value != _shownMoney) _money.Text = ShopPanel.Yen(_shownMoney = value); }
     }
     /// <summary>So much came in: it shows for some seconds.</summary>
-    public void Gain(long yen) => (_gained, _gainUntil) = (yen, -1);
+    public void Gain(long yen)
+    {
+        (_gained, _gainUntil) = (yen, -1);
+        if (yen == 0) _gain.Visible = false;
+    }
     /// <summary>For tests: the money on the screen, and what came in while that shows.</summary>
     internal string MoneyShown => _money.Text + (_gain.Visible ? " " + _gain.Text : "");
 

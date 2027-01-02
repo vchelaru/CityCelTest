@@ -9,6 +9,9 @@ public sealed class Purse(long money, string? file = null, string mode = "")
 
     public void Earn(long yen) => Set(Money + yen);
 
+    /// <summary>For a state of states.txt: so much is in it.</summary>
+    internal void Be(long yen) => Set(yen);
+
     void Set(long yen)
     {
         if (yen == Money) return;
@@ -57,10 +60,10 @@ public sealed record ShopPrices(int Gas, Dictionary<string, int> Repairs, Dictio
     /// <summary>The same when somebody else may pay for it (free). Free: they do, so it is a repair that costs nothing, and not a whole car or one without a price.</summary>
     public (long Costs, bool Free) Repair(string car, int damage, bool free) => free && damage > 0 ? (0, true) : (Repair(car, damage), false);
 
-    /// <summary>As much as is missing, or as the money buys.</summary>
+    /// <summary>As much as is missing, or as the money buys. Without any money all that is missing, so that the shop shows its price, which Purse.Pay then refuses.</summary>
     public (double Liters, long Costs) Fill(double missing, long money)
     {
         long costs = (long)Math.Ceiling(missing * Gas);
-        return costs <= money ? (missing, costs) : ((double)money / Gas, money);
+        return costs <= money || money <= 0 ? (missing, costs) : ((double)money / Gas, money);
     }
 }

@@ -22,6 +22,18 @@ public class ShopTests
         Has("gas_again", $"money {money},");
         Has("gas_left", "outside", $"money {money},");
 
+        // without money: the price and why not, as in the repair shop, and Enter does nothing
+        foreach (string step in new[] { "gas_none", "gas_none_paid" }) Has(step, "Fill the tank ¥3,2", "You don't have enough money", "Enter nothing", "money 0,", "gas 8.0");
+        Has("repair_none", "Repair everything ¥30,400", "You don't have enough money", "Enter nothing", "money 0,");
+        // a part for what there is, and then the price of the rest
+        Has("gas_drop", "0.6 liters ¥100", "Money left after this ¥0", "Enter Buy");
+        Has("gas_drop_paid", "Fill the tank ¥3,1", "You don't have enough money", "Enter nothing", "money 0,", "gas 8.6");
+        Has("gas_part", "10.0 liters ¥1,700", "Money left after this ¥0", "Enter Buy");
+        Has("gas_part_paid", "Fill the tank ¥1,5", "You don't have enough money", "Enter nothing", "money 0,", "gas 18.0");
+        Has("gas_all", "Fill the tank ¥3,2", "Money left after this ¥1,7", "Enter Buy");
+        Has("gas_all_paid", "The tank is full", "Enter nothing", "gas 27.0");
+        foreach (string step in new[] { "gas_full", "gas_full_paid" }) Has(step, "The tank is full", "Enter nothing", "money 0,");
+
         Has("repair_whole", "Damage 0 %", "Nothing to repair", "Enter nothing");
         Has("repair_whole_paid", $"money {money},");
         Has("repair", "Damage 38 %", "Repair everything ¥30,400", "Enter Repair");
@@ -39,7 +51,7 @@ public class ShopTests
     public void A_quest_opens_the_repair_shop_where_one_repair_is_free()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")] + "place garage on Side at 25 west\n");
-        f.Write("talks/shops.txt", "spot shop\nplace Alpha.Side at 25\nradius 5\naction Repair your car\nname Yuki's\nopens repair_shop");
+        f.Write("talks/shops.txt", "spot shop\nplace Alpha.Side at 25\nradius 5\naction Repair\nname Yuki's\nopens repair_shop");
         f.Write("quests/mend.csv", "point,place,action,who,details\nshop,garage,start,,Mend\n,,car,,\n,,say,Mechanic,This one is on me.\n,,repair,,free\n,,say,Mechanic,Drive safely.\n,,end,,\n");
         var told = f.Draw("quest-repair", "mend");
         Assert.True(told.Code == 0, told.Text);

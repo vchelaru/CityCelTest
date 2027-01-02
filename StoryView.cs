@@ -305,6 +305,13 @@ public sealed partial class StoryView
         _list.Foot.Text = count == 0 ? "No quests yet     J: close" : $"{(count > _list.Rows.Length ? $"{_list.First + 1} to {Math.Min(_list.First + _list.Rows.Length, count)} of {count}     " : "")}W, S: choose     Enter: show this one while driving     J: close";
     }
 
+    /// <summary>Neither the list nor a wrap-up of before is left.</summary>
+    internal void Clean()
+    {
+        List(false);
+        _wraps = 0;
+    }
+
     /// <summary>A quest is over: what it paid, what the player paid for repairs in it, and what they have now. It goes by itself, takes no key, and the next one takes its place.</summary>
     internal void WrapUp(string title, long paid, long repairs, long money)
     {
@@ -335,7 +342,7 @@ public sealed partial class StoryView
         var action = spot.Action;
         if (closed)
         {
-            Write(_hint.Text, $"{spot.Called}: closed. Open {spot.Hours}");
+            Write(_hint.Text, $"{spot.Called}: open {spot.Hours}");
             return;
         }
         string slower = spot.Asks ? "Stop" : "Slow down";
