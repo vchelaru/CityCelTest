@@ -28,6 +28,8 @@ public sealed class Timetable : IWarns
     /// <summary>Its cars, m from the middle of one to the next, and half of one.</summary>
     public const int Cars = 3;
     public const double Apart = 14.5, Half = 7;
+    /// <summary>From the nose of the first car to the end of the last.</summary>
+    public const double Long = (Cars - 1) * Apart + 2 * Half;
     const double Fast = 14, Rate = 1, Stands = 20, Gap = 60;          // m/s, m/s², and s: at the station, and without a train
     readonly Railway _line;
     readonly double _stop, _stay, _comes, _goes, _period;

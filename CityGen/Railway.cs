@@ -13,7 +13,9 @@ public sealed class Railway
 {
     /// <summary>Half the bed, and half the land that nothing else can have.</summary>
     public const double Half = 1.9, Land = 2.1;
-    const double Tightest = 100, Behind = 13.6;                      // from the front of the station's land to the middle of the rails
+    const double Tightest = 100;
+    /// <summary>From the front of the station's land to the middle of the rails: right behind it, or behind its platform.</summary>
+    internal static double Behind(Plan plan) => plan.Platform is { } p ? CityBuilder.StationDepth + p.Width + Platform.Edge : 13.6;
     /// <summary>Its middle, as a road that isn't one of the town's.</summary>
     public readonly Road Line;
     public readonly List<LevelCrossing> Crossings = new();
@@ -51,7 +53,7 @@ public sealed class Railway
             if (p.Through[i] is { } point) { through.Add(point); continue; }
             if (stop == null) { Bad($"the railway runs past the station, and this hub has none: add a line 'landmark station on ...'"); return null; }
             // straight as far as the train stands there, from the end that is closer to where it comes from
-            var track = Enumerable.Range(-2, 6).Select(k => station(stop, k * 10, Behind)).ToList();
+            var track = Enumerable.Range(-2, 6).Select(k => station(stop, k * 10, Behind(plan))).ToList();
             var (from, to) = (i > 0 ? p.Through[i - 1] : null, i + 1 < p.Through.Length ? p.Through[i + 1] : null);
             if (from is { } f ? Far(f, track[0]) > Far(f, track[^1]) : to is { } t && Far(t, track[0]) < Far(t, track[^1])) track.Reverse();
             through.AddRange(track);

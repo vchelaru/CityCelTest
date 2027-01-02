@@ -47,6 +47,7 @@ static class Nearby
             if (!Reaches(end)) continue;
             int hub = region.Hubs.IndexOf(l);
             all.Write("place").Write((l.Bounds, l.Rise, end, l.Start, hub >= 0 && region.Plan.Open(region.Plan.Hubs[hub]))).Write((l.Relief, l.Decks, l.Piers, l.Canals));
+            foreach (var p in l.Platforms) if (Along(p.Line)) all.Write(p);
             foreach (var f in l.Fences) if (Reaches(Rect.Of(f.X0, f.Y0, f.X1, f.Y1))) all.Write(f);
             foreach (var s in l.Sections)
             {

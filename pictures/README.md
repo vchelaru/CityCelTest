@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Traffic](traffic.md)
 
-<a href="traffic.md"><img src="2027-01-02-traffic/trains-together.jpg" width="360" alt="One train over the land as three players see it at the same moment, each 8 m further along the track"></a>
+<a href="traffic.md"><img src="2027-01-02-traffic/platform.jpg" width="360" alt="A platform behind the station, as long as the train, with a roof, benches, lamps and the name of the station: by day, with a train, at night and from above. Made from a few numbers, in the test world"></a>
 
 ## [Interface](interface.md)
 

@@ -197,7 +197,7 @@ public class RailTimesTests
     [InlineData("passenger trains=freight Asa -> Hiru", "is a line for passenger, and a freight train is not")]
     [InlineData("both trains=local,freight Asa -> double=250 Hiru", "a freight train of 181 m needs 310 m to wait there: write double=310 on the way to Hiru")]
     [InlineData("both trains=local,local Asa -> Hiru -> Yoru -> Asa", "has room for 1 train, and trains= names 2: add double=170 on the way to")]
-    [InlineData("both trains=local,local Asa -> double=200 Hiru -> Yoru -> Asa", "has room for 1 train, and trains= names 2: add double=170 on the way to Asa, where 28")]
+    [InlineData("both trains=local,local Asa -> double=200 Hiru -> Yoru -> Asa", "has room for 1 train, and trains= names 2: add double=170 on the way to Asa, where 27")]
     [InlineData("both trains=local,local,local Asa -> double=200 Hiru", "has room for 2 trains, and trains= names 3")]
     [InlineData("both trains=local,local Hiru -> double 2600,700", "has two tracks up to its end at 2600,700")]
     public void A_double_part_that_is_missing_or_too_short_is_named(string rest, string says)

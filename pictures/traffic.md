@@ -4,6 +4,9 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-traffic/platform.jpg"><img src="2027-01-02-traffic/platform.jpg" width="480" alt="A platform behind the station, as long as the train, with a roof, benches, lamps and the name of the station: by day, with a train, at night and from above. Made from a few numbers, in the test world"></a><br>
+A platform behind the station, as long as the train, with a roof, benches, lamps and the name of the station: by day, with a train, at night and from above. Made from a few numbers, in the test world
+
 <a href="2027-01-02-traffic/trains-together.jpg"><img src="2027-01-02-traffic/trains-together.jpg" width="480" alt="One train over the land as three players see it at the same moment, each 8 m further along the track"></a><br>
 One train over the land as three players see it at the same moment, each 8 m further along the track
 

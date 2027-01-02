@@ -224,6 +224,8 @@ public sealed class Plan
     public readonly List<GatePlan> Gates = new();
     public readonly List<PlacePlan> Places = new();
     public readonly List<RailwayPlan> Railways = new();
+    /// <summary>The platform behind the station, or null.</summary>
+    public PlatformPlan? Platform;
     /// <summary>How its streets were drawn before they changed, or null.</summary>
     public Drawn? Drawn;
     double[]? _heightsX;                                        // the table of heights
@@ -275,7 +277,7 @@ public sealed class Plan
             return (road, at, side == road.Sides.Plus ? 1 : -1);
         }
 
-        if (line.File != "" && w[0] is "hub" or "freeway" or "sea" or "heights" or "deck" or "ramp" or "canal" or "railway" or "highest" or "names")
+        if (line.File != "" && w[0] is "hub" or "freeway" or "sea" or "heights" or "deck" or "ramp" or "canal" or "railway" or "platform" or "highest" or "names")
         {
             Bad($"'{w[0]}' is about more than one section: write it in city.txt");
             return;
@@ -507,8 +509,15 @@ public sealed class Plan
                 var rails = w.Skip(1).Select(p => p == "station" ? ((double, double)?)null : Point(p)).ToArray();
                 if (ok) Railways.Add(new(rails, line));
                 break;
+            case "platform":
+                if (!Shape(w.Length is 2 or 3 && w[1] == "side" && (w.Length == 2 || w[2].StartsWith("width=")), "platform side [width=<m>]")) break;
+                double broad = w.Length == 3 ? Number(w[2][6..]) : PlatformPlan.Usual;
+                if (ok && broad is < PlatformPlan.Least or > PlatformPlan.Most) Bad(FormattableString.Invariant($"a platform is {PlatformPlan.Least} to {PlatformPlan.Most} m wide, and not {broad:0.#}"));
+                if (ok && Platform != null) Bad($"this hub has a platform already, in line {Platform.Line}");
+                if (ok) Platform = new(broad, line);
+                break;
             default:
-                Bad($"'{w[0]}' is not one of: hub, road, center, highest, names, area, landmark, lot, heights, deck, ramp, canal, railing, trees, footbridge, gate, place, railway, freeway, sea");
+                Bad($"'{w[0]}' is not one of: hub, road, center, highest, names, area, landmark, lot, heights, deck, ramp, canal, railing, trees, footbridge, gate, place, railway, platform, freeway, sea");
                 break;
         }
     }

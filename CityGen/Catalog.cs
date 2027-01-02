@@ -6,7 +6,7 @@ public static class Catalog
     static readonly HashSet<string> BuildingKinds = new() { "zakkyo", "ramen", "konbini", "house", "townhouse", "apartment", "machiya", "kura", "station", "shrine", "office", "warehouse", "pagoda", "school", "home", "rowhome" };
 
     static readonly HashSet<string> OtherKinds = new() { "shop", "blade", "trade", "torii", "lantern", "arch", "pole", "light", "tree", "vending", "guardrail", "railfence", "radiotower", "crane", "containers",
-        "edge", "step", "carport", "gantry", "car", "truck", "taxi", "track", "train", "traincar", "locomotive", "flatcar", "railboom", "raillamp", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "can", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "mast", "firm", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth", "board", "lettering", "railsignal", "railgate", "tuft", "pampas", "flowers", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence", "skerry", "buoy", "floats", "trawler", "planter", "shopbench", "cumulus", "castle", "culvert" };
+        "edge", "step", "carport", "gantry", "car", "truck", "taxi", "track", "train", "traincar", "locomotive", "flatcar", "railboom", "raillamp", "rooflamp", "tower", "mountain", "hill", "boat", "ship", "lamp", "grove", "carbody", "wheel", "far", "yard", "crate", "carton", "can", "woods", "cedars", "bamboo", "hasa", "stubs", "ripe", "young", "scarecrow", "hokora", "shed", "woodpole", "stakes", "mast", "firm", "susuki", "bench", "cone", "barrel", "crown", "footbridge", "booth", "board", "lettering", "railsignal", "railgate", "tuft", "pampas", "flowers", "reeds", "rocks", "shrub", "driftwood", "rowboat", "fence", "skerry", "buoy", "floats", "trawler", "planter", "shopbench", "cumulus", "castle", "culvert" };
     /// <summary>What can stand around a landmark of the buildings folder.</summary>
     public static readonly string[] Things = { "tree_1_7", "tree_2_7", "tree_1_10", "tree_2_10", "tree_1_14", "tree_2_14", "lantern", "torii", "railfence", "guardrail", "vending_red", "vending_blue", "car", "taxi", "truck",
         "boat", "ship", "containers_1", "containers_2", "containers_3", "planter", "shopbench" };
@@ -30,7 +30,7 @@ public static class Catalog
     public static bool IsBuiltIn(string kind) => BuildingKinds.Contains(kind) || OtherKinds.Contains(kind);
 
     /// <summary>Pieces whose models the game makes itself, see MadeHere.cs, and that have no file.</summary>
-    public static bool InCode(string name) => Kind(name) is "castle" or "culvert" || IsHomeShape(name) || name.StartsWith("far_") && Kind(name[4..]) is "home" or "rowhome";
+    public static bool InCode(string name) => Kind(name) is "castle" or "culvert" or "rooflamp" || IsHomeShape(name) || name.StartsWith("far_") && Kind(name[4..]) is "home" or "rowhome";
 
     /// <summary>The model that a home of HomeShapes.cs is made from, or null. The one for the distance, far_ and its name, is made from the far model of that one in the same way.</summary>
     public static string? HomeFrom(string piece) => piece.StartsWith("far_") ? HomeFrom(piece[4..]) is { } near ? "far_" + near : null : Kind(piece) switch { "home" => "house" + piece[4..], "rowhome" => "townhouse", _ => null };

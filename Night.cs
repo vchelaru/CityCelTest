@@ -224,6 +224,10 @@ sealed class NightLights : IDisposable
                         Round(new(0, 3, 10), 8, b == avenue ? Warm : Sodium, .4f, c);
                         Round(new(0, -3, 10), 8, b == avenue ? Warm : Sodium, .4f, c);
                         break;
+                    case "rooflamp":                    // along the platform farther than across it, so that the light ends at its edge
+                        var (turned, straight) = MathF.SinCos(c.Place.W);
+                        Pool(_poolList, Out(c, new(0, -.2f, 0), shift) with { Z = c.Place.Z }, new Vector2(-turned, straight) * 1.25f, new Vector2(straight, turned) * 2.6f, Cool, 0, 1.15f);
+                        break;
                     case "lantern": Round(new(0, 0, 1.52f), 2.6f, Warm, .18f, c); break;            // behind its little window
                     case "vending":
                         _machines.Add(((double)b.From.X + c.Place.X, (double)b.From.Y + c.Place.Y, _poolList.Count));
