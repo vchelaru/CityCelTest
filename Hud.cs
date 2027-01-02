@@ -8,7 +8,7 @@ using RenderingLibrary.Graphics;
 namespace CityCelTest;
 
 /// <summary>
-/// What Gum draws into the picture of the world, before that is brought to the size of the window. The dials, the key hints and the quest of now stand on layers of their
+/// What Gum draws into the picture of the world, before that is brought to the size of the window. The dials, the key hints, the frame of the mirror and the quest of now stand on layers of their
 /// own and take no mouse. The windows with text to read (Windows) come after them, into the same picture, so that one sharpness is that of everything.
 /// </summary>
 static class Hud

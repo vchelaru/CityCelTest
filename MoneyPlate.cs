@@ -70,16 +70,16 @@ sealed class MoneyPlate
         (_shownLeft, Moves) = (left, true);
     }
 
-    /// <summary>Sizes the plate to its texts, which are 8 from the rim, and at least to this width of what is in it. The line's room opens and closes with the count.</summary>
-    public void Arrange(float least)
+    /// <summary>Sizes the plate to its texts, which are 8 from the rim. The line's room opens and closes with the count.</summary>
+    public void Arrange()
     {
         float open = MathHelper.SmoothStep(0, 1, (float)_count.Open);
         Moves = _count.Open > 0;                                            // it moves, or the line in it counts
         _lineWide = _count.Open > 0 ? Math.Max(_lineWide, _line.GetAbsoluteWidth()) : 0;      // as wide as it was at most, so that nothing twitches while it counts
         float wm = _money.GetAbsoluteWidth(), hm = _money.GetAbsoluteHeight();
-        float sums = wm + Math.Max(_lineWide - wm, 0) * open, wide = Math.Max(sums, least) + 2 * Pad, right = (wide - sums) / 2;
-        (Box.Width, Box.Height) = (wide, hm + 2 * Up + (Gap + hm) * open);
-        (_money.X, _money.Y, _line.X, _line.Y) = (-right, Up, -right, Up + hm + Gap);
+        float sums = wm + Math.Max(_lineWide - wm, 0) * open;
+        (Box.Width, Box.Height) = (sums + 2 * Pad, hm + 2 * Up + (Gap + hm) * open);
+        (_money.X, _money.Y, _line.X, _line.Y) = (-Pad, Up, -Pad, Up + hm + Gap);
     }
 
     /// <summary>For tests: the money on the screen, and the line under it while that shows.</summary>

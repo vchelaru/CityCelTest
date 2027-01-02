@@ -259,3 +259,4 @@ The user, 2026-12-31: "can we get one big city that has everything, small parts,
 - Pizza is tied to painting: the shop hires a car in its blue ("Pizza blue" in the paint shop).
 - Being drafted on branch `pizza`. Proposed by the designer and not agreed yet: a pizza that arrives in time pays a tip; being late costs nothing.
 - Faces: one generic face for every speaker without a picture, until the game's style is settled (branch `generic-face`).
+- Homes that a job delivers to are called by a family name ("the Mori house"), short and easy for English speakers, with nothing told about the people (user, 2027-01-02). Pizza's: Mori, Sato, Hara, Kato, Abe, Ueda, the Kashiwa flats, the Ono farm.

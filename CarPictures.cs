@@ -107,15 +107,12 @@ sealed class CarPictures(GraphicsDevice device, Func<int, bool, CelModel> whole)
         {
             // without its alpha: once tire marks are on the ground it isn't 1 on a car
             device.Clear(back);
-            sprites.Begin(SpriteSortMode.Deferred, Colors, SamplerState.LinearClamp);
+            sprites.Begin(SpriteSortMode.Deferred, Mirror.Colors, SamplerState.LinearClamp);
             sprites.Draw(large, into.Bounds, Color.White);
             sprites.End();
-        }, 200, [CelRenderer.Near, 1.5f * far, 4 * far]));
+        }, null, 200, [CelRenderer.Near, 1.5f * far, 4 * far]));
         (renderer.Clouds, renderer.Bolts, renderer.Haze) = (clouds, bolts, haze);
     }
-
-    /// <summary>Without its alpha, which isn't 1 everywhere: tire marks and clouds leave their own numbers there, see MarkRoom in Cel.fx.</summary>
-    static readonly BlendState Colors = new() { ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.Zero, AlphaSourceBlend = Blend.Zero, AlphaDestinationBlend = Blend.One };
 
     public void Dispose()
     {

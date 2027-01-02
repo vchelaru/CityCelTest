@@ -79,6 +79,7 @@ public sealed class Dashboard
     readonly Texture2D _arrow, _white;
     readonly RouteLine _route;
     ContainerRuntime _north = null!;
+    SpriteRuntime _own = null!;                                                 // the arrow of the own car on the map
     float _shownNorth;
     const float Low = .13f;                                                     // of a tank: from here on a lamp blinks
     ContainerRuntime _dry = null!;                                              // what to do without gas
@@ -187,7 +188,7 @@ public sealed class Dashboard
         _root.AddChild(_dry);                                               // above the hint of a circle
         NameDry();      // above the hint of a circle
 
-        // the clock and under it the money, two plates of one width; what comes in or is paid is a line under the money for a while, see MoneyPlate
+        // the clock and under it the money, each plate as wide as its own text needs; what comes in or is paid is a line under the money for a while, see MoneyPlate
         _root.AddChild(_plate = Panels.Bare());
         _plate.Anchor(Anchor.TopRight);
         Panels.Panel(_plate, 12, _palette);
@@ -195,20 +196,23 @@ public sealed class Dashboard
         foreach (var box in new[] { _plate, _purse }) (box.X, box.Y) = (-Margin, Margin);
         _plate.AddChild(_clock = Panels.Text(27, Microsoft.Xna.Framework.Color.White, Times[_shownTime]));
         _clock.Anchor(Anchor.TopRight);
+        _clockWide = 0;                                                     // the widest time there is, so that the plate stays as it is from minute to minute
+        for (char d = '0'; d <= '9'; d++) { _clock.Text = $"{d}{d}:{d}{d}"; _clockWide = Math.Max(_clockWide, _clock.GetAbsoluteWidth()); }
+        _clock.Text = Times[_shownTime];
         _arrange = true;
     }
 
     bool _arrange;
-    /// <summary>Sizes both plates to the widest of their texts, which are 8 from the rim. Without the clock the money is at the top.</summary>
+    float _clockWide;
+    /// <summary>Sizes each plate to its own text, which is 8 from the rim: the clock's to the widest time, the money's to what it holds, see MoneyPlate. They share their right edge. Without the clock the money is at the top.</summary>
     void Arrange()
     {
         const float up = 14;
         _arrange = false;
-        float wc = _clock.GetAbsoluteWidth(), hc = _clock.GetAbsoluteHeight();
-        _moneyPlate.Arrange(wc);
-        float wide = _purse.Width;
-        (_plate.Width, _plate.Height) = (wide, hc + 2 * up);
-        (_clock.X, _clock.Y) = (-(wide - wc) / 2, up);
+        float wc = _clock.GetAbsoluteWidth(), hc = _clock.GetAbsoluteHeight(), time = _clockWide + 2 * MoneyPlate.Pad;
+        (_plate.Width, _plate.Height) = (time, hc + 2 * up);
+        (_clock.X, _clock.Y) = (-(time - wc) / 2, up);
+        _moneyPlate.Arrange();
         _purse.Y = _plate.Visible ? Margin + _plate.Height + Between : Margin;
     }
     const float Between = 6;
@@ -360,7 +364,7 @@ public sealed class Dashboard
         Ring(Size / 2 - 4, 7, Color("chrome"));
         Ring(Size / 2 - 10, 3, Ink);
         _goal = new CircleRuntime { Width = 18, Height = 18, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, IsFilled = true, FillColor = Color("orange"), StrokeColor = Ink, StrokeWidth = 3, Visible = false };
-        frame.AddChild(new SpriteRuntime
+        frame.AddChild(_own = new SpriteRuntime
         {
             Texture = _arrow, WidthUnits = Gum.DataTypes.DimensionUnitType.Absolute, HeightUnits = Gum.DataTypes.DimensionUnitType.Absolute, Width = 34, Height = 34,
             XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, X = Size / 2, Y = Size / 2 + MiniMapView.Low * MapRadius, Rotation = 90,
@@ -551,6 +555,9 @@ public sealed class Dashboard
     /// <summary>For tests: how far the arrow of each other player on the map is turned, in degrees against the clock from pointing right.</summary>
     internal string OthersShown => string.Join(' ', _others.Where(o => o.Visible).Select(o => FormattableString.Invariant($"{(o.Rotation % 360 + 360) % 360:0}")));
 
+    /// <summary>For tests: how far the arrow of the own car on the map is turned, as OthersShown, and where its N is, from the middle of the dial with the rim at 1.</summary>
+    internal (float Arrow, System.Numerics.Vector2 North) MapShown => ((_own.Rotation % 360 + 360) % 360, new System.Numerics.Vector2(_north.X - Size / 2, _north.Y - Size / 2) / (Size / 2 - 13));
+
     /// <summary>For tests: the arrow of a blinker that is lit at this moment.</summary>
     internal string SignalShown => _turns[0].Visible ? "left" : _turns[1].Visible ? "right" : "none";
 
@@ -696,7 +703,7 @@ public sealed class Dashboard
             if (!there) continue;
             var at = map.ToDial(car, others![i].Place);
             at *= Math.Min(1, .93f / Math.Max(at.Length(), .01f)) * MapRadius;
-            (_others[i].X, _others[i].Y, _others[i].Color, _others[i].Rotation) = (Size / 2 + at.X, Size / 2 + at.Y, others[i].Color, map.Turn(car, others[i].Heading));
+            (_others[i].X, _others[i].Y, _others[i].Color, _others[i].Rotation) = (Size / 2 + at.X, Size / 2 + at.Y, others[i].Color, map.Turn(others[i].Heading));
         }
         ShowKept(keys && ShowHints, !talking);
         if (!talking)
@@ -705,7 +712,8 @@ public sealed class Dashboard
             map.Draw(car, middle, MapRadius * unit, new Color(System.Numerics.Vector3.Max(shade, new(.50f, .54f, .80f))));      // never too dark to read
             if (route != null) _route.Draw(route, map, car, middle, MapRadius * unit, 9 * unit);
         }
-        if (car.Heading != _shownNorth) North(car.Heading);
+        if (map.Looks != _shownNorth) North(map.Looks);
+        if (map.Turn(car.Heading) is var own && own != _own.Rotation) _own.Rotation = own;
         _speed.Rotation = Angle(MathF.Abs(car.Speed) * 3.6f, _speedTop);
         if (_heightDial) ShowHeight();
         else _rpm.Rotation = Angle(car.Rpm, _rpmTop);

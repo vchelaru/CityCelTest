@@ -102,7 +102,7 @@ sealed class PlainCulling
                 var shift = new Vector3(b.From.X - _now.Origin.X, b.From.Y - _now.Origin.Y, 0);     // from the batch's point to the renderer's
                 // ---- the view: which copies, and in which band
                 b.Found = (all, all);
-                if (b.AtNight && !_now.Night) continue;
+                if (small?.Without == b || b.AtNight && !_now.Night) continue;
                 for (int g = 0, next = 0; g < Math.Max(b.Groups.Length, 1); g++)
                 {
                     int from = 0, to = b.Count;

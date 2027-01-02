@@ -120,7 +120,7 @@ public class ClockMoneyTests
 {
     // only Gum says how large the plates get, and only the game counts the money on the screen
     [Fact]
-    public void The_money_is_a_plate_as_wide_as_the_clock_under_it_and_a_gain_is_a_line_in_it_until_it_is_counted_over()
+    public void The_money_is_a_plate_of_its_own_width_under_the_clock_and_a_gain_is_a_line_in_it_until_it_is_counted_over()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 400,0\nroad Side street 60,0 -> 60,80\nroad Back street 0,80 -> 400,80\nroad East street 340,0 -> 340,80", here: false);
         var (text, code) = f.Draw("clock-money");
@@ -128,9 +128,8 @@ public class ClockMoneyTests
         var lines = text.Split('\n');
         var drive = System.Text.RegularExpressions.Regex.Match(lines[0], @"^drive: ¥12,300 \| (\d+)x(\d+) at 14; (\d+)x52 at (\d+)$");
         Assert.True(drive.Success, text);
-        Assert.Equal(drive.Groups[1].Value, drive.Groups[3].Value);                                               // one width
         Assert.Equal(14 + int.Parse(drive.Groups[2].Value) + 6, int.Parse(drive.Groups[4].Value));                // 6 under the clock
-        string wide = drive.Groups[1].Value, clock = $@"{wide}x{drive.Groups[2].Value} at 14; {wide}x", at = drive.Groups[4].Value;
+        string wide = drive.Groups[1].Value, clock = $@"{wide}x{drive.Groups[2].Value} at 14; {drive.Groups[3].Value}x", at = drive.Groups[4].Value;
         var opens = System.Text.RegularExpressions.Regex.Match(lines[1], $@"^opens: ¥12,300 \| {clock}(\d+) at {at}$");     // no line yet, nothing in the total, and the plate on its way
         Assert.True(opens.Success && int.Parse(opens.Groups[1].Value) is >= 52 and < 79, text);
         var open = System.Text.RegularExpressions.Regex.Match(lines[2], $@"^open: {clock}(\d+) at {at}$");                  // 1 the plate was open before 2 the line showed
@@ -138,13 +137,23 @@ public class ClockMoneyTests
         Assert.Equal($"paid: ¥12,300 +¥2,550 | {clock}79 at {at}", lines[3]);                                            // the total without what stands under it, in a plate one line higher
         var stood = System.Text.RegularExpressions.Regex.Match(lines[4], @"^stood: (\d\.\d)$");                              // 3 two seconds
         Assert.True(stood.Success && double.Parse(stood.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) is >= 1.9 and <= 2.4, text);
-        var counts = System.Text.RegularExpressions.Regex.Match(lines[5], $@"^counts: ¥([\d,]+) \+¥([\d,]+) \| {clock}79 at {at}$");   // 4 what the total gets, the line loses
+        var counts = System.Text.RegularExpressions.Regex.Match(lines[5], $@"^counts: ¥([\d,]+) \+¥([\d,]+) \| {wide}x\d+ at 14; \d+x79 at {at}$");   // 4 what the total gets, the line loses
         Assert.True(counts.Success, text);
         Assert.Equal(14850, int.Parse(counts.Groups[1].Value.Replace(",", "")) + int.Parse(counts.Groups[2].Value.Replace(",", "")));
         Assert.Matches(@"^counted: \d\.\d, least 79$", lines[6]);                                                         // the plate kept its size while the line showed
-        Assert.Matches($@"^gone: ¥14,850 \| (\d+)x\d+ at 14; \1x79 at {at}$", lines[7]);                                                    // 5 the line goes in a plate that is still open
+        Assert.Matches($@"^gone: ¥14,850 \| {wide}x\d+ at 14; \d+x79 at {at}$", lines[7]);                                                    // 5 the line goes in a plate that is still open
         var closed = System.Text.RegularExpressions.Regex.Match(lines[8], @"^closed: (\d\.\d\d)$");                         // 6 which takes its time to close
         Assert.True(closed.Success && double.Parse(closed.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) is >= .15 and <= .6, text);
-        Assert.Matches($@"^later: ¥14,850 \| (\d+)x\d+ at 14; \1x52 at {at}$", lines[9]);
+        Assert.Matches($@"^later: ¥14,850 \| {wide}x\d+ at 14; \d+x52 at {at}$", lines[9]);
+        // the clock's plate is as wide at every time and with any money; only the money's plate grows with what it holds
+        int Money(int line, string has)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(lines[line], $@"^has: {has} \| {wide}x\d+ at 14; (\d+)x52 at {at}$");
+            Assert.True(m.Success, text);
+            return int.Parse(m.Groups[1].Value);
+        }
+        int little = Money(10, "¥5");
+        Assert.Equal(little, Money(11, "¥5"));
+        Assert.True(little < int.Parse(wide) && int.Parse(wide) < Money(12, "¥999,999,999"), text);
     }
 }

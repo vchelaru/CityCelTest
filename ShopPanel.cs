@@ -99,7 +99,7 @@ public abstract class ShopPanel
         Step(_drawn < 0 ? 0 : Math.Clamp(now - _drawn, 0, .1));
         _drawn = now;
         _money?.Show(_has, now);
-        if (_money is { Moves: true }) _money.Arrange(0);
+        if (_money is { Moves: true }) _money.Arrange();
         Hud.Update(time);
         Hud.Windows();
         foreach (var e in _hidden) e.Visible = true;

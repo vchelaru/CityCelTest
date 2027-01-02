@@ -12,7 +12,7 @@ public class LineKinTests
     static Batch Standing(string name, float x, bool moves = false, int copies = 3) =>
         new(Model(name), Enumerable.Range(0, copies).Select(i => new Copy(new Vector4(x + 4 * i, 3 + i % 5, 0, 0))).ToArray(), true, moves, part: true) { Far = CityFiles.HasFar(name) ? Model("far_" + name) : null };
 
-    /// <summary>Into Watase every word of the blade signs took a draw of outlines, 12 in a view, though letters have no outlines.</summary>
+    /// <summary>Into Watase every word of the blade signs took a draw of outlines, 12 in a view and 16 in the mirror, though letters have no outlines.</summary>
     [Fact]
     public void Signs_that_differ_in_their_letters_and_machines_that_differ_in_their_color_are_one_draw_of_outlines()
     {

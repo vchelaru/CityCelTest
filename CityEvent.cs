@@ -349,6 +349,7 @@ public sealed partial class CityGame
         // under a notice, also one of two lines
         float top = NoticeTop + 58;
         if (_noticePlate is var (notice, _) && notice.Visible) top = Math.Max(top, NoticeTop + notice.GetAbsoluteHeight() + 6);
+        top = Math.Max(top, _mirror.Bottom);                                    // and under the mirror while that is there
         if (all.Y != top) all.Y = top;
         Hud.Draw(EventPlateLayer, picture);
     }
@@ -363,7 +364,7 @@ public sealed partial class CityGame
     internal static string Clocked(float seconds) => FormattableString.Invariant($"{(int)(seconds / 60)}:{(int)(seconds % 60):00}.{(int)(seconds * 10 % 10)}");
 
     /// <summary>
-    /// What a round says at the top, below a notice. While it counts down and runs: its clock, which counts up where somebody can finish, with the own time once that stands. When it is over: the times of all
+    /// What a round says below the mirror. While it counts down and runs: its clock, which counts up where somebody can finish, with the own time once that stands. When it is over: the times of all
     /// who finished, the fastest first, and who didn't; a kind without times says nothing more than who has won, which is at the top.
     /// </summary>
     List<string> EventLines(Round r)
