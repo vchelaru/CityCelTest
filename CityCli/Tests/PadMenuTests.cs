@@ -40,7 +40,9 @@ public class PadMenuTests
         Has("gas_keys", "Enter Buy", "gas 8.0");
         Has("gas_buttons", "Enter Buy");                                   // a stick that isn't at 0 is no use of it
         Has("gas_stick", "A Buy", "money 999999999");
-        Has("gas_bought", "The tank is full", "A nothing", "gas 27.0");
+        // paid at once; the bill stays while the bar fills, and A buys nothing more
+        foreach (string step in new[] { "gas_paid", "gas_paid_A" }) Has(step, "Fill the tank ¥2,110", "A nothing", "bar +19.0 L", "money 999997889", "gas 27.0", "fills True");
+        Has("gas_bought", "The tank is full", "A nothing", "money 999997889", "gas 27.0");
         Has("gas_left", "outside");
 
         Has("circle_cars", "cars 0");
