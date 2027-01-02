@@ -266,6 +266,27 @@ public class LenientTests
         Assert.Equal(100, b[0]!.Car.Newest.X);
     }
 
+    /// <summary>The made-up host of the browser's check (CityWeb/joins.mjs) reads the code out of a question to join. When the question changes, it has to change too, or no website goes live.</summary>
+    [Fact]
+    public void The_check_of_the_browser_reads_the_code_where_it_is()
+    {
+        var net = new OnlineTests.Net();
+        byte[]? asked = null;
+        var guest = new Joining(new First(net.Wire(2), p => asked ??= p), OnlineTests.Net.Address(1), "ACDEFGHJ", OnlineTests.Files, "A", 2);
+        guest.Step(0);
+        string script = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "joins.mjs"));
+        int at = System.Text.RegularExpressions.Regex.Match(script, @"codeAt = ([\d +]+);").Groups[1].Value.Split('+').Sum(int.Parse);
+        Assert.Equal("ACDEFGHJ", new Reader(asked.AsSpan(at)).Text(8));
+    }
+
+    /// <summary>Shows each packet that is sent.</summary>
+    sealed class First(IWire wire, Action<byte[]> sent) : IWire
+    {
+        public void Send(ReadOnlySpan<byte> packet, SocketAddress to) { sent(packet.ToArray()); wire.Send(packet, to); }
+        public int Receive(Span<byte> packet, SocketAddress from) => wire.Receive(packet, from);
+        public void Dispose() => wire.Dispose();
+    }
+
     /// <summary>As a later version says it, past what this one lets itself say.</summary>
     static void Later(Party p, Kind kind, byte[] data) =>
         typeof(Party).GetMethod("Tell", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(p, [(byte[])[(byte)p.Number, (byte)kind, 0, 0, 0, 0, .. data]]);
