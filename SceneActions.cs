@@ -12,7 +12,7 @@ public static class SceneActions
             ("say once", r => new QuestActions.SayOnce(r, Measures, Facts, FactsOf)), ("end if", r => new QuestActions.EndIf(r, Measures, Facts, FactsOf))];
 
     /// <summary>What a quest can wait for with open: "damage over 40".</summary>
-    static readonly Dictionary<string, QuestMeasure> Measures = new() { ["damage"] = new("percent", 0, 100, s => Game(s).DamagePercent), [QuestTerms.Times] = QuestTerms.TimesPlayed };
+    static readonly Dictionary<string, QuestMeasure> Measures = new() { ["damage"] = new("percent", 0, 100, s => Game(s).DamagePercent), [QuestTerms.Times] = QuestTerms.TimesPlayed, [$"{QuestTerms.Times} {QuestTerms.Today}"] = QuestTerms.TimesPlayedToday };
 
     /// <summary>What can be so or not: "can pay the repair", "can't pay the repair".</summary>
     static readonly Dictionary<string, Func<Story, bool>> Facts = new() { ["can pay the repair"] = s => Game(s).CanPayRepair };
