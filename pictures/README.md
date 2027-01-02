@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Night](night.md)
 
-<a href="night.md"><img src="2027-01-01-night/nightflash-133.jpg" width="360" alt="Mark 133: the same streaks on the bridge, before and after"></a>
+<a href="night.md"><img src="2027-01-01-night/mark135-before-after.jpg" width="360" alt="Mark 135, before and after: pampas grass in the headlights at midnight is lit up to the top of the beam, not only below the lamps"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 

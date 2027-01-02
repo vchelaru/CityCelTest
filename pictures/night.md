@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-night/mark135-before-after.jpg"><img src="2027-01-01-night/mark135-before-after.jpg" width="480" alt="Mark 135, before and after: pampas grass in the headlights at midnight is lit up to the top of the beam, not only below the lamps"></a><br>
+Mark 135, before and after: pampas grass in the headlights at midnight is lit up to the top of the beam, not only below the lamps
+
 <a href="2027-01-01-night/nightflash-133.jpg"><img src="2027-01-01-night/nightflash-133.jpg" width="480" alt="Mark 133: the same streaks on the bridge, before and after"></a><br>
 Mark 133: the same streaks on the bridge, before and after
 
