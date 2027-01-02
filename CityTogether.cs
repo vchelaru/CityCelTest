@@ -383,10 +383,10 @@ public sealed partial class CityGame
         {
             if (copy == 1)
             {
-                if (Once("plane on", 3)) { game.ChangePlane(); _out.WriteLine(F($"plane on {game.Flies} {Now:F2}")); }
+                if (Once("plane on", 3)) { game.Choose(game.PlaneCard); _out.WriteLine(F($"plane on {game.Flies} {Now:F2}")); }
                 if (game._flight is { } f) f.Stick = new(Now is > 20 and < 30 ? 1 : 0, Now is > 24 and < 41 ? .5f : 0, Now < 41 ? 1 : 0, 0);
                 if (Once("plane crash", 40) && game.Flies) { game.Crash(.7f, "asked"); _out.WriteLine(F($"plane crash {Now:F2}")); }
-                if (Once("plane off", 50)) { game.ChangePlane(); _out.WriteLine(F($"plane off {game.Flies} {Now:F2}")); }
+                if (Once("plane off", 50)) { game.Choose(game.Driven); _out.WriteLine(F($"plane off {game.Flies} {Now:F2}")); }
             }
             if (_picture == null) foreach (double at in new[] { 8.0, 18, 23, 28, 41, 48, 55 }) if (Once($"picture {at}", at)) _picture = F($"{at:000}");
             if (Math.Floor(Now * 4) is var n && n > _flown)

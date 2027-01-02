@@ -50,7 +50,7 @@ public class DerbyEventTests
         Assert.Equal("stage Over, winner 0, why Hit by 0, says You win the demolition derby, bars 0, wall none", said["out"]);
         Assert.Equal("the guest is a wreck that burns ahead of the windshield, the own car whole", said["wreck"]);
         // afterwards in the middle, whole, with all keys again
-        Assert.Equal("round none, 0.0 m and 0 degrees off, whole, the guest is whole, hints M, J, G, L, F, Q E, R, T, C, Arrow + Home End, V, K, I, P, Esc", said["after"]);
+        Assert.Equal("round none, 0.0 m and 0 degrees off, whole, the guest is whole, hints M, J, G, F, Q E, R, T, C, Arrow + Home End, V, K, I, P, Esc", said["after"]);
         Assert.Equal("whole", said["F afterwards"]);
         // a guest starts one from the circle only, and everybody is whole at their places again; who leaves the game has lost
         Assert.Equal("round none", said["the guest asks from afar"]);

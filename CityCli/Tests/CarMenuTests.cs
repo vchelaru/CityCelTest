@@ -3,7 +3,7 @@ using Xunit;
 
 namespace CityCli.Tests;
 
-/// <summary>The screen that G opens, with the real keys and any number of cars in cars/.</summary>
+/// <summary>The screen that G opens, with the real keys and any number of cars in cars/. count: of the cards. The last one is the plane.</summary>
 public class CarMenuTests
 {
     [Theory]
@@ -13,9 +13,9 @@ public class CarMenuTests
     public void Every_chosen_car_is_in_view_on_a_card_as_wide_as_with_four(int count, string keys, string chosen)
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0");
-        foreach (var extra in CityFiles.Cars(f.Root).Skip(4)) File.Delete(Path.Combine(f.Root, extra));
+        foreach (var extra in CityFiles.Cars(f.Root).Skip(Math.Min(4, count - 1))) File.Delete(Path.Combine(f.Root, extra));
         string van = File.ReadAllText(Path.Combine(Folder.Real, "cars", "van.txt"));
-        for (int i = 5; i <= count; i++) f.Write($"cars/w{i:00}.txt", van.Replace("name ", $"name Car_{i} # "));
+        for (int i = 5; i < count; i++) f.Write($"cars/w{i:00}.txt", van.Replace("name ", $"name Car_{i} # "));
         var told = f.Draw("car-menu", keys);
         Assert.True(told.Code == 0, told.Text);
         var lines = told.Text.Split('\n').Select(l => l.Split(": ", 2)).ToLookup(l => l[0], l => l[1]);
@@ -40,7 +40,7 @@ public class CarMenuTests
             Assert.Equal("0 2 True", lines["mouse, below the view"].Single());
             Assert.Equal("8 2 True", lines["mouse, over what shows of 8"].Single());
             Assert.Equal("8 8 False", lines["mouse, click on what shows of 8"].Single());
-            Assert.Equal("9 9 False", lines["mouse, scrolled, click on 9"].Single());
+            Assert.Equal("9 plane False", lines["mouse, scrolled, click on 9"].Single());
             Assert.Equal("5 5 False", lines["mouse, scrolled, click on 5"].Single());
             Assert.Equal("9 5 True", lines["mouse, scrolled below it"].Single());
             Assert.Equal("0 5 True", lines["mouse, click on the bar"].Single());

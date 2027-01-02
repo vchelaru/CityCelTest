@@ -3916,7 +3916,7 @@ static string CarMenus(string keys, string[] folder)
     var game = CityGame.Take(new CityRuns(new[] { new CityRuns.Shot("", "", 0, 0, 0, Map: true) }, "out", null, size: new(1280, 720)));
     game.ShowMap(false);
     game.Runs = new CityRuns(Array.Empty<string>());
-    var (lines, menu, count) = (new List<string>(), game.CarMenu, CityFiles.Cars().Length);
+    var (lines, menu, count) = (new List<string>(), game.CarMenu, CityFiles.Cars().Length + 1);           // with the plane
     void See(string name)
     {
         var (card, view, first) = (menu.Place(menu.Chosen), menu.View, menu.Place(0));
@@ -3953,9 +3953,8 @@ static string CarMenus(string keys, string[] folder)
     PressKey(game, Microsoft.Xna.Framework.Input.Keys.Enter);
     lines.Add($"Enter: {game.CarsOpen} {game.Driven == chosen}");
     // how much of each picture is a car, in %, and how much of its edge, where nothing of the car may be
-    foreach (var car in CityFiles.Cars().Select(c => CarPhysics.CarValues.Parse(File.ReadAllText(c))))
+    foreach (var texture in CityFiles.Cars().Select(c => game.CarPictures[CarPhysics.CarValues.Parse(File.ReadAllText(c))]!).Append(game.CarPictures.Plane!))
     {
-        var texture = game.CarPictures[car]!;
         var pixels = new Microsoft.Xna.Framework.Color[texture.Width * texture.Height];
         texture.GetData(pixels);
         int edge = pixels.Where((p, i) => p != pixels[0] && (i < texture.Width || i >= pixels.Length - texture.Width || i % texture.Width == 0 || i % texture.Width == texture.Width - 1)).Count();
@@ -5585,7 +5584,8 @@ static void MouseOnCars(CityGame game, List<string> lines, int count)
     }
     void See(string name)
     {
-        lines.Add($"mouse, {name}: {menu.Chosen} {game.Driven} {game.CarsOpen}");
+        while (game.Searches) game.RunOneFrame();
+        lines.Add($"mouse, {name}: {menu.Chosen} {(game.Flies ? "plane" : game.Driven)} {game.CarsOpen}");
         if (!game.CarsOpen) PressKey(game, Microsoft.Xna.Framework.Input.Keys.G);
     }
     (float X, float Y) Middle(int car) => menu.Place(car) is var p ? ((p.Left + p.Right) / 2, (p.Top + p.Bottom) / 2) : default;

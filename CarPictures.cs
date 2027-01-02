@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace CityCelTest;
 
 /// <summary>
-/// A picture of every car for the screen that G opens, from the front at a slant, drawn as the one on the loading screen: from the models of the game, always in the light of 14:00.
+/// A picture of every car and of the plane for the screen that G opens, from the front at a slant, drawn as the one on the loading screen: from the models of the game, always in the light of 14:00.
 /// Each is drawn once, while the city loads or in the paint shop, and again only when the car, its paint or materials.txt has changed. whole: a car without its dents, whose colors are not in its model, with or without a ram bar.
 /// </summary>
 sealed class CarPictures(GraphicsDevice device, Func<int, bool, CelModel> whole) : IDisposable
@@ -31,6 +31,27 @@ sealed class CarPictures(GraphicsDevice device, Func<int, bool, CelModel> whole)
         for (int i = 0; i < cars.Length; i++) if (Draw(renderer, scene, i, cars[i], paint(i), bar(i))) yield return 0;
     }
 
+    const string PlaneKey = "plane";
+    public Texture2D? Plane => _all.TryGetValue(PlaneKey, out var p) ? p.Picture : null;
+
+    /// <summary>The plane as it stands, in the materials that were given last. models: from CityFiles.Plane. False: it is there already.</summary>
+    public bool DrawPlane(CelRenderer renderer, Scene scene, CelModel[] models)
+    {
+        if (_all.TryGetValue(PlaneKey, out var had) && had.Of == _materials) return false;
+        had.Picture?.Dispose();
+        var picture = new RenderTarget2D(device, Wide * 2, High * 2, false, SurfaceFormat.Color, DepthFormat.None);
+        var turn = Matrix.CreateRotationZ(Heading);
+        var look = new PlaneLook(models);
+        look.Put(new(default, System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, Heading), 0, 0, 0, 0, 0), 0, default);
+        var points = PlaneLook.Hinges.SelectMany(h => Points(models[h.Model], turn, Vector3.Transform(h.At.ToXna(), turn))).ToArray();
+        Photograph(renderer, look.Batches, points, models[0].Box, Back(scene.Palette), picture);
+        _all[PlaneKey] = (_materials, picture);
+        return true;
+    }
+
+    static IEnumerable<Vector3> Points(CelModel model, Matrix turn, Vector3 at) =>
+        Enumerable.Range(0, model.Triangles).Select(model.Triangle).SelectMany(t => new[] { t.A, t.B, t.C }).Select(p => Vector3.Transform(p, turn) + at);
+
     /// <summary>One picture, in the materials that were given last. False: it is there already.</summary>
     public bool Draw(CelRenderer renderer, Scene scene, int number, CarValues car, (string? Body, string? Roof) paint, bool bar = false)
     {
@@ -51,11 +72,16 @@ sealed class CarPictures(GraphicsDevice device, Func<int, bool, CelModel> whole)
             new Vector3(car.AxlesAhead + (i < 2 ? .5f : -.5f) * car.Wheelbase, (i % 2 == 0 ? .5f : -.5f) * car.Track, car.WheelRadius), turn), Heading))).ToArray();
         Batch[] batches = [new(body, [new Copy(new Vector4(0, 0, 0, Heading), paint)], true) { GlintStrength = 1 }, new(wheel, wheels, true)];
 
-        // in the middle, and as close as shows all of it
-        var points = Enumerable.Range(0, body.Triangles).Select(body.Triangle).SelectMany(t => new[] { t.A, t.B, t.C }).Select(p => Vector3.Transform(p, turn))
+        var points = Points(body, turn, default)
             .Concat(wheels.SelectMany(w => wheel.Box.GetCorners().Select(c => Vector3.Transform(c, turn) + new Vector3(w.Place.X, w.Place.Y, w.Place.Z)))).ToArray();
-        float far = Away * (body.Box.Max.X - body.Box.Min.X);
-        var target = Vector3.Transform((body.Box.Min + body.Box.Max) / 2, turn);
+        Photograph(renderer, batches, points, body.Box, back, into);
+    }
+
+    /// <summary>In the middle, and as close as shows all of these points. box: of the body, before it is turned.</summary>
+    void Photograph(CelRenderer renderer, Batch[] batches, Vector3[] points, BoundingBox box, Color back, RenderTarget2D into)
+    {
+        float far = Away * (box.Max.X - box.Min.X);
+        var target = Vector3.Transform((box.Min + box.Max) / 2, Matrix.CreateRotationZ(Heading));
         var eye = target + new Vector3(0, -far, far * Up);
         const float aspect = (float)Wide / High;
         (Matrix View, Vector2 Low, Vector2 Top) See()
