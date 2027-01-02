@@ -129,6 +129,7 @@ static class QuestShow
                     down.Remove(Microsoft.Xna.Framework.Input.Keys.Enter);
                     game.HandPad = default;
                     game.RunOneFrame();
+                    while (game.BillMenu.Fills) game.RunOneFrame();              // the bar fills before the panel says that the car is whole
                     Picture($"the repair shop, after {(pad ? "A" : "Enter")}: {game.BillMenu.Seen}");
                 }
                 game.LeaveShop();

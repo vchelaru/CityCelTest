@@ -4,6 +4,18 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-shops/compare-main.jpg"><img src="2027-01-02-shops/compare-main.jpg" width="480" alt="Riku&#x27;s Pizza has a pizza front, before and after: blue board ピザ, blue and white awning (#113)"></a><br>
+Riku's Pizza has a pizza front, before and after: blue board ピザ, blue and white awning (#113)
+
+<a href="2027-01-02-shops/spend-repair-frames.jpg"><img src="2027-01-02-shops/spend-repair-frames.jpg" width="480" alt="Paying a repair, 20 frames of 5 seconds: the bar fills, the cost counts down"></a><br>
+Paying a repair, 20 frames of 5 seconds: the bar fills, the cost counts down
+
+<a href="2027-01-02-shops/spend-gas-frames.jpg"><img src="2027-01-02-shops/spend-gas-frames.jpg" width="480" alt="Buying gas, 20 frames of 5 seconds: the white part fills the bar, then the cost stands in red under the money and counts down"></a><br>
+Buying gas, 20 frames of 5 seconds: the white part fills the bar, then the cost stands in red under the money and counts down
+
+<a href="2027-01-02-shops/panel-gas-per-liter.jpg"><img src="2027-01-02-shops/panel-gas-per-liter.jpg" width="480" alt="Gas station panel after 10 tanks: the line says Per liter"></a><br>
+Gas station panel after 10 tanks: the line says Per liter
+
 <a href="2027-01-02-shops/panel-gas-2-percent-missing.jpg"><img src="2027-01-02-shops/panel-gas-2-percent-missing.jpg" width="480" alt="Gas station panel with 2 % of the tank missing: a thin green part at the end of the bar"></a><br>
 Gas station panel with 2 % of the tank missing: a thin green part at the end of the bar
 

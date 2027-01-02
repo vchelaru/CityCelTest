@@ -5,7 +5,7 @@ namespace Stories;
 public enum QuestState { None, Offered, Active, Done, Failed }
 
 /// <summary>Everything in the files of talks/, checked: every name in it exists, and every talk can end. No graphics.</summary>
-public sealed class StoryBook
+public sealed partial class StoryBook
 {
     public static readonly StoryBook Empty = new();
 
@@ -40,7 +40,9 @@ public sealed class StoryBook
     /// <summary>The places that a spot can open. The game shows them, see CityGame.Enter.</summary>
     public static readonly string[] Opened = ["paint_shop", "repair_shop", "gas_station", "mod_shop", Bed];
     /// <summary>The signs that a spot can choose for the map with a "sign" line.</summary>
-    public static readonly string[] Signs = [House];
+    public static readonly string[] Signs = [House, Job];
+    /// <summary>The sign of a spot that plays a quest, and of a place that one is to be had at.</summary>
+    public const string Job = "job";
     public const string House = "house";
     /// <summary>Where the player sleeps, and chooses the hour to wake up at.</summary>
     public const string Bed = "bed";
@@ -98,6 +100,8 @@ public sealed record Spot(string Name, Vector2 Place, float Radius, bool Driving
     public Hours? Hours { get; internal set; }
     /// <summary>What Enter starts from closing until ClosedUntil, while somebody is still inside, or null.</summary>
     public Talk? ClosedTalk { get; internal set; }
+    /// <summary>Its own bucket of lines for the moments of its day, from its line "bucket", see JobMoments, or null: the shared one alone.</summary>
+    public string? Lines { get; internal set; }
     public double ClosedUntil { get; internal set; }
     /// <summary>The quest of quests/ that Enter begins there, once its row "open" holds.</summary>
     public string? Plays { get; internal set; }
@@ -114,4 +118,5 @@ sealed record Mark(string Flag, bool On) : Line;
 readonly record struct Choice(string Text, int To, Term[] If);
 
 /// <summary>One part of a condition: a quest in a state, or at a step, or something that a talk has set.</summary>
-readonly record struct Term(bool Not, Quest? Quest, QuestState State, int? Step, string? Flag);
+/// <summary>Times: a quest of quests/ that opens every time was played to its end at least so often.</summary>
+readonly record struct Term(bool Not, Quest? Quest, QuestState State, int? Step, string? Flag, (string Quest, int Least)? Times = null);

@@ -569,6 +569,7 @@
 2027-01-02-night/night-cross-hash.jpg	Lit windows now the same on OpenGL and Vulkan: OpenGL before, OpenGL after, Vulkan after
 2027-01-02-quests/maru-noodles-west.jpg	Maru Noodles at its new place at the west end of Showa_dori, the tofu job's farthest customer (1,367 m)
 2027-01-02-quests/wake-after-new-title.jpg	Waking at Aunt Mari's: she speaks and the goal shows, with no offer
+2027-01-02-quests/riku-map-before-after.jpg	Riku's Pizza on the map: before Mrs. Tomo names it and after
 2027-01-02-shops/panel-repair-0-repairs.jpg	Repair shop panel, new customer: the total only, and the bar is one shape
 2027-01-02-shops/panel-repair-3-repairs.jpg	Repair shop panel after 3 full repairs there: the percent off and the usual total beside the total
 2027-01-02-shops/panel-gas-10-tanks.jpg	Gas station panel after 10 tanks: the parts of the bar meet in a straight edge
@@ -576,3 +577,10 @@
 2027-01-02-maps-and-interface/mirror-back.jpg	The rear-view mirror is back in reverse, and the view no longer snaps to the back (DirectX build)
 2027-01-02-maps-and-interface/minimap-view.jpg	The round map turns with the view: straight, and with the right stick held to the right. The car's arrow and the N follow.
 2027-01-02-interface/digits-before-after-frames.jpg	Money counting, before and after: the digits stay in place (#111)
+2027-01-02-maps-and-interface/clock-width-before-after.jpg	The clock's plate keeps its own width whatever the money plate holds, before and after
+2027-01-02-shops/panel-gas-per-liter.jpg	Gas station panel after 10 tanks: the line says Per liter
+2027-01-02-shops/spend-gas-frames.jpg	Buying gas, 20 frames of 5 seconds: the white part fills the bar, then the cost stands in red under the money and counts down
+2027-01-02-shops/spend-repair-frames.jpg	Paying a repair, 20 frames of 5 seconds: the bar fills, the cost counts down
+2027-01-02-marks/137-before-after.jpg	Mark 137: the circle of a spot on a road ends where the lots begin (before: radius 10 m through the houses)
+2027-01-02-towns/138-before-after.jpg	Mark 138: the flags of the shops stand at their fronts, not in the road, and a car knocks them away
+2027-01-02-shops/compare-main.jpg	Riku's Pizza has a pizza front, before and after: blue board ピザ, blue and white awning (#113)

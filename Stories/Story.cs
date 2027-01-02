@@ -147,7 +147,7 @@ public sealed partial class Story
     {
         foreach (var t in terms)
         {
-            bool is_ = t.Quest is { } q ? _progress.GetValueOrDefault(q.Name) is var p && (p?.State ?? QuestState.None) == t.State && (t.Step == null || p!.Step == t.Step) : _flags.Contains(t.Flag!);
+            bool is_ = t.Times is { } times ? Times(times.Quest) >= times.Least : t.Quest is { } q ? _progress.GetValueOrDefault(q.Name) is var p && (p?.State ?? QuestState.None) == t.State && (t.Step == null || p!.Step == t.Step) : _flags.Contains(t.Flag!);
             if (is_ == t.Not) return false;
         }
         return true;
@@ -286,7 +286,7 @@ public sealed partial class Story
         {
             if (!Closes(spot)) return null;
             Use(spot);
-            Begin(spot.ClosedTalk!);
+            Begin(ClosedTalk(spot));
             return null;
         }
         Inside = null;

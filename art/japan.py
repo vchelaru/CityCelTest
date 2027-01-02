@@ -287,18 +287,20 @@ def shopfront(site, wall, w, kind):
         site.crates(wall, -w * .2, .25, ("pink", "yellow", "white"))
     elif kind == "fish":
         site.crates(wall, -w * .2, .25, ("white", "blue", "white"))
-    elif kind == "pizza":                    # its flag stands across the sidewalk, so that a driver reads it from both ends of the street
-        o, n = wall
-        r = UP.cross(n)
-        u, out, fw, fh = -w * .42, .85, .62, 1.8
-        if not far():
-            site.slab(wall, u, 1.12, .04, 2.24, .04, "white", out - .04)
-        site.slab(wall, u, 1.3, .03, fh, fw, board, out)
-        for side in (-1, 1):
-            site.text((o + r * (u + side * .015) + n * (out + fw / 2), r * side), word, 0, 1.3, fw * .86, fh * .9, ink, .012, True)
-    else:
-        site.banner(wall, {"book": "古本", "drug": "お薬", "cafe": "ケーキ", "bakery": "焼きたて", "bento": "からあげ"}[kind],
-                    -w * .42, 1.15, board, ink)
+    elif kind == "pizza":                    # its flag is a part of the front, and not loose as those of NOBORI
+        site.banner(wall, "宅配", -w * .42, 1.15, board, ink)
+
+
+NOBORI = {"book": "古本", "drug": "お薬", "cafe": "ケーキ", "bakery": "焼きたて", "bento": "からあげ"}
+
+
+def nobori(name, kind):
+    """The flag on a pole before a shop that shows no goods, in a foot that holds it. It is loose, so no shop front has it in its own model: see Nobori in CityGen/Catalog.cs."""
+    s = Site(name, (0, 0, 0), "props")
+    board, ink = SHOPS[kind][2:4]
+    s.banner(walls(1, 1)[0], NOBORI[kind], .1, -.01, board, ink)
+    s.m.box((-.17, 0, .05), (.36, .3, .1), "concrete")
+    s.done()
 
 
 # ---------------------------------------------------------------- buildings

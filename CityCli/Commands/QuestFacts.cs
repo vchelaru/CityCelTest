@@ -30,6 +30,14 @@ static class QuestFacts
         }
         if (quest.Opens is { } waits) lines.Add($"waits at {waits.Spot.Name} for: {(waits.Text == "" ? "nothing" : waits.Text)}{(waits.EveryTime ? ", every time" : ", once")}{(waits.WithoutAsking ? ", without asking" : "")}");
 
+        for (int i = 0; i < quest.Rows.Length; i++)
+            if (quest.Rows[i].Action is QuestActions.SayOnce once) lines.Add($"row {quest.Lines[i]} is said once{(once.Terms == null ? "" : $", the first time that: {once.Terms.Text}")}: {once.Line}");
+            else if (quest.Rows[i].Action is QuestActions.EndIf early) lines.Add($"row {quest.Lines[i]} ends it at once while: {early.Terms.Text}{(early.Next == "" ? "" : $". Then {early.Next} begins")}");
+
+        if (quest.Rows.Any(r => r.Action is QuestActions.SayOfHour) && book.ShopOf(name) is { Hours: { } opens } shop)
+            foreach (var moment in JobMoments.All)
+                lines.Add($"{moment}, {JobMoments.When(moment, opens)}: {(book.LinesOf(shop, moment) is { } found ? $"{string.Join(" / ", found.Lines.Select(l => l.Replace(JobMoments.Closes, Hours.Text(opens.To))))}   (lines {found.Bucket})" : "nothing is said")}");
+
         // For the car where the game puts it at the place: the line that the player is shown, and what a run of talk drives, the way that its Driver lays.
         World? world = null;
         (float Line, float Drive) Shown(QuestPlace from, QuestPlace to)
@@ -67,7 +75,7 @@ static class QuestFacts
         foreach (float damage in damages)
             foreach (bool can in new[] { true, false })
             {
-                bool Would(QuestTerms terms) => terms.Would(_ => damage, _ => can);
+                bool Would(QuestTerms terms) => terms.Would(m => m == "damage" ? damage : null, f => f == "can pay the repair" ? can : null);      // what else a row asks for, a count or the car's paint, is taken as there
                 string here = quest.Opens is { } own && !Would(own.Terms) ? "doesn't begin" : refuses.Find(r => Would(r.Terms)) is { } no ? $"refused: {no.Line}" : "begins";
                 var open = others.Where(q => q != quest && Would(q.Opens!.Terms)).Select(q => $"{q.Quest.Name} at {q.Opens!.Spot.Name} ({q.Opens.Text})").ToList();
                 lines.Add(FormattableString.Invariant($"damage {damage} %, {(can ? "with" : "without")} the money for the repair: {here}{(open.Count > 0 ? $"   waiting: {string.Join("; ", open)}" : "")}"));

@@ -11,7 +11,7 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
     /// <summary>What a name of a place can't begin with: then it says what to do there, which is the action.</summary>
     internal static readonly string[] Verbs = ["Look", "Buy", "Repair", "Paint", "Sleep", "Talk", "Go", "Get", "Fix", "Fill", "Drive", "Take", "Start", "Enter", "Visit", "See", "Sell", "Rest"];
     const float Widest = 60;                                                    // meters; see Story.Cell
-    static readonly string[] Blocks = ["talk", "radio", "quest", "spot"];
+    static readonly string[] Blocks = ["talk", "radio", "quest", "spot", "lines"];
 
     readonly record struct Row(string File, int Number, string Text)
     {
@@ -42,7 +42,7 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
                 if (row.Text == "" || row.Text[0] == '#') continue;
                 if (Blocks.Contains(row.First) && !IsSpeech(row.Text)) blocks.Add(now = new(row, new()));
                 else if (row.First == "quest") blocks.Add(now = new(row, new()));                // "quest name: Title" looks like speech
-                else if (now == null) Wrong(row, "this belongs to nothing yet: begin with talk, radio, quest or spot, and a name");
+                else if (now == null) Wrong(row, "this belongs to nothing yet: begin with talk, radio, quest, spot or lines, and a name");
                 else now.Rows.Add(row);
             }
         }
@@ -52,6 +52,7 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
         foreach (var row in talks.SelectMany(t => t.Block.Rows)) if (row.First == "set" && !IsSpeech(row.Text)) _set.Add(row.Rest);
         foreach (var (block, quest) in quests) ReadSteps(block, quest);
         foreach (var (block, talk) in talks) ReadTalk(block, talk);
+        foreach (var block in blocks.Where(b => b.Head.First == "lines")) ReadLines(block);
         var names = new HashSet<string>();
         foreach (var block in blocks.Where(b => b.Head.First == "spot"))
         {
@@ -61,6 +62,21 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
         }
         if (_mistakes.Count > 0) throw new FormatException(string.Join('\n', _mistakes));
         return _book;
+    }
+
+    /// <summary>A bucket of lines for the moments of a shop's day: "lines job_lines", and below it rows such as "morning: A bright day ahead." Several rows of a moment: one of them is said.</summary>
+    void ReadLines(Block block)
+    {
+        if (!IsName(block.Head, block.Head.Rest)) return;
+        if (!_book.Lines.TryAdd(block.Head.Rest, new())) { Wrong(block.Head, $"there is another bucket of lines {block.Head.Rest}"); return; }
+        if (block.Rows.Count == 0) Wrong(block.Head, $"the bucket {block.Head.Rest} has no line: write rows such as '{JobMoments.Morning}: A bright day ahead.'");
+        foreach (var row in block.Rows)
+        {
+            var (moment, line) = row.Text.Split(':', 2, StringSplitOptions.TrimEntries) is [var a, var b] ? (a, b) : (row.Text, "");
+            if (!JobMoments.All.Contains(moment)) Wrong(row, $"'{moment}' is no moment of a shop's day: write {string.Join(", ", JobMoments.All)}, a colon and the line");
+            else if (line == "") Wrong(row, "there is no line after the colon");
+            else (_book.Lines[block.Head.Rest].TryGetValue(moment, out var all) ? all : _book.Lines[block.Head.Rest][moment] = new()).Add(line);
+        }
     }
 
     static bool IsSpeech(string text) => text.IndexOf(':') is >= 0 and var colon && (colon + 1 == text.Length || text[colon + 1] == ' ');
@@ -137,7 +153,7 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
         Hours? hours = null;
         Talk? closedTalk = null;
         double closedUntil = 0;
-        string? plays = null;
+        string? plays = null, lines = null;
         Term[] terms = of is { } s ? [new(false, s.Quest, QuestState.Active, s.Step, null)] : [];
         var seen = new HashSet<string>();
         foreach (var row in rows)
@@ -193,12 +209,15 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
                     plays = row.Rest;
                     if (!_played.Contains(plays)) Wrong(row, $"there is no quest '{plays}' in quests/{(_played.Count == 0 ? "" : $": write {string.Join(", ", _played.Order())}")}");
                     break;
+                case "bucket" when of == null:
+                    if (!_book.Lines.ContainsKey(lines = row.Rest)) Wrong(row, $"there is no bucket of lines '{lines}': write a block 'lines {lines}' with rows such as '{JobMoments.Morning}: A bright day ahead.'");
+                    break;
                 case "parks" when of == null:
                     parks = place(row.Rest);
                     if (parks == null) Wrong(row, $"there is no place '{row.Rest}': write the name of a place line, <hub> <x,y>, <hub>.<road> at <position>, or <x,y>");
                     break;
                 case "if" when of == null: terms = Terms(row, row.Rest); break;
-                default: Wrong(row, $"'{row.First}' is unknown here: use place, deck, radius, driving, action, starts{(of == null ? ", opens, plays, hours, closed, parks, name, sign or if" : " or carries")}"); break;
+                default: Wrong(row, $"'{row.First}' is unknown here: use place, deck, radius, driving, action, starts{(of == null ? ", opens, plays, hours, closed, bucket, parks, name, sign or if" : " or carries")}"); break;
             }
         }
         if (!seen.Contains("place")) Wrong(head, $"{head.First} {(of == null ? name : head.Rest.Split(':')[0])} has no place");
@@ -217,7 +236,7 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
         if (seen.Contains("parks") && opens != StoryBook.Bed) Wrong(head, $"spot {name} parks the car somewhere without a bed: parks goes with opens {StoryBook.Bed}");
         if (opens != null && driving) Wrong(head, $"{opens} opens only for a car that stands: leave out driving");
         if (driving && talk is { Radio: false }) Wrong(head, $"{talk.Name} is a talk, which takes the keys: only a radio can start while driving");
-        if (at is { } p) (marks ? _book.Marks : _book.Spots).Add(new(name, p, radius, driving, talk) { If = terms, Advances = talk == null ? of?.Quest : null, OfStep = of != null, Opens = opens, Plays = plays, Hours = hours, ClosedTalk = closedTalk, ClosedUntil = closedUntil, Parks = parks, Deck = deck, _action = action, _called = called, Sign = sign });
+        if (at is { } p) (marks ? _book.Marks : _book.Spots).Add(new(name, p, radius, driving, talk) { If = terms, Advances = talk == null ? of?.Quest : null, OfStep = of != null, Opens = opens, Plays = plays, Lines = lines, Hours = hours, ClosedTalk = closedTalk, ClosedUntil = closedUntil, Parks = parks, Deck = deck, _action = action, _called = called, Sign = sign });
         return at;
     }
 
@@ -361,7 +380,13 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
             var w = part.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             bool not = w.Length > 0 && w[0] == "not";
             if (not) w = w[1..];
-            if (w is [var flag])
+            if (w is ["times", var job, "over" or "from" or "under", var number])
+            {
+                if (!_played.Contains(job)) Wrong(row, $"there is no quest '{job}' in quests/ whose times it could count");
+                if (!int.TryParse(number, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int n)) Wrong(row, $"'{number}' is no whole number of times");
+                terms.Add(new(not ^ w[2] == "under", null, default, null, null, (job, w[2] == "over" ? n + 1 : n)));
+            }
+            else if (w is [var flag])
             {
                 if (_quests.ContainsKey(flag)) Wrong(row, $"{flag} is a quest: say in which state, as in {flag} active");
                 else if (!_set.Contains(flag)) Wrong(row, $"no talk ever sets '{flag}'");
@@ -374,7 +399,7 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
                 if (s == null) Wrong(row, $"'{state}' is no state of a quest: use new, offered, active, done or failed");
                 else if ((_played.Contains(name) && !_quests.ContainsKey(name) ? new Quest(name, "") : Known(row, name)) is { } quest) terms.Add(new(not, quest, s.Value, null, null));
             }
-            else Wrong(row, $"'{part}' is no condition: write <quest> <state>, <quest> at <step>, or a name that a talk sets, with 'and' between them and 'not' before one");
+            else Wrong(row, $"'{part}' is no condition: write <quest> <state>, <quest> at <step>, times <quest> from <number> (or over, under) for a quest that opens every time, or a name that a talk sets, with 'and' between them and 'not' before one");
         }
         return terms.ToArray();
     }

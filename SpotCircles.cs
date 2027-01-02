@@ -6,7 +6,7 @@ using Stories;
 namespace CityCelTest;
 
 /// <summary>The circles of the spots around the car. Each is made once, over some frames, and again when the ground around the car was loaded anew.</summary>
-public sealed class SpotCircles(GraphicsDevice device, Effect fx, Color color, Func<Spot, bool> open) : IDisposable
+public sealed class SpotCircles(GraphicsDevice device, Effect fx, Color color, Func<Spot, bool> open, Func<Spot, float> radius) : IDisposable
 {
     internal static readonly VertexDeclaration Declaration = new(new VertexElement(0, VertexElementFormat.Vector4, VertexElementUsage.Position, 0));
     const double Most = .001;                             // seconds of a frame
@@ -43,7 +43,7 @@ public sealed class SpotCircles(GraphicsDevice device, Effect fx, Color color, F
         for (int i = 0; i < _all.Count; i++)
         {
             var c = _all[i];
-            if (c.World != world) (c.World, c.Next, c.Steps) = (world, new(world, c.Spot), null);
+            if (c.World != world) (c.World, c.Next, c.Steps) = (world, new(world, c.Spot, radius(c.Spot)), null);
             if (c.Next == null) continue;
             c.Steps ??= c.Next.Steps().GetEnumerator();
             while (c.Steps.MoveNext()) if (!whole && Stopwatch.GetElapsedTime(start).TotalSeconds > Most) return;
@@ -109,7 +109,7 @@ public sealed class SpotCircles(GraphicsDevice device, Effect fx, Color color, F
             if (count == 0) continue;
             var at = c.Spot.Place - origin;
             _at.SetValue(new Vector3(at.X, at.Y, 0));
-            _radius.SetValue(c.Spot.Radius);
+            _radius.SetValue(c.Mesh.Radius);
             _color.SetValue(open(c.Spot) ? color.ToVector3() : Closed);
             _pass.Apply();
             device.SetVertexBuffer(c.Vertices);

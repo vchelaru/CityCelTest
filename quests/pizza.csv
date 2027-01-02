@@ -1,7 +1,8 @@
 ﻿point,place,action,who,details
 begin,pizza_shop,start,,Drivers wanted
-# to come: "after tofu and times tofu_job from 10 and hour 11:00 to 22:00", once a condition counts the deliveries of a job (talks/pizza.txt, "What the rows can't do yet")
-,,open,,after tofu and hour 11:00 to 22:00
+,,open,,after tofu and times tofu_job from 10 and hour 11:00 to 22:00
+# a car that is blue already isn't sent to the paint shop: he hires the player at once, with the first lines of the job
+,,end if,,the car is Pizza blue: pizza_job
 ,,wait,,0.5
 ,,look,,
 ,,say,Mr. Riku,You've come about the driving? Good. I need drivers!

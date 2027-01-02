@@ -8,13 +8,29 @@ namespace CityCelTest;
 public static class SceneActions
 {
     static readonly (string Word, Func<QuestRow, QuestAction> Make)[] Kinds =
-        [("weather", r => new Weather(r)), ("hour", r => new Hour(r)), ("traffic", r => new Traffic(r)), ("lights", r => new Lights(r)), ("fade", r => new Fade(r)), ("look", r => new Look(r)), ("car", r => new Car(r)), ("ask", r => new Ask(r)), ("repair", r => new Repair(r)), ("fail", Fail), ("open", r => new QuestActions.Open(r, Measures, Facts)), ("refuse", r => new QuestActions.Refuse(r, Measures, Facts))];
+        [("weather", r => new Weather(r)), ("hour", r => new Hour(r)), ("traffic", r => new Traffic(r)), ("lights", r => new Lights(r)), ("fade", r => new Fade(r)), ("look", r => new Look(r)), ("car", r => new Car(r)), ("ask", r => new Ask(r)), ("repair", r => new Repair(r)), ("fail", Fail), ("open", r => new QuestActions.Open(r, Measures, Facts, FactsOf)), ("refuse", r => new QuestActions.Refuse(r, Measures, Facts, FactsOf)),
+            ("say once", r => new QuestActions.SayOnce(r, Measures, Facts, FactsOf)), ("end if", r => new QuestActions.EndIf(r, Measures, Facts, FactsOf))];
 
     /// <summary>What a quest can wait for with open: "damage over 40".</summary>
-    static readonly Dictionary<string, QuestMeasure> Measures = new() { ["damage"] = new("percent", 0, 100, s => Game(s).DamagePercent) };
+    static readonly Dictionary<string, QuestMeasure> Measures = new() { ["damage"] = new("percent", 0, 100, s => Game(s).DamagePercent), [QuestTerms.Times] = QuestTerms.TimesPlayed, [$"{QuestTerms.Times} {QuestTerms.Today}"] = QuestTerms.TimesPlayedToday };
 
     /// <summary>What can be so or not: "can pay the repair", "can't pay the repair".</summary>
     static readonly Dictionary<string, Func<Story, bool>> Facts = new() { ["can pay the repair"] = s => Game(s).CanPayRepair };
+
+    /// <summary>What can be so or not of something: "the car is Pizza blue", "the car isn't Pizza blue", with a look of paint.txt, for the car that the player drives.</summary>
+    static readonly Dictionary<string, QuestFactOf> FactsOf = new() { ["the car is"] = new("look", (s, look) => Game(s).LookWorn == look, NoLook) };
+
+    /// <summary>Every condition that open, refuse, say once and end if can have, as it is written.</summary>
+    public static string Conditions => QuestTerms.Words(Measures, Facts, FactsOf);
+
+    /// <summary>The names that a car's paint can have: the looks of paint.txt and those that the cars come with. They are read when a row asks.</summary>
+    public static List<string> Looks()
+    {
+        var plan = PaintPlan.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "paint.txt")), CityFiles.Colors());
+        return plan.Looks.Select(l => l.Name).Concat(plan.Cars.Values).Distinct().ToList();
+    }
+
+    static string? NoLook(string name) => Looks() is var looks && looks.Contains(name) ? null : $"there is no look '{name}' in paint.txt: write {string.Join(", ", looks)}";
 
     /// <summary>Adds the quests of the folder quests/ to the book. The places are those that the plans of the towns name.</summary>
     public static void Read(StoryBook book, IEnumerable<CityGen.Plan> towns) =>

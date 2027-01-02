@@ -23,10 +23,12 @@ public sealed class SpotMesh
     readonly float _cell;
     readonly int _n;
     readonly float[] _floor;                              // at the corners of a grid; NaN: a car doesn't get there from the spot
+    /// <summary>Of the paint and the rim, see SpotFit. The ground is known as far as the radius of the spot, where a car counts as there.</summary>
+    public readonly float Radius;
 
-    public SpotMesh(World world, Spot spot)
+    public SpotMesh(World world, Spot spot, float? radius = null)
     {
-        (_spot, _world) = (spot, (World)world.From(spot.Place));
+        (_spot, _world, Radius) = (spot, (World)world.From(spot.Place), radius ?? SpotFit.Radius(world.Region, spot));
         _cell = Math.Max(.5f, spot.Radius / 24);
         _n = (int)MathF.Ceiling((spot.Radius + Story.Around) / _cell) + 1;
         _floor = new float[(2 * _n + 1) * (2 * _n + 1)];
@@ -68,12 +70,12 @@ public sealed class SpotMesh
                 yield return false;
             }
         Ground = Index.Count;
-        int around = (int)MathF.Ceiling(MathF.Tau * _spot.Radius / Edge);
+        int around = (int)MathF.Ceiling(MathF.Tau * Radius / Edge);
         Vector3? last = null;
         for (int k = 0; k <= around; k++)
         {
             var (y, x) = MathF.SinCos(k * MathF.Tau / around);
-            var p = new Vector2(x, y) * _spot.Radius;
+            var p = new Vector2(x, y) * Radius;
             Vector3? here = Floor(p) is { } z ? new(p, z) : null;
             if (last is { } a && here is { } b && MathF.Abs(a.Z - b.Z) < .5f)
                 Quad(new(a, 0), new(b, 0), new(b.X, b.Y, b.Z + Rise, 1), new(a.X, a.Y, a.Z + Rise, 1));
@@ -103,7 +105,7 @@ public sealed class SpotMesh
 
     void Square(Vector2 at, float size, float near)
     {
-        if (Vector2.Clamp(Vector2.Zero, at, at + new Vector2(size)).Length() > _spot.Radius) return;
+        if (Vector2.Clamp(Vector2.Zero, at, at + new Vector2(size)).Length() > Radius) return;
         Span<float> z = stackalloc float[9];
         bool whole = true;
         for (int k = 0; k < 9; k++)

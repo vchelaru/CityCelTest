@@ -1,6 +1,6 @@
 """Two real copies of the game, hidden, on this computer only over 127.0.0.1, whose line and whose computer fail: python3 Tests/dropout.py FOLDER [--rtc]
 --rtc: the guest plays through a WebRTC channel (Rtc/RtcWire.cs) instead of UDP. This script carries the offer and the answer between the two and names its relay in them as the only way to the other.
-Windows only. Build before: dotnet build -c Release. The guest plays through a relay in this script. One copy is stopped as a whole for 1 or 3 s, or the line is dead for 2 or 12 s: after 8 the guest is gone,
+Windows only. Build before: dotnet build -c Release -p:DX=false (the OpenGL game, also on Windows). The guest plays through a relay in this script. One copy is stopped as a whole for 1 or 3 s, or the line is dead for 2 or 12 s: after 8 the guest is gone,
 and has to come back. Every second both write what they see, see CityTogether.cs. Before and 5 s after each failure they have to see the same. It takes about 2 minutes."""
 import ctypes, datetime, os, random, select, socket, string, subprocess, sys, threading, time
 sys.dont_write_bytecode = True

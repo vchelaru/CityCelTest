@@ -37,7 +37,7 @@ public static class MapSigns
     /// <summary>The sign of a spot that starts a talk.</summary>
     public const string Talk = "talk";
     /// <summary>The sign of a spot that plays a quest.</summary>
-    public const string Job = "job";
+    public const string Job = Stories.StoryBook.Job;
     /// <summary>After a kind: the same sign in gray, for a place that is closed at this hour.</summary>
     public const string Closed = " closed";
     /// <summary>The kind of a sign, whether or not the place is closed.</summary>
