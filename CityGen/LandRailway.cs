@@ -6,8 +6,8 @@ namespace CityGen;
 /// </summary>
 public sealed record RailStop(Plan? Town, Spot At, string How, double Double, double Within);
 
-/// <summary>A railway over the land as the plan writes it. It is a loop when it ends where it begins. Radius in meters, Grade as a share, Speed in km/h: the most, or the least, that the line may use.</summary>
-public sealed record RailPlan(string Name, string Title, string Use, RailStop[] Stops, double Radius, double Grade, double Speed, Written Line)
+/// <summary>A railway over the land as the plan writes it. It is a loop when it ends where it begins. Radius in meters, Grade as a share, Speed in km/h: the most, or the least, that the line may use. Trains: one for each train, in turns for the two directions.</summary>
+public sealed record RailPlan(string Name, string Title, string Use, RailStop[] Stops, double Radius, double Grade, double Speed, TrainKind[] Trains, Written Line)
 {
     public bool Loop => Stops.Length > 2 && Stops[0].Town == Stops[^1].Town && Stops[0].At == Stops[^1].At;
 }
@@ -27,6 +27,8 @@ public static class RailRules
     public const double Apart = 3.8;
     /// <summary>How far one track needs to become two.</summary>
     public const double Parts = 50;
+    /// <summary>km/h through a turnout onto the track beside.</summary>
+    public const double Turning = 45;
     /// <summary>From the rails up to what runs over them, and from a road up to rails that run over it.</summary>
     public const double Under = Landscape.Room, Over = 6.2;
     /// <summary>At grade only from this angle on (40).</summary>
@@ -53,6 +55,8 @@ public sealed class RailLine(RailPlan plan, Curve line, Profile over)
     /// <summary>Where there are two tracks, with the turnouts at both ends. To is over the length where it runs past the end of a loop.</summary>
     public readonly List<(double From, double To)> Doubles = new();
     public readonly List<RailMeet> Meets = new();
+    /// <summary>When its trains are where. Null on a line without trains.</summary>
+    public RailTimes? Times { get; internal set; }
 
     /// <summary>A place on the line, also for an S beyond the ends of a loop.</summary>
     public double Within(double s) => Plan.Loop ? s - Math.Floor(s / Length) * Length : Math.Clamp(s, 0, Length);

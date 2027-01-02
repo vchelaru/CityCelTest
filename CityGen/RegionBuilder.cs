@@ -106,7 +106,11 @@ public sealed class RegionBuilder
         foreach (var r in _plan.Rails)
         {
             if (_plan.Land == null) _mistakes.Add(new(r.Line, $"{r.Name} needs a land to run over, and there is no land.txt"));
-            else if (LandRailway.Build(_region, r, _mistakes) is { } rail) _region.Rails.Add(rail);
+            else if (LandRailway.Build(_region, r, _mistakes) is { } rail)
+            {
+                _region.Rails.Add(rail);
+                rail.Times = RailTimes.Build(_region, rail, _mistakes);
+            }
             yield return null;
         }
         _plan.Land?.Pass(_region.Freeways);

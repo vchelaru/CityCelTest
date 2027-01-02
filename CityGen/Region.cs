@@ -164,7 +164,7 @@ public sealed class RegionPlan
                 if (ok) Freeways.Add(new(w[1], w[2], from!, to!, via, line));
                 break;
             case "rails":
-                if (w.Length < 6 || w[3] is not ("passenger" or "freight" or "both") || w[^1] == "->") { Bad("write it as: rails <name> <name on signs> <passenger|freight|both> [radius=<m>] [grade=<per mille>] [speed=<km/h>] <hub or x,y> -> [double|double=<m>] [bridge|tunnel] [within=<m>] <hub or x,y> ... With the first place again at the end, it is a loop"); break; }
+                if (w.Length < 6 || w[3] is not ("passenger" or "freight" or "both") || w[^1] == "->") { Bad("write it as: rails <name> <name on signs> <passenger|freight|both> [radius=<m>] [grade=<per mille>] [speed=<km/h>] [trains=<kind>,<kind>...] <hub or x,y> -> [double|double=<m>] [bridge|tunnel] [within=<m>] <hub or x,y> ... With the first place again at the end, it is a loop"); break; }
                 if (Rails.Exists(r => r.Name == w[1])) Bad($"there are two railways named '{w[1]}'");
                 double Size(string s, double least, double most)
                 {
@@ -173,6 +173,7 @@ public sealed class RegionPlan
                     return least;
                 }
                 var (radius, grade, speed) = (RailRules.Radius, w[3] == "passenger" ? RailRules.Passenger : RailRules.Freight, 80.0);
+                var trains = Array.Empty<TrainKind>();
                 var stops = new List<RailStop>();
                 var (how, tracks, within) = ("", 0.0, 900.0);
                 foreach (var o in w.Skip(4))
@@ -181,6 +182,12 @@ public sealed class RegionPlan
                     if (o.StartsWith("radius=")) radius = Size(o, RailRules.Turnout, 1200);
                     else if (o.StartsWith("grade=")) grade = Size(o, 5, 60) / 1000;
                     else if (o.StartsWith("speed=")) speed = Size(o, 20, 130);
+                    else if (o.StartsWith("trains="))
+                    {
+                        var kinds = o[7..].Split(',').Select(k => (Name: k, Kind: Array.Find(TrainKind.All, t => t.Name == k))).ToList();
+                        if (kinds.Find(k => k.Kind == null).Name is { } none) Bad($"there is no train '{none}'. Trains: {string.Join(", ", TrainKind.All.Select(t => t.Name))}");
+                        else trains = kinds.Select(k => k.Kind!).ToArray();
+                    }
                     else if (o.StartsWith("within=")) within = Size(o, 50, 5000);
                     else if (o == "double") tracks = double.PositiveInfinity;
                     else if (o.StartsWith("double=")) tracks = Size(o, 150, 20000);
@@ -201,7 +208,7 @@ public sealed class RegionPlan
                 for (int i = 0; i < stops.Count; i++)
                     for (int j = 0; j < i; j++)
                         if (stops[i].Town == stops[j].Town && stops[i].At == stops[j].At && !(j == 0 && i == stops.Count - 1 && i > 1)) Bad($"it passes {stops[i].Town?.Name ?? stops[i].At.ToString()} twice");
-                if (ok) Rails.Add(new(w[1], w[2], w[3], stops.ToArray(), radius, grade, speed, line));
+                if (ok) Rails.Add(new(w[1], w[2], w[3], stops.ToArray(), radius, grade, speed, trains, line));
                 break;
             case "sea":
                 if (w.Length != 4 || w[2] != "->") { Bad("write it as: sea <x,y> -> <x,y>"); break; }

@@ -28,4 +28,4 @@ railway -68,-50 -> station -> 260,-50
 freeway Michi 道 Asa.Hon east -> Hiru.Hon west
 freeway Toge 峠 Asa.Hon west -> Yoru.Hon west
 
-rails Kanjo 環状線 both Asa -> double=500 Hiru -> Yoru -> double=600 Asa
+rails Kanjo 環状線 both trains=local,freight Asa -> double=500 Hiru -> Yoru -> double=600 Asa
