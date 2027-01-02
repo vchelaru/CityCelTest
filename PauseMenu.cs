@@ -113,6 +113,10 @@ public sealed class PauseMenu
     }
 
     public bool Open { get; private set; }
+    /// <summary>A box of the page that is open has the keys, as Gum says: what is typed is text, and no key of the game.</summary>
+    internal bool Types => Open && _rows.Any(r => r.Box is { IsFocused: true });
+    /// <summary>For a mark: the page that is open.</summary>
+    internal string PageOpen => _page.ToString();
     /// <summary>What the player has, for the first page.</summary>
     internal Func<long>? Money { get; init; }
     /// <summary>The gamepad was used last, so the words name its buttons.</summary>
