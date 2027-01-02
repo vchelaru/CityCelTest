@@ -4,6 +4,21 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-maps-and-interface/wrapup-title-orange.jpg"><img src="2027-01-01-maps-and-interface/wrapup-title-orange.jpg" width="480" alt="The title of the wrap-up is orange, as that of the goal: yellow is money only. Above: before"></a><br>
+The title of the wrap-up is orange, as that of the goal: yellow is money only. Above: before
+
+<a href="2027-01-01-maps-and-interface/event-clock-plate.jpg"><img src="2027-01-01-maps-and-interface/event-clock-plate.jpg" width="480" alt="The clock of the derby on a plate. Above: before"></a><br>
+The clock of the derby on a plate. Above: before
+
+<a href="2027-01-01-maps-and-interface/event-results-plate.jpg"><img src="2027-01-01-maps-and-interface/event-results-plate.jpg" width="480" alt="The results of a race on a plate. Above: before"></a><br>
+The results of a race on a plate. Above: before
+
+<a href="2027-01-01-maps-and-interface/event-countdown-plate.jpg"><img src="2027-01-01-maps-and-interface/event-countdown-plate.jpg" width="480" alt="The countdown of an event on a plate, under a notice. Above: before"></a><br>
+The countdown of an event on a plate, under a notice. Above: before
+
+<a href="2027-01-01-maps-and-interface/notice-plate.jpg"><img src="2027-01-01-maps-and-interface/notice-plate.jpg" width="480" alt="A notice (who came, who left) is a plate with the rim of the dials, top middle. Above: before"></a><br>
+A notice (who came, who left) is a plate with the rim of the dials, top middle. Above: before
+
 <a href="2027-01-01-maps-and-interface/today-4-wrap-up.jpg"><img src="2027-01-01-maps-and-interface/today-4-wrap-up.jpg" width="480" alt="Today&#x27;s interface, 4: the wrap-up after a job. It shows for 7 seconds; after a real job the green amount of 2 is there too"></a><br>
 Today's interface, 4: the wrap-up after a job. It shows for 7 seconds; after a real job the green amount of 2 is there too
 
