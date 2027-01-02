@@ -4,6 +4,12 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-roads/yellow-night.jpg"><img src="2027-01-01-roads/yellow-night.jpg" width="480" alt="The same light at night, each lamp shining alone"></a><br>
+The same light at night, each lamp shining alone
+
+<a href="2027-01-01-roads/yellow-day.jpg"><img src="2027-01-01-roads/yellow-day.jpg" width="480" alt="A traffic light by day: green, then the yellow lamp in the middle, then red"></a><br>
+A traffic light by day: green, then the yellow lamp in the middle, then red
+
 <a href="2027-01-01-roads/mark110-before-after.jpg"><img src="2027-01-01-roads/mark110-before-after.jpg" width="480" alt="Marks 110 and 111: the gutters of two old streets ran on past the corner of the block and through each other (before), and now end at the asphalt of the street they meet (after)"></a><br>
 Marks 110 and 111: the gutters of two old streets ran on past the corner of the block and through each other (before), and now end at the asphalt of the street they meet (after)
 
