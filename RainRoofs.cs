@@ -25,16 +25,17 @@ public interface IRainHouses
 public sealed class RainRoofs
 {
     const int Many = 128;                              // squares of half a meter, 64 m: more than the cube of the drops and the longest one at both ends
-    const int Blocks = 256, Finds = 200, Asks = 120, Tops = 400;       // blocks along each side, and how many may be found out for one picture, asked for their height, and squares too. What isn't known yet is dry
+    const int Blocks = 256, Finds = 200, Asks = 120, Tops = 400;       // blocks along each side, and how many may be found out for one picture, asked for their height, and squares too. What isn't known by then is guessed from cells of 4 m, see Guess
     const float Cell = 4;                              // m: the squares for houses farther away than Near
     const int Cells = 32;
     /// <summary>Rain blows along the land. So a hill keeps off only what it rises more than this per meter.</summary>
     const float Hills = .5f;
     const float Turns = .03f;                          // the way of the rain, 1 long, may change by so much before it is looked up again: 0.6 m in 20 m, less than Edge
-    readonly (int X, int Y, bool Known, float High, Vector2 Slope, bool Wet)[] _squares = new (int, int, bool, float, Vector2, bool)[Many * Many];
+    readonly (int X, int Y, int Of, float High, Vector2 Slope, bool Wet)[] _squares = new (int, int, int, float, Vector2, bool)[Many * Many], _guesses = new (int, int, int, float, Vector2, bool)[Cells * Cells];
+    int _worlds = 1;                                   // how many there were. What is known of the one before (Of) holds until it has been looked up again, or all rain would be gone for a moment wherever a part of the land comes or goes
     /// <summary>Ground, Roof, Deck: the tops of the land and of the house there, and from where to where a bridge reaches. </summary>
-    struct Block { public int X, Y; public float Ground, Roof, DeckTop, DeckBottom; public Dryness Driven, Steep; }
-    /// <summary>For the way of the rain that has the number Way houses keep it dry below Dry, and bridges over From up to To. Below High, behind a hill, so much of the rain comes through as Share says. Open: nothing of that.</summary>
+    struct Block { public int X, Y, Of; public float Ground, Roof, DeckTop, DeckBottom; public Dryness Driven, Steep; }
+    /// <summary>For the way of the rain that has the number Way (0: not known, -1: of the world before) houses keep it dry below Dry, and bridges over From up to To. Below High, behind a hill, so much of the rain comes through as Share says. Open: nothing of that.</summary>
     struct Dryness { public int Way; public float Dry, From, To, High, Share; public bool Open; }
     /// <summary>Near: up to how many m a house is looked up in the blocks. Steep rain in a lane needs to know exactly how wide that is. Way: of a kind of rain. Slants: of its way, 1 long, what is level. Cells: the heights below which houses farther away than Near keep it off.</summary>
     sealed class Kind(float near) { public readonly float Near = near; public int Way = 1; public Vector2 Slants; public readonly (int X, int Y, int Way, float Dry)[] Cells = new (int, int, int, float)[RainRoofs.Cells * RainRoofs.Cells]; }
@@ -57,8 +58,7 @@ public sealed class RainRoofs
     {
         if (_of != of || _houses != houses)
         {
-            Array.Clear(_squares);
-            Array.Clear(_known);
+            _worlds++;
             Array.Clear(_driven.Cells);
             Array.Clear(_steep.Cells);
         }
@@ -101,18 +101,32 @@ public sealed class RainRoofs
         double u = ((double)x + _origin.X) * 2, v = ((double)y + _origin.Y) * 2;
         int i = (int)Math.Floor(u), j = (int)Math.Floor(v);
         ref var s = ref _squares[(j & Many - 1) * Many + (i & Many - 1)];
-        if (!s.Known || s.X != i || s.Y != j)
+        bool known = s.Of != 0 && s.X == i && s.Y == j;
+        // what is new goes first
+        if (!known || s.Of != _worlds && _tops > Tops / 2)
         {
-            if (_tops-- <= 0)
-            {
-                (slope, wet, _tops) = (default, false, 0);
-                return float.PositiveInfinity;
-            }
+            if (_tops <= 0) return Guess(x, y, out slope, out wet);
+            _tops--;
             var (high, tilts, water) = Lands(new Vector2((float)((i + .5) / 2 - _origin.X), (float)((j + .5) / 2 - _origin.Y)));
-            s = (i, j, true, high, tilts, water);
+            s = (i, j, _worlds, high, tilts, water);
         }
         (slope, wet) = (s.Slope, s.Wet);
         return s.High + (float)(u - i - .5) / 2 * s.Slope.X + (float)(v - j - .5) / 2 * s.Slope.Y;
+    }
+
+    /// <summary>As Top, roughly, for what there was no time to look up: at 50 m/s and 30 pictures a second that is many squares. Few cells come in for a picture, so these are never short.</summary>
+    float Guess(float x, float y, out Vector2 slope, out bool wet)
+    {
+        double u = ((double)x + _origin.X) / Cell, v = ((double)y + _origin.Y) / Cell;
+        int i = (int)Math.Floor(u), j = (int)Math.Floor(v);
+        ref var s = ref _guesses[(j & Cells - 1) * Cells + (i & Cells - 1)];
+        if (s.Of != _worlds || s.X != i || s.Y != j)
+        {
+            var (high, tilts, water) = Lands(new Vector2((float)((i + .5) * Cell - _origin.X), (float)((j + .5) * Cell - _origin.Y)));
+            s = (i, j, _worlds, high, tilts, water);
+        }
+        (slope, wet) = (s.Slope, s.Wet);
+        return s.High + (float)(u - i - .5) * Cell * s.Slope.X + (float)(v - j - .5) * Cell * s.Slope.Y;
     }
 
     /// <summary>How much of both kinds of rain gets to a place over the ground, 0 to 1. Driven: with the wind, if no house stands anywhere on its way. Steep: what falls there instead. p: from origin.</summary>
@@ -128,7 +142,12 @@ public sealed class RainRoofs
             float share = ((k & 1) == 0 ? 1 - x : x) * (k < 2 ? 1 - y : y);
             ref var b = ref At(i + (k & 1), j + (k >> 1));
             Know(ref b, ref b.Driven, _driven);
-            if (b.Driven.Way == 0) continue;
+            if (b.Driven.Way == 0)
+            {
+                // not looked up yet: all of it comes down where no house stands
+                if (_houses == null || p.Z > _houses.Far(new(p.X, p.Y), _origin)) driven += share;
+                continue;
+            }
             known += share;
             driven += share * Through(b.Driven, p.Z);
             if (!steep) continue;
@@ -152,11 +171,13 @@ public sealed class RainRoofs
         return d.To > d.From ? over * Math.Clamp(Math.Max(z - d.To, d.From - z) / _edge, 0, 1) : over;
     }
 
-    ref Block At(int i, int j)
+    /// <summary>now: not as it was in the world before, as long as there may be asked.</summary>
+    ref Block At(int i, int j, bool now = false)
     {
         int at = (j & Blocks - 1) * Blocks + (i & Blocks - 1);
         ref var b = ref _blocks[at];
-        if (_known[at] && b.X == i && b.Y == j) return ref b;
+        bool known = _known[at] && b.X == i && b.Y == j;
+        if (known && (b.Of == _worlds || _asks <= (now ? 0 : Asks / 2))) return ref b;
         if (_asks <= 0)
         {
             _none = default;
@@ -165,7 +186,10 @@ public sealed class RainRoofs
         _asks--;
         _known[at] = true;
         var middle = new Vector2((float)((i + .5) * _size - _origin.X), (float)((j + .5) * _size - _origin.Y));
-        b = new() { X = i, Y = j, Ground = Lands(middle).High, Roof = _houses?.Top(middle, _origin) ?? float.MinValue, DeckTop = float.MinValue };
+        var (driven, steep) = known ? (b.Driven, b.Steep) : default;
+        if (driven.Way != 0) driven.Way = -1;
+        if (steep.Way != 0) steep.Way = -1;
+        b = new() { X = i, Y = j, Of = _worlds, Driven = driven, Steep = steep, Ground = Lands(middle).High, Roof = _houses?.Top(middle, _origin) ?? float.MinValue, DeckTop = float.MinValue };
         if (_houses?.Deck(middle, _origin) is { } d) (b.DeckTop, b.DeckBottom, b.Ground) = (d.Top, d.Bottom, _world.GroundAt(middle, d.Bottom).Height);
         return ref b;
     }
@@ -180,7 +204,7 @@ public sealed class RainRoofs
             float rises = MathF.Sqrt(1 - level * level) / level;
             for (float s = _size; s <= Math.Max(_far, kind.Near); s += _size)
             {
-                ref var o = ref At((int)Math.Floor(b.X + .5 + back.X * s / _size), (int)Math.Floor(b.Y + .5 + back.Y * s / _size));
+                ref var o = ref At((int)Math.Floor(b.X + .5 + back.X * s / _size), (int)Math.Floor(b.Y + .5 + back.Y * s / _size), true);
                 if (_asks <= 0) return;                    // the rest at the next picture
                 dry = Math.Max(dry, o.Roof - rises * s);
                 if (s > _far) continue;
