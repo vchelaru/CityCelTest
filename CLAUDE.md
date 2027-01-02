@@ -44,3 +44,4 @@
 - Quests and story scenes: `.claude/skills/make-quest/SKILL.md`. They count as ready only after somebody has gone through every screen with its questions.
 - Larger towns that look grown: `.claude/skills/grow-town/SKILL.md`. Each town's plan and log: `towns/<Town>/NOTES.md`. Each phase also improves the process, through issues in this repo or that skill.
 - Scenes, buildings and the look the user wants: `.claude/skills/citycli/SKILL.md`.
+- The look of the interface: `UI-STYLE.md`. Read it before building anything the player sees, and take colors, sizes and times from the one file it names.

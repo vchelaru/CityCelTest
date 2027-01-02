@@ -2,7 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Planes](planes.md) · [Wrecks and damage](wrecks-and-damage.md) · [Night](night.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Multiplayer](multiplayer.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Wrecks and damage](wrecks-and-damage.md) · [Night](night.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Multiplayer](multiplayer.md)
+
+<a href="multiplayer.md"><img src="2027-01-01-multiplayer/note-host.jpg" width="360" alt="Proposal, not in the game yet: the host reads this when somebody with another version comes in"></a>
+
+## [Planes](planes.md)
+
+<a href="planes.md"><img src="2027-01-01-planes/height-dial.jpg" width="360" alt="The dial of the height goes around once in 500 m, and its digits show all of it: 640 m"></a>
 
 ## [Light and shadow](light-and-shadow.md)
 
@@ -28,10 +36,6 @@ Click a topic to see all its pictures, newest first.
 
 <a href="quests.md"><img src="2027-01-01-quests/tofu-offer-after.jpg" width="360" alt="The offer of a quest: its title, its pay, Yes and No"></a>
 
-## [Planes](planes.md)
-
-<a href="planes.md"><img src="2027-01-01-planes/plane-ground.jpg" width="360" alt="On the grass, where L put it"></a>
-
 ## [Wrecks and damage](wrecks-and-damage.md)
 
 <a href="wrecks-and-damage.md"><img src="2027-01-01-wrecks-and-damage/wheels-before-after.jpg" width="360" alt="The wheels of a crushed car stay in their arches when it rolls over and lies on its side, and the body is drawn where the car is. Above before, below after"></a>
@@ -51,10 +55,6 @@ Click a topic to see all its pictures, newest first.
 ## [Marks](marks.md)
 
 <a href="marks.md"><img src="2027-01-01-marks/mark-note-sheet.jpg" width="360" alt="After Z a button under &#x27;Marked N&#x27; offers a note: keyboard, mouse over it, gamepad, and the box it opens with OK and Cancel or with letters for the gamepad"></a>
-
-## [Multiplayer](multiplayer.md)
-
-<a href="multiplayer.md"><img src="2027-01-01-multiplayer/six-players.jpg" width="360" alt="Six players in one game, each car in its own color (red, teal, yellow, blue, white, black), with names and health bars; seen from the blue car"></a>
 
 ## [Hail ground](hail-ground.md)
 

@@ -86,6 +86,49 @@ static class FlyRun
         finally { down.Clear(); game.Repair(); game.FillTank(); if (game.Signal > 0) Press(Keys.Q); }
     }
 
+    /// <summary>The dials of the car, and then those of the plane at a few heights over the sea: what the needle and the digits show there. folder: for pictures, or none.</summary>
+    public static string Dial(string? folder)
+    {
+        City.Open();
+        var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
+        game.Runs = new CityRuns(Array.Empty<string>());
+        game.At(13);
+        game.Put(new(-600, -600), 3.9f);
+        var lines = new List<string>();
+        void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
+        void To(int card)
+        {
+            game.Choose(card);
+            for (int i = 0; i < 600 && (game.Searches || game.Flies != (card == game.PlaneCard)); i++) Frames(1);
+        }
+        void See(string name)
+        {
+            var see = new Seen(game, () =>
+            {
+                if (game.Flies) lines.Add($"{name}: {game.Dashboard.HeightShown}");
+                if (!string.IsNullOrEmpty(folder)) Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"dial-{name}.png"));
+            });
+            game.Components.Add(see);
+            Frames(1);
+            game.Components.Remove(see);
+        }
+        try
+        {
+            Frames(200);                                    // until its letters have the size of the window
+            See("car");
+            To(game.PlaneCard);
+            Frames(200);
+            foreach (float high in new[] { 120, 640, 2350 })
+            {
+                var s = game.Plane!.Latest;
+                game.Plane.Place(s with { Height = high + .5f + game.Plane.Stands, Velocity = new(45 * MathF.Cos(s.Heading), 45 * MathF.Sin(s.Heading), 0) });
+                See(F($"{high:F0}"));
+            }
+            return string.Join('\n', lines);
+        }
+        finally { To(game.Driven); }
+    }
+
     /// <summary>folder: for pictures, or none. at: where it begins, as x,y. Nothing: where the car stands at the start.</summary>
     public static string Play(string? folder, string? at)
     {
