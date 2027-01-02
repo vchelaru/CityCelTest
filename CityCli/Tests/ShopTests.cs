@@ -67,20 +67,23 @@ public class ShopTests
         Has("gas_regular_paid", "The tank is full", "money 3271,", "gas 27.0");
         // the bar is one shape: the white part and the part that paying adds meet in a straight edge, 2 apart, and only the ends of the bar are round.
         // With 2 %, half and 98 % of the tank missing, with a full tank, and with a fill that ends in the middle of the bar
-        Has("gas_bar_2", "bar +0.5 L;", "shape of 418: white 0-410 round 4|0 part 412-418 round 0|4");
-        Has("gas_bar_50", "bar +13.5 L;", "shape of 418: white 0-209 round 4|0 part 211-418 round 0|4");
-        Has("gas_bar_98", "bar +26.5 L;", "shape of 418: white 0-8 round 4|0 part 10-418 round 0|4");
-        Assert.EndsWith("shape of 418: white 0-418 round 4|4", said["gas_regular_paid"].Split("; at ")[0]);
+        Has("gas_bar_2", "bar +0.5 L;", "shape of 418: white 0-410 round 3|0 part 412-418 round 0|3");
+        Has("gas_bar_50", "bar +13.5 L;", "shape of 418: white 0-209 round 3|0 part 211-418 round 0|3");
+        Has("gas_bar_98", "bar +26.5 L;", "shape of 418: white 0-8 round 3|0 part 10-418 round 0|3");
+        Assert.EndsWith("shape of 418: white 0-418 round 3|3", said["gas_regular_paid"].Split("; at ")[0]);
         // the window is as high as its lines: 26 less without the price of one, as in the repair shop, and 26 less again without the money after, as with a full tank
         Has("gas_regular", "; high 284;");
         Has("gas_none", "; high 284;");
         Has("gas_regular_paid", "; high 232;");
-        Assert.Matches(@"shape of 418: white 0-124 round 4\|0 part 126-\d+ round 0\|0;", said["gas_drop"]);
+        Assert.Matches(@"shape of 418: white 0-124 round 3\|0 part 126-\d+ round 0\|0;", said["gas_drop"]);
+        // no shape on the screen has a seam on a seam of the shape under it, which shows as dashes on DirectX (issue 122): the white part and the line around
+        // the hatched part lie 4 inside a backing with corner 8, so their corners are not 4
+        Assert.All(said, step => Assert.True(step.Value.EndsWith(", seams none"), $"{step.Key}: {step.Value}"));
 
         Has("repair_whole", "Damage 0 %", "Nothing to repair", "Enter nothing", "; high 232;");
         Has("repair_whole_paid", $"money {money},");
         // 35 yen for a percent. A new customer sees the price and nothing beside it, and the bar says what the repair gives back
-        Has("repair", "Damage 38 %", "Repair everything ¥1,330", "Money after", "Enter Repair", "bar +38 %; ; high 258;", "shape of 418: white 0-259 round 4|0 part 261-418 round 0|4");
+        Has("repair", "Damage 38 %", "Repair everything ¥1,330", "Money after", "Enter Repair", "bar +38 %; ; high 258;", "shape of 418: white 0-259 round 3|0 part 261-418 round 0|3");
         // the total and nothing about how it is worked out
         Assert.All(said.Values, line => Assert.DoesNotContain("A percent", line));
         // too damaged to be painted, and nothing is paid

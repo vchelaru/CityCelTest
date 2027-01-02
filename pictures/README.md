@@ -2,11 +2,15 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Shops](shops.md) · [Towns](towns.md) · [Quests](quests.md) · [Marks](marks.md) · [Maps and interface](maps-and-interface.md) · [Interface](interface.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Shops](shops.md) · [Interface](interface.md) · [Towns](towns.md) · [Quests](quests.md) · [Marks](marks.md) · [Maps and interface](maps-and-interface.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
 
 ## [Shops](shops.md)
 
 <a href="shops.md"><img src="2027-01-02-shops/pizza-flag-across.jpg" width="360" alt="Riku&#x27;s Pizza from across the street, before and after, 14:00 and 17:45: the flag 宅配 that faced the street is a loose flag ピザ turned across the sidewalk (#120)"></a>
+
+## [Interface](interface.md)
+
+<a href="interface.md"><img src="2027-01-02-interface/dials-others.jpg" width="360" alt="The dials of other cars and the plane, in a small and a large window"></a>
 
 ## [Towns](towns.md)
 
@@ -23,10 +27,6 @@ Click a topic to see all its pictures, newest first.
 ## [Maps and interface](maps-and-interface.md)
 
 <a href="maps-and-interface.md"><img src="2027-01-02-maps-and-interface/clock-width-before-after.jpg" width="360" alt="The clock&#x27;s plate keeps its own width whatever the money plate holds, before and after"></a>
-
-## [Interface](interface.md)
-
-<a href="interface.md"><img src="2027-01-02-interface/digits-before-after-frames.jpg" width="360" alt="Money counting, before and after: the digits stay in place (#111)"></a>
 
 ## [Night](night.md)
 

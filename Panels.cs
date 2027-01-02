@@ -29,7 +29,7 @@ static class Panels
             PromptKey = 18, Step = 18, JoinRow = 18, SliderTab = 18, AnswerSmall = 18, HintWords = 16, ShopKey = 16, Far = 16, Goal = 16, SliderValue = 16,
             North = 12, Space = 11;
         // instruments
-        public const int Gear = 37, DialLarge = 17, Unit = 14, UnitSmall = 11, DialNote = 9;
+        public const int Gear = 37;
     }
 
     /// <summary>How round a corner is.</summary>
@@ -38,7 +38,7 @@ static class Panels
         public const float Window = 16, Plate = 12, Row = 10, Tab = 10, Bar = 8, Cap = 5;
         // not the guide's yet, see its list "To bring in line"
         public const float Talk = 14, Sliders = 14, Loading = 13, Card = 10, QuestRow = 9, AnswerEdge = 8, Answer = 7, Badge = 7, Picture = 7, Letter = 7, PromptKey = 7,
-            TimeBar = 7, TimeLeft = 4, Tag = 6, TagInside = 4, Gauge = 5, GaugeInside = 3;
+            TimeBar = 7, TimeLeft = 3, Tag = 6, TagInside = 3, Gauge = 5, GaugeInside = 3, BarEnd = 3;
         // instruments
         public const float GearBadge = 8, Lamp = 5, MirrorStem = 6;
     }
@@ -76,6 +76,42 @@ static class Panels
         (r.Width, r.Height) = (-2 * inside, -2 * inside);
         parent.AddChild(r);
         return r;
+    }
+
+    /// <summary>
+    /// For tests: the rounded shapes on the screen that break the rule of UI-STYLE.md, "none" without one. A shape's seam lies its corner radius inside its upper and its lower edge;
+    /// a shape drawn over another must not have a seam on a seam of the lower one. It walks Gum's root and the roots of Hud, each for itself; turned shapes are left out.
+    /// </summary>
+    internal static string Seams()
+    {
+        var shapes = new List<(RectangleRuntime Shape, float Upper, float Lower)>();
+        var found = new List<string>();
+        void Walk(GraphicalUiElement e)
+        {
+            if (!e.Visible) return;
+            if (e is RectangleRuntime { Rotation: 0 } r)
+            {
+                float half = Math.Min(r.GetAbsoluteWidth(), r.GetAbsoluteHeight()) / 2;
+                float up = Math.Min(Math.Max(r.CustomRadiusTopLeft ?? r.CornerRadius, r.CustomRadiusTopRight ?? r.CornerRadius), half), down = Math.Min(Math.Max(r.CustomRadiusBottomLeft ?? r.CornerRadius, r.CustomRadiusBottomRight ?? r.CornerRadius), half);
+                if (up > 0 || down > 0)
+                {
+                    var over = (r, r.AbsoluteTop + up, r.AbsoluteBottom - down);
+                    foreach (var under in shapes)
+                        if (under.Shape.AbsoluteLeft < r.AbsoluteRight && r.AbsoluteLeft < under.Shape.AbsoluteRight && under.Shape.AbsoluteTop < r.AbsoluteBottom && r.AbsoluteTop < under.Shape.AbsoluteBottom)
+                            foreach (float seam in new[] { over.Item2, over.Item3 })
+                                if (Math.Abs(seam - under.Upper) < .05f || Math.Abs(seam - under.Lower) < .05f)
+                                    found.Add(FormattableString.Invariant($"{r.GetAbsoluteWidth():0.#}x{r.GetAbsoluteHeight():0.#} round {Math.Max(up, down):0.#} on {under.Shape.GetAbsoluteWidth():0.#}x{under.Shape.GetAbsoluteHeight():0.#} at y {seam:0.#}"));
+                    shapes.Add(over);
+                }
+            }
+            foreach (var child in e.Children) Walk(child);
+        }
+        foreach (var root in Hud.Added.Prepend(GumService.Default.Root))
+        {
+            shapes.Clear();                                                     // what is under another root is not drawn with it
+            Walk(root);
+        }
+        return found.Count == 0 ? "none" : string.Join(" and ", found.Distinct());
     }
 
     /// <summary>The rim of the dials around a box.</summary>

@@ -132,8 +132,8 @@ public sealed class BillMenu(MoneyCount count) : ShopPanel(count)
         (_part.X, _part.Width) = (4 + from + gap, Math.Max(to - from - gap, 4));
         (_around.X, _around.Width, _around.StrokeColor) = (_part.X, _part.Width, color);
         // round only where a part ends the bar; where two parts meet, or the bar goes on empty, the edge is straight
-        Ends(_has, 4, shown || from < BarWide - .5f ? 0 : 4);
-        Ends(_around, from >= 1 ? 0 : 4, to >= BarWide - .5f ? 4 : 0);
+        Ends(_has, Corner.BarEnd, shown || from < BarWide - .5f ? 0 : Corner.BarEnd);
+        Ends(_around, from >= 1 ? 0 : Corner.BarEnd, to >= BarWide - .5f ? Corner.BarEnd : 0);
         foreach (var stripe in _stripes) stripe.FillColor = color;
         _part.Visible = _around.Visible = shown;
     }

@@ -39,6 +39,7 @@ public class TipRunTests(Xunit.Abstractions.ITestOutputHelper output)
         string At(int left) => $"{left / 60}:{left % 60:00}";
         Assert.Matches($@"/ Tip {Regex.Escape(tip)} ({At(seconds - 4)}|{At(seconds - 5)})\]", said["in time, after 4 s"]);
         var third = Regex.Match(said["in time, a third is left"], @"white (\d+) of (\d+)$");
+        Assert.Contains(", seams none,", said["in time, a third is left"]);      // the white part's seam is not on the seam of the bar under it (issue 122)
         Assert.InRange(double.Parse(third.Groups[1].Value) / double.Parse(third.Groups[2].Value), .28, .34);
         Assert.Contains(": Still fresh!", said["in time, the customer"]);
         Assert.Equal($"paid {Yen(pay) + Yen(tip)}", said["in time"]);

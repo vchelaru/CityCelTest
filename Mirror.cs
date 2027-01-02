@@ -50,8 +50,8 @@ public sealed class Mirror : IDisposable
         Fill(stem, 0, Corner.MirrorStem, Ink);
         Fill(stem, 4, Corner.MirrorStem - 3, colors["chrome"].Shade);
         Fill(_frame, 0, Round + Rim, Ink);
-        Fill(_frame, 4, Round + Rim - 4, colors["chrome"].Mid);
-        Fill(_frame, 9, Round + Rim - 9, Ink);
+        Fill(_frame, 4, Round + Rim - 5, colors["chrome"].Mid);
+        Fill(_frame, 9, Round + Rim - 11, Ink);
     }
 
     public void Dispose()
