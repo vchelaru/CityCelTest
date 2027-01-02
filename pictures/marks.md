@@ -4,6 +4,9 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-marks/152-before-after.jpg"><img src="2027-01-02-marks/152-before-after.jpg" width="480" alt="Mark 152: waking up at Aunt Mari&#x27;s begins the tofu quest, and a bed that was slept in has no circle until the car has left"></a><br>
+Mark 152: waking up at Aunt Mari's begins the tofu quest, and a bed that was slept in has no circle until the car has left
+
 <a href="2027-01-02-marks/137-before-after.jpg"><img src="2027-01-02-marks/137-before-after.jpg" width="480" alt="Mark 137: the circle of a spot on a road ends where the lots begin (before: radius 10 m through the houses)"></a><br>
 Mark 137: the circle of a spot on a road ends where the lots begin (before: radius 10 m through the houses)
 
