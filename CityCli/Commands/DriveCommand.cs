@@ -119,7 +119,7 @@ static class DriveCommand
     static void Begin(DriveRun run, Region region, (string Name, string Text)[] texts, CityRuns.Shot start, string car)
     {
         var traffic = Read("traffic.txt");
-        var things = Things.InGame(Playground.InCity, (float)(CityFiles.Land(texts)?.Town("Playground")?.Z ?? 0), TrafficSettings.Parse(traffic), region.Hubs.Exists(h => h.Railways.Count > 0));
+        var things = Things.InGame(Playground.InCity, (float)(CityFiles.Land(texts)?.Town("Playground")?.Z ?? 0), TrafficSettings.Parse(traffic), global::Traffic.TrainBodies.For([region.Plan]));
         var at = new Vector2(start.X, start.Y);
         run.Begin([("handling.txt", Read("handling.txt")), (car, Read(car))], texts, things, traffic, at, start.Degrees * MathF.PI / 180, w => ((World)w).StreetAt(at));
     }

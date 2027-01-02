@@ -185,7 +185,7 @@ public static class LandThings
         }
 
         // ---- beside the roads, where the car passes them
-        foreach (var f in ground.Roads)
+        foreach (var f in ground.Roads.Where(f => f.Rail == null))
         {
             const double part = 34;
             int seed = f.Plan.Name.Sum(c => c);

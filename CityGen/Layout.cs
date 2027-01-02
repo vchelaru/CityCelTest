@@ -137,6 +137,7 @@ public sealed class Layout
     public List<LevelCrossing> LevelCrossings { get; init; } = new();
     /// <summary>The same for the rails.</summary>
     public List<Railway> Railways { get; init; } = new();
+    public List<Platform> Platforms { get; init; } = new();
     public IEnumerable<Piece> Pieces => Sections.SelectMany(s => s.Pieces);
     public IEnumerable<Mark> Marks => Sections.SelectMany(s => s.Marks);
     public IEnumerable<Wire> Wires => Sections.SelectMany(s => s.Wires);
@@ -160,6 +161,7 @@ public sealed class Layout
         moved.Ramps.AddRange(Ramps.Select(r => r with { Deck = moved.Decks[Decks.IndexOf(r.Deck)] }));
         var lines = new Dictionary<Curve, Curve>();
         Curve Line(Curve c) => lines.TryGetValue(c, out var line) ? line : lines[c] = Road.Moved(c, dx, dy);
+        moved.Platforms.AddRange(Platforms.Select(p => p with { Line = Line(p.Line) }));
         foreach (var s in Sections)
         {
             var to = moved.Add(s.Title);

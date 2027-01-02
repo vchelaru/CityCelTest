@@ -139,4 +139,24 @@ public class NightTests
             Assert.Equal(day.Look.Sky, both.Look.Sky);
         }
     }
+
+    /// <summary>The stars of the middle of the night, their band and the darker horizon are fully there from 0:00 to 3:00 and gone by day and in the evening (mark 145).</summary>
+    [Fact]
+    public void The_deep_night_is_whole_from_midnight_to_three_and_gone_by_day()
+    {
+        foreach (double hour in new[] { 0, 1, 2.5, 3 }) Assert.Equal(1, StarPlan.Deep(hour));
+        foreach (double hour in new[] { 4, 6, 12, 18.5, 20, 22 }) Assert.Equal(0, StarPlan.Deep(hour));
+        Assert.InRange(StarPlan.Deep(23), .2f, .8f);
+        Assert.InRange(StarPlan.Deep(3.5), .2f, .8f);
+
+        var plan = StarPlan.Parse("use deep\nlook deep\n  more 100 0.5\n  band 1\n  horizon 2\n  top 0.5\n");
+        Assert.Equal((100, 1f), (plan.Use.More, plan.Use.Band));
+        var painted = new Look();
+        for (int k = 0; k < Look.Bands; k++) painted.Sky[k] = new Vector3(1 - k / 10f);          // lightest at the horizon, as at night
+        var at1 = plan.Sky(painted, new Look(), 1);
+        Assert.Equal(painted.Sky[2], at1.Sky[0]);                                               // the horizon has the color from two bands up
+        Assert.Equal(painted.Sky[^1] * .5f, at1.Sky[^1]);
+        for (int k = 1; k < Look.Bands; k++) Assert.True(at1.Sky[k].X <= at1.Sky[k - 1].X);
+        Assert.Same(painted, plan.Sky(painted, new Look(), 12));                                // by day the sky is as painted
+    }
 }

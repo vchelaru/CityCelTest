@@ -279,7 +279,7 @@ public sealed partial class LandWays : IRough
     public LandWays(Region region)
     {
         _region = region;
-        _roads = region.Freeways.ToArray();
+        _roads = region.Ways.ToArray();
         _mouths = region.Mouths.Select(m => (m.Area, m.Z)).ToArray();
         _towns = region.Hubs.Select(h => h.Bounds).ToArray();
         var squares = new Dictionary<int, List<int>>();
@@ -294,6 +294,8 @@ public sealed partial class LandWays : IRough
         {
             int n = (int)Math.Ceiling(f.Line.Length / Part) + 1;
             var on = new bool[n, 2];
+            // along a railway only the walls of its bridges
+            if (f.Rail != null) for (int i = 0; i < n; i++) on[i, 0] = on[i, 1] = f.Over!.Kind(i * Part) == "bridge";
             foreach (var r in region.Land.Rails.Where(r => r.Line == f.Line && r.Kind != "barrier"))
                 for (int i = (int)Math.Round(r.S0 / Part); i < (int)Math.Round(r.S1 / Part) && i < n; i++) on[i, r.Off0 > 0 ? 1 : 0] = true;
             return on;
@@ -314,11 +316,13 @@ public sealed partial class LandWays : IRough
             string kind = f.Over!.Kind(s);
             if (beside > (kind == "" ? Landscape.Verge : Landscape.Aside)) continue;
             var (z, slope) = f.Over.At(s);
+            // a town has its own ground for the rails, and a road that crosses them runs over them
+            if (f.Rail != null && (InTown(x, y) || best is { } road && Math.Abs(road.Height - z) < 1)) continue;
             if (kind == "bridge" && z > below || kind == "tunnel" && below > z + Landscape.Room) continue;
             var way = f.Line.Way(s);
             double climbs = kind == "" && beside > 0 ? _region.Edge(f, s, off) / Landscape.Verge : 0, up = beside * climbs, side = climbs * Math.Sign(off);
             if (best is { } b && b.Height > z + up) continue;
-            best = new((float)(z + up), beside <= 0 ? Surface.Road : Surface.Grass, new((float)(way.X * slope - way.Y * side), (float)(way.Y * slope + way.X * side)));
+            best = new((float)(z + up), beside > 0 ? Surface.Grass : f.Rail != null ? Surface.Sidewalk : Surface.Road, new((float)(way.X * slope - way.Y * side), (float)(way.Y * slope + way.X * side)));
         }
         if (best == null)
             foreach (var (r, z) in _mouths)
@@ -337,7 +341,7 @@ public sealed partial class LandWays : IRough
     public float? Street(double x, double y)
     {
         if (_squares.TryGetValue(Curve.Square(x, y), out var near))
-            foreach (int k in near) if (_roads[k] is var f && f.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s)) return (float)f.Z(s);
+            foreach (int k in near) if (_roads[k] is { Rail: null } f && f.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < f.HalfAt(s)) return (float)f.Z(s);
         return null;
     }
 

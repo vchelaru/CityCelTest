@@ -97,7 +97,7 @@ sealed class WorldMap
             CityMap.Paint(device, sprites, dot, source.Regions.Select((r, i) => (r, i)).Where(r => around.Regions.All(b => b.Index != r.i)).SelectMany(r => CityMap.Shapes(r.r.Plan)).Concat(there.SelectMany(CityMap.Shapes)), _picture, view, land);
             sprites.Begin();
             if (land != null) MapRelief.Rivers(Stroke, there[0].Plan.Land!.Land, view, unit * fine, _water!);
-            Roads(Stroke, there.SelectMany(r => r.Freeways).ToArray(), view, unit * fine, new(_picture.Width, _picture.Height));
+            Ways(Stroke, there, view, unit * fine, new(_picture.Width, _picture.Height));
             sprites.End();
             Capture.ToScreen(device);
             foreach (var sign in _signs.Values) sign.Dispose();
@@ -256,6 +256,41 @@ sealed class WorldMap
         var sign = new Texture2D(device, size, size);
         sign.SetData(MapSigns.Paint(kind, size).Select(p => new Color(p.X, p.Y, p.Z, p.W)).ToArray());
         return _signs[kind] = sign;
+    }
+
+    /// <summary>The roads over the land and its railways, each over what it runs over.</summary>
+    public static void Ways(Action<Vector2, Vector2, float, Color> stroke, IReadOnlyList<Region> regions, MapView view, float unit, Point size)
+    {
+        Rails(stroke, regions, view, unit, size, false);
+        Roads(stroke, regions.SelectMany(r => r.Freeways).ToArray(), view, unit, size);
+        Rails(stroke, regions, view, unit, size, true);
+    }
+
+    /// <summary>The railways over the land, two tracks twice as wide as one, and dashes in a tunnel. over: only where they cross a road on it or above it.</summary>
+    static void Rails(Action<Vector2, Vector2, float, Color> stroke, IReadOnlyList<Region> regions, MapView view, float unit, Point size, bool over)
+    {
+        float Wide(double half) => Math.Max((float)(half / Railway.Half) * 2 * unit, (float)((half + .8) * 2 * view.Scale));
+        // from far away through the towns too, where their own rails are too thin to see
+        bool far = Wide(Railway.Half) > (Railway.Half + .8) * 2 * view.Scale;
+        double step = Math.Max(2 * unit / view.Scale, 3);
+        foreach (var region in regions)
+            foreach (var rail in region.Rails)
+                foreach (var (from, to) in far ? [(0, rail.Length)] : region.Open(rail))
+                {
+                    int n = Math.Max((int)Math.Ceiling((to - from) / step), 1);
+                    for (int i = 0; i < n; i++)
+                    {
+                        double a = from + (to - from) * i / n, b = from + (to - from) * (i + 1) / n, s = (a + b) / 2;
+                        Vector2 p = On(a), q = On(b);
+                        float wide = Wide(rail.Bed.HalfAt(s)), off = Math.Max(Math.Max(-q.X, q.X - size.X), Math.Max(-q.Y, q.Y - size.Y)) - wide;
+                        if (off > step * view.Scale) { i += (int)(off / (step * view.Scale)) - 1; continue; }       // it can't be back in the picture sooner
+                        // as wide as the map draws the road, which from far away is more than it is
+                        if (p == q || over && !rail.OverRoad(s, 4 * unit / view.Scale) || rail.Over.Kind(s) == "tunnel" && i % 4 > 1) continue;
+                        var past = Vector2.Normalize(q - p) * Math.Max(.6f * unit, wide * .05f);
+                        stroke(p - past, q + past, wide, CityMap.Rails);
+                    }
+                    Vector2 On(double s) => rail.Line.At(s) is var (x, y) ? view.ToPicture(x, y) : default;
+                }
     }
 
     /// <summary>The roads between the towns, wide enough to follow from far above, and their tunnels as on a road map: pale, with broken edges, between two mouths.</summary>

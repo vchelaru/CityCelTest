@@ -137,3 +137,6 @@ ginkgo_top      #CCEC64 #98CC4C #54904C
 cherry_low      #F4A4C4 #E08CB4 #A86098
 cherry_mid      #FFC4DC #F8A4C8 #C878A8
 cherry_top      #FFE8F4 #FFCCE0 #E494BC
+blur            #4A4E5C #2C303C #181A24     # see-through, as every name that begins with blur: a blade of a propeller that turns, and the disc it blurs into. See PropLook.cs
+blurdark        #14161E                     # the disc toward the hub, and its streaks
+blurtip         #FFDC5C #F2B02C #B8741C     # where the yellow tips run

@@ -1,0 +1,8 @@
+# The land of the crossing world: flat, so that the railway meets the roads at their own height. See crossing_world.txt.
+coast 5000,-6600 5000,8600
+plain 12 20
+ravines 4000 4000 4000
+town Kita 北 0,0 16 -160,-190 260,120
+town Mina 南 1300,60 16 -160,-190 260,120
+road Hata 畑 country 7 210,0 -> 1240,60
+road Hara 原 country 7 -60,0 -> 200,800 -> 1100,800 -> 1510,60

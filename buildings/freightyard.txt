@@ -1,0 +1,48 @@
+# A freight station: its office at the street, a yard where trucks and forklifts move containers, and loading tracks behind it. The office is in freightyard.py. Meters.
+# A railway line of the plan runs past it where it says "freightyard". Its tracks come off that one by themselves, at the end that has room for it.
+land    116 30       # its own piece of land: along the road, and away from it. No other building comes here
+tracks  2            # behind the land, with wagons on them. The last end in buffer stops
+width   14           # of the office, along the road
+depth   7
+front   4
+paving  pave_concrete
+ground  pave_asphalt   -58 0  58 17        # where the trucks drive. Behind it the forklifts work on concrete
+
+# The fence along the road, open on both sides of the office: trucks come in by one and leave by the other
+put     railfence   -53.4 .7
+put     railfence   -44.4 .7
+put     railfence   -35.4 .7
+put     railfence   -26.4 .7
+put     railfence    26.4 .7
+put     railfence    35.4 .7
+put     railfence    44.4 .7
+put     railfence    53.4 .7
+
+put     freightbox_1  -46 20.5
+put     freightbox_2  -28 20.5
+put     freightbox_3  -10 20.5
+put     freightbox_2   16 20.5  turn=180
+put     freightbox_1   46 20.5
+put     freighttruck_1  -26 14.8
+put     freighttruck_2   16 14.8
+put     freighttruck_0  -44 7.5   turn=180
+put     forklift       31 26
+put     forklift_teal   3.5 25.6  turn=180
+put     forklift      -37 11     turn=90
+put     car           -50 5      turn=90  color=white
+put     car            30 5      turn=90  color=blue
+put     car            33 5      turn=90  color=white
+put     car            39 5      turn=90  color=gray
+put     lamp          -37 20.5   turn=90
+put     lamp           31 20.5   turn=90
+
+# Its name: x and y of the middle of the letters, z, the room for them, what it says when the plan has no name=, and the color
+name    0 -.18 7.65  6 1  貨物駅 white
+
+# What stops a car. It can drive through the gates and around the yard.
+solid   -7 0  7 7  tall
+solid   -37.2 16.3  -36.8 16.7        # the lamps
+solid   30.8 16.3  31.2 16.7
+
+# It has a simpler model for the distance.
+far

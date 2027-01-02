@@ -34,7 +34,7 @@ public static class Things
             Grip = .4f, Bounce = .15f, Drag = .02f, GripAlong = .25f, GripAcross = .75f, Spring = 1.5f, WheelRadius = Traffic.CarKind.WheelRadius,
             Wheels = [new(.98f, .62f, 0), new(.98f, -.62f, 0), new(-.95f, .62f, 0), new(-.95f, -.62f, 0)],
         },
-    }.Concat(CityGen.Catalog.Nobori.Select(Nobori)).Concat(Traffic.CarKind.All.Select(k => k.Body)).Concat([Parked("taxi", "taxibody"), Parked("truck", "truckbody"), Traffic.TrainBodies.Car, Traffic.TrainBodies.Barrier]).ToDictionary(k => k.Name);
+    }.Concat(CityGen.Catalog.Nobori.Select(Nobori)).Concat(Traffic.CarKind.All.Select(k => k.Body)).Concat([Parked("taxi", "taxibody"), Parked("truck", "truckbody"), .. Traffic.TrainBodies.Kinds]).ToDictionary(k => k.Name);
 
     /// <summary>The flag of a shop on its pole. Its foot is most of its weight, so it stands in the wind of an ordinary day, and a car knocks it over and pushes it along.</summary>
     static MovableKind Nobori(string shop) => new("nobori_" + shop, 22, Solid.Box(.5f, .3f, 2.1f, new(-.1f, 0, .3f))) { Grip = .8f, Bounce = .2f, Lift = .4f, Stands = true };
@@ -170,9 +170,9 @@ public static class Things
     /// <summary>In the city.</summary>
     public static Placed[] InCity(Vector2 playground, float rise = 0) => InPlayground().Select(p => p with { Position = p.Position + playground, Height = p.Height + rise }).ToArray();
 
-    /// <summary>All that can be pushed in the game, and what stops the car on rails. traffic: null without any. rails: some town has a railway.</summary>
-    public static Placed[] InGame(Vector2 playground, float rise, Traffic.TrafficSettings? traffic, bool rails = false) =>
-        InCity(playground, rise).Concat(Parts).Concat(Cans).Concat(rails ? Traffic.TrainBodies.Bodies : []).Concat(traffic == null ? [] : Traffic.Cars.Bodies(traffic)).ToArray();
+    /// <summary>All that can be pushed in the game, and what stops the car on rails. traffic: null without any. rails: TrainBodies.For the plans of the land.</summary>
+    public static Placed[] InGame(Vector2 playground, float rise, Traffic.TrafficSettings? traffic, IEnumerable<Placed>? rails = null) =>
+        InCity(playground, rise).Concat(Parts).Concat(Cans).Concat(rails ?? []).Concat(traffic == null ? [] : Traffic.Cars.Bodies(traffic)).ToArray();
 
     /// <summary>For the recording: a line for each, with its kind, x, y, height, heading and color.</summary>
     public static string ToText(IEnumerable<Placed> all) =>

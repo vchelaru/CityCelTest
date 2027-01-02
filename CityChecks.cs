@@ -27,7 +27,7 @@ public static class CityChecks
             if (wrong.Count > 0) open.LandWrong();
             return wrong;
         }
-        var first = new[] { Ask(() => Dropped(region)), Ask(() => Faceless(region, open)), Ask(() => OffLevel(region.Plan)), Ask(() => Lifted(region.Plan)), Ask(() => Raised(region.Plan)), Ask(() => Buried(region)), Ask(() => Blocked(region, world, open)), Ask(() => Standing(region, map, world, open)), Ask(() => CloseCrossings(map)),
+        var first = new[] { Ask(() => Dropped(region)), Ask(() => RailCheck.Run(region)), Ask(() => Faceless(region, open)), Ask(() => OffLevel(region.Plan)), Ask(() => Lifted(region.Plan)), Ask(() => Raised(region.Plan)), Ask(() => Buried(region)), Ask(() => Blocked(region, world, open)), Ask(() => Standing(region, map, world, open)), Ask(() => CloseCrossings(map)),
             Ask(() => CutOff(map)), Ask(() => StreetChecks.Slow(map)), Ask(() => StreetChecks.Trucks(region, map, world, null, open)), Ask(() => OnRoads(region)), Ask(() => OfLand(() => OverNothing(region))), Ask(() => OfLand(() => ShortRows(region))), Ask(() => OfLand(() => Banks(region))), Ask(() => Jumps(region, map, open).ToList() is var jumps ? jumps.Select(j => j.What).Concat(Uneven(region, map, world, jumps.ConvertAll(j => j.At), open)) : []) };
         Task<List<Mistake>> unreachable = Ask(() => Joined(region, world, open) ? [] : Unreachable(region, world)), escapes = Ask(() => Escapes(region, world, open)), drive = Ask(() => Drive(region, world, values, handling, driven, roads.GetAwaiter().GetResult()));
         var found = first.SelectMany(t => t.GetAwaiter().GetResult()).ToList();
@@ -359,7 +359,7 @@ public static class CityChecks
                 {
                     var (x, y) = f.Line.At(s, off);
                     var (z, _, bank) = ground.Natural(x, y);
-                    if (bank < 0 || f.Z(s) - z > drop || ground.InTown(x, y) || region.Freeways.Exists(o => o != f && o.Line.Distance(x, y, o.Half) < o.Half)) return true;
+                    if (bank < 0 || f.Z(s) - z > drop || ground.InTown(x, y) || region.Ways.Any(o => o != f && (o.Rail != null ? o.Line.Distance(x, y, Railway.Half) < Railway.Half : o.Line.Distance(x, y, o.Half) < o.Half))) return true;
                 }
                 return false;
             }
@@ -677,6 +677,8 @@ public static class CityChecks
                     continue;
                 }
                 if (region.Freeways.Any(f => f.Over != null && f.Line.Locate(p.X, p.Y, out double s, out double off) && Math.Abs(off) < f.RailAt(s) + 2.5)) continue;      // out of the town
+                // and along the rails, from where they are no more the town's own
+                if (region.Rails.Exists(r => r.Line.Locate(p.X, p.Y, out double s, out double off) && Math.Abs(off) < r.Bed.RailAt(s) + 2.5 && !r.Towns.Exists(t => s >= t.From && s <= t.To))) continue;
                 foreach (int k in new[] { i - 1, i + 1, i - nx, i + nx })
                     if (from[k] == 0 && world.PushOut(Spot(k), half) == Vector2.Zero) { from[k] = i + 2; next.Enqueue(k); }
             }
