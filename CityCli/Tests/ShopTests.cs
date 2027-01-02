@@ -46,6 +46,25 @@ public class ShopTests
         Has("painted", ">[Milk tea Owned]", $"money {long.Parse(left) - 80000},");
     }
 
+    /// <summary>The shops of Watase, where Story Mode begins, as talks/places.txt has them: their spots with all their lines, moved to a made-up town. Each shows its hint in its circle, and Enter opens its window.</summary>
+    [Fact]
+    public void The_spots_of_the_shops_of_Watase_open_their_windows_with_Enter()
+    {
+        var spots = File.ReadAllText(Path.Combine(CityCelTest.CityFiles.Root, "talks", "places.txt")).ReplaceLineEndings("\n").Split("\n\n");
+        string Moved(string name, int at) => System.Text.RegularExpressions.Regex.Replace(spots.Single(b => b.Contains($"\nspot {name}\n")), @"(?m)^  place .+$", $"  place Alpha.Side at {at}");
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")]);
+        f.Write("talks/shops.txt", string.Join("\n\n", Moved("paint_shop_watase", 40), Moved("repair_shop_watase", 25), Moved("gas_station_watase", 10)));
+        var told = f.Draw("shops");
+        Assert.True(told.Code == 0, told.Text);
+        var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
+        Assert.Contains("[Enter] Buy gas", said["gas_circle"]);
+        Assert.Contains("Fill the tank", said["gas"]);
+        Assert.Contains("[Enter] Repair", said["repair_circle"]);
+        Assert.Contains("Nothing to repair", said["repair_whole"]);
+        Assert.Contains("[Enter] Paint", said["paint_circle"]);
+        Assert.Contains(">[Milk tea ¥80,000]", said["paint_refused"]);
+    }
+
     /// <summary>The row "repair" of a quest, as the mechanic in Watase who repairs for free once.</summary>
     [Fact]
     public void A_quest_opens_the_repair_shop_where_one_repair_is_free()
