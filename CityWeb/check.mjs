@@ -96,8 +96,9 @@ try {
     const driven = await shoot();
     fs.writeFileSync(picture, Buffer.from(driven, "base64"));
     let condition;
+    const Hits = 300000;                                            // ms. The game counts at most half a second of a frame, and without a graphics card a frame takes two: what is seconds away took up to 205 s, and once more than 120 was not enough (2 Jan 2027)
     const from = Date.now();
-    while (!(condition = await ask("document.documentElement.dataset.condition")) && await ask("document.documentElement.dataset.state") === "running" && Date.now() - from < 120000) await wait(250);
+    while (!(condition = await ask("document.documentElement.dataset.condition")) && await ask("document.documentElement.dataset.state") === "running" && Date.now() - from < Hits) await wait(250);
     await frames(5);
     await send("Input.dispatchKeyEvent", { type: "keyUp", key: "w", code: "KeyW", windowsVirtualKeyCode: 87 });
     const changed = await ask(`(async () => {
