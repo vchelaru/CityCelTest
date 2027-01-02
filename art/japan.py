@@ -268,6 +268,8 @@ SHOPS = {   # word on the board, board, lettering, awning, extras
     "bakery": ("パン", "ベーカリー", "orange", "white", ("orange", "white")),
     "fish": ("魚", "さかな", "indigo", "white", ("blue", "white")),
     "bento": ("弁当", "お弁当", "red", "white", ("red", "white")),
+    # after the blue tent of Vivo Adachi, a small Italian restaurant with pizza in Hokima, Adachi, Tokyo. Its blue is the body of "Pizza blue" in paint.txt
+    "pizza": ("ピザ", "ピザ", "blue", "white", ("blue", "white")),
 }
 
 
@@ -285,6 +287,15 @@ def shopfront(site, wall, w, kind):
         site.crates(wall, -w * .2, .25, ("pink", "yellow", "white"))
     elif kind == "fish":
         site.crates(wall, -w * .2, .25, ("white", "blue", "white"))
+    elif kind == "pizza":                    # its flag stands across the sidewalk, so that a driver reads it from both ends of the street
+        o, n = wall
+        r = UP.cross(n)
+        u, out, fw, fh = -w * .42, .85, .62, 1.8
+        if not far():
+            site.slab(wall, u, 1.12, .04, 2.24, .04, "white", out - .04)
+        site.slab(wall, u, 1.3, .03, fh, fw, board, out)
+        for side in (-1, 1):
+            site.text((o + r * (u + side * .015) + n * (out + fw / 2), r * side), word, 0, 1.3, fw * .86, fh * .9, ink, .012, True)
     else:
         site.banner(wall, {"book": "古本", "drug": "お薬", "cafe": "ケーキ", "bakery": "焼きたて", "bento": "からあげ"}[kind],
                     -w * .42, 1.15, board, ink)
