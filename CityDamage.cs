@@ -267,6 +267,17 @@ public sealed partial class CityGame
         look.Dispose();
     }
 
+    /// <summary>Every car is whole, also those that nobody drives now.</summary>
+    void RepairAll()
+    {
+        Finish();
+        Undress();
+        _hits.Clear();
+        _damage.Clear();
+        foreach (var look in _looks.Values) { look.Over = true; look.Dispose(); }
+        _looks.Clear();
+    }
+
     /// <summary>Draws the car as it is bent, a frame or two after the hit, and with what it carries.</summary>
     void Dress()
     {
