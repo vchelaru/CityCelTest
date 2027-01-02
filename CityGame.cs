@@ -89,7 +89,7 @@ public sealed partial class CityGame : Game, ITogether
     bool _letGoZ;                            // since the last frame. Also after a tap within one frame, as while a picture is saved, which the state of the keys never shows
     bool _marking;                           // Z was let go: mark what the next frame shows
     ZMark? _marked;                          // the last one, on screen for a moment
-    Vector3 _markedAt;
+    Vector3? _markedAt;
     readonly MarkNote _note = new();
     MarkFilm? _film;                         // the frames after the last mark, while they are taken
     float _lookYaw;
@@ -833,11 +833,11 @@ public sealed partial class CityGame : Game, ITogether
         }
         _search?.Step(System.Diagnostics.Stopwatch.GetElapsedTime(Began).TotalSeconds);
         bool asked = EventKeys(keys, last) | RaceKeys(keys, last);                                                               // Esc may be the answer to its question
-        bool menu = IsActive && _shop == null && !asked && !GoesBack && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
+        bool menu = IsActive && (_shop == null || _pause.Open) && !asked && !GoesBack && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;      // in a shop it is open for the note on a mark only
         TellRow();                                                       // also while nothing else goes on for the window
+        MarkKeys(keys.IsKeyDown(Keys.Z), letGoZ, Pressed(Keys.N) || Pushed(Buttons.LeftStick), mouse, lastMouse);
         if (menu && !Together)
         {
-            _aiming = false;
             base.Update(time);
             return;
         }
@@ -867,15 +867,11 @@ public sealed partial class CityGame : Game, ITogether
             else if (Pressed(Keys.M) || Pushed(Buttons.Back) || _worldMap.Open && (Pushed(Buttons.B) || Pressed(Keys.Escape))) _worldMap.Toggle(Pushed(Buttons.Back) || Pushed(Buttons.B));
             else if (_worldMap.Open) MoveMap(keys, mouse, lastMouse, pad, lastPad, seconds);
         }
-        _aiming = false;
         if (Waits && !Together) { base.Update(time); return; }                             // everything, the car too, unless others play here as well
         taken |= Waits;
         _flight?.Keys.LetGo();                                                               // while a screen is open and others play, or the camera is free, it flies on
         if (IsActive && !taken)
         {
-            if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
-            if (_note.Offers && (Pressed(Keys.N) || Pushed(Buttons.LeftStick) || mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && MarkRooms().Button.Contains(mouse.Position))) _note.Ask();
-            if (_note.Opens(_film != null)) _pause.AskNote(_marked!.Number, note => { if (note.Trim() != "") _marked = _marked.AddNote(note); });
             if (!Web && Pressed(Keys.P)) NotePlace();
             if (!Flies && (Pressed(Keys.F) || Pushed(Buttons.DPadDown) && _story.Talk == null) && !EventOff(Online.Held.Repair)) { if (!_storyMode) Repair(); FillTank(); }
             if (!OwnSky && (Pressed(Keys.V) || Pressed(Keys.K) || Pressed(Keys.T) || Pressed(Keys.OemPeriod) || Pressed(Keys.OemComma) || Pushed(Buttons.DPadLeft) || Pushed(Buttons.DPadRight))) Notify("The host has the time and the weather");
@@ -919,6 +915,36 @@ public sealed partial class CityGame : Game, ITogether
         ShowState();
         if (!_free && !Flies && !Sleeps && (_story.Playing != null || _dark == 0 && Cover == 0 && _jump == null)) _story.Drive(_car.State.InWorld, _car.State.Speed);
         base.Update(time);
+    }
+
+    /// <summary>
+    /// Z and the note on a mark, before any window, panel or shop takes the keys, so that they work with whatever is on the screen: the interface can be marked too.
+    /// Not while the game only loads or shows nothing of its own, and not while a box of text has the keys: there z and n are letters.
+    /// </summary>
+    void MarkKeys(bool z, bool letGoZ, bool note, MouseState mouse, MouseState lastMouse)
+    {
+        _aiming = false;
+        if (Web || !IsActive || _scene == null || _mapOnly || _steps != null || Types) return;
+        (_aiming, _marking) = ZMark.Key(z, letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
+        if (_note.Offers && (note || mouse.LeftButton == ButtonState.Pressed && lastMouse.LeftButton == ButtonState.Released && MarkRooms().Button.Contains(mouse.Position))) _note.Ask();
+        if (_note.Opens(_film != null)) _pause.AskNote(_marked!.Number, note => { if (note.Trim() != "") _marked = _marked.AddNote(note); });
+    }
+
+    /// <summary>The player types into a box, as an address for playing together or the note on a mark. Only the window of Esc has boxes.</summary>
+    bool Types => _pause.Types;
+
+    /// <summary>The windows and panels that are open, the one on top last, or null: what a mark says it may be about.</summary>
+    string? OpenPanels => string.Join('+', new[] { _worldMap.Open ? "map" : null, _shop, _carMenu.Open ? "cars" : null, _storyView.Lists ? "quests" : null, _story.Talk != null ? "talk" : null, _raceSetup != null ? "race_setup" : null,
+        _hazePanel.Open ? "haze" : null, _cloudPanel.Open ? "clouds" : null, _pause.Open ? "pause_" + _pause.PageOpen : null }.Where(p => p != null)) is { Length: > 0 } open ? open : null;
+
+    /// <summary>The element of Gum under the mouse, as Gum's cursor has it: one that takes clicks, by its name or else its kind, inside those with a name around it.</summary>
+    static string? OverGum()
+    {
+        if (Gum.Forms.FormsUtilities.Cursor?.VisualOver is not { } over) return null;
+        static string? Says(Gum.Wireframe.GraphicalUiElement e) => e is Gum.GueDeriving.TextRuntime { Text: { Length: > 0 } t } ? t : e.Children.OfType<Gum.Wireframe.GraphicalUiElement>().Select(Says).FirstOrDefault(t => t != null);
+        var names = new List<string> { over.Name is { Length: > 0 } own ? own : over.GetType().Name + (Says(over) is { } says ? $"'{(says.Length > 24 ? says[..24] : says)}'" : "") };
+        for (var p = over.Parent as Gum.Wireframe.GraphicalUiElement; p != null; p = p.Parent as Gum.Wireframe.GraphicalUiElement) if (p.Name is { Length: > 0 } name) names.Insert(0, name);
+        return string.Join('/', names);
     }
 
     /// <summary>The map, the list of quests or the screen with the cars is open and the window of Esc is not: Esc goes back from it, as from a shop, and only without one does it open that window.</summary>
@@ -1308,8 +1334,11 @@ public sealed partial class CityGame : Game, ITogether
             DrawNotice(picture);
             DrawJump(fromWindow);
             if (paused) _pause.Draw(time);
+            if (_marking) MarkPanel();
+            DrawMarks(null, paused ? 0 : time.ElapsedGameTime.TotalSeconds, fromWindow);
             _renderer.ToWindow();
             if (_runs.Label is { } shown) Label(shown, 1.5f);
+            KeepMark();
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
             base.Draw(time);
             return;
@@ -1318,8 +1347,12 @@ public sealed partial class CityGame : Game, ITogether
         {
             DrawShop(time);
             DrawNotice(picture);
+            if (paused) _pause.Draw(time);                                      // the note on a mark
+            if (_marking) MarkPanel();
+            DrawMarks(null, paused ? 0 : time.ElapsedGameTime.TotalSeconds, fromWindow);
             _renderer.ToWindow();
             if (_runs.Label is { } inside) Label(inside, 1.5f);
+            KeepMark();
             _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
             base.Draw(time);
             return;
@@ -1401,13 +1434,6 @@ public sealed partial class CityGame : Game, ITogether
         // the dark is one rectangle over all that is drawn before it, so nothing else of the game asks whether it is dark. Over it lie only the mark that the player sets and what is there to be read:
         // the talk of a scene, a menu, what is wrong with a file
         _darkCover.Draw(Math.Max(_dark, _planeDark), picture);
-        if (_note.Words) DrawMark(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds, fromWindow);
-        if (_aiming)
-        {
-            _sprites.Begin(transformMatrix: fromWindow);
-            Ring(_mouse.Position.ToVector2(), 1);
-            _sprites.End();
-        }
         // the windows with text to read
         if (dials)
         {
@@ -1419,14 +1445,13 @@ public sealed partial class CityGame : Game, ITogether
         if (Waits) DrawNotice(picture);
         DrawJump(fromWindow);
         if (paused) _pause.Draw(time);
+        DrawMarks(view * projection, paused ? 0 : time.ElapsedGameTime.TotalSeconds, fromWindow);
         SlowFrames.Did(FramePart.Hud);
         _renderer.ToWindow();
         SlowFrames.Did(FramePart.Finish);
         if (Stage.Now == null && _runs.Label is { } label) Label($"{label}, {Dashboard.Clock(_day.Hour)}", _runs.SheetNow != null ? 3 : 1.5f);
         if (Caption is { } caption) Label(caption, 3, true);
-        if (_marking) Capture.Save(GraphicsDevice, ZMark.Picture(_marked!.Number));
-        else if (_film?.Grab(GraphicsDevice, _scene.Batches) == true) _film = null;
-        _marking = false;
+        KeepMark();
         _runs.AfterDraw(GraphicsDevice, _renderer, start, this);
         _robot?.Drawn();
         base.Draw(time);
@@ -1483,11 +1508,41 @@ public sealed partial class CityGame : Game, ITogether
         var hit = ZMark.Find(_scene.Batches, inWorld, way);
         var s = _car.State;
         _marked = new ZMark(0, "open", inWorld, new Vector3(-view.M13, -view.M23, -view.M33), wide, size, new(_mouse.X, _mouse.Y), _day.Hour,
-            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Back(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)) + (hit != null && Night.At(_day.Hour) ? _nightLights?.Headlights(new Flat(hit.At.X, hit.At.Y) - _origin) + _nightLights?.Lamps(new Flat(hit.At.X, hit.At.Y) - _origin) : "") + AboutTraffic(hit) + ZMark.Drawn(hit == null ? null : _renderer.Draws(_scene.Batches, new(hit.Copy.Place.X, hit.Copy.Place.Y, hit.Copy.Place.Z))), Weather, _renderer.ShadesAround).Add();
+            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Back(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)) + (hit != null && Night.At(_day.Hour) ? _nightLights?.Headlights(new Flat(hit.At.X, hit.At.Y) - _origin) + _nightLights?.Lamps(new Flat(hit.At.X, hit.At.Y) - _origin) : "") + AboutTraffic(hit) + ZMark.Drawn(hit == null ? null : _renderer.Draws(_scene.Batches, new(hit.Copy.Place.X, hit.Copy.Place.Y, hit.Copy.Place.Z))), Weather, _renderer.ShadesAround, Panel: OpenPanels, Over: OverGum()).Add();
         Directory.CreateDirectory(Path.GetDirectoryName(ZMark.Picture(_marked.Number))!);
         _markedAt = eye + way * (hit?.Distance ?? 1000);
         _note.Start();
         _film = new(_marked.Number, _marked.Mouse, hit?.Name);
+    }
+
+    /// <summary>A mark while the map or a shop fills the window, where nothing of the street is drawn: it says the panel, and its view is that of the car.</summary>
+    void MarkPanel()
+    {
+        var s = _car.State;
+        _marked = new ZMark(0, "open", new(s.InWorld.X, s.InWorld.Y, s.Height), new(MathF.Cos(s.Heading), MathF.Sin(s.Heading), 0), 60, new(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight),
+            new(_mouse.X, _mouse.Y), _day.Hour, new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), "the panel " + OpenPanels, Panel: OpenPanels, Over: OverGum()).Add();
+        Directory.CreateDirectory(Path.GetDirectoryName(ZMark.Picture(_marked.Number))!);
+        _markedAt = null;
+        _note.Start();
+        _film = new(_marked.Number, _marked.Mouse, null);
+    }
+
+    /// <summary>The ring while Z is down, and what tells of the last mark, over all windows. viewProjection: of the street, or null where none is drawn, and the ring of the mark is where the mouse was.</summary>
+    void DrawMarks(Matrix? viewProjection, double seconds, Matrix fromWindow)
+    {
+        if (_note.Words && !_marking) DrawMark(viewProjection, seconds, fromWindow);             // the picture of a mark is the window as it was, without the words about it
+        if (!_aiming) return;
+        _sprites.Begin(transformMatrix: fromWindow);
+        Ring(_mouse.Position.ToVector2(), 1);
+        _sprites.End();
+    }
+
+    /// <summary>After the window has its picture, however Draw ends: the picture of the mark of this frame, or the next frame of those that are kept after one.</summary>
+    void KeepMark()
+    {
+        if (_marking) Capture.Save(GraphicsDevice, ZMark.Picture(_marked!.Number));
+        else if (_film?.Grab(GraphicsDevice, _scene.Batches) == true) _film = null;
+        _marking = false;
     }
 
     /// <summary>Where the number of the mark and the button for a note on it are in the window, and what they say. The button names its key, or its button of the gamepad.</summary>
@@ -1505,12 +1560,12 @@ public sealed partial class CityGame : Game, ITogether
     internal ZMark? Marked => _marked;
 
     /// <summary>The number of the mark and the button for a note, at once and where the frames after it don't take them, and after them a ring around the marked spot.</summary>
-    void DrawMark(Matrix viewProjection, double seconds, Matrix fromWindow)
+    void DrawMark(Matrix? viewProjection, double seconds, Matrix fromWindow)
     {
         float ring = _note.Ring(_film != null);
         _note.Step(seconds);
         _sprites.Begin(transformMatrix: fromWindow);
-        var p = Vector4.Transform(new Vector4(_markedAt, 1), viewProjection);
+        var p = _markedAt is { } at && viewProjection is { } turns ? Vector4.Transform(new Vector4(at, 1), turns) : new Vector4(2f * _marked!.Mouse.X / WindowSize.X - 1, 1 - 2f * _marked.Mouse.Y / WindowSize.Y, 0, 1);
         if (ring > 0 && p.W > 0) Ring(new Vector2((p.X / p.W + 1) * WindowSize.X / 2, (1 - p.Y / p.W) * WindowSize.Y / 2), ring);
         var (room, button, text, offers) = MarkRooms();
         _sprites.Draw(_dot, room, Color.Black);

@@ -286,7 +286,7 @@ public sealed partial class Story
         {
             if (!Closes(spot)) return null;
             Use(spot);
-            Begin(spot.ClosedTalk!);
+            Begin(ClosedTalk(spot));
             return null;
         }
         Inside = null;
