@@ -14,7 +14,7 @@ namespace CityCelTest;
 public abstract class ShopPanel
 {
     protected const float Edge = 14, Inside = 26, Wide = 434;
-    protected static readonly Color Green = new(120, 214, 150), Red = new(240, 120, 124);
+    protected internal static readonly Color Green = new(120, 214, 150), Red = new(240, 120, 124);
     readonly ContainerRuntime _root = Bare();
     readonly List<GraphicalUiElement> _hidden = [];
     readonly List<(TextRuntime Letters, string Key, string Button)> _caps = [];
