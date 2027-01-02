@@ -18,7 +18,7 @@ at_tofu_shop,,wait,,0.5
 ,,say,Mrs. Tomo,They pay you {pay} at the door.
 to_watase_store,watase_store,look,,car
 ,,carries,,medium
-,,drive,,Deliver to the Watase Department Store
+,,drive,,Deliver to the department store
 at_watase_store,,wait,,0.5
 ,,look,,
 ,,say,Watase Department Store,The tofu for the food hall! Thank you.
