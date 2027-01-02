@@ -3446,6 +3446,16 @@ static string MapGoal()
     }
     static string At(System.Numerics.Vector2? p) => p is { } d ? FormattableString.Invariant($"{d.X:0},{d.Y:0}") : "none";
     void Say(string what) => lines.Add($"{what}: destination {At(game.Destination)}, line {At(game.LineTo)}, map {game.ShowsMap}, car {(System.Numerics.Vector2.Distance(game.Car.InWorld, start) < 1 ? "stands" : "is elsewhere")}");
+    // the ring is moved until it is there and not for a time: how far it comes in a second depends on the frames
+    void Steer(System.Numerics.Vector2 place)
+    {
+        HoldPad(game, .1, x: .3f);
+        for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < 20 && game.OnMap(place) is var to && new System.Numerics.Vector2(to.X, to.Y) - game.MapHand.Ring is var off && off.Length() > 6; )
+        {
+            off *= Math.Clamp(off.Length() / 60, .35f, 1) / off.Length();
+            HoldPad(game, 0, off.X, -off.Y);
+        }
+    }
     try
     {
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
@@ -3472,7 +3482,7 @@ static string MapGoal()
         Say("quest");
         Far("quest");
         HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.Back);
-        HoldPad(game, .7, x: 1);
+        Steer(new(228, 48));
         HoldPad(game, .5, button: Microsoft.Xna.Framework.Input.Buttons.A);
         lines.Add($"A: {(game.Destination != null && game.LineTo == game.Destination ? "the line leads there" : "wrong")}");
         var own = game.Destination ?? default;
@@ -3496,12 +3506,7 @@ static string MapGoal()
         game.Put(start, 0);
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.M);
         Click(new(190, 70));
-        HoldPad(game, .1, x: .3f);
-        for (var all = System.Diagnostics.Stopwatch.StartNew(); all.Elapsed.TotalSeconds < 10 && game.OnMap(new(190, 70)) is var to && new System.Numerics.Vector2(to.X, to.Y) - game.MapHand.Ring is var off && off.Length() > 6; )
-        {
-            off *= Math.Clamp(off.Length() / 60, .35f, 1) / off.Length();
-            HoldPad(game, 0, off.X, -off.Y);
-        }
+        Steer(new(190, 70));
         jumped.Restart();
         Count(() => HoldPad(game, 0, button: Microsoft.Xna.Framework.Input.Buttons.X));
         Fast("X");
