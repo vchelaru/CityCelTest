@@ -418,6 +418,45 @@ public class JobTests
         Assert.True(story.Hides(story.Book.Played[1]));
     }
 
+    const string Moves = "begin,home,start,,Moving\n,,say,Ida,Go to the inn.\ngo,inn,drive,,To the inn\nthere,,say,Ida,Your bed is ready.\n,,end,,";
+    const string Morning = "begin,inn,start,,A job\n,,open,,\"after job and hour 6:00 to 12:00, without asking\"\n,,say,Ida,Good morning!\ngo,mill,drive,,To the mill\n,,end,,";
+    const string Bed = "spot bed\n  place inn\n  radius 9\n  action Sleep\n  name Home\n  opens bed\n  if job done\n";
+
+    /// <summary>Mark 152: the quest that leads to the bed ends where the quest of the morning waits, and the car never leaves between the evening and the morning.</summary>
+    [Theory]
+    [InlineData(6, "hire")]
+    [InlineData(14, null)]
+    public void Waking_up_is_a_new_visit_for_what_waits_there_and_a_bed_that_was_slept_in_has_no_circle_until_the_car_has_left(double wakes, string? plays)
+    {
+        _hour = 18.5;
+        var story = New(Book(Moves, Bed, Morning));
+        var inn = Places["inn"].Stop;
+        story.Play(story.Book.Played.Single(q => q.Quest.Name == "job"));
+        for (int i = 0; i < 2; i++)
+        {
+            story.Step(.1f);
+            story.Next();
+            story.Step(.1f);
+            if (i == 0) story.Drive(inn, 0);
+        }
+        Assert.Equal((null, QuestState.Done), (story.Playing, story.State("job")));
+        story.Drive(inn, 0);
+        Assert.Equal(("bed", true, "bed"), (story.Inside?.Name, story.SlowEnough, Assert.Single(story.Shown).Name));
+        Assert.Equal("shown=\"bed in if job done\" used=\"\" waits=\"hire waits for after job and hour 6:00 to 12:00\"", story.Circles());
+        var bed = story.Enter()!;
+        _hour = wakes;
+        story.Wake(bed);
+        story.Drive(inn, 0);
+        story.Step(.1f);
+        Assert.Equal(plays, story.Playing?.Quest.Name);
+        if (plays != null) return;
+        Assert.Equal((null, 0), (story.Inside, story.Shown.Count));          // no circle that does nothing
+        Assert.Equal("shown=\"\" used=\"bed\" waits=\"hire waits for after job and hour 6:00 to 12:00\"", story.Circles());
+        story.Drive(inn + new Vector2(30, 0), 5);
+        story.Drive(inn, 0);
+        Assert.Equal(("bed", "bed"), (story.Inside?.Name, Assert.Single(story.Shown).Name));
+    }
+
     [Fact]
     public void The_shop_is_there_after_its_first_quest_and_never_begins_by_itself()
     {

@@ -142,6 +142,13 @@ public sealed partial class CityGame
     }
 
 
+    float _circlesIn;
+    string _circlesTold = "";
+
+    /// <summary>For a mark: the circle that the mouse points at, with what the story has there now. With a comma before it, or nothing.</summary>
+    string AboutCircle(ZMark.Hit? hit) => hit != null && CirclesShown().Find(s => Flat.Distance(s.Place, new Flat(hit.At.X, hit.At.Y)) <= SpotFit.Radius(RegionAt(s.Place), s)) is { } spot
+        ? $", circle of spot {spot.Name}{(spot.Action is { } action ? $" ({action})" : "")}, story: {_story.Circles()}" : "";
+
     long _repaired;                                                             // at the end of the quest that plays
 
     /// <summary>A quest is over: for some seconds the screen says what came of it, while the player drives on. Only the money of its end: what was paid before a drive was in the money plate then. Not after a job: the gain in the money plate is its only sign.</summary>
@@ -176,6 +183,11 @@ public sealed partial class CityGame
         if (_dark != _darkTo) _dark = _darkTo > _dark ? Math.Min(_dark + _darkIn * step, _darkTo) : Math.Max(_dark - _darkIn * step, _darkTo);
         if (_looked < _lookFor) _looked = Math.Min(_looked + step, _lookFor);
         _story.Step(step);
+        if (Session != null && (_circlesIn -= step) <= 0)                     // a line whenever a circle comes or goes, can be used or not, or a quest that waits here can begin or not
+        {
+            _circlesIn = 1;
+            if (_story.Circles() is var circles && circles != _circlesTold) Session.Note($"circles {_circlesTold = circles}");
+        }
         if (_questShop && _story.Doing is not SceneActions.Repair) LeaveShop();  // H began its point again
         if (_story.Changes != _keptAt && (_keptAt = _story.Changes) > 0 && _story.Book.Played.Count > 0)
         {

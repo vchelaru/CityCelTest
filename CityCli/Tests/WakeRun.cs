@@ -54,10 +54,14 @@ static class WakeRun
         Press(Keys.Enter);
         Until(() => story.Doing is { Drives: true } && game.WayOfQuest() != null, "the drive");
         See("after her line");
-        game.Put(story.DrivesTo!.Place, 0, "test");
-        Until(() => story.Playing == null, "the end of the first quest");
+        Until(() =>                                                            // its last drive ends in the circle of the bed, and the car stays there until the morning
+        {
+            if (story.DrivesTo is not { } to) return story.Playing == null;
+            game.Put(to.Place, 0, "test");
+            Until(() => story.DrivesTo != to, "the end of a drive");
+            return false;
+        }, "the end of the first quest");
         lines.Add($"the first quest: {story.State(story.Book.Played[0].Quest.Name)}");
-        game.Put(bed.Place + new System.Numerics.Vector2(0, 200), 0, "test");
         Frames(30);
         Night("the second morning");
         Press(Keys.Enter);

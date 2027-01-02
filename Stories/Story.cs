@@ -254,9 +254,8 @@ public sealed partial class Story
         void Look(Spot spot)
         {
             bool used = _used.Contains(spot);
-            if (used && !spot.Asks || !There(spot)) return;
+            if (used || !There(spot)) return;               // what was done there has no circle until the car has left: a circle is only where something can begin
             if (!spot.Driving) Shown.Add(spot);
-            if (used) return;
             if (Talk != null && !(Talk.Radio && spot == _driveTo)) return;         // a line that is said on the way doesn't keep the drive from ending
             float far = Vector2.Distance(spot.Place, car) - spot.Radius;
             if (spot.Driving)
@@ -276,6 +275,33 @@ public sealed partial class Story
     {
         if (!_used.Contains(spot)) _used.Add(spot);
         if (Inside == spot) Inside = null;
+    }
+
+    /// <summary>
+    /// The player slept in this bed and wakes up: a new visit of where the car stands. What waits there for the morning begins, though the car never left since the evening,
+    /// when a drive ended there or something was offered. Only the bed itself isn't offered again at once.
+    /// </summary>
+    public void Wake(Spot? bed)
+    {
+        _used.RemoveAll(s => s.OfStep);
+        if (bed != null) Use(bed);
+    }
+
+    /// <summary>
+    /// For the recording, so that a circle that does nothing and a quest that doesn't begin explain themselves: every circle near the car with what it is there for ("in": Enter works now,
+    /// "fast": the car has to stop first, "closed", "level": the car is above or below it, "near"), the spots where the car stands that have no circle because they were used,
+    /// and the quests that wait where the car stands with what keeps each from beginning.
+    /// </summary>
+    public string Circles()
+    {
+        var text = new System.Text.StringBuilder("shown=\"");
+        foreach (var s in Shown)
+            text.Append(s == Shown[0] ? "" : "; ").Append(s.Name).Append(' ').Append(Vector2.Distance(s.Place, Car) > s.Radius ? "near" : !Reaches(s) ? "level" : !IsOpen(s) ? Closes(s) ? "closed, says so" : "closed" : Inside != s ? "idle" : SlowEnough ? "in" : "fast")
+                .Append(s.Terms == "" ? "" : $" if {s.Terms}");
+        text.Append("\" used=\"").AppendJoin("; ", _used.Where(s => s.Asks && Vector2.Distance(s.Place, Car) <= s.Radius).Select(s => s.Name));
+        text.Append("\" waits=\"").AppendJoin("; ", _waits.Where(q => Vector2.Distance(q.Opens!.Spot.Place, Car) <= q.Opens.Spot.Radius + Around && (q.Opens.EveryTime || State(q.Quest.Name) != QuestState.Done))
+            .Select(q => $"{q.Quest.Name} {(Playing != null ? "a quest plays" : !Opens(q) ? $"waits for {q.Opens!.Text}" : _used.Contains(q.Opens!.Spot) ? "this visit is used" : "begins")}"));
+        return text.Append('"').ToString();
     }
 
     /// <summary>The driver wants what begins where the car stands. The spot, whose talk runs now or whose place is to be opened, or null when there is nothing, or when it is closed.</summary>
