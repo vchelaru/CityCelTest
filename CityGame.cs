@@ -188,7 +188,7 @@ public sealed partial class CityGame : Game, ITogether
             for (int n = 0; n < game._barTried.Length; n++) game.TryHealth(n, -1);
             (game.Destination, game._toRoad, game._click) = (null, null, null);
             game._problem = null;                                              // a mistake in the files of the folder before
-            (game._purse, game._paintJobs, game._mods, game._gasBought) = (null!, null!, null!, null!);
+            (game._purse, game._paintJobs, game._mods, game._gasBought, game._repairsBought) = (null!, null!, null!, null!, null!);
             game.LoadShops();
             game.Haze.Set(CityCelTest.Haze.Default);
             Finish(game.LoadCity());
