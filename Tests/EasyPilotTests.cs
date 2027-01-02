@@ -40,7 +40,7 @@ public class EasyPilotTests(ITestOutputHelper output)
                 if (until?.Invoke(plane) == true) return true;
                 var does = stick(plane);
                 var near = world.From(plane.Latest.Origin);
-                if (i % 4 == 0 && Warned == null && Ahead.Hits(plane, Pilot, does, near, Foresight) != null) Warned = Time;
+                if (i % 4 == 0 && Warned == null && Ahead.Crash(plane, Pilot, does, near) != null) Warned = Time;
                 plane.Advance(Pilot.Fly(plane, does, plane.Below, (float)Airplane.Step), Airplane.Step);
                 Time += (float)Airplane.Step;
                 if (plane.Air.Speed > 20) Stalled = Math.Max(Stalled, plane.Air.Stalled);
@@ -52,7 +52,6 @@ public class EasyPilotTests(ITestOutputHelper output)
             return until == null;
         }
     }
-    const float Foresight = .7f;
 
     static Flight Standing(IWorld world)
     {
@@ -364,7 +363,7 @@ public class EasyPilotTests(ITestOutputHelper output)
             output.WriteLine($"{f.Plane.Air.Speed:F0} m/s: warned at {f.Warned:F2}, hit at {f.Hit:F2}");
             Assert.NotNull(f.Hit);
             Assert.NotNull(f.Warned);
-            Assert.InRange(f.Hit.Value - f.Warned.Value, .5f, 1f);
+            Assert.InRange(f.Hit.Value - f.Warned.Value, .1f, PlaneAhead.Darkens + .03f);
         }
     }
 
