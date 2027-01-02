@@ -26,6 +26,12 @@ public class FlyTests
         Assert.InRange(Of(Line("S:"), @"([-\d.]+) m high"), 25, 90);
         Assert.InRange(Of(Line("A:"), @"bank ([-\d]+)"), 30, 50);
         Assert.InRange(Of(Line("nothing:"), @"climbs ([-\d.]+)"), -1, 1);
+        // at full engine down to the ground and along it, and up again only when it is pulled (#100)
+        Assert.StartsWith("full W: down True", Line("full W:"));
+        Assert.InRange(Of(Line("full W held:"), @"up to ([-\d.]+) m"), -.3f, .6f);
+        Assert.InRange(Of(Line("stick forward held:"), @"([-\d.]+) m high"), -.3f, .6f);
+        foreach (string pulled in new[] { "full S:", "stick back again:" }) Assert.InRange(Of(Line(pulled), @"([-\d.]+) m high"), 20, 90);
+        foreach (string step in new[] { "full W held:", "full S:", "stick forward held:", "stick back again:" }) Assert.Contains("fades (0, False", Line(step));
         Assert.InRange(Of(Line("Down brakes:"), @"([\d.]+) m/s"), 0, .5f);
         Assert.Contains("fades (0, False", Line("Down brakes:"));
         Assert.InRange(Of(Line("dial:"), @"km/h (-?\d+) m [^;]*;") - Of(Line("dial:"), @"; (-?\d+) over the sea"), -2, 2);
