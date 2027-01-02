@@ -184,6 +184,16 @@ static class Help
             camera, and "size <w>,<h>". Models of people come from art/people.py.
             """,
             "citycli stage out/people/cast.txt"),
+        new("state",
+            "Take pictures of named moments of the game, such as a job's offer or its pay, without playing to them",
+            "citycli state [<name> ...] [--size 1280x720] [--dir <folder>] [--alone]",
+            """
+            Without a name: the states of states.txt, whose first lines say how to write one. With names: the hidden game goes to each of them, and its picture is in out/states/<name>.png,
+            with its label above it. The answer has a line for each: the file, the label and what is on the screen. Every state begins with a clean game, in a story and a purse of its own.
+            The game itself begins in one with --state <name>: the player's own money and finished quests are neither read nor changed then.
+            A run leaves its hidden game open for 10 minutes, as talk does, and the next run is in that game. What only comes from motion (the middle of a drive, a crash) is no state: take drive or shot.
+            """,
+            "citycli state offer paid"),
         new("talk",
             "Check the files of talks/ and quests/, or show every line of one talk, radio call or quest as the game does",
             "citycli talk [<name>] [--from <point> | --only <point>] [--pad] [--times] [--pick 1,2,...] [--hour 17:45] [--size 1280x720] [--dir <folder>] [--alone]\n       citycli talk --places <town>[/<section>] [--text] [--size 1280x720] [--dir <folder>] [--alone]\n       citycli talk --places <town>.<street> | <town>[/<section>] --type <kind>\n       citycli talk <quest> --text | --damage 10,25,40,60\n       citycli talk --damage 10,25,40,60 --at <place> [--size 1280x720] [--dir <folder>] [--alone]",

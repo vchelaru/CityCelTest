@@ -10,6 +10,7 @@ static class TalkCommand
 {
     /// <summary>The city of the run before, for a game that stays open: it is the same while OpenGame.Same says so.</summary>
     static CityGen.Region? _region;
+    internal static CityGen.Region Region() => _region = OpenGame.Same && _region != null ? _region : City.Build();
     const int Most = 60;                                    // pictures, for a talk that comes back to its first line
 
     public static (string, int) Run(string[] argv)
@@ -22,7 +23,7 @@ static class TalkCommand
         var size = Numbers("size", 'x') is { Length: 2 } s ? new Microsoft.Xna.Framework.Point(s[0], s[1]) : new(1280, 720);
 
         City.Open();
-        var region = _region = OpenGame.Same && _region != null ? _region : City.Build();
+        var region = Region();
         StoryBook book;
         try
         {

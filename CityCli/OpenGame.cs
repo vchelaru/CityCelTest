@@ -28,13 +28,14 @@ static class OpenGame
     /// <summary>The folder of the copies and of what is known of each game.</summary>
     static string Home => Path.Combine(Path.GetTempPath(), "citycli-open");
 
-    /// <summary>The runs that it is for: a talk or a quest by its name, and the sheet of places.</summary>
-    internal static bool Takes(string[] args) => args is ["talk", ..] && !args.Contains(Alone) && !args.Contains("--help") && !args.Contains("-h")
+    /// <summary>The runs that it is for: a state of states.txt, a talk or a quest by its name, and the sheet of places.</summary>
+    internal static bool Takes(string[] args) => args is ["state", ..] && !args.Contains(Alone) && !args.Contains("--help") && !args.Contains("-h") && Enumerable.Range(1, args.Length - 1).Any(i => !args[i].StartsWith('-') && args[i - 1] is not ("--size" or "--dir"))
+        || args is ["talk", ..] && !args.Contains(Alone) && !args.Contains("--help") && !args.Contains("-h")
         && !args.Contains("--text") && !args.Contains("--type") && !args.SkipWhile(a => a != "--places").Skip(1).Take(1).Any(a => a.Contains('.')) && (args.Contains("--places") || Enumerable.Range(1, args.Length - 1).Any(i => !args[i].StartsWith("--") && (i == 1 || !args[i - 1].StartsWith("--"))));
 
     /// <summary>
     /// Everything but talks/ and quests/ that a picture follows from, as a hash of names, sizes and times: the text files of the folder and of towns/, buildings/ and cars/,
-    /// and all of Content/. marks.txt is left out, which the game of the user writes.
+    /// and all of Content/. marks.txt is left out, which the game of the user writes, and states.txt, which "state" reads in every run.
     /// </summary>
     internal static string Plan(string root)
     {
@@ -44,7 +45,7 @@ static class OpenGame
             var at = new DirectoryInfo(Path.Combine(root, folder));
             if (!at.Exists) return;
             foreach (var f in at.GetFiles("*", deep).OrderBy(f => f.FullName, StringComparer.Ordinal))
-                if (folder != "" || f.Extension == ".txt" && f.Name != "marks.txt") all.Append(f.FullName).Append(' ').Append(f.Length).Append(' ').Append(f.LastWriteTimeUtc.Ticks).Append('\n');
+                if (folder != "" || f.Extension == ".txt" && f.Name is not ("marks.txt" or "states.txt")) all.Append(f.FullName).Append(' ').Append(f.Length).Append(' ').Append(f.LastWriteTimeUtc.Ticks).Append('\n');
         }
         Add("", SearchOption.TopDirectoryOnly);
         foreach (var folder in new[] { "towns", "buildings", "cars", "Content" }) Add(folder, SearchOption.AllDirectories);
