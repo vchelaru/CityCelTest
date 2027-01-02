@@ -55,8 +55,8 @@ sealed unsafe class OwnDraws(GraphicsDevice device)
     /// Off: MonoGame draws everything, also with --monogame-draws. On where it was tried: in a browser, on Windows and on a Mac. --own-draws switches it on elsewhere; on Linux nobody has run
     /// PictureTests.Own_draws_give_the_same_pixels_as_MonoGames_and_are_really_used yet. See PERFORMANCE-TRIED.md.
     /// </summary>
-#if VULKAN
-    internal static bool On = false;          // spike of issue 105: these are calls into OpenGL
+#if VULKAN || DX
+    internal static bool On = false;          // issue 105: these are calls into OpenGL
 #else
     internal static bool On = OperatingSystem.IsBrowser() || OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
 #endif

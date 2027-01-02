@@ -3,7 +3,6 @@ begin,tofu_shop,start,,Tofu delivery
 ,,open,,"after tofu, every time"
 ,,refuse,Mrs. Tomo,"damage from 40 and can pay the repair: I can't send tofu out in a car like that, {player}. Mr. Oki will fix it. Then come back!"
 ,,refuse,Mrs. Tomo,"damage from 40 and can't pay the repair: I can't send tofu out in a car like that, {player}. Go and ask Mari. She'll help you."
-,east_noodles,customer,,Maru Noodles
 ,east_diner,customer,,"the Sakura Diner, east"
 ,watase_store,customer,,the Watase Department Store
 ,shrine_inn,customer,,the Crane Inn
@@ -11,6 +10,7 @@ begin,tofu_shop,start,,Tofu delivery
 ,oldest_inn,customer,,the Pine Inn
 ,largest_inn,customer,,the Grand Watase Inn
 ,west_diner,customer,,"the Sakura Diner, west"
+,west_noodles,customer,,Maru Noodles
 ,tofu_shop,say one of,Mrs. Tomo,This one goes to {customer}.
 ,,say one of,Mrs. Tomo,Fresh from the tub! Take it to {customer}.
 ,,say one of,Mrs. Tomo,They're waiting for this one at {customer}.

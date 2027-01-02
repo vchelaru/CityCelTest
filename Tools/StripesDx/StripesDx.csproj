@@ -13,7 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Using Remove="System.Drawing;System.Windows.Forms" />
-    <Compile Include="../../StripeRun.cs" Link="StripeRun.cs" />
+    <Compile Include="../../StripeRun.cs;../../DxWindow.cs" />
     <PackageReference Include="MonoGame.Framework.WindowsDX" Version="3.8.7-preview.1" />
     <!-- the font as the game builds it for OpenGL; its picture isn't compressed, so DirectX reads it too -->
     <Content Include="../../Content/bin/DesktopGL/Content/Hud.xnb" Link="Content/Hud.xnb" CopyToOutputDirectory="PreserveNewest" />
