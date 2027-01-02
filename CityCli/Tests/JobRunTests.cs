@@ -54,6 +54,7 @@ public class JobRunTests(Xunit.Abstractions.ITestOutputHelper output)
             Assert.StartsWith("Roses | ¥1,000 + ¥100 per 100 m | [Yes] | [No];", said[$"{with} the offer"]);
             Assert.Matches("Take these to (the Old Inn|Cafe Blue). They pay ¥1,", said[$"{with} the load"]);
             Assert.Matches(@"^paid 1\d\d0$", said[with]);
+            Assert.Matches(@"^none; shows ¥\S+ \+¥\d,\d\d0$", said[$"{with} the wrap-up"]);          // a job's only sign is the gain in the money plate
         }
         Assert.Contains("carries Small", said["A the drive"]);
         Assert.Contains("Not in that car!", said["dented without money"]);
