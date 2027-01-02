@@ -19,6 +19,7 @@ public struct EasyPilot
     public const float Slowest = 32.5f;
     /// <summary>m/s from which on it leaves the ground by itself when the player gives gas.</summary>
     public const float LiftsOff = 28;
+    const float Fastest = 78;                    // m/s, the end of the dial: in a dive the engine gives less from 5 m/s before on. The nose stays
     const float MostAttack = .235f;              // radians: the wing stalls from about .29 on
     const float Lands = 10;                      // m above the ground, below which it adds no power by itself
     const float Carries = 1.12f * 27.3f;         // m/s: from here on the wing carries it, with some to spare
@@ -137,7 +138,7 @@ public struct EasyPilot
         float attack = Math.Clamp(plane.AttackFor(load, s, speed) + _more, -.12f, MostAttack);
         float pitches = Gravity / Math.Max(speed, 20) * (load - MathF.Cos(bank) * MathF.Cos(up));
         float edge = plane.ElevatorFor(attack, pitches, s, speed) - (attack - plane.Air.Attack) * .9f + (-s.Turning.Y - pitches) * .12f;
-        return new(edge < 0 ? -edge / v.ElevatorUp : -edge / v.ElevatorDown, roll, yaw, Lever, flaps, rolls ? slow : 0, Help: help);
+        return new(edge < 0 ? -edge / v.ElevatorUp : -edge / v.ElevatorDown, roll, yaw, Lever * Math.Clamp((Fastest - speed) / 5, 0, 1), flaps, rolls ? slow : 0, Help: help);
     }
 
     /// <summary>m between the wheels and the ground.</summary>
