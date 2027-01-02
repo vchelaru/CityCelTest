@@ -4536,6 +4536,23 @@ static string SleepAtHome(string[] folder)
         Frames(90);
     }
 
+    // the keys and the D-pad that move the clock, each press half an hour; midnight is passed
+    void Clock(string name, Action press)
+    {
+        press();
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); since.Elapsed.TotalSeconds < .9; ) Frames(1);                  // the glide
+        lines.Add($"{name}: clock {CityCelTest.Dashboard.Clock(game.Day.Hour, 30)}");                  // the clock runs on in between
+    }
+    var (on, back) = (Microsoft.Xna.Framework.Input.Keys.OemPeriod, Microsoft.Xna.Framework.Input.Keys.OemComma);
+    void Pad(Microsoft.Xna.Framework.Input.Buttons button) { game.HandPad = new(default, default, 0, 0, button); Frames(1); game.HandPad = default; }
+    Go();
+    game.At(23);
+    Clock("pad_on", () => Pad(Microsoft.Xna.Framework.Input.Buttons.DPadRight));
+    Clock("pad_back", () => Pad(Microsoft.Xna.Framework.Input.Buttons.DPadLeft));
+    Clock("key_on", () => PressKey(game, on));
+    Clock("key_on_twice", () => PressKey(game, on));
+    Clock("key_back", () => PressKey(game, back));
+
     game.At(folder.Length > 1 ? double.Parse(folder[1], System.Globalization.CultureInfo.InvariantCulture) : 14 + 20 / 60.0);
     Go();
     See("circle");
