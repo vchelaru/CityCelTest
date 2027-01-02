@@ -12,6 +12,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 |---|---|---|
 | W, S | right and left trigger | gas, and brake or reverse. Once the car has rolled backward for a quarter of a second the view switches to the back, until it drives forward again. Looking around with the arrow keys or the right stick comes first |
 | A, D | left stick | steer |
+| Space | B | hand brake, while held: it locks the rear wheels. Steer into a turn and hold it for a drift, with or without gas; the slide stays below the angle at which the car would spin, and ends soon after letting go |
 | Q, E | left and right shoulder button | turn signal to the left, to the right. The same again: off. It also goes off by itself after the turn, or when you steer the other way |
 | Arrow keys | right stick | look to the right, to the left or behind while held; two together: between them. In the free camera they turn it, also up and down |
 | Home, End with an arrow key | left stick up, down with the right stick held | look up, as far as 45 degrees, or down a little. Letting go of the arrow key or the right stick brings the view back |
