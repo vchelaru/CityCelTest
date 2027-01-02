@@ -1347,7 +1347,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_nightLights != null) _nightLights.LampLight = _day.LampLight;
         KeepOffCars();
         if (Night.At(_day.Hour) && _nightLights != null) Shine(_nightLights);
-        if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, _off || Flies || IsWreck(Me) ? 0 : _day.Headlights, _day.Reach, OthersDriving(), Damaged?.HeadOut ?? 0, _hitCars == null ? null : _hitCars.HeadOut);
+        if (Night.At(_day.Hour)) _nightLights?.Cars(_traffic, _near, _origin, new(_car.State.Position.X, _car.State.Position.Y, _car.State.Height), _car.State.Heading, _car.State.Pitch, _car.Values.Length / 2, OwnLights, _day.Reach, OthersDriving(), Damaged?.HeadOut ?? 0, _hitCars == null ? null : _hitCars.HeadOut);
         _renderer.Haze = Haze.Shown;
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
         _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung, Sky.Gusts);
@@ -1483,7 +1483,7 @@ public sealed partial class CityGame : Game, ITogether
         var hit = ZMark.Find(_scene.Batches, inWorld, way);
         var s = _car.State;
         _marked = new ZMark(0, "open", inWorld, new Vector3(-view.M13, -view.M23, -view.M33), wide, size, new(_mouse.X, _mouse.Y), _day.Hour,
-            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Back(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)) + (hit != null && Night.At(_day.Hour) ? _nightLights?.Headlights(new Flat(hit.At.X, hit.At.Y) - _origin) + _nightLights?.Lamps(new Flat(hit.At.X, hit.At.Y) - _origin) : "") + AboutTraffic(hit) + ZMark.Drawn(hit == null ? null : _renderer.Draws(_scene.Batches, new(hit.Copy.Place.X, hit.Copy.Place.Y, hit.Copy.Place.Z))), Weather, _renderer.ShadesAround).Add();
+            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Back(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)) + (hit != null && Night.At(_day.Hour) ? Night.AboutLights(OwnLights) + (OwnLights > 0 ? _nightLights?.Headlights(new Flat(hit.At.X, hit.At.Y) - _origin) : "") + _nightLights?.Lamps(new Flat(hit.At.X, hit.At.Y) - _origin) : "") + AboutTraffic(hit) + ZMark.Drawn(hit == null ? null : _renderer.Draws(_scene.Batches, new(hit.Copy.Place.X, hit.Copy.Place.Y, hit.Copy.Place.Z))), Weather, _renderer.ShadesAround).Add();
         Directory.CreateDirectory(Path.GetDirectoryName(ZMark.Picture(_marked.Number))!);
         _markedAt = eye + way * (hit?.Distance ?? 1000);
         _note.Start();
