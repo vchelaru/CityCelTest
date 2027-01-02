@@ -89,6 +89,7 @@ Everything is 14 from the edge of the screen.
 - A cost is Red with `−`. A price the player can't pay is Red, with a line that says so.
 
 ## Words
+- A piece that holds a short phrase is as large as its text plus its padding, never a fixed width with empty room or cut text.
 
 - Text that isn't story is as short as it can be and says nothing twice.
 - An offer is its title, the pay, Yes / No.
