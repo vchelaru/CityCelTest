@@ -33,9 +33,10 @@ description: Writing and checking quests and story scenes. Triggers: quests/, op
 | make something depend on how often a job was done, or on the car's paint | the conditions `times <job> from 10` and `the car is <look>` in `open`, `refuse`, `say once` and `end if`, see `quests/README.md`. `citycli talk` lists the conditions and the looks |
 | have a line said one time only in a job (a hint, a welcome) | a row `say once`, with conditions before a colon if it waits for something. `citycli talk <job> --text` lists these rows |
 | pay more for a delivery that arrives in time | a row `tip` with `in time` right below `pay` with `by the minute`, and rows `say in time one of` beside the customer's `say one of`, see `quests/README.md`. `citycli talk <job> --text` lists each customer's tip and time |
-| have the owner of a shop say something that fits the hour (morning, lunch, the last load) | one row `say of the hour` in the job; the lines are in `talks/job_lines.txt`, or in the shop's own bucket. `citycli talk <job> --text` lists each moment with its hours for this shop and the line |
+| have the owner of a shop say something that fits the hour (morning, lunch, the last load) | one row `say of the hour` in the job: every load gets a line. The lines are in `talks/job_lines.txt`, or in the shop's own bucket. `citycli talk <job> --text` lists each moment with its hours for this shop and its lines, and says that no hour is without one |
 | skip a quest for a player who already has what it sends them for | a row `end if` below `open`: `the car is Pizza blue: pizza_job` |
 | open a spot of `talks/` only after a quest of `quests/` (a bed, a shop) | `if <quest> done` below the spot. `citycli talk <quest>` says in one line each that the spot isn't there before the quest and is there after it |
+| know from a recording why a circle did nothing or a quest didn't begin | its lines `circles` (`Story.Circles`): each circle near the car with what Enter does there now, the spots that have no circle because they were used, and each quest that waits where the car stands with what it waits for |
 | try a point in the game | Page Down and Page Up while the quest plays. H loads the changed file and stays at the point |
 
 The sheet makes each failure happen by itself. Whether a hit or a detour really sets it off is what `QuestTests` shows, on its own small quest.
@@ -108,6 +109,7 @@ Fix what fails before handing over. What only the user can judge, such as the to
 - **A spot that a quest ends in needs a radius over 8 m** (the aunt's bed has 9): the drive ends anywhere within 8 m of the place.
 - **A drive ends when the car stops within 8 m of the place** (`Drive` in `Stories/QuestActions.cs`). Two places that follow each other need more than 17 m between them, or the second drive is over before it begins.
 - **Two positions 6 m apart can be one building.** `talk --places <town>.<street>` has one line for each building, so two lines are two houses.
+- **A quest that waits at a place begins once for each visit of it.** A drive that ends there and an offer that was made there use the visit up, until the car has left. Waking up in a bed is a new visit (`Story.Wake`), so a quest for the morning waits where the bed parks the car.
 - **The sheet puts the car in the lane of the place's side.** A player who arrives from the other end stands in the other lane, so judge a short second drive from where the first one really ends.
 
 ## Traps with time

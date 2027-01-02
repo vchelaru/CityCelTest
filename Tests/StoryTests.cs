@@ -437,6 +437,36 @@ public class StoryTests
         }
     }
 
+    /// <summary>Mark 152: a circle is only where Enter does something now. Every spot of talks/ that has one, once its "if" holds and in its hours; and after what it is for was done, it has none until the car has left.</summary>
+    [Fact]
+    public void Every_circle_in_the_files_can_be_used_when_the_car_stands_in_it_and_is_gone_while_it_cannot()
+    {
+        CityFiles.Root = AppContext.BaseDirectory;
+        var places = new Dictionary<string, Vector2>();                // any place is somewhere of its own: the city isn't needed for this
+        var book = StoryBook.Parse(StoryPlaces.Texts(), p => places.TryGetValue(p, out var at) ? at : places[p] = new(places.Count * 1000, 0), StoryPlaces.Played());
+        var seen = new List<string>();
+        foreach (var spot in book.Spots.Where(s => s.Asks))
+        {
+            var story = new Story(book) { Hour = () => spot.Hours?.From ?? 12 };
+            story.Remember(spot.After);
+            story.Drive(spot.Place + new Vector2(spot.Radius - .5f, 0), 0);
+            if (!story.Shown.Contains(spot)) continue;                // it waits for more than the files of talks/ say, such as a job for its first quest
+            seen.Add(spot.Name);
+            Assert.True(story.Inside == spot && story.SlowEnough && spot.Action != null, $"spot {spot.Name} has a circle, and a car that stands in it is told nothing: {story.Circles()}");
+            Assert.True(story.Enter() == spot && (spot.Opens != null || story.Talk != null), $"spot {spot.Name} has a circle, and Enter does nothing in it: {story.Circles()}");
+            story = new Story(book) { Hour = story.Hour };
+            story.Remember(spot.After);
+            story.Use(spot);
+            story.Drive(spot.Place, 0);
+            Assert.True(!story.Shown.Contains(spot) && story.Inside == null && story.Circles().Contains($"used=\"{spot.Name}\""), $"spot {spot.Name} was used and still has a circle: {story.Circles()}");
+            story.Drive(spot.Place + new Vector2(spot.Radius + 30, 0), 0);
+            story.Drive(spot.Place, 0);
+            Assert.True(story.Inside == spot, $"spot {spot.Name} doesn't come back after the car has left: {story.Circles()}");
+        }
+        Assert.Contains("home", seen);
+        Assert.True(seen.Count >= 9, string.Join(", ", seen));
+    }
+
     [Fact]
     public void Places_are_found_by_hub_and_by_road()
     {

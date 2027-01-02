@@ -14,6 +14,7 @@ roof    roof_blue
 # What stands around it: x to the right of its middle, y back from the sidewalk. turn=90 (or 180, 270) turns it.
 # Pieces: tree_1_7 tree_2_7 tree_1_10 tree_2_10 tree_1_14 tree_2_14 (the last number is the size)
 #   lantern torii railfence guardrail vending_red vending_blue car taxi truck boat ship containers_1 containers_2 containers_3
+#   lamp, and for a place where freight is loaded: freightbox_1 to _3 forklift forklift_teal freighttruck_0 to _2 (with so many containers)
 # Trees are color=leaf or color=blossom, and cars take a color of materials.txt.
 put     lantern    -3.5 4
 put     lantern     3.5 4
@@ -22,6 +23,9 @@ put     tree_2_10   11 5    color=blossom
 put     tree_2_14  -10 18
 put     tree_1_14   10 18
 put     vending_red 7.5 9
+
+# Loading tracks behind the land, 1 to 3. A line "railway <x,y> -> NAME -> <x,y>" of the plan must run past it then.
+# tracks  2
 
 # Another ground on a part of the land, from one corner to the opposite one: a path, a sandy yard.
 # ground  pave_sand  -13 1  -6 12

@@ -7,7 +7,8 @@ public class ShopTests
 {
     /// <summary>
     /// The user: "I should be able to press Z and take screenshots and mark up UI, including when in shops like repair or gas." Z is read before any window takes the keys:
-    /// the mark names what was open, and its picture is the window with it. While a box has the keys, z is a letter.
+    /// the mark names what was open, and its picture is the window with it. While a box has the keys, z is a letter, and it is one thing or the other:
+    /// the run sends the letter with every press of the key, as the window does.
     /// </summary>
     [Fact]
     public void Z_marks_in_a_shop_in_the_window_of_Esc_and_on_the_map_and_is_a_letter_in_a_box()
@@ -16,7 +17,7 @@ public class ShopTests
         f.Write("talks/shops.txt", "spot shop\nplace Alpha.Side at 25\nradius 5\naction Go in\nname Yuki's\nopens repair_shop");
         var told = f.Draw("mark-panel", Environment.GetEnvironmentVariable("MARK_PANEL_PICTURES") ?? "");
         Assert.True(told.Code == 0, told.Text);
-        var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
+        var said = told.Text.Split('\n').Where(l => !l.StartsWith("recorded: ")).Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
         // where no street is drawn, the mark is under nothing but the panel. Its picture is the window of the frame before, and the words about the mark are not in it
         void Marked(string step, string says, int most)
         {
@@ -31,6 +32,13 @@ public class ShopTests
         Assert.Equal(("it is closed, the shop is open", "it is closed"), (said["Esc in the box"], said["Esc in the shop"]));
         Marked("pause", "mark 2, panel pause_Main, over ContainerRuntime'Resume', under pole_a", 80);
         Marked("map", "mark 3, panel map, over nothing, under the panel map", 5);
+        // the user: "Why is my name "Victorzz"?" The box of the name kept the keys after its question was answered, where nothing of it is on the screen, and every Z made a mark and was a letter of the name too
+        Assert.Equal("Victorz, 0 marks, the keys has name", said["z in the box of the name"]);
+        Assert.Equal("Victor, answered, it is closed, the keys has no box", said["Enter in it"]);
+        Assert.Equal("Victor, 1 marks, box none", said["z on the street after it"]);
+        Assert.Equal("Victor, 3 marks, panel pause_Main, the keys has no box", said["z twice in the window of Esc after it"]);
+        Assert.Equal(["box focus box=name page=Named shown=1 on=1", "box text box=name page=Named shown=1 focused=1 letters=7 old=Victor new=Victorz", "box text box=name page=Named shown=1 focused=1 letters=6 old=Victorz new=Victor", "box focus box=name page=Named shown=1 on=0"],
+            told.Text.Split('\n').Where(l => l.StartsWith("recorded: ")).Select(l => l["recorded: ".Length..]));
     }
 
     [Fact]

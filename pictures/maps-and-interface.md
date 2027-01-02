@@ -4,6 +4,12 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-maps-and-interface/backing-after.jpg"><img src="2027-01-02-maps-and-interface/backing-after.jpg" width="480" alt="The rear-view mirror comes once the car really backs up"></a><br>
+The rear-view mirror comes once the car really backs up
+
+<a href="2027-01-02-maps-and-interface/brake-before-after.jpg"><img src="2027-01-02-maps-and-interface/brake-before-after.jpg" width="480" alt="The rear-view mirror no longer comes when the brake is let go while the car rolls forward (before, after)"></a><br>
+The rear-view mirror no longer comes when the brake is let go while the car rolls forward (before, after)
+
 <a href="2027-01-02-maps-and-interface/clock-width-before-after.jpg"><img src="2027-01-02-maps-and-interface/clock-width-before-after.jpg" width="480" alt="The clock&#x27;s plate keeps its own width whatever the money plate holds, before and after"></a><br>
 The clock's plate keeps its own width whatever the money plate holds, before and after
 
@@ -15,6 +21,12 @@ The rear-view mirror is back in reverse, and the view no longer snaps to the bac
 
 <a href="2027-01-02-maps-and-interface/clock-money-gain-steps.jpg"><img src="2027-01-02-maps-and-interface/clock-money-gain-steps.jpg" width="480" alt="Money comes in: the plate opens, the line appears, stands 2 seconds, is counted over, goes, and the plate closes"></a><br>
 Money comes in: the plate opens, the line appears, stands 2 seconds, is counted over, goes, and the plate closes
+
+<a href="2027-01-02-maps-and-interface/map-railway-close.jpg"><img src="2027-01-02-maps-and-interface/map-railway-close.jpg" width="480" alt="The same railway from closer by, where it runs under a road"></a><br>
+The same railway from closer by, where it runs under a road
+
+<a href="2027-01-02-maps-and-interface/map-railway-far.jpg"><img src="2027-01-02-maps-and-interface/map-railway-far.jpg" width="480" alt="A railway over the land on the map that M opens: thicker where it has two tracks, dashes in its tunnel"></a><br>
+A railway over the land on the map that M opens: thicker where it has two tracks, dashes in its tunnel
 
 ## 2027-01-01
 

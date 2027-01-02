@@ -52,11 +52,38 @@ static class Spot
             var over = Above(x, y, d);
             return Up(over, OverLand.Above(region, f.Z(s), over.Eye!.Value, over.Target));
         }
-        if (h >= 0 && w.Length == 5 && w[1] == "eye" && w[3] == "to")
+        if (names.Length == 1 && region.Rails.Find(r => r.Plan.Name == names[0]) is { } rail)
+        {
+            if (w.Length is 3 or 4 && w[1] == "at" && (w.Length == 3 || w[3] == "back"))
+            {
+                double s = Number(w[2]);
+                if (s < 0 || s > rail.Length) throw Bad($"{names[0]} is {rail.Length:0} m long");
+                int on = w.Length == 3 ? 1 : -1;
+                var d = rail.Line.Way(s);
+                d = (d.X * on, d.Y * on);
+                // on the track that trains take this way
+                var (eyeX, eyeY, eyeZ) = rail.At(s - 6 * on, on);
+                var (toX, toY, toZ) = rail.At(s + 30 * on, on);
+                if (!above) return From(eyeX, eyeY, eyeZ + 3.2, toX, toY, toZ + 1.5);
+                var (mx, my, mz) = rail.At(s, 0);
+                var over = Above(mx, my, d);
+                return Up(over, OverLand.Above(region, mz, over.Eye!.Value, over.Target));
+            }
+            if (rail.Times is not { } times) throw Bad($"{names[0]} has no trains: give its line trains=local");
+            if (w.Length != 5 || w[1] != "train" || w[3] != "at" || !int.TryParse(w[2], out int n) || n < 1 || n > times.Trains.Count || above) throw Bad($"write it as {names[0]} at <meters> [back] [from above], or {names[0]} train <1 to {times.Trains.Count}> at <seconds>");
+            // from before it, on its left, a little higher than it is
+            double seconds = Number(w[4]), half = times.Trains[n - 1].Kind.Length / 2;
+            var (mid, _, dir) = times.At(n - 1, seconds);
+            double from = mid + dir * (half + 22), to = mid + dir * (half - 20), aside = rail.Over.Kind(rail.Within(from)) is "tunnel" ? 1.5 : region.Hubs.Exists(h => rail.Line.At(rail.Within(from)) is var (fx, fy) && h.Bounds.Contains(fx, fy)) ? 1.9 : 7;
+            var (ex, ey) = rail.Line.At(rail.Within(from), dir * (aside + rail.Aside(from)));
+            var (tx, ty, tz) = rail.At(to, dir);
+            return From(ex, ey, rail.Over.At(rail.Within(from)).Z + (aside < 2 ? 3 : 5), tx, ty, tz + 1.5) with { Trains = seconds };
+        }
+        if (h >= 0 && (w.Length == 5 || w.Length == 7 && w[5] == "at") && w[1] == "eye" && w[3] == "to")
         {
             double[] Three(string s) => s.Split(',').Select(Number).ToArray() is { Length: 3 } p ? p : throw Bad($"'{s}' is not a place with a height, like 60,-14,9");
             var (eye, to) = (Three(w[2]), Three(w[4]));
-            return From(eye[0] + plan.Hubs[h].X, eye[1] + plan.Hubs[h].Y, eye[2], to[0] + plan.Hubs[h].X, to[1] + plan.Hubs[h].Y, to[2]);
+            return From(eye[0] + plan.Hubs[h].X, eye[1] + plan.Hubs[h].Y, eye[2], to[0] + plan.Hubs[h].X, to[1] + plan.Hubs[h].Y, to[2]) with { Trains = w.Length == 7 ? Number(w[6]) : null };
         }
         if (names.Length > 2) throw Bad(shape);
         if (h < 0) throw Bad($"there is no hub{(names.Length == 1 ? " or freeway" : "")} '{names[0]}'. Hubs: {hubs}. Freeways: {string.Join(", ", plan.Freeways.Select(p => p.Name))}");

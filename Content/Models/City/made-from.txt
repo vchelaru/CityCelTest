@@ -18,6 +18,7 @@ far_depato 73acc537c7cd4013
 far_diner fed24eacaf3322a6
 far_emptyplot 2104a0108e8f3b66
 far_factory 218194435eb4b4b2
+far_freightyard 9b6eefaaf3a72b85
 far_gasstand 36d9544de42c3680
 far_grandinn 2751ade90604dcf8
 far_greenhouse 0c9fa544758ec298
@@ -43,6 +44,7 @@ far_terraces 8172e1231d081de4
 far_tsumairi fb89035063ba3876
 far_workshop c38dd9aaa077db30
 far_zaimokuya 57ad863eea64dfe2
+freightyard 9b6eefaaf3a72b85
 gasstand 36d9544de42c3680
 grandinn 2751ade90604dcf8
 greenhouse 0c9fa544758ec298

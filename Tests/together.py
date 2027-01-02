@@ -2,6 +2,7 @@
 --players N: so many copies, up to 6. --port P: the UDP port that they play at, 47801 without it: give each run that may go beside another one on this computer its own.
 No windows open on a Mac or on Windows. Build before: dotnet build -c Release -p:DX=false (the OpenGL game, also on Windows). Every 30 s each copy writes what it needs and sees, see CityTogether.cs. Afterwards the three are compared; "--compare" does only that.
 --plane: the second one flies a plane for a minute, see Planes in CityTogether.cs, and FOLDER gets pictures of how the others see it. MINUTES: 1.
+--rails: in the rail world of the tests they stand beside a railway over the land, one leaves and joins again, and one goes far away. Each second all trains are compared, and FOLDER gets pictures. MINUTES: 1.
 --storm: they stand beside each other in storms, and FOLDER gets a picture of each copy at the same moments.
 On several computers, all with the same commit: --copies 0 --host ADDRESS on the host, whose address in the network that is, and --copies 1,2 --host ADDRESS on another one, in any order.
 They play at UDP port 47801, so that 47800 stays free for whoever plays; ADDRESS needs no port.
@@ -17,6 +18,7 @@ args.add_argument("folder", type=os.path.abspath)
 args.add_argument("minutes", nargs="?")
 args.add_argument("--storm", action="store_true")
 args.add_argument("--plane", action="store_true")
+args.add_argument("--rails", action="store_true")
 args.add_argument("--players", type=int, default=3)
 args.add_argument("--port", type=int)
 args.add_argument("--lan", type=lambda s: [int(c) for c in s.split(",")], default=[])
@@ -47,7 +49,7 @@ def play():
     standin = subprocess.Popen([sys.executable, os.path.join(root, "Tests", "signaling.py")], stdout=subprocess.PIPE, text=True) if args.signal else None
     signal = ["--signal", f"http://127.0.0.1:{int(standin.stdout.readline())}/citycel.php"] if standin else []
     more = ["--players", str(N)] + (["--port", str(args.port)] if args.port else [])
-    more += ["--storm"] * args.storm + ["--plane"] * args.plane + ["--local"] * (args.host == "127.0.0.1") + ["--hidden"] * (sys.platform in ("darwin", "win32")) + ["--rtc", folder] * args.rtc
+    more += ["--storm"] * args.storm + ["--plane"] * args.plane + ["--rails"] * args.rails + ["--local"] * (args.host == "127.0.0.1") + ["--hidden"] * (sys.platform in ("darwin", "win32")) + ["--rtc", folder] * args.rtc
     copies = [subprocess.Popen(["dotnet", dll(i), "--size", "900x560", "--together", folder, str(i), minutes, code(), args.host] + more + (signal if i not in args.lan else []), cwd=at(i),
                                stdout=open(os.path.join(folder, f"out{i}.txt"), "w"), stderr=subprocess.STDOUT) for i in args.copies]
     print("started", [c.pid for c in copies], flush=True)
@@ -104,6 +106,56 @@ def dents():
         print(f"wall on the {'left' if side > 0 else 'right'}, player {player}: {'the same for all' if same else 'NOT the same'}, {'on that side' if right else 'NOT on that side'}" + "".join(f"\n            copy {i} {how}: bent left {l} right {r}, {hits}" for i, how, l, r, hits in seen))
     return wrong, untested
 
+def rails():
+    """Where each has the trains at the same moment of the shared clock. They write at slightly different moments, which the speed makes up for. How far the clocks are apart is told by
+    the time of the computer, and so only when all ran on one.
+    Whoever has just joined has its own clock until the first word from the host, and when the host begins anew the others hear of it a moment later: a second for both."""
+    def read(i):
+        all, now = {}, None
+        for line in open(os.path.join(folder, f"copy{i}.txt")):
+            w = line.split()
+            if w[0] == "at": now = all[int(w[1])] = dict(train={}, crossing={}, solid=[])
+            elif w[0] == "trains": now.update(drawn=float(w[2]), clock=float(w[4]), utc=float(w[6]), together=float(w[8]))
+            elif w[0] == "train": now["train"][int(w[1]), int(w[2])] = [float(v) for v in w[3:]]
+            elif w[0] == "crossing": now["crossing"][int(w[1])] = float(w[2])
+            elif w[0] == "solid": now["solid"].append([float(v) for v in w[1:]])
+        return all
+    copies, wrong, apart, clocks, moments, solid, parts = [read(i) for i in range(N)], 0, [], [], 0, [0] * N, [0] * N
+    def later(car, s): return (car[0] + car[3] * s, car[1] + car[4] * s, car[2])
+    for at in sorted(copies[0]):
+        host = copies[0][at]
+        for i, copy in enumerate(copies):
+            me, says = copy.get(at), []
+            if not me: continue
+            if not me["train"]: says.append("no trains")
+            # its bodies are where it draws the cars
+            for b in me["solid"]:
+                solid[i] += 1
+                off = min((math.dist(later(c, me["clock"] - me["drawn"]), b) for c in me["train"].values()), default=99)
+                if off > .2: says.append(f"a solid car {off:.2f} m from the closest one that is drawn")
+            anew = at - 1 in copies[0] and host["clock"] < copies[0][at - 1]["clock"]
+            if i and me["together"] > 1 and not anew:
+                moments += 1
+                parts[i] += 1
+                if me["train"].keys() != host["train"].keys(): says.append(f"{len(me['train'])} cars, at the host {len(host['train'])}")
+                since = me["drawn"] - host["drawn"]
+                for c in me["train"].keys() & host["train"].keys():
+                    off = math.dist(later(host["train"][c], since), me["train"][c][:3])
+                    apart.append(off)
+                    if off > .2 + .5 * since * since: says.append(f"train {c[0]} car {c[1]} is {off:.2f} m from where the host has it")
+                if abs(since) < .5:
+                    for c, down in me["crossing"].items():
+                        if abs(down - host["crossing"].get(c, 9)) > .05 + abs(since): says.append(f"crossing {c} is {down:.2f} down, at the host {host['crossing'].get(c)}")
+                if args.host == "127.0.0.1":
+                    clocks.append((me["clock"] - me["utc"]) - (host["clock"] - host["utc"]))
+                    if abs(clocks[-1]) > .15: says.append(f"its clock is {clocks[-1]:+.2f} s from the host's")
+            if says: print(f"{at:5} s copy {i}: " + "; ".join(says[:4]) + (f"; and {len(says) - 4} more" if len(says) > 4 else ""))
+            wrong += len(says)
+    print(f"trains: {moments} moments and {len(apart)} cars compared, at most {max(apart, default=0):.3f} m apart at the same time; clocks at most {max(map(abs, clocks), default=0):.3f} s apart; solid cars seen by each: {solid}")
+    untested = (min(parts[1:]) < 20) + solid.count(0)
+    if untested: print("not tested:", untested)
+    print("differences:", wrong)
+
 def compare():
     copies = [read(i) for i in range(N)]
     wrong, untested = dents()
@@ -159,4 +211,4 @@ def compare():
     print("differences:", wrong)
 
 if not args.compare: play()
-if args.compare or len(args.copies) == N: compare()
+if args.compare or len(args.copies) == N: rails() if args.rails else compare()

@@ -211,13 +211,23 @@ public sealed class Dashboard
     {
         const float up = 14;
         _arrange = false;
-        float wc = _clock.GetAbsoluteWidth(), hc = _clock.GetAbsoluteHeight(), time = _clockWide + 2 * MoneyPlate.Pad;
+        float hc = _clock.GetAbsoluteHeight(), time = _clockWide + 2 * MoneyPlate.Pad;
         (_plate.Width, _plate.Height) = (time, hc + 2 * up);
-        (_clock.X, _clock.Y) = (-(time - wc) / 2, up);
+        (_clock.X, _clock.Y) = (-MoneyPlate.Pad, up);            // every time ends where the widest does: the minutes and the colon stay when the hour gets its second digit
         _moneyPlate.Arrange();
         _purse.Y = _plate.Visible ? Margin + _plate.Height + Between : Margin;
     }
     const float Between = 6;
+    /// <summary>For tests: the time that the clock shows, and the pixels of its plate inside the rim.</summary>
+    internal string ClockShown => _clock.Text;
+    internal (int Left, int Top, int Right, int Bottom) ClockInside => Inside(_plate);
+    internal (int Left, int Top, int Right, int Bottom) MoneyInside => Inside(_purse);
+    static (int, int, int, int) Inside(GraphicalUiElement plate)
+    {
+        float zoom = RenderingLibrary.SystemManagers.Default.Renderer.Camera.Zoom;
+        const float rim = 11;
+        return ((int)((plate.AbsoluteLeft + rim) * zoom), (int)((plate.AbsoluteTop + rim) * zoom), (int)((plate.AbsoluteLeft + plate.GetAbsoluteWidth() - rim) * zoom), (int)((plate.AbsoluteTop + plate.GetAbsoluteHeight() - rim) * zoom));
+    }
     /// <summary>For tests: where the plates of the clock and the money are, "none" for one that doesn't show.</summary>
     internal string CornerShown => string.Join("; ", new[] { _plate, _purse }.Select(b => b.Visible ? FormattableString.Invariant($"{b.GetAbsoluteWidth():0}x{b.GetAbsoluteHeight():0} at {b.AbsoluteTop:0}") : "none"));
 

@@ -137,52 +137,136 @@ public class JobTests
     static readonly Hours Tofu = new(6, 19), Pizza = new(11, 22);
 
     [Theory]
-    [InlineData("tofu", 6.5, 0, 6.6, "morning")]
-    [InlineData("tofu", 9.5, 0, 9.6, "")]                            // the first quarter of 13 hours ends at 9:15
-    [InlineData("tofu", 12, 0, 12.1, "midday")]
-    [InlineData("tofu", 14, 2, 14.1, "")]
-    [InlineData("tofu", 14, 3, 14.1, "afternoon")]
-    [InlineData("tofu", 18.2, 5, 18.3, "closing")]
-    [InlineData("tofu", 18.2, 5, 18.8, "last closing")]              // back 12 minutes before closing
-    [InlineData("tofu", 16.5, 0, 19.2, "last")]
-    [InlineData("tofu", 19.5, 5, 19.6, "")]
-    [InlineData("pizza", 11.2, 0, 11.3, "morning")]                  // a quarter of its 11 hours would go on to 13:45: midday comes first
-    [InlineData("pizza", 11.6, 0, 11.7, "midday")]
-    [InlineData("pizza", 13.6, 0, 13.7, "")]
-    [InlineData("pizza", 15, 3, 15.1, "afternoon")]
-    [InlineData("pizza", 21.5, 0, 21.6, "closing")]
-    [InlineData("pizza", 21.9, 0, 22.1, "last closing")]
-    public void The_moments_of_a_shop_are_worked_out_from_its_hours(string shop, double hour, int today, double back, string moments) =>
-        Assert.Equal(moments, string.Join(' ', JobMoments.At(shop == "tofu" ? Tofu : Pizza, hour, today, back)));
+    [InlineData("tofu", 6, 6.1, "morning")]
+    [InlineData("tofu", 9.5, 9.6, "morning")]                        // until midday begins
+    [InlineData("tofu", 11.5, 11.6, "midday")]
+    [InlineData("tofu", 13.4, 13.5, "midday")]
+    [InlineData("tofu", 13.5, 13.6, "afternoon")]
+    [InlineData("tofu", 17.9, 18, "afternoon")]
+    [InlineData("tofu", 18.2, 18.3, "closing")]
+    [InlineData("tofu", 18.2, 18.8, "last closing")]                 // back 12 minutes before closing
+    [InlineData("tofu", 16.5, 19.2, "last afternoon")]
+    [InlineData("tofu", 19.5, 19.6, "")]
+    [InlineData("pizza", 11.2, 11.3, "morning")]
+    [InlineData("pizza", 11.6, 11.7, "midday")]
+    [InlineData("pizza", 13.6, 13.7, "afternoon")]
+    [InlineData("pizza", 21.5, 21.6, "closing")]
+    [InlineData("pizza", 21.9, 22.1, "last closing")]
+    [InlineData("late", 12, 12.1, "midday")]                         // a shop that opens after 11:30 has no morning
+    [InlineData("late", 14, 14.1, "afternoon")]
+    [InlineData("night", 20.5, 20.6, "afternoon")]
+    [InlineData("night", 1.5, 1.6, "closing")]
+    public void The_moments_of_a_shop_are_worked_out_from_its_hours(string shop, double hour, double back, string moments) =>
+        Assert.Equal(moments, string.Join(' ', JobMoments.At(Open(shop), hour, back)));
+
+    static Hours Open(string shop) => shop switch { "tofu" => Tofu, "pizza" => Pizza, "late" => new(12, 20), _ => new(20, 2) };
+
+    [Theory]
+    [InlineData("tofu", "morning 6:00 to 11:30, midday 11:30 to 13:30, afternoon 13:30 to 18:00, closing 18:00 to 19:00")]
+    [InlineData("pizza", "morning 11:00 to 11:30, midday 11:30 to 13:30, afternoon 13:30 to 21:00, closing 21:00 to 22:00")]
+    [InlineData("late", "morning never, midday 12:00 to 13:30, afternoon 13:30 to 19:00, closing 19:00 to 20:00")]
+    [InlineData("night", "morning never, midday never, afternoon 20:00 to 1:00, closing 1:00 to 2:00")]
+    public void Every_open_hour_of_a_shop_belongs_to_one_moment(string shop, string day)
+    {
+        Assert.Equal(day, string.Join(", ", JobMoments.All[..4].Select(m => $"{m} {JobMoments.When(m, Open(shop))}")));
+        var parts = JobMoments.Day(Open(shop));
+        Assert.Equal((0, ((Open(shop).To - Open(shop).From) % 24 + 24) % 24), (parts[0].From, parts[^1].To));
+        Assert.All(parts.Zip(parts.Skip(1)), p => Assert.Equal(p.First.To, p.Second.From));           // no gap from opening to closing
+    }
 
     const string Bucket = "\nlines job_lines\n  morning: Good morning!\n  midday: Lunch time.\n  afternoon: Keep going!\n  closing: We close at {closes}.\n  last: The last one today.\n  closed: Closed. See you tomorrow!\n";
     static string OfHour => Job.ReplaceLineEndings("\n").Replace(",,carries,,medium", ",,say of the hour,Ida,\n,,carries,,medium");
+    /// <summary>The bucket of the game, as its designer wrote it.</summary>
+    static string Real => "\n" + File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "talks", "job_lines.txt"));
+    static string ShopsOpen(string shop) => shop == "tofu" ? Shops : Shops.Replace("hours 6:00 to 19:00", "hours 11:00 to 22:00").Replace("until 21:00", "until 23:00");
+
+    /// <summary>The line that the owner adds to one delivery, or null.</summary>
+    static string? Added(Story story) => Lines(story) is [_, var added] ? added : null;
 
     [Fact]
-    public void The_owner_adds_the_line_of_each_moment_once_a_day_after_the_line_of_the_load()
+    public void The_owner_adds_a_line_of_the_moment_to_every_load_in_the_order_of_the_bucket_and_none_twice_in_a_row()
     {
-        var story = New(Book(OfHour, Shops + Bucket));
-        string? Added() => Lines(story) is [_, var added] ? added : null;
+        var story = New(Book(OfHour, Shops + Bucket.Replace("  midday: Lunch time.", "  morning: Fresh today.\n  morning: Off you go.\n  midday: Off you go.\n  midday: Lunch time.")));
         _hour = 7;
-        Assert.Equal(["Good morning!", null], [Added(), Added()]);
+        Assert.Equal(["Good morning!", "Fresh today.", "Off you go.", "Good morning!"], [Added(story), Added(story), Added(story), Added(story)]);  // all of them before one comes again
+        Assert.Equal(["Fresh today.", "Off you go."], [Added(story), Added(story)]);
         _hour = 12;
-        Assert.Equal(["Lunch time.", null], [Added(), Added()]);
+        Assert.Equal(["Lunch time.", "Off you go.", "Lunch time."], [Added(story), Added(story), Added(story)]);     // the first of midday was the last line of the morning: the other one first
         _hour = 14;
-        Assert.Equal((4, "Keep going!"), (story.TimesToday("job"), Added()));
+        Assert.Equal(["Keep going!", "Keep going!"], [Added(story), Added(story)]);                                  // a moment with one line has only that one
         _hour = 18.2;
-        Assert.Equal(["We close at 19:00.", null], [Added(), Added()]);
+        Assert.Equal("We close at 19:00.", Added(story));
         _hour = 18.8;                                                           // 808 m there and back are 1.2 minutes
-        Assert.Equal(["The last one today.", null], [Added(), Added()]);
-        _hour = 7;                                                              // the clock went back: another day
-        Assert.Equal(("Good morning!", 1, 10), (Added(), story.TimesToday("job"), story.Times("job")));
+        Assert.Equal("The last one today.", Added(story));
+        _hour = 7;                                                              // the clock went back: another day, and the morning goes on where it was
+        Assert.Equal(("Good morning!", 1, 14), (Added(story), story.TimesToday("job"), story.Times("job")));
         story.NewDay();                                                         // after a sleep of 24 hours the game says so
-        Assert.Equal(("Good morning!", 1), (Added(), story.TimesToday("job")));
+        Assert.Equal(("Fresh today.", 1), (Added(story), story.TimesToday("job")));
+    }
+
+    [Theory]
+    [InlineData("tofu")]
+    [InlineData("pizza")]
+    public void Every_hour_of_the_day_of_a_shop_gives_a_line_of_the_games_bucket(string shop)
+    {
+        var story = New(Book(OfHour, ShopsOpen(shop) + Real));
+        var said = new List<string?>();
+        for (_hour = Open(shop).From; _hour < Open(shop).To; _hour += .25) said.Add(Added(story));
+        Assert.All(said, line => Assert.False(string.IsNullOrEmpty(line)));
+        Assert.All(said.Zip(said.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
+        Assert.DoesNotContain(said, line => line!.Contains('{'));
+    }
+
+    /// <summary>The day of the game as it is: 32 real minutes. A delivery of 2 km there and back with a stop takes about 4 real minutes: a few loads a day, and three days in a row.</summary>
+    [Theory]
+    [InlineData("tofu", 5, 7)]
+    [InlineData("pizza", 3, 5)]
+    public void Over_days_of_loads_with_the_clock_of_the_game_every_load_has_a_line_and_none_is_said_twice_in_a_row(string shop, int least, int most)
+    {
+        var day = Daylight.Day.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "daylight.txt")));
+        day.Whole = true;                                                       // with its night, as the game runs it
+        day = day.With(Daylight.Day.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "night.txt"))));
+        Assert.Equal(32, day.Minutes);
+        _way = 1000;
+        var story = new Story(Book(OfHour, ShopsOpen(shop) + Real)) { Hour = () => day.Hour, After = day.After, Pays = _purse.Earn, Minute = () => new(1000, 10), Way = (_, _) => _way };
+        story.Remember(["first"]);
+        var said = new List<string>();
+        for (int days = 0; days < 3; days++)
+        {
+            int loads = 0;
+            for (day.Set(Open(shop).From); Open(shop).Has(day.Hour); day.Set(day.After(240)), loads++)
+            {
+                string? line = Added(story);
+                Assert.False(string.IsNullOrEmpty(line), $"day {days}, {Hours.Text(day.Hour)}: no line");
+                said.Add(line!);
+            }
+            Assert.InRange(loads, least, most);
+            day.Set(2);                                                         // the night: the clock goes back, and the next day begins
+            story.Step(.1f);
+        }
+        Assert.All(said.Zip(said.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
+        Assert.True(said.Distinct().Count() >= 8, string.Join(" | ", said));
+    }
+
+    [Fact]
+    public void A_line_with_from_is_only_said_from_that_delivery_of_the_day_on()
+    {
+        var story = New(Book(OfHour, Shops + Bucket.Replace("  afternoon: Keep going!", "  afternoon from 3: Great job so far.\n  afternoon: Here you are.\n  afternoon: The next one.")));
+        _hour = 14;
+        Assert.Equal(["Here you are.", "The next one.", "Great job so far.", "Here you are."], [Added(story), Added(story), Added(story), Added(story)]);
+        story.NewDay();
+        Assert.Equal(["The next one.", "Here you are.", "Great job so far."], [Added(story), Added(story), Added(story)]);      // the first of a day never has it, also when the others were said
+
+        story = New(Book(OfHour, Shops + Real));
+        _hour = 14;
+        Assert.Equal(["The afternoon is moving along nicely.", "A quiet hour. Good time for a drive.", "Here's the next one.", "Great job so far. Keep going!", "You're getting the hang of this.", "Steady work. I like it.", "The afternoon is moving along nicely."],
+            Enumerable.Range(0, 7).Select(_ => Added(story)));
     }
 
     /// <summary>A drive takes real seconds, and the clock is far faster: with a day of 32 real minutes a real minute is 45 minutes of the clock by day, and with one of 64 half as many.</summary>
     [Theory]
     [InlineData(32, 15.5, "The last one today.")]                    // 8 km there and back are 12 real minutes: about 5 hours on the clock
-    [InlineData(64, 15.5, null)]                                     // about 2.5 hours: back around 18:00
+    [InlineData(64, 15.5, "Keep going!")]                            // about 2.5 hours: back around 18:00, so the line of the hour
     [InlineData(64, 17.5, "The last one today.")]
     [InlineData(0, 18.7, "We close at 19:00.")]                      // the clock stands: no drive ends later than it began, and only the hour counts
     public void The_last_load_is_worked_out_with_the_length_of_the_day_of_the_game(int minutes, double hour, string? added)
@@ -198,11 +282,13 @@ public class JobTests
     [Fact]
     public void A_shop_with_its_own_bucket_has_its_line_for_a_moment_and_the_shared_one_for_the_others()
     {
-        var story = New(Book(OfHour, Shops.Replace("  plays job", "  plays job\n  bucket ida_lines") + Bucket + "lines ida_lines\n  midday: Soup for the whole street!\n  closed: Shut. Off you go!\n"));
+        var story = New(Book(OfHour, Shops.Replace("  plays job", "  plays job\n  bucket ida_lines") + Bucket + "lines ida_lines\n  midday: Soup for the whole street!\n  midday: Hot and ready.\n  closed: Shut. Off you go!\n"));
         _hour = 7;
         Assert.Equal("Good morning!", Lines(story)[1]);
         _hour = 12;
-        Assert.Equal("Soup for the whole street!", Lines(story)[1]);
+        Assert.Equal(["Soup for the whole street!", "Hot and ready.", "Soup for the whole street!"], [Added(story), Added(story), Added(story)]);    // its own two in turn, and none of the shared bucket's midday
+        _hour = 14;
+        Assert.Equal("Keep going!", Added(story));                                                   // a moment that it lacks: the shared one
         Assert.Equal(("ida_lines", "job_lines"), (story.Book.LinesOf(story.Book.ShopOf("job")!, JobMoments.Midday)!.Value.Bucket, story.Book.LinesOf(story.Book.ShopOf("job")!, JobMoments.Last)!.Value.Bucket));
         _hour = 19.5;
         At(story, "shop");
@@ -237,10 +323,29 @@ public class JobTests
     [Theory]
     [InlineData("lines job_lines\n  evening: Good evening.", "'evening' is no moment of a shop's day: write morning, midday, afternoon, closing, last, closed, a colon and the line")]
     [InlineData("lines job_lines\n  morning:", "there is no line after the colon")]
+    [InlineData("lines job_lines\n  morning from: Hello.", "'morning from' is no moment of a shop's day")]
+    [InlineData("lines job_lines\n  morning from x: Hello.", "'x' is no delivery of the day from which on the line is said: write a number from 2, as in 'morning from 3: Hello.'")]
+    [InlineData("lines job_lines\n  morning: Hello.\n  midday from 3: Well done.", "the bucket job_lines has no line for the first load of 'midday': every row of it has 'from'")]
     [InlineData("spot s\n  place mill\n  plays job\n  hours 6:00 to 19:00\n  bucket nobody", "there is no bucket of lines 'nobody'")]
     [InlineData("", "no spot with hours plays this quest")]
     public void A_mistake_in_a_bucket_or_at_its_shop_is_named(string shops, string message) =>
         Assert.Contains(message, Assert.Throws<FormatException>(() => Book(OfHour, shops)).Message);
+
+    [Theory]
+    [InlineData("tofu", null, "midday", "quests/job.csv, row 11: the bucket job_lines has no line for midday, and a load at that time would get none")]
+    [InlineData("tofu", null, "morning", "the bucket job_lines has no line for morning, and")]
+    [InlineData("pizza", null, "morning", "the bucket job_lines has no line for morning, and")]
+    [InlineData("late", null, "morning", null)]                      // it opens at 12:00 and has no morning
+    [InlineData("tofu", null, "closed", "the bucket job_lines has no line for closed, and")]
+    [InlineData("tofu", "afternoon", "last", "the buckets ida_lines and job_lines have no line for last, and")]
+    [InlineData("tofu", "last", "last", null)]                       // its own bucket has it
+    public void A_moment_of_the_shop_without_a_line_in_its_buckets_is_a_mistake(string shop, string? own, string without, string? message)
+    {
+        string shops = (shop == "late" ? Shops.Replace("hours 6:00", "hours 12:00") : ShopsOpen(shop)) + string.Join('\n', Bucket.Split('\n').Where(l => !l.Contains($" {without}:"))) + "\n";
+        if (own != null) shops = shops.Replace("  plays job", "  plays job\n  bucket ida_lines") + $"lines ida_lines\n  {own}: Mine.\n";
+        if (message == null) Book(OfHour, shops);
+        else Assert.Contains(message, Assert.Throws<FormatException>(() => Book(OfHour, shops)).Message);
+    }
 
     [Theory]
     [InlineData("Plain", "hire", "Paint it first.")]
@@ -311,6 +416,45 @@ public class JobTests
         Assert.Contains(all, a => a.Thanks.StartsWith("Old Mill: "));
         Assert.DoesNotContain("job", story.Finished);
         Assert.True(story.Hides(story.Book.Played[1]));
+    }
+
+    const string Moves = "begin,home,start,,Moving\n,,say,Ida,Go to the inn.\ngo,inn,drive,,To the inn\nthere,,say,Ida,Your bed is ready.\n,,end,,";
+    const string Morning = "begin,inn,start,,A job\n,,open,,\"after job and hour 6:00 to 12:00, without asking\"\n,,say,Ida,Good morning!\ngo,mill,drive,,To the mill\n,,end,,";
+    const string Bed = "spot bed\n  place inn\n  radius 9\n  action Sleep\n  name Home\n  opens bed\n  if job done\n";
+
+    /// <summary>Mark 152: the quest that leads to the bed ends where the quest of the morning waits, and the car never leaves between the evening and the morning.</summary>
+    [Theory]
+    [InlineData(6, "hire")]
+    [InlineData(14, null)]
+    public void Waking_up_is_a_new_visit_for_what_waits_there_and_a_bed_that_was_slept_in_has_no_circle_until_the_car_has_left(double wakes, string? plays)
+    {
+        _hour = 18.5;
+        var story = New(Book(Moves, Bed, Morning));
+        var inn = Places["inn"].Stop;
+        story.Play(story.Book.Played.Single(q => q.Quest.Name == "job"));
+        for (int i = 0; i < 2; i++)
+        {
+            story.Step(.1f);
+            story.Next();
+            story.Step(.1f);
+            if (i == 0) story.Drive(inn, 0);
+        }
+        Assert.Equal((null, QuestState.Done), (story.Playing, story.State("job")));
+        story.Drive(inn, 0);
+        Assert.Equal(("bed", true, "bed"), (story.Inside?.Name, story.SlowEnough, Assert.Single(story.Shown).Name));
+        Assert.Equal("shown=\"bed in if job done\" used=\"\" waits=\"hire waits for after job and hour 6:00 to 12:00\"", story.Circles());
+        var bed = story.Enter()!;
+        _hour = wakes;
+        story.Wake(bed);
+        story.Drive(inn, 0);
+        story.Step(.1f);
+        Assert.Equal(plays, story.Playing?.Quest.Name);
+        if (plays != null) return;
+        Assert.Equal((null, 0), (story.Inside, story.Shown.Count));          // no circle that does nothing
+        Assert.Equal("shown=\"\" used=\"bed\" waits=\"hire waits for after job and hour 6:00 to 12:00\"", story.Circles());
+        story.Drive(inn + new Vector2(30, 0), 5);
+        story.Drive(inn, 0);
+        Assert.Equal(("bed", "bed"), (story.Inside?.Name, Assert.Single(story.Shown).Name));
     }
 
     [Fact]
@@ -475,7 +619,7 @@ public class JobTests
     [InlineData(",,carries,,medium", ",,end if,,the car is Plain: nowhere\n,,carries,,medium", "there is no quest 'nowhere' that could begin at the end")]
     [InlineData(",,carries,,medium", ",,end if,,job\n,,carries,,medium", "doesn't say when it ends")]
     [InlineData(",,carries,,medium", ",,say of the hour,Ida,Hello.\n,,carries,,medium", "'Hello.': this row has no details. Its lines are in a bucket of talks/")]
-    [InlineData(",,carries,,medium", ",,say of the hour,Ida,\n,,carries,,medium", "there is no line for it: write a block 'lines job_lines' in talks/")]
+    [InlineData(",,carries,,medium", ",,say of the hour,Ida,\n,,carries,,medium", "the bucket job_lines has no line for morning, midday, afternoon, closing, last, closed, and a load at that time would get none: write a block 'lines job_lines' in talks/")]
     [InlineData("after first, every time", "after first and times job today from x, every time", "'times job today from x' is no condition")]
     [InlineData("2000 and 400 per 100 m", "much", "'much' is no pay: write the yen, as 1500, or with the way: by the minute")]
     [InlineData("the Old Mill", "the Extraordinarily Long Name", "the name of the customer has 29 letters")]

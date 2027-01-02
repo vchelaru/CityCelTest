@@ -69,7 +69,7 @@ static class HubRoads
             {
                 if (ways.Find(w => w.Road?.Name == c.Road.Name) is not { } w) continue;
                 var (x, y) = c.Road.At(c.U, 0);
-                var crossing = new Crossing(x + plan.X, y + plan.Y, true, false, net.Crossings.Count, (rails.Times, i));
+                var crossing = new Crossing(x + plan.X, y + plan.Y, true, false, net.Crossings.Count, (rails.Warns, i));
                 net.Crossings.Add(crossing);
                 w.Rails.Add((c.U, c.Reach + Stop, crossing));
             }

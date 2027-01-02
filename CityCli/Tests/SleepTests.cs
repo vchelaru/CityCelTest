@@ -47,13 +47,15 @@ public class SleepTests(Xunit.Abstractions.ITestOutputHelper output)
     public void A_quest_that_opens_without_asking_begins_on_waking_with_its_line_and_its_goal_and_another_one_still_asks()
     {
         using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")].Replace("hub Beta", "place home on Side at 40 east\nplace parking on Back at 30 north\nhub Beta"));
-        f.Write("talks/home.txt", "spot home\nplace home\nradius 5\naction Sleep\nname Yuki's\nopens bed\nparks parking");
+        // the bed is where the quests wait, and the first quest ends there by a drive, as the way to Aunt Mari's does: the car never leaves between that evening and the morning (mark 152)
+        f.Write("talks/home.txt", "spot home\nplace parking\nradius 9\naction Sleep\nname Yuki's\nopens bed\nparks parking");
         f.Write("quests/a_news.csv", """
             point,place,action,who,details
             begin,parking,start,,News
             ,,open,,"hour 6:00 to 12:00, without asking"
             ,,say,Aunt,Good morning! Mika has work for you.
             go,home,drive,,To Mika's
+            back,parking,drive,,Home
             ,,end,,
             """);
         f.Write("quests/b_job.csv", """

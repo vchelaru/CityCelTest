@@ -78,6 +78,8 @@ public sealed record Spot(string Name, Vector2 Place, float Radius, bool Driving
     internal Term[] If = [];
     /// <summary>The quests that are done before it is there: "if aunt done".</summary>
     public IEnumerable<string> After => If.Where(t => t is { Not: false, Quest: not null, State: QuestState.Done, Step: null }).Select(t => t.Quest!.Name);
+    /// <summary>Its "if" as words, for the recording and the marks: "aunt done and not tofu done". Nothing: it is always there.</summary>
+    public string Terms => string.Join(" and ", If.Select(t => (t.Not ? "not " : "") + (t.Times is { } times ? $"times {times.Quest} from {times.Least}" : t.Quest is { } q ? $"{q.Name} {t.State.ToString().ToLowerInvariant()}{(t.Step is { } step ? $" {step}" : "")}" : t.Flag)));
     internal Quest? Advances;                            // when it has no talk
     internal bool OfStep;
     /// <summary>The place that Enter opens there, one of StoryBook.Opened, or null.</summary>
