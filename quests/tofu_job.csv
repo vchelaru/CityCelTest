@@ -25,5 +25,5 @@ delivered,,say one of,{customer},The tofu from Mrs. Tomo! Thank you.
 ,,say one of,{customer},Thank you! Say hello to Mrs. Tomo.
 ,,say one of,{customer},Right to the door! Here's your pay.
 ,,say one of,{customer},"There it is. Thank you, and here you go."
-,,pay,,2000 and 400 per 100 m
+,,pay,,by the minute
 ,,end,,

@@ -44,9 +44,9 @@ public sealed class GasBought(string? file = null, string mode = "")
 }
 
 /// <summary>
-/// shops.txt: what gas costs for a liter, how many liters count as a tank at every gas station, a repair for each percent of damage, by the file of the car, and each of the mods, by its name there.
+/// shops.txt: what gas costs for a liter, how many liters count as a tank at every gas station, a repair for each percent of damage, by the file of the car, and each of the mods, by its name there. And what the prices are counted in: what a delivery of a minute pays, and how much more a longer one does.
 /// </summary>
-public sealed record ShopPrices(int Gas, double Tank, Dictionary<string, int> Repairs, Dictionary<string, int> Mods)
+public sealed record ShopPrices(int Gas, double Tank, Dictionary<string, int> Repairs, Dictionary<string, int> Mods, Stories.MinutePay Delivery)
 {
     /// <summary>Throws a FormatException that names the line.</summary>
     public static ShopPrices Parse(string text)
@@ -55,6 +55,7 @@ public sealed record ShopPrices(int Gas, double Tank, Dictionary<string, int> Re
         double? tank = null;
         var repairs = new Dictionary<string, int>();
         var mods = new Dictionary<string, int>();
+        Stories.MinutePay? delivery = null;
         int number = 0;
         foreach (var raw in text.Split('\n'))
         {
@@ -64,14 +65,16 @@ public sealed record ShopPrices(int Gas, double Tank, Dictionary<string, int> Re
             int Yen(string word) => int.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out int yen) && yen > 0 ? yen : throw new FormatException($"shops.txt, line {number}: a price is a whole number of yen above 0, not '{word}'");
             if (words is ["gas", var liter]) gas = Yen(liter);
             else if (words is ["tank", var liters]) tank = double.TryParse(liters, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double l) && l > 0 ? l : throw new FormatException($"shops.txt, line {number}: a tank is a number of liters above 0, not '{liters}'");
+            else if (words is ["delivery", var minute, var more]) delivery = new(Yen(minute), int.TryParse(more, NumberStyles.None, CultureInfo.InvariantCulture, out int percent) ? percent : throw new FormatException($"shops.txt, line {number}: what a further minute adds is a whole number of percent, not '{more}'"));
             else if (words is ["repair", var car, var percent]) repairs[$"cars/{car}.txt"] = Yen(percent);
             else if (words is ["mod", var mod, var price]) mods[CityCelTest.Mods.All.Any(m => m.Id == mod) ? mod : throw new FormatException($"shops.txt, line {number}: there is no mod '{mod}'")] = Yen(price);
-            else throw new FormatException($"shops.txt, line {number}: write gas <yen>, tank <liters>, repair <car> <yen>, or mod <name> <yen>");
+            else throw new FormatException($"shops.txt, line {number}: write gas <yen>, tank <liters>, delivery <yen> <percent>, repair <car> <yen>, or mod <name> <yen>");
         }
         if (gas == null) throw new FormatException("shops.txt has no price of gas");
         if (tank == null) throw new FormatException("shops.txt has no liters of a tank");
         foreach (var (id, _, _) in CityCelTest.Mods.All) if (!mods.ContainsKey(id)) throw new FormatException($"shops.txt has no price of the mod {id}");
-        return new(gas.Value, tank.Value, repairs, mods);
+        if (delivery == null) throw new FormatException("shops.txt has no pay of a delivery");
+        return new(gas.Value, tank.Value, repairs, mods, delivery.Value);
     }
 
     /// <summary>For all of the damage, in whole percent. 0 for a car without a price, which can't be repaired there.</summary>

@@ -275,7 +275,7 @@ public class PictureTests
         var times = new CityCelTest.FrameTimes();
         string? line = null;
         for (int i = 0; line == null; i++) line = times.Add(i % 10 == 9 ? 210 : 10, 1, i % 10 == 9 ? 201 : 1, .5f, 1280, 720, 640, 360);
-        Assert.Equal("frames mean=30.0 worst1%=210.0 longest=210.0 main=8.0 present=1.0 card=21.0 screen=16.7 late=34 uneven=39.4 held=1:306,4+:34 unfocused=0 sharpness=0.5 window=1280x720 picture=640x360", line);
+        Assert.Equal("frames mean=30.0 worst1%=210.0 longest=210.0 main=8.0 present=1.0 card=21.0 screen=16.7 late=34 uneven=39.4 held=1:306,4+:34 unfocused=0 gc=0/0/0 garbage=0.0 garbagemain=0.0 sharpness=0.5 window=1280x720 picture=640x360", line);
     }
 
     /// <summary>Pops that no frame is long enough to show: the mean and the worst are the same in both, and fine.</summary>
@@ -299,9 +299,22 @@ public class PictureTests
         var times = new CityCelTest.FrameTimes();
         string? line = null;
         for (int i = 0; line == null; i++) line = times.Add(i < 100 ? 36 : 16, 1, 1, 1, 1280, 720, 1280, 720, focus: i >= 100);   // 100 frames in the background, each with the sleep of 20 ms
-        Assert.Contains(" held=1:400,2:100 unfocused=100 sharpness=", line);
+        Assert.Contains(" held=1:400,2:100 unfocused=100 gc=", line);
         for (line = null; line == null;) line = times.Add(16, 1, 1, 1, 1280, 720, 1280, 720);
         Assert.Contains(" unfocused=0 ", line);
+    }
+
+    [Fact]
+    public void The_recording_counts_the_runs_of_the_garbage_collector_and_what_was_allocated_and_begins_anew_after_each_line()
+    {
+        var times = new CityCelTest.FrameTimes();
+        string? line = null;
+        // 625 frames: a run for the youngest generation in every 25th, which was one for the middle one in every 125th and for all in one, and 40 kB a frame, 30 of them on the thread that draws
+        for (int i = 0; line == null; i++)
+            line = times.Add(16, 1, 1, 1, 1280, 720, 1280, 720, garbage: new(i % 25 == 0 ? 1 : 0, i % 125 == 0 ? 1 : 0, i == 250 ? 1 : 0, 40_000, 30_000));
+        Assert.Contains(" unfocused=0 gc=25/5/1 garbage=25.0 garbagemain=18.8 sharpness=", line);
+        for (line = null; line == null;) line = times.Add(16, 1, 1, 1, 1280, 720, 1280, 720);
+        Assert.Contains(" gc=0/0/0 garbage=0.0 garbagemain=0.0 ", line);
     }
 
     [Fact]

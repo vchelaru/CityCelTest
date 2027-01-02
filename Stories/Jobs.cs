@@ -2,16 +2,39 @@ using System.Globalization;
 
 namespace Stories;
 
+/// <summary>
+/// What a delivery pays by its length, shops.txt: Yen for one of a minute, and Percent more on all of it for each further minute, so that a longer one is the better deal.
+/// The minutes are the meters of its way at Kmh, never the time that the player took.
+/// </summary>
+public readonly record struct MinutePay(int Yen, int Percent)
+{
+    /// <summary>How fast a delivery counts as driven.</summary>
+    public const double Kmh = 40;
+
+    public static double Minutes(float meters) => meters / (Kmh * 1000 / 60);
+
+    /// <summary>For a way of so many meters, in whole tens of yen.</summary>
+    public long For(float meters)
+    {
+        double m = Minutes(meters);
+        return (long)Math.Round(Yen * m * (1 + Percent / 100.0 * (m - 1)) / 10, MidpointRounding.AwayFromZero) * 10;
+    }
+}
+
 /// <summary>What makes a quest a job: it pays, and each time it goes to another customer with other words. Every quest can use each of these rows.</summary>
 public static partial class QuestActions
 {
-    /// <summary>details: "1500", or "2000 and 400 per 100 m": of the drive before it. The player has the money at once.</summary>
+    /// <summary>details: "1500", or "by the minute": of the drive before it, by the numbers of shops.txt, or as before them "2000 and 400 per 100 m". The player has the money at once.</summary>
     public sealed class Pay : QuestAction
     {
         /// <summary>Yen in any case, and for each 100 m.</summary>
         public readonly int Always, Per100;
         /// <summary>As it is written.</summary>
         public readonly string Text;
+        /// <summary>By the minutes of the drive, see MinutePay.</summary>
+        public readonly bool ByMinute;
+        /// <summary>By the drive before it, in either way.</summary>
+        public bool ByWay => ByMinute || Per100 > 0;
 
         public Pay(QuestRow row)
         {
@@ -19,15 +42,16 @@ public static partial class QuestActions
             var w = row.Details.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             static bool Yen(string word, out int yen) => int.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out yen) && yen > 0;
             if (w is [var all] && Yen(all, out Always)) return;
+            if (ByMinute = w is ["by", "the", "minute"]) return;
             if (w is [var always, "and", var per, "per", "100", "m"] && Yen(always, out Always) && Yen(per, out Per100)) return;
-            throw new FormatException($"'{row.Details}' is no pay: write the yen, as 1500, or with the way as 2000 and 400 per 100 m");
+            throw new FormatException($"'{row.Details}' is no pay: write the yen, as 1500, or with the way: by the minute");
         }
 
         /// <summary>For a drive of so many meters, in whole tens of yen when it goes by them.</summary>
-        public long Yen(float meters) => Per100 == 0 ? Always : Always + (long)Math.Round(Per100 * (double)meters / 1000) * 10;
+        public long Yen(float meters, MinutePay minute = default) => ByMinute ? minute.For(meters) : Per100 == 0 ? Always : Always + (long)Math.Round(Per100 * (double)meters / 1000) * 10;
 
-        /// <summary>As an offer says it: "¥1,500", or "¥2,000 + ¥400 per 100 m".</summary>
-        public string Offered => Per100 == 0 ? Story.Money(Always) : $"{Story.Money(Always)} + {Story.Money(Per100)} per 100 m";
+        /// <summary>As an offer says it: "¥1,500", for one by the minute what this delivery pays (yen), or "¥2,000 + ¥400 per 100 m".</summary>
+        public string Offered(long yen) => ByMinute ? Story.Money(yen) : Per100 == 0 ? Story.Money(Always) : $"{Story.Money(Always)} + {Story.Money(Per100)} per 100 m";
 
         public override void Begin(Story story) => story.Pays(story.Paid(this));
         public override void Pass(Story story) { }
@@ -96,13 +120,15 @@ public sealed partial class Story
     public Func<int, int> Chance { get; init; } = Random.Shared.Next;
     /// <summary>The player gets so many yen.</summary>
     public Action<long> Pays { get; init; } = _ => { };
-    /// <summary>Meters of the way from one place to another. What a quest pays by it is known before it begins, and doesn't change with the way that the player takes.</summary>
+    /// <summary>Meters of the way from one place to another. What a quest pays by it is known before it begins, and changes neither with how the car stands there nor with the way that the player takes.</summary>
     public Func<QuestPlace, QuestPlace, float> Way { get; init; } = (_, _) => 0;
+    /// <summary>What a row "pay | by the minute" pays by, as shops.txt has it now.</summary>
+    public Func<MinutePay> Minute { get; init; } = () => default;
     /// <summary>In a line: what the next row "pay" pays.</summary>
     public const string PayName = "{pay}";
 
-    /// <summary>What each row "pay" of a quest pays, in its order. One with customers is dealt first.</summary>
-    public IEnumerable<(QuestActions.Pay Pay, long Yen, float Meters)> PaysOf(PlayedQuest quest)
+    /// <summary>What each row "pay" of a quest pays, in its order, and the drive that it pays by. One with customers is dealt first.</summary>
+    public IEnumerable<(QuestActions.Pay Pay, long Yen, float Meters, QuestPlace? From, QuestPlace? To)> PaysOf(PlayedQuest quest)
     {
         QuestPlace? from = null, to = null;
         foreach (var (_, action) in quest.Rows)
@@ -110,10 +136,12 @@ public sealed partial class Story
             if (action is QuestActions.Drive) (from, to) = (to, action.CarAt);
             else if (action.CarAt is { } at) (from, to) = (null, at);
             if (action is not QuestActions.Pay pay) continue;
-            float meters = pay.Per100 > 0 && from != null ? Way(from, to!) : 0;
-            yield return (pay, pay.Yen(meters), meters);
+            float meters = pay.ByWay && from != null ? Way(from, to!) : 0;
+            yield return (pay, pay.Yen(meters, Minute()), meters, pay.ByWay ? from : null, pay.ByWay ? to : null);
         }
     }
+    /// <summary>What an offer of the quest says, a line for each row "pay". One with customers is dealt first, so that it is the pay of this delivery.</summary>
+    public List<string> Offers(PlayedQuest quest) => [.. PaysOf(quest).Select(p => p.Pay.Offered(p.Yen))];
     internal long Paid(QuestActions.Pay pay) => PaysOf(Playing!).First(p => p.Pay == pay).Yen;
     string Yen(string text) => text.Contains(PayName) && Playing is { } quest && quest.Rows.Skip(_row).Select(r => r.Action).OfType<QuestActions.Pay>().FirstOrDefault() is { } pay ? text.Replace(PayName, Money(Paid(pay))) : text;
     public static string Money(long yen) => "¥" + yen.ToString("N0", CultureInfo.InvariantCulture);

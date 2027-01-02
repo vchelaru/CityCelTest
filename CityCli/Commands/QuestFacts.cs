@@ -13,12 +13,15 @@ static class QuestFacts
     /// <summary>The damages that are looked at when nobody names others.</summary>
     public static readonly float[] Usual = [10, 25, 40, 60];
     const float Speed = 40 / 3.6f;                                              // m/s, as a run of talk drives
+    const float Apart = .1f;                                                    // of the longer one: from here on the way that is paid and the drive differ
 
     public static string Of(CityGen.Region region, StoryBook book, string name, float[] damages)
     {
         var quest = book.Played.Find(q => q.Quest.Name == name)!;
-        var ways = new Traffic.Route(new(region));
-        var story = new Story(book) { Way = (from, to) => ways.Meters(from.Stop, from.Front, to.Stop) };
+        var minute = ShopPrices.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "shops.txt"))).Delivery;
+        var map = new Traffic.RoadMap(region);
+        var ways = new Traffic.Route(map);
+        var story = new Story(book) { Way = (from, to) => ways.Meters(from.Stop, from.Front, to.Stop), Minute = () => minute };
         var lines = new List<string> { $"{name}: {quest.Quest.Title}" };
         foreach (var spot in book.Spots.Where(s => s.Plays == name))
         {
@@ -27,7 +30,25 @@ static class QuestFacts
         }
         if (quest.Opens is { } waits) lines.Add($"waits at {waits.Spot.Name} for: {(waits.Text == "" ? "nothing" : waits.Text)}{(waits.EveryTime ? ", every time" : ", once")}");
 
-        string Pays(PlayedQuest one) => string.Join(", ", story.PaysOf(one).Select(p => FormattableString.Invariant($"{Story.Money(p.Yen)}{(p.Pay.Per100 > 0 ? $" for {p.Meters:0} m, {p.Meters / Speed:0} s at 40 km/h" : "")}")));
+        // What a run of talk drives for it: the way that its Driver lays, for the car where the game puts it at the place.
+        World? world = null;
+        float Drives(QuestPlace from, QuestPlace to)
+        {
+            var (values, handling) = City.Car();
+            var car = new CarPhysics.Car(values, world ??= new World(region), handling);
+            var (at, heading) = LaneSpots.Nearest(region, world, values, from.Stop);
+            car.Place(at, heading, world.StreetAt(at));
+            var driver = new Traffic.Driver(map, null, to.Stop, Speed, car);
+            driver.Next(car);
+            return driver.Left;
+        }
+        string Way((QuestActions.Pay Pay, long Yen, float Meters, QuestPlace? From, QuestPlace? To) p)
+        {
+            if (p.From == null) return "";
+            float drives = Drives(p.From, p.To!);
+            return FormattableString.Invariant($" for {p.Meters:0} m, {p.Meters / Speed:0} s at 40 km/h; the drive is {drives:0} m{(Math.Abs(drives - p.Meters) > Apart * Math.Max(drives, p.Meters) ? FormattableString.Invariant($"   PAID FOR {(p.Meters / drives - 1) * 100:+0;-0} %") : "")}");
+        }
+        string Pays(PlayedQuest one) => string.Join(", ", story.PaysOf(one).Select(p => Story.Money(p.Yen) + Way(p)));
         var rows = quest.Rows.Select(r => r.Action).OfType<QuestActions.Pay>().ToList();
         if (rows.Count == 0) lines.Add("pays nothing");
         else if (quest.Customers.ToList() is { Count: > 0 } customers)

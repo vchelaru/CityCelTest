@@ -1,19 +1,25 @@
 # The gas station, the repair shop and the shop for mods. Edit, save, and press H in the running app to load it again. No rebuild.
 #
+# Every price is counted in minutes of deliveries: the table "Prices" in quests/README.md.
+#
+# delivery <yen> <percent>           what a delivery of one minute pays (a quest's row "pay | by the minute"), and how much more all of it pays for each further minute.
+#                                    The minutes are the meters of its way at 40 km/h
 # gas <yen>                          for a liter
 # tank <liters>                      a gas station counts what the player bought there in these, for every vehicle. Its price falls 3 % for each of the first 5, then 1 % for each
 # repair <file in cars/> <yen>       for each percent of damage. A light bump comes to 1 or 2 %, a hard crash to about 40, a wreck to 100
 # mod <name> <yen>                   for one car
 
-gas 170
+delivery 1000 10
+
+gas 111
 tank 40
 
-repair kei 800
-repair oldhatch 900
-repair van 1200
-repair offroad 1500
-repair storm 2000
-repair sports 4000
-repair super 9000
+repair kei 20
+repair oldhatch 23
+repair van 30
+repair offroad 38
+repair storm 50
+repair sports 100
+repair super 225
 
-mod ram_bar 120000
+mod ram_bar 60000

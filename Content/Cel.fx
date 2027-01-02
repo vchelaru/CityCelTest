@@ -594,7 +594,11 @@ CasterOut CasterVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 
     o.Clip = float4((p.xy - CascadeClip.xy) * CascadeClip.z, p.z, 1);
     // A reflection would darken the glass that shows through it. A decal, such as a wiper or a pane, floats so closely above its surface that
     // its shadow there would be thinner than the texels, and break up into bits. What it lies on casts the same shadow elsewhere.
-    if (IsGlint(shade) || normal.w > .1) o.Clip = float4(0, 0, -2, 1);
+    // Sand and water of the land have the meters to the shore there (see GroundKind) and are no decals: sand from 6.4 m inland on
+    // would go to that point too, and each triangle across that line would reach from the beach to the middle of the map as a shadow.
+    float kind = floor(mid.a * 255 - 100 + .5);
+    bool shore = Sunk > 0 && kind > 4.5 && kind < 50;
+    if (IsGlint(shade) || normal.w > .1 && !shore) o.Clip = float4(0, 0, -2, 1);
     o.Depth = p.z;
     return o;
 }

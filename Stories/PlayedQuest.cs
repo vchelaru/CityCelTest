@@ -126,7 +126,7 @@ public sealed partial record PlayedQuest(Quest Quest, (string Point, QuestAction
                         if (customers.Exists(c => c.Name == customer.Is.Name)) throw new FormatException($"there is another customer '{customer.Is.Name}'");
                         customers.Add(customer.Is);
                     }
-                    if (action is QuestActions.Pay { Per100: > 0 } && !rows.Exists(r => r.Action is QuestActions.Drive)) throw new FormatException("no drive comes above it that it could pay by: write the yen alone, as 1500");
+                    if (action is QuestActions.Pay { ByWay: true } && !rows.Exists(r => r.Action is QuestActions.Drive)) throw new FormatException("no drive comes above it that it could pay by: write the yen alone, as 1500");
                     if (action is QuestActions.Start && rows.Count > 0) throw new FormatException("start is there twice, or below something else: it is the first row");
                     if (rows.Count > 0 && rows[^1].Action is QuestActions.End) throw new FormatException("nothing comes after end");
                     if (action is QuestActions.Open && rows.Count != 1) throw new FormatException("open is the row right below start");

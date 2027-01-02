@@ -60,7 +60,7 @@ public class JobTests
 
     Story New(StoryBook? book = null, bool first = true)
     {
-        var story = new Story(book ?? Book()) { Hour = () => _hour, Pays = _purse.Earn, Way = (from, to) => { Assert.Equal("shop", from.Name); Assert.Contains(to.Name, new[] { "mill", "inn" }); return _way; } };
+        var story = new Story(book ?? Book()) { Hour = () => _hour, Pays = _purse.Earn, Minute = () => new(1000, 10), Way = (from, to) => { Assert.Equal("shop", from.Name); Assert.Contains(to.Name, new[] { "mill", "inn" }); return _way; } };
         if (first) story.Remember(["first"]);
         return story;
     }
@@ -204,14 +204,34 @@ public class JobTests
     [Theory]
     [InlineData("2000 and 400 per 100 m", "¥2,000 + ¥400 per 100 m")]
     [InlineData("1500", "¥1,500")]
+    [InlineData("by the minute", "¥580")]                                   // one number, what this delivery pays: 404 m
     public void An_offer_says_the_pay_as_its_row_has_it(string pay, string offered)
     {
-        var quest = Book(Job.Replace("2000 and 400 per 100 m", pay)).InOrder.Single(q => q.Quest.Name == "job");
-        Assert.Equal(offered, quest.Rows.Select(r => r.Action).OfType<QuestActions.Pay>().Single().Offered);
+        var book = Book(Job.Replace("2000 and 400 per 100 m", pay));
+        Assert.Equal([offered], New(book).Offers(book.InOrder.Single(q => q.Quest.Name == "job").Deal(0, (_, _) => 0)));
     }
 
     [Theory]
-    [InlineData("2000 and 400 per 100 m", "much", "'much' is no pay")]
+    [InlineData(666.67f, 1000)]                                             // a minute at 40 km/h
+    [InlineData(1333.33f, 2200)]                                            // two, and 10 % more for the second
+    [InlineData(1555.56f, 2640)]                                            // 2 min 20 s
+    [InlineData(3333.33f, 7000)]                                            // five
+    [InlineData(400, 580)]                                                  // 36 s: a little less than its share of a minute
+    [InlineData(0, 0)]
+    public void A_delivery_by_the_minute_pays_more_for_each_minute_the_longer_it_is(float meters, long yen) => Assert.Equal(yen, new MinutePay(1000, 10).For(meters));
+
+    [Fact]
+    public void A_job_by_the_minute_pays_what_its_offer_said()
+    {
+        var book = Book(Job.Replace("2000 and 400 per 100 m", "by the minute"));
+        _way = 1333.33f;
+        var story = New(book);
+        Deliver(story);
+        Assert.Equal(2200, _purse.Money);
+    }
+
+    [Theory]
+    [InlineData("2000 and 400 per 100 m", "much", "'much' is no pay: write the yen, as 1500, or with the way: by the minute")]
     [InlineData("the Old Mill", "the Extraordinarily Long Name", "the name of the customer has 29 letters")]
     [InlineData(",,say one of,Ida,To {customer}!\n", ",nowhere,say one of,Ida,To {customer}!\n", "there is no place 'nowhere'")]
     [InlineData("after first, every time", "hour 6 to 12", "'hour 6 to 12' is no condition")]

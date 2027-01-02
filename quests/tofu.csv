@@ -24,7 +24,7 @@ at_east_noodles,,wait,,0.5
 ,,say,Maru Noodles,The tofu from Mrs. Tomo! Thank you.
 ,,say,Maru Noodles,Here's your pay.
 ,,carries,,nothing
-,,pay,,2000 and 400 per 100 m
+,,pay,,1000
 to_tofu_shop_2,tofu_shop,look,,car
 ,,drive,,Back to Tomo's Tofu
 at_tofu_shop_2,,wait,,0.5

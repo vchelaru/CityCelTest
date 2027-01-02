@@ -58,9 +58,8 @@ public sealed class BillMenu : ShopPanel
         var row = Row(all, 22, 12);
         row.Anchor(Anchor.TopRight);
         (row.X, row.Y) = (-Left, 162);
-        (_off, _was, _price) = (Say(row, 0, 0, 17, Green), Say(row, 0, 0, 17, quiet), Say(row, 0, 0, 17, colors["yellow"].Mid));
-        // Gum has no text that is struck through
-        _was.AddChild(new RectangleRuntime { IsFilled = true, FillColor = quiet, StrokeWidth = 0, Height = 2, Width = 6, WidthUnits = Gum.DataTypes.DimensionUnitType.RelativeToParent, X = -3, Y = 10 });
+        // the usual price is red until Gum can strike text through: https://github.com/vchelaru/CityCelTest/issues/107
+        (_off, _was, _price) = (Say(row, 0, 0, 17, Green), Say(row, 0, 0, 17, Red), Say(row, 0, 0, 17, colors["yellow"].Mid));
         (_left, _rest) = (Say(all, Left, 188, 17, quiet), Say(all, -Left, 188, 17, Color.White, right: true));
         _pay = Keys(all, ("Enter", "A", bill.Pay), ("Esc", "B", "Leave"))[0];
         Change(bill, money);
@@ -101,7 +100,8 @@ public sealed class BillMenu : ShopPanel
         return Pressed(Key.Escape) || push.B ? Order.Leave : Pressed(Key.Enter) || push.A ? Order.Pay : Order.None;
     }
 
-    /// <summary>For tests: what can be read. After the keys the part of the bar that changes, and the line of the price.</summary>
+    /// <summary>For tests: what can be read. After the keys the part of the bar that changes, and the line of the price; behind a usual price its color and what lies over it.</summary>
     internal string Seen => $"{MoneyShown}; {_measure.Text} {_value.Text}; {_service.Text} {_costs.Text}; {_left.Text} {_rest.Text}; {Go} {(_pay.Parent!.Visible ? _pay.Text : "nothing")}; " +
-        $"bar {(_part.Visible ? _change.Text : "")}; {string.Join(' ', new[] { _each, _off, _was, _price }.Where(t => t.Visible && t.Text != "").Select(t => t.Text))}";
+        $"bar {(_part.Visible ? _change.Text : "")}; {string.Join(' ', new[] { _each, _off, _was, _price }.Where(t => t.Visible && t.Text != "").Select(t => t.Text))}" +
+        (_was.Visible ? $"; usual {(_was.Color == Red ? "red" : _was.Color.ToString())}, {_was.Children.Count} over it" : "");
 }

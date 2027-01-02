@@ -64,6 +64,25 @@ struct FarPoint
         new VertexElement(12, VertexElementFormat.Color, VertexElementUsage.Color, 0), new VertexElement(16, VertexElementFormat.Single, VertexElementUsage.TextureCoordinate, 2));
 }
 
+/// <summary>
+/// What the lights around the car were found in: the batches of the models, the regions with their tunnels and avenues, and the point that places count from.
+/// Lamps: those of the avenues, if there are any.
+/// </summary>
+sealed class LitIn(Around around, Flat from, Batch? lamps)
+{
+    readonly Batch[] _models = around.Models;
+    readonly BuiltRegion[] _regions = around.Regions.Select(r => r.Built).ToArray();
+    public Batch? Lamps => lamps;
+
+    /// <summary>The lights would be found in the same things again. The ground and the far woods have none, so they may have come or gone.</summary>
+    public bool Still(Around now, Flat counted)
+    {
+        if (now.Models != _models || counted != from || now.Regions.Count != _regions.Length) return false;
+        for (int i = 0; i < _regions.Length; i++) if (now.Regions[i].Built != _regions[i]) return false;
+        return true;
+    }
+}
+
 /// <summary>Everything that shines: the picture of the light on the ground, the lamps, the windows of faraway towns, their glow in the sky, and stars.</summary>
 sealed class NightLights : IDisposable
 {
