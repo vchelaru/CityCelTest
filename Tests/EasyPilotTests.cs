@@ -118,6 +118,26 @@ public class EasyPilotTests(ITestOutputHelper output)
         if (power == 1) Assert.True(f.Plane.Latest.Height > 320);
     }
 
+    /// <summary>A little steeper than the real plane with the gas and the stick held, and no faster in level flight. See PLANE.md.</summary>
+    [Fact]
+    public void Full_gas_climbs_well()
+    {
+        var f = Flying(new Ground(), 250, 60);
+        f.Go(30, _ => new(0, 0, 1, 0));
+        float level = f.Plane.Air.Speed, from = f.Plane.Latest.Height;
+        f.Go(10, _ => new(1, 0, 1, 0));
+        float soon = (f.Plane.Latest.Height - from) / 10;
+        f.Go(60, _ => new(1, 0, 1, 0));                                 // until what it had more of speed is used up
+        float slope = Climbs(f.Plane), rises = f.Plane.Latest.Velocity.Z, speed = f.Plane.Air.Speed;
+        var up = Standing(new Ground(Surface.Grass));
+        up.Go(200, _ => new(1, 0, 1, 0), p => p.Latest.Height > 300);
+        output.WriteLine($"level {level:F1} m/s, {soon:F1} m/s in the first 10 s, then {slope:F1} degrees, {rises:F1} m/s at {speed:F1} m/s, 300 m high {up.Time:F0} s after standing, stalled {Math.Max(f.Stalled, up.Stalled):F2}");
+        Assert.InRange(level, 60, 64.5f);
+        Assert.InRange(slope, 8, 10);
+        Assert.InRange(up.Time, 20, 75);
+        Assert.Null(up.Hit);
+    }
+
     [Theory]
     [InlineData(Surface.Road)]
     [InlineData(Surface.Grass)]

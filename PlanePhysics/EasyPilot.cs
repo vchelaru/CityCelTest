@@ -23,6 +23,8 @@ public struct EasyPilot
     const float Lands = 10;                      // m above the ground, below which it adds no power by itself
     const float GetsTo = 20;                     // m: gas alone takes it up to here
     const float Helps = 1.5f;                    // m/s²: on the ground with full gas, and fading out above it. With the engine alone it needs 300 m, more than most places have
+    /// <summary>m/s² more at full power while the stick is pulled: it climbs at 9 degrees instead of the 5 of the real plane. Level flight gets nothing of it.</summary>
+    public const float ClimbHelps = .7f;
     const float Leans = 2.2f;                    // m/s² to the side in a turn on the ground: with more it falls onto a wing
     const float Touchdown = .7f, Rounds = .35f;  // m/s that it sinks at the ground at most, and more for each m above it
 
@@ -64,6 +66,7 @@ public struct EasyPilot
 
         if (!rolls) _heads = s.Heading;
         float help = power > .5f ? Helps * Math.Clamp(2 - clear / GetsTo, 0, 1) : rolls && slow > 0 && power == 0 ? -3.5f * slow : 0;      // a fast touchdown leaves little weight for the brakes
+        if (!rolls && climb > 0) help = Math.Max(help, ClimbHelps * climb * Math.Clamp(Lever * 2 - 1, 0, 1));
         bool leaves = speed > LiftsOff && (climb > .1f || power > .5f);
         float flaps = rolls || speed < 38 && (Lever < .7f || clear < GetsTo) ? 1 / 3f : 0;
         if (!rolls && Lever < .02f && slow > 0) flaps = 1;                                          // the brake in the air, when there is no more power to take
