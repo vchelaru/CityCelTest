@@ -4,6 +4,15 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-multiplayer/join-text-wrap.jpg"><img src="2027-01-01-multiplayer/join-text-wrap.jpg" width="480" alt="A long line in the window of Esc ran beyond the window&#x27;s edge at some window sizes; now it wraps inside"></a><br>
+A long line in the window of Esc ran beyond the window's edge at some window sizes; now it wraps inside
+
+<a href="2027-01-01-multiplayer/note-host.jpg"><img src="2027-01-01-multiplayer/note-host.jpg" width="480" alt="Proposal, not in the game yet: the host reads this when somebody with another version comes in"></a><br>
+Proposal, not in the game yet: the host reads this when somebody with another version comes in
+
+<a href="2027-01-01-multiplayer/note-guest.jpg"><img src="2027-01-01-multiplayer/note-guest.jpg" width="480" alt="Proposal, not in the game yet: who joins a host with another version of the game or city reads this for 9 seconds"></a><br>
+Proposal, not in the game yet: who joins a host with another version of the game or city reads this for 9 seconds
+
 <a href="2027-01-01-multiplayer/six-players.jpg"><img src="2027-01-01-multiplayer/six-players.jpg" width="480" alt="Six players in one game, each car in its own color (red, teal, yellow, blue, white, black), with names and health bars; seen from the blue car"></a><br>
 Six players in one game, each car in its own color (red, teal, yellow, blue, white, black), with names and health bars; seen from the blue car
 

@@ -51,8 +51,11 @@ public sealed class Dashboard
     readonly SpriteBatch _sprites;
     readonly List<GraphicalUiElement> _low = new();                             // the dials and the map
     KeyHints _planeKeys = null!;
-    const float HeightTop = 500;                                                // m
-    /// <summary>m above the sea, for the dial of the plane. Above HeightTop its needle stays at the end.</summary>
+    static readonly string[] DigitNames = Enumerable.Range(0, 10).Select(i => i.ToString()).ToArray();
+    readonly TextRuntime[] _digits = new TextRuntime[4];                        // of the height, the thousands first
+    int _shownHeight;
+    bool _heightDial;                                                           // _rpm is the needle of the height
+    /// <summary>m above the sea, for the dial of the plane, see HeightText.</summary>
     public float Height;
     bool _plane;
     /// <summary>The player is in the plane: the keys are those for flying.</summary>
@@ -125,8 +128,9 @@ public sealed class Dashboard
         _keptTexts.Clear();
         _stale = true;
         _speedTop = plane ? 280 : MathF.Ceiling(car.TopSpeed * 1.08f / 20) * 20;
-        _rpmTop = plane ? HeightTop : MathF.Ceiling(car.Redline / 1000 + .4f) * 1000;
-        _rpm = plane ? Dial(Margin + Size - 1, .6f, HeightTop, 100, 2, "m high", null) : Dial(Margin + Size - 1, .6f, _rpmTop / 1000, 2, 2, "rpm", (car.Redline / 1000, _rpmTop / 1000));
+        _heightDial = plane;
+        _rpmTop = plane ? 1 : MathF.Ceiling(car.Redline / 1000 + .4f) * 1000;
+        _rpm = plane ? HeightDial(Margin + Size - 1, .6f) : Dial(Margin + Size - 1, .6f, _rpmTop / 1000, 2, 2, "rpm", (car.Redline / 1000, _rpmTop / 1000));
         yield return null;
         // on top of the other small one, so that all of them take no more of the width than before
         _gas = Dial(Margin + Size + 5, .5f, 1, .5f, 2, plane ? "power" : "gas", plane ? null : (.02f, Low), Margin + Size * .6f - 3, plane ? PowerNames : GasNames);
@@ -339,25 +343,8 @@ public sealed class Dashboard
     /// <summary>A round dial from 0 to top with a number every step, at the bottom, this far from the right. scale: 1 is as large as the map. names: instead of the numbers. Returns its needle.</summary>
     RectangleRuntime Dial(float right, float scale, float top, float step, int parts, string unit, (float From, float To)? red, float bottom = Margin, string[]? names = null)
     {
-        float size = Size * scale, middle = size / 2, thin = Math.Max(scale, .75f);          // rims and numbers shrink less than the dial
-        var dial = new ContainerRuntime { Width = size, Height = size };
-        dial.Anchor(Anchor.BottomRight);
-        dial.X = -right;
-        dial.Y = -bottom;
-        _root.AddChild(dial);
-        _low.Add(dial);
-        // all that stands still, at the same place
-        var face = new ContainerRuntime { Width = size, Height = size };
-        face.Anchor(Anchor.BottomRight);
-        (face.X, face.Y) = (-right, -bottom);
-        _kept.AddChild(face);
-        _faces.Add(face);
+        var (dial, face, middle, thin) = Plate(right, scale, bottom);
         var on = face;
-
-        Disc(middle, Ink);
-        Disc(middle - 4 * thin, Color("chrome"));
-        Disc(middle - 10 * thin, Ink);
-        Disc(middle - 13 * thin, _palette["indigo"].Shade);
         if (red is var (from, to))
         {
             float a = Angle(from, top), b = Angle(to, top), r = middle - 17 * thin;
@@ -403,15 +390,100 @@ public sealed class Dashboard
         return needle;
 
         (float X, float Y) At(float degrees, float r) => (middle + MathF.Cos(MathHelper.ToRadians(degrees)) * r, middle - MathF.Sin(MathHelper.ToRadians(degrees)) * r);
-        void Disc(float r, Color color) => on.AddChild(new CircleRuntime { X = middle - r, Y = middle - r, Width = r * 2, Height = r * 2, IsFilled = true, FillColor = color, StrokeWidth = 0 });
-        // turns around the middle of its left end
-        RectangleRuntime Bar(float length, float width, Color color, float round)
+        void Disc(float r, Color color) => Dashboard.Disc(on, middle, r, color);
+        RectangleRuntime Bar(float length, float width, Color color, float round) => Dashboard.Bar(on, length, width, color, round);
+    }
+
+    /// <summary>The empty disc of a dial with its rim. Dial: what moves. Face: what stands still, at the same place. Thin: rims and numbers shrink less than the dial.</summary>
+    (ContainerRuntime Dial, ContainerRuntime Face, float Middle, float Thin) Plate(float right, float scale, float bottom)
+    {
+        float size = Size * scale, middle = size / 2, thin = Math.Max(scale, .75f);
+        var (dial, face) = (Box(), Box());
+        _root.AddChild(dial);
+        _low.Add(dial);
+        _kept.AddChild(face);
+        _faces.Add(face);
+        Disc(face, middle, middle, Ink);
+        Disc(face, middle, middle - 4 * thin, Color("chrome"));
+        Disc(face, middle, middle - 10 * thin, Ink);
+        Disc(face, middle, middle - 13 * thin, _palette["indigo"].Shade);
+        return (dial, face, middle, thin);
+
+        ContainerRuntime Box()
         {
-            var bar = new RectangleRuntime { Width = length, Height = width, XOrigin = HorizontalAlignment.Left, YOrigin = VerticalAlignment.Center, IsFilled = true, FillColor = color, StrokeWidth = 0, CornerRadius = round };
-            on.AddChild(bar);
-            return bar;
+            var box = new ContainerRuntime { Width = size, Height = size };
+            box.Anchor(Anchor.BottomRight);
+            (box.X, box.Y) = (-right, -bottom);
+            return box;
         }
     }
+
+    static void Disc(ContainerRuntime on, float middle, float r, Color color) => on.AddChild(new CircleRuntime { X = middle - r, Y = middle - r, Width = r * 2, Height = r * 2, IsFilled = true, FillColor = color, StrokeWidth = 0 });
+
+    /// <summary>It turns around the middle of its left end.</summary>
+    static RectangleRuntime Bar(ContainerRuntime on, float length, float width, Color color, float round)
+    {
+        var bar = new RectangleRuntime { Width = length, Height = width, XOrigin = HorizontalAlignment.Left, YOrigin = VerticalAlignment.Center, IsFilled = true, FillColor = color, StrokeWidth = 0, CornerRadius = round };
+        on.AddChild(bar);
+        return bar;
+    }
+
+    /// <summary>The height of the plane: a needle that goes around once in 500 m, and a window with four digits over it, so that it never hides them. Returns the needle.</summary>
+    RectangleRuntime HeightDial(float right, float scale)
+    {
+        var (dial, face, middle, thin) = Plate(right, scale, Margin);
+        const int parts = 5;                                                // ticks for every number
+        int ticks = (int)(HeightText.Around / 100) * parts;
+        var numbers = new List<TextRuntime>();                              // after all ticks, as in Dial
+        for (int i = 0; i < ticks; i++)
+        {
+            bool major = i % parts == 0;
+            float a = 90 - 360f * i / ticks, length = major ? 5 : 3;
+            var tick = Bar(face, length, (major ? 4 : 2) * thin, Microsoft.Xna.Framework.Color.White, 0);
+            (tick.X, tick.Y) = At(a, middle - 17 * thin - length);
+            tick.Rotation = a;
+            if (major) numbers.Add(Centered(DigitNames[i / parts], 13, Microsoft.Xna.Framework.Color.White, At(a, 32.3f)));
+        }
+        foreach (var number in numbers) face.AddChild(number);
+        face.AddChild(Centered("x 100 m", 9, Color("yellow"), (middle, middle - 16.5f)));
+
+        // to the ticks, so that its end shows beside the window of the digits
+        var needle = Bar(dial, 40, 8.5f * scale, Color("orange"), 4 * scale);
+        (needle.X, needle.Y) = (middle, middle);
+        (needle.StrokeColor, needle.StrokeWidth) = (Ink, 1.5f * scale);
+        const float wide = 7.6f, high = 12.5f, rim = 1.3f;                  // of one digit
+        float left = middle - 2 * wide, top = middle + 15 - high / 2;
+        Box(left - rim, top - rim, 4 * wide + 2 * rim, high + 2 * rim, 2, Color("chrome"));
+        for (int i = 0; i < 4; i++) Box(left + i * wide + .25f, top, wide - .5f, high, 0, Ink);
+        Disc(dial, middle, 12 * scale, Ink);
+        Disc(dial, middle, 8 * scale, Color("chrome"));
+        for (int i = 0; i < 4; i++) dial.AddChild(_digits[i] = Centered("0", 13, Microsoft.Xna.Framework.Color.White, (left + (i + .5f) * wide, top + high / 2)));
+        _shownHeight = 0;
+        return needle;
+
+        (float X, float Y) At(float degrees, float r) => (middle + MathF.Cos(MathHelper.ToRadians(degrees)) * r, middle - MathF.Sin(MathHelper.ToRadians(degrees)) * r);
+        void Box(float x, float y, float width, float height, float round, Color color) => dial.AddChild(new RectangleRuntime { X = x, Y = y, Width = width, Height = height, IsFilled = true, FillColor = color, StrokeWidth = 0, CornerRadius = round });
+        static TextRuntime Centered(string text, int size, Color color, (float X, float Y) at)
+        {
+            var t = Text(text, size, color);
+            (t.XOrigin, t.YOrigin, t.X, t.Y) = (HorizontalAlignment.Center, VerticalAlignment.Center, at.X, at.Y);
+            return t;
+        }
+    }
+
+    /// <summary>The needle and the digits of the height. A text is set only when its digit changes.</summary>
+    void ShowHeight()
+    {
+        _rpm.Rotation = 90 - HeightText.Needle(Height);
+        int now = HeightText.Shown(Height);
+        if (now == _shownHeight) return;
+        for (int i = 0; i < 4; i++)
+            if (HeightText.Digit(now, i) is var digit && digit != HeightText.Digit(_shownHeight, i)) _digits[i].Text = DigitNames[digit];
+        _shownHeight = now;
+    }
+
+    /// <summary>For tests: the digits of the height as they are on the screen, and the meters since the needle last passed the 0.</summary>
+    internal string HeightShown => !_heightDial ? "none" : FormattableString.Invariant($"{string.Concat(_digits.Select(d => d.Text))}, needle {MathF.Floor((90 - _rpm.Rotation) / 360 * HeightText.Around):F0}");
 
     /// <summary>For tests: the column with the keys is on screen.</summary>
     internal bool ShowsKeys => _showsKeys;
@@ -435,8 +507,8 @@ public sealed class Dashboard
 
     static float Angle(float value, float top) => From - Sweep * Math.Clamp(value / top, 0, 1);
 
-    /// <summary>What the needles point at, read back from their angles.</summary>
-    public string Shown => $"{(From - _speed.Rotation) / Sweep * _speedTop:F1} km/h {(From - _rpm.Rotation) / Sweep * _rpmTop:F0} rpm {_gear.Text}";
+    /// <summary>What the needles point at, read back from their angles. In the plane its height in place of the rpm, which its needle alone doesn't tell.</summary>
+    public string Shown => $"{(From - _speed.Rotation) / Sweep * _speedTop:F1} km/h {(_heightDial ? $"{Height:F0} m" : $"{(From - _rpm.Rotation) / Sweep * _rpmTop:F0} rpm")} {_gear.Text}";
 
     /// <summary>At the beginning of a frame, before anything is drawn: draws what stands still into its picture again, if it changed or the size did. size: of the picture that it will be shown in.</summary>
     public void Keep(Point size)
@@ -558,7 +630,8 @@ public sealed class Dashboard
         }
         if (car.Heading != _shownNorth) North(car.Heading);
         _speed.Rotation = Angle(MathF.Abs(car.Speed) * 3.6f, _speedTop);
-        _rpm.Rotation = Angle(_plane ? Height : car.Rpm, _rpmTop);
+        if (_heightDial) ShowHeight();
+        else _rpm.Rotation = Angle(car.Rpm, _rpmTop);
         _gas.Rotation = Angle(gas, 1);
         bool lit = !_plane && (gas <= 0 || gas < Low && time.TotalGameTime.TotalSeconds % 1 < .6);
         if (_lamp.Visible != lit) (_lamp.Visible, _lampText.Color) = (lit, lit ? Microsoft.Xna.Framework.Color.White : Color("yellow"));

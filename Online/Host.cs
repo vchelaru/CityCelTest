@@ -17,8 +17,9 @@ public sealed class Host : Party
     const double PacketsPerSecond = 150, MessagesPerSecond = 200, Burst = 500;
 
     /// <summary>nonce: of the question. who: of the program there, which it keeps.</summary>
-    sealed class Guest(Link link, ulong nonce, ulong who, int number, string name, ushort version)
+    sealed class Guest(Link link, ulong nonce, ulong who, int number, string name, ushort version, Same has)
     {
+        public readonly Same Has = has;
         public readonly ushort Version = version;
         public readonly Link Link = link;
         public readonly ulong Nonce = nonce, Who = who;
@@ -51,7 +52,7 @@ public sealed class Host : Party
     /// <summary>For the recording: who asked, and what the answer was.</summary>
     public Action<string>? Log { get; set; }
 
-    /// <summary>What a newcomer must have the same of. Those who are there hear of a change.</summary>
+    /// <summary>What this city is made of. A newcomer hears of it, and those who are there of a change: who has another one plays too.</summary>
     public Same Same
     {
         get => _same;
@@ -238,7 +239,6 @@ public sealed class Host : Party
         if ((!home || code != "") && code != Plain(Code)) { Refuse(Why.Code, nonce, from); return; }
         if ((Array.Find(_guests, Asked) ?? _asking.Find(Asked)) is not { } guest)
         {
-            if (files != _same.Files) { Refuse(Why.Files, nonce, from, new(files)); return; }
             _asking.RemoveAll(g => g.Who == who || Now - g.Link.Heard > Quiet);
             // who comes back gets the old place. Then one that is free, and one of somebody who is silent
             int n = Array.FindIndex(_guests, g => g?.Who == who);
@@ -247,8 +247,8 @@ public sealed class Host : Party
             if (n < 0 || _asking.Count >= MostAsking) { Refuse(Why.Full, nonce, from); return; }
             var to = new SocketAddress(from.Family, from.Size);
             from.Buffer.Span[..from.Size].CopyTo(to.Buffer.Span);
-            _asking.Add(guest = new(new Link(Wire, to, BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8))) { Heard = Now }, nonce, who, n, name, version));
-            Note("join let in", from, $"code={(home ? "not needed" : "right")} version={version} build={built.Commit:x8}@{built.Time}");
+            _asking.Add(guest = new(new Link(Wire, to, BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8))) { Heard = Now }, nonce, who, n, name, version, new(files)));
+            Note("join let in", from, $"code={(home ? "not needed" : "right")} version={version} build={built.Commit:x8}@{built.Time}{(files != _same.Files ? $" differs={_same.Differs(new(files))} here={_same} there={new Same(files)}" : "")}");
         }
         var w = new Writer(_reply);
         w.Byte((byte)Packet.Welcome);
@@ -268,7 +268,7 @@ public sealed class Host : Party
     /// <summary>A code as it is compared: typed in small letters, with or without the dash.</summary>
     internal static string Plain(string code) => new([.. code.ToUpperInvariant().Where(char.IsAsciiLetterOrDigit)]);
 
-    void Refuse(Why why, ulong nonce, SocketAddress to, Same has = default, string more = "")
+    void Refuse(Why why, ulong nonce, SocketAddress to, string more = "")
     {
         if (Math.Floor(Now) != _second) (_second, _refused) = (Math.Floor(Now), 0);
         if (_refused++ >= Answers) return;
@@ -276,10 +276,9 @@ public sealed class Host : Party
         w.Byte((byte)Packet.Refuse);
         w.Long(nonce);
         w.Byte((byte)why);
-        if (why == Why.Files) w.Long(_same.Files);                      // older games don't read on
-        if (why is Why.Version or Why.Files) { w.Short(Speaks.Version); Built.Write(ref w); w.Short(Speaks.Oldest); }
+        if (why == Why.Version) { w.Short(Speaks.Version); Built.Write(ref w); w.Short(Speaks.Oldest); }
         Wire.Send(w.Written, to);
-        Note("join refused", to, why == Why.Files ? $"why={why} differs={_same.Differs(has)} here={_same} there={has}" : $"why={why}{more}");
+        Note("join refused", to, $"why={why}{more}");
     }
 
     /// <summary>It has answered the Welcome, so it is where it says.</summary>
@@ -293,7 +292,7 @@ public sealed class Host : Party
             Leaves(n);
         }
         _guests[n] = guest;
-        All[n] = new(n, Clean(guest.Name, n), guest.Version);
+        All[n] = new(n, Clean(guest.Name, n), guest.Version) { Has = guest.Has };
         for (int i = 0; i < Players; i++)
             if (All[i] is { } other)
             {

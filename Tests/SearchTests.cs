@@ -82,7 +82,7 @@ public class SearchTests
         old[17]--;
         wire.In.Enqueue((old, At("192.168.1.33")));
         search.Step(.1);
-        Assert.Equal(["Victor's game, 1 of 6 players: ", "Ben's game, 1 of 6 players: another version", "Cleo's game, 6 of 6 players: full", "Dora's game, 1 of 6 players: host's is older"],
+        Assert.Equal(["Victor's game, 1 of 6 players: ", "Ben's game, 1 of 6 players: ", "Cleo's game, 6 of 6 players: full", "Dora's game, 1 of 6 players: host's is older"],
             search.Games.Select(g => $"{NearbyGames.Title(g)}: {NearbyGames.Reason(g)}"));
         Assert.Equal(At("192.168.1.30", 47800), search.Games.First().At);
         search.Step(20);                                                 // they are silent
@@ -127,26 +127,25 @@ public class SearchTests
         (r.Byte(), r.Long(), r.Long(), r.Short(), r.Long(), r.Byte(), r.Byte()).ToString();
         Assert.Equal(("Victor", true, Build.Size + 2), (r.Text(Party.LongestName), r.Ok, r.Left));
         wire.In.Enqueue((answer, At("192.168.1.30")));
-        wire.In.Enqueue((Answer(new Host(hosts, new(1), "Old") { Home = House }, hosts, question, 1)[..^(Build.Size + 2)], At("192.168.1.31")));       // the new one reads the old answer
+        wire.In.Enqueue((Answer(new Host(hosts, new(1), "Old") { Home = House, Speaks = new(18, 18) }, hosts, question, 1)[..^(Build.Size + 2)], At("192.168.1.31")));       // the new one reads the old answer
         search.Step(.1);
-        Assert.Equal([$"Victor {Later} Files", "Old  Files"], search.Games.Select(g => $"{g.Name} {g.Built} {g.Not}"));
+        Assert.Equal([$"Victor {Later} None", "Old  Version"], search.Games.Select(g => $"{g.Name} {g.Built} {g.Not}"));
 
         foreach (bool old in new[] { false, true })
         {
             var asks = new Line();
-            var joining = new Joining(asks, At("192.168.1.20"), "", OnlineTests.Files, "Ann", 7);
+            var joining = new Joining(asks, At("192.168.1.20"), "", OnlineTests.Files, "Ann", 7, default, new(18, 18));
             joining.Step(1);
             hosts.Out.Clear();
             hosts.In.Enqueue((asks.Out[0], At("192.168.1.40")));
             host.Step(2);
             var refuse = hosts.Out.Single(p => p[0] == (byte)Packet.Refuse);
-            r = new Reader(refuse);                                      // the old one reads the new answer: the files when there are 8 bytes or more
+            r = new Reader(refuse);                                      // the old one reads the new answer
             (r.Byte(), r.Long()).ToString();
-            Assert.Equal((Why.Files, true, 1ul), ((Why)r.Byte(), r.Left >= sizeof(ulong), r.Long()));
+            Assert.Equal((Why.Version, Same.Version, Later), ((Why)r.Byte(), r.Short(), Build.Read(ref r)!.Value));
             asks.In.Enqueue((old ? refuse[..^(2 * sizeof(ushort) + Build.Size)] : refuse, At("192.168.1.20")));
             joining.Step(3);
-            Assert.Equal(Why.Files, joining.Over);
-            Assert.Equal(new Same(1), joining.HostHas);
+            Assert.Equal(Why.Version, joining.Over);
             Assert.Equal(old ? null : (Later, Same.Version), joining.HostRuns);
         }
     }

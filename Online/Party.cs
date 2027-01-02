@@ -44,7 +44,7 @@ public enum Why : byte { None, Code, Version, Files, Full, NoAnswer, Lost, Close
 /// <summary>Something that a player did. Old: before this computer was there. Order: grows with each that comes, and the host's messages come in the same order everywhere.</summary>
 public readonly record struct Happening(int From, Kind Kind, byte[] Data, bool Old, long Order = 0);
 
-/// <summary>What both computers must have the same of.</summary>
+/// <summary>What both computers should have the same of. If not, they play together all the same, but a road, a hill or a house may be elsewhere for one of them.</summary>
 /// <param name="Files">Hashes of the parts of the world, a few bits of each, so that both sides can say which one differs. See Of.</param>
 public readonly record struct Same(ulong Files)
 {
@@ -99,6 +99,8 @@ public sealed class Player(int number, string name, ushort version = Same.Versio
 {
     /// <summary>The network version of the game there.</summary>
     public ushort Version => version;
+    /// <summary>At the host: what the world of that player is made of.</summary>
+    public Same? Has { get; init; }
     /// <summary>What came behind the last pose that this game doesn't know, from a newer one: no more than Party.MostRest bytes. A host passes it on with the pose.</summary>
     internal byte[] Rest = [];
     public int Number => number;

@@ -28,7 +28,7 @@ public class FlyTests
         Assert.InRange(Of(Line("nothing:"), @"climbs ([-\d.]+)"), -1, 1);
         Assert.InRange(Of(Line("Down brakes:"), @"([\d.]+) m/s"), 0, .5f);
         Assert.Contains("fades (0, False", Line("Down brakes:"));
-        Assert.InRange(Of(Line("dial:"), @"(-?\d+) rpm [^;]*;") - Of(Line("dial:"), @"; (-?\d+) over the sea"), -2, 2);
+        Assert.InRange(Of(Line("dial:"), @"km/h (-?\d+) m [^;]*;") - Of(Line("dial:"), @"; (-?\d+) over the sea"), -2, 2);
         Assert.EndsWith("free", Line("G back: flies False"));
         Assert.Contains("flies True", Line("X: flies"));
         Assert.Contains("hints RT, LT, Left stick, Right stick, X", Line("RT:"));
@@ -54,5 +54,14 @@ public class FlyTests
         foreach (string step in new[] { "plane", "after the fade" }) Assert.Equal("flies True, steams False, blinks False, dial False, " + kept, said[step]);
         foreach (string step in new[] { "back on the ground", "back from the air", "back with R" }) Assert.Equal("flies False, steams True, blinks True, dial True, " + kept, said[step]);
         Assert.Equal("True", said["a last hit is shown before"]);
+    }
+
+    [Fact]
+    public void The_dial_of_the_height_goes_around_and_its_digits_show_all_of_it()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 400,0", here: false);
+        var (text, code) = f.Draw(["fly-dial", Environment.GetEnvironmentVariable("PICTURES") ?? ""]);
+        Assert.True(code == 0, text);
+        Assert.Equal(["120: 0120, needle 120", "640: 0640, needle 140", "2350: 2350, needle 350"], text.Split('\n'));
     }
 }

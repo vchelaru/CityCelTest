@@ -231,6 +231,21 @@ public class PictureTests
             "in the list after: frames, frames", "read: 1 flickers when I brake, 2 -, 3 BO, 4 -", "citycli mark: note: flickers when I brake / note: BO"], text.Split('\n'));
     }
 
+    /// <summary>
+    /// The user: "Fix this spillover": in a small window the line under the name on Join a game ran beyond the window's edge.
+    /// Gum wraps a text by the font of its size and draws it with the font for the window's size, which is wider at some sizes: 800 x 500 on macOS.
+    /// </summary>
+    [Fact]
+    public void No_text_of_a_window_of_Esc_is_drawn_wider_than_the_window()
+    {
+        using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
+        var (text, code) = f.Draw("window-text", Environment.GetEnvironmentVariable("WINDOW_TEXT_PICTURES") ?? "");
+        Assert.True(code == 0, text);
+        var all = text.Split('\n').SelectMany(l => l.Split(": ", 2)[1].Split(" | ").Select(t => (Where: l.Split(": ")[0], Text: t[..t.LastIndexOf(' ')], Over: int.Parse(t[(t.LastIndexOf(' ') + 1)..])))).ToList();
+        Assert.Equal(["612 x 460", "612 x 460", "800 x 500", "800 x 500", "1600 x 900", "1600 x 900", "1280 x 720", "1280 x 720"], all.Where(t => t.Text == "No game foun").Select(t => t.Where));          // the short line and the long one of macOS
+        Assert.True(all.All(t => t.Over <= 0), text);
+    }
+
     /// <summary>The user: "I feel like on resize we lose our 0.5". It was kept: half of a window of 3816 x 2080 is 1908 x 1040, which looks sharp. The scene stays at half the window, however it got its size.</summary>
     [Fact]
     public void A_window_of_another_size_keeps_the_sharpness_that_was_chosen()
@@ -290,18 +305,16 @@ public class PictureTests
             "behind it: map True, destination none, car stands, hint D-pad: choose     A: do it     B: resume"], text.Split('\n'));
     }
 
-    /// <summary>A pull while the game runs changes its files, and it still plays in the world from before. For a picture of the list: the command "same-world" with a folder, see Program.cs.</summary>
+    /// <summary>A pull while the game runs changes its files, and it still plays in the world from before. For a picture of the notes: the command "same-world" with a folder, see Program.cs.</summary>
     [Fact]
-    public void A_game_says_what_its_world_is_made_of_and_joins_no_other()
+    public void A_game_says_what_its_world_is_made_of_and_plays_with_another_with_a_note()
     {
         using var f = new Folder("hub Alpha A町 at 100,50\nroad Main main 0,0 -> 120,0", here: false);
         var (text, code) = f.Draw("same-world");
         Assert.True(code == 0, text);
-        // the host there is of a commit a day later
-        string says = $"Your version: {Built.Line} | Host version: {Built.Says(Built.Here with { Time = Built.Here.Time + 86400, Commit = 0x43f7fbc4 }, Online.Same.Version)} | Yours is older. Update this computer.";
-        Assert.Contains(" · 43f7fbc4 · net ", says);
-        Assert.Equal(["other ends of lines, H: nothing", "changed on disk: nothing", "H: text,land", $"list: Victor's game, 1 of {Online.Party.Players} players (yours is older)", $"chosen: {says}", $"at the address: {says}",
-            "worlds recorded: 2, the last one is this: True", "search found: True", "join failed: True"], text.Split('\n'));
+        const string note = "another version of the game. Some things may look different";
+        Assert.Equal(["other ends of lines, H: nothing", "changed on disk: nothing", "H: text,land", $"list: Victor's game, 1 of {Online.Party.Players} players ()", $"the guest reads: Victor has {note}",
+            $"the host reads: Ann is here, with {note}", "the host reads: Ben is here", "worlds recorded: 2, the last one is this: True", "search found: True", "the host has another: True"], text.Split('\n'));
     }
 
     /// <summary>For a picture of each page: the command "join" with "keys" or "pad" and a folder, see Program.cs. Two of its waits take their time: a host that doesn't answer is asked for 6 s.</summary>

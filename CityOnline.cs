@@ -251,7 +251,7 @@ public sealed partial class CityGame
     {
         if (_hostHas is not { } host || Made() is var here && host == here) return;
         Tell($"online other world differs={here.Differs(host)} here={here} there={host}");
-        Notify("The host's city has changed. Get the same files, then join again");
+        Notify("The host's city has changed. Some things may look different");
     }
 
     /// <summary>Whoever is said to be farther away than this isn't there.</summary>
@@ -341,7 +341,8 @@ public sealed partial class CityGame
         {
             LeavePlane();
             _arrives = _lightning.Told = _skyIsNew = true;
-            _hostHas = Made();                                           // or it would have refused
+            _hostHas = ((Joining)party).HostHas ?? Made();
+            _toldOther = false;
             _hazePanel.Open = _cloudPanel.Open = false;
             ShareTraffic();
             AllWhole();
@@ -355,6 +356,11 @@ public sealed partial class CityGame
             Repaint(_scene.Palette);                                     // the car has another color here
         }
         while (party.Next(out var h)) Happens(h);
+        if (!_toldOther && party is Joining { Joined: true } && party[0] is { } hosting)
+        {
+            _toldOther = true;
+            if (Differs(hosting, _hostHas)) Notify($"{hosting.Name} has another version of the game. Some things may look different", $"the host has another version differs={Made().Differs(_hostHas!.Value)}", LongNote);
+        }
         if (party is Host && _partyTime >= _skyAt)
         {
             _skyAt = _partyTime + SkyEach;
@@ -369,6 +375,12 @@ public sealed partial class CityGame
 
     /// <summary>For the recording: which game the host has.</summary>
     static string HostSays(Joining to) => to.HostRuns is var (build, net) ? $"hostbuild={build.Commit:x8}@{build.Time} hostversion={net}" : "hostbuild=none";
+
+    const float LongNote = 9;                                            // s
+    bool _toldOther;                                                     // whether the host has another version: once in each game
+
+    /// <summary>That player's game speaks another network version, or its world is made of something else.</summary>
+    bool Differs(Online.Player player, Same? has) => player.Version != Same.Version || has is { } world && world != Made();
 
     const float CarApart = 7;                                            // m from the middle of one car to the next
 
@@ -392,7 +404,9 @@ public sealed partial class CityGame
             case Kind.Comes:
                 if (h.From != Me && _party[h.From]?.Version is { } version && version != Same.Version) Tell($"online player={h.From} version={version} here={Same.Version}");
                 if (h.Old || h.From == Me) break;
-                Notify($"{name} is here", $"player {h.From + 1} is here");
+                if (_party is Host && _party[h.From] is { } guest && Differs(guest, guest.Has))
+                    Notify($"{name} is here, with another version of the game. Some things may look different", $"player {h.From + 1} is here with another version", LongNote);
+                else Notify($"{name} is here", $"player {h.From + 1} is here");
                 _shared?.Tell(h.From);
                 TellFires(h.From);
                 break;

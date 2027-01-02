@@ -125,6 +125,18 @@ static class Panels
     public static string PaperMoney(string text, int size) => text.Contains('¥')
         ? Amount.Replace(text, $"[Color=0x{Seal.R:X2}{Seal.G:X2}{Seal.B:X2}][Font={RoundFont}][FontSize={(int)MathF.Round(size * AmountLarger)}]$0[/FontSize][/Font][/Color]") : text;
 
+    /// <summary>
+    /// How wide the widest line of a text is drawn, and at which scale of its font. Gum wraps and measures a text with the font of its size,
+    /// but draws it with the font that it makes for the size of the window, whose letters are a little wider or narrower: a line that fits by Gum's width can end outside.
+    /// </summary>
+    public static (float Width, float Scale) Drawn(TextRuntime text)
+    {
+        var shown = (RenderingLibrary.Graphics.Text)text.RenderableComponent;
+        float scale = ((RenderingLibrary.Graphics.IText)shown).FontScale;
+        if (scale == text.FontScale || shown.BitmapFont is not { } font) return (shown.WrappedTextWidth, scale);          // its own font is drawn
+        return (shown.WrappedText.Select(l => font.MeasureString(l.TrimEnd())).DefaultIfEmpty().Max() * scale, scale);
+    }
+
     public static TextRuntime Text(int size, Color color, string text = "") => new()
     {
         Font = Latin, IsBold = true, FontSize = size, Color = color, Text = text,
