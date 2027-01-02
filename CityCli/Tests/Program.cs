@@ -2857,6 +2857,7 @@ static string Join(string with, string? folder, string size)
         void Write(string text) { foreach (char c in text) Letter(c); }
         string victor = $"Victor's game, 1 of {Online.Party.Players} players", ben = $"Ben's game, {Online.Party.Players} of {Online.Party.Players} players";
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+        float exit = game.Pause.Middle("Exit").Y;
         using (var host = new Hosted(new(new ThreeGames(new Online.UdpWire(at)), same, "Victor", "ACDEFGHJ") { Home = new([], []) }))
         {
             Click("Join a game");
@@ -2870,7 +2871,7 @@ static string Join(string with, string? folder, string size)
             Click("");
             Say("the box again");
             Write("Q");
-            Click("Back", 12);                                                           // where Exit will be, and not the gap above it
+            Click("Back", Math.Clamp(exit - game.Pause.Middle("Back").Y, -24, 24));             // on the part of it where Exit comes to lie
             Say($"Back, name {me.Typed[PauseMenu.Name].Length} letters");
             Again("Back");
             Click("Join a game");
@@ -4856,6 +4857,22 @@ static string TitleScreen(string with, string? folder)
         To("Free Mode");
         On();
         lines.Add($"Free Mode: {game.Pause.Seen}, {Mode()}");
+        int own = game.Driven;
+        void Car(string mode)
+        {
+            for (int i = 0; i < 3; i++) game.RunOneFrame();
+            string was = game.Driven == own ? "the own car" : "another car";
+            Push(Microsoft.Xna.Framework.Input.Buttons.X, Microsoft.Xna.Framework.Input.Keys.G);
+            bool opens = game.CarsOpen;
+            if (opens)
+            {
+                Push(Microsoft.Xna.Framework.Input.Buttons.DPadRight, Microsoft.Xna.Framework.Input.Keys.D);
+                On();
+            }
+            for (int i = 0; i < 3; i++) game.RunOneFrame();
+            lines.Add($"{(pad ? "X" : "G")} in {mode}: {was}, {(opens ? "the cars" : "nothing")}, {(game.Driven == own ? "the own car" : "another car")}, hint {game.Dashboard.Hints.Split(", ").Contains(pad ? "X" : "G")}");
+        }
+        if (with != "mouse") Car("Free Mode");
         if (with == "mouse") PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
         else Push(Microsoft.Xna.Framework.Input.Buttons.Start, Microsoft.Xna.Framework.Input.Keys.Escape);
         if (with != "mouse") lines.Add($"Esc: {Rows()}");
@@ -4888,6 +4905,7 @@ static string TitleScreen(string with, string? folder)
             Esc();
             Picture("esc-story");
             game.Pause.Show(false);
+            Car("Story Mode");
         }
         game.Story.Leave();
         game.RunOneFrame();

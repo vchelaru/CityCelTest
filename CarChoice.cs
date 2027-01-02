@@ -8,6 +8,7 @@ public sealed partial class CityGame
 {
     readonly List<(string File, CarValues Values)> _cars = new();
     int _driven;                             // which of them
+    int _first;                              // the one that a game begins with, which is the player's own in Story Mode
     CarMenu _carMenu = null!;
     CarPictures _carPictures = null!;
 
@@ -20,6 +21,7 @@ public sealed partial class CityGame
         foreach (var f in CityFiles.Cars()) _cars.Add((f, Load(f, CarValues.Parse) ?? throw new FormatException(_problem)));
         _driven = _cars.FindIndex(c => c.File == $"cars/{name}.txt");
         if (_driven < 0) throw new FormatException($"there is no cars/{name}.txt");
+        _first = _driven;
         return _cars[_driven].Values;
     }
 
@@ -59,7 +61,7 @@ public sealed partial class CityGame
     bool ChooseCar(KeyboardState keys, KeyboardState last)
     {
         bool was = _carMenu.Open;
-        bool asks = keys.IsKeyDown(Keys.G) && last.IsKeyUp(Keys.G) || _push.X;
+        bool asks = !_storyMode && (keys.IsKeyDown(Keys.G) && last.IsKeyUp(Keys.G) || _push.X);          // in the story only a quest gives another car
         if (!was && Flies) return false;
         if (!was && asks && EventOff(Online.Held.Car)) return false;          // the car that somebody came in stays
         if (asks || was && _push.B) ShowCars(!was);

@@ -46,7 +46,7 @@ static class QuestFacts
                 bool Would(QuestTerms terms) => terms.Would(_ => damage, _ => can);
                 string here = quest.Opens is { } own && !Would(own.Terms) ? "doesn't begin" : refuses.Find(r => Would(r.Terms)) is { } no ? $"refused: {no.Line}" : "begins";
                 var open = others.Where(q => q != quest && Would(q.Opens!.Terms)).Select(q => $"{q.Quest.Name} at {q.Opens!.Spot.Name} ({q.Opens.Text})").ToList();
-                lines.Add(FormattableString.Invariant($"damage {damage} %, {(can ? "with" : "without")} the money for the repair: {here}{(open.Count > 0 ? $". Waiting: {string.Join("; ", open)}" : "")}"));
+                lines.Add(FormattableString.Invariant($"damage {damage} %, {(can ? "with" : "without")} the money for the repair: {here}{(open.Count > 0 ? $"   waiting: {string.Join("; ", open)}" : "")}"));
             }
         return string.Join('\n', lines);
     }
