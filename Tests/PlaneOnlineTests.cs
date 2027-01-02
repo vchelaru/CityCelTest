@@ -2,6 +2,7 @@ using System.Numerics;
 using CarPhysics;
 using CityCelTest;
 using Online;
+using PlanePhysics;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -80,5 +81,68 @@ public class PlaneOnlineTests(ITestOutputHelper output)
         Assert.InRange(jump, speed / 60 * .8f, speed / 60 * 1.6f);
         Assert.InRange(off, 0, 1.5f);
         Assert.InRange(Vector2.Distance(car.State.InWorld, new(0, -30)), 0, .5f);                       // nothing of it touched the car below
+    }
+
+    /// <summary>A house whose wall is at x = 0, 60 m wide and 20 m high.</summary>
+    sealed class House : IWorld
+    {
+        public (float Height, Surface Surface) GroundAt(Vector2 p) => (0, Surface.Grass);
+        public Vector2 PushOut(Vector2 c, float r) => PushOut(c, r, 0);
+        public Vector2 PushOut(Vector2 c, float r, float height)
+        {
+            if (height > 20) return default;
+            var d = c - Vector2.Clamp(c, new(0, -30), new(40, 30));
+            return d == Vector2.Zero ? new(-r - c.X, 0) : d.Length() < r ? d / d.Length() * (r - d.Length()) : default;
+        }
+    }
+
+    /// <summary>A plane flies into a house at 50 m/s. Its computer tells that it is away so many seconds before, and the others, close by or far off and with a delay, never see it touch the house.
+    /// Then it stands 3 km away, at once. third: a second guest looks, to whom it comes by way of the host.</summary>
+    [Theory]
+    [InlineData(.05, .2, 30, false), InlineData(.1, .2, 30, false), InlineData(.1, .2, 800, false), InlineData(.1, 0, 30, false)]
+    [InlineData(.05, .2, 30, true), InlineData(.1, .2, 30, true), InlineData(.1, 0, 800, true)]
+    public void Nobody_sees_it_hit_a_house_and_it_never_glides_to_its_new_place(double lag, double before, float watcher, bool third)
+    {
+        var net = new OnlineTests.Net(lag, .01, .02);
+        var host = new Host(net.Wire(1), OnlineTests.Files, "");
+        var flies = OnlineTests.Join(net, host, 2);
+        var looks = third ? OnlineTests.Join(net, host, 3) : null;
+        for (; !flies.Joined || looks is { Joined: false } || net.Now < .5; net.Now += .02) { host.Step(net.Now); flies.Step(net.Now); looks?.Step(net.Now); }
+        Party sees = looks is { } l ? l : host;
+        OtherCars? others = null;
+        var car = new Car(Kei, new House(), World) { Things = new Movables([], Things.Kinds), Stepped = _ => others!.Move() };
+        car.Place(new(-watcher, -60), 0);
+        others = new(sees, car);
+        const float speed = 50, hits = 3;
+        double began = net.Now, was = net.Now;
+        float nose = PlaneValues.Cessna172.Parts.Max(p => p.At.X);
+        Pose Told(double t) => t > hits + .6
+            ? new Pose(-3000, 500, 0, 1, 0, 0, default, default, 0, 0, 0, default, 0, false, 2) { Flies = true }
+            : new Pose(-nose + speed * (Math.Min(t, hits) - hits), 0, 10, 0, 0, 0, default, t < hits ? new(speed, 0, 0) : default, 0, 0, 1, default, 0, false, 1) { Flies = true, Away = t > hits - before };
+        double deepest = -1e9, seenLast = 0, back = 0;
+        for (; net.Now < began + 6; net.Now += 1 / 60.0)
+        {
+            double t = net.Now - began;
+            host.Step(net.Now);
+            flies.Step(net.Now);
+            looks?.Step(net.Now);
+            flies.Drives(Told(t));
+            others.Begin(was);
+            car.Advance(default, net.Now - was);
+            was = net.Now;
+            sees.Drives(new(-watcher, -60, 0, 0, 0, 0, default, default, 0, 0, 0, default, 0, false, 0));
+            if (looks != null) host.Drives(new(-900, -60, 0, 0, 0, 0, default, default, 0, 0, 0, default, 0, false, 0));
+            if (t < 1 || others.Seen(flies.Number) is not { } seen) continue;
+            if (seen.Put == 1) (deepest, seenLast) = (Math.Max(deepest, seen.X + nose), t);
+            else
+            {
+                if (back == 0) back = t;
+                Assert.InRange(Math.Abs(seen.X + 3000) + Math.Abs(seen.Y - 500), 0, .1);
+            }
+            Assert.True(seen.Put == 2 || seen.X < 1, $"between the two places at {t:F2}: {seen}");
+        }
+        output.WriteLine($"seen last {seenLast - hits:F2} s after the hit, its nose {deepest:F1} m from the wall, back after {back - hits:F2} s");
+        Assert.InRange(deepest, -60, 0);
+        Assert.InRange(back, hits + .6, hits + 1.2);
     }
 }
