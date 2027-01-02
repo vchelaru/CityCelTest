@@ -202,6 +202,15 @@ public class JobTests
     }
 
     [Theory]
+    [InlineData("2000 and 400 per 100 m", "¥2,000 + ¥400 per 100 m")]
+    [InlineData("1500", "¥1,500")]
+    public void An_offer_says_the_pay_as_its_row_has_it(string pay, string offered)
+    {
+        var quest = Book(Job.Replace("2000 and 400 per 100 m", pay)).InOrder.Single(q => q.Quest.Name == "job");
+        Assert.Equal(offered, quest.Rows.Select(r => r.Action).OfType<QuestActions.Pay>().Single().Offered);
+    }
+
+    [Theory]
     [InlineData("2000 and 400 per 100 m", "much", "'much' is no pay")]
     [InlineData("the Old Mill", "the Extraordinarily Long Name", "the name of the customer has 29 letters")]
     [InlineData(",,say one of,Ida,To {customer}!\n", ",nowhere,say one of,Ida,To {customer}!\n", "there is no place 'nowhere'")]

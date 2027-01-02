@@ -100,7 +100,7 @@ public sealed partial class CityGame
         _story.Play(quest, from);
     }
 
-    /// <summary>A quest that waits could begin: a page says what it is, what it pays and what it needs, and asks. One that refuses says why instead.</summary>
+    /// <summary>A quest that waits could begin: a page says its title and its pay, and asks Yes or No. One that refuses says why instead.</summary>
     internal void Offer(PlayedQuest quest)
     {
         if (Together)
@@ -113,24 +113,15 @@ public sealed partial class CityGame
         var lines = refuses ? [] : OfferLines(quest);
         Session?.Note(FormattableString.Invariant($"quest offered={quest.Quest.Name} damage={DamagePercent} refuses={(refuses ? 1 : 0)} ms={System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds:F0}"));
         if (refuses) { PlayQuest(quest); return; }
-        _pause.Ask(quest.Quest.Title, lines, [("Accept", () => PlayQuest(quest))], () =>
+        _pause.Ask(quest.Quest.Title, lines, [("Yes", () => PlayQuest(quest))], () =>
         {
             Session?.Note($"quest declined={quest.Quest.Name}");
             _story.Decline(quest);
-        }, "Not now");
+        }, "No");
     }
 
-    List<string> OfferLines(PlayedQuest quest)
-    {
-        var lines = new List<string>();
-        if (quest.Said.FirstOrDefault(s => s.Speaker != "") is { Speaker: { } who }) lines.Add($"From {who}");
-        if (quest.Quest.Steps is [var first, ..]) lines.Add(first.Text);
-        if (_story.PaysOf(quest).Sum(p => p.Yen) is > 0 and var yen) lines.Add($"Pays {Stories.Story.Money(yen)}");
-        if (quest.Rows.Select(r => r.Action).OfType<QuestActions.Refuse>().SelectMany(r => r.Terms.States).Where(s => s is { What: "damage", Over: not null }).Select(s => s.Over!.Value).DefaultIfEmpty(101).Min() is < 100 and var most)
-            lines.Add(FormattableString.Invariant($"Needs a car with less than {MathF.Ceiling(most):0} % damage"));
-        lines.Add("Not now? Stop here again when you want it.");
-        return lines;
-    }
+    /// <summary>Every offer has this form: the pay and nothing else, and no line for a quest that pays nothing.</summary>
+    internal static List<string> OfferLines(PlayedQuest quest) => quest.Rows.Select(r => r.Action).OfType<QuestActions.Pay>().Select(p => p.Offered).ToList();
 
     long _earned, _repaired;                                                    // in the quest that plays
 

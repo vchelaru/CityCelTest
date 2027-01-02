@@ -114,9 +114,9 @@ public class QuestTests
         Assert.True(told.Code == 0, told.Text);
         Assert.Equal("""
             a whole car stops at the doctor: damage 0, 0 circles, nothing plays
-            a damaged car stops there: asks Repair | From Aunt | Not now? Stop here again when you want it. | [Accept] | [Not now]
+            a damaged car stops there: asks Repair | [Yes] | [No]
             not now: closed, Offered
-            it comes back: asks Repair | From Aunt | Not now? Stop here again when you want it. | [Accept] | [Not now]
+            it comes back: asks Repair | [Yes] | [No]
             it comes back: damage 12, 0 circles, plays repair; talk Aunt: Oh dear, your car! (more)
             read: nothing plays, Done; over [Repair / Done!]
             it stops there again: damage 12, 0 circles, nothing plays
@@ -140,7 +140,7 @@ public class QuestTests
         Assert.Equal("a whole car stops at doctor with no quest finished: nothing begins, as repair waits for: damage over 40", lines[0]);
         // it was wrecked elsewhere: a line would say so if what it lost lay around it, as it never does for a player who drove there
         Assert.Matches(@"^the car stands at doctor, where repair waits for: damage over 40, with damage (4[1-9]|5\d) %$", lines[1]);
-        Assert.EndsWith("the offer: Repair | From Aunt | Not now? Stop here again when you want it. | [Accept] | [Not now]", lines[2]);
+        Assert.EndsWith("the offer: Repair | [Yes] | [No]", lines[2]);
         Assert.Equal("wait, row 4: Aunt: Oh dear, your car!", lines[3]);
     }
 
