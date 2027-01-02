@@ -5,15 +5,46 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace CityCelTest;
 
-/// <summary>StripesDx SECONDS FOLDER: StripeRun on DirectX. What the game's own helpers ask SDL and OpenGL is asked of Windows and of the swap chain here.</summary>
+/// <summary>StripesDx SECONDS FOLDER [blt]: StripeRun on DirectX. With blt the window keeps the swap chain that MonoGame makes (it copies each picture to the desktop's compositor);
+/// without, it gets one of the flip model, which hands the picture over and waits for the screen that the window is on. What the game's own helpers ask SDL and OpenGL is asked of Windows and of the swap chain here.</summary>
 static class StripesDx
 {
     [STAThread]
     static void Main(string[] args)
     {
         SetProcessDpiAwarenessContext(-4);          // per monitor, so that 2560 are 2560 px of the screen as under SDL
+        Flips = !args.Contains("blt");
         using var run = new StripeRun(double.Parse(args[0], CultureInfo.InvariantCulture), args[1]);
         run.Run();
+    }
+
+    public static bool Flips;
+
+    /// <summary>Replaces MonoGame's swap chain by one of the flip model, once, before the first picture. MonoGame offers no setting for it, so this reaches into its fields.</summary>
+    public static void Flip(GraphicsDevice device)
+    {
+        const BindingFlags inside = BindingFlags.NonPublic | BindingFlags.Instance;
+        FieldInfo chainIn = typeof(GraphicsDevice).GetField("_swapChain", inside)!, viewIn = typeof(GraphicsDevice).GetField("_renderTargetView", inside)!;
+        var d3d = (SharpDX.Direct3D11.Device)typeof(GraphicsDevice).GetField("_d3dDevice", inside)!.GetValue(device)!;
+        var context = (SharpDX.Direct3D11.DeviceContext)typeof(GraphicsDevice).GetField("_d3dContext", inside)!.GetValue(device)!;
+        var old = (SharpDX.DXGI.SwapChain)chainIn.GetValue(device)!;
+        var description = old.Description;
+        context.OutputMerger.SetRenderTargets((SharpDX.Direct3D11.RenderTargetView?)null);
+        ((IDisposable)viewIn.GetValue(device)!).Dispose();
+        old.Dispose();
+        context.Flush();
+        description.SwapEffect = SharpDX.DXGI.SwapEffect.FlipDiscard;
+        description.BufferCount = 2;
+        description.SampleDescription = new(1, 0);
+        description.Flags = SharpDX.DXGI.SwapChainFlags.None;
+        using var dxgi = d3d.QueryInterface<SharpDX.DXGI.Device>();
+        using var adapter = dxgi.Adapter;
+        using var factory = adapter.GetParent<SharpDX.DXGI.Factory>();
+        var chain = new SharpDX.DXGI.SwapChain(factory, d3d, description);
+        using var back = SharpDX.Direct3D11.Resource.FromSwapChain<SharpDX.Direct3D11.Texture2D>(chain, 0);
+        chainIn.SetValue(device, chain);
+        viewIn.SetValue(device, new SharpDX.Direct3D11.RenderTargetView(d3d, back));
+        device.SetRenderTarget(null);
     }
 
     /// <summary>Gives the window the keyboard, as SDL_RaiseWindow with SDL_FORCE_RAISEWINDOW does.</summary>

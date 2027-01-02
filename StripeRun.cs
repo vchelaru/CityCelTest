@@ -18,7 +18,7 @@ sealed class StripeRun : Game
     public const float Speed = 15, Period = 11.5f, Across = 63;
 
 #if DX
-    const string Backend = "DIRECTX";
+    static string Backend => StripesDx.Flips ? "DIRECTX FLIP" : "DIRECTX BLT";
 #else
     const string Backend = "OPENGL";
 #endif
@@ -51,6 +51,9 @@ sealed class StripeRun : Game
 
     protected override void LoadContent()
     {
+#if DX
+        if (StripesDx.Flips) StripesDx.Flip(GraphicsDevice);
+#endif
         _effect = new BasicEffect(GraphicsDevice) { VertexColorEnabled = true };
         _target = new RenderTarget2D(GraphicsDevice, Wide, High);        // reading the back buffer itself waits for the screen and made frames uneven
         _sprites = new SpriteBatch(GraphicsDevice);
