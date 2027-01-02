@@ -352,10 +352,10 @@ public class PictureTests
         var (text, code) = f.Draw("join", "mouse");
         Assert.True(code == 0, text);
         const string noName = "says Type your name first, in English letters or digits.";
-        // which row lies under the mouse after a page changes is the layout's: Exit after Back, so a second click that counted would end the game
+        // which row lies under the mouse after a page changes is the layout's: Exit after Back, so a second click that counted would end the game, and Create a race after Start, where it would open that page
         Assert.Equal([$"a game without a name: Join box 0, {noName}", $"full: Join box 0, says {Online.Party.Players} play there already.", $"the box again: Join box 0, says {Online.Party.Players} play there already.",
             "Back, name 4 letters: Main Exit", "a second click at once after Back: Main Exit, hosts False, the game goes on True", "joined: True, closed", "no address: Address box 0, says That is no address. It looks like 192.168.1.20 or 192.168.1.20:47800.", "Back: Join box 0",
-            "joined with the code: True, closed", $"Start without a name: Host box 0, {noName}", "Start: Main Resume, hosts True", "a second click at once after Start: Main Resume, hosts True, the game goes on True"], text.Split('\n'));
+            "joined with the code: True, closed", $"Start without a name: Host box 0, {noName}", "Start: Main Create a race, hosts True", "a second click at once after Start: Main Create a race, hosts True, the game goes on True"], text.Split('\n'));
     }
 
     /// <summary>Before the name is asked for, and again at Start, because it can be taken in between. The check itself leaves the port free.</summary>

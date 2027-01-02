@@ -2857,6 +2857,7 @@ static string Join(string with, string? folder, string size)
         void Write(string text) { foreach (char c in text) Letter(c); }
         string victor = $"Victor's game, 1 of {Online.Party.Players} players", ben = $"Ben's game, {Online.Party.Players} of {Online.Party.Players} players";
         PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+        float exit = game.Pause.Middle("Exit").Y;
         using (var host = new Hosted(new(new ThreeGames(new Online.UdpWire(at)), same, "Victor", "ACDEFGHJ") { Home = new([], []) }))
         {
             Click("Join a game");
@@ -2870,7 +2871,7 @@ static string Join(string with, string? folder, string size)
             Click("");
             Say("the box again");
             Write("Q");
-            Click("Back", 12);                                                           // where Exit will be, and not the gap above it
+            Click("Back", Math.Clamp(exit - game.Pause.Middle("Back").Y, -24, 24));             // on the part of it where Exit comes to lie
             Say($"Back, name {me.Typed[PauseMenu.Name].Length} letters");
             Again("Back");
             Click("Join a game");
