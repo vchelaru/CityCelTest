@@ -413,4 +413,46 @@ public class EasyPilotTests(ITestOutputHelper output)
         output.WriteLine($"{stop} of {houses}");
         Assert.True(houses > 3 && stop == houses);
     }
+
+    /// <summary>Round hills in a row along x, of this height and this far from top to top.</summary>
+    sealed class Hills(float high, float apart) : IWorld
+    {
+        public (float, Surface) GroundAt(Vector2 p) => (At(p).Height, Surface.Grass);
+        public GroundPoint GroundAt(Vector2 p, float below) => At(p);
+        GroundPoint At(Vector2 p) => new(high / 2 * (1 - MathF.Cos(p.X / apart * MathF.Tau)), Surface.Grass, new(high / 2 * MathF.Sin(p.X / apart * MathF.Tau) * MathF.Tau / apart, 0));
+        public Vector2 PushOut(Vector2 c, float r) => default;
+    }
+
+    /// <summary>
+    /// The turn is held, and the nose is pushed or pulled for a while and let go, by the keys and by the gamepad: the bank stays. High up, low, over hills that come close, and until it is slow (#90).
+    /// Before, the bank of 0.8 went back to 0 where the wheels came nearer than 8 m to the ground, and to 0.43 where pulling had made it slow.
+    /// </summary>
+    [Theory, InlineData(false), InlineData(true)]
+    public void A_held_turn_keeps_its_bank_when_the_nose_goes_up_or_down(bool gamepad)
+    {
+        (float low, float high) = (9, 0);
+        foreach (var (hills, apart, over, speed) in new[] { (0f, 600f, 800f, 40f), (0, 600, 800, 62), (0, 600, 15, 50), (30, 600, 3, 40), (30, 600, 3, 62), (30, 600, 12, 40) })
+            foreach (float nose in new[] { -1f, 1 })
+                foreach (float gas in new[] { 0f, 1 })
+                {
+                    if (hills > 0 && speed < 50 && gas == 0) continue;                  // up a hill without power it gets slow, and then banks less instead of stalling
+                    var f = Flying(new Hills(hills, apart), hills + over, speed, new(-60, 0));
+                    var keys = new PlaneKeys { Engine = gas == 1 && !gamepad ? true : null };
+                    (float least, float most) = (9, 0);
+                    f.Go(30, p =>
+                    {
+                        if (f.Time > 2) (least, most) = (Math.Min(least, -p.Latest.BankLeft), Math.Max(most, -p.Latest.BankLeft));
+                        float now = f.Time is > 2 and < 4 or > 8 and < 10 or > 15 and < 25 ? nose : 0;
+                        if (gamepad) keys.Pad = new(now, -1, gas, 0);
+                        else (keys.Nose, keys.Turn) = (now, -1);
+                        return keys.Next(Rolls(p), (float)Airplane.Step);
+                    });
+                    output.WriteLine($"hills {hills}/{apart}, {over} m over them, {speed} m/s, nose {nose}, gas {gas}: bank {least:F2} to {most:F2}");
+                    Assert.Null(f.Hit);
+                    (low, high) = (Math.Min(low, least), Math.Max(high, most));
+                }
+        output.WriteLine($"bank {low:F2} to {high:F2}");
+        Assert.InRange(low, .7f, .8f);
+        Assert.InRange(high, .7f, .9f);
+    }
 }

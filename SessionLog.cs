@@ -107,6 +107,8 @@ public sealed class SessionLog : IDisposable
         # all things, kind: what it is, at: where it lay, x, y in the world, height. Once more after ten seconds without. A replay leaves it out.
         # "world": what it is made of after the start and after H, as three numbers: text (the files of the city, the cars and the weather), land (the ravines and roads as read or made then), code (what builds the
         # world). Whoever joins needs the same three. "differs" at a search, a join or "online other world" names those that are not, with the numbers here and there.
+        # A line with ~ is the plane after the step with that number. nose, turn: the keys held, 1 up and left. pad: the same of the gamepad. stick: what came to the easy flying of it (climb, turn, power, slow). most: the bank
+        # that it may have now, asks: the one it goes for, radians, left above 0. clear: m from the wheels to the ground. So a bank that goes back says whether the key was let go or the easy flying did it.
         # A line with ! is something else that changed the car, before the step with that number: "placed" somewhere (height: of the ground there, if not 0), H, or the text files it
         # runs on from there. A file begins with "> " and its name, and each of its lines with "| ".
 
@@ -185,6 +187,13 @@ public sealed class SessionLog : IDisposable
     {
         if (e.Files.Count > 0) Uses(e.Kind, e.Files);
         else Note(e.Text.Split(" clock=")[0]);
+    }
+
+    /// <summary>The plane after the step that comes next: the car that it carries along writes its own after it.</summary>
+    public void Flies(in PlanePhysics.PlaneKeys keys, in PlanePhysics.Stick stick, in PlanePhysics.EasyPilot pilot, PlanePhysics.Airplane plane)
+    {
+        var s = plane.Latest;
+        Add(new(default, string.Create(CultureInfo.InvariantCulture, $"{_steps + 1} ~ nose={keys.Nose} turn={keys.Turn} pad={keys.Pad.Climb},{keys.Pad.Turn} stick={stick.Climb},{stick.Turn},{stick.Power},{stick.Slow} bank={s.BankLeft:F3} asks={pilot.Asks:F3} most={pilot.Most:F3} up={s.NoseUp:F3} heading={s.Heading:F3} height={s.Height:F2} clear={PlanePhysics.EasyPilot.Clear(plane, plane.Below):F2} air={plane.Air.Speed:F2} climbs={s.Velocity.Z:F2} lever={pilot.Lever:F2}\n")));
     }
 
     /// <summary>Something other than driving, which comes before the next step.</summary>

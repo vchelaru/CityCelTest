@@ -206,6 +206,7 @@ public sealed partial class CityGame
             if (plane.Latest.Height > Highest) f.Stick = f.Stick with { Climb = Math.Min(f.Stick.Climb, -.1f) };
             plane.Next(f.Pilot.Fly(plane, f.Stick, ground, dt));
             f.Steps++;
+            Session?.Flies(f.Keys, f.Stick, f.Pilot, plane);
             // what it didn't see coming, as when the stick is thrown about right before a wall: black at once, so that the picture never has it
             float sinks = 0;
             foreach (var w in plane.Wheels) sinks = Math.Max(sinks, w.Sinks);

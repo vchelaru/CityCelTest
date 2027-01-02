@@ -115,6 +115,37 @@ public sealed class SessionTests : IDisposable
         finally { (SlowFrames.Tells, SlowFrames.TellsFrom, SlowFrames.Clock) = (null, 0, Stopwatch.GetTimestamp); SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440); }
     }
 
+    /// <summary>The line of the plane says what was held, what came of it and what the easy flying allowed (#90), and the car's steps are read as before.</summary>
+    [Fact]
+    public void Each_step_of_the_plane_is_written_down_with_its_keys()
+    {
+        string path;
+        using (var log = new SessionLog(_folder))
+        {
+            path = log.Path;
+            var plane = new PlanePhysics.Airplane(PlanePhysics.PlaneValues.Cessna172, new Land());
+            plane.Place(plane.Level(50, 300), default, 300, 0);
+            var pilot = PlanePhysics.EasyPilot.Flying(.6f);
+            var keys = new PlanePhysics.PlaneKeys { Nose = -1, Turn = 1 };
+            var car = new Car(CarValues.Parse(CarText), new Land(), Handling.Parse(Rules)) { Stepped = log.Step };
+            for (int i = 0; i < 3; i++)
+            {
+                var stick = keys.Next(false, (float)Car.Step);
+                plane.Next(pilot.Fly(plane, stick, plane.Below, (float)Car.Step));
+                log.Flies(keys, stick, pilot, plane);
+                car.Advance(default, Car.Step);
+                if (i == 1) keys.LetGo();
+            }
+        }
+        var read = Session.Read(path);
+        Assert.Equal(3, read.Steps.Count);
+        Assert.Equal(3, read.Flown.Count);
+        Assert.StartsWith("1 ~ nose=-1 turn=1 pad=0,0 stick=-1,1,0,0 bank=", read.Flown[0]);
+        Assert.Contains(" asks=0.785 most=0.785 ", read.Flown[0]);
+        Assert.StartsWith("3 ~ nose=0 turn=0 pad=0,0 stick=0,0,0,0 bank=", read.Flown[2]);
+        Assert.Contains(" asks=0.000 most=0.785 ", read.Flown[2]);
+    }
+
     /// <summary>A turn, then a placement before the big jump, and the jump with another car file. Returns the steps as they were driven.</summary>
     List<SessionStep> Drive(out Session read)
     {
