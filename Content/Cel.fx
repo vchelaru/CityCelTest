@@ -1104,6 +1104,8 @@ float4 BeamWay;                     // ahead xy, slope, strength
 float BeamReach;                    // meters
 float4 CityGlow[4];                 // on the horizon: way xy, half the width of its glow, strength
 float StarLight;
+float4 StarDeep;                    // the middle of the night, see StarPlan.cs: how much of it there is, how much its stars twinkle, the glow of the band, its star light
+float3 StarBand;                    // the band of stars lies around this
 
 texture LightMap;
 sampler2D LightSampler = sampler_state
@@ -1431,6 +1433,16 @@ float4 NightSkyPS(SkyOut i) : COLOR0
         float seas = max(max(Hard(-length(m - float2(-.30, .28)), -.34), Hard(-length(m - float2(.22, .42)), -.20)), Hard(-length((m - float2(.28, -.22)) / float2(1.2, 1)), -.26));
         c.rgb = lerp(c.rgb, SkyHazed(SunColor * float3(.86, .84, .90), ray.z), seas * front);
     }
+    if (StarDeep.z > .001)
+    {
+        // the band of stars: a glow that is widest and brightest in some stretches, with a dark lane in it
+        float3 along = normalize(cross(StarBand, float3(0, 0, 1)));
+        float across = dot(ray, StarBand), u = atan2(dot(ray, cross(along, StarBand)), dot(ray, along));
+        float wide = .17 + .05 * sin(u * 5 + 1) + .03 * sin(u * 13), x = across / wide, glow = saturate(1 - x * x);
+        float lane = saturate(1 - abs(across - .025 - .03 * sin(u * 9)) / (wide * .3));
+        glow *= glow * (.8 + .2 * sin(u * 9 + across * 14)) * (1 - .55 * lane * lane);
+        c.rgb += float3(.050, .045, .110) * glow * StarDeep.z * (1 - SkyVeil(ray.z)) * saturate(ray.z * 5 - .25);
+    }
     float2 way = normalize(ray.xy);
     // a low band behind each town that thins out to both sides, in two flat steps
     float high = 0;
@@ -1446,20 +1458,26 @@ float4 NightSkyPS(SkyOut i) : COLOR0
     return c;
 }
 
+// At.z: over .5 a bright one with a glint, whose square is three times as large as its disc
 float4 StarPS(DotOut i) : COLOR0
 {
-    return float4(i.Color.rgb, 0) * i.Color.a * saturate((1 - length(i.At.xy)) * 2);
+    float d = length(i.At.xy);
+    float2 a = abs(i.At.xy);
+    float glint = max(saturate((.34 - d) * 6), saturate(1 - d) * saturate(1 - min(a.x, a.y) * 10) * .7);
+    return float4(i.Color.rgb, 0) * i.Color.a * (i.At.z > .5 ? glint : saturate((1 - d) * 2));
 }
 
-// position: the way to it
+// position: the way to it. color.a: where it is in its twinkling. info.w: 0 a star of every night, 1 one of the deep night, 2 one of those with a glint
 DotOut StarVS(float3 position : POSITION0, float4 color : COLOR0, float4 info : TEXCOORD0)
 {
     DotOut o;
     o.Clip = ToClip(position * 7000);
     o.Clip.xy += info.xy * info.z * LineScale / HalfViewport * o.Clip.w;
-    o.Clip.z = o.Clip.w * .99999;
-    o.Color = float4(color.rgb, StarLight * (1 - SkyVeil(position.z)));
-    o.At = float4(info.xy, 0, 1);
+    o.Clip.z = o.Clip.w * .9999995;      // just before the sky, which they are drawn on: at .99999 they shone through clouds and mountains over 10 km away
+    float twinkle = 1 - StarDeep.y * (.5 + .5 * sin(Time * (.7 + color.a * .9) + color.a * 40));
+    o.Color = float4(color.rgb, StarLight * StarDeep.w * (info.w > .5 ? StarDeep.x : 1) * twinkle * (1 - SkyVeil(position.z)));
+    if (o.Color.a < .004) o.Clip = float4(0, 0, -2, 1);
+    o.At = float4(info.xy, info.w - 1, 1);
     return o;
 }
 

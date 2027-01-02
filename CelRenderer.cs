@@ -565,9 +565,12 @@ public sealed class CelRenderer : IDisposable
         _lightParam.SetValue(_lightView);
     }
 
+    readonly Look _deepLook = new();
+
     /// <summary>Puts the sun where it is at an hour, and gives everything the colors of the day.</summary>
     public void SetTime(double hour, Look look)
     {
+        if (Night != null && CityCelTest.Night.At(hour)) look = CityCelTest.Night.Stars.Sky(look, _deepLook, hour);
         Vector3 sun = SunPath.Light(hour), disc = SunPath.Disc(hour);
         (_hour, _night) = (hour, Night != null && CityCelTest.Night.At(hour));
         bool moon = Night != null && CityCelTest.Night.Moonlit(hour);

@@ -16,7 +16,7 @@ namespace CityCelTest;
 
 /// <summary>
 /// The city from city.txt, and a car to drive through it. WASD drives, the arrow keys look around, C: free camera, M: map, G: another car, J: quests, R: back to the start,
-/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, lightning.txt, traffic.txt, people.txt, paint.txt, shops.txt, faces.txt, city.txt, towns/, buildings/ and talks/ again.
+/// H: load the cars' files, handling.txt, daylight.txt, materials.txt, effects.txt, clouds.txt, stars.txt, lightning.txt, traffic.txt, people.txt, paint.txt, shops.txt, faces.txt, city.txt, towns/, buildings/ and talks/ again.
 /// </summary>
 public sealed partial class CityGame : Game, ITogether
 {
@@ -343,6 +343,7 @@ public sealed partial class CityGame : Game, ITogether
         _lightning = new(Load("lightning.txt", LightningSettings.Parse) ?? throw new FormatException(_problem));
         _renderer.Bolts?.Dispose();
         _renderer.Bolts = new(GraphicsDevice, _fx, _lightning);
+        LoadStars();
         if (!LoadClouds() || !LoadShops()) throw new FormatException(_problem);
         Sky.Begin(_cloudPlan!.Sky);
         _car = new Car(values, null!, handling) { Stepped = Stepped, Struck = Struck };
@@ -584,6 +585,7 @@ public sealed partial class CityGame : Game, ITogether
         _effects.Settings = Load("effects.txt", EffectSettings.Parse) ?? _effects.Settings;
         _lightning.Settings = Load("lightning.txt", LightningSettings.Parse) ?? _lightning.Settings;
         LoadClouds();
+        LoadStars();
         LoadShops();
         if (LoadDay() is { } day)
         {
@@ -617,6 +619,9 @@ public sealed partial class CityGame : Game, ITogether
         Sky.Set(_weather != null && plan.Weathers.ContainsKey(_weather) ? plan.Under(_weather) : plan.Sky);
         return true;
     }
+
+    /// <summary>stars.txt. With a mistake the stars from before stay, and the reason is on screen.</summary>
+    void LoadStars() { if (Load("stars.txt", StarPlan.Parse) is { } plan) Night.Stars = plan; }
 
     HillShade? _cloudLand;
 
