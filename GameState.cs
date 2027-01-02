@@ -160,7 +160,7 @@ public sealed partial class CityGame
             case "offer": _story.Begin(quest!); break;
             case "quest": PlayQuest(quest!, state.Point); break;
             case "paid": Earn(state.Paid); break;
-            case "wrap-up": _storyView.WrapUp(state.What, state.Paid, state.Repairs, _purse.Money); break;
+            case "wrap-up": _storyView.WrapUp(state.What, state.Paid, state.Repairs); break;
             case "esc": _pause.Show(true); break;
         }
     }

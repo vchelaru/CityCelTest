@@ -128,7 +128,7 @@ public sealed partial class CityGame
     /// <summary>A quest is over: for some seconds the screen says what came of it, while the player drives on.</summary>
     void WrapUp(PlayedQuest quest)
     {
-        _storyView.WrapUp(quest.Quest.Title, _earned, _repaired, _purse.Money);
+        _storyView.WrapUp(quest.Quest.Title, _earned, _repaired);
         (_earned, _repaired) = (0, 0);
     }
 
