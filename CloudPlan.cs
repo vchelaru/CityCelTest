@@ -139,7 +139,7 @@ public sealed class CloudPlan
                 break;
             case "blanket": Blanket = (N(w[1]), N(w[2]), N(w[3])); break;
             case "gloom": Gloom = (N(w[1]), N(w[2])); break;
-            case "veil": (Veil, SkyVeil) = (N(w[1]), N(w[2])); break;
+            case "veil": (Veil, SkyVeil, Overhead) = (N(w[1]), N(w[2]), w.Length > 3 ? N(w[3]) : 1); break;
             case "cover": Cover = (N(w[1]), N(w[2]), N(w[3]), N(w[4])); break;
             case "land": Land = (N(w[1]), N(w[2])); break;
             case "mist": (MistFrom, MistFull) = (N(w[1]), N(w[2])); break;
@@ -186,6 +186,8 @@ public sealed class CloudPlan
     public float Veil;
     /// <summary>The same for the open sky.</summary>
     public float SkyVeil;
+    /// <summary>The share of the rain's haze that clouds high overhead have, so that their shapes stay. 1: as much as the land at that distance.</summary>
+    public float Overhead = 1;
 
     /// <summary>What the light does to a color, see Look, in so much of that gloom, 0 to 1.</summary>
     public Vector4 Gloomy(Vector4 turn, float share)
