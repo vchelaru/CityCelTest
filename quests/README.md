@@ -52,7 +52,7 @@ Everything is counted in minutes of deliveries. `delivery 1000 10` in `shops.txt
 | a delivery of 1 minute | 1 | 1,000 | `shops.txt`, `delivery` |
 | a delivery of 2 / 5 minutes | | 2,200 / 7,000 | |
 | a full tank of the kei (27 l) | 3 | 3,000 | `shops.txt`, `gas 111` for a liter |
-| a full repair of the kei | 2 | 2,000 | `shops.txt`, `repair kei 20` for a percent; the other cars keep their ratio to it, up to 22,500 for the super |
+| a full repair of the kei | 3.5 | 3,500 | `shops.txt`, `repair kei 35` for a percent; the other cars keep their ratio to it, up to 39,400 for the super. A repair shop takes less from a player the more it repaired for them, as a gas station does: 3 % for each of the first 5 full repairs, then 1 % for each |
 | the cheapest paint | 5 | 5,000 | `paint.txt`; each next one in the list costs more, in clear numbers with no formula to see: 6,000, 7,000, 8,500, 10,000, and further ones 12,000, 14,500, 17,500, 21,000, 25,000 |
 | a mod (the ram bar) | 60 | 60,000 | `shops.txt`, `mod` |
 

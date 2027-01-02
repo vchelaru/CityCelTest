@@ -25,7 +25,7 @@ public class ShopTests
         // the station has sold 19 of the 40 liters of a tank by now, so a liter is 1 % off, and the same 19 liters cost less.
         // Without money: the price and why not, as in the repair shop, and Enter does nothing
         foreach (string step in new[] { "gas_none", "gas_none_paid" }) Has(step, "Fill the tank ¥2,071", "You don't have enough money", "Enter nothing", "bar +19.0 L; A liter 1 % off ¥111 ¥109;", "money 0,", "gas 8.0");
-        Has("repair_none", "Repair everything ¥760", "You don't have enough money", "Enter nothing", "bar −38 %; A percent ¥20;", "money 0,");
+        Has("repair_none", "Repair everything ¥1,330", "You don't have enough money", "Enter nothing", "bar +38 %; A percent ¥35;", "money 0,");
         // a part for what there is, and then the price of the rest
         Has("gas_drop", "Fill 0.9 L ¥100", "Not enough for a full tank ¥0", "Enter Buy", "bar +0.9 L;");
         Has("gas_drop_paid", "Fill the tank ¥1,972", "You don't have enough money", "Enter nothing", "money 0,", "gas 8.9");
@@ -40,14 +40,18 @@ public class ShopTests
 
         Has("repair_whole", "Damage 0 %", "Nothing to repair", "Enter nothing");
         Has("repair_whole_paid", $"money {money},");
-        Has("repair", "Damage 38 %", "Repair everything ¥760", "Money after", "Enter Repair", "bar −38 %; A percent ¥20;");
+        // 35 yen for a percent. A new customer sees the price and nothing beside it, and the bar says what the repair gives back
+        Has("repair", "Damage 38 %", "Repair everything ¥1,330", "Money after", "Enter Repair", "bar +38 %; A percent ¥35;");
         // too damaged to be painted, and nothing is paid
         Has("paint_refused", ">[Milk tea ¥5,000]", "Damage 38 %, limit 20 %", "Enter nothing");
         Has("paint_refused_again", "Milk tea ¥5,000", $"money {money},", "damage 38");
-        string left = (long.Parse(money) - 760).ToString();
+        string left = (long.Parse(money) - 1330).ToString();
         Has("repaired", "Nothing to repair", $"money {left},", "damage 0");
         Has("repair_left", "outside", "damage 0");
         Has("painted", ">[Milk tea Owned]", $"money {long.Parse(left) - 5000},");
+        // after 3 full repairs at this shop: 3 % less for each, so a percent costs 32 of its 35 yen
+        Has("repair_regular", "Damage 38 %", "Repair everything ¥1,216", "Money after", "bar +38 %; A percent 9 % off ¥35 ¥32; usual red, 0 over it");
+        Has("repair_regular_paid", "Nothing to repair", $"money {long.Parse(left) - 5000 - 1216},", "damage 0");
     }
 
     /// <summary>The shops of Watase, where Story Mode begins, as talks/places.txt has them: their spots with all their lines, moved to a made-up town. Each shows its hint in its circle, and Enter opens its window.</summary>
@@ -94,7 +98,8 @@ public class ShopTests
         // a quest that is left closes the shop, and the shop's own spot charges
         Has("in the quest again", "Repair everything Free");
         Has("the quest is left", "outside", "damage 38", "no quest");
-        Has("the spot's shop", "Damage 38 %", "Repair everything ¥760", "Money after");
+        // the shop has repaired 38 % twice by now, once for free: both count, so a percent costs 34 of its 35 yen
+        Has("the spot's shop", "Damage 38 %", "Repair everything ¥1,292", "Money after", "A percent 2 % off ¥35 ¥34;");
 
         // the sheet of the quest shows the shop and goes on
         var sheet = f.Draw("talk", "mend", "--dir", Path.Combine(f.Root, "out", "mend"));

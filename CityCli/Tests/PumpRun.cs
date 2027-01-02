@@ -3,7 +3,7 @@ using CityCli;
 using Microsoft.Xna.Framework.Input;
 
 /// <summary>
-/// Pictures of the gas station's panel in the real game, for a player who has bought 0, 1 and 10 tanks there and for one with too little money, and of the repair shop's with a damaged car.
+/// Pictures of the gas station's panel in the real game, for a player who has bought 0, 1 and 10 tanks there and for one with too little money, and of the repair shop's with a damaged car, for a new customer and after 3 full repairs there.
 /// It answers with what each shows. "pump &lt;folder&gt;" in the game that the tests share.
 /// </summary>
 static class PumpRun
@@ -51,7 +51,11 @@ static class PumpRun
         game.Struck(new(new(1.5f, .3f, .6f), new(-1, 0, 0), 20, 9, 9));
         Until(() => game.Condition != was);
         Frames(2);
-        Shop("repair_shop", "repair", $"Repair shop: {game.DamagePercent} % damage");
+        Shop("repair_shop", "repair_0_repairs", $"Repair shop: new customer, {game.DamagePercent} % damage");
+        string shop = game.Story.Book.Spots.First(p => p.Opens == "repair_shop").Name;
+        game.RepairsBought.Buy(shop, 300 - game.RepairsBought.At(shop));
+        Shop("repair_shop", "repair_3_repairs", $"Repair shop: 3 full repairs here, {game.Prices.RepairOff(game.RepairsBought.At(shop))} % off, {game.DamagePercent} % damage");
+        game.RepairsBought.Buy(shop, -game.RepairsBought.At(shop));
         game.Repair();
         return string.Join('\n', seen);
     }
