@@ -291,16 +291,16 @@ public class QuestTests
             ,,say,,(to write)
             to_doctor,doctor,fail,,hit over 5: (to write)
             ,,fail,,off the way over 100: (to write)
-            ,,drive,,Drive to doctor
+            ,,drive,,To doctor
             at_doctor,,say,,(to write)
             to_home,home,fail,,hit over 5: (to write)
             ,,fail,,off the way over 100: (to write)
-            ,,drive,,Drive to home
+            ,,drive,,To home
             at_home,,say,,(to write)
             ,,end,,
 
             """.ReplaceLineEndings("\n"), written);
-        Assert.Contains(" 11  ,,drive,,Drive to home", text);
+        Assert.Contains(" 11  ,,drive,,To home", text);
         Assert.Contains("the lines in rows 4, 5, 6, 8, 9, 10, 12.", text);
 
         var told = f.Run("talk");
@@ -312,7 +312,7 @@ public class QuestTests
         // and Story Mode of the title screen plays it to its end
         var played = f.Draw("draft");
         Assert.True(played.Code == 0, played.Text);
-        Assert.Equal(["Title Story Mode", "plays: trip (to write)", "says: (to write)", "drive: Drive to doctor", "says: (to write)", "drive: Drive to home", "says: (to write)", "at the end: Done"], played.Text.Split('\n'));
+        Assert.Equal(["Title Story Mode", "plays: trip (to write)", "says: (to write)", "drive: To doctor", "says: (to write)", "drive: To home", "says: (to write)", "at the end: Done"], played.Text.Split('\n'));
 
         // on the sheet each drive has its own two failures, and begins again by itself
         var sheet = f.Draw("talk", "trip", "--dir", Path.Combine(f.Root, "out", "trip"));
@@ -527,7 +527,7 @@ public class QuestTests
             out,home,start,,Out and back
             ,,car,,
             ,doctor,drive,,Drive to the doctor
-            back,home,drive,,Drive back home
+            back,home,drive,,Home
             ,,end,,
             """);
         var told = f.Draw("talk", "round", "--dir", Path.Combine(f.Root, "out", "round"));

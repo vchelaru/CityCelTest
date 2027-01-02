@@ -5,7 +5,7 @@
 spot paint_shop
   place Yunohana 39.5,48
   radius 6
-  action Paint your car
+  action Paint
   name Hana's Paint Shop
   opens paint_shop
 
@@ -13,7 +13,7 @@ spot paint_shop
 spot repair_shop
   place Yunohana 105.9,-3.6
   radius 5
-  action Repair your car
+  action Repair
   name Mori's Repair Shop
   opens repair_shop
 
@@ -21,7 +21,7 @@ spot repair_shop
 spot repair_shop_watase
   place Watase -676.7,-541.9
   radius 5
-  action Repair your car
+  action Repair
   name Oki's Repair Shop
   opens repair_shop
 
@@ -37,7 +37,7 @@ spot gas_station
 spot mod_shop_watase
   place Watase -880.1,-283.7
   radius 4.5
-  action Look at mods for your car
+  action Mods
   name Miko's Mods
   opens mod_shop
 
@@ -45,7 +45,7 @@ spot mod_shop_watase
 spot mod_shop_sakura
   place Sakura 194.3,-89.6
   radius 4.5
-  action Look at mods for your car
+  action Mods
   name Taro's Mods
   opens mod_shop
 
@@ -79,7 +79,7 @@ spot parents
 spot tofu_shop
   place tofu_shop
   radius 10
-  action Take a load of tofu
+  action Deliver tofu
   name Tomo's Tofu
   hours 6:00 to 19:00
   closed tomo_cleaning until 21:00
