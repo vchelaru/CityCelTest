@@ -346,9 +346,9 @@ public sealed partial class CityGame
             if (texts[i].FontSize != size) texts[i].FontSize = size;
             if (texts[i].Text != lines[i]) texts[i].Text = lines[i];
         }
-        // under a notice, also one of two lines
-        float top = NoticeTop + 58;
-        if (_noticePlate is var (notice, _) && notice.Visible) top = Math.Max(top, NoticeTop + notice.GetAbsoluteHeight() + 6);
+        // under a notice, also one of two lines, and both under the sign for a turn
+        float top = Math.Max(NoticeTop + 58, TurnBottom);
+        if (_noticePlate is var (notice, _) && notice.Visible) top = Math.Max(top, NoticeAt + notice.GetAbsoluteHeight() + 6);
         top = Math.Max(top, _mirror.Bottom);                                    // and under the mirror while that is there
         if (all.Y != top) all.Y = top;
         Hud.Draw(EventPlateLayer, picture);

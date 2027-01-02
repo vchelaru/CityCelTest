@@ -557,6 +557,7 @@ public sealed partial class CityGame
         if (all.Visible != shows) all.Visible = shows;
         if (!shows) return;
         if (lines[0].Text != _notice!.Value.Text) lines[0].Text = _notice.Value.Text;
+        if (all.Y != NoticeAt) all.Y = NoticeAt;
         Hud.Draw(NoticeLayer, picture);
     }
     /// <summary>For tests: the plate of the notice as it is drawn, its words, how wide and high it is and how far from the top, in units of the interface.</summary>
@@ -567,6 +568,8 @@ public sealed partial class CityGame
     (Gum.GueDeriving.ContainerRuntime All, Gum.GueDeriving.TextRuntime[] Lines)? _noticePlate;
     /// <summary>From the top of the screen, and how wide a line of a notice gets before it is broken: between the goal and the clock.</summary>
     const float NoticeTop = 14, NoticeWide = 560;
+    /// <summary>Where a notice begins now: under the sign for a turn while that shows.</summary>
+    float NoticeAt => Math.Max(NoticeTop, TurnBottom);
 
     void MakeNotice(Palette palette)
     {

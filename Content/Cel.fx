@@ -1072,6 +1072,26 @@ float4 SpotPS(SpotOut i) : COLOR0
 }
 
 technique Spot { pass P { VertexShader = compile vs_3_0 SpotVS(); PixelShader = compile ps_3_0 SpotPS(); } }
+
+// ------------------------------------------------------------ the chevrons on the road at the next turn (TurnSign.cs): the colors of their corners, from SpotAt
+struct ChevronOut
+{
+    float4 Clip : POSITION0;
+    float4 Color : COLOR0;
+};
+
+ChevronOut ChevronVS(float4 position : POSITION0, float4 color : COLOR0)
+{
+    ChevronOut o;
+    o.Clip = ToClip(position.xyz + float3(0, 0, .03) + SpotAt - Eye);
+    o.Clip.z -= Near * .2 * .08;                           // above the circles
+    o.Color = color;
+    return o;
+}
+
+float4 ChevronPS(ChevronOut i) : COLOR0 { return float4(Tint(i.Color.rgb, TintLight) * i.Color.a, i.Color.a); }
+
+technique Chevrons { pass P { VertexShader = compile vs_3_0 ChevronVS(); PixelShader = compile ps_3_0 ChevronPS(); } }
 technique PuffInk { pass P { VertexShader = compile vs_3_0 BallInkVS(); PixelShader = compile ps_3_0 BallInkPS(); } }
 technique PuffFill { pass P { VertexShader = compile vs_3_0 BallVS(); PixelShader = compile ps_3_0 BallPS(); } }
 technique Shards { pass P { VertexShader = compile vs_3_0 ShardVS(); PixelShader = compile ps_3_0 ShardPS(); } }

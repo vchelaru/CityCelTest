@@ -17,6 +17,29 @@ static class Panels
     /// <summary>How much of a bar's width its white part grows in a second, into what was paid for.</summary>
     public const double BarFills = .3;
 
+    /// <summary>The sign for the next turn and its chevrons on the road (TurnSign.cs).</summary>
+    public static class Turn
+    {
+        /// <summary>The pink of the line on the maps. On the road it has a white edge inside one of Ink, as on the maps.</summary>
+        public static readonly Color Pink = new(236, 0, 140);
+        /// <summary>The plate, top middle: its sides, its corner, from the top of the screen, and from its lower edge to what stands under it while it shows.</summary>
+        public const float Wide = 78, High = 80, Corner = 12, Top = 14, Under = 6;
+        /// <summary>The meters on it: their size, and from the lower edge of the plate to theirs.</summary>
+        public const int Text = 15;
+        public const float TextUp = 13;
+        /// <summary>
+        /// The arrow on it: from the top of the plate to where its shaft bends, the shaft below that, the radius of the bend, the shaft after it, how wide the shaft is,
+        /// and the head: how long, and half as wide.
+        /// </summary>
+        public const float BendDown = 38, Tail = 15, Round = 6, Straight = 4, Shaft = 6, Head = 11, HeadHalf = 8;
+        /// <summary>How much of the turn the arrow shows from the first moment, so that the side is known at once. At the turn it shows all of it.</summary>
+        public const float FirstShare = .25f;
+        /// <summary>A chevron on the road, in m: to each side, back from its middle, ahead of it, and how wide its lines of Ink, white and pink are.</summary>
+        public const float Across = 1.1f, Back = .9f, Ahead = .7f, InkLine = .8f, WhiteLine = .66f, PinkLine = .4f;
+        /// <summary>It shows this many seconds before the turn at the speed of the car, at least and at most this many m before it, and goes this many m after its end.</summary>
+        public const float Seconds = 8, AtLeast = 80, AtMost = 250, Past = 6;
+    }
+
     /// <summary>Starts Gum, before anything is made with it. Its units are 1/720 of the window's height.</summary>
     public static void Start(Game game)
     {

@@ -2,6 +2,12 @@ using System.Numerics;
 
 namespace Traffic;
 
+/// <summary>
+/// A crossing on a way where the driver has to choose a road. Begins, Ends: on the way. Angle: radians that the way turns by there, left is positive, and about 0
+/// straight on. Height: of the road where it begins, or NaN where only the place is known.
+/// </summary>
+public readonly record struct WayTurn(Vector2 Begins, Vector2 Ends, float Angle, float Height);
+
 /// <summary>A place on a lane, and how far it is from what was looked for.</summary>
 public readonly record struct OnLane(int Link, float S, float Far);
 
@@ -14,6 +20,8 @@ public sealed class Lanes
     const float Cell = 100, Beside = 7.5f, Across = 20;           // m: a square; between the lanes of one direction; from curb to curb
     public readonly Link[] All;
     internal readonly List<int>[] Before, Others;                 // the links that lead to each, and the lanes beside it
+    /// <summary>Of each link: the radians that it turns by, left is positive, when it is a way through a crossing that has another way out for who comes as it does. Else NaN.</summary>
+    internal readonly float[] Bends;
     readonly bool[] _in;
     readonly List<int>?[] _squares;
     readonly float _x, _y;
@@ -33,7 +41,7 @@ public sealed class Lanes
     {
         // with the last meters of a ramp, which are its only way on
         All = nets.SelectMany(n => n.Links).Where(l => l.Kind is LinkKind.Lane or LinkKind.Turn || l.Kind == LinkKind.Shift && OfHub(l)).ToArray();
-        (Before, Others, _in) = (new List<int>[All.Length], new List<int>[All.Length], []);
+        (Before, Others, _in, Bends) = (new List<int>[All.Length], new List<int>[All.Length], [], new float[All.Length]);
         (_x, _y) = (float.MaxValue, float.MaxValue);
         float x1 = float.MinValue, y1 = float.MinValue;
         foreach (var l in All)
@@ -75,6 +83,38 @@ public sealed class Lanes
                     && Vector2.Distance(b, Place(other, other.Length)) < Beside && Vector2.Dot(l.Way(0), other.Way(0)) > .9f) Others[i].Add(o);
             if (i % 200 == 199) yield return null;
         }
+        for (int i = 0; i < All.Length; i++)
+        {
+            Bends[i] = Chosen(All[i]) ? Bend(All[i]) : float.NaN;
+            if (i % 200 == 199) yield return null;
+        }
+    }
+
+    /// <summary>
+    /// Whether a way through a crossing is one of several for the cars on its road: another one leads from there onto another road. A bend of one road, the end
+    /// of a street and rails across a road have only the one.
+    /// </summary>
+    static bool Chosen(Link l)
+    {
+        if (l is not { Kind: LinkKind.Turn, Around: false, Crossing: { } crossing, From: { } from }) return false;
+        Vector2 comes = from.Way(from.Length), goes = l.Way(l.Length);
+        foreach (var other in crossing.Turns)
+            if (other is { Around: false, From: { } lane } && Vector2.Dot(lane.Way(lane.Length), comes) > .9f && Vector2.Dot(other.Way(other.Length), goes) < .9f) return true;
+        return false;
+    }
+
+    /// <summary>The radians that a link turns by from its beginning to its end, left is positive: the sum along it, so that half a circle has a side too.</summary>
+    static float Bend(Link l)
+    {
+        float sum = 0;
+        var before = l.Way(0);
+        for (int i = 1, n = Math.Max((int)MathF.Ceiling(l.Length), 1); i <= n; i++)
+        {
+            var now = l.Way(l.Length * i / n);
+            sum += MathF.Atan2(before.X * now.Y - before.Y * now.X, Vector2.Dot(before, now));
+            before = now;
+        }
+        return sum;
     }
 
     int Square(Vector2 p) => Math.Clamp((int)((p.X - _x) / Cell), 0, _wide - 1) + _wide * Math.Clamp((int)((p.Y - _y) / Cell), 0, _high - 1);
@@ -203,11 +243,12 @@ public sealed class WaysTo
 
     /// <summary>
     /// The way from a place: x and y of points close enough together for a smooth line, from the closest road on. False when no road leads there.
-    /// around: m at the speed of its road that it may be longer before turning around is better.
+    /// around: m at the speed of its road that it may be longer before turning around is better. turns: the crossings on it where the driver has to choose a road.
     /// </summary>
-    public bool From(Vector2 place, float? height, float heading, List<Vector2> way, float around = 60)
+    public bool From(Vector2 place, float? height, float heading, List<Vector2> way, float around = 60, List<WayTurn>? turns = null)
     {
         way.Clear();
+        turns?.Clear();
         _lanes.Near(place, height, _near);
         var (sin, cos) = MathF.SinCos(heading);
         OnLane from = default;
@@ -226,6 +267,7 @@ public sealed class WaysTo
         for (int i = from.Link; ; i = _next[i], s = 0)
         {
             var l = _lanes.All[i];
+            if (turns != null && !float.IsNaN(_lanes.Bends[i]) && _goal[i] < 0) turns.Add(new(Lanes.Place(l, s), Lanes.Place(l, l.Length), _lanes.Bends[i], l.At(s).Z));
             if (_goal[i] >= s) { Add(way, l, null, s, _goal[i]); return true; }
             Add(way, l, _onto[i] < 0 ? null : _lanes.All[_onto[i]], s, l.Length);
         }
