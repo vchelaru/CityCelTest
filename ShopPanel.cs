@@ -97,7 +97,7 @@ public abstract class ShopPanel
         _money.Anchor(Anchor.Center);
     }
 
-    static ContainerRuntime Row(ContainerRuntime parent, float high, float between)
+    protected static ContainerRuntime Row(ContainerRuntime parent, float high, float between)
     {
         var row = Bare();
         (row.Width, row.WidthUnits, row.Height, row.ChildrenLayout, row.StackSpacing) = (0, DimensionUnitType.RelativeToChildren, high, ChildrenLayout.LeftToRightStack, between);
