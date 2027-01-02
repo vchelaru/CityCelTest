@@ -9,8 +9,7 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>       <!-- OwnDraws calls OpenGL -->
     <TieredPGO>true</TieredPGO>
-    <!-- Spike of issue 105: MonoGame's Vulkan (the Native platform). -p:VK=false builds the OpenGL game as before. -->
-    <VK Condition="'$(VK)' == ''">true</VK>
+    <!-- Issue 105: -p:VK=true builds the game on MonoGame's Vulkan (the Native platform). Without it, the OpenGL game as before. -->
     <DefineConstants Condition="'$(VK)' == 'true'">$(DefineConstants);VULKAN</DefineConstants>
     <MonoGamePlatform Condition="'$(VK)' == 'true'">DesktopVK</MonoGamePlatform>
     <!-- a long loop is compiled for speed the first time, so that no frame of a drive waits for it -->

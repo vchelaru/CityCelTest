@@ -12,11 +12,11 @@ public sealed class FrameTimer(int warm, int measured)
     internal static void Finish()
     {
 #if VULKAN
-        return;          // spike of issue 105: no OpenGL to wait for, so measured frames end when the draws are handed over
-#endif
-#pragma warning disable CS0162
+        // spike of issue 105: no OpenGL to wait for, so measured frames end when the draws are handed over
+#else
         if (OperatingSystem.IsWindows()) WindowsFinish();
         else if (!OperatingSystem.IsBrowser()) glFinish();
+#endif
     }
 
     /// <summary>What a frame may draw at most, so that it stays under 8.3 ms, which is 120 frames per second. README.md says how a new place stays below it.</summary>
