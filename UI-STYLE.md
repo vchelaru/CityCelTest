@@ -42,6 +42,8 @@ Arial Bold for everything (`Panels.Text`). A text with Japanese letters is all i
 
 A bar of several parts is one shape: only its two outer ends are rounded, and the parts meet in a straight edge.
 
+A filled shape on top of another must not have its inset plus its radius equal to the lower one's radius. On DirectX with smoothing the lower shape then shows through as a faint broken line ([issue 122](https://github.com/vchelaru/CityCelTest/issues/122)). Make the upper corner smaller: in a backing with corner 8, a part 4 inside has corner 3. `Panels.Seams()` finds the shapes on the screen that break this, and the shop and tip tests ask it.
+
 The rim of the dials (`Panels.Panel(box, corner, colors)`), from outside: Ink 4, Chrome 5, Ink 2, then Navy. It takes 11 on each side.
 
 | Piece | For | Made of | From |
