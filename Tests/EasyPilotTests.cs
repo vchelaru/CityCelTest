@@ -127,6 +127,19 @@ public class EasyPilotTests(ITestOutputHelper output)
         return done;
     }
 
+    /// <summary>A wing that came down into the crown of a tree is moved out of it over some steps, and the picture doesn't jump.</summary>
+    [Fact]
+    public void It_is_moved_aside_gradually()
+    {
+        var f = Flying(new Ground(), 50);
+        var at = f.Plane.Latest.Position;
+        f.Plane.Aside(new(0, .8f));
+        Assert.Equal(Airplane.AsideAtMost, Vector2.Distance(at, f.Plane.Latest.Position), .001f);
+        at = f.Plane.Latest.Position;
+        f.Plane.Aside(new(0, .01f));
+        Assert.Equal(.01f, Vector2.Distance(at, f.Plane.Latest.Position), .001f);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]                                                                     // pulled since it stood: it takes off and doesn't brake
