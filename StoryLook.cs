@@ -26,7 +26,7 @@ public sealed partial class StoryView
     /// <summary>Fit: after its choices changed.</summary>
     sealed record Box(DialogBox Dialog, TextRuntime Name, TextRuntime Text, ContainerRuntime More, ContainerRuntime Answers, Row[] Rows, Face Face, Action? Fit = null);
     /// <summary>Of who speaks. Unknown is there as long as nobody has drawn them. Ring: the circles around it. Room: how far the text moves into its place when nobody speaks.</summary>
-    sealed record Face(SpriteRuntime Picture, TextRuntime Unknown, CircleRuntime[] Ring, float Room)
+    sealed record Face(SpriteRuntime Picture, CircleRuntime[] Ring, float Room)
     {
         public bool Gone;
     }
@@ -232,17 +232,13 @@ public sealed partial class StoryView
         float thin = Math.Max(size / 144, .75f);
         var ring = new[] { (0f, Ink), (4, Rim), (9, Ink), (11, Bright) }.Select(c => new CircleRuntime { X = x + c.Item1 * thin, Y = y + c.Item1 * thin, Width = size - 2 * c.Item1 * thin, Height = size - 2 * c.Item1 * thin, IsFilled = true, FillColor = c.Item2, StrokeWidth = 0 }).ToArray();
         foreach (var circle in ring) parent.AddChild(circle);
-        var empty = Text((int)(size * .4f), Rim);
-        empty.Text = "?";
-        (empty.XOrigin, empty.YOrigin, empty.X, empty.Y) = (HorizontalAlignment.Center, VerticalAlignment.Center, x + size / 2, y + size / 2);
-        parent.AddChild(empty);
         float edge = 11 * thin;
         var picture = new SpriteRuntime { X = x + edge, Y = y + edge, WidthUnits = DimensionUnitType.Absolute, HeightUnits = DimensionUnitType.Absolute, Width = size - 2 * edge, Height = size - 2 * edge, Visible = false };
         parent.AddChild(picture);
-        return new(picture, empty, ring, room);
+        return new(picture, ring, room);
     }
 
-    /// <summary>The pictures are round already, see art/portraits.py.
+    /// <summary>The pictures are round already, see art/portraits.py. Who has none has the face of art/nobody.py.
     /// text: beside the face. A line without a speaker is a note: no face, and the text begins where the face was.</summary>
     static void Show(Face face, TextRuntime text, string speaker, string mood)
     {
@@ -253,9 +249,8 @@ public sealed partial class StoryView
             foreach (var circle in face.Ring) circle.Visible = !note;
             (text.X, text.Width) = note ? (text.X - face.Room, text.Width + face.Room) : (text.X + face.Room, text.Width - face.Room);
         }
-        var file = note ? null : CityFiles.Portrait(speaker, mood);
-        if (file != null) face.Picture.SourceFileName = file;
-        (face.Picture.Visible, face.Unknown.Visible) = (file != null, file == null && !note);
+        if (!note) face.Picture.SourceFileName = CityFiles.Portrait(speaker, mood) ?? CityFiles.Nobody;
+        face.Picture.Visible = !note;
     }
 
     /// <summary>small: only as wide as its text.</summary>
