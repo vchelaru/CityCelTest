@@ -339,7 +339,7 @@ static class Help
             that frame (flash), which is not drawn again. The first marks don't say it, and get the weather of clouds.txt.
             --drive: for what comes and goes only while the car drives, which a mark can't show, since it is made standing. The
             camera and the car drive so many meters straight ahead along the ground, from --back meters before the mark's place, a
-            --step (0.1 m) in each frame, at the sharpness of the game. It prints in which frames the model under the mark was in
+            --step (0.1 m) in each frame, at the sharpness of the mark. It prints in which frames the model under the mark was in
             the lists of the culling and in which level of detail, as model:level. NOTHING means that it was not drawn. frames.txt
             in the folder it names has a line for each frame, and the sheets beside it have the pixels around the marked place.
             As in: citycli mark 105 --drive 40 --back 12 --step 0.05
