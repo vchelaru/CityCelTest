@@ -16,21 +16,24 @@ public class ShopTests
         void Has(string step, params string[] parts) => Assert.All(parts, p => Assert.True(said[step].Contains(p), $"{step} without '{p}': {said[step]}"));
 
         // 19 liters for 170 yen each, and what the engine used on the way
-        Has("gas", "Gas 8.0 of 27 liters", "Fill the tank ¥3,2", "Enter Buy", "money 999999999");
-        Has("gas_bought", "The tank is full", "Enter nothing", "money 9999967", "gas 27.0");
+        Has("gas", "Gas 8.0 of 27 liters", "Fill the tank ¥3,2", "Enter Buy", "money 999999999", "liters at ¥170'", "liter 170.00 off 0.00");
+        // the station has sold 19 of the 40 liters of a tank: 3 % less for a whole one
+        Has("gas_bought", "The tank is full", "Enter nothing", "money 9999967", "gas 27.0", "liter 167.5", "off 1.4");
         string money = said["gas_bought"].Split("money ")[1].Split(',')[0];
         Has("gas_again", $"money {money},");
         Has("gas_left", "outside", $"money {money},");
 
-        // without money: the price and why not, as in the repair shop, and Enter does nothing
-        foreach (string step in new[] { "gas_none", "gas_none_paid" }) Has(step, "Fill the tank ¥3,2", "You don't have enough money", "Enter nothing", "money 0,", "gas 8.0");
+        // without money: the price and why not, as in the repair shop, and Enter does nothing. The 19 liters again cost less than the first time
+        foreach (string step in new[] { "gas_none", "gas_none_paid" }) Has(step, "Fill the tank ¥3,18", "liters at ¥167.6'", "You don't have enough money", "Enter nothing", "money 0,", "gas 8.0");
         Has("repair_none", "Repair everything ¥30,400", "You don't have enough money", "Enter nothing", "money 0,");
         // a part for what there is, and then the price of the rest
         Has("gas_drop", "0.6 liters ¥100", "Money left after this ¥0", "Enter Buy");
-        Has("gas_drop_paid", "Fill the tank ¥3,1", "You don't have enough money", "Enter nothing", "money 0,", "gas 8.6");
-        Has("gas_part", "10.0 liters ¥1,700", "Money left after this ¥0", "Enter Buy");
-        Has("gas_part_paid", "Fill the tank ¥1,5", "You don't have enough money", "Enter nothing", "money 0,", "gas 18.0");
-        Has("gas_all", "Fill the tank ¥3,2", "Money left after this ¥1,7", "Enter Buy");
+        Has("gas_drop_paid", "Fill the tank ¥3,0", "You don't have enough money", "Enter nothing", "money 0,", "gas 8.6");
+        Has("gas_part", "10.2 liters ¥1,700", "Money left after this ¥0", "Enter Buy");
+        Has("gas_part_paid", "Fill the tank ¥1,4", "You don't have enough money", "Enter nothing", "money 0,", "gas 18.2");
+        Has("gas_all", "Fill the tank ¥3,1", "Money left after this ¥1,8", "Enter Buy");
+        // the repair shop has no such price
+        Has("repair", "liter 170.00 off 0.00");
         Has("gas_all_paid", "The tank is full", "Enter nothing", "gas 27.0");
         foreach (string step in new[] { "gas_full", "gas_full_paid" }) Has(step, "The tank is full", "Enter nothing", "money 0,");
 

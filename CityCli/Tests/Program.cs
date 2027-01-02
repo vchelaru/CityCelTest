@@ -4228,7 +4228,8 @@ static string Shops(string[] folder)
     void See(string name)
     {
         string seen = game.PaintMenu.Open ? game.PaintMenu.Seen : game.BillMenu.Open ? game.BillMenu.Seen : "outside; " + game.StoryView.Seen;
-        lines.Add(FormattableString.Invariant($"{name}: {seen}; at {game.Car.InWorld.X:0.0} {game.Car.InWorld.Y:0.0}, money {game.Purse.Money}, damage {game.DamagePercent}, gas {game.GasLiters:0.0}"));
+        string rate = game.BillMenu.Open ? FormattableString.Invariant($", rate '{game.BillMenu.Rate}', liter {game.GasPrice.Liter:0.00} off {game.GasPrice.Off:0.00}") : "";
+        lines.Add(FormattableString.Invariant($"{name}: {seen}; at {game.Car.InWorld.X:0.0} {game.Car.InWorld.Y:0.0}, money {game.Purse.Money}, damage {game.DamagePercent}, gas {game.GasLiters:0.0}{rate}"));
         if (folder.Length == 0) return;
         Frames(2);
         CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder[0], $"{lines.Count:00}_{name}.png"));

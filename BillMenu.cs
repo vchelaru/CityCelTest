@@ -64,6 +64,8 @@ public sealed class BillMenu : ShopPanel
     }
 
     /// <summary>For tests: what can be read.</summary>
+    /// <summary>The line under the service: how much at which price.</summary>
+    internal string Rate => _rate.Text;
     internal string Seen => $"{MoneyShown}; {_measure.Text} {_value.Text}; {_service.Text} {_costs.Text}; {_left.Text} {_rest.Text}; {Go} {(_pay.Parent!.Visible ? _pay.Text : "nothing")}";
 
     static RectangleRuntime Part(ContainerRuntime bar)

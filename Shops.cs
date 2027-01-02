@@ -11,6 +11,8 @@ public sealed partial class CityGame
 {
     ShopPrices _prices = null!;
     Purse _purse = null!;
+    GasBought _gasBought = null!;
+    string _station = "";                                                // the spot of the gas station that is open
     BillMenu _billMenu = null!;
     string? _shop;                                                       // the one that is open, as in StoryBook.Opened
     bool _questShop, _repairFree;                                        // a quest opened it, and pays for one repair there
@@ -44,14 +46,18 @@ public sealed partial class CityGame
         _purse = new(_storyMode ? _paintPlan.StoryMoney : _paintPlan.Money, _settings, mode);
         _paintJobs = new(_purse, _settings, _paintPlan.Looks, mode);
         _mods = new(_purse, _settings, mode);
+        _gasBought = new(_settings, mode);
     }
+
+    /// <summary>At the gas station that is open: what the player pays for a liter there, and how many percent less than the price of shops.txt that is.</summary>
+    internal (double Liter, double Off) GasPrice => (_prices.GasAt(_gasBought.At(_station)), _prices.GasOff(_gasBought.At(_station)));
 
     /// <summary>Enter was pressed at a spot.</summary>
     void Enter(Spot spot)
     {
         Session?.Note($"enter spot={spot.Name}");
         if (spot.Opens == StoryBook.Bed) { if (!EventOff(Online.Held.Shops)) GoToBed(spot); }
-        else if (spot.Opens != null) Open(spot.Opens, spot.Called);
+        else if (spot.Opens != null) Open(spot.Opens, spot.Called, spot.Name);
     }
 
     /// <summary>A row of a quest: the repair shop where the car stands. free: one repair there costs nothing. When the shop is left, or the quest is, that is over.</summary>
@@ -85,12 +91,12 @@ public sealed partial class CityGame
     /// <summary>The shop that a quest opened is still open.</summary>
     internal bool QuestShop => _questShop;
 
-    /// <summary>False: not during the event that runs. called: the name of this one, for its screen.</summary>
-    bool Open(string shop, string? called = null)
+    /// <summary>False: not during the event that runs. called: the name of this one, for its screen. spot: its own.</summary>
+    bool Open(string shop, string? called = null, string spot = "")
     {
         if (EventOff(Online.Held.Shops)) return false;
         TakeHits();
-        _shop = shop;
+        (_shop, _station) = (shop, spot);
         var (body, wheels, bare) = _scene.Cars[_driven];
         if (_shopsOf != _scene.Palette)
         {
@@ -116,10 +122,10 @@ public sealed partial class CityGame
         {
             double missing = Math.Max(TankSize - GasLiters, 0);
             if (missing < .05) missing = 0;                              // what the car used while it stood here
-            var (liters, costs) = _prices.Fill(missing, _purse.Money);
+            var (liters, costs) = _prices.Fill(missing, _purse.Money, _gasBought.At(_station));
             string all = liters < missing ? FormattableString.Invariant($"{liters:0.0} liters") : "Fill the tank";
             return new("Gas", FormattableString.Invariant($"{GasLiters:0.0} of {TankSize:0} liters"), GasShare, TankSize > 0 ? (float)(liters / TankSize) : 0, all,
-                FormattableString.Invariant($"{liters:0.0} liters at ¥{_prices.Gas}"), "Buy", costs, "The tank is full");
+                FormattableString.Invariant($"{liters:0.0} liters at ¥{GasPrice.Liter:0.#}"), "Buy", costs, "The tank is full");
         }
         int damage = DamagePercent;
         var (repair, free) = _prices.Repair(DrivenFile, damage, _repairFree);
@@ -153,7 +159,12 @@ public sealed partial class CityGame
             TakeHits();
             var bill = TheBill();
             if (bill.Costs == 0 && !bill.Free || !_purse.Pay(bill.Costs)) return true;
-            if (_shop == "gas_station") AddGas(bill.Adds * TankSize);
+            if (_shop == "gas_station")
+            {
+                _gasBought.Buy(_station, bill.Adds * TankSize);
+                AddGas(bill.Adds * TankSize);
+                Session?.Note(FormattableString.Invariant($"shop gas station={_station} yen={bill.Costs} bought={_gasBought.At(_station):0.###}"));
+            }
             else
             {
                 Repair();
