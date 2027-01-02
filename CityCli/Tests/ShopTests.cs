@@ -5,6 +5,34 @@ namespace CityCli.Tests;
 /// <summary>The gas station and the repair shop in the game, and the paint shop with a damaged car, with the real keys.</summary>
 public class ShopTests
 {
+    /// <summary>
+    /// The user: "I should be able to press Z and take screenshots and mark up UI, including when in shops like repair or gas." Z is read before any window takes the keys:
+    /// the mark names what was open, and its picture is the window with it. While a box has the keys, z is a letter.
+    /// </summary>
+    [Fact]
+    public void Z_marks_in_a_shop_in_the_window_of_Esc_and_on_the_map_and_is_a_letter_in_a_box()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("freeway")]);
+        f.Write("talks/shops.txt", "spot shop\nplace Alpha.Side at 25\nradius 5\naction Go in\nname Yuki's\nopens repair_shop");
+        var told = f.Draw("mark-panel", Environment.GetEnvironmentVariable("MARK_PANEL_PICTURES") ?? "");
+        Assert.True(told.Code == 0, told.Text);
+        var said = told.Text.Split('\n').Select(l => l.Split(": ", 2)).ToDictionary(l => l[0], l => l[1]);
+        // where no street is drawn, the mark is under nothing but the panel. Its picture is the window of the frame before, and the words about the mark are not in it
+        void Marked(string step, string says, int most)
+        {
+            Assert.StartsWith(says + ", picture as the window before in ", said[step]);
+            var shares = System.Text.RegularExpressions.Regex.Matches(said[step].Split("picture ")[1], @"\d+").Select(m => int.Parse(m.Value)).ToArray();
+            Assert.True(shares[0] >= 97 && shares[1] <= most, said[step]);
+        }
+        Assert.Equal("open", said["shop"]);
+        Marked("repair", "mark 1, panel repair_shop, over Main_Root/ContainerRuntime'Yuki's', under the panel repair_shop", 5);
+        Assert.Equal("the shop is open", said["after it"]);
+        Assert.Equal("typed 'z', 0 marks, Enter: OK     Esc: cancel", said["z in the box of the note"]);
+        Assert.Equal(("it is closed, the shop is open", "it is closed"), (said["Esc in the box"], said["Esc in the shop"]));
+        Marked("pause", "mark 2, panel pause_Main, over ContainerRuntime'Resume', under pole_a", 80);
+        Marked("map", "mark 3, panel map, over nothing, under the panel map", 5);
+    }
+
     [Fact]
     public void Gas_and_a_repair_are_paid_for_and_a_damaged_car_is_not_painted()
     {
