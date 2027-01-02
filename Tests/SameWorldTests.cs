@@ -4,7 +4,7 @@ using CityGen;
 using Online;
 using Xunit;
 
-/// <summary>What two computers must have the same of to play together, and how each hears what isn't.</summary>
+/// <summary>What two computers should have the same of to play together, and how each hears what isn't.</summary>
 public class SameWorldTests
 {
     static readonly (string Name, string Text)[] Texts = [("city.txt", "hub Alpha\nroad Main\n"), ("land.txt", "plain 3 5\n")];
@@ -48,18 +48,19 @@ public class SameWorldTests
         Assert.Subset(Names(typeof(Traffic.RoadMap)).ToHashSet(), new HashSet<string> { "RoadMap.cs", "Driving.cs" });
     }
 
-    /// <summary>The land and the code didn't count, so another land was let in.</summary>
+    /// <summary>Builds from git differ all the time, mostly in nothing that matters.</summary>
     [Theory, InlineData(2, 1, 1, "text"), InlineData(1, 2, 1, "land"), InlineData(1, 1, 2, "code"), InlineData(1, 2, 2, "land,code")]
-    public void Another_world_is_refused_and_both_sides_record_what_differs(int text, int land, int code, string differs)
+    public void Another_world_is_let_in_and_both_sides_hear_what_differs(int text, int land, int code, string differs)
     {
         var (host, guest, net, log) = (Of(), Of(text, land, code), new OnlineTests.Net(), new List<string>());
         var hosts = new Host(net.Wire(1), host, "") { Log = log.Add };
         var joins = OnlineTests.Join(net, hosts, 2, same: guest);
         for (; net.Now < 1; net.Now += 1 / 60.0) { hosts.Step(net.Now); joins.Step(net.Now); }
-        Assert.Equal(Why.Files, joins.Over);
+        Assert.True(joins.Joined);
         Assert.Equal(host, joins.HostHas);
         Assert.Equal(differs, guest.Differs(joins.HostHas!.Value));
-        Assert.EndsWith($"why=Files differs={differs} here={host} there={guest}", Assert.Single(log));
+        Assert.Equal(guest, hosts[1]!.Has);
+        Assert.EndsWith($" differs={differs} here={host} there={guest}", Assert.Single(log));
         Assert.Matches("^text=[0-9a-f]{6},land=[0-9a-f]{6},code=[0-9a-f]{6}$", host.ToString());
     }
 }

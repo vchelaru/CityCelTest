@@ -36,6 +36,20 @@ public class NightPictureTests
         Assert.True(n[0] == 0 && n[1] > 5000, text);
     }
 
+    /// <summary>The light ended in a straight line at one height, so on a wall it was a rectangle (mark 104). A beam has a rounded top.</summary>
+    [Fact]
+    public void The_light_of_the_headlights_on_a_wall_has_a_rounded_top()
+    {
+        using var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")], here: false);
+        var (text, code) = f.Draw("beam-top");
+        Assert.True(code == 0, text);
+        var n = text.Split(' ').Select(int.Parse).ToArray();
+        var sunk = n[1..];
+        Assert.True(n[0] > 150, text);
+        Assert.True(sunk[9] <= 1 && sunk[10] <= 1, text);                               // highest in the middle
+        Assert.True(sunk[1] > sunk[4] && sunk[18] > sunk[15] && Math.Min(sunk[0], sunk[19]) > n[0] / 20, text);
+    }
+
     /// <summary>
     /// Whether a window is lit is drawn from its number and that of its building, which an RTX 5060 gave each pixel a little differently: whole panes were
     /// speckled and flickered. A Radeon shows none of it, so there this passes either way.
