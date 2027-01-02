@@ -30,8 +30,9 @@ public sealed partial class CityGame
     void MoveMap(KeyboardState keys, MouseState mouse, MouseState lastMouse, GamePadState pad, GamePadState lastPad, float seconds)
     {
         _worldMap.Look(_source, _around, WindowSize, _car.State.InWorld);
+        _worldMap.Story = _storyMode;
         if (_worldMap.Hand.Step(keys, mouse, lastMouse, pad, lastPad, _car.Handling.DeadZone, _worldMap.Targets, _car.State.InWorld, seconds) is not { } at) return;
-        if (_worldMap.Hand.Fast && EventOff(Online.Held.Jump)) return;
+        if (_worldMap.Hand.Fast && (_storyMode || EventOff(Online.Held.Jump))) return;       // in the story the player drives there
         if (InEvent && EventLeads != null) return;                       // the line leads to the end of the event
         if (_worldMap.Hand is { Fast: true, Pad: false } && _click is { } first)
         {

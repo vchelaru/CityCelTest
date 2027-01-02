@@ -376,7 +376,7 @@ public sealed partial class CityGame : Game, ITogether
         _modMenu ??= new PaintMenu();
         _billMenu ??= new BillMenu();
         _sleepMenu ??= new SleepMenu();
-        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle)) { Money = () => _purse.Money };
+        _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle)) { Money = () => _purse.Money, Restarts = () => !_storyMode };
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
         if (_flyKeys == null)
@@ -826,7 +826,7 @@ public sealed partial class CityGame : Game, ITogether
         if (IsActive && Pressed(Keys.H) && !Web && !menu && !EventOff(Online.Held.Reload)) LoadFiles();                                   // also while somebody talks: the talk begins again
         if (IsActive && !taken)
         {
-            if (Pressed(Keys.R)) BeginAgain();
+            if (Pressed(Keys.R) && !_storyMode) BeginAgain();                   // in the story nothing but driving brings the car somewhere
             if (asked) { }                                                                                  // Esc or B was an answer
             else if (_raceSetup != null) PickForRace(keys, mouse, lastMouse, pad, lastPad, seconds);
             else if (Pressed(Keys.M) || Pushed(Buttons.Back) || _worldMap.Open && Pushed(Buttons.B)) _worldMap.Toggle(!Pressed(Keys.M));
@@ -1058,6 +1058,9 @@ public sealed partial class CityGame : Game, ITogether
         (_worldMap.Wide, _worldMap.Open) = (wide, open);
     }
     internal bool ShowsMap => _worldMap.Open;
+    /// <summary>For tests: the line of keys below the map, and how often the car was put somewhere.</summary>
+    internal string MapKeys => _worldMap.Keys;
+    internal int PutTimes => _put;
     internal MapHand MapHand => _worldMap.Hand;
     internal IReadOnlyList<MapTarget> MapTargets => _worldMap.Targets;
     internal bool AllThere => _surroundings!.AllThere;
