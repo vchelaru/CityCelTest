@@ -57,6 +57,30 @@ public class GainCountTests
         Assert.Equal(.5, Math.Round(After(steps, .125).Open, 2));
     }
 
+    /// <summary>Issue 117: a tip stands on a line of its own under the pay that it came with, and both are counted over at once.</summary>
+    [Fact]
+    public void A_tip_is_a_part_of_what_is_left_that_stands_by_itself_and_is_counted_over_with_the_rest()
+    {
+        var steps = new Dashboard.GainSteps();
+        steps.Add(2460);
+        steps.Add(490, true);
+        Assert.Equal((0, 2950, 490, false), (steps.Open, steps.Left, steps.Tip, steps.Shows));
+        steps = After(steps, .25 + 127 / 64.0);                                         // the plate is open, and both stand
+        Assert.Equal((2950, 490, true), (steps.Left, steps.Tip, steps.Shows));
+        steps = After(steps, 33 / 64.0);                                                // half of each is counted over
+        Assert.Equal((1230 + 245, 245), (steps.Left, steps.Tip));
+        steps = After(steps, .5);
+        Assert.Equal((0, 0, false), (steps.Left, steps.Tip, steps.Shows));
+        steps.Add(2460);
+        steps.Add(490, true);
+        steps.Add(-2500);                                                               // a cost meanwhile takes from the pay first, and from the tip what the pay can't give
+        Assert.Equal((450, 450), (steps.Left, steps.Tip));
+        steps.Add(-1000);                                                               // more was paid than came in: no tip stands
+        Assert.Equal((-550, 0), (steps.Left, steps.Tip));
+        steps.Add(0);
+        Assert.Equal((0, 0), (steps.Left, steps.Tip));
+    }
+
     /// <summary>The white part of a shop's bar grows by 30 % of the bar each second into what was paid for, and stops exactly there.</summary>
     [Theory]
     [InlineData(.25, 1, 0, .25)]

@@ -31,7 +31,14 @@ public sealed partial class StoryView
         public bool Gone;
     }
     sealed record Hint(ContainerRuntime All, ContainerRuntime Key, TextRuntime Text);
-    sealed record QuestPlate(ContainerRuntime All, TextRuntime Title, TextRuntime Step);
+    sealed record QuestPlate(ContainerRuntime All, TextRuntime Title, TextRuntime Step, TipLine Tip);
+    /// <summary>A line of the goal plate while a drive can earn a tip: "Tip ¥490", a thin bar that empties with the time, and the time that is left. Has: the white part, cut straight where it ends.</summary>
+    sealed record TipLine(ContainerRuntime Row, TextRuntime Yen, ContainerRuntime Bar, ContainerRuntime Has, RectangleRuntime White, TextRuntime Time)
+    {
+        public long Shown = -1;
+        public int Within, Second;
+        public float Wide;
+    }
     /// <summary>At the end of a quest. Rows: what it paid, what repairs cost, and the money now.</summary>
     sealed record Wrap(ContainerRuntime All, TextRuntime Title, (ContainerRuntime Row, TextRuntime Yen)[] Rows);
     sealed record QuestList(ContainerRuntime All, ListRow[] Rows, TextRuntime Foot)
@@ -125,7 +132,59 @@ public sealed partial class StoryView
             stack.AddChild(t);
         }
         stack.StackSpacing = 3;
-        return new(all, title, step);
+        return new(all, title, step, MakeTip(stack));
+    }
+
+    const float TipWide = 312 - 32 - 16, TipHigh = 22, BarHigh = 14;
+
+    TipLine MakeTip(ContainerRuntime stack)
+    {
+        var row = Bare();
+        (row.X, row.Y, row.Width, row.Height, row.Visible) = (8, 2, TipWide, TipHigh, false);
+        stack.AddChild(row);
+        var tip = Text(17, Rim, "Tip");
+        var yen = Text(17, Yellow);
+        var time = Text(17, Color.White);
+        foreach (var t in new[] { tip, yen, time }) row.AddChild(t);
+        yen.X = tip.GetAbsoluteWidth() + 5;
+        time.Anchor(Anchor.TopRight);
+        // the bar of a bill, thin: Ink, and white what is left of the time. One shape: its right end is cut straight while it empties
+        var bar = Bare();
+        (bar.Y, bar.Height) = ((TipHigh - BarHigh) / 2 - 1, BarHigh);
+        row.AddChild(bar);
+        Fill(bar, 0, 7, Ink);
+        var has = Bare();
+        (has.X, has.Y, has.Height, has.ClipsChildren) = (3, 3, BarHigh - 6, true);
+        bar.AddChild(has);
+        var white = new RectangleRuntime { CornerRadius = 4, IsFilled = true, FillColor = Color.White, StrokeWidth = 0, Height = BarHigh - 6 };
+        has.AddChild(white);
+        return new(row, yen, bar, has, white, time);
+    }
+
+    /// <summary>For tests: how high the goal plate is, and how much of the bar of a tip is white: "50 of 150".</summary>
+    internal float GoalHigh => _quest.All.GetAbsoluteHeight();
+    internal string TipBar => FormattableString.Invariant($"{_quest.Tip.Has.Width:0} of {_quest.Tip.White.Width:0}");
+
+    /// <summary>The tip of this drive in the goal plate, or none. The bar lies between the yen and the widest time that it will show, so that it keeps its place while the time counts.</summary>
+    void ShowTip((long Yen, int Within, float Left)? earns)
+    {
+        var line = _quest.Tip;
+        bool shows = earns is { Left: > 0 };
+        if (line.Row.Visible != shows) line.Row.Visible = shows;
+        if (earns is not { } tip || !shows) return;
+        if (line.Shown != tip.Yen || line.Within != tip.Within)
+        {
+            (line.Shown, line.Within, line.Second) = (tip.Yen, tip.Within, -1);
+            line.Yen.Text = ShopPanel.Yen(tip.Yen);
+            line.Time.Text = Story.Clock(tip.Within);
+            float from = line.Yen.X + line.Yen.GetAbsoluteWidth() + 10;
+            (line.Bar.X, line.Bar.Width) = (from, TipWide - from - 10 - line.Time.GetAbsoluteWidth());
+            line.White.Width = line.Bar.Width - 6;
+            line.Wide = -1;
+        }
+        if ((int)MathF.Ceiling(tip.Left) is var second && second != line.Second) line.Time.Text = Story.Clock(line.Second = second);
+        float wide = MathF.Round(line.White.Width * tip.Left / tip.Within * 4) / 4;       // in quarters of a unit: Gum lays the plate out anew for each other width
+        if (wide != line.Wide) line.Has.Width = line.Wide = wide;
     }
 
     Wrap MakeWrap()

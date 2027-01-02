@@ -1388,7 +1388,8 @@ public sealed partial class CityBuilder
                 for (int i = 0; i < signs; i++)
                 {
                     var (board, ink) = SignColors[(color + i) % SignColors.Length];
-                    P($"blade_{Words[(first + i * 5) % words]}", edge * (w / 2 - .25), 0, 5.2 + i * 2.62, 0, board, ink);
+                    // the pizza shop's house names it on its lowest sign, which a driver reads from both ends of the street
+                    P($"blade_{(i == 0 && shop == "pizza" ? "ピザ" : Words[(first + i * 5) % words])}", edge * (w / 2 - .25), 0, 5.2 + i * 2.62, 0, board, ink);
                 }
                 if (w > 6.5 && dice.Chance("vending", .4)) P(dice.Of("vending", "vending_red", "vending_blue"), w / 2 - .58, -.78);
                 break;

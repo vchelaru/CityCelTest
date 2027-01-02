@@ -9,6 +9,8 @@ public sealed class Day
     const double Gap = .02;                                                 // share of a whole day that the hours without sun take when the night isn't drawn
     double _night = Gap;
     const double GlideTime = .6;                                            // seconds
+    /// <summary>Hours that one press of a time key moves the clock.</summary>
+    public const double Step = .5;
     readonly List<(double Hour, string Name, Look Look)> _times = new();
 
     double _glide, _glideLeft;                                              // hours still to go, and seconds left for them
@@ -72,6 +74,13 @@ public sealed class Day
             return;
         }
         if (Minutes <= 0 || Stands) return;
+        Set(After(seconds));
+    }
+
+    /// <summary>The hour on the clock after so many seconds of real time, as Advance gets there. The hour of now while the clock stands.</summary>
+    public double After(double seconds)
+    {
+        if (Minutes <= 0 || Stands) return Hour;
         double days = seconds / (Minutes * 60), sunny = SunPath.Set - SunPath.Rise, dark = 24 - sunny, hour = Hour;
         double gap = Whole ? _night : Gap;
         while (days > 0)
@@ -82,7 +91,7 @@ public sealed class Day
             hour = go < days ? sun ? SunPath.Set : SunPath.Rise : (hour + go * speed) % 24;
             days -= go;
         }
-        Set(hour);
+        return hour;
     }
 
     /// <summary>At this hour at once, also in the middle of a glide, as after sleeping.</summary>
