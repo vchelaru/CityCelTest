@@ -113,9 +113,24 @@ public sealed class PauseMenu
         Make();
     }
 
-    public bool Open { get; private set; }
-    /// <summary>A box of the page that is open has the keys, as Gum says: what is typed is text, and no key of the game.</summary>
-    internal bool Types => Open && _rows.Any(r => r.Box is { IsFocused: true });
+    /// <summary>A window that closes gives up the keys: a box takes letters only on a page that is shown, whichever row or key closed it.</summary>
+    public bool Open
+    {
+        get => _open;
+        private set
+        {
+            if (!value) foreach (var r in _rows) if (r.Box is { IsFocused: true } box) box.IsFocused = false;
+            _open = value;
+        }
+    }
+    bool _open;
+    /// <summary>A box has the keys, as Gum says, which gives the letters to that one: what is typed is text, and no key of the game.</summary>
+    internal bool Types => Gum.Wireframe.InteractiveGue.CurrentInputReceiver is TextBoxBase;
+    /// <summary>For a mark and the recording: the box that has the keys, or null.</summary>
+    internal string? Focused => _rows.FirstOrDefault(r => r.Box is { IsFocused: true }) is { Box: not null } row ? Boxes[(int)row.Key] : Types ? "unknown" : null;
+    static readonly string[] Boxes = ["name", "address", "code", "note"];
+    /// <summary>Into the recording: a box got or lost the keys, or its text changed.</summary>
+    internal Action<string>? Notes { get; init; }
     /// <summary>For a mark: the page that is open.</summary>
     internal string PageOpen => _page.ToString();
     /// <summary>What the player has, for the first page.</summary>
@@ -500,12 +515,18 @@ public sealed class PauseMenu
             box.Visual.Anchor(Anchor.Right);
             if (name == "") (box.Visual.Width, box.Visual.WidthUnits) = (0, DimensionUnitType.RelativeToParent);
             ((TextBoxVisual)box.Visual).BackgroundColor = Ink;
+            var page = _page;
+            // shown: the window is open and this box is on its page. The name is no secret here; an address, a code and a note are only counted
+            string Where() => $"box={Boxes[typed]} page={page} shown={(Open && _rows.Any(r => r.Box == box) ? 1 : 0)}";
             box.TextChanged += (_, _) =>
             {
+                string was = _typed[typed];
                 _typed[typed] = box.Text ?? "";
                 _missing = null;
+                if (was != _typed[typed]) Notes?.Invoke($"box text {Where()} focused={(box.IsFocused ? 1 : 0)} letters={_typed[typed].Length}" + (typed == Name ? $" old={was.Replace(' ', '_')} new={_typed[typed].Replace(' ', '_')}" : ""));
             };
-            box.GotFocus += (_, _) => { if (_chosen != number) Choose(number); };
+            box.GotFocus += (_, _) => { Notes?.Invoke($"box focus {Where()} on=1"); if (_chosen != number) Choose(number); };
+            box.LostFocus += (_, _) => Notes?.Invoke($"box focus {Where()} on=0");
             row.AddChild(box.Visual);
             _rows.Add((typed, null, null, box, () => Choose(number + 1), null));
         }
