@@ -11,6 +11,13 @@ static class FlyRun
 {
     static string F(FormattableString s) => FormattableString.Invariant(s);
 
+    /// <summary>Frames until it is so. Not a number of them: a fast computer draws hundreds before a fade of the game is over.</summary>
+    static bool Wait(CityGame game, Func<bool> done, double most = 20)
+    {
+        for (var since = System.Diagnostics.Stopwatch.StartNew(); !done() && since.Elapsed.TotalSeconds < most;) game.RunOneFrame();
+        return done();
+    }
+
     /// <summary>From a damaged car with a blinker on and hardly any gas into the plane, through a crash's fade, and back in each way. What is seen of the car at each step.</summary>
     public static string Wreck(string? folder)
     {
@@ -26,7 +33,7 @@ static class FlyRun
         void To(int card)
         {
             game.Choose(card);
-            for (int i = 0; i < 600 && (game.Searches || game.Flies != (card == game.PlaneCard)); i++) Frames(1);
+            Wait(game, () => !game.Searches && game.Flies == (card == game.PlaneCard));
         }
         void Say(string step)
         {
@@ -56,15 +63,14 @@ static class FlyRun
         {
             Frames(20);
             for (int i = 0; i < 3; i++) { Hit(i * .4f - .4f); Frames(20); }
-            for (int i = 0; i < 600 && game.Condition > 45; i++) Frames(1);
+            Wait(game, () => game.Condition <= 45);
             game.TakeGas(1.52);
             Press(Keys.Q);
             Say("car");
             To(game.PlaneCard);
             Say("plane");
             game.Crash(.3f, "asked");
-            var fades = System.Diagnostics.Stopwatch.StartNew();              // by the clock: a fast computer draws 300 frames in less than the fade
-            for (int i = 0; i < 5 || game.PlaneFades.Dark > 0 && fades.Elapsed.TotalSeconds < 10; i++) Frames(1);
+            Wait(game, () => game.PlaneFades is { Dark: 0, Coming: false });      // in the dark it can't be left
             Say("after the fade");
             To(game.Driven);
             Say("back on the ground");
@@ -78,7 +84,7 @@ static class FlyRun
             float before = game.Condition;
             game.Choose(game.PlaneCard);
             Hit(.5f);
-            for (int i = 0; i < 600 && !game.Flies; i++) Frames(1);
+            Wait(game, () => game.Flies);
             float there = game.Condition;
             Frames(30);
             lines.Add($"a last hit is shown before: {there < before && there == game.Condition}");
@@ -101,7 +107,7 @@ static class FlyRun
         void To(int card)
         {
             game.Choose(card);
-            for (int i = 0; i < 600 && (game.Searches || game.Flies != (card == game.PlaneCard)); i++) Frames(1);
+            Wait(game, () => !game.Searches && game.Flies == (card == game.PlaneCard));
         }
         void See(string name)
         {
@@ -371,7 +377,7 @@ static class FlyRun
                 lines.Add($"L, B: flies {game.Flies}, cars {game.CarsOpen}");
                 game.Struck(new CarPhysics.Blow(new(0, .7f, .5f), new(0, -1, 0), 9, 1, 1));
                 game.AddGas(-10);
-                for (int i = 0; i < 600 && game.Condition == 100; i++) Frame();
+                Wait(game, () => game.Condition < 100);
                 lines.Add($"before: {Kept()}");
             }
             Choose(game.PlaneCard, see: "choice");
@@ -480,6 +486,7 @@ static class FlyRun
             Pad(0, new(0, -1), 1, 6);
             lines.Add($"stick back again: {Now()}, fades {game.PlaneFades}");
             Choose(game.Driven, pad: true);
+            Wait(game, () => !game.Flies);                  // left in the air: a jump, under its dark cover
             for (int i = 0; i < 90; i++) Frame();
             lines.Add(F($"X back: flies {game.Flies}, {Now()}, {Flat.Distance(left, game.Car.InWorld):F1} m from where the car was, {(game.CarNow.Blocked() ? "in something" : "free")}"));
 
@@ -494,6 +501,7 @@ static class FlyRun
             Press(Keys.Up);
             Until(40, () => game.PlaneHeight > 15 || game.PlaneFades.Coming);
             Choose(own);
+            Wait(game, () => !game.Flies);                  // left in the air: a jump, under its dark cover
             for (int i = 0; i < 90; i++) Frame();
             lines.Add(F($"own in the air: flies {game.Flies}, {Flat.Distance(left, game.Car.InWorld):F1} m from where the car was, {(game.CarNow.Blocked() ? "in something" : "free")}"));
             lines.Add($"at the end: {Kept()}");
