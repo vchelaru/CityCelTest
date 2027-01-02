@@ -90,6 +90,8 @@ public sealed record Spot(string Name, Vector2 Place, float Radius, bool Driving
     /// <summary>What the place is called, on the map and on its screen: "Oki's Repair Shop". Without a "name" line: who speaks first in its talk. Null: it has no sign.</summary>
     public string? Called => _called ?? Talk?.Lines.OfType<Say>().FirstOrDefault(s => s.Speaker != "")?.Speaker;
     internal string? _called;
+    /// <summary>What its "name" line says, or null: the hint for a car that hasn't stopped says it.</summary>
+    public string? Named => _called;
     /// <summary>The sign that its "sign" line chooses for the map, one of StoryBook.Signs, or null: that of what it opens, or of a talk.</summary>
     public string? Sign { get; internal set; }
     /// <summary>When it is open. Null: always.</summary>

@@ -18,6 +18,7 @@ public class ModShopTests
         int Triangles(string step) => int.Parse(Regex.Match(said[step], @"triangles (\d+)").Groups[1].Value);
 
         Has("kei", "outside", "[Enter] Mods", "money 999999999", "bar False");
+        Has("passing", "outside", "hint Yuki's;");
         Has("open", ">[Ram bar ¥120,000]", "Enter Buy", "money 999999999", "bar False");
         Has("left", "outside", "money 999999999", "bar False");
         Has("bought", ">[Ram bar Owned]", "Enter nothing", "money 999879999", "bar True");
