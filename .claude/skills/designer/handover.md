@@ -21,3 +21,11 @@ Later the same day:
 - Rules added to CLAUDE.md: the user agrees to the look of new things on the screen first; text that isn't story is as short as it can be. Every offer is title, pay, Yes / No (main c618fedc).
 - Money mock: branch `money-mock`, worktree `../city-wt-money-mock`, pictures in the scratchpad of that session. It waits for the user's verdict; nothing of it is on main. When building it in: `Panels.Plain` is probably not needed (Gum's `TextRuntime.Text` already has no tags on MonoGame), the Esc window shows money twice, and bold can't be seen because all text is bold.
 - Gum issue filed: vchelaru/Gum 10072 (values of the Color tag).
+
+## The interface (evening of 1 January)
+- The user chose the direction "Paper slip"; the guide is `UI-STYLE.md` on main. Agreed: the instruments are the "wide protractor"; color alone never carries a meaning; no outline beside a dashed line.
+- Built on branch `paper-money` (worktree `../city-wt-paper-money`, beee4f68), not on main: price tag, receipt that counts over, talk slip, the cluster (`PriceTag.cs`, `Cluster.cs`). Run: `dotnet run --project CityCelTest.csproj` there. Old branch `money-mock` and its worktree can go.
+- Waiting for the user, one at a time: (1) mark of the chosen answer on a slip: pen circle, lifted stub or both; (2) verdict on the paper money; (3) verdict on the cluster: lighter letters than drawn, bright paper at night, blinking "gas" seal, thin signal outlines; (4) "Stop to mods" reads wrong while the car moves: propose "Stop: Mods".
+- Then: offer slip, clock, key hints, Esc and the rest in paper, on that branch; one values file (`UiStyle.cs` proposed) and a test against colors and sizes elsewhere; fonts for the web build.
+- Gum issues filed: vchelaru/Gum 10072, 10075, 10076.
+- Pages: scratchpad of that session, folders ui-guide, ui-directions, ui-speedo, ui-cluster, paper-money, paper-cluster.
