@@ -12,6 +12,8 @@ begin,parents_house,start,,The road to Aunt Mari's
 ,,say,Dad,Your room here stays yours. Always.
 ,,say,Mom (calm),I packed your things in the back. And something to eat.
 ,,say,Dad (relieved),We're so proud of you.
+,,say,Dad,"Here. It's not much, but it's a start."
+,,pay,,5000
 ,,say,Mom (calm),Call us when you get there.
 ,,say,Mom (brave),"Now go, before I start crying."
 ,,say,Dad (relieved),The lights will be coming on when you reach the city. Take your time.
