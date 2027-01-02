@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-planes/height-dial.jpg"><img src="2027-01-01-planes/height-dial.jpg" width="480" alt="The dial of the height goes around once in 500 m, and its digits show all of it: 640 m"></a><br>
+The dial of the height goes around once in 500 m, and its digits show all of it: 640 m
+
 <a href="2027-01-01-planes/plane-ground.jpg"><img src="2027-01-01-planes/plane-ground.jpg" width="480" alt="On the grass, where L put it"></a><br>
 On the grass, where L put it
 
