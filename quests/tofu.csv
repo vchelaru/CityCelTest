@@ -14,15 +14,15 @@ at_tofu_shop,,wait,,0.5
 ,,look,,
 ,,say,Mrs. Tomo,You must be {player}! Mari said you'd come by.
 ,,say,Mrs. Tomo,I make tofu for the inns and restaurants in town. It has to get there fresh.
-,,say,Mrs. Tomo,"Here's your first load. It goes to Maru Noodles, just down the road."
+,,say,Mrs. Tomo,"Here's your first load. It goes to the Watase Department Store, by the station."
 ,,say,Mrs. Tomo,They pay you {pay} at the door.
-to_east_noodles,east_noodles,look,,car
+to_watase_store,watase_store,look,,car
 ,,carries,,medium
-,,drive,,Deliver to Maru Noodles
-at_east_noodles,,wait,,0.5
+,,drive,,Deliver to the Watase Department Store
+at_watase_store,,wait,,0.5
 ,,look,,
-,,say,Maru Noodles,The tofu from Mrs. Tomo! Thank you.
-,,say,Maru Noodles,Here's your pay.
+,,say,Watase Department Store,The tofu for the food hall! Thank you.
+,,say,Watase Department Store,Here's your pay.
 ,,carries,,nothing
 ,,pay,,1000
 to_tofu_shop_2,tofu_shop,look,,car
