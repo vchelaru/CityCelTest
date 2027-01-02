@@ -370,7 +370,7 @@ public class QuestTests
 
     /// <summary>
     /// The game opens on its name with Story Mode, Free Mode and Exit. Free Mode is the city with its shops and without quests and talks, Story Mode begins the first quest that wasn't played,
-    /// and never one that lies in wait. The window of Esc has the row Stories only in Story Mode, without a job that can be taken again and again, and its row Title screen leads back. PICTURES: a folder for pictures of it.
+    /// and never one that lies in wait. The window of Esc has the row Stories only in Story Mode, without a job that can be taken again and again, and its row Title screen leads back. The map's jump, R and the row Restart are only in Free Mode, and Story Mode doesn't offer them. PICTURES: a folder for pictures of it.
     /// </summary>
     [Theory]
     [InlineData("keys")]
@@ -382,6 +382,7 @@ public class QuestTests
         f.Write("quests/a_repair.csv", Repair);
         f.Write("quests/b_job.csv", Repair.Replace("damage over 8", "\"damage over 8, every time\"").Replace("Repair", "Job"));
         f.Write("talks/one.txt", "talk hello\nMika: Hi.\nspot mika\n  place Alpha.Main at 60\n  radius 3\n  starts hello\nspot shop\n  place Alpha.Main at 20\n  radius 4\n  action Repair your car\n  name Mori's\n  opens repair_shop\n");
+        string jump = with == "pad" ? "X" : "double click";
         var told = f.Draw(Environment.GetEnvironmentVariable("PICTURES") is { Length: > 0 } pictures ? ["title-screen", with, Path.Combine(pictures, with)] : ["title-screen", with]);
         Assert.True(told.Code == 0, told.Text);
         const string rows = "Create a race, Host a game, Join a game, Key hints: on, Sharpness: 2x, Title screen, Exit";
@@ -389,8 +390,8 @@ public class QuestTests
             {(with == "keys" ? "loaded with an argument: closed\n" : "")}loaded after a plain start: Title Story Mode
             {(with == "mouse" ? "" : "rows: Story Mode, Free Mode, Exit\n")}back: Title Story Mode, {(with == "pad" ? "D-pad: choose     A: do it" : "W, S: choose     Enter: do it")}
             Free Mode: closed, just driving, 0 quests, 0 talks, 1 places, nothing plays
-            {(with == "mouse" ? "" : $"{(with == "pad" ? "X" : "G")} in Free Mode: the own car, the cars, another car, hint True\nEsc: Resume, Restart, {rows}\n")}Title screen: Title Story Mode
-            Story Mode: closed, the story, 4 quests, 1 talks, 1 places, plays night{(with == "mouse" ? "" : $"\nEsc in a quest: Resume, Restart, Leave the story: Night, Stories, {rows}\nStories: Night, Morning, Back\nthe second one: closed, the story, 4 quests, 1 talks, 1 places, plays waking\n{(with == "pad" ? "X" : "G")} in Story Mode: the own car, nothing, the own car, hint False")}
+            {(with == "mouse" ? "" : $"{(with == "pad" ? "X" : "G")} in Free Mode: the own car, the cars, another car, hint True\n{jump} on the map in Free Mode: map open, jumps, offered True\n{(with == "pad" ? "" : "R in Free Mode: back at the start, hint True\n")}Esc: Resume, Restart, {rows}\n")}Title screen: Title Story Mode
+            Story Mode: closed, the story, 4 quests, 1 talks, 1 places, plays night{(with == "mouse" ? "" : $"\nEsc in a quest: Resume, Leave the story: Night, Stories, {rows}\nStories: Night, Morning, Back\nthe second one: closed, the story, 4 quests, 1 talks, 1 places, plays waking\n{(with == "pad" ? "X" : "G")} in Story Mode: the own car, nothing, the own car, hint False\n{jump} on the map in Story Mode: map open, no jump, offered False{(with == "pad" ? "" : "\nR in Story Mode: nothing, hint False")}")}
             """, told.Text);
     }
 
