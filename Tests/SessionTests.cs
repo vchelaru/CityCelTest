@@ -129,6 +129,49 @@ public sealed class SessionTests : IDisposable
         finally { (SlowFrames.Tells, SlowFrames.TellsFrom, SlowFrames.Clock) = (null, 0, Stopwatch.GetTimestamp); SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440); }
     }
 
+    [Fact]
+    public void Frames_that_the_screen_shows_late_but_that_are_too_short_for_a_line_of_their_own_say_together_where_their_time_went()
+    {
+        var told = new List<string>();
+        long now = 0;
+        double screen = SlowFrames.Screen;
+        (SlowFrames.Tells, SlowFrames.TellsFrom, SlowFrames.Clock, SlowFrames.Screen) = (told.Add, 0, () => now, 1000 / 60.0);
+        try
+        {
+            void Frame(int main, int present, int between = 0)
+            {
+                SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440);
+                now += main * Stopwatch.Frequency / 1000;
+                SlowFrames.Did(FramePart.Solids);
+                now += present * Stopwatch.Frequency / 1000;
+                SlowFrames.Did(FramePart.Present);
+                now += between * Stopwatch.Frequency / 1000;
+            }
+            Frame(6, 10);
+            for (int i = 0; told.Count == 0; i++) Frame(6, i % 20 == 5 ? 20 : 10, i == 50 ? 12 : 0);         // 26 ms where the screen took a picture late, and once 28 ms between two frames
+            Assert.True(2 == told.Count, string.Join("\n", told));
+            Assert.Contains(" late=31 ", told[0]);
+            Assert.Contains(" unfocused=0 ", told[0]);
+            Assert.StartsWith("late frames=31 others=575 ms=26.1/16.0 parts=present:19.7/10.0,between:0.4/0.0 pause=", told[1]);
+            Assert.Matches(@" pause=\d+\.\d paused=\d+ jit=\d+\.\d compiled=\d+$", told[1]);
+            for (told.Clear(); told.Count == 0;) Frame(6, 10);                                              // the last late one began before that line
+            for (told.Clear(); told.Count == 0;) Frame(6, 10);
+            Assert.StartsWith("frames ", Assert.Single(told));                                               // ten seconds without a late one have no such line
+            told.Clear();
+            (SlowFrames.Screen, SlowFrames.Focus) = (1000 / 144.0, false);
+            for (int i = 0; told.Count == 0; i++) Frame(6, 10);
+            Assert.Contains(" unfocused=625 ", told[0]);                                                     // what the game says of its window reaches the line
+            SlowFrames.Focus = true;
+            Assert.StartsWith("late frames=625 others=0 ms=16.0/0.0 parts=present:10.0/0.0,solids:6.0/0.0 pause=", told[1]);         // all are late on a fast screen: what they take
+            told.Clear();
+            for (int i = 0; !told.Any(t => t.StartsWith("frames ")); i++) Frame(6, i == 5 ? 60 : 10);                               // one of 66 ms has its own line, and is not in the sum
+            Assert.Equal(["slow", "frames", "late"], told.Select(t => t.Split(' ')[0]));
+            Assert.Contains(" late=622 ", told[1]);                                                          // there it counts
+            Assert.StartsWith("late frames=621 others=0 ms=16.0/", told[2]);
+        }
+        finally { (SlowFrames.Tells, SlowFrames.TellsFrom, SlowFrames.Clock, SlowFrames.Screen) = (null, 0, Stopwatch.GetTimestamp, screen); SlowFrames.Begin(null, 2, 1280, 720, 2560, 1440); }
+    }
+
     /// <summary>The line of the plane says what was held, what came of it and what the easy flying allowed (#90), and the car's steps are read as before.</summary>
     [Fact]
     public void Each_step_of_the_plane_is_written_down_with_its_keys()
