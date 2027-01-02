@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Planes](planes.md) · [Wrecks and damage](wrecks-and-damage.md) · [Night](night.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Multiplayer](multiplayer.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Planes](planes.md) · [Wrecks and damage](wrecks-and-damage.md) · [Night](night.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Multiplayer](multiplayer.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Light and shadow](light-and-shadow.md)
+
+<a href="light-and-shadow.md"><img src="2027-01-01-light-and-shadow/headlights-rounded-top.jpg" width="360" alt="Proposal, not in the game yet: the light of the headlights has a rounded top on a wall and on a road that rises. Left before, right after"></a>
 
 ## [Towns](towns.md)
 
@@ -115,10 +119,6 @@ Click a topic to see all its pictures, newest first.
 ## [Homes](homes.md)
 
 <a href="homes.md"><img src="2026-12-31-homes/honmachi-1.jpg" width="360" alt="Honmachi in Jokamachi before and after: old houses no longer in one line, and a gap with a car"></a>
-
-## [Light and shadow](light-and-shadow.md)
-
-<a href="light-and-shadow.md"><img src="2026-12-31-light-and-shadow/mark84-before-after.jpg" width="360" alt="Mark 84: woods beyond the end of the shadow maps no longer go dark in a patch that turns with the camera"></a>
 
 ## [Flicker](flicker.md)
 
