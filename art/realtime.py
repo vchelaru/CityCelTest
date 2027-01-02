@@ -541,6 +541,8 @@ def piece(name):
         japan.planter(name)
     elif kind == "shopbench":
         japan.shopbench(name)
+    elif kind == "nobori":                       # the kind of shop
+        japan.nobori(name, a[0])
     elif kind == "tree":
         kit.random.seed(int(a[0]))
         t = Mesh()
