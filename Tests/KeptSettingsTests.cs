@@ -15,12 +15,15 @@ public class KeptSettingsTests
     }
 
     [Fact]
-    public void A_player_begins_at_1x_on_DirectX_and_at_half_elsewhere_and_what_was_chosen_stays()
+    public void A_player_begins_at_1x_on_every_desktop_and_at_half_in_a_browser_and_what_was_chosen_stays()
     {
         string file = Path.Combine(Directory.CreateTempSubdirectory("settings").FullName, "out", "settings.txt");
-        Assert.Equal((1, .5f), (new Sharpness(file, Sharpness.Begins(directX: true)).Now, new Sharpness(file, Sharpness.Begins(directX: false)).Now));
-        KeptSettings.Write(file, "sharpness", "0.5");
-        Assert.Equal(.5f, new Sharpness(file, Sharpness.Begins(directX: true)).Now);
+        Assert.Equal((1, .5f), (new Sharpness(file, Sharpness.Begins(browser: false)).Now, new Sharpness(null, Sharpness.Begins(browser: true)).Now));
+        foreach (float kept in Sharpness.Steps)
+        {
+            KeptSettings.Write(file, "sharpness", FormattableString.Invariant($"{kept}"));
+            Assert.Equal(kept, new Sharpness(file, Sharpness.Begins(browser: false)).Now);
+        }
     }
 
     [Fact]
