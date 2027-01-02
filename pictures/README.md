@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Sun and sky](sun-and-sky.md)
 
-<a href="sun-and-sky.md"><img src="2027-01-02-sun-and-sky/149-before-after.jpg" width="360" alt="Mark 149: the glow of a far town on the horizon at 0:50, before and after it is dimmed in the middle of the night"></a>
+<a href="sun-and-sky.md"><img src="2027-01-02-sun-and-sky/stars-fade.jpg" width="360" alt="The stars of the middle of the night at 23:00, 1:00 and 3:30, and in rain at 1:00: they fade in and out, and rain hides them (DirectX, 3840x2089)"></a>
 
 ## [Title](title.md)
 
