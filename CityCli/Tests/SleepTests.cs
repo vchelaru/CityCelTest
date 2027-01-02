@@ -18,6 +18,8 @@ public class SleepTests(Xunit.Abstractions.ITestOutputHelper output)
         int Parking(string step) => int.Parse(said[step].Split("from parking ")[1].Split(',')[0]);
         int Clouds(string step) => int.Parse(said[step].Split("clouds ")[1]);
 
+        Assert.Equal(("clock 23:30", "clock 23:00", "clock 23:30", "clock 0:00", "clock 23:30"), (said["pad_on"], said["pad_back"], said["key_on"], said["key_on_twice"], said["key_back"]));       // from 23:00, half an hour a press
+
         Has("circle", "outside", "hint [Enter] Sleep", "clock 14:2", "from home 0,");
         Has("bed", "now 14:2", "; wake up at 7:00 tomorrow; 16 h ", " min of sleep; Enter Sleep", "clock 14:2");
         Has("earlier", "wake up at 6:00 tomorrow; 15 h ");

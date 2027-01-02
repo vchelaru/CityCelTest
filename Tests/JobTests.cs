@@ -179,6 +179,22 @@ public class JobTests
         Assert.Equal(("Good morning!", 1), (Added(), story.TimesToday("job")));
     }
 
+    /// <summary>A drive takes real seconds, and the clock is far faster: with a day of 32 real minutes a real minute is 45 minutes of the clock by day, and with one of 64 half as many.</summary>
+    [Theory]
+    [InlineData(32, 15.5, "The last one today.")]                    // 8 km there and back are 12 real minutes: about 5 hours on the clock
+    [InlineData(64, 15.5, null)]                                     // about 2.5 hours: back around 18:00
+    [InlineData(64, 17.5, "The last one today.")]
+    [InlineData(0, 18.7, "We close at 19:00.")]                      // the clock stands: no drive ends later than it began, and only the hour counts
+    public void The_last_load_is_worked_out_with_the_length_of_the_day_of_the_game(int minutes, double hour, string? added)
+    {
+        var day = Daylight.Day.Parse(System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "daylight.txt")), @"(?m)^minutes\s+\S+", $"minutes {minutes}"));
+        _way = 4000;
+        day.Set(_hour = hour);
+        var story = new Story(Book(OfHour, Shops + Bucket)) { Hour = () => _hour, After = day.After, Pays = _purse.Earn, Minute = () => new(1000, 10), Way = (_, _) => _way };
+        story.Remember(["first"]);
+        Assert.Equal(added, Lines(story) is [_, var line] ? line : null);
+    }
+
     [Fact]
     public void A_shop_with_its_own_bucket_has_its_line_for_a_moment_and_the_shared_one_for_the_others()
     {

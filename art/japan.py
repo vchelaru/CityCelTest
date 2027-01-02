@@ -188,12 +188,14 @@ class Site:
         c = o + UP.cross(n) * (u - .1) + UP * z + n * .35
         self.m.cyl(c, c + n * .02, .21, "bumper", seg=14)
 
-    def banner(self, wall, s, u, out, cloth, ink, h=1.5):
-        """Nobori: a tall flag on a pole standing in front of the shop."""
+    def banner(self, wall, s, u, out, cloth, ink, h=1.5, both=False):
+        """Nobori: a tall flag on a pole standing in front of the shop. both: it reads from behind too."""
         if not far():
             self.slab(wall, u - .27, 1.05, .04, 2.1, .04, "white", out)
         self.slab(wall, u, 1.25, .5, h, .02, cloth, out)
         self.text(wall, s, u, 1.25, .42, h * .94, ink, out + .035, True)
+        if both:
+            self.text((wall[0], -wall[1]), s, -u, 1.25, .42, h * .94, ink, .015 - out, True)
 
     def crates(self, wall, u, out, goods):
         for i, g in enumerate(goods):
@@ -287,18 +289,17 @@ def shopfront(site, wall, w, kind):
         site.crates(wall, -w * .2, .25, ("pink", "yellow", "white"))
     elif kind == "fish":
         site.crates(wall, -w * .2, .25, ("white", "blue", "white"))
-    elif kind == "pizza":                    # its flag is a part of the front, and not loose as those of NOBORI
-        site.banner(wall, "宅配", -w * .42, 1.15, board, ink)
 
 
-NOBORI = {"book": "古本", "drug": "お薬", "cafe": "ケーキ", "bakery": "焼きたて", "bento": "からあげ"}
+NOBORI = {"book": "古本", "drug": "お薬", "cafe": "ケーキ", "bakery": "焼きたて", "bento": "からあげ", "pizza": "ピザ"}
+ACROSS = ("pizza",)     # these stand turned across the sidewalk and read from both ends of the street: NoboriAcross in CityGen/Catalog.cs
 
 
 def nobori(name, kind):
     """The flag on a pole before a shop that shows no goods, in a foot that holds it. It is loose, so no shop front has it in its own model: see Nobori in CityGen/Catalog.cs."""
     s = Site(name, (0, 0, 0), "props")
     board, ink = SHOPS[kind][2:4]
-    s.banner(walls(1, 1)[0], NOBORI[kind], .1, -.01, board, ink)
+    s.banner(walls(1, 1)[0], NOBORI[kind], .1, -.01, board, ink, both=kind in ACROSS)
     s.m.box((-.17, 0, .05), (.36, .3, .1), "concrete")
     s.done()
 

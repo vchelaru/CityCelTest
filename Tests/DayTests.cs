@@ -181,22 +181,25 @@ public class DayTests
     [Theory]
     [InlineData(1)]
     [InlineData(-1)]
-    public void An_hour_key_moves_one_hour_and_wraps_at_the_ends_of_the_day(int way)
+    public void A_time_key_moves_half_an_hour_and_wraps_at_the_ends_of_the_day(int way)
     {
         var day = Day.Parse(System.Text.RegularExpressions.Regex.Replace(Text, @"(?m)^minutes\s+\S+", "minutes 0"));
-        day.Shift(way);
+        day.Shift(way * Day.Step);
         day.Advance(1 / 60.0);
         Assert.InRange((day.Hour - 14) * way, .001, .2);                            // glides
         Wait(day);
-        Assert.Equal(14 + way, day.Hour, 6);
+        Assert.Equal(14 + way * .5, day.Hour, 6);
+        day.Shift(way * Day.Step);
+        Wait(day);
+        Assert.Equal(14 + way, day.Hour, 6);                                        // two presses: an hour
         double most = 0;
-        for (int i = 0; i < 20; i++)
+        for (int i = 0; i < 40; i++)
         {
             double before = day.Hour;
-            day.Shift(way);
+            day.Shift(way * Day.Step);
             Wait(day);
             Assert.InRange(day.Hour, SunPath.Rise - 1e-6, SunPath.Set + 1e-6);
-            Assert.Equal(Math.Round(day.Hour), day.Hour, 6);
+            Assert.Equal(Math.Round(day.Hour * 2) / 2, day.Hour, 6);
             most = Math.Max(most, Math.Abs(day.Hour - before));
         }
         Assert.True(most > 10, "never wrapped");

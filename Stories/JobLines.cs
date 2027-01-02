@@ -25,7 +25,7 @@ public static class JobMoments
 
     /// <summary>
     /// The moments that fit a load taken at this hour, the one that counts most first. open: the shop's hours. today: deliveries of its job that were finished today.
-    /// back: the hour at which a car is at the shop again that drives the way the delivery is paid by, there and back, at MinutePay.Kmh.
+    /// back: the hour of the clock at which a car is at the shop again that drives the way the delivery is paid by, there and back, at MinutePay.Kmh: see Story.Away, which turns the real seconds of the drive into hours of the clock.
     /// Last: back is within Soon of closing or after it. Otherwise by the hour: morning is the first quarter of the open hours, and never after midday begins; midday is Lunch; the last hour before closing is closing;
     /// between midday and that hour it is afternoon once there were Few deliveries today.
     /// </summary>
@@ -54,7 +54,7 @@ public static class JobMoments
             Midday => To(Lunch.From, Lunch.To),
             Afternoon => $"{To(Lunch.To, open.To - 1)}, from {Few} deliveries today on",
             Closing => To(open.To - 1, open.To),
-            Last => $"a load whose way there and back, at {MinutePay.Kmh:0} km/h, ends after {Hours.Text(((open.To - Soon) % 24 + 24) % 24)}",
+            Last => $"a load whose way there and back, at {MinutePay.Kmh:0} km/h, ends after {Hours.Text(((open.To - Soon) % 24 + 24) % 24)} on the clock of the game",
             _ => "Enter at the closed shop, while somebody is still inside",
         };
     }
@@ -144,9 +144,17 @@ public sealed partial class Story
         if (Book.ShopOf(quest.Quest.Name) is not { Hours: { } open }) return [];
         quest = Dealt(quest);
         var (from, to) = PaysOf(quest).Select(p => (p.From, p.To)).FirstOrDefault(p => p.From != null && p.To != null);
-        double minutes = from == null ? 0 : MinutePay.Minutes(2 * Way(from, to!));        // there and back: twice the way that the delivery is paid by
-        return JobMoments.At(open, Hour(), TimesToday(quest.Quest.Name), Hour() + minutes / 60);
+        return JobMoments.At(open, Hour(), TimesToday(quest.Quest.Name), Hour() + (from == null ? 0 : Away(from, to!)));
     }
+
+    /// <summary>The hour of the clock after so many seconds of real time, as the clock runs now: a drive takes real seconds, and the day of the game is far shorter than 24 real hours. Without a game the clock stands.</summary>
+    public Func<double, double> After { get; init; } = _ => double.NaN;
+
+    /// <summary>
+    /// How many hours of the clock a car is away that drives to a customer and back: twice the way that the delivery is paid by, at MinutePay.Kmh, in real seconds, and those as the clock turns them into its hours.
+    /// 0 while the clock stands.
+    /// </summary>
+    public double Away(QuestPlace from, QuestPlace to) => After(MinutePay.Minutes(2 * Way(from, to)) * 60) is var back && double.IsNaN(back) ? 0 : ((back - Hour()) % 24 + 24) % 24;
 
     /// <summary>The line that the owner adds to this load, and it counts as said for today. Null: no moment fits that has a line and wasn't said today.</summary>
     internal string? OfHour(PlayedQuest quest)

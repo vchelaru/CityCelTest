@@ -71,8 +71,13 @@ public class NightTests
         for (int i = 0; i < 6; i++) { day.Next(); hours.Add(day.Hour); }              // T, from 14:00
         Assert.Equal(20.25, hours[^1]);
         day.Set(18);
-        for (int i = 0; i < 4; i++) { day.Shift(1); day.Advance(1); }                  // the . key
+        for (int i = 0; i < 8; i++) { day.Shift(Day.Step); day.Advance(1); }           // the . key
         Assert.InRange(day.Hour, 21.99, 22.01);
+        day.Set(23.5);
+        day.Shift(Day.Step); day.Advance(1);                                           // over midnight
+        Assert.InRange(day.Hour, 0, .01);
+        day.Shift(-Day.Step); day.Advance(1);
+        Assert.InRange(day.Hour, 23.49, 23.51);
     }
 
     [Fact]
