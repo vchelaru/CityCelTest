@@ -1107,6 +1107,7 @@ float BeamReach;                    // meters
 float4 CityGlow[4];                 // on the horizon: way xy, half the width of its glow, strength
 float StarLight;
 float4 StarDeep;                    // the middle of the night, see StarPlan.cs: how much of it there is, how much its stars twinkle, the glow of the band, its star light
+float GlowLight;                    // how much of its color the glow of a town puts on the horizon: 1, and less in the middle of the night
 float3 StarBand;                    // the band of stars lies around this
 
 texture LightMap;
@@ -1455,8 +1456,8 @@ float4 NightSkyPS(SkyOut i) : COLOR0
     }
     high = .115 * high / (1 + high * .5) - .035;             // seen from a height the land ends below 0
     float soft = max(fwidth(ray.z), .0002);
-    c.rgb = lerp(c.rgb, float3(.42, .25, .55), saturate((high - ray.z) / soft) * .32);
-    c.rgb = lerp(c.rgb, float3(.66, .36, .54), saturate((high * .5 - .018 - ray.z) / soft) * .30);
+    c.rgb = lerp(c.rgb, float3(.42, .25, .55), saturate((high - ray.z) / soft) * .32 * GlowLight);
+    c.rgb = lerp(c.rgb, float3(.66, .36, .54), saturate((high * .5 - .018 - ray.z) / soft) * .30 * GlowLight);
     return c;
 }
 

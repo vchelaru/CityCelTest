@@ -2,7 +2,11 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Maps and interface](maps-and-interface.md) · [Title](title.md) · [Sun and sky](sun-and-sky.md) · [Shops](shops.md) · [Weather](weather.md) · [Interface](interface.md) · [Towns](towns.md) · [Quests](quests.md) · [Marks](marks.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Sun and sky](sun-and-sky.md) · [Maps and interface](maps-and-interface.md) · [Title](title.md) · [Shops](shops.md) · [Weather](weather.md) · [Interface](interface.md) · [Towns](towns.md) · [Quests](quests.md) · [Marks](marks.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Sun and sky](sun-and-sky.md)
+
+<a href="sun-and-sky.md"><img src="2027-01-02-sun-and-sky/stars-fade.jpg" width="360" alt="The stars of the middle of the night at 23:00, 1:00 and 3:30, and in rain at 1:00: they fade in and out, and rain hides them (DirectX, 3840x2089)"></a>
 
 ## [Maps and interface](maps-and-interface.md)
 
@@ -11,10 +15,6 @@ Click a topic to see all its pictures, newest first.
 ## [Title](title.md)
 
 <a href="title.md"><img src="2027-01-02-title/title-story-sheet.jpg" width="360" alt="Proposal: Continue and Restart on the title screen for a saved story, the question after Restart, and the title as it is today"></a>
-
-## [Sun and sky](sun-and-sky.md)
-
-<a href="sun-and-sky.md"><img src="2027-01-02-sun-and-sky/stars-4-directx-town-far.jpg" width="360" alt="Stars of the middle of the night, now and A, B, C: Shinto from 3 km away at 1:00, DirectX at 3840x2089"></a>
 
 ## [Shops](shops.md)
 
