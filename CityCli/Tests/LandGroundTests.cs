@@ -985,6 +985,24 @@ public class LandGroundTests
     [Fact]
     public void NoFarTreeIsMissingWhenASquareGetsItsOwn() => Assert.Equal(1, LandWoods.Share(Surroundings.Tile + (float)LandTile.Size));
 
+    /// <summary>Mark 151: a wooded mountain across a valley, 5 to 6 km away, was ground in the color of a wood and looked bare. One tree in twenty still shows it as a wood there.</summary>
+    [Theory]
+    [InlineData(5110)]
+    [InlineData(6000)]
+    public void AWoodAcrossAValleyKeepsSomeOfItsTrees(float far) => Assert.InRange(LandWoods.Share(far), .05f, 1);
+
+    /// <summary>Mark 151 said only "ground or rail" of a far slope: a mark names the ground of the land there, and how many of a wood's trees are drawn from so far.</summary>
+    [Fact]
+    public void AMarkOnFarLandSaysWhetherItIsAWoodAndHowManyTreesAreDrawn()
+    {
+        var tiles = Tiles.Value;
+        var tree = tiles[Enumerable.Range(0, tiles.Count / 8).Select(k => k * 8).MaxBy(k => tiles[k].Trees.Length)].Trees[0];
+        string far = ZMark.Land(new((float)tree.X, (float)tree.Y, 0), 5110, tiles.Rough), close = ZMark.Land(new((float)tree.X, (float)tree.Y, 0), 300, tiles.Rough);
+        Assert.Matches(@"^, land: .*(leaf_dark|cedar) \d\.\d\d.*, about \d+ % of its trees are drawn from here and none from 9000 m on$", far);
+        Assert.EndsWith(", its trees are all drawn", close);
+        Assert.Equal("", ZMark.Land(default, 100, null));
+    }
+
     /// <summary>Where the ground of a square isn't there yet, few triangles stand for its trees: at the same places, or a car that comes closer sees the woods change.</summary>
     [Fact]
     public void WoodsFarAwayAreThoseCloseBy()

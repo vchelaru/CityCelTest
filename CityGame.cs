@@ -573,6 +573,7 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>The region that is closest to a place, of those that are there.</summary>
     Region RegionAt(Flat place) => _around.Regions.MinBy(r => Surroundings.Distance(_source.Regions[r.Index].Land, place)).Built.Region;
     internal Region Region => RegionAt(_car.State.InWorld);
+    LandFar.Rough? RoughAt(Flat place) => _around.Regions.MinBy(r => Surroundings.Distance(_source.Regions[r.Index].Land, place)).Built.Tiles?.Rough;
     internal IEnumerable<string> Drawn => _scene.Batches.Select(b => b.Model.Name);
     internal Batch[] Batches => _scene.Batches;
 
@@ -1533,7 +1534,7 @@ public sealed partial class CityGame : Game, ITogether
         var hit = ZMark.Find(_scene.Batches, inWorld, way);
         var s = _car.State;
         _marked = new ZMark(0, "open", inWorld, new Vector3(-view.M13, -view.M23, -view.M33), wide, size, new(_mouse.X, _mouse.Y), _day.Hour,
-            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y))) + ZMark.Back(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)) + Night.AboutLights(OwnLights) + (hit != null && Night.At(_day.Hour) ? (OwnLights > 0 ? _nightLights?.Headlights(new Flat(hit.At.X, hit.At.Y) - _origin) : "") + _nightLights?.Lamps(new Flat(hit.At.X, hit.At.Y) - _origin) : "") + AboutTraffic(hit) + AboutCircle(hit) + ZMark.Drawn(hit == null ? null : _renderer.Draws(_scene.Batches, new(hit.Copy.Place.X, hit.Copy.Place.Y, hit.Copy.Place.Z))), Weather, _renderer.ShadesAround, Panel: OpenPanels, Over: OverGum(), Box: _pause.Focused, Sharp: _renderer.Super).Add();
+            new(s.InWorld.X, s.InWorld.Y, MathHelper.ToDegrees(s.Heading)), ZMark.Describe(hit, hit == null ? Region : RegionAt(new(hit.At.X, hit.At.Y)), hit == null ? null : RoughAt(new(hit.At.X, hit.At.Y))) + ZMark.Back(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Faces(_scene.Batches, inWorld, way, hit, _scene.Palette) + ZMark.Light(_scene.Batches, inWorld, way, hit, SunPath.Light(_day.Hour)) + Night.AboutLights(OwnLights) + (hit != null && Night.At(_day.Hour) ? (OwnLights > 0 ? _nightLights?.Headlights(new Flat(hit.At.X, hit.At.Y) - _origin) : "") + _nightLights?.Lamps(new Flat(hit.At.X, hit.At.Y) - _origin) : "") + AboutTraffic(hit) + AboutCircle(hit) + ZMark.Drawn(hit == null ? null : _renderer.Draws(_scene.Batches, new(hit.Copy.Place.X, hit.Copy.Place.Y, hit.Copy.Place.Z))), Weather, _renderer.ShadesAround, Panel: OpenPanels, Over: OverGum(), Box: _pause.Focused, Sharp: _renderer.Super).Add();
         Directory.CreateDirectory(Path.GetDirectoryName(ZMark.Picture(_marked.Number))!);
         _markedAt = eye + way * (hit?.Distance ?? 1000);
         _note.Start();

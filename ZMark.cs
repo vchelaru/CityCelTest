@@ -183,11 +183,25 @@ public sealed record ZMark(int Number, string State, Vector3 Eye, Vector3 Way, f
     }
 
     /// <summary>In words: the model and its place, where on it, how far away, and the closest road as "citycli shot" takes it.</summary>
-    public static string Describe(Hit? hit, Region region)
+    internal static string Describe(Hit? hit, Region region, LandFar.Rough? rough = null)
     {
         if (hit == null) return "sky";
         var p = hit.Copy.Place;
-        return Text($"{hit.Name} at {p.X:F2},{p.Y:F2},{p.Z:F2} turn {MathHelper.ToDegrees(p.W):F0}, hit {Text(hit.At, "F3")}, {hit.Distance:F1} m away{Spot(hit.At, region)}{(hit.Name == "ground or rail" ? Lies(hit.At, region.All) : "")}");
+        return Text($"{hit.Name} at {p.X:F2},{p.Y:F2},{p.Z:F2} turn {MathHelper.ToDegrees(p.W):F0}, hit {Text(hit.At, "F3")}, {hit.Distance:F1} m away{Spot(hit.At, region)}{(hit.Name == "ground or rail" ? Lies(hit.At, region.All) + Land(hit.At, hit.Distance, rough) : "")}");
+    }
+
+    /// <summary>
+    /// What the land is where the ground was hit, since far away "ground or rail" is a whole square of it: its kinds of ground there (LandLook.Kinds) with how much of each,
+    /// and for a wood which share of its trees is drawn from so far away (LandWoods.Share). With a comma before it, or nothing.
+    /// </summary>
+    internal static string Land(Vector3 at, float far, LandFar.Rough? rough)
+    {
+        if (rough == null) return "";
+        var kinds = Enumerable.Range(0, LandLook.Kinds.Length).Select(k => (Name: LandLook.Kinds[k], Much: rough.Kind(k, at.X, at.Y))).Where(k => k.Much > .05f).GroupBy(k => k.Name)
+            .Select(g => Text($"{g.Key} {g.Max(k => k.Much):F2}")).ToArray();
+        bool wood = rough.Kind(LandLook.Woods, at.X, at.Y) > .05f || rough.Kind(LandLook.Cedar, at.X, at.Y) > .05f;
+        string trees = !wood ? "" : far <= Surroundings.Tile ? ", its trees are all drawn" : Text($", about {LandWoods.Share(far) * 100:F0} % of its trees are drawn from here and none from {LandWoods.Reach:F0} m on");
+        return $", land: {(kinds.Length == 0 ? "grass" : string.Join(", ", kinds))}{trees}";
     }
 
     /// <summary>

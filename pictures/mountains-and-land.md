@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2027-01-02
+
+<a href="2027-01-02-mountains-and-land/far-mountain-trees-before-after.jpg"><img src="2027-01-02-mountains-and-land/far-mountain-trees-before-after.jpg" width="480" alt="A wooded mountain 5 km away keeps its trees: far trees are drawn up to 9 km, where they ended at 5 (mark 151)"></a><br>
+A wooded mountain 5 km away keeps its trees: far trees are drawn up to 9 km, where they ended at 5 (mark 151)
+
 ## 2026-12-29
 
 <a href="2026-12-29-mountains-and-land/mountains-before-after.jpg"><img src="2026-12-29-mountains-and-land/mountains-before-after.jpg" width="480" alt="Mountains with clearings and rock: before (left) and after (right); the last rows are all new"></a><br>
