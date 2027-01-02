@@ -25,6 +25,18 @@ public class NightPictureTests
         Assert.True(n[3] < 250, text);                    // up to 110, and 520 to 710 with half a meter to a pixel
     }
 
+    /// <summary>
+    /// The light of the lamps on the ground is a picture of 512 m around the eye. Ground outside of it took the pixel at its edge, so a lamp that stood there lit a streak
+    /// of land to the horizon, which came and went as a plane flew on (marks 122 to 126, 132, 133).
+    /// </summary>
+    [Fact]
+    public void A_lamp_at_the_edge_of_the_picture_of_the_light_lights_nothing_farther_out()
+    {
+        using var f = new Folder(File.ReadAllText(Path.Combine(Folder.Real, "Tests", "tiny_town.txt")), here: false);
+        var (text, code) = f.Draw("lamp-edge");
+        Assert.True(code == 0 && text.Split(' ').Max(int.Parse) < 5, text);                // up to 1, and 32 to 38 in four of the five views with the pixel at the edge
+    }
+
     /// <summary>The faces of the rock beside a road only look turned. Each of them was lit or dark as if it were, in cut-off pieces.</summary>
     [Fact]
     public void Headlights_lie_on_broken_rock_as_on_a_flat_wall()
