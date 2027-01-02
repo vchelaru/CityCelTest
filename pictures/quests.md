@@ -4,6 +4,9 @@
 
 ## 2027-01-01
 
+<a href="2027-01-01-quests/tofu-offer-after.jpg"><img src="2027-01-01-quests/tofu-offer-after.jpg" width="480" alt="The offer of a quest: its title, its pay, Yes and No"></a><br>
+The offer of a quest: its title, its pay, Yes and No
+
 <a href="2027-01-01-quests/farm-stop.jpg"><img src="2027-01-01-quests/farm-stop.jpg" width="480" alt="Arriving at the farm in Your first car: a note without a speaker says where the player is, and the next one sends them home"></a><br>
 Arriving at the farm in Your first car: a note without a speaker says where the player is, and the next one sends them home
 

@@ -88,7 +88,7 @@ static class DerbyRun
         {
             notice.SetValue(game, null);
             tries();
-            return game.Noticed ?? "nothing";
+            return notice.GetValue(game) is ValueTuple<string, double> said ? said.Item1 : "nothing";          // also when a slow frame took longer than the words stay
         }
         // Enter at the spot of a shop, as somebody who stands there
         string Shop(string opens)
@@ -96,6 +96,7 @@ static class DerbyRun
             if (game.Story.Book.Spots.FirstOrDefault(p => p.Opens == opens) is not { } spot) return "no such shop";
             game.Put(spot.Place, 0, "place");
             Frames(.3);
+            Wait(() => game.Story.Inside == spot && game.Story.SlowEnough, 10);          // on a busy computer that time is a frame or two
             string says = Tried(() => Press(Keys.Enter));
             Frames(.2);
             return $"{(game.PaintMenu.Open || game.BillMenu.Open ? "open" : "closed")}, says {says}";
@@ -158,8 +159,10 @@ static class DerbyRun
             lines.Add($"A A: round {Stage()}, in {string.Join("", game.Round?.In.Select(i => i ? 1 : 0) ?? []).TrimEnd('0')}, wall {(game.GateStands ? "stands" : "none")}");
             Wait(() => told != null, 3);
             if (told != null) annAt = (told.Begins(a).At, told.Begins(a).Heading);
-            Wait(() => game.Jumps, 2);
-            Wait(() => !game.Jumps && game.Cover == 0, 10);
+            // the clock of a round is the real one: on a busy computer the countdown could be over before the car is there, and W would drive
+            void CountAgain() { if (game.Round is { Stage: Online.Stage.Ready } round) typeof(Round).GetProperty(nameof(Round.Clock))!.SetValue(round, derby.Counts); }
+            Wait(() => { CountAgain(); return game.Jumps; }, 2);
+            Wait(() => { CountAgain(); return !game.Jumps && game.Cover == 0; }, 10);
             Press(Keys.W, .5);
             lines.Add(F($"placed: {Off(game.Round!.Begins(0))}, the guest {Flat.Distance(annAt.At, game.Car.InWorld):F0} m away, {Dented()}, stage {Stage()}, with W {MathF.Abs(game.Car.Speed):F1} m/s"));
             See("countdown", "The countdown, all in their places");
