@@ -129,15 +129,15 @@ public sealed partial class Story
         if (Closing) Gained += yen;
         Pays(yen);
     }
-    /// <summary>Meters of the way from one place to another. What a quest pays by it is known before it begins, and doesn't change with the way that the player takes.</summary>
+    /// <summary>Meters of the way from one place to another. What a quest pays by it is known before it begins, and changes neither with how the car stands there nor with the way that the player takes.</summary>
     public Func<QuestPlace, QuestPlace, float> Way { get; init; } = (_, _) => 0;
     /// <summary>What a row "pay | by the minute" pays by, as shops.txt has it now.</summary>
     public Func<MinutePay> Minute { get; init; } = () => default;
     /// <summary>In a line: what the next row "pay" pays.</summary>
     public const string PayName = "{pay}";
 
-    /// <summary>What each row "pay" of a quest pays, in its order. One with customers is dealt first.</summary>
-    public IEnumerable<(QuestActions.Pay Pay, long Yen, float Meters)> PaysOf(PlayedQuest quest)
+    /// <summary>What each row "pay" of a quest pays, in its order, and the drive that it pays by. One with customers is dealt first.</summary>
+    public IEnumerable<(QuestActions.Pay Pay, long Yen, float Meters, QuestPlace? From, QuestPlace? To)> PaysOf(PlayedQuest quest)
     {
         QuestPlace? from = null, to = null;
         foreach (var (_, action) in quest.Rows)
@@ -146,7 +146,7 @@ public sealed partial class Story
             else if (action.CarAt is { } at) (from, to) = (null, at);
             if (action is not QuestActions.Pay pay) continue;
             float meters = pay.ByWay && from != null ? Way(from, to!) : 0;
-            yield return (pay, pay.Yen(meters, Minute()), meters);
+            yield return (pay, pay.Yen(meters, Minute()), meters, pay.ByWay ? from : null, pay.ByWay ? to : null);
         }
     }
     /// <summary>What an offer of the quest says, a line for each row "pay". One with customers is dealt first, so that it is the pay of this delivery.</summary>

@@ -19,15 +19,15 @@ public class ModShopTests
 
         Has("kei", "outside", "[Enter] Mods", "money 999999999", "bar False");
         Has("passing", "outside", "hint Yuki's;");
-        Has("open", ">[Ram bar ¥15,000]", "Enter Buy", "money 999999999", "bar False");
+        Has("open", ">[Ram bar ¥60,000]", "Enter Buy", "money 999999999", "bar False");
         Has("left", "outside", "money 999999999", "bar False");
-        Has("bought", ">[Ram bar Owned]", "Enter nothing", "money 999984999", "bar True");
-        Has("bought_again", "money 999984999");
+        Has("bought", ">[Ram bar Owned]", "Enter nothing", "money 999939999", "bar True");
+        Has("bought_again", "money 999939999");
         Has("street", "outside", "bar True");
         Assert.Equal(Triangles("kei") + 1084, Triangles("street"));
         foreach (string inside in new[] { "open", "bought" }) Assert.Equal(Triangles("street"), Triangles(inside));          // the car in the room wears what is marked
         Assert.Equal(Triangles("kei"), Triangles("left"));
-        Has("dented", ">[Ram bar Owned]", "money 999984999");
+        Has("dented", ">[Ram bar Owned]", "money 999939999");
 
         var (without, with) = (said["hits without"].Split(' ').Select(int.Parse).ToArray(), said["hits with"].Split(' ').Select(int.Parse).ToArray());
         Assert.All(without, h => Assert.Equal(without[2], h));
@@ -35,12 +35,12 @@ public class ModShopTests
         Assert.InRange(with[1], 1, without[1] / 2);                   // nose against nose
         Assert.Equal(without[2], with[2]);                            // a wall
 
-        Has("sports", "money 999984999", "bar False");                // it was for the other car
-        Has("pad_in", ">[Ram bar ¥15,000]", "A Buy", "money 999984999");         // the A that went in bought nothing
-        Has("pad_bought", ">[Ram bar Owned]", "A nothing", "money 999969999", "bar True");
+        Has("sports", "money 999939999", "bar False");                // it was for the other car
+        Has("pad_in", ">[Ram bar ¥60,000]", "A Buy", "money 999939999");         // the A that went in bought nothing
+        Has("pad_bought", ">[Ram bar Owned]", "A nothing", "money 999879999", "bar True");
         Has("pad_left", "outside", "bar True");
         Has("van", "bar False");
-        Has("mouse_click", ">[Ram bar Owned]", "money 999954999", "bar True");
+        Has("mouse_click", ">[Ram bar Owned]", "money 999819999", "bar True");
         Has("back_in_it", "bar True");
         Assert.Equal(Triangles("street"), Triangles("back_in_it"));
         Has("seated", "outside", "bar False");

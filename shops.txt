@@ -22,4 +22,4 @@ repair storm 50
 repair sports 100
 repair super 225
 
-mod ram_bar 15000
+mod ram_bar 60000
