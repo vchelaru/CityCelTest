@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Shops](shops.md)
 
-<a href="shops.md"><img src="2027-01-02-shops/compare-main.jpg" width="360" alt="Riku&#x27;s Pizza has a pizza front, before and after: blue board ピザ, blue and white awning (#113)"></a>
+<a href="shops.md"><img src="2027-01-02-shops/pizza-flag-across.jpg" width="360" alt="Riku&#x27;s Pizza from across the street, before and after, 14:00 and 17:45: the flag 宅配 that faced the street is a loose flag ピザ turned across the sidewalk (#120)"></a>
 
 ## [Towns](towns.md)
 

@@ -4,6 +4,15 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-shops/pizza-flag-across.jpg"><img src="2027-01-02-shops/pizza-flag-across.jpg" width="480" alt="Riku&#x27;s Pizza from across the street, before and after, 14:00 and 17:45: the flag 宅配 that faced the street is a loose flag ピザ turned across the sidewalk (#120)"></a><br>
+Riku's Pizza from across the street, before and after, 14:00 and 17:45: the flag 宅配 that faced the street is a loose flag ピザ turned across the sidewalk (#120)
+
+<a href="2027-01-02-shops/pizza-flag-from-end.jpg"><img src="2027-01-02-shops/pizza-flag-from-end.jpg" width="480" alt="Riku&#x27;s Pizza, arriving from the far end of Kita_machi, before and after, 14:00 and 17:45: the flag and the side sign read from this end too (#120)"></a><br>
+Riku's Pizza, arriving from the far end of Kita_machi, before and after, 14:00 and 17:45: the flag and the side sign read from this end too (#120)
+
+<a href="2027-01-02-shops/pizza-flag-from-start.jpg"><img src="2027-01-02-shops/pizza-flag-from-start.jpg" width="480" alt="Riku&#x27;s Pizza, arriving from the start of Kita_machi, before and after, 14:00 and 17:45: a loose flag ピザ across the sidewalk, and the side sign says ピザ instead of 旅行 (#120)"></a><br>
+Riku's Pizza, arriving from the start of Kita_machi, before and after, 14:00 and 17:45: a loose flag ピザ across the sidewalk, and the side sign says ピザ instead of 旅行 (#120)
+
 <a href="2027-01-02-shops/compare-main.jpg"><img src="2027-01-02-shops/compare-main.jpg" width="480" alt="Riku&#x27;s Pizza has a pizza front, before and after: blue board ピザ, blue and white awning (#113)"></a><br>
 Riku's Pizza has a pizza front, before and after: blue board ピザ, blue and white awning (#113)
 
