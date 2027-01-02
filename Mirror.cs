@@ -9,7 +9,7 @@ using static CityCelTest.Panels;
 namespace CityCelTest;
 
 /// <summary>
-/// The rear-view mirror at the top center while the car is in reverse: a second view, backward and flipped, in the frame of the dials. It is drawn with as many pixels as it covers in the picture of the renderer. In units of 1/720 of the window's
+/// The rear-view mirror at the top center while the car backs up (MirrorSlide says when): a second view, backward and flipped, in the frame of the dials. It is drawn with as many pixels as it covers in the picture of the renderer. In units of 1/720 of the window's
 /// height, as the dashboard. While it isn't there it draws nothing.
 /// </summary>
 public sealed class Mirror : IDisposable
@@ -59,7 +59,8 @@ public sealed class Mirror : IDisposable
         foreach (var r in new GraphicsResource?[] { _picture, _corners, _sprites }) r?.Dispose();
     }
 
-    public void Step(in CarState car, float seconds) => _slide.Step(car.Gear < 0, seconds);
+    /// <summary>held: the driver holds reverse.</summary>
+    public void Step(in CarState car, bool held, float seconds) => _slide.Step(car.Gear, car.Speed, held, seconds);
     public void Away() => _slide.Away();
     /// <summary>Where the frame ends, in 1/720 of the window's height from its top: what stands below the mirror begins there. 0 or less without the mirror.</summary>
     public float Bottom => _slide.Share > 0 ? _frame.Y + _frame.Height : 0;

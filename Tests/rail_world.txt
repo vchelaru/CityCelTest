@@ -1,0 +1,34 @@
+# The rail world of the tests about railways over the land. No town of city.txt is in it, and it never changes with them.
+# Three towns with a platform each, a loop with two parts of two tracks, a river, a hill, and two country roads that it has to cross.
+
+hub Asa 朝 at 0,0
+road Hon  main   -60,0   -> 260,0
+road Tate street 40,0    -> 40,-130
+road Ura  street 0,-130 -> 170,-130
+road Mage street 170,0   -> 170,-130
+landmark station on Hon at 100 south
+railway -68,-50 -> station -> 260,-50
+platform side
+
+hub Hiru 昼 at 1700,300 seed=2
+road Hon  main   -60,0   -> 260,0
+road Tate street 40,0    -> 40,-130
+road Ura  street 0,-130 -> 170,-130
+road Mage street 170,0   -> 170,-130
+landmark station on Hon at 100 south
+railway -68,-50 -> station -> 260,-50
+platform side
+
+hub Yoru 夜 at 900,2100 seed=3
+road Hon  main   -60,0   -> 260,0
+road Tate street 40,0    -> 40,-130
+road Ura  street 0,-130 -> 170,-130
+road Mage street 170,0   -> 170,-130
+landmark station on Hon at 100 south
+railway -68,-50 -> station -> 260,-50
+platform side
+
+freeway Michi 道 Asa.Hon east -> Hiru.Hon west
+freeway Toge 峠 Asa.Hon west -> Yoru.Hon west
+
+rails Kanjo 環状線 both trains=local,freight Asa -> double=500 Hiru -> Yoru -> double=600 Asa

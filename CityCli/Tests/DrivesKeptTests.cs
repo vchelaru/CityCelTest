@@ -25,10 +25,10 @@ public class DrivesKeptTests
 
         // DrivesKept.Near and LandKept.From write the values of these, or what follows from them. No drive asks for the sea
         string[] types = ["Region", "RegionPlan", "Plan", "Layout", "Layout+Section", "Freeway", "FreewayPlan", "FreewayEnd", "Road", "TownMouth"],
-            written = ["Region.Freeways", "Region.Ground", "Region.Hubs", "Region.Land", "Region.Mouths", "Region.Plan", "Region.Stands", "RegionPlan.Hubs", "RegionPlan.Land", "RegionPlan.Seas", "Plan.Centers", "Plan.Name", "Plan.Pad",
-                "Layout.Bounds", "Layout.Canals", "Layout.Decks", "Layout.Fences", "Layout.Marks", "Layout.Pieces", "Layout.Piers", "Layout.Rails", "Layout.Relief", "Layout.Rise", "Layout.Sections", "Layout.Start", "Layout.Strips",
+            written = ["Region.Freeways", "Region.Ground", "Region.Hubs", "Region.Land", "Region.Mouths", "Region.Plan", "Region.Stands", "Region.Ways", "RegionPlan.Hubs", "RegionPlan.Land", "RegionPlan.Seas", "Plan.Centers", "Plan.Name", "Plan.Pad",
+                "Layout.Bounds", "Layout.Canals", "Layout.Decks", "Layout.Fences", "Layout.Marks", "Layout.Pieces", "Layout.Piers", "Layout.Platforms", "Layout.Rails", "Layout.Relief", "Layout.Rise", "Layout.Sections", "Layout.Start", "Layout.Strips",
                 "Layout+Section.Landmark", "Layout+Section.Marks", "Layout+Section.Pieces", "Layout+Section.Rails", "Layout+Section.Strips", "Layout+Section.Title",
-                "Freeway.Lanes", "Freeway.Line", "Freeway.Narrow", "Freeway.Over", "Freeway.Plan", "FreewayPlan.From", "FreewayPlan.Line", "FreewayPlan.Name", "FreewayPlan.To", "FreewayEnd.Hub", "FreewayEnd.Road", "Road.Class", "Road.Half", "TownMouth.Area", "TownMouth.Z"];
+                "Freeway.Lanes", "Freeway.Line", "Freeway.Narrow", "Freeway.Over", "Freeway.Plan", "Freeway.Rail", "FreewayPlan.From", "FreewayPlan.Line", "FreewayPlan.Name", "FreewayPlan.To", "FreewayEnd.Hub", "FreewayEnd.Road", "Road.Class", "Road.Half", "TownMouth.Area", "TownMouth.Z"];
         var read = made.Read.Where(r => types.Contains(r.Key.Split('.')[0]) && !written.Contains(r.Key));
         Assert.True(!read.Any(), "not in DrivesKept.Near: " + string.Join("; ", read));
         Assert.Contains("Region.Freeways", made.Read.Keys);

@@ -39,7 +39,7 @@ public sealed class Works
     /// <summary>One for every hub that has any of it.</summary>
     public static IEnumerable<Works> In(Region region) => region.Hubs.Where(Has).Select(h => Steps(h).Last()!);
 
-    public static bool Has(Layout hub) => hub.Relief != null || hub.Fences.Count > 0 || hub.Decks.Count > 0;
+    public static bool Has(Layout hub) => hub.Relief != null || hub.Fences.Count > 0 || hub.Decks.Count > 0 || hub.Platforms.Count > 0;
 
     /// <summary>In short steps, see Beside.</summary>
     public static IEnumerable<Works?> Steps(Layout layout)
@@ -65,6 +65,7 @@ public sealed class Works
         foreach (var d in layout.Decks) { Build(d); yield return null; }
         foreach (var p in layout.Piers) Build(p);
         foreach (var c in layout.Canals) Build(c);
+        foreach (var p in layout.Platforms) Build(p);
         yield return null;
         foreach (var f in layout.Fences) Fence(P(f.X0, f.Y0, Ground(f.X0, f.Y0)), P(f.X1, f.Y1, Ground(f.X1, f.Y1)), !f.Shut);
         yield return null;
@@ -285,6 +286,110 @@ public sealed class Works
         Box(foot, Level(p.Top), "concrete");
         Face(foot[3], foot[2], foot[1], foot[0], "concrete");
         for (int i = 0; i < 4; i++) Edges.Add((foot[i], foot[(i + 1) % 4], Vector3.Normalize(Vector3.Cross(foot[(i + 1) % 4] - foot[i], Vector3.UnitZ)), -Vector3.UnitZ));
+    }
+
+    // ------------------------------------------------------------ platforms
+    /// <summary>A platform with all that stands on it: a fence at its back, the stairs from the station, a roof on posts with benches below, and two boards for its name. The lamps and the letters are pieces.</summary>
+    void Build(Platform p)
+    {
+        const double edge = Platform.Edge;
+        const float high = (float)Platform.High;
+        double back = p.Back;
+        Vector3 On(double s, double off, double z) => p.At(s, off) is var (x, y) ? P(x, y, z) : default;
+        // counterclockwise from above, whichever side of the rails it is on
+        Vector3[] Around(double s0, double s1, double o0, double o1, double z0, double z1)
+        {
+            Vector3[] foot = [On(s0, o0, z0), On(s1, o0, z0), On(s1, o1, z1), On(s0, o1, z1)];
+            return p.Side > 0 ? foot : [foot[1], foot[0], foot[3], foot[2]];
+        }
+        void Flat(double s0, double s1, double o0, double o1, string color, float lift) { var q = Around(s0, s1, o0, o1, high + .006 + lift * .1, high + .006 + lift * .1); Face(q[0], q[1], q[2], q[3], color, lift); }
+        // z0 and z1: its foot at o0 and at o1
+        void Block(double s0, double s1, double o0, double o1, double z0, double z1, double thick, string color, bool under = false)
+        {
+            var foot = Around(s0, s1, o0, o1, z0, z1);
+            Box(foot, foot.Select(f => f.Z + (float)thick).ToArray(), color);
+            if (under) Face(foot[3], foot[2], foot[1], foot[0], color);
+        }
+        // cut: at most so long in one straight piece
+        IEnumerable<(double A, double B)> Parts(double a, double b, double cut)
+        {
+            int n = Math.Max((int)Math.Ceiling((b - a) / cut - 1e-6), 1);
+            for (int i = 0; i < n; i++) yield return (a + (b - a) * i / n, a + (b - a) * (i + 1) / n);
+        }
+
+        foreach (var (a, b) in Parts(p.S0, p.S1, Step))
+        {
+            var foot = Around(a, b, edge, back, -.05, -.05);
+            var top = foot.Select(f => f with { Z = high }).ToArray();
+            Face(top[0], top[1], top[2], top[3], "concrete");
+            Terrain.Surface(top[0], top[1], top[2], top[3]);
+            for (int i = 0; i < 4; i++)
+            {
+                int k = (i + 1) % 4;
+                // the ends only where it ends: 0 to 1 lies along the track, 2 to 3 along the back, and the other two are the ends of this part
+                bool first = p.Side > 0 ? i == 3 : i == 1;
+                if (i % 2 == 1 && !(first ? a <= p.S0 + 1e-6 : b >= p.S1 - 1e-6)) continue;
+                var n = Out(foot[i], foot[k], top[k], top[i]);
+                Face(foot[i], foot[k], top[k], top[i], "concrete");
+                Edges.Add((top[i], top[k], Vector3.UnitZ, n));
+                Terrain.Side(top[i], top[k], foot[i].Z);
+                // the shade below the slabs of its edge
+                Vector3 o = n * .02f, low = Vector3.UnitZ * .24f, up = Vector3.UnitZ * .16f;
+                Face(top[i] - low + o, top[k] - low + o, top[k] - up + o, top[i] - up + o, "wall_gray", .02f);
+            }
+            Flat(a, b, edge, edge + .3, "stone", .01f);
+            Flat(a, b, edge + .8, edge + 1.1, "yellow", .02f);              // the blocks that one feels underfoot
+        }
+        foreach (double end in new[] { p.S0, p.S1 })
+        {
+            var (o, n) = (On(end, edge, high), On(end, back, high));
+            Edges.Add((o with { Z = 0 }, o, Vector3.Normalize(o - n), Vector3.Normalize(On(end, edge, 0) - On(end == p.S0 ? end + 1 : end - 1, edge, 0))));
+            Fence(On(end, edge + .5, high), On(end, back - .05, high), true);
+        }
+        // a fence along its back, open where one comes in
+        foreach (var (from, to) in new[] { (p.S0, p.Gate - Platform.GateHalf), (p.Gate + Platform.GateHalf, p.S1) })
+            if (to - from > .5) foreach (var (a, b) in Parts(from, to, 4)) Fence(On(a, back - .05, high), On(b, back - .05, high), true);
+        // stairs up from the floor of the station
+        const int steps = 3;
+        double rise = (high - Curb) / (steps + 1), tread = Math.Min(.3, (p.Steps - .1) / steps);
+        if (tread > .2)
+            for (int i = 0; i < steps; i++) Block(p.Gate - Platform.GateHalf + .2, p.Gate + Platform.GateHalf - .2, back, back + tread * (steps - i), Curb - .02, Curb - .02, rise * (i + 1) + .02, "concrete");
+
+        // the roof. It falls toward the back
+        const double RoofFront = Platform.RoofFront, RoofBack = Platform.RoofBack, RoofThick = Platform.RoofThick;
+        double post = back - .5, front = edge + .15;
+        double Under(double off) => high + RoofFront + (RoofBack - RoofFront) * (off - front) / (back - front);
+        var bays = p.Roof;
+        foreach (var (a, b) in bays)
+        {
+            Block(a, b, front, back, high + RoofFront, high + RoofBack, RoofThick, "roof_brown", true);
+            Block(a, b, front - .03, front, high + RoofFront - .1, high + RoofFront - .1, RoofThick + .14, "white", true);
+        }
+        foreach (double s in bays.Select(b => b.A + .15).Append(bays[^1].B - .15))
+        {
+            Block(s - .07, s + .07, post - .07, post + .07, high, high, Under(post) - high, "teal");
+            Block(s - .05, s + .05, front, back, Under(front) - .14, Under(back) - .14, .14, "teal", true);
+        }
+        // benches between its posts, but not where one comes in
+        foreach (var (a, b) in bays)
+            if (Math.Abs((a + b) / 2 - p.Gate) > Platform.GateHalf + .8)
+            {
+                double m = (a + b) / 2;
+                for (int i = -1; i <= 1; i++)
+                {
+                    Block(m + i * .56 - .24, m + i * .56 + .24, post - .55, post - .12, high + .38, high + .38, .07, "orange", true);
+                    Block(m + i * .56 - .24, m + i * .56 + .24, post - .12, post - .06, high + .45, high + .45, .38, "orange");
+                }
+                Block(m - .85, m + .85, post - .36, post - .28, high, high, .38, "gray");
+            }
+        // the boards with the name
+        foreach (double s in p.Boards)
+        {
+            double at = back - Platform.BoardBack, wide = Platform.BoardWide / 2;
+            foreach (int e in new[] { -1, 1 }) Block(s + e * (wide - .1) - .04, s + e * (wide - .1) + .04, at, at + .08, high, high, Platform.BoardLow + Platform.BoardHigh + .06, "gray");
+            Block(s - wide, s + wide, at - .05, at, high + Platform.BoardLow, high + Platform.BoardLow, Platform.BoardHigh, "white", true);
+            Block(s - wide, s + wide, at - .06, at - .05, high + Platform.BoardLow + .1, high + Platform.BoardLow + .1, .14, "teal");
+        }
     }
 
     // ------------------------------------------------------------ canals

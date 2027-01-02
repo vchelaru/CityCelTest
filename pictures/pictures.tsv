@@ -552,6 +552,9 @@
 2027-01-01-night/nightflash-132.jpg	Mark 132: a street lamp at the edge of the lamp-light picture lit a streak along the ground; after, its light ends with the picture
 2027-01-01-night/nightflash-133.jpg	Mark 133: the same streaks on the bridge, before and after
 2027-01-01-night/mark135-before-after.jpg	Mark 135, before and after: pampas grass in the headlights at midnight is lit up to the top of the beam, not only below the lamps
+2027-01-02-maps-and-interface/map-railway-far.jpg	A railway over the land on the map that M opens: thicker where it has two tracks, dashes in its tunnel
+2027-01-02-maps-and-interface/map-railway-close.jpg	The same railway from closer by, where it runs under a road
+2027-01-02-traffic/freight-train.jpg	The freight train: a diesel locomotive of the 1990s with its cab in the middle, and flat wagons with 12-foot containers
 2027-01-02-maps-and-interface/clock-money-gain-steps.jpg	Money comes in: the plate opens, the line appears, stands 2 seconds, is counted over, goes, and the plate closes
 2027-01-02-night/lamps-from-above-before-after.jpg	Street lamps' light on the ground from 50, 70 and 150 m above a street of Sakura at 22:00, before and after: from about 74 m up it all went out at once, now it stays
 2027-01-02-shops/labeled-gas-0-tanks.jpg	Gas station panel, new customer: one bar, the price of a liter
@@ -577,6 +580,11 @@
 2027-01-02-maps-and-interface/mirror-back.jpg	The rear-view mirror is back in reverse, and the view no longer snaps to the back (DirectX build)
 2027-01-02-maps-and-interface/minimap-view.jpg	The round map turns with the view: straight, and with the right stick held to the right. The car's arrow and the N follow.
 2027-01-02-interface/digits-before-after-frames.jpg	Money counting, before and after: the digits stay in place (#111)
+2027-01-02-traffic/trains-together.jpg	One train over the land as three players see it at the same moment, each 8 m further along the track
+2027-01-02-traffic/platform.jpg	A platform behind the station, as long as the train, with a roof, benches, lamps and the name of the station: by day, with a train, at night and from above. Made from a few numbers, in the test world
+2027-01-02-traffic/freightyard.jpg	A freight yard beside the railway: loading tracks with buffer stops, containers, forklifts, trucks and the office, by day and at night. In the test town Minato of Tests/freight_town.txt
+2027-01-02-traffic/roadcrossing.jpg	A country road crosses a railway over the land at grade: lamps, barriers, stop lines and fences, open and shut, and at night. In the test world Tests/crossing_world.txt
+2027-01-02-traffic/demoloop.jpg	The demo loop through Shinto, Watase and Sakura: a platform in Shinto, the line on the map, a local train on two tracks, and the cut below a road
 2027-01-02-maps-and-interface/clock-width-before-after.jpg	The clock's plate keeps its own width whatever the money plate holds, before and after
 2027-01-02-shops/panel-gas-per-liter.jpg	Gas station panel after 10 tanks: the line says Per liter
 2027-01-02-shops/spend-gas-frames.jpg	Buying gas, 20 frames of 5 seconds: the white part fills the bar, then the cost stands in red under the money and counts down
@@ -599,3 +607,7 @@
 2027-01-02-sun-and-sky/stars-3-town.jpg	Stars of the middle of the night, now and A, B, C: from a street in Shinto at 1:00
 2027-01-02-sun-and-sky/stars-4-directx-town-far.jpg	Stars of the middle of the night, now and A, B, C: Shinto from 3 km away at 1:00, DirectX at 3840x2089
 2027-01-02-title/title-story-sheet.jpg	Proposal: Continue and Restart on the title screen for a saved story, the question after Restart, and the title as it is today
+2027-01-02-maps-and-interface/brake-before-after.jpg	The rear-view mirror no longer comes when the brake is let go while the car rolls forward (before, after)
+2027-01-02-maps-and-interface/backing-after.jpg	The rear-view mirror comes once the car really backs up
+2027-01-02-sun-and-sky/149-before-after.jpg	Mark 149: the glow of a far town on the horizon at 0:50, before and after it is dimmed in the middle of the night
+2027-01-02-sun-and-sky/stars-fade.jpg	The stars of the middle of the night at 23:00, 1:00 and 3:30, and in rain at 1:00: they fade in and out, and rain hides them (DirectX, 3840x2089)

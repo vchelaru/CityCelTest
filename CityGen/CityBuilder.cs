@@ -521,10 +521,13 @@ public sealed partial class CityBuilder
             for (int i = 0; i < way.Crossings.Count; i++) PlaceLevelCrossing(way, i);
         }
 
+        if (_plan.Platform is { } platform && !_railways.Exists(w => w.Passes)) _mistakes.Add(new(platform.Line, "a platform lies along the rails behind the station, and no railway of this hub runs past one: add a line 'railway <x,y> -> station -> <x,y>'"));
+
         (double X, double Y) Behind(LandmarkPlan m, double along, double deep)
         {
             var r = m.Road;
-            double off = r.Half + r.Walk + Back(r, m.Side, m.At, StationHalf, (int)(StationHalf * 6));
+            var (_, _, _, beside, back) = LandOf(m);
+            double off = beside + back;
             var (x, y) = r.At(m.At, r.Course == null ? m.Side * off : 0);
             var (dx, dy) = Piece.Rotate(along, r.Course == null ? deep : off + deep, Facing(r, m.Side, m.At));
             return (x + dx, y + dy);
@@ -564,6 +567,79 @@ public sealed partial class CityBuilder
                 var fence = new Piece("railfence", x, y, 0, (way.Line.Turn(v) + 360) % 360);
                 if (v > way.Line.A + 5 && v < way.Line.B - 5 && !fence.Solids().Any(f => Corridors().Any(p => p.Overlaps(f)))) s.Pieces.Add(fence);
             }
+    }
+
+    /// <summary>The loading tracks between a landmark and the railway, with wagons on them. They come off it at the end where no street is in their way. behind: the middle of the back of its land.</summary>
+    void PlaceSidings(Layout.Section s, Railway way, BuildingType type, LandmarkPlan mark, (double X, double Y) behind)
+    {
+        const double apart = RailRules.Apart, turn = RailRules.Parts, next = 24;      // next: so much earlier does each track leave the one beside it
+        const double wagon = 20.4, stop = 2.5;
+        var line = way.Line;
+        line.Locate(behind.X, behind.Y, out double middle, out double off);
+        int side = Math.Sign(off), count = type.Tracks;
+        double half = type.LandWidth / 2, long_ = half + turn + (count - 1) * next;
+        // what is in the way when they come off ahead of the landmark, or behind it
+        string? Wrong(int ahead)
+        {
+            double a = Math.Min(middle - ahead * half, middle + ahead * long_), b = Math.Max(middle - ahead * half, middle + ahead * long_);
+            string where = $"from {At(a)} to {At(b)}";
+            if (a < line.A + 5 || b > line.B - 5) return $"{where}, where the railway has ended";
+            if (way.Crossings.Find(c => c.V + c.Along + 2 > a && c.V - c.Along - 2 < b) is { } street) return $"{where}, where {street.Road.Name} crosses the railway";
+            var land = line.Plots(a, b, side * (Railway.Land + .1), side * (count * apart + Railway.Half)).ToArray();
+            if (_plan.Roads.Find(o => _corridors[o].Any(c => land.Any(p => p.Overlaps(c, .001)))) is { } road) return $"{where}, where {road.Name} runs";
+            return _taken.Exists(t => land.Any(p => p.Overlaps(t, .15))) ? $"{where}, where another landmark stands" : null;
+        }
+        int free = Wrong(1) == null ? 1 : Wrong(-1) == null ? -1 : 0;
+        if (free == 0)
+        {
+            _mistakes.Add(new(mark.Line, $"the loading tracks of the {mark.Type} need room beside the railway on one side: {Wrong(1)}; and {Wrong(-1)}. Move the landmark, or the street"));
+            return;
+        }
+        _taken.AddRange(line.Plots(Math.Min(middle - free * half, middle + free * long_), Math.Max(middle - free * half, middle + free * long_), side * Railway.Land, side * (count * apart + Railway.Half)));
+        for (int track = 1; track <= count; track++)
+        {
+            // from the buffer stop to where it leaves the railway. d: meters from the middle of the landmark toward that end
+            double Beside(double d) => Enumerable.Range(0, track).Sum(j => Math.Clamp((long_ - j * next - d) / turn, 0, 1) is var t ? apart * t * t * (3 - 2 * t) : 0);
+            int n = (int)Math.Ceiling((half + long_) / 4);
+            var points = Enumerable.Range(0, n + 1).Select(i => -half + 1 + (half + long_ - 1) * i / n).Select(d => line.At(middle + free * d, side * Beside(d))).ToArray();
+            (double X, double Y) Along(double d) => line.Way(middle + free * d) is var (wx, wy) ? (wx * free, wy * free) : default;
+            var course = new Curve(points, Along(-half + 1), Along(long_));
+            var made = new Siding(course, stop, 2 * half - 2);
+            way.Sidings.Add(made);
+            s.Strips.Add(new("ballast", course, 0, course.Length, -Railway.Half, Railway.Half, -Railway.Half, Railway.Half));
+            void Stand(string name, double at, double z, int turned) { var (x, y) = course.At(at); s.Pieces.Add(new Piece(name, x, y, z, ((int)Math.Round(course.Degrees(at)) + turned + 360) % 360) { Base = 0 }); }
+            Stand("bufferstop", stop - .6, 0, 180);
+            // the track beside the yard is full, and the others hold a few that wait
+            int room = (int)((made.To - made.From - 1) / wagon), wagons = track == count ? room : room / 2;
+            for (int i = 0; i < wagons; i++) Stand($"flatcar_{1 + (i + track) % 3}", stop + 1 + wagon * (i + .5), Railway.Stands, 0);
+        }
+
+        string At(double v) => line.At(v, 0) is var (x, y) ? FormattableString.Invariant($"{x:0},{y:0}") : "";
+    }
+
+    /// <summary>Between the station and the track, beside the whole train. gate: where the middle of the station is along the rails, and put: a piece by its place behind the station that looks at the track.</summary>
+    void PlacePlatform(Layout.Section s, Railway way, PlatformPlan plan, double gate, int side, LandmarkPlan station, Action<double, double, double, string> put)
+    {
+        var (stop, ahead) = way.Stop!.Value;
+        double middle = stop - ahead * (Timetable.Cars - 1) / 2.0 * Timetable.Apart, half = Timetable.Long / 2 + Platform.More;
+        // one board before the station's front half and one behind it, where no roof is over them
+        double[] boards = [middle - half * .8, middle + half * .8];
+        double building = station.Building is { } own && Catalog.OwnType(own) is { } type ? type.Front + type.Depth : 3.4 + Catalog.Footprint("station").Y1;
+        var made = new Platform(way.Line.Course!, middle - half + Road.Lead, middle + half + Road.Lead, side, plan.Width, gate + Road.Lead, StationDepth - building, boards.Select(b => b + Road.Lead).ToArray());
+        var land = way.Line.Plots(middle - half, middle + half, side * Railway.Land, side * made.Back).ToArray();
+        string where = $"the platform needs the land along the rails from {At(middle - half)} to {At(middle + half)}";
+        if (_plan.Roads.Find(o => _corridors[o].Any(c => land.Any(p => p.Overlaps(c, .001)))) is { } road) _mistakes.Add(new(plan.Line, $"{where}, and {road.Name} runs through it: move one of them"));
+        else if (_taken.Exists(t => land.Any(p => p.Overlaps(t, .1)))) _mistakes.Add(new(plan.Line, $"{where}, and another landmark stands there: move one of them"));
+        _taken.AddRange(land);
+        Paint(s, way.Line, "pave_sidewalk", middle - half, middle + half, side * Railway.Half, side * made.Back);
+        _layout.Platforms.Add(made);
+        string name = station.Building == null ? "ひだまり" : _plan.Title;
+        foreach (double b in boards)
+            put((b - gate) * -ahead, StationDepth + Platform.BoardBack + .05, Platform.High - GroundMap.Curb + Platform.BoardLow + Platform.BoardHigh * .6, FormattableString.Invariant($"lettering_{Platform.BoardWide * 9:0}_{Platform.BoardHigh * 5:0}_{name}_ink"));
+
+        foreach (var (a, b) in made.Roof) put(((a + b) / 2 - Road.Lead - gate) * -ahead, StationDepth + made.Back - Platform.Lamp, Platform.High - GroundMap.Curb, "rooflamp");
+
+        string At(double v) => way.Line.At(v, 0) is var (x, y) ? FormattableString.Invariant($"{x:0},{y:0}") : "";
     }
 
     const double PoleTop = 9.7, PoleArm = 1.2;                   // m: how high japan.pole is with its curb, and how far its wires reach to a side, with some room
@@ -729,6 +805,13 @@ public sealed partial class CityBuilder
             P(m.Type, 0, own.Front, 0, own.Walls.Length > 0 ? dice.Of("wall", own.Walls) : "", own.Roofs.Length > 0 ? dice.Of("roof", own.Roofs) : "");
             Name(own.Front);
             foreach (var t in own.Things) P(t.Piece, t.X, t.Y, t.Turn, t.Color == "" ? Array.Empty<string>() : new[] { t.Color });
+            if (own.Tracks > 0)
+            {
+                var (x, y) = r.At(m.At, r.Course == null ? m.Side * (off + back) : 0);
+                var (dx, dy) = Piece.Rotate(0, (r.Course == null ? 0 : off + back) + depth, Facing(r, m.Side, m.At));
+                if (_railways.Find(w => w.Past.Contains(m.Type)) is { } rails) PlaceSidings(s, rails, own, m, (x + dx, y + dy));
+                else _mistakes.Add(new(m.Line, $"the {m.Type} has loading tracks, and no railway of this hub runs past it: write a line 'railway <x,y> -> {m.Type} -> <x,y>'"));
+            }
         }
         else if (m.Type == "station")
         {
@@ -747,16 +830,22 @@ public sealed partial class CityBuilder
                 P("vending_blue", 8.6, 3.9);
                 P("tree_1_7", 12.2, 2.4, 0, "blossom");
             }
-            if (_plan.Railways.Exists(w => w.Through.Contains(null)))
+            if (_plan.Railways.Exists(w => w.Station))
             {
                 // its nose is on the left, seen from the street
                 foreach (var way in _railways.Where(w => w.Passes))
                 {
                     var front = Piece.Rotate(-1, 0, Facing(r, m.Side, m.At));
                     var (x, y) = r.At(m.At, r.Course == null ? m.Side * (off + back) : 0);
-                    var (dx, dy) = Piece.Rotate(-8, r.Course == null ? 13.6 : off + back + 13.6, Facing(r, m.Side, m.At));
+                    double deep = Railway.Behind(_plan) + (r.Course == null ? 0 : off + back);
+                    var (dx, dy) = Piece.Rotate(-8, deep, Facing(r, m.Side, m.At));
                     way.Line.Locate(x + dx, y + dy, out double v, out _);
                     way.Stop = (v, way.Line.Way(v) is var (wx, wy) && wx * front.X + wy * front.Y > 0 ? 1 : -1);
+                    if (_plan.Platform is not { } wanted) continue;
+                    var (gx, gy) = Piece.Rotate(0, deep, Facing(r, m.Side, m.At));
+                    way.Line.Locate(x + gx, y + gy, out double gate, out _);
+                    way.Line.Locate(x, y, out _, out double front0);
+                    PlacePlatform(s, way, wanted, gate, Math.Sign(front0), m, (lx, ly, z, name) => Put(s, r, m.Side, m.At, off + back, name, lx, ly, z, 180));
                 }
                 return;
             }

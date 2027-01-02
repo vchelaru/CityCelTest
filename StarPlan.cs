@@ -10,13 +10,13 @@ public sealed class StarPlan
     /// <summary>
     /// More: stars that come with the deep night, besides those of every night; InBand: the share of them in the band. Small, Large: their radius in pixels of a
     /// window 720 high. Few, FewSize: bright ones with a glint. Light: star light in the deep night, 1 as at its edges. Band: the glow of the band. Horizon: by how many
-    /// of the sky's bands the horizon sinks to the darker ones above. Top: the brightness of the sky high up. Twinkle: 0 still. Town: star light left inside a town.
+    /// of the sky's bands the horizon sinks to the darker ones above. Top: the brightness of the sky high up. Twinkle: 0 still. Town: star light left inside a town. GlowHigh, GlowLight: what is left in the deep night of the glow that a town far away puts on the horizon, of its height and of its light.
     /// </summary>
     public sealed class Look
     {
         public string Name = "now";
         public int More, Few;
-        public float InBand, Small = .9f, Large = 2.5f, FewSize, Light = 1, Band, Horizon, Top = 1, Twinkle, Town = .45f;
+        public float InBand, Small = .9f, Large = 2.5f, FewSize, Light = 1, Band, Horizon, Top = 1, Twinkle, Town = .45f, GlowHigh = 1, GlowLight = 1;
     }
 
     public static readonly StarPlan Now = new();
@@ -78,7 +78,8 @@ public sealed class StarPlan
                     case "top": look.Top = N(1); break;
                     case "twinkle": look.Twinkle = N(1); break;
                     case "town": look.Town = N(1); break;
-                    default: throw new FormatException($"'{w[0]}' is none of more, sizes, few, light, band, horizon, top, twinkle, town");
+                    case "glow": (look.GlowHigh, look.GlowLight) = (N(1), N(2)); break;
+                    default: throw new FormatException($"'{w[0]}' is none of more, sizes, few, light, band, horizon, top, twinkle, town, glow");
                 }
             }
             catch (Exception e) when (e is FormatException or IndexOutOfRangeException) { throw new FormatException($"stars.txt line {number}: {(e is IndexOutOfRangeException ? $"'{w[0]}' needs more numbers" : e.Message)}"); }

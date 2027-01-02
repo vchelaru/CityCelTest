@@ -43,6 +43,7 @@ public sealed class BuildingType
     public bool Far;                                                             // it has a simpler model for the distance
     public double LandWidth, LandDepth;                                          // of a landmark
     public bool IsLandmark => LandWidth > 0;
+    public int Tracks;                                                           // loading tracks behind its land, which come off a railway that runs past it
     public readonly List<Thing> Things = new();
     public readonly List<Ground> Grounds = new();
     static readonly string[] Pavings = { "pave_sidewalk", "pave_stone", "pave_concrete", "pave_sand", "pave_asphalt" };
@@ -83,6 +84,7 @@ public sealed class BuildingType
                     if (land.Length != 2 || !land.All(d => d >= 2)) throw Bad("write it as: land <width> <depth>, of 2 or more");
                     (type.LandWidth, type.LandDepth) = (land[0], land[1]);
                     break;
+                case "tracks": type.Tracks = Number(1, 1) is var count && count is 1 or 2 or 3 ? (int)count : throw Bad("write it as: tracks <1 to 3>"); break;
                 case "ground":
                     var g = Numbers(2, w.Length);
                     if (g.Length != 4 || g.Any(double.IsNaN) || !Pavings.Contains(w[1])) throw Bad($"write it as: ground <{string.Join('|', Pavings)}> <x> <y> <x> <y>, two opposite corners");
@@ -133,11 +135,12 @@ public sealed class BuildingType
                     if (w.Length != 3 || !Plan.AreaTypes.Contains(w[1])) throw Bad($"write it as: area <{string.Join('|', Plan.AreaTypes)}> <how often>");
                     type.Areas[w[1]] = Number(2, 0);
                     break;
-                default: throw Bad($"'{w[0]}' is not one of: width, depth, beside, front, door, eaves, floors, paving, wall, roof, solid, steam, board, name, signs, far, area, put, and for a landmark: land, ground");
+                default: throw Bad($"'{w[0]}' is not one of: width, depth, beside, front, door, eaves, floors, paving, wall, roof, solid, steam, board, name, signs, far, area, put, and for a landmark: land, tracks, ground");
             }
         }
         if (type.Width == 0 || type.Depth == 0) throw new FormatException($"buildings/{name}.txt: width and depth are missing");
         FormatException Wrong(string m) => new($"buildings/{name}.txt: {m}");
+        if (type.Tracks > 0 && !type.IsLandmark) throw Wrong("'tracks' is for landmarks: add 'land <width> <depth>'");
         if (!type.IsLandmark) return type.Grounds.Count == 0 && type.Things.TrueForAll(t => Catalog.IsLoose(t.Piece)) ? type
             : throw Wrong($"'put' and 'ground' are for landmarks: add 'land <width> <depth>', or take them out. Only what is loose can be put before any building: {string.Join(", ", Catalog.Loose)}");
         if (type.Areas.Count > 0 || seen.Contains("beside")) throw Wrong("a landmark stands only where a landmark line puts it, on its own land: take out 'area' and 'beside'");

@@ -14,19 +14,19 @@ def copy(own, hits, cars, more=()):
     lines += [f"car {n} Driving came 1 by 0 at {150 + n}.00 200.00 7.00 speed 0.0 dents 0 since {since:.2f}" for n, since in cars.items()]
     return "\n".join(lines + list(more) + ["end"]) + "\n"
 
-def differences(host, guest):
+def differences(host, guest, *more):
     with tempfile.TemporaryDirectory() as folder:
         for i, text in enumerate((host, guest)): open(os.path.join(folder, f"copy{i}.txt"), "w").write(text)
-        said = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "together.py"), folder, "--compare", "--players", "2"], capture_output=True, text=True).stdout
+        said = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "together.py"), folder, "--compare", "--players", "2", *more], capture_output=True, text=True).stdout
     return int(re.search(r"differences: (\d+)", said)[1]), int((re.search(r"not tested: (\d+)", said) or [0, 0])[1]), said
 
 DENTS = ["dents -1 player 0 {} left 0.00 right 0.00 hits ", "dents -1 player 1 {} left 5.00 right 50.00 hits at 1.40 -2.23 way -1.00 0.05 speed 8.2 wide 4.6"]
 def dents(own): return [d.format("own" if n == own else "seen") for n, d in enumerate(DENTS)]
 
 wrong = 0
-def check(what, host, guest, expected):
+def check(what, host, guest, expected, *more):
     global wrong
-    d, untested, said = differences(host, guest)
+    d, untested, said = differences(host, guest, *more)
     ok = (d, untested) == expected
     wrong += not ok
     print(("ok    " if ok else "WRONG ") + what + ("" if ok else f": {d} differences and {untested} not tested, not {expected}\n{said}"))
@@ -42,4 +42,22 @@ check("a hit 0.1 s ago is on its way to the host", copy(0, (0, 99), same), copy(
 check("a hit that the host lacks after 9 s", copy(0, (0, 99), same), copy(1, (1, 9), same), (1, 0))
 check("the host found no wall: not tested, and no difference", copy(0, (0, 99), same, ["wall -1: none in 5 tries"] + dents(0)), copy(1, (0, 99), same, dents(1)), (0, 1))
 check("the host found one and has no dent from it", copy(0, (0, 99), same, dents(0)), copy(1, (0, 99), same, dents(1)), (1, 0))
+
+def trains(late=0., off=0., clock=0., together=50., down=0., solid=0., cars=3):
+    """30 s of one copy with a train that runs east at 20 m/s. late: s that it writes after the other. off: m that its cars are wrong. clock: s that its clock is wrong, and its trains with it."""
+    lines = []
+    for at in range(30):
+        t = at + late + clock
+        lines += [f"at {at} here {at}", f"trains drawn {t:.4f} clock {t + .005:.4f} utc {1000 + at + late:.4f} together {together}"]
+        lines += [f"train 0 {n} {20 * t + off - 20 * n:.3f} 5.000 1.000 20.000 0.000" for n in range(cars)]
+        lines += [f"crossing 0 {down:.3f}", f"solid {20 * (t + .005) + off + solid:.3f} 5.000 1.000"]
+    return "\n".join(lines + ["end"]) + "\n"
+
+check("trains: the same, written .03 s later", trains(), trains(late=.03), (0, 0), "--rails")
+check("trains: 1 m from where the host has them", trains(), trains(off=1), (90, 0), "--rails")
+check("trains: a clock that is .5 s behind", trains(), trains(clock=-.5), (30, 0), "--rails")
+check("trains: a car less", trains(), trains(cars=2), (30, 0), "--rails")
+check("trains: a crossing that is open", trains(down=1), trains(), (30, 0), "--rails")
+check("trains: solid beside where they are drawn", trains(), trains(solid=.5), (30, 0), "--rails")
+check("trains: one that has just joined has its own clock", trains(), trains(clock=-9, together=.5), (0, 1), "--rails")
 sys.exit(1 if wrong else 0)

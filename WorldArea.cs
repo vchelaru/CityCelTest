@@ -112,7 +112,7 @@ public sealed class WorldArea
         }
         var hub = region.Hubs[area];
         Works? works = null;
-        if (hub.Relief != null || hub.Decks.Count > 0)
+        if (hub.Relief != null || hub.Decks.Count > 0 || hub.Platforms.Count > 0)
             foreach (var step in Works.Steps(hub))
             {
                 works = step;

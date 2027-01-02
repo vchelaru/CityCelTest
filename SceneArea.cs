@@ -222,7 +222,7 @@ sealed class SceneRegion
         if (layout == region.Land && _built.Tiles is { } tiles)
         {
             // they don't need each other: beside each other where the game waits for them
-            IEnumerable<Batch?>[] parts = [Ground(), Far(), Lines(m => m.Roads(_graphics), false), Lines(m => m.Alongside(_graphics), true)];
+            IEnumerable<Batch?>[] parts = [Ground(), Far(), Lines(m => m.Roads(_graphics), false), Lines(m => m.Beds(_graphics), false), Lines(m => m.Alongside(_graphics), true)];
             if (atOnce && !Beside.Alone) parts = Beside.Each(parts.Length, i => parts[i].ToArray());
             foreach (var b in parts.SelectMany(p => p)) yield return b;
             yield break;

@@ -137,7 +137,7 @@ public readonly record struct Gate(int Freeway, bool Forward, int Lane);
 public enum Lamp { Red, Yellow, Blue }
 
 /// <summary>Where roads meet: the ways through it, and which of them cars can't use at the same time.</summary>
-public sealed class Crossing(double x, double y, bool lights, bool plain, int number, (Timetable Times, int Number)? rails = null)
+public sealed class Crossing(double x, double y, bool lights, bool plain, int number, (IWarns Times, int Number)? rails = null)
 {
     /// <summary>One where a road runs over rails. Its lights are the lamps and barriers that the train closes.</summary>
     public bool Rails => rails != null;
@@ -163,7 +163,7 @@ public sealed class Crossing(double x, double y, bool lights, bool plain, int nu
     /// <summary>With traffic lights: whether cars that come from the north or the south, or the others, may start to cross.</summary>
     public bool Green(double seconds, bool vertical) => rails is var (times, n) ? times.At(n, seconds) == default : Phase(seconds, vertical) < Go;
     /// <summary>The same as long as nobody has to have stopped: through the yellow too.</summary>
-    public bool Blue(double seconds, bool vertical) => rails is var (times, n) ? times.At(n, seconds).Down == 0 : Phase(seconds, vertical) < Go + Yellow;
+    public bool Blue(double seconds, bool vertical) => rails is var (times, n) ? times.At(n, seconds).Left == 0 : Phase(seconds, vertical) < Go + Yellow;
     /// <summary>The lamp that is on, as in Japan: blue, then the yellow one in the middle, then red. Never from blue straight to red.</summary>
     public Lamp Lamp(double seconds, bool vertical) => Green(seconds, vertical) ? Traffic.Lamp.Blue : Blue(seconds, vertical) ? Traffic.Lamp.Yellow : Traffic.Lamp.Red;
     /// <summary>Those who come toward it stop now, and the others don't start yet: one that has waited to turn right in front of them goes.</summary>
