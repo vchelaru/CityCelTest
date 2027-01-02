@@ -5,7 +5,7 @@ namespace Stories;
 public enum QuestState { None, Offered, Active, Done, Failed }
 
 /// <summary>Everything in the files of talks/, checked: every name in it exists, and every talk can end. No graphics.</summary>
-public sealed class StoryBook
+public sealed partial class StoryBook
 {
     public static readonly StoryBook Empty = new();
 
@@ -100,6 +100,8 @@ public sealed record Spot(string Name, Vector2 Place, float Radius, bool Driving
     public Hours? Hours { get; internal set; }
     /// <summary>What Enter starts from closing until ClosedUntil, while somebody is still inside, or null.</summary>
     public Talk? ClosedTalk { get; internal set; }
+    /// <summary>Its own bucket of lines for the moments of its day, from its line "bucket", see JobMoments, or null: the shared one alone.</summary>
+    public string? Lines { get; internal set; }
     public double ClosedUntil { get; internal set; }
     /// <summary>The quest of quests/ that Enter begins there, once its row "open" holds.</summary>
     public string? Plays { get; internal set; }

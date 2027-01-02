@@ -29,7 +29,7 @@ static class MarkCommand
     }
 
     /// <summary>A mark in a list, and under it what the player wrote about it.</summary>
-    static string Line(ZMark m) => $"{m.Number} {m.State} - {m.Under}{(m.Note is { } note ? $"\n  note: {note}" : "")}";
+    static string Line(ZMark m) => $"{m.Number} {m.State} - {m.Under}{(m.Over is { } over ? $", over {over}" : "")}{(m.Note is { } note ? $"\n  note: {note}" : "")}";
 
     static float Number(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 

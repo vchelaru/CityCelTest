@@ -1,5 +1,5 @@
 """Real copies of the game, hidden, on this computer only, play an event: python3 Tests/event.py FOLDER [derby|race] [list] [three] [straight] [ram] [other=DIR]
-Build before: dotnet build -c Release. Every event has the same run: the copies meet, the host begins it, each writes every second what it sees of the round, and the copies must agree on
+Build before: dotnet build -c Release -p:DX=false (the OpenGL game, also on Windows). Every event has the same run: the copies meet, the host begins it, each writes every second what it sees of the round, and the copies must agree on
 its stages and its result. What only one kind has is judged in its own part below.
 race: the host makes up a race from where it stands to a road about 400 m away, all are put on the grid and drive along the line, each at its own speed. Two copies, or three with three,
 about a minute and a half. All must be let go at the same moment, within a quarter of a second, stand on their own places then, apart from each other, with no traffic in the world, and agree on

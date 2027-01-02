@@ -1,4 +1,4 @@
-"""What a player gets when the game stops with an error: python3 Tests/crash.py [FOLDER of the built game, default bin/Debug/net10.0]
+"""What a player gets when the game stops with an error: python3 Tests/crash.py [FOLDER of the built game, default bin/Debug/net10.0, the OpenGL game: dotnet build -p:DX=false]
 Starts the game without a window with --crash, which stops it on purpose at its first picture of the city, and checks the two files and the text.
 No window comes up: a hidden run writes the text to the console only. To see the window itself, start the game with --crash and without --hidden."""
 import glob, os, re, subprocess, sys
