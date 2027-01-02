@@ -72,6 +72,65 @@ public static partial class QuestActions
 
     /// <summary>As say. Of such rows right below each other one is said, and not the one of the last time.</summary>
     internal sealed class SayOneOf(QuestRow row) : Say(row);
+
+    /// <summary>
+    /// As say, but said only the first time ever: for a quest that repeats. details: what they say, or "times tofu_job from 10: You're doing well." with conditions as in open, a colon with a space, and the line:
+    /// then it is said the first time that they hold. Such rows below each other are said one after the other.
+    /// </summary>
+    public sealed class SayOnce : QuestAction
+    {
+        public readonly QuestTerms? Terms;
+        public readonly string Line;
+        internal readonly Say Says;
+        readonly string _words;
+        bool _skips;
+
+        public SayOnce(QuestRow row, IReadOnlyDictionary<string, QuestMeasure> measures, IReadOnlyDictionary<string, Func<Story, bool>> facts, IReadOnlyDictionary<string, QuestFactOf>? named = null)
+        {
+            // what stands before a colon with a space is conditions, as in refuse: a word that is none is a mistake, and nobody says it
+            var (terms, line) = row.Details.Split(": ", 2, StringSplitOptions.TrimEntries) is [{ Length: > 0 } a, var b] ? (a, b) : (null, row.Details);
+            (Terms, Line, Says) = (terms == null ? null : new(terms, measures, facts, named), line, new(row with { Details = line }));
+            uint sum = 2166136261;                                              // the same number for the same words on every computer and at every start
+            foreach (char c in line) sum = (sum ^ c) * 16777619;
+            _words = sum.ToString("x8");
+        }
+
+        public override void Begin(Story story)
+        {
+            _skips = story.Said(story.Playing!.Quest.Name, _words) || Terms?.Hold(story) == false;
+            if (!_skips) Says.Begin(story);
+        }
+        public override void Pass(Story story) { }
+        public override bool Step(Story story, float seconds)
+        {
+            if (_skips) return true;
+            if (!Says.Step(story, seconds)) return false;
+            story.Say(story.Playing!.Quest.Name, _words);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// details: "the car is Pizza blue: pizza_job", conditions as in open, a colon with a space, and the quest that begins then, by its file, or nothing after the colon.
+    /// While they hold when its row is reached, the quest ends there as one that was played to its end. Otherwise the next row.
+    /// </summary>
+    public sealed class EndIf : QuestAction
+    {
+        public readonly QuestTerms Terms;
+        public readonly string Next;
+
+        public EndIf(QuestRow row, IReadOnlyDictionary<string, QuestMeasure> measures, IReadOnlyDictionary<string, Func<Story, bool>> facts, IReadOnlyDictionary<string, QuestFactOf>? named = null)
+        {
+            if (row.Details.Split(':', 2, StringSplitOptions.TrimEntries) is not [{ Length: > 0 } terms, var next] || next.Contains(' ')) throw new FormatException($"'{row.Details}' doesn't say when it ends: write '<conditions>: <the quest that begins then>', such as 'the car is Pizza blue: pizza_job', or nothing after the colon");
+            (Terms, Next) = (new(terms, measures, facts, named), next);
+        }
+
+        public override void Begin(Story story)
+        {
+            if (Terms.Hold(story)) story.Finish(Next);
+        }
+        public override void Pass(Story story) { }
+    }
 }
 
 public sealed partial record PlayedQuest

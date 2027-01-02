@@ -112,3 +112,10 @@ spot pizza_shop
   closed riku_closing until 23:00
   plays pizza_job
   if pizza done
+
+# Riku's Pizza on the map before he has hired the player: from the delivery on at whose start Mrs. Tomo names it (the rows "say once" of quests/tofu_job.csv)
+spot pizza_wanted
+  place pizza_shop
+  sign job
+  name Riku's Pizza
+  if times tofu_job from 11 and not pizza done

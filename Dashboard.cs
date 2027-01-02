@@ -188,77 +188,74 @@ public sealed class Dashboard
         _root.AddChild(_dry);                                               // above the hint of a circle
         NameDry();      // above the hint of a circle
 
-        // the clock and under it the money, two plates of one width; what comes in is a line under the money for a while
-        (_shownMoney, _shownGain) = (-1, 0);
+        // the clock and under it the money, each plate as wide as its own text needs; what comes in or is paid is a line under the money for a while, see MoneyPlate
         _root.AddChild(_plate = Panels.Bare());
-        _root.AddChild(_purse = Panels.Bare());
-        foreach (var box in new[] { _plate, _purse })
-        {
-            box.Anchor(Anchor.TopRight);
-            (box.X, box.Y) = (-Margin, Margin);
-            Panels.Panel(box, 12, _palette);
-        }
+        _plate.Anchor(Anchor.TopRight);
+        Panels.Panel(_plate, 12, _palette);
+        _root.AddChild(_purse = (_moneyPlate = new(Count, _palette)).Box);
+        foreach (var box in new[] { _plate, _purse }) (box.X, box.Y) = (-Margin, Margin);
         _plate.AddChild(_clock = Panels.Text(27, Microsoft.Xna.Framework.Color.White, Times[_shownTime]));
-        _purse.AddChild(_money = Panels.Text(21, Microsoft.Xna.Framework.Color.White));
-        _purse.AddChild(_gain = Panels.Text(21, ShopPanel.Green));
-        foreach (var text in new[] { _clock, _money, _gain }) text.Anchor(Anchor.TopRight);
-        (_gain.Visible, _arrange) = (false, true);
+        _clock.Anchor(Anchor.TopRight);
+        _clockWide = 0;                                                     // the widest time there is, so that the plate stays as it is from minute to minute
+        for (char d = '0'; d <= '9'; d++) { _clock.Text = $"{d}{d}:{d}{d}"; _clockWide = Math.Max(_clockWide, _clock.GetAbsoluteWidth()); }
+        _clock.Text = Times[_shownTime];
+        _arrange = true;
     }
 
     bool _arrange;
-    float _gainWide;
-    /// <summary>Sizes both plates to the widest of their texts, which are 8 from the rim. Without the clock the money is at the top. For a gain the money plate opens by a line, and as wide as that line needs, before the line shows.</summary>
+    float _clockWide;
+    /// <summary>Sizes each plate to its own text, which is 8 from the rim: the clock's to the widest time, the money's to what it holds, see MoneyPlate. They share their right edge. Without the clock the money is at the top.</summary>
     void Arrange()
     {
-        const float pad = 19, up = 14, gap = 3;
-        float open = MathHelper.SmoothStep(0, 1, (float)_steps.Open);
-        _arrange = _steps.Open > 0;                                         // it moves, or the line in it counts
-        _gainWide = _steps.Open > 0 ? Math.Max(_gainWide, _gain.GetAbsoluteWidth()) : 0;      // as wide as it was at most, so that nothing twitches while it counts
-        float wc = _clock.GetAbsoluteWidth(), hc = _clock.GetAbsoluteHeight(), wm = _money.GetAbsoluteWidth(), hm = _money.GetAbsoluteHeight();
-        float sums = wm + Math.Max(_gainWide - wm, 0) * open, wide = Math.Max(sums, wc) + 2 * pad, right = (wide - sums) / 2;
-        (_plate.Width, _plate.Height) = (wide, hc + 2 * up);
-        (_clock.X, _clock.Y) = (-(wide - wc) / 2, up);
-        (_purse.Width, _purse.Height, _purse.Y) = (wide, hm + 2 * up + (gap + hm) * open, _plate.Visible ? Margin + _plate.Height + Between : Margin);
-        (_money.X, _money.Y, _gain.X, _gain.Y) = (-right, up, -right, up + hm + gap);
+        const float up = 14;
+        _arrange = false;
+        float wc = _clock.GetAbsoluteWidth(), hc = _clock.GetAbsoluteHeight(), time = _clockWide + 2 * MoneyPlate.Pad;
+        (_plate.Width, _plate.Height) = (time, hc + 2 * up);
+        (_clock.X, _clock.Y) = (-(time - wc) / 2, up);
+        _moneyPlate.Arrange();
+        _purse.Y = _plate.Visible ? Margin + _plate.Height + Between : Margin;
     }
     const float Between = 6;
     /// <summary>For tests: where the plates of the clock and the money are, "none" for one that doesn't show.</summary>
     internal string CornerShown => string.Join("; ", new[] { _plate, _purse }.Select(b => b.Visible ? FormattableString.Invariant($"{b.GetAbsoluteWidth():0}x{b.GetAbsoluteHeight():0} at {b.AbsoluteTop:0}") : "none"));
 
     ContainerRuntime _purse = null!;
-    TextRuntime _money = null!, _gain = null!;
-    long _has, _shownMoney = -1, _shownGain;
-    GainSteps _steps;
-    double _moneyAt = -1;
+    MoneyPlate _moneyPlate = null!;
+    long _has;
+    /// <summary>What came in or was paid and still counts on the screen. The shops' plates show the same one.</summary>
+    public MoneyCount Count { get; } = new();
     /// <summary>What the player has.</summary>
     public long Money { set => _has = value; }
-    /// <summary>So much came in, and the purse has it already: the plate opens, it shows under the money, goes over into it, and the plate closes. 0: nothing shows.</summary>
-    public void Gain(long yen) => _steps.Add(yen);
-    /// <summary>Whether the plate still opens for a gain that doesn't show yet.</summary>
-    internal bool GainComes => _steps.Left > 0 && !_steps.Shows;
-    /// <summary>For tests: the money on the screen, and what came in while that shows.</summary>
-    internal string MoneyShown => _money.Text + (_gain.Visible ? " " + _gain.Text : "");
+    /// <summary>So much came in, or below 0 was paid, and the purse has it already: the plate opens, it shows under the money, goes over into it, and the plate closes. 0: nothing shows, at once.</summary>
+    public void Gain(long yen) => Count.Add(yen);
+    /// <summary>Whether the plate still opens for a gain or a cost that doesn't show yet.</summary>
+    internal bool GainComes => Count.Left != 0 && !Count.Shows;
+    /// <summary>For tests: the money on the screen, and what came in or was paid while that shows.</summary>
+    internal string MoneyShown => _moneyPlate.Shown;
 
-    /// <summary>How much of what came in still stands on its line so long after it appeared: all of it while it waits, then less each moment, and nothing after the count. The total shows the money without it.</summary>
+    /// <summary>
+    /// How much of what came in still stands on its line so long after it appeared: all of it while it waits, then less each moment, and nothing after the count. The total shows the money without it.
+    /// Below 0 for what was paid, which the total still holds and loses as the line does.
+    /// </summary>
     internal static long GainLeft(long coming, double seconds)
     {
         double counted = (seconds - Panels.GainWaits) / Panels.GainCounts;
-        return counted >= 1 ? 0 : (long)Math.Ceiling(coming * (1 - Math.Max(counted, 0)));
+        return counted >= 1 ? 0 : Math.Sign(coming) * (long)Math.Ceiling(Math.Abs(coming) * (1 - Math.Max(counted, 0)));
     }
 
-    /// <summary>The steps of a gain: the plate opens, the line appears and stands, it is counted over, it goes, the plate closes.</summary>
+    /// <summary>The steps of a gain or a cost: the plate opens, the line appears and stands, it is counted over, it goes, the plate closes.</summary>
     internal struct GainSteps
     {
         long _coming;
         double _stood;
         /// <summary>How far the plate is open for the line, 0 to 1 evenly over time; the plate eases it.</summary>
         public double Open { get; private set; }
-        /// <summary>What isn't in the total yet.</summary>
+        /// <summary>What isn't in the total yet: above 0 what came in, below 0 what was paid.</summary>
         public long Left { get; private set; }
         /// <summary>Whether the line shows: only in a plate that is fully open.</summary>
-        public bool Shows => Left > 0 && Open >= 1;
+        public bool Shows => Left != 0 && Open >= 1;
 
-        /// <summary>More came in: it joins what is left, and that stands anew. 0: nothing shows, at once.</summary>
+        /// <summary>More came in, or below 0 was paid: it joins what is left, and that stands anew. 0: nothing shows, at once.</summary>
         public void Add(long yen)
         {
             if (yen == 0) Open = 0;
@@ -271,19 +268,6 @@ public sealed class Dashboard
             else if (Open < 1) Open = Math.Min(Open + seconds / Panels.GainGrows, 1);
             else Left = GainLeft(_coming, _stood += seconds);
         }
-    }
-
-    void ShowMoney(double now)
-    {
-        _steps.Step(_moneyAt < 0 ? 0 : Math.Clamp(now - _moneyAt, 0, .1));
-        _moneyAt = now;
-        long left = _steps.Left, shows = _has - left;
-        bool line = _steps.Shows;
-        if (shows == _shownMoney && left == _shownGain && line == _gain.Visible) return;
-        _money.Text = ShopPanel.Yen(_shownMoney = shows);
-        if (left > 0) _gain.Text = "+" + ShopPanel.Yen(left);               // also before it shows: the plate opens as wide as it needs
-        if (_gain.Visible != line) _gain.Visible = line;
-        (_shownGain, _arrange) = (left, true);
     }
 
     /// <summary>A column of keys at its place above the map.</summary>
@@ -740,10 +724,10 @@ public sealed class Dashboard
         bool dry = !_plane && gas <= 0 && keys;
         if (_dry.Visible != dry) _dry.Visible = dry;
         if (car.Gear != _shownGear) _gear.Text = GearNames[Math.Max(_shownGear = car.Gear, 0)];
-        ShowMoney(time.TotalGameTime.TotalSeconds);
+        _moneyPlate.Show(_has, time.TotalGameTime.TotalSeconds);
         int now = Minute(hour, step);
         if (now != _shownTime) (_clock.Text, _arrange) = (Times[_shownTime = now], true);
-        if (_arrange) Arrange();
+        if (_arrange || _moneyPlate.Moves) Arrange();
         Hud.Draw(Layer, new(window.Width, window.Height));
     }
 }

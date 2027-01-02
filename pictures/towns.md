@@ -2,6 +2,11 @@
 
 [All topics](README.md)
 
+## 2027-01-02
+
+<a href="2027-01-02-towns/138-before-after.jpg"><img src="2027-01-02-towns/138-before-after.jpg" width="480" alt="Mark 138: the flags of the shops stand at their fronts, not in the road, and a car knocks them away"></a><br>
+Mark 138: the flags of the shops stand at their fronts, not in the road, and a car knocks them away
+
 ## 2027-01-01
 
 <a href="2027-01-01-towns/paint-shop-watase-proposed.jpg"><img src="2027-01-01-towns/paint-shop-watase-proposed.jpg" width="480" alt="Proposed: Sumi&#x27;s Paint Shop at the white storehouse on Kaido_nishi in Watase"></a><br>

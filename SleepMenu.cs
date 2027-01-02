@@ -9,7 +9,7 @@ using Key = Microsoft.Xna.Framework.Input.Keys;
 namespace CityCelTest;
 
 /// <summary>What a bed shows, over the street where the car stopped: the hour now, and a slider with the next 24 full hours to wake up at, see Daylight.Sleep.</summary>
-public sealed class SleepMenu : ShopPanel
+public sealed class SleepMenu(MoneyCount count) : ShopPanel(count)
 {
     public enum Order { None, Sleep, Leave }
 

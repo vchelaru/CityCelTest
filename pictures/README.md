@@ -2,23 +2,31 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Interface](interface.md) · [Maps and interface](maps-and-interface.md) · [Shops](shops.md) · [Quests](quests.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Towns](towns.md) · [Marks](marks.md) · [Shops](shops.md) · [Maps and interface](maps-and-interface.md) · [Interface](interface.md) · [Quests](quests.md) · [Night](night.md) · [Clouds](clouds.md) · [Story](story.md) · [Multiplayer](multiplayer.md) · [Planes](planes.md) · [Light and shadow](light-and-shadow.md) · [Roads](roads.md) · [Cars](cars.md) · [Wrecks and damage](wrecks-and-damage.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Towns](towns.md)
+
+<a href="towns.md"><img src="2027-01-02-towns/138-before-after.jpg" width="360" alt="Mark 138: the flags of the shops stand at their fronts, not in the road, and a car knocks them away"></a>
+
+## [Marks](marks.md)
+
+<a href="marks.md"><img src="2027-01-02-marks/137-before-after.jpg" width="360" alt="Mark 137: the circle of a spot on a road ends where the lots begin (before: radius 10 m through the houses)"></a>
+
+## [Shops](shops.md)
+
+<a href="shops.md"><img src="2027-01-02-shops/spend-repair-frames.jpg" width="360" alt="Paying a repair, 20 frames of 5 seconds: the bar fills, the cost counts down"></a>
+
+## [Maps and interface](maps-and-interface.md)
+
+<a href="maps-and-interface.md"><img src="2027-01-02-maps-and-interface/clock-width-before-after.jpg" width="360" alt="The clock&#x27;s plate keeps its own width whatever the money plate holds, before and after"></a>
 
 ## [Interface](interface.md)
 
 <a href="interface.md"><img src="2027-01-02-interface/digits-before-after-frames.jpg" width="360" alt="Money counting, before and after: the digits stay in place (#111)"></a>
 
-## [Maps and interface](maps-and-interface.md)
-
-<a href="maps-and-interface.md"><img src="2027-01-02-maps-and-interface/minimap-view.jpg" width="360" alt="The round map turns with the view: straight, and with the right stick held to the right. The car&#x27;s arrow and the N follow."></a>
-
-## [Shops](shops.md)
-
-<a href="shops.md"><img src="2027-01-02-shops/panel-gas-2-percent-missing.jpg" width="360" alt="Gas station panel with 2 % of the tank missing: a thin green part at the end of the bar"></a>
-
 ## [Quests](quests.md)
 
-<a href="quests.md"><img src="2027-01-02-quests/wake-after-new-title.jpg" width="360" alt="Waking at Aunt Mari&#x27;s: she speaks and the goal shows, with no offer"></a>
+<a href="quests.md"><img src="2027-01-02-quests/riku-map-before-after.jpg" width="360" alt="Riku&#x27;s Pizza on the map: before Mrs. Tomo names it and after"></a>
 
 ## [Night](night.md)
 
@@ -44,10 +52,6 @@ Click a topic to see all its pictures, newest first.
 
 <a href="light-and-shadow.md"><img src="2027-01-01-light-and-shadow/headlights-rounded-top.jpg" width="360" alt="Proposal, not in the game yet: the light of the headlights has a rounded top on a wall and on a road that rises. Left before, right after"></a>
 
-## [Towns](towns.md)
-
-<a href="towns.md"><img src="2027-01-01-towns/paint-shop-watase-proposed.jpg" width="360" alt="Proposed: Sumi&#x27;s Paint Shop at the white storehouse on Kaido_nishi in Watase"></a>
-
 ## [Roads](roads.md)
 
 <a href="roads.md"><img src="2027-01-01-roads/yellow-night.jpg" width="360" alt="The same light at night, each lamp shining alone"></a>
@@ -67,10 +71,6 @@ Click a topic to see all its pictures, newest first.
 ## [Race](race.md)
 
 <a href="race.md"><img src="2027-01-01-race/race-steps.jpg" width="360" alt="The host creates a race: the row in the window of Esc, the map asks for the start and the end, the page asks whether to start, the grid with the countdown, and the times at the end"></a>
-
-## [Marks](marks.md)
-
-<a href="marks.md"><img src="2027-01-01-marks/mark-note-sheet.jpg" width="360" alt="After Z a button under &#x27;Marked N&#x27; offers a note: keyboard, mouse over it, gamepad, and the box it opens with OK and Cancel or with letters for the gamepad"></a>
 
 ## [Hail ground](hail-ground.md)
 

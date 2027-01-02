@@ -58,6 +58,7 @@ A phase isn't done until what got in the way is written down where the next agen
 - **After each finished town:** compare its times with the table in `TOWN-TEST.md`, name the largest cost, and get the tool or rule that removes it built before the next town begins.
 
 ## Traps
+- **A town that is level from end to end is dull, however good its streets are.** The user on Watase: it "looks good but it's soooooo flat". A new town has height in it: a part that lies higher and one that lies lower, or smaller rises and dips along its streets, following the natural ground the way the hill towns do (see how their `town` lines in `land.txt` use the height and `slope=`, and `map <hub> --heights`). Plan where the heights change in the sketch, before the streets, and drive the first section to see that a rise comes into view.
 
 - **The largest city has a district of real skyscrapers in its middle** (user, on Watase). Thinning out toward the edge isn't enough: the middle has to rise far above the rest.
 - **A street or road bends only for a reason the driver can see** (user, mark 107 on Furumichi_nishi): a hill, water, a rock, an old building or the edge of somebody's land. Where nothing is in the way, people build straight. A bend put in only to look grown or to hide what comes next reads as fake.

@@ -14,7 +14,7 @@ using Key = Microsoft.Xna.Framework.Input.Keys;
 namespace CityCelTest;
 
 /// <summary>What the paint shop and the shop for mods show over their rooms: a card with a picture for every look or mod, what the marked one costs, and the player's money. Drawn with Gum, in the units and colors of the dashboard.</summary>
-public sealed class PaintMenu : ShopPanel
+public sealed class PaintMenu(MoneyCount count) : ShopPanel(count)
 {
     public enum Order { None, Paint, Leave }
     /// <summary>For one look: what a card shows. Costs: 0 when it is the player's. On: the car has it now. About: what it does, in a line of its own.</summary>

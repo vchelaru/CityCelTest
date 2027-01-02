@@ -400,10 +400,10 @@ public sealed partial class CityGame : Game, ITogether
         _mirror ??= new Mirror(GraphicsDevice, palette);
         _carMenu ??= new CarMenu();
         _carPictures ??= new CarPictures(GraphicsDevice, (car, bar) => bar ? WithBar(car) : Whole(car));
-        _paintMenu ??= new PaintMenu();
-        _modMenu ??= new PaintMenu();
-        _billMenu ??= new BillMenu();
-        _sleepMenu ??= new SleepMenu();
+        _paintMenu ??= new PaintMenu(_dashboard.Count);
+        _modMenu ??= new PaintMenu(_dashboard.Count);
+        _billMenu ??= new BillMenu(_dashboard.Count);
+        _sleepMenu ??= new SleepMenu(_dashboard.Count);
         _pause ??= new PauseMenu(palette, BeginAgain, Web ? null : Exit, this, _sharpness, StoriesNow, _hints, EventRows, (StoryMode, FreeMode, ToTitle)) { Restarts = () => !_storyMode };
         _hazePanel ??= SliderPanel.Of(palette, Haze);
         _cloudPanel ??= SliderPanel.Of(palette, Sky, () => _cloudPlan!, Heading, () => Strikes(_lightning.Ask(_rays.Flashed)));
@@ -527,7 +527,7 @@ public sealed partial class CityGame : Game, ITogether
         _renderer.SetPaints(palette.Paints);
         _dashboard.Palette = palette;
         _circles?.Dispose();
-        _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid, s => _story.IsOpen(s));
+        _circles = new SpotCircles(GraphicsDevice, _fx, palette["orange"].Mid, s => _story.IsOpen(s), s => SpotFit.Radius(RegionAt(s.Place), s));
         _effectBuffers?.Dispose();
         _effectBuffers = new EffectBuffers(GraphicsDevice, _fx, _effects);
         foreach (var step in MakeCarMenu(palette)) yield return step;             // before the hills are there
@@ -655,6 +655,8 @@ public sealed partial class CityGame : Game, ITogether
             },
             Hour = () => _day.Hour % 24, Pays = Earn, Way = Meters, Minute = () => _prices?.Delivery ?? default, Ends = WrapUp, Begins = Offer, Chance = of => _certain ? 0 : Random.Shared.Next(of) };
         _story.Remember((_kept = KeptSettings.Read(_settings, "finished") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        _story.Remember(CarsKept.Pairs(_settings, "played"), CarsKept.Pairs(_settings, "said"));
+        (_keptPlayed, _keptSaid) = (string.Join(';', _story.Played), string.Join(';', _story.SaidOnce));
         _storyView.Entered = Enter;
         _storyView.ButtonsLast = () => ButtonsLast;
         LoadTalks();
