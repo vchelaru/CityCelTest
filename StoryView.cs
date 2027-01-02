@@ -346,6 +346,6 @@ public sealed partial class StoryView
             return;
         }
         string slower = spot.Asks ? "Stop" : "Slow down";
-        Write(_hint.Text, press ? action! : action == null ? slower : $"{slower} to {char.ToLowerInvariant(action[0])}{action[1..]}");
+        Write(_hint.Text, press ? action! : spot.Named ?? (action == null ? slower : $"{slower} to {char.ToLowerInvariant(action[0])}{action[1..]}"));     // a place with a name says only that
     }
 }

@@ -4120,6 +4120,12 @@ static string ModShop(string[] folder)
         Frames(90);
         See(car);
     }
+    void Pass(string name)                                                      // through the circle without standing
+    {
+        game.Story.Drive(game.Story.Book.Spots.Single(p => p.Opens == "mod_shop").Place, 10);
+        game.StoryView.Show(0);
+        See(name);
+    }
     // the same blow of 20 m/s into the nose: from the side of another car, from its nose, and from a wall
     string Hits()
     {
@@ -4137,7 +4143,8 @@ static string ModShop(string[] folder)
         return string.Join(' ', all);
     }
 
-    Drive("kei");
+    Drive("kei"); Pass("passing");
+    
     lines.Add($"hits without: {Hits()}");
     Press(enter, "open");
     Press(escape, "left");
