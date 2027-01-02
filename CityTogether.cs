@@ -380,14 +380,15 @@ public sealed partial class CityGame
         }
 
         // ------------------------------------------------------------ a flight
-        /// <summary>The second player flies: into the plane, a circle, gone as before a crash, back on the ground, and a car again. The others stand and write how they see it.</summary>
+        /// <summary>The second player flies: into the plane, a circle, into a house, back on the ground, and a car again. The others stand and write how they see it.</summary>
         DriverInput Planes()
         {
             if (copy == 1)
             {
                 if (Once("plane on", 3)) { game.Choose(game.PlaneCard); _out.WriteLine(F($"plane on {game.Flies} {Now:F2}")); }
-                if (game._flight is { } f) f.Keys = new() { Engine = Now < 41 ? PlanePhysics.EngineStep.Full : PlanePhysics.EngineStep.Off, Nose = Now is > 20 and < 30 ? 1 : 0, Turn = Now is > 24 and < 41 ? .5f : 0 };
-                if (Once("plane crash", 40) && game.Flies) { game.Crash(.7f, "asked"); _out.WriteLine(F($"plane crash {Now:F2}")); }
+                if (game._flight is { } f) f.Keys = new() { Engine = Now < 41 ? PlanePhysics.EngineStep.Full : PlanePhysics.EngineStep.Off, Nose = Now is > 20 and < 30 ? 1 : 0, Turn = Now is > 24 and < 40 ? .5f : 0 };
+                if (Once("plane crash", 40) && game.Flies) _out.WriteLine(F($"plane crash {Now:F2} {(IntoAHouse() ? "house" : "no house here")}"));
+                if (game.PlaneStoodAgain is { } stands && stands != _planeStood) _out.WriteLine(F($"plane again {Now:F2} {_planeStood = stands}"));
                 if (Once("plane off", 50)) { game.Choose(game.Driven); _out.WriteLine(F($"plane off {game.Flies} {Now:F2}")); }
             }
             if (_picture == null) foreach (double at in new[] { 8.0, 18, 23, 28, 41, 48, 55 }) if (Once($"picture {at}", at)) _picture = F($"{at:000}");
@@ -398,6 +399,19 @@ public sealed partial class CityGame
                     if (p.Number == game.Me) { if (game.Flies) _out.WriteLine(F($"flight own {p.Number} {Now:F2} {game.PlaneTold()}")); }
                     else if (p.Name == Names[1]) _out.WriteLine(F($"flight seen {p.Number} {Now:F2} {(game._others.GetValueOrDefault(p.Number) is { Pose: not null } o ? o.Now.ToString() : "nobody")}"));
             }
+            // every frame around the crash: nobody may see it touch the house, nor on its way to the new place
+            if (copy != 1 && Now is > 39 and < 50 && game._others.Values.FirstOrDefault(o => o.Pose != null && o.Now.Flies) is { } plane)
+            {
+                var p = plane.Now;
+                var turn = System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitZ, p.Heading) * System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitY, p.Pitch) * System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.UnitX, p.Roll);
+                var origin = CarPhysics.Car.Near(new((float)p.X, (float)p.Y));
+                var into = _touch.Hit(new(new((float)(p.X - origin.X), (float)(p.Y - origin.Y)), p.Height + PlaneStands, turn, p.Velocity, default, Origin: origin), game._car.World.From(origin), out _);
+                _planeFrames++;
+                if (into > PlanePhysics.PlaneAhead.Hard) _out.WriteLine(F($"flight touches {_touch.What} {Now:F2} {p}"));
+                if (_seenAt is { } was && p.Put == was.Put && Math.Abs(p.X - was.X) + Math.Abs(p.Y - was.Y) > 30) _out.WriteLine(F($"flight leaps {Now:F2} {was.X:F0},{was.Y:F0} > {p.X:F0},{p.Y:F0}"));
+                if (_seenAt is { } last && p.Put != last.Put) _out.WriteLine(F($"flight again {Now:F2} {last.X:F0},{last.Y:F0} > {p.X:F0},{p.Y:F0} after {_planeFrames} frames"));
+                _seenAt = p;
+            }
             if (copy != 1 && game._party!.There.FirstOrDefault(p => p.Name == Names[1]) is { } pilot && game._others.GetValueOrDefault(pilot.Number) is { Pose: not null } seen)
             {
                 Flat at = new((float)seen.Now.X, (float)seen.Now.Y), ahead = new(MathF.Cos(seen.Now.Heading), MathF.Sin(seen.Now.Heading)), eye = at - ahead * 12 + new Flat(-ahead.Y, ahead.X) * 9;
@@ -406,6 +420,31 @@ public sealed partial class CityGame
             return new(0, 0, Stop: true);
         }
         double _flown;
+        int _planeFrames;
+        string? _planeStood;
+        Online.Pose? _seenAt;
+        readonly PlanePhysics.PlaneAhead _touch = new(PlanePhysics.PlaneValues.Cessna172);
+
+        /// <summary>Puts the plane in the air before the closest house with a free way to it, flying at its wall.</summary>
+        bool IntoAHouse()
+        {
+            var (left, near) = (game._flight!.CarLeft, game._near);
+            var from = left.Position - game._origin;
+            const float runs = 90, over = 8, higher = 16;      // higher: it would get over a low house
+            foreach (float far in Enumerable.Range(4, 90).Select(i => i * 10f))
+                for (int k = 0; k < 24; k++)
+                {
+                    float way = k * MathF.Tau / 24;
+                    Flat on = new(MathF.Cos(way), MathF.Sin(way)), wall = from + on * far, start = wall - on * runs;
+                    float height = near.GroundAt(wall, float.MaxValue).Height + over;
+                    if (near.Sees(wall - on * 5, wall + on * 5) || near.PushOutFlying(wall + on * 2, .5f, height + higher) == Flat.Zero) continue;
+                    if (!Enumerable.Range(0, 17).All(i => near.PushOutFlying(start + on * (i * 5), 1.45f, height) == Flat.Zero && near.GroundAt(start + on * (i * 5), float.MaxValue).Height < height - 3)) continue;
+                    game._flight.Plane.Place(new(start, height + 2, PlanePhysics.PlaneState.Facing(way), new(45 * on.X, 45 * on.Y, 0), default, Origin: game._origin));
+                    game._put++;
+                    return true;
+                }
+            return false;
+        }
 
         // ------------------------------------------------------------ driving
         Tour TheTour()
