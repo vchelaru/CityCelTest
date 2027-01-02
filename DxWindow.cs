@@ -60,6 +60,29 @@ static class DxWindow
         device.SetRenderTarget(null);
     }
 
+    /// <summary>ScreenFacts.Read under DirectX: the screen that the window is on as Windows says it, and the card and swap chain in place of what OpenGL's driver says.
+    /// swap: pictures of the screen that a finished one waits for, which is the vsync that was asked for.</summary>
+    public static ScreenFacts Screen(nint window, GraphicsDevice device, int wide, int high, bool vsync)
+    {
+        var facts = new ScreenFacts(0, 0, 0, wide, high, "unknown", vsync, vsync ? 1 : 0, device.Adapter.Description, "DirectX 11", null);
+        var monitor = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        var mode = new DevMode { Size = (short)Marshal.SizeOf<DevMode>() };
+        if (GetMonitorInfoW(MonitorFromWindow(window, 2), ref monitor) && EnumDisplaySettingsW(monitor.Device, -1, ref mode))
+            facts = facts with { Hz = mode.Hz, ScreenWide = mode.Wide, ScreenHigh = mode.High };
+        var p = device.PresentationParameters;
+        bool framed = (GetWindowLongW(window, -16) & 0xC00000) == 0xC00000;          // WS_CAPTION
+        try
+        {
+            var d = ((SharpDX.DXGI.SwapChain)typeof(GraphicsDevice).GetField("_swapChain", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(device)!).Description;
+            facts = facts with { Mode = !d.IsWindowed ? "fullscreen" : framed ? "window" : "borderless", Driver = $"swap chain {d.SwapEffect}, {d.BufferCount} buffers" };
+        }
+        catch (Exception e) { facts = facts with { Driver = "swap chain unknown: " + e.Message.Replace('"', '\'') }; }
+        return facts;
+    }
+
+    /// <summary>SDL_MaximizeWindow.</summary>
+    public static void Maximize(nint window) => ShowWindow(window, 3);
+
     /// <summary>Gives the window the keyboard, as SDL_RaiseWindow with SDL_FORCE_RAISEWINDOW does.</summary>
     public static void Raise(nint window)
     {
@@ -96,6 +119,17 @@ static class DxWindow
     }
 
     struct Rect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct MonitorInfo { public int Size; public Rect All, Work; public uint Flags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Device; }
+    /// <summary>DEVMODEW, of which only the size and the rate of the screen are read.</summary>
+    [StructLayout(LayoutKind.Explicit, Size = 220, CharSet = CharSet.Unicode)]
+    struct DevMode { [FieldOffset(68)] public short Size; [FieldOffset(172)] public int Wide; [FieldOffset(176)] public int High; [FieldOffset(184)] public int Hz; }
+
+    [DllImport("user32")] static extern nint MonitorFromWindow(nint window, uint otherwise);
+    [DllImport("user32", CharSet = CharSet.Unicode)] static extern bool GetMonitorInfoW(nint monitor, ref MonitorInfo info);
+    [DllImport("user32", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettingsW(string device, int mode, ref DevMode found);
+    [DllImport("user32")] static extern int GetWindowLongW(nint window, int what);
+    [DllImport("user32")] static extern bool ShowWindow(nint window, int how);
 
     [DllImport("user32")] static extern nint GetForegroundWindow();
     [DllImport("user32")] static extern bool SetForegroundWindow(nint window);
