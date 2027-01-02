@@ -258,9 +258,9 @@ public sealed class PauseMenu
         if (_page == Page.Title) _behind = Fill(_root, -2, 0, Ink);             // over each edge, since Gum smooths the edges of a shape
         var all = _all = Bare();
         _root.AddChild(all);
-        Panel(all, 16, _palette);
+        Panel(all, Corner.Window, _palette);
         bool on = _together?.On == true;
-        if (_page is not (Page.Named or Page.Title)) Tab(all, 22, -22, 24, _palette).Text = _page switch { Page.Stories => "Stories", Page.Host => "Host a game", Page.Join or Page.Address or Page.Code => "Join a game", Page.Asks => _asks.Title, Page.Note => $"Note on mark {_noted.Mark}", _ => on ? "Playing together" : "Paused" };
+        if (_page is not (Page.Named or Page.Title)) Tab(all, 22, -22, Size.Row, _palette).Text = _page switch { Page.Stories => "Stories", Page.Host => "Host a game", Page.Join or Page.Address or Page.Code => "Join a game", Page.Asks => _asks.Title, Page.Note => $"Note on mark {_noted.Mark}", _ => on ? "Playing together" : "Paused" };
         float y = 36;
         all.Width = _page == Page.Title ? 600 : _page == Page.Main && _together is not { Lines.Count: > 0 } ? 430 : _page == Page.Main && _together.Internet.Count > 1 ? 640 : 520;         // wider for why the internet can't be used, or the window is taller than a small screen                     // first, because the lines wrap in it
         if (_page == Page.Main)
@@ -316,7 +316,7 @@ public sealed class PauseMenu
         }
         else if (_page == Page.Title)
         {
-            var name = Text(44, Color.White, GameName);
+            var name = Text(Size.Title, Color.White, GameName);
             all.AddChild(name);
             name.Anchor(Anchor.Top);
             name.Y = y + 6;
@@ -333,7 +333,7 @@ public sealed class PauseMenu
             if (_page == Page.Code) Words([_finds ? "The host sees the code of its game in the window of Esc, under Playing over the internet. It finds the game wherever it is." : "This game is not on your home network, so it asks for a code. The host sees it in the window of Esc, under Playing over the internet."], Color.White);
             if (_page == Page.Named)
             {
-                var asks = Text(26, Color.White, "What is your name?");
+                var asks = Text(Size.Asked, Color.White, "What is your name?");
                 all.AddChild(asks);
                 asks.Anchor(Anchor.Top);
                 asks.Y = y - 4;
@@ -399,11 +399,11 @@ public sealed class PauseMenu
         }
         all.Height = y + 72;
         all.Anchor(Anchor.Center);
-        var foot = _foot = Text(15, _palette["chrome"].Mid);
+        var foot = _foot = Text(Size.Small, Chrome(_palette));
         all.AddChild(foot);
         foot.Anchor(Anchor.Bottom);
         foot.Y = -40;
-        var built = Text(13, _palette["chrome"].Shade, _page == Page.Named ? "" : Built.Line);
+        var built = Text(Size.Dial, _palette["chrome"].Shade, _page == Page.Named ? "" : Built.Line);
         all.AddChild(built);
         built.Anchor(Anchor.Bottom);
         built.Y = -18;
@@ -415,7 +415,7 @@ public sealed class PauseMenu
             foreach (var line in lines)
             {
                 if (_page == Page.Asks && line.Contains('¥')) { Priced(line, color); continue; }
-                var text = Text(17, color);
+                var text = Text(Size.Label, color);
                 _said.Add(line);
                 (text.IsBbCodeEnabled, text.Text) = (false, line);              // names are in it, which others chose
                 (text.X, text.Y, text.Width, text.WidthUnits) = (Edge, y, -2 * Edge - _narrower.GetValueOrDefault(line).Less, DimensionUnitType.RelativeToParent);
@@ -436,7 +436,7 @@ public sealed class PauseMenu
             foreach (string part in System.Text.RegularExpressions.Regex.Split(line, @"(¥[\d,]+)"))
             {
                 if (part.Trim() == "") { gap |= part != ""; continue; }
-                var text = Text(17, part[0] == '¥' ? _palette["yellow"].Mid : color);
+                var text = Text(Size.Label, part[0] == '¥' ? Yellow(_palette) : color);
                 (text.IsBbCodeEnabled, text.Text) = (false, part.Trim());
                 if (gap || part[0] == ' ') text.X = 5;
                 gap = part[^1] == ' ';
@@ -456,15 +456,15 @@ public sealed class PauseMenu
         {
             int number = _rows.Count;
             var row = Place();
-            var mark = Fill(row, 0, 10, _palette["indigo"].Mid);
-            var text = Text(23, Color.White, name);
+            var mark = Fill(row, 0, Corner.Row, Blue(_palette));
+            var text = Text(Size.RowNow, Color.White, name);
             row.AddChild(text);
             text.Anchor(Anchor.Center);
-            if (text.GetAbsoluteWidth() > all.Width - 2 * Edge - 20) text.FontSize = 17;
+            if (text.GetAbsoluteWidth() > all.Width - 2 * Edge - 20) text.FontSize = Size.Label;
             if (but != null)
             {
-                (text.FontSize, text.Y) = (17, -10);
-                var why = Text(15, _palette["yellow"].Light, but);
+                (text.FontSize, text.Y) = (Size.Label, -10);
+                var why = Text(Size.Small, _palette["yellow"].Light, but);
                 row.AddChild(why);
                 why.Anchor(Anchor.Center);
                 why.Y = 11;
@@ -477,7 +477,7 @@ public sealed class PauseMenu
         {
             int number = _rows.Count;
             var row = Place();
-            var text = Text(18, Color.White, name);
+            var text = Text(Size.JoinRow, Color.White, name);
             row.AddChild(text);
             text.Anchor(Anchor.Left);
             var box = new TextBox { Width = 270, Height = 40, MaxLength = most, Placeholder = hint, Text = _typed[typed] };
@@ -522,7 +522,7 @@ public sealed class PauseMenu
                 if (box.IsFocused != on) box.IsFocused = on;
                 continue;
             }
-            mark!.FillColor = i == row ? _palette["orange"].Mid : _palette["indigo"].Mid;
+            mark!.FillColor = i == row ? Orange(_palette) : Blue(_palette);
             text!.Color = i == row ? Ink : Color.White;
             foreach (var why in text.Parent!.Children.OfType<TextRuntime>().Where(t => t != text)) why.Color = i == row ? Ink : _palette["yellow"].Light;
         }

@@ -36,7 +36,7 @@ public sealed class BillMenu(MoneyCount count) : ShopPanel(count)
 
     public void Show(string title, Bill bill, long money, Palette colors)
     {
-        Color quiet = colors["chrome"].Mid;
+        Color quiet = Chrome(colors);
         // the window is as high as its lines, which stand under each other, and a line that says nothing takes no room
         Fills = false;
         _all = Begin(title, 0, money, colors);
@@ -51,12 +51,12 @@ public sealed class BillMenu(MoneyCount count) : ShopPanel(count)
             return line;
         }
         var all = Line(26);
-        (_measure, _value) = (Say(all, Left, 0, 17, quiet), Say(all, -Left, 0, 17, Color.White, right: true));
+        (_measure, _value) = (Say(all, Left, 0, Size.Label, quiet), Say(all, -Left, 0, Size.Label, Color.White, right: true));
         all = Line(66);
         var bar = Bare();
         (bar.X, bar.Width, bar.Height) = (Left, Full - 2 * Left, BarHigh);
         all.AddChild(bar);
-        Fill(bar, 0, 8, Ink);
+        Fill(bar, 0, Corner.Bar, Ink);
         // the parts are one shape: a corner is round only at an end of the bar, see Change
         bar.AddChild(_has = new() { CornerRadius = 0, IsFilled = true, FillColor = Color.White, StrokeWidth = 0, X = 4, Y = 4, Height = BarHigh - 8 });
         // what paying changes: hatched, with a line around it
@@ -70,7 +70,7 @@ public sealed class BillMenu(MoneyCount count) : ShopPanel(count)
             _part.AddChild(_stripes[^1]);
         }
         bar.AddChild(_around = new() { CornerRadius = 0, IsFilled = false, StrokeWidth = 3, Y = 4, Height = BarHigh - 8 });
-        _change = Say(all, 0, BarHigh + 4, 17, Green);
+        _change = Say(all, 0, BarHigh + 4, Size.Label, Green);
         _change.XOrigin = RenderingLibrary.Graphics.HorizontalAlignment.Center;
         ContainerRuntime Right(ContainerRuntime line, float high)
         {
@@ -80,17 +80,17 @@ public sealed class BillMenu(MoneyCount count) : ShopPanel(count)
             return row;
         }
         all = Line(36);
-        _service = Say(all, Left, 0, 24, Color.White);
+        _service = Say(all, Left, 0, Size.Row, Color.White);
         var total = Right(all, 30);
         all = Line(26);
-        _each = Say(all, Left, 0, 17, quiet);
+        _each = Say(all, Left, 0, Size.Label, quiet);
         var one = Right(all, 22);
         // a discount stands beside the price it lowers: the total, or the price of one under it.
         // The usual price is red until Gum can strike text through: https://github.com/vchelaru/CityCelTest/issues/107
-        (_offAll, _wasAll, _costs) = (Say(total, 0, 7, 17, Green), Say(total, 0, 7, 17, Red), Say(total, 0, 0, 24, colors["yellow"].Mid));
-        (_off, _was, _price) = (Say(one, 0, 0, 17, Green), Say(one, 0, 0, 17, Red), Say(one, 0, 0, 17, colors["yellow"].Mid));
+        (_offAll, _wasAll, _costs) = (Say(total, 0, 7, Size.Label, Green), Say(total, 0, 7, Size.Label, Red), Say(total, 0, 0, Size.Row, Yellow(colors)));
+        (_off, _was, _price) = (Say(one, 0, 0, Size.Label, Green), Say(one, 0, 0, Size.Label, Red), Say(one, 0, 0, Size.Label, Yellow(colors)));
         all = Line(26);
-        (_left, _rest) = (Say(all, Left, 0, 17, quiet), Say(all, -Left, 0, 17, Color.White, right: true));
+        (_left, _rest) = (Say(all, Left, 0, Size.Label, quiet), Say(all, -Left, 0, Size.Label, Color.White, right: true));
         _pay = Keys(Line(70), ("Enter", "A", bill.Pay), ("Esc", "B", "Leave"))[0];
         Change(bill, money);
     }
@@ -106,13 +106,13 @@ public sealed class BillMenu(MoneyCount count) : ShopPanel(count)
         (_measure.Text, _value.Text, _service.Text, _pay.Text) = (bill.Measure, bill.Value, due ? bill.Service : bill.Done, bill.Pay);
         _service.Color = due ? Color.White : Green;
         _costs.Text = bill.Free ? "Free" : due ? Yen(bill.Costs) : "";
-        _costs.Color = bill.Free ? Green : enough ? Colors["yellow"].Mid : Red;
+        _costs.Color = bill.Free ? Green : enough ? Yellow(Colors) : Red;
         (_each.Text, _price.Text) = (due ? bill.Each : "", due ? bill.Price : "");
         foreach (var (off, was, here) in new[] { (_off, _was, less && ofOne), (_offAll, _wasAll, less && !ofOne) })
             (off.Text, was.Text, off.Visible, was.Visible) = (here ? $"{bill.Off} % off" : "", here ? bill.Was : "", here, here);
         bool lacks = due && !bill.Free && (!enough || bill.Short != "");
         _left.Text = !due || bill.Free ? "" : !enough ? "You don't have enough money" : bill.Short != "" ? bill.Short : "Money after";
-        _left.Color = lacks ? Red : Colors["chrome"].Mid;
+        _left.Color = lacks ? Red : Chrome(Colors);
         _rest.Text = due && enough && !bill.Free ? Yen(money - bill.Costs) : "";
         (_each.Parent!.Visible, _left.Parent!.Visible) = (_each.Text != "", _left.Text != "");
         _pay.Parent!.Visible = due && enough;

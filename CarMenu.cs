@@ -105,9 +105,9 @@ public sealed class CarMenu
         (all.Width, all.Height) = (2 * Edge + whole + beside, view + 88);
         all.Anchor(Anchor.Center);
         _root.AddChild(all);
-        Panel(all, 16, palette);
-        Tab(all, 22, -22, 24, palette).Text = "Choose a car";
-        all.AddChild(_foot = Text(15, _palette["chrome"].Mid));
+        Panel(all, Corner.Window, palette);
+        Tab(all, 22, -22, Size.Row, palette).Text = "Choose a car";
+        all.AddChild(_foot = Text(Size.Small, Chrome(_palette)));
         _foot.Anchor(Anchor.Bottom);
         _foot.Y = -20;
         SayKeys();
@@ -136,7 +136,7 @@ public sealed class CarMenu
         var bar = (ScrollBarVisual)grid.VerticalScrollBar!.Visual;
         // the parts themselves: on a scroll bar Gum's TrackBackgroundColor and ScrollArrowColor change nothing once it is made
         bar.TrackInstance.Color = bar.UpButtonIcon.Color = bar.DownButtonIcon.Color = Ink;
-        foreach (var part in new[] { bar.ThumbInstance, bar.UpButtonInstance!, bar.DownButtonInstance! }) part.BackgroundColor = _palette["orange"].Mid;
+        foreach (var part in new[] { bar.ThumbInstance, bar.UpButtonInstance!, bar.DownButtonInstance! }) part.BackgroundColor = Orange(_palette);
         return grid;
     }
 
@@ -147,8 +147,8 @@ public sealed class CarMenu
         card.RollOver += (_, e) => { if (number != Chosen && !((ICursor)((InputEventArgs)e).InputDevice!).PrimaryDown) Mark(number); };
         card.Click += (_, _) => { Mark(number); _clicked = true; };
         _grid.AddChild(card);
-        var mark = Fill(card, 0, 10, _palette["orange"].Mid);
-        var name = Text(21, Color.White, called);
+        var mark = Fill(card, 0, Corner.Card, Orange(_palette));
+        var name = Text(Size.Line, Color.White, called);
         (name.X, name.Y) = (Inside + 2, 9);
         card.AddChild(name);
         SpriteRuntime? shown = null;
@@ -157,7 +157,7 @@ public sealed class CarMenu
             var plate = Bare();
             (plate.X, plate.Y, plate.Width, plate.Height) = (Inside, Pictured, wide - 2 * Inside, CarPictures.High + 8);
             card.AddChild(plate);
-            Fill(plate, 0, 7, CarPictures.Back(_palette));
+            Fill(plate, 0, Corner.Picture, CarPictures.Back(_palette));
             float size = Math.Min((plate.Width - 8) / CarPictures.Wide, 1);
             shown = new SpriteRuntime { Texture = picture, WidthUnits = DimensionUnitType.Absolute, HeightUnits = DimensionUnitType.Absolute, Width = CarPictures.Wide * size, Height = CarPictures.High * size };
             plate.AddChild(shown);
@@ -167,11 +167,11 @@ public sealed class CarMenu
         for (int i = 0; i < Bars.Length; i++)
         {
             float y = Lines + i * Line, x = Inside + 2 + Labels, room = wide - Inside - x;
-            labels[i] = Text(15, Color.White, Bars[i]);
+            labels[i] = Text(Size.Small, Color.White, Bars[i]);
             (labels[i].X, labels[i].Y) = (Inside + 2, y);
             card.AddChild(labels[i]);
-            card.AddChild(new RectangleRuntime { X = x, Y = y + 3, Width = room, Height = Thick, CornerRadius = 5, IsFilled = true, FillColor = Ink, StrokeWidth = 0 });
-            card.AddChild(new RectangleRuntime { X = x + 3, Y = y + 6, Width = Math.Max((room - 6) * shares[i], 6), Height = Thick - 6, CornerRadius = 3, IsFilled = true, FillColor = _palette["yellow"].Mid, StrokeWidth = 0 });
+            card.AddChild(new RectangleRuntime { X = x, Y = y + 3, Width = room, Height = Thick, CornerRadius = Corner.Gauge, IsFilled = true, FillColor = Ink, StrokeWidth = 0 });
+            card.AddChild(new RectangleRuntime { X = x + 3, Y = y + 6, Width = Math.Max((room - 6) * shares[i], 6), Height = Thick - 6, CornerRadius = Corner.GaugeInside, IsFilled = true, FillColor = Yellow(_palette), StrokeWidth = 0 });
         }
         return new(card, mark, name, labels, shown);
     }
@@ -239,7 +239,7 @@ public sealed class CarMenu
         for (int i = 0; i < _cards.Count; i++)
         {
             bool on = i == car;
-            _cards[i].Mark.FillColor = on ? _palette["orange"].Mid : _palette["indigo"].Mid;
+            _cards[i].Mark.FillColor = on ? Orange(_palette) : Blue(_palette);
             foreach (var t in _cards[i].Labels.Append(_cards[i].Name)) t.Color = on ? Ink : Color.White;
         }
     }

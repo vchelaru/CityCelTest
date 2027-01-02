@@ -214,21 +214,15 @@ sealed class KeyHints
             var row = Bare();
             (row.Width, row.WidthUnits, row.Height, row.ChildrenLayout, row.StackSpacing) = (0, DimensionUnitType.RelativeToChildren, 21, ChildrenLayout.LeftToRightStack, 7);
             all.AddChild(row);
-            var cap = Bare();
-            cap.Height = 21;
+            var (cap, letter) = Cap(21, 12, Size.Small, colors);
             row.AddChild(cap);
-            Fill(cap, -2.5f, 7, Ink);
-            Fill(cap, 0, 5, colors["chrome"].Mid);
-            var letter = Text(15, Ink);
-            letter.Anchor(Anchor.Center);
-            cap.AddChild(letter);
             Name(cap, letter, key);
             caps?.Add((cap, letter, key));
             // the outline of a letter covers part of the letter before it, so the words lie on top once more
-            var outlined = Text(16, Color.White, text);
+            var outlined = Text(Size.HintWords, Color.White, text);
             (outlined.OutlineThickness, outlined.Y) = (Outline, 1);
             row.AddChild(outlined);
-            var name = Text(16, Color.White, text);
+            var name = Text(Size.HintWords, Color.White, text);
             name.X = Outline;                                                    // an outline moves the letters to the right by its thickness
             outlined.AddChild(name);
         }

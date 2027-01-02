@@ -149,24 +149,24 @@ public sealed class Dashboard
                 XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, X = i == 0 ? 15 : Size - 15, Y = 15, Rotation = i == 0 ? 180 : 0, Visible = false,
             });
 
-        var badge = new RectangleRuntime { Width = 42, Height = 48, CornerRadius = 8, IsFilled = true, FillColor = Color("yellow"), StrokeColor = Ink, StrokeWidth = 4 };
+        var badge = new RectangleRuntime { Width = 42, Height = 48, CornerRadius = Panels.Corner.GearBadge, IsFilled = true, FillColor = Color("yellow"), StrokeColor = Panels.Ink, StrokeWidth = 4 };
         badge.Anchor(Anchor.BottomRight);
         badge.X = -Margin - Size + 33;                                      // over the rims of both dials
         badge.Y = -Margin;
         _root.AddChild(badge);
         _low.Add(badge);
         badge.Visible = !plane;
-        _gear = Text("1", 37, Ink);
+        _gear = Panels.Text(Panels.Size.Gear, Panels.Ink, "1");
         badge.AddChild(_gear);
         _gear.Anchor(Anchor.Center);
         _shownGear = 1;
         MapFrame();
         // as the words of the key hints, which move up by a line while it is there
-        _far = Panels.Text(16, Microsoft.Xna.Framework.Color.White);
+        _far = Panels.Text(Panels.Size.Far, Microsoft.Xna.Framework.Color.White);
         _far.Anchor(Anchor.BottomLeft);
         (_far.XOrigin, _far.X, _far.Y, _far.OutlineThickness, _far.Visible) = (HorizontalAlignment.Center, MapMiddle, -Margin - Size - 5, 3, false);
         _root.AddChild(_far);
-        _farInside = Panels.Text(16, Microsoft.Xna.Framework.Color.White);
+        _farInside = Panels.Text(Panels.Size.Far, Microsoft.Xna.Framework.Color.White);
         _farInside.X = 3;                                                   // an outline moves the letters to the right by its thickness
         _far.AddChild(_farInside);
         foreach (var column in _columns) column.All.Y = -HintsBottom;      // those that outlive this, such as the one of the free camera
@@ -191,10 +191,10 @@ public sealed class Dashboard
         // the clock and under it the money, each plate as wide as its own text needs; what comes in or is paid is a line under the money for a while, see MoneyPlate
         _root.AddChild(_plate = Panels.Bare());
         _plate.Anchor(Anchor.TopRight);
-        Panels.Panel(_plate, 12, _palette);
+        Panels.Panel(_plate, Panels.Corner.Plate, _palette);
         _root.AddChild(_purse = (_moneyPlate = new(Count, _palette)).Box);
         foreach (var box in new[] { _plate, _purse }) (box.X, box.Y) = (-Margin, Margin);
-        _plate.AddChild(_clock = Panels.Text(27, Microsoft.Xna.Framework.Color.White, Times[_shownTime]));
+        _plate.AddChild(_clock = Panels.Text(Panels.Size.Story, Microsoft.Xna.Framework.Color.White, Times[_shownTime]));
         _clock.Anchor(Anchor.TopRight);
         _clockWide = 0;                                                     // the widest time there is, so that the plate stays as it is from minute to minute
         for (char d = '0'; d <= '9'; d++) { _clock.Text = $"{d}{d}:{d}{d}"; _clockWide = Math.Max(_clockWide, _clock.GetAbsoluteWidth()); }
@@ -347,14 +347,7 @@ public sealed class Dashboard
     internal string DryKey => _dryKey.Children.OfType<TextRuntime>().First().Text!;
     void NameDry() => Panels.Name(_dryKey, _buttons ? "D-pad down" : "F");
 
-    static readonly Color Ink = new(26, 28, 44);
     Color Color(string name) => _palette[name].Mid;
-
-    static TextRuntime Text(string text, int size, Color color) => new()
-    {
-        Font = "Arial", IsBold = true, FontSize = size, Color = color, Text = text,
-        WidthUnits = Gum.DataTypes.DimensionUnitType.RelativeToChildren, HeightUnits = Gum.DataTypes.DimensionUnitType.RelativeToChildren, Width = 0, Height = 0,
-    };
 
     /// <summary>The rim of the map, the car on it and the north.</summary>
     void MapFrame()
@@ -364,10 +357,10 @@ public sealed class Dashboard
         (frame.X, frame.Y) = (Margin, -Margin);
         _root.AddChild(frame);
         _low.Add(frame);
-        Ring(Size / 2, 5, Ink);
+        Ring(Size / 2, 5, Panels.Ink);
         Ring(Size / 2 - 4, 7, Color("chrome"));
-        Ring(Size / 2 - 10, 3, Ink);
-        _goal = new CircleRuntime { Width = 18, Height = 18, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, IsFilled = true, FillColor = Color("orange"), StrokeColor = Ink, StrokeWidth = 3, Visible = false };
+        Ring(Size / 2 - 10, 3, Panels.Ink);
+        _goal = new CircleRuntime { Width = 18, Height = 18, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, IsFilled = true, FillColor = Color("orange"), StrokeColor = Panels.Ink, StrokeWidth = 3, Visible = false };
         frame.AddChild(_own = new SpriteRuntime
         {
             Texture = _arrow, WidthUnits = Gum.DataTypes.DimensionUnitType.Absolute, HeightUnits = Gum.DataTypes.DimensionUnitType.Absolute, Width = 34, Height = 34,
@@ -375,8 +368,8 @@ public sealed class Dashboard
         });
         _north = new ContainerRuntime { Width = 26, Height = 26, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center };
         frame.AddChild(_north);
-        _north.AddChild(new CircleRuntime { Width = 26, Height = 26, IsFilled = true, FillColor = Color("chrome"), StrokeColor = Ink, StrokeWidth = 2.5f });
-        var n = Text("N", 15, Color("red"));
+        _north.AddChild(new CircleRuntime { Width = 26, Height = 26, IsFilled = true, FillColor = Color("chrome"), StrokeColor = Panels.Ink, StrokeWidth = 2.5f });
+        var n = Panels.Text(Panels.Size.Small, Color("red"), "N");
         _north.AddChild(n);
         n.Anchor(Anchor.Center);
         North(_shownNorth);
@@ -421,18 +414,18 @@ public sealed class Dashboard
                 tick.Rotation = a;
             }
             if (!major) continue;
-            var number = Text(name ?? ((int)MathF.Round(value)).ToString(), scale < 1 ? 13 : 17, Microsoft.Xna.Framework.Color.White);
+            var number = Panels.Text(scale < 1 ? Panels.Size.Dial : Panels.Size.DialLarge, Microsoft.Xna.Framework.Color.White, name ?? ((int)MathF.Round(value)).ToString());
             (number.XOrigin, number.YOrigin) = (HorizontalAlignment.Center, VerticalAlignment.Center);
             (number.X, number.Y) = At(a, name == null ? middle - 43 * scale : middle - 25 * thin);
             numbers.Add(number);
         }
         if (names != null)
         {
-            _lamp = new RectangleRuntime { Width = 34, Height = 17, CornerRadius = 5, IsFilled = true, FillColor = Color("red"), StrokeWidth = 0, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, X = middle, Y = middle + 62 * scale, Visible = false };
+            _lamp = new RectangleRuntime { Width = 34, Height = 17, CornerRadius = Panels.Corner.Lamp, IsFilled = true, FillColor = Color("red"), StrokeWidth = 0, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, X = middle, Y = middle + 62 * scale, Visible = false };
             dial.AddChild(_lamp);
         }
         foreach (var number in numbers) face.AddChild(number);
-        var label = Text(unit, scale < 1 ? 11 : 14, Color("yellow"));
+        var label = Panels.Text(scale < 1 ? Panels.Size.UnitSmall : Panels.Size.Unit, Color("yellow"), unit);
         (label.XOrigin, label.YOrigin, label.X, label.Y) = (HorizontalAlignment.Center, VerticalAlignment.Center, middle, middle + 62 * scale);
         (names == null ? face : dial).AddChild(label);                     // on the lamp it changes its color
         if (names != null) _lampText = label;
@@ -441,8 +434,8 @@ public sealed class Dashboard
         // ends just inside the numbers, so it never hides the one it points at
         var needle = Bar(42 * scale, 8.5f * Math.Max(scale, .6f), Color("orange"), 4 * scale);
         (needle.X, needle.Y) = (middle, middle);
-        (needle.StrokeColor, needle.StrokeWidth) = (Ink, 1.5f * scale);
-        Disc(12 * scale, Ink);
+        (needle.StrokeColor, needle.StrokeWidth) = (Panels.Ink, 1.5f * scale);
+        Disc(12 * scale, Panels.Ink);
         Disc(8 * scale, Color("chrome"));
         return needle;
 
@@ -460,9 +453,9 @@ public sealed class Dashboard
         _low.Add(dial);
         _kept.AddChild(face);
         _faces.Add(face);
-        Disc(face, middle, middle, Ink);
+        Disc(face, middle, middle, Panels.Ink);
         Disc(face, middle, middle - 4 * thin, Color("chrome"));
-        Disc(face, middle, middle - 10 * thin, Ink);
+        Disc(face, middle, middle - 10 * thin, Panels.Ink);
         Disc(face, middle, middle - 13 * thin, _palette["indigo"].Shade);
         return (dial, face, middle, thin);
 
@@ -499,22 +492,22 @@ public sealed class Dashboard
             var tick = Bar(face, length, (major ? 4 : 2) * thin, Microsoft.Xna.Framework.Color.White, 0);
             (tick.X, tick.Y) = At(a, middle - 17 * thin - length);
             tick.Rotation = a;
-            if (major) numbers.Add(Centered(DigitNames[i / parts], 13, Microsoft.Xna.Framework.Color.White, At(a, 32.3f)));
+            if (major) numbers.Add(Centered(DigitNames[i / parts], Panels.Size.Dial, Microsoft.Xna.Framework.Color.White, At(a, 32.3f)));
         }
         foreach (var number in numbers) face.AddChild(number);
-        face.AddChild(Centered("x 100 m", 9, Color("yellow"), (middle, middle - 16.5f)));
+        face.AddChild(Centered("x 100 m", Panels.Size.DialNote, Color("yellow"), (middle, middle - 16.5f)));
 
         // to the ticks, so that its end shows beside the window of the digits
         var needle = Bar(dial, 40, 8.5f * scale, Color("orange"), 4 * scale);
         (needle.X, needle.Y) = (middle, middle);
-        (needle.StrokeColor, needle.StrokeWidth) = (Ink, 1.5f * scale);
+        (needle.StrokeColor, needle.StrokeWidth) = (Panels.Ink, 1.5f * scale);
         const float wide = 7.6f, high = 12.5f, rim = 1.3f;                  // of one digit
         float left = middle - 2 * wide, top = middle + 15 - high / 2;
         Box(left - rim, top - rim, 4 * wide + 2 * rim, high + 2 * rim, 2, Color("chrome"));
-        for (int i = 0; i < 4; i++) Box(left + i * wide + .25f, top, wide - .5f, high, 0, Ink);
-        Disc(dial, middle, 12 * scale, Ink);
+        for (int i = 0; i < 4; i++) Box(left + i * wide + .25f, top, wide - .5f, high, 0, Panels.Ink);
+        Disc(dial, middle, 12 * scale, Panels.Ink);
         Disc(dial, middle, 8 * scale, Color("chrome"));
-        for (int i = 0; i < 4; i++) dial.AddChild(_digits[i] = Centered("0", 13, Microsoft.Xna.Framework.Color.White, (left + (i + .5f) * wide, top + high / 2)));
+        for (int i = 0; i < 4; i++) dial.AddChild(_digits[i] = Centered("0", Panels.Size.Dial, Microsoft.Xna.Framework.Color.White, (left + (i + .5f) * wide, top + high / 2)));
         _shownHeight = 0;
         return needle;
 
@@ -522,7 +515,7 @@ public sealed class Dashboard
         void Box(float x, float y, float width, float height, float round, Color color) => dial.AddChild(new RectangleRuntime { X = x, Y = y, Width = width, Height = height, IsFilled = true, FillColor = color, StrokeWidth = 0, CornerRadius = round });
         static TextRuntime Centered(string text, int size, Color color, (float X, float Y) at)
         {
-            var t = Text(text, size, color);
+            var t = Panels.Text(size, color, text);
             (t.XOrigin, t.YOrigin, t.X, t.Y) = (HorizontalAlignment.Center, VerticalAlignment.Center, at.X, at.Y);
             return t;
         }

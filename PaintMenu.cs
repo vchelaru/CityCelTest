@@ -44,17 +44,17 @@ public sealed class PaintMenu(MoneyCount count) : ShopPanel(count)
         var all = Begin(title, looks.Length == 0 ? 170 : 34 + rows * (High + Between) + 107 + about, money, palette);
         if (looks.Length == 0)
         {
-            Say(all, 30, 40, 22, Color.White, car);
-            Say(all, 30, 72, 17, palette["chrome"].Mid, "This car can't be painted yet.");
+            Say(all, 30, 40, Size.ShopCar, Color.White, car);
+            Say(all, 30, 72, Size.Label, Chrome(palette), "This car can't be painted yet.");
             Keys(all, ("Esc", "B", "Leave"));
             return;
         }
         for (int i = 0; i < looks.Length; i++) _cards.Add(Make(all, i));
         float y = 34 + rows * (High + Between) + 2;
-        (_name, _costs) = (Say(all, 30, y, 25, Color.White), Say(all, -30, y, 25, Color.White, right: true));
-        _about = Say(all, 30, y + 32, 15, Color.White);
+        (_name, _costs) = (Say(all, 30, y, Size.ShopLine, Color.White), Say(all, -30, y, Size.ShopLine, Color.White, right: true));
+        _about = Say(all, 30, y + 32, Size.Small, Color.White);
         y += about;
-        (_left, _rest) = (Say(all, 30, y + 32, 15, palette["chrome"].Mid), Say(all, -30, y + 32, 15, palette["chrome"].Mid, right: true));
+        (_left, _rest) = (Say(all, 30, y + 32, Size.Small, Chrome(palette)), Say(all, -30, y + 32, Size.Small, Chrome(palette), right: true));
         (string, string, string)[] keys = [("Enter", "A", "Buy"), ("Esc", "B", "Leave")];
         _enter = looks.Length > 1 ? Keys(all, [("W A S D", "D-pad", "Choose"), .. keys])[1] : Keys(all, keys)[0];
         Mark(Math.Max(Array.FindIndex(looks, l => l.On), 0));
@@ -98,15 +98,15 @@ public sealed class PaintMenu(MoneyCount count) : ShopPanel(count)
             var (card, l, on) = (_cards[i], _looks[i], i == look);
             card.Mark.FillColor = Colors[on ? "orange" : "indigo"].Mid;
             card.Name.Color = on ? Ink : Color.White;
-            card.Price.Color = on ? Ink : Colors["yellow"].Mid;
+            card.Price.Color = on ? Ink : Yellow(Colors);
             (card.Price.Visible, card.Tag.Visible) = (!l.Owned, l.Owned);
         }
         var now = _looks[look];
         bool enough = now.Costs <= _has;
         (_name.Text, _about.Text) = (now.Name, now.About);
         _costs.Text = now.Owned ? "Owned" : Yen(now.Costs);
-        _costs.Color = now.Owned ? Green : enough ? Colors["yellow"].Mid : Red;
-        _left.Color = _damaged != null && !now.On ? Red : Colors["chrome"].Mid;
+        _costs.Color = now.Owned ? Green : enough ? Yellow(Colors) : Red;
+        _left.Color = _damaged != null && !now.On ? Red : Chrome(Colors);
         _left.Text = _damaged != null && !now.On ? _damaged : now.On ? "Your car has it now" : now.Owned ? "Putting it on again is free" : enough ? "Money left after this" : "You don't have enough money";
         _rest.Text = now.Owned || !enough || _damaged != null ? "" : Yen(_has - now.Costs);
         _enter.Text = now.Owned ? "Put on" : "Buy";
@@ -121,25 +121,25 @@ public sealed class PaintMenu(MoneyCount count) : ShopPanel(count)
         card.RollOver += (_, _) => { if (number != Marked) Mark(number); };
         card.Click += (_, _) => { Mark(number); _clicked = true; };
         all.AddChild(card);
-        var mark = Fill(card, 0, 10, Ink);
-        var name = Say(card, 12, 7, 17, Color.White);
+        var mark = Fill(card, 0, Corner.Card, Ink);
+        var name = Say(card, 12, 7, Size.Label, Color.White);
         name.Text = look.Name;
-        var price = Say(card, -11, 8, 15, Color.White, right: true);
+        var price = Say(card, -11, 8, Size.Small, Color.White, right: true);
         price.Text = Yen(look.Costs);
         var tag = Bare();
         (tag.Width, tag.WidthUnits, tag.Height) = (16, DimensionUnitType.RelativeToChildren, 21);
         tag.Anchor(Anchor.TopRight);
         (tag.X, tag.Y) = (-9, 6);
         card.AddChild(tag);
-        Fill(tag, 0, 6, Ink);
-        Fill(tag, 2, 4, Green);
-        var owned = Text(13, Ink, "Owned");
+        Fill(tag, 0, Corner.Tag, Ink);
+        Fill(tag, 2, Corner.TagInside, Green);
+        var owned = Text(Size.Dial, Ink, "Owned");
         tag.AddChild(owned);
         owned.Anchor(Anchor.Center);
         var plate = Bare();
         (plate.X, plate.Y, plate.Width, plate.Height) = (9, 32, Each - 18, High - 41);
         card.AddChild(plate);
-        Fill(plate, 0, 7, CarPictures.Back(Colors));
+        Fill(plate, 0, Corner.Picture, CarPictures.Back(Colors));
         const float size = (Each - 26) / CarPictures.Wide;
         var picture = new SpriteRuntime { Texture = look.Picture, WidthUnits = DimensionUnitType.Absolute, HeightUnits = DimensionUnitType.Absolute, Width = CarPictures.Wide * size, Height = CarPictures.High * size };
         plate.AddChild(picture);
