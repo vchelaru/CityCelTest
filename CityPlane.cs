@@ -30,6 +30,7 @@ public sealed partial class CityGame
         public (Flat Position, float Heading, float Height) Home;       // where the plane stood last, in the world: there it stands again after a crash
         public (Flat Position, float Heading, float Height) CarLeft;    // where the player left the car
         public long Steps;
+        public float Pushed;                                            // m that something solid wanted to move it in a step, the most since the last line of the recording
         public float Prop, PropBefore;
         public float Darkens;                                           // how much darker it gets in a second, once a crash is coming
         public float Black;                                             // s that it is black already
@@ -220,12 +221,14 @@ public sealed partial class CityGame
                 (_planeDark, f.Gone, f.Darkens) = (1, true, 1);
             }
             plane.Aside(aside);
+            f.Pushed = Math.Max(f.Pushed, aside.Length());
             if (f.Darkens > 0 && (_planeDark = Math.Min(_planeDark + f.Darkens * dt, 1)) == 1) f.Gone = true;
             var s = plane.Latest;
             if (s.Velocity.Length() < .5f && plane.Wheels[1].Load > 0 && plane.Wheels[2].Load > 0 && f.Darkens == 0) f.Home = (s.InWorld, s.Heading, ground.Height);
             (f.PropBefore, f.Prop) = (f.Prop, f.Prop + PropTurns(s.Throttle) * dt);
             if (f.Steps % 120 == 0)
-                Session?.Note(FormattableString.Invariant($"plane at={s.InWorld.X:F1},{s.InWorld.Y:F1},{s.Height:F1} speed={plane.Air.Speed:F1} climbs={s.Velocity.Z:F1} bank={s.BankLeft:F2} nose={s.NoseUp:F2} engine={f.Keys.Engine?.ToString().ToLowerInvariant() ?? "none"} lever={f.Pilot.Lever:F2} stick={f.Stick.Climb:F1},{f.Stick.Turn:F1},{f.Stick.Power:F1},{f.Stick.Slow:F1} camera={_planeCamera.Held} eye={EyeFromCar.X:F1},{EyeFromCar.Y:F1},{EyeFromCar.Z:F1}"));
+                Session?.Note(FormattableString.Invariant($"plane at={s.InWorld.X:F1},{s.InWorld.Y:F1},{s.Height:F1} speed={plane.Air.Speed:F1} climbs={s.Velocity.Z:F1} bank={s.BankLeft:F2} nose={s.NoseUp:F2} engine={f.Keys.Engine?.ToString().ToLowerInvariant() ?? "none"} lever={f.Pilot.Lever:F2} stick={f.Stick.Climb:F1},{f.Stick.Turn:F1},{f.Stick.Power:F1},{f.Stick.Slow:F1} camera={_planeCamera.Held} eye={EyeFromCar.X:F1},{EyeFromCar.Y:F1},{EyeFromCar.Z:F1} pushed={f.Pushed:F2}"));
+            if (f.Steps % 120 == 0) f.Pushed = 0;
         }
         var now = plane.Latest;
         return new(now.Position, now.Origin, now.Height - plane.Stands, now.Heading, f.Gone ? default : now.Velocity, f.Gone ? 0 : Flat3.Transform(now.Turning, now.Attitude).Z);
