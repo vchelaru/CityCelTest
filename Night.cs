@@ -117,7 +117,7 @@ sealed class NightLights : IDisposable
         (_device, _fx) = (device, fx);
         var p = fx.Parameters;
         _free = new RenderTarget2D(device, HeadlightShade.Columns, 1, false, SurfaceFormat.Single, DepthFormat.None, 0, RenderTargetUsage.DiscardContents);
-        _columns = new DynamicVertexBuffer(device, LightVertex.Declaration, _columnsNow.Length, BufferUsage.WriteOnly);
+        _columns = new DynamicVertexBuffer(device, LightVertex.Declaration, VulkanSpike.Some(_columnsNow.Length), BufferUsage.WriteOnly);
         _column = fx.Techniques["Column"].Passes[0];
         _freeWay = _fx.Parameters["FreeWay"];
         _freeWay.SetValue(_free);
@@ -126,7 +126,7 @@ sealed class NightLights : IDisposable
         (_pool, _dots, _farDots, _sky, _stars) = (fx.Techniques["Pool"].Passes[0], fx.Techniques["Dots"].Passes[0], fx.Techniques["FarDots"].Passes[0], fx.Techniques["NightSky"].Passes[0], fx.Techniques["Stars"].Passes[0]);
         _map = new RenderTarget2D(device, Size * Parts, Size, false, SurfaceFormat.HalfVector4, DepthFormat.None, 0, RenderTargetUsage.DiscardContents);
         p["LightMap"].SetValue(_map);
-        _moving = new DynamicVertexBuffer(device, LightVertex.Declaration, _movingNow.Length, BufferUsage.WriteOnly);
+        _moving = new DynamicVertexBuffer(device, LightVertex.Declaration, VulkanSpike.Some(_movingNow.Length), BufferUsage.WriteOnly);
         _quads = null!;
         Room(4096);
         var luck = new Random(5);
@@ -137,7 +137,7 @@ sealed class NightLights : IDisposable
             float bright = (float)Math.Pow(luck.NextDouble(), 5);
             Quad(stars, new((float)(r * Math.Cos(a)), (float)(r * Math.Sin(a)), (float)z), Color.Lerp(new(120, 130, 210), new(255, 250, 230), bright), .9f + bright * 1.6f, 0);
         }
-        _starQuads = new VertexBuffer(device, LightVertex.Declaration, stars.Count, BufferUsage.WriteOnly);
+        _starQuads = new VertexBuffer(device, LightVertex.Declaration, VulkanSpike.Some(stars.Count), BufferUsage.WriteOnly);
         _starQuads.SetData(stars.ToArray());
         (_square = new(device, LeafBuffers.CornerDeclaration, 4, BufferUsage.WriteOnly)).SetData(Corners.Select(c => new Vector3(c.X, c.Y, 0)).ToArray());
         (_squareIndex = new(device, IndexElementSize.SixteenBits, 6, BufferUsage.WriteOnly)).SetData(new short[] { 0, 1, 2, 2, 1, 3 });
@@ -160,7 +160,7 @@ sealed class NightLights : IDisposable
         if (quads <= _most) return;
         _most = quads * 3 / 2;
         _quads?.Dispose();
-        _quads = new IndexBuffer(_device, IndexElementSize.ThirtyTwoBits, _most * 6, BufferUsage.WriteOnly);
+        _quads = new IndexBuffer(_device, IndexElementSize.ThirtyTwoBits, VulkanSpike.Some(_most * 6), BufferUsage.WriteOnly);
         _quads.SetData(Enumerable.Range(0, _most).SelectMany(i => new[] { i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3 }).ToArray());
     }
 
@@ -281,7 +281,7 @@ sealed class NightLights : IDisposable
         buffer?.Dispose();
         buffer = null;
         if (list.Count == 0) return;
-        buffer = new VertexBuffer(_device, LightVertex.Declaration, list.Count, BufferUsage.WriteOnly);
+        buffer = new VertexBuffer(_device, LightVertex.Declaration, VulkanSpike.Some(list.Count), BufferUsage.WriteOnly);
         buffer.SetData(list.ToArray());
     }
 
@@ -297,7 +297,7 @@ sealed class NightLights : IDisposable
             FarWindows.Find(plan, hub, middle, points, palette);
             if (points.Count == 0) continue;                                 // a place with a shed and no road, such as Yatsuda seen from far away: a buffer can't be empty
             float[] numbers = FarWindows.Sort(points);
-            var buffer = new VertexBuffer(_device, FarPoint.Declaration, points.Count, BufferUsage.WriteOnly);
+            var buffer = new VertexBuffer(_device, FarPoint.Declaration, VulkanSpike.Some(points.Count), BufferUsage.WriteOnly);
             buffer.SetData(points.ToArray());
             FarBytes += (long)points.Count * FarPoint.Declaration.VertexStride;
             float size = (float)Math.Max(hub.Bounds.X1 - hub.Bounds.X0, hub.Bounds.Y1 - hub.Bounds.Y0);

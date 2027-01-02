@@ -49,7 +49,8 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content/Models/*.mesh" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="Content/Cel.mgfx" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Content/Cel.mgfx" CopyToOutputDirectory="PreserveNewest" Condition="'$(VK)' != 'true'" />
+    <Content Include="obj/CelVk.mgfx" Link="Content/Cel.mgfx" CopyToOutputDirectory="PreserveNewest" Condition="'$(VK)' == 'true'" />
     <Content Include="$(JapaneseFont)" Link="Content/NotoSansJP-Bold.otf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- What players get: dotnet publish for win-x64 with .NET in it, as in .github/workflows/desktop.yml. The game looks for the folder with city.txt above its exe, so the files
@@ -82,5 +83,9 @@
   <Target Name="CompileShader" BeforeTargets="BeforeBuild" Inputs="Content/Cel.fx" Outputs="Content/Cel.mgfx">
     <Exec Command="dotnet tool restore" />
     <Exec Command="dotnet tool run ShadowDuskCLI Content/Cel.fx Content/Cel.mgfx /Profile:OpenGL" />
+  </Target>
+  <Target Name="CompileShaderVk" BeforeTargets="AssignTargetPaths;BeforeBuild" Inputs="Content/Cel.fx" Outputs="obj/CelVk.mgfx" Condition="'$(VK)' == 'true'">
+    <Exec Command="dotnet tool restore" />
+    <Exec Command="dotnet tool run ShadowDuskCLI Content/Cel.fx obj/CelVk.mgfx /Profile:Vulkan" />
   </Target>
 </Project>

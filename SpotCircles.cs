@@ -67,9 +67,9 @@ public sealed class SpotCircles(GraphicsDevice device, Effect fx, Color color, F
     {
         c.Clear();
         (c.Mesh, c.Next, c.Steps) = (c.Next, null, null);
-        c.Vertices = new VertexBuffer(device, Declaration, c.Mesh!.Vertices.Count, BufferUsage.WriteOnly);
+        c.Vertices = new VertexBuffer(device, Declaration, VulkanSpike.Some(c.Mesh!.Vertices.Count), BufferUsage.WriteOnly);
         c.Vertices.SetData(c.Mesh.Vertices.ToArray());
-        c.Index = new IndexBuffer(device, IndexElementSize.ThirtyTwoBits, c.Mesh.Index.Count, BufferUsage.WriteOnly);
+        c.Index = new IndexBuffer(device, IndexElementSize.ThirtyTwoBits, VulkanSpike.Some(c.Mesh.Index.Count), BufferUsage.WriteOnly);
         c.Index.SetData(c.Mesh.Index.ToArray());
     }
 

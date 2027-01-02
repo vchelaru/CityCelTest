@@ -338,7 +338,7 @@ float3 Painted(float packed)
     return float3(packed - blue * 65536 - green * 256, green, blue) / 255;
 }
 
-SolidOut SolidVS(SolidIn i)
+SolidOut SolidVSMade(SolidIn i)
 {
     SolidOut o;
     if (IsFront(i.Paint)) OfFront(i.Position, i.Paint, i.Lean);
@@ -537,7 +537,7 @@ FadeOut FadeVS(SolidIn i)
     FadeOut o;
     float tree = IsTree(i.Paint) ? 1 : -1, share = i.Lean - (tree < 0 ? 0 : 4 * Burns(i.Lean));
     if (tree < 0) i.Lean = 0;                         // a building stands upright
-    o.Of = SolidVS(i);
+    o.Of = SolidVSMade(i);
     o.At = float4(o.Of.Clip.xy, o.Of.Clip.w * tree, share);
     return o;
 }
@@ -738,7 +738,7 @@ float3 SkyHazed(float3 c, float up)
     return lerp(c, AirColor, SkyVeil(up));
 }
 
-float4 SkyPS(SkyOut i) : COLOR0
+float4 SkyPSMade(SkyOut i) : COLOR0
 {
     float3 ray = normalize(i.Ray);
     float3 color = SkyBands(ray);
@@ -1099,12 +1099,12 @@ float Whole(float x)
     return floor(x + .5);
 }
 
-NightOut NightVS(SolidIn i)
+NightOut NightVSMade(SolidIn i)
 {
     NightOut o;
     bool front = IsFront(i.Paint);
     if (front) OfFront(i.Position, i.Paint, i.Lean);
-    SolidOut d = SolidVS(i);
+    SolidOut d = SolidVSMade(i);
     o.Clip = d.Clip;
     o.World = d.World;
     float kind = floor(i.Shade.a * 255 + .5);
@@ -1274,21 +1274,21 @@ float4 NightShardPS(ShardOut i) : COLOR0
     return float4(Aired(lerp(color, i.Light.rgb, i.Light.a), i.World), 1);
 }
 
-float4 NightPS(NightOut i) : COLOR0 { return float4(NightColor(i, true, true, true), MarkRoom); }
+float4 NightPSMade(NightOut i) : COLOR0 { return float4(NightColor(i, true, true, true), MarkRoom); }
 struct NightFadeOut { NightOut Of; float4 At : TEXCOORD7; };
 NightFadeOut NightFadeVS(SolidIn i)
 {
     NightFadeOut o;
     float tree = IsTree(i.Paint) ? 1 : -1, share = i.Lean - (tree < 0 ? 0 : 4 * Burns(i.Lean));
     if (tree < 0) i.Lean = 0;
-    o.Of = NightVS(i);
+    o.Of = NightVSMade(i);
     o.At = float4(o.Of.Clip.xy, o.Of.Clip.w * tree, share);
     return o;
 }
 float4 NightFadePS(NightFadeOut i) : COLOR0
 {
     Fades(i.At);
-    return NightPS(i.Of);
+    return NightPSMade(i.Of);
 }
 // to measure what each part costs
 float4 NoWindowsPS(NightOut i) : COLOR0 { return float4(Aired(NightColor(i, false, true, true), i.World.xyz), MarkRoom); }
@@ -1382,7 +1382,7 @@ float4 DotPS(DotOut i) : COLOR0
 // ---- the sky, with the glow of towns below the horizon, in flat steps
 float4 NightSkyPS(SkyOut i) : COLOR0
 {
-    float4 c = SkyPS(i);
+    float4 c = SkyPSMade(i);
     float3 ray = normalize(i.Ray);
     if (StarLight > .01)
     {
@@ -1476,7 +1476,7 @@ SolidOut GroundVS(SolidIn i)
 {
     float3 flow;
     float2 what = GroundKind(i, flow);
-    SolidOut o = SolidVS(i);
+    SolidOut o = SolidVSMade(i);
     if (what.x > 5.5) o.Normal = flow;
     o.Mirror = what;
     return o;
@@ -1486,7 +1486,7 @@ NightOut NightGroundVS(SolidIn i)
 {
     float3 flow;
     float2 what = GroundKind(i, flow);
-    NightOut o = NightVS(i);
+    NightOut o = NightVSMade(i);
     if (what.x > 5.5) o.Normal.xyz = flow;
     o.Cell.xy = what;
     return o;
@@ -1722,7 +1722,7 @@ SolidIn Boxed(BoxIn i)
 FadeOut BoxVS(BoxIn i)
 {
     FadeOut o;
-    o.Of = SolidVS(Boxed(i));
+    o.Of = SolidVSMade(Boxed(i));
     o.At = float4(o.Of.Clip.xy, -o.Of.Clip.w, Share(i));
     if (o.At.w <= 0) o.Of.Clip.xyz = 0;
     return o;
@@ -1731,7 +1731,7 @@ FadeOut BoxVS(BoxIn i)
 NightFadeOut NightBoxVS(BoxIn i)
 {
     NightFadeOut o;
-    o.Of = NightVS(Boxed(i));
+    o.Of = NightVSMade(Boxed(i));
     o.At = float4(o.Of.Clip.xy, -o.Of.Clip.w, Share(i));
     if (o.At.w <= 0) o.Of.Clip.xyz = 0;
     return o;
@@ -1751,7 +1751,7 @@ float4 LitWindow(NightOut i, float size)
 float4 NightBoxPS(NightFadeOut i) : COLOR0
 {
     Fades(i.At);
-    float4 c = NightPS(i.Of);
+    float4 c = NightPSMade(i.Of);
     float far = distance(i.Of.World.xyz, Eye), size = max(log2(far / 1500), 0), one = exp2(floor(size)), bright = .75 * Through(far, i.Of.World.z);
     float4 a = LitWindow(i.Of, one), b = LitWindow(i.Of, one * 2);
     return float4(lerp(lerp(c.rgb, a.rgb, bright * a.w), lerp(c.rgb, b.rgb, bright * b.w), frac(size)), c.a);
@@ -1816,7 +1816,7 @@ struct CloudOut
 };
 
 // size: half its length, half its width, and its height for a model that is 1 high, w: see Left
-CloudOut CloudVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 place : TEXCOORD1, float4 size : TEXCOORD2)
+CloudOut CloudVSMade(float3 position : POSITION0, float4 normal : NORMAL0, float4 place : TEXCOORD1, float4 size : TEXCOORD2)
 {
     CloudOut o;
     float s, c;
@@ -1846,7 +1846,7 @@ float3 CloudFar(float3 c, float3 p)
     return lerp(c, lerp(SkyHazed(SkyBands(p / d), p.z / d), AirColor, saturate(CoverFrom.w / 1.1)), smoothstep(CloudAir.w * .62, CloudAir.w * .96, d));
 }
 
-float4 CloudPS(CloudOut i) : COLOR0
+float4 CloudPSMade(CloudOut i) : COLOR0
 {
     float3 n = normalize(i.N.xyz);
     // its foot is dark, and its top a little lighter than the sun alone would make it
@@ -1858,13 +1858,13 @@ float4 CloudPS(CloudOut i) : COLOR0
 // The line around it: the same model a little larger, seen from inside. It fades with the distance
 CloudOut CloudLineVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 place : TEXCOORD1, float4 size : TEXCOORD2)
 {
-    CloudOut o = CloudVS(position, normal, place, size);
+    CloudOut o = CloudVSMade(position, normal, place, size);
     o.P += normalize(o.N.xyz) * min(1.5 * LineScale * length(o.P) / PixelsPerMeter, size.x * .02);
     o.Clip = ToClip(o.P);
     return o;
 }
 
-float4 CloudLinePS(CloudOut i) : COLOR0
+float4 CloudLinePSMade(CloudOut i) : COLOR0
 {
     return float4(CloudFar(lerp(CloudRim, CloudDark, smoothstep(2500, 7000, length(i.P))), i.P), MarkRoom);
 }
@@ -1899,8 +1899,8 @@ float4 CloudShadePS(CloudShadeOut i) : COLOR0
     return float4(inside, i.High / 2550, 0, 1);
 }
 
-float4 CloudNearPS(CloudOut i) : COLOR0 { return float4(CloudPS(i).rgb, i.Left); }
-float4 CloudLineNearPS(CloudOut i) : COLOR0 { return float4(CloudLinePS(i).rgb, i.Left); }
+float4 CloudNearPS(CloudOut i) : COLOR0 { return float4(CloudPSMade(i).rgb, i.Left); }
+float4 CloudLineNearPS(CloudOut i) : COLOR0 { return float4(CloudLinePSMade(i).rgb, i.Left); }
 
 float4 MistPS(SkyOut i) : COLOR0
 {
@@ -1956,6 +1956,15 @@ float4 SplashPS(WaterOut i) : COLOR0
     float a = (i.Look.z < 0 ? drop : sheet) * i.Color.a;
     return float4(i.Color.rgb * a, a);
 }
+
+// Spike of issue 105: ShadowDusk's Vulkan profile doesn't find a shader of a technique that another function calls, so each of these is a function with the shader as its caller
+float4 CloudPS(CloudOut i) : COLOR0 { return CloudPSMade(i); }
+float4 CloudLinePS(CloudOut i) : COLOR0 { return CloudLinePSMade(i); }
+CloudOut CloudVS(float3 position : POSITION0, float4 normal : NORMAL0, float4 place : TEXCOORD1, float4 size : TEXCOORD2) { return CloudVSMade(position, normal, place, size); }
+float4 NightPS(NightOut i) : COLOR0 { return NightPSMade(i); }
+NightOut NightVS(SolidIn i) { return NightVSMade(i); }
+float4 SkyPS(SkyOut i) : COLOR0 { return SkyPSMade(i); }
+SolidOut SolidVS(SolidIn i) { return SolidVSMade(i); }
 
 technique WaterTrack { pass P { VertexShader = compile vs_3_0 WaterVS(); PixelShader = compile ps_3_0 WaterTrackPS(); } }
 technique WaterOver { pass P { VertexShader = compile vs_3_0 DarkenVS(); PixelShader = compile ps_3_0 WaterOverPS(); } }

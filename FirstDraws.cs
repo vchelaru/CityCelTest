@@ -71,7 +71,7 @@ static class FirstDraws
     {
         var pictures = new Dictionary<Into, RenderTarget2D>();
         var corners = new Dictionary<VertexDeclaration, VertexBuffer>();
-        using var index = new IndexBuffer(device, IndexElementSize.SixteenBits, 3, BufferUsage.WriteOnly);
+        using var index = new IndexBuffer(device, IndexElementSize.SixteenBits, VulkanSpike.Some(3), BufferUsage.WriteOnly);
         index.SetData(new ushort[3]);
         try
         {

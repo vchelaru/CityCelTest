@@ -31,7 +31,12 @@ public sealed class MiniMap : IDisposable
     public MiniMap(GraphicsDevice device)
     {
         _device = device;
+#if VULKAN
+        // spike of issue 105: MonoGame's Vulkan gives the multisampled image the mip levels too, which Metal refuses. Without them here.
+        _picture = new RenderTarget2D(device, Pixels, Pixels, false, SurfaceFormat.Color, DepthFormat.None, 4, RenderTargetUsage.DiscardContents);
+#else
         _picture = new RenderTarget2D(device, Pixels, Pixels, true, SurfaceFormat.Color, DepthFormat.None, 4, RenderTargetUsage.DiscardContents);
+#endif
         _paint = new BasicEffect(device) { VertexColorEnabled = true, Projection = Matrix.CreateOrthographic(Side, Side, -1, 1) };
         _show = new BasicEffect(device) { VertexColorEnabled = true, TextureEnabled = true, Texture = _picture };
     }
