@@ -1183,7 +1183,7 @@ float3 UnderLamps(float3 world, float3 n, float3 painted, float3 color, float fl
     if (pools)
     {
         // a wall takes the light that lies on the ground before it, less the higher it is
-        float2 on = world.xy + n.xy * .9, at = clamp((on - LightView2.xy) * LightView2.z, -.499, .499);
+        float2 on = world.xy + n.xy * .9, wide = (on - LightView2.xy) * LightView2.z, at = clamp(wide, -.499, .499);
         float2 closer = (on - LightNear.xy) * LightView2.z * 4, closest = (on - LightNear.zw) * LightView2.z * 16;
         float part = 0;
         if (max(abs(closer.x), abs(closer.y)) < .49) { at = closer; part = 1; }
@@ -1193,6 +1193,8 @@ float3 UnderLamps(float3 world, float3 n, float3 painted, float3 color, float fl
         float f = max(l.r, max(l.g, l.b));
         float3 hue = l.rgb / max(f, .004);
         f *= saturate(1.15 - max(up, 0) / 4.6) * step(-2.5, up) * step(-.4, n.z) * Windows.z;
+        // the picture ends, and the light with it over its last 16 m: what lies farther out would take the pixel at its edge, and a lamp there lit a streak to the horizon
+        f *= saturate((.5 - max(abs(wide.x), abs(wide.y))) * 32);
         float less = (1 - LampLight) * .34;
         // some of the night stays in it: light alone, this dim, would be brown
         lamp = (paint * hue * float3(1.05, 1, .90) * (Hard(f, .12 + less) * .31 + Hard(f, .52 + less) * .27) + color * .34) * lerp(.65, 1, min(LampLight, 1.6)) * step(.12 + less, f + fwidth(f));

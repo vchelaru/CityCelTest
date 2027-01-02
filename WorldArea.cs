@@ -81,6 +81,15 @@ public sealed class WorldArea
     // the squares of a land are made when they are first needed
     internal static IEnumerable<WorldArea> In(BuiltRegion built) => Enumerable.Range(0, built.Areas).Select(i => i > built.Region.Hubs.Count ? new(built.Tiles![i - built.Region.Hubs.Count - 1], built.Tiles[i - built.Region.Hubs.Count - 1]) : Of(built, i));
 
+    /// <summary>The land of a region around a place, without its hubs and with nothing that is drawn: for a look at land that isn't around the car. Its squares are made when they are first needed.</summary>
+    internal static IEnumerable<WorldArea> LandAround(BuiltRegion built, Vector2 at, float far)
+    {
+        int hubs = built.Region.Hubs.Count;
+        yield return Of(built, hubs);
+        for (int i = 0; i < (built.Tiles?.Count ?? 0); i++)
+            if (built.Tiles!.At(i) is var r && Vector2.Distance(Vector2.Clamp(at, new((float)r.X0, (float)r.Y0), new((float)r.X1, (float)r.Y1)), at) < far) yield return new(built.Tiles[i], built.Tiles[i]);
+    }
+
     /// <summary>One of them.</summary>
     public static WorldArea Of(BuiltRegion built, int area) => Steps(built, area).Last()!;
 

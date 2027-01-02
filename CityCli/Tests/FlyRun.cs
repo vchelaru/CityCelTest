@@ -41,9 +41,8 @@ static class FlyRun
             bool blinks = false, dial = false;
             bool flies = game.Flies;
             game.CarEffects.Off = true;                     // no exhaust: only steam is left
-            // a beat of the blinker and a few puffs of steam, in the time of the game: 40 frames can be over before the first puff
-            var since = System.Diagnostics.Stopwatch.StartNew();
-            for (int i = 0; i < 40 || since.Elapsed.TotalSeconds < 1; i++)
+            var beat = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 40 || beat.Elapsed.TotalSeconds < .7; i++)      // a beat of the blinker
             {
                 Frames(1);
                 blinks |= game.BlinkerDrawn;
@@ -136,6 +135,176 @@ static class FlyRun
             return string.Join('\n', lines);
         }
         finally { To(game.Driven); }
+    }
+
+    /// <summary>Crashes at each of these places with the real keys, and says where the plane stands again. places: x,y,degrees of each, with ";" between them, and in the fourth place, in any order:
+    /// u takes off again from there, o comes upside down, 2 crashes again at once, p takes a picture. from: where the car begins.</summary>
+    public static string Crash(string? folder, string from, string places)
+    {
+        City.Open();
+        var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
+        game.Runs = new CityRuns(Array.Empty<string>());
+        game.At(13);
+        float[] Of(string text) => text.Split(',').Take(3).Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        var at = Of(from);
+        game.Put(new(at[0], at[1]), at[2]);
+        var lines = new List<string>();
+        var down = (List<Keys>)typeof(Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
+        bool Until(double seconds, Func<bool> done, params Keys[] keys)
+        {
+            down.AddRange(keys);
+            for (int i = 0; i < seconds * 60 && !done(); i++) { game.RunOneFrame(); game.Drive(default, 1 / 60f, seen: false); }
+            down.Clear();
+            Frames(1);
+            return done();
+        }
+        void Press(Keys key) { down.Add(key); Frames(1); down.Clear(); Frames(1); while (game.Searches) Frames(1); }
+        bool Up()
+        {
+            Press(Keys.Up);
+            Until(60, () => game.Plane!.Latest.Velocity.Length() > 28 || game.PlaneFades.Coming);
+            return Until(30, () => game.PlaneHeight > 15 || game.PlaneFades.Coming, Keys.S) && !game.PlaneFades.Coming;
+        }
+        string Crashes(float[] v, bool rolled = false)
+        {
+            if (v.Length > 2)
+            {
+                var way = v[2] / 57.29578f;
+                PlanePhysics.PlaneState High(float height, bool over = false) => new(new(v[0], v[1]), height, over ? System.Numerics.Quaternion.Normalize(PlanePhysics.PlaneState.Facing(way, 0, MathF.PI)) : PlanePhysics.PlaneState.Facing(way), new(40 * MathF.Cos(way), 40 * MathF.Sin(way), 0), default);
+                game.Plane!.Place(High(1500));
+                Until(.3, () => false);                                                  // until the land is there
+                game.Plane!.Place(High(game.Plane.Below.Height + 45, rolled));
+            }
+            game.PlaneStoodAgain = null;
+            if (v.Length == 0) game.Crash(.3f, "asked");
+            if (!Until(60, () => game.PlaneFades.Coming || game.PlaneFades.Dark > 0, Keys.W)) return "no crash";
+            string what = game.PlaneFades.What ?? "";
+            double worst = 0;
+            for (var since = System.Diagnostics.Stopwatch.StartNew(); since.Elapsed.TotalSeconds < 30 && game.PlaneStoodAgain == null;) { var t = System.Diagnostics.Stopwatch.StartNew(); Frames(1); worst = Math.Max(worst, t.Elapsed.TotalMilliseconds); }
+            string said = game.PlaneStoodAgain ?? "stands nowhere";
+            Until(5, () => game.PlaneFades.Dark == 0);
+            return F($"{what}: {said} worst={worst:F0} fades {game.PlaneFades.Coming}, {game.Plane!.Latest.Velocity.Length():F1} m/s, {game.PlaneHeight:F1} m high");
+        }
+        try
+        {
+            Frames(20);
+            Press(Keys.G);
+            for (int i = 0; i < 20 && game.CarMenu.Chosen != game.PlaneCard; i++) Press(Keys.A);
+            Press(Keys.Enter);
+            if (!game.Flies) return $"no plane: {game.Noticed}";
+            lines.Add(F($"began at {game.Plane!.Latest.InWorld.X:F0},{game.Plane.Latest.InWorld.Y:F0}"));
+            int shot = 0;
+            foreach (string place in places.Split(';', StringSplitOptions.RemoveEmptyEntries))
+            {
+                string does = place.Split(',').ElementAtOrDefault(3) ?? "";
+                lines.Add($"{place}: {Crashes(Of(place), does.Contains('o'))}");
+                if (does.Contains('p') && !string.IsNullOrEmpty(folder))
+                {
+                    Frames(60);
+                    var see = new Seen(game, () => Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"crash-{++shot}.png")));
+                    game.Components.Add(see);
+                    Frames(1);
+                    game.Components.Remove(see);
+                }
+                if (does.Contains('2')) lines.Add($"second: {Crashes([])}");
+                if (does.Contains('u')) lines.Add($"up again: {Up()}, {game.PlaneHeight:F0} m high, {game.PlaneFades.What}");
+            }
+            return string.Join('\n', lines);
+        }
+        finally { down.Clear(); }
+    }
+
+    /// <summary>At full speed at a house with the real keys: straight on, and past its corner with a turn that begins .6 s before. A line for each, with every picture from the moment that a hit comes: how dark it is, how bright the
+    /// picture is, and whether the plane is in the house. folder: for those pictures, or none.</summary>
+    public static string Late(string? folder)
+    {
+        City.Open();
+        var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0)], "out", null, size: new(1280, 720)) { Traffic = false });
+        game.Runs = new CityRuns(Array.Empty<string>());
+        game.At(13);
+        game.Put(new(-600, -600), 3.9f);
+        var lines = new List<string>();
+        var down = (List<Keys>)typeof(Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
+        void Press(Keys key) { down.Add(key); Frames(1); down.Clear(); Frames(1); }
+        void To(int card)
+        {
+            for (int i = 0; i < 600 && game.PlaneFades.Dark > 0; i++) Frames(1);
+            game.Choose(card);
+            for (int i = 0; i < 1800 && (game.Searches || game.Flies != (card == game.PlaneCard)); i++) Frames(1);
+        }
+        try
+        {
+            Frames(20);
+            To(game.PlaneCard);
+            if (!game.Flies) return "no plane";
+            var ahead = new PlanePhysics.PlaneAhead(game.Plane!.Values);
+            const float High = 14, Run = 130;
+            // the first place, going west to east, where the whole plane would be in something, and how far to the side it is before only a wing is
+            float? Meets(float y, float from, float to)
+            {
+                var world = game.Plane!.World;
+                for (float x = from; x < to; x += .5f)
+                    foreach (var (at, radius) in PlanePhysics.PlaneAhead.Covers)
+                        if (world.PushOutFlying(new(x + at.X, y + at.Y), radius, High + at.Z) != Flat.Zero) return x;
+                return null;
+            }
+            (float X, float Y)? wall = null, corner = null;
+            for (float y = -100; y < 250 && (wall == null || corner == null); y += 1)
+            {
+                if (Meets(y, -260, 400) is not { } x || Meets(y, x - Run, x - 1) != null) continue;
+                wall ??= (x, y);
+                // to the left the way is free for the turn, and straight on only the right wing is in the house
+                if (corner == null && Meets(y + 1, x - Run, x + 40) == null && Meets(y + 12, x - 40, x + 60) == null) corner = (x, y);
+            }
+            lines.Add($"places: wall {wall}, corner {corner}");
+            foreach (var (name, place, key) in new[] { ("wall", wall, (Keys?)null), ("wall with a turn", wall, Keys.D), ("corner", corner, Keys.A), ("corner without a turn", corner, null) })
+            {
+                if (place is not { } to) continue;
+                To(game.PlaneCard);
+                for (int i = 0; i < 600 && game.PlaneFades.Dark > 0; i++) Frames(1);
+                Frames(1);
+                var s = game.Plane!.Latest;
+                game.Plane.Place(new(new(to.X - Run - s.Origin.X, to.Y - s.Origin.Y), High, PlanePhysics.PlaneState.Facing(0, .01f), new(65, 0, 0), default, 1, Origin: s.Origin));
+                int seen = 0;
+                bool hits = false, came = false;
+                float passed = 0, light = 0;
+                var pictures = new List<string>();
+                var pixels = new Microsoft.Xna.Framework.Color[1280 * 720];
+                var see = new Seen(game, () =>
+                {
+                    if (game.Plane is not { } p) return;
+                    passed = Math.Max(passed, p.Latest.InWorld.X - to.X);
+                    var (dark, coming, what) = game.PlaneFades;
+                    bool near = p.Latest.InWorld.X > to.X - 30 && p.Latest.InWorld.X < to.X + 20;
+                    came |= coming;
+                    if (!near || seen > 40) return;
+                    bool inside = ahead.Hit(p.Latest, p.World.From(p.Latest.Origin), out _) > PlanePhysics.PlaneAhead.Hard;
+                    hits |= inside;
+                    game.GraphicsDevice.GetBackBufferData(pixels);
+                    light = (float)pixels.Where((_, i) => i % 97 == 0).Average(c => (c.R + c.G + c.B) / 3.0);
+                    pictures.Add(F($"{to.X - p.Latest.InWorld.X:F1} m dark {dark:F2} light {light:F0}{(inside ? " inside" : "")}"));
+                    if (!string.IsNullOrEmpty(folder)) Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"{name.Replace(' ', '-')}-{seen:00}.png"));
+                    seen++;
+                });
+                game.Components.Add(see);
+                for (int i = 0; i < 4000 && passed < 40 && !(came && seen > 0 && light == 0); i++)
+                {
+                    down.Clear();
+                    if (key is { } k && game.Plane.Latest.InWorld.X > to.X - 65 * .6f) down.Add(k);
+                    Frames(1);
+                }
+                Frames(4);
+                down.Clear();
+                game.Components.Remove(see);
+                if (!came) lines.Add(F($"{name} ended at {game.Plane?.Latest.InWorld} {game.PlaneHeight:F1} {game.Plane?.Latest.Velocity} {game.PlaneFades}"));
+                lines.Add(F($"{name}: crash {came}, passed {passed:F0} m, {string.Join("; ", pictures)}"));
+            }
+            if (!string.IsNullOrEmpty(folder)) File.WriteAllLines(Path.Combine(folder, "late.txt"), lines);
+            return string.Join('\n', lines);
+        }
+        finally { down.Clear(); To(game.Driven); }
     }
 
     /// <summary>folder: for pictures, or none. at: where it begins, as x,y. Nothing: where the car stands at the start.</summary>
