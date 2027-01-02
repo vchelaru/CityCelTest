@@ -5,7 +5,7 @@ namespace CityCli.Tests;
 /// <summary>A job that repeats, in a made-up town: nothing in the game knows the tofu shop. The order "job" plays it with the real keys and then with the gamepad.</summary>
 public class JobRunTests(Xunit.Abstractions.ITestOutputHelper output)
 {
-    static Folder Town()
+    internal static Folder Town()
     {
         var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")] + """
             place flowers on Side at 20 west

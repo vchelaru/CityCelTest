@@ -107,6 +107,9 @@ public sealed partial class CityGame
         _loading.Dispose();
         _loading = null;
         if (TitleFirst) _pause.ShowTitle();
+        if (_runs.State is { } state)
+            try { Load(GameState.Read(state)); }
+            catch (FormatException e) { Problem(e.Message); }
         Loaded?.Invoke();
     }
 }

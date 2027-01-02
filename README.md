@@ -10,7 +10,7 @@ Five small Japanese towns joined by a ring of freeways, to drive through in flat
 
 | Key | Gamepad | |
 |---|---|---|
-| W, S | right and left trigger | gas, and brake or reverse. Once the car has rolled backward for a quarter of a second the camera looks back, until it drives forward again. Looking around with the arrow keys or the right stick comes first |
+| W, S | right and left trigger | gas, and brake or reverse. Once the car has rolled backward for a quarter of a second the view switches to the back, until it drives forward again. Looking around with the arrow keys or the right stick comes first |
 | A, D | left stick | steer |
 | Q, E | left and right shoulder button | turn signal to the left, to the right. The same again: off. It also goes off by itself after the turn, or when you steer the other way |
 | Arrow keys | right stick | look to the right, to the left or behind while held; two together: between them. In the free camera they turn it, also up and down |
@@ -72,6 +72,7 @@ The time, the weather and the lightning are the host's, so only the keys and pan
 - `people.txt`: how many people are on the sidewalks around you (`people`, 0 for none), how many of them stand and talk, and how early they leap out of the way.
 - `shops.txt`: the price of gas, of a repair for each car, and of each mod. Press H to see a change.
 - `paint.txt`: the money that the game starts with, from how much damage on a car is not painted, the looks of the paint shop with their prices, and which cars can be painted. A look belongs to the car it was bought for. Press H to see a change: the money and the looks you have stay. They last until the game is closed.
+- `states.txt`: moments of the game with a name, such as the offer of a job. `citycli state <name>` takes a picture of one, and `--state <name>` begins the game in it, with a story and a purse of its own.
 - `talks/`: what people say, the choices, the quests, and the spots where they start. `talks/sample.txt` begins with how to write them, and is only a sample: delete it when there is something better. Press H to see a change: quests stay as they are, and a talk that runs begins again. `citycli talk` finds mistakes, and `citycli talk <name>` shows every line. Quests are not saved when the game closes.
 - `quests/`: the story, one table (`.csv`) for each quest: who says what, where to drive, weather, fades and camera. `quests/README.md` says how to write one. They start from the window of Esc, only when you play alone.
 

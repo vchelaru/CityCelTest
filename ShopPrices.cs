@@ -9,6 +9,9 @@ public sealed class Purse(long money, string? file = null, string mode = "")
 
     public void Earn(long yen) => Set(Money + yen);
 
+    /// <summary>For a state of states.txt: so much is in it.</summary>
+    internal void Be(long yen) => Set(yen);
+
     void Set(long yen)
     {
         if (yen == Money) return;

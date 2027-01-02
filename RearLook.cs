@@ -2,12 +2,12 @@ namespace CityCelTest;
 
 /// <summary>
 /// Whether the driving camera looks back by itself: while the car rolls backward in reverse gear, and until it rolls forward again. Brake and reverse are the same key, so the key alone turns nothing. No graphics.
-/// It changes only after the car has rolled the other way for a while without a pause, so a short roll of a three-point turn swings nothing. A car that stands keeps the view.
+/// It changes only after the car has rolled the other way for a while without a pause, so a short roll of a three-point turn changes nothing. A car that stands keeps the view.
 /// The wait to look back counts only while reverse is held: who lets go of the brake a little late rolls back a bit, and that isn't a drive in reverse.
 /// </summary>
 public sealed class RearLook
 {
-    /// <summary>s that the car rolls the other way before the view turns.</summary>
+    /// <summary>s that the car rolls the other way before the view changes.</summary>
     public const float After = .25f;
     const float Rolls = .3f;                 // m/s, or it stands
     const float Over = 1.15f;                // of the top speed in reverse: what is faster was thrown backward and doesn't drive there

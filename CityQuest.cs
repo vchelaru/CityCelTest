@@ -198,7 +198,12 @@ public sealed partial class CityGame
         var before = Weather;
         _story.Undo("weather", () => { _weather = null; Restore(before); });
         _weather = name;
-        Sky.Set(_cloudPlan!.Under(name));
+        Blows(name);
+    }
+
+    void Blows(string weather)
+    {
+        Sky.Set(_cloudPlan!.Under(weather));
         Blow();
         BeginRain();
     }

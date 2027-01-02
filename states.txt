@@ -1,0 +1,51 @@
+# Moments of the game with a name. "citycli state <name>" takes a picture of one, and the game begins in it with --state <name>: nobody has to play to it.
+# It runs with a story and a purse of its own: nothing of the player's game is read or changed.
+#
+# state <name>
+#   label <what its picture says>      without it: the name
+#   at <place>                         a place of city.txt or towns/, <hub> <x,y>, or mark <number> for the view of a mark. Without it: where a game begins
+#   hour <9:30>                        without it: that of a new game
+#   weather <one of clouds.txt>        without it: that of a new game
+#   mode story                         or free
+#   money <yen>                        before anything is paid. Without it: what the mode begins with
+#   finished <quest> <quest>           the quests that are done
+#   shows <one thing>                  offer <quest>, or quest <name> at <point>, or paid <yen>, or wrap-up <title> <paid> <repairs>, or esc. Without it: only the drive
+
+state offer
+  label 1 THE OFFER
+  at tofu_shop
+  hour 10:00
+  finished opening birthday aunt repair tofu
+  money 3990
+  shows offer tofu_job
+
+state paid
+  label 2 GETTING PAID
+  at largest_inn
+  hour 10:00
+  finished opening birthday aunt repair tofu
+  money 3990
+  shows paid 6720
+
+state purse
+  label 3 THE PURSE
+  at shrine_inn
+  hour 10:00
+  finished opening birthday aunt repair tofu
+  money 10710
+
+state purse_esc
+  label 3 THE PURSE IN ESC
+  at shrine_inn
+  hour 10:00
+  finished opening birthday aunt repair tofu
+  money 10710
+  shows esc
+
+state wrap_up
+  label 4 THE WRAP-UP
+  at largest_inn
+  hour 10:00
+  finished opening birthday aunt repair tofu
+  money 10710
+  shows wrap-up A load of tofu 6720 0

@@ -133,7 +133,7 @@ static class JobRun
         game.At(20);
         game.Put(game.Story.Book.Spots.Single(s => s.Opens == StoryBook.Bed).Place, 0, "test");
         Until(() => game.Cover == 0 && !game.Jumps, "the car");
-        Frames(90);
+        Until(() => game.StoryView.Seen.Contains("hint"), "the bed");
         See("a kept game, evening");
         Night();
         game.Story.Leave();
@@ -147,10 +147,11 @@ static class JobRun
         var game = CityGame.Take(new CityRuns([new("", "", 0, 0, 0, Map: true)], "out", null, size: new(1280, 720)) { Traffic = true });
         game.ShowMap(false);
         game.Runs = new CityRuns(Array.Empty<string>());
-        game.Name("Alex");
-        var (story, lines) = (game.Story, new List<string>());
-        var shop = story.Book.Spots.First(s => s.Plays != null);
-        var job = story.Book.Played.Find(q => q.Quest.Name == shop.Plays)!;
+        var lines = new List<string>();
+        var shop = game.Story.Book.Spots.First(s => s.Plays != null);
+        var job = game.Story.Book.Played.Find(q => q.Quest.Name == shop.Plays)!;
+        game.Load(GameState.Parse(F($"state job\nat {shop.Place.X},{shop.Place.Y}\nhour 13:00\nmoney 0\n{(job.Opens!.After.Length > 0 ? $"finished {string.Join(' ', job.Opens.After)}" : "")}"))[0]);
+        var story = game.Story;
         var down = (List<Keys>)typeof(Keyboard).GetField("_keys", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
         void Frames(int count) { for (int i = 0; i < count; i++) game.RunOneFrame(); }
         void Until(Func<bool> there, string what)
@@ -169,21 +170,23 @@ static class JobRun
             CityCelTest.Capture.Save(game.GraphicsDevice, Path.Combine(folder, $"{lines.Count:00}_{what.Replace(' ', '_').Replace(':', '_')}.png"));
         }
         void Stand(Flat at) { game.Put(at, 0, "test"); Until(() => game.Cover == 0 && !game.Jumps, "the car"); Frames(60); }
+        void Hint()                                                             // the land of another town comes first
+        {
+            var (since, waits) = (System.Diagnostics.Stopwatch.StartNew(), 0);
+            Until(() => { waits++; return game.StoryView.Seen.Contains("hint"); }, "the hint");
+            if (waits > 1) lines.Add(F($"the hint came after {waits} more frames, {since.ElapsedMilliseconds} ms, speed {game.Car.Speed:0.00}, all there {game.AllThere}"));
+        }
         void Say(Action go) { Until(() => game.StoryView.Talks, "a line"); game.StoryView.Finish(); go(); }
 
-        story.Remember(job.Opens!.After);
-        game.Purse.Pay(game.Purse.Money);
-        game.At(13);
+        Until(() => !game.StateComes, "the job");
         Stand(shop.Place);
-        var came = System.Diagnostics.Stopwatch.StartNew();
-        int waits = 0;
-        Until(() => { waits++; return game.StoryView.Seen.Contains("hint"); }, "the hint");
-        if (waits > 60) lines.Add(F($"the hint came after {waits} more frames, {came.ElapsedMilliseconds} ms"));
+        Hint();
         See("open");
         foreach (bool pad in new[] { false, true })
         {
             string with = pad ? "A" : "Enter";
             void Go() { if (pad) Push(Buttons.A); else Press(Keys.Enter); }
+            Hint();
             var since = System.Diagnostics.Stopwatch.StartNew();
             Go();
             Until(() => game.Pause.Open, "the offer");
@@ -201,6 +204,7 @@ static class JobRun
             if (!pad && story.Book.Spots.Find(s => s.Opens == "repair_shop") is { } repair)
             {
                 Stand(repair.Place);
+                Hint();
                 Go();
                 See("the repair shop on the way");
                 Press(Keys.Escape);
@@ -217,7 +221,7 @@ static class JobRun
             lines.Add($"{with}: paid {game.Purse.Money - before}");
             Stand(shop.Place);
         }
-        void Again() { Stand(shop.Place + new Flat(40, 0)); Stand(shop.Place); }
+        void Again() { Stand(shop.Place + new Flat(40, 0)); Stand(shop.Place); Hint(); }
         void Damage()
         {
             while (game.DamagePercent < 45)
@@ -229,6 +233,7 @@ static class JobRun
             Frames(3);
         }
         Damage();
+        Hint();
         Press(Keys.Enter);
         Until(() => game.StoryView.Talks, "the refusal");
         game.StoryView.Finish();

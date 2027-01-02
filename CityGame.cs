@@ -96,6 +96,7 @@ public sealed partial class CityGame : Game, ITogether
     readonly RideWatch _ride = new();
     readonly CameraSwing _swing = new();
     readonly RearLook _rear = new();
+    bool _cut;                                                          // the view has changed to back or ahead since the camera was last put
     readonly CameraTilt _tilt = new();
     readonly CameraOrbit _orbit = new();
     KeyboardState _keys;
@@ -211,7 +212,7 @@ public sealed partial class CityGame : Game, ITogether
         Window.Title = "City cel test";
         Window.AllowUserResizing = true;
         Window.KeyUp += (_, e) => _letGoZ |= e.Key == Keys.Z;
-        _settings = _runs.Active || mapOnly || Hidden.Asked || Web ? null : Sharpness.File;
+        _settings = _runs.Active || mapOnly || Hidden.Asked || Web || _runs.State != null ? null : Sharpness.File;
         ((ITogether)this).Typed[PauseMenu.Name] = KeptSettings.Read(_settings, "name") ?? "";
         _sharpness = _runs.Active || mapOnly || Hidden.Asked ? new() : new(_settings, Sharpness.Playing);        // pictures and measurements don't depend on what was chosen here, and stay at 2x
         _hints = new(_runs.Active || mapOnly || Hidden.Asked ? null : _settings);
@@ -614,7 +615,7 @@ public sealed partial class CityGame : Game, ITogether
                 AskName(() => { });                                             // a quest that was begun without the one that asks: from the list of stories, or where no name is kept
                 return false;
             },
-            Hour = () => _day.Hour % 24, Pays = Earn, Way = Meters, Ends = WrapUp, Begins = Offer };
+            Hour = () => _day.Hour % 24, Pays = Earn, Way = Meters, Ends = WrapUp, Begins = Offer, Chance = of => _certain ? 0 : Random.Shared.Next(of) };
         _story.Remember((_kept = KeptSettings.Read(_settings, "finished") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
         _storyView.Entered = Enter;
         _storyView.ButtonsLast = () => ButtonsLast;
@@ -628,7 +629,7 @@ public sealed partial class CityGame : Game, ITogether
     /// </summary>
     internal bool AsNew()
     {
-        _story.Leave();
+        Clean();
         _problem = null;
         ((ITogether)this).Typed[PauseMenu.Name] = "";
         if (LoadDay() is { } day) _day = day;
@@ -877,6 +878,7 @@ public sealed partial class CityGame : Game, ITogether
         StepSignal(signalLeft, signalRight, input.Steer, seconds);
         Drive(input, seconds);
         TellPose(input);
+        ShowState();
         if (!_free && !Flies && !Sleeps && (_story.Playing != null || _dark == 0 && Cover == 0 && _jump == null)) _story.Drive(_car.State.InWorld, _car.State.Speed);
         base.Update(time);
     }
@@ -928,11 +930,11 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>What the arrow keys do: right and ahead from -1 to 1, seen from the car. up: what Home and End add while one is held, from -1 to 1.</summary>
     internal void LookAround(float right, float ahead, float seconds, float up = 0)
     {
-        _swing.Turn(right, ahead, seconds, _rear.On);
+        _cut |= _swing.Turn(right, ahead, seconds, _rear.On);
         _tilt.Turn(up, seconds);
     }
 
-    /// <summary>In reverse the driving camera looks back by itself. A scene shows the car from behind, as it was written, and has the camera to itself.</summary>
+    /// <summary>In reverse the driving camera looks back by itself, from one frame to the next. A scene shows the car from behind, as it was written, and has the camera to itself.</summary>
     void LookBack(bool held, float seconds)
     {
         bool was = _rear.On;
@@ -948,6 +950,8 @@ public sealed partial class CityGame : Game, ITogether
 
     /// <summary>For tests: degrees to the left that the driving camera is turned.</summary>
     internal float LooksAside => _swing.Angle * 180 / MathF.PI;
+    /// <summary>For tests: the way from the car to the eye of the driving camera.</summary>
+    internal Vector3 EyeFromCar => Follow().Eye - new Vector3(_car.State.Position.X, _car.State.Position.Y, _car.State.Height);
     /// <summary>For tests: degrees that the driving camera looks up.</summary>
     internal float LooksUp => _tilt.Angle * 180 / MathF.PI;
 
@@ -1155,7 +1159,13 @@ public sealed partial class CityGame : Game, ITogether
         _rise.Follow(s.Height, s.Speed, Uphill(), seconds);
         _ride.Looks(_rise.Z - s.Height, _car.Contacts);
         _lookYaw += MathF.IEEERemainder(s.Heading - _lookYaw, 2 * MathF.PI) * (1 - MathF.Exp(-4.5f * seconds));
-        Orbit(seconds);
+        if (_cut)                                                        // nothing goes on smoothly from the view before
+        {
+            _ride.Placed();
+            _rays.Jump();
+        }
+        Orbit(_cut ? float.PositiveInfinity : seconds);
+        _cut = false;
     }
 
     /// <summary>Draws a car there. paint: 0 for the color of its model. roof: null when it is as the body. Returns the copy of its body.</summary>
@@ -1389,6 +1399,8 @@ public sealed partial class CityGame : Game, ITogether
 
     /// <summary>For a sheet of pictures: written large at the top of the next frames, in the middle, where a quest shows nothing.</summary>
     internal string? Caption;
+    /// <summary>How many pixels from the top it takes.</summary>
+    internal int CaptionHigh => (int)(_font.MeasureString(Caption ?? "").Y * 3) + 12;
 
     void Label(string text, float scale, bool middle = false)
     {
