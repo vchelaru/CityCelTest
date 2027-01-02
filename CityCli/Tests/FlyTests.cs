@@ -21,13 +21,13 @@ public class FlyTests
         Assert.Equal("plane to plane: flies True", Line("plane to plane"));
         foreach (string later in new[] { "after: ", "at the end: " }) Assert.Equal(Line("before: ")["before: ".Length..], Line(later)[later.Length..]);      // the same dents and gas
         Assert.InRange(Of(Line("before:"), @"condition ([\d.]+)"), 1, 99.5f);
-        Assert.Equal("hints: W, S, A D, Arrow down, Arrow up, G, M, R, T, C, V, K, I, Esc", Line("hints:"));
-        Assert.StartsWith("W: up True", Line("W: "));
-        Assert.InRange(Of(Line("W Down:"), @"([-\d.]+) m high"), 25, 90);
+        Assert.Equal("hints: Arrow up, Arrow down, S, W, A D, Arrow left right, G, M, R, T, C, V, K, I, Esc", Line("hints:"));
+        Assert.StartsWith("Up: up True", Line("Up: "));
+        Assert.InRange(Of(Line("S:"), @"([-\d.]+) m high"), 25, 90);
         Assert.InRange(Of(Line("A:"), @"bank ([-\d]+)"), 30, 50);
         Assert.InRange(Of(Line("nothing:"), @"climbs ([-\d.]+)"), -1, 1);
-        Assert.InRange(Of(Line("S:"), @"([\d.]+) m/s"), 0, .5f);
-        Assert.Contains("fades (0, False", Line("S:"));
+        Assert.InRange(Of(Line("S brakes:"), @"([\d.]+) m/s"), 0, .5f);
+        Assert.Contains("fades (0, False", Line("S brakes:"));
         Assert.EndsWith("free", Line("G back: flies False"));
         Assert.Contains("flies True", Line("X: flies"));
         Assert.Contains("hints RT, LT, Left stick, Right stick, X", Line("RT:"));

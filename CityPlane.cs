@@ -25,7 +25,8 @@ public sealed partial class CityGame
         public readonly Airplane Plane = plane;
         public readonly PlaneAhead Ahead = new(plane.Values);
         public EasyPilot Pilot;
-        public Stick Stick;
+        public PlaneKeys Keys;
+        public Stick Stick;                                             // what they came to in the last step
         public (Flat Position, float Heading, float Height) Home;       // where the plane stood last, in the world: there it stands again after a crash
         public (Flat Position, float Heading, float Height) CarLeft;    // where the player left the car
         public long Steps;
@@ -112,7 +113,7 @@ public sealed partial class CityGame
         var f = _flight!;
         f.Plane.World = _car.World;
         f.Plane.Place(spot.Position, spot.Heading, spot.Height, _origin);
-        (f.Pilot, f.Stick, f.Darkens, f.Black, f.Gone) = (default, default, 0, 0, false);
+        (f.Pilot, f.Keys, f.Stick, f.Darkens, f.Black, f.Gone) = (default, default, default, 0, 0, false);         // the engine is off
         f.Home = (f.Plane.Latest.InWorld, spot.Heading, spot.Height);
         _put++;
         _effects.Clear();
@@ -167,16 +168,20 @@ public sealed partial class CityGame
     }
 
     // ------------------------------------------------------------ flying
-    /// <summary>The keys and the gamepad. Pulled back, the stick lifts.</summary>
-    static Stick StickOf(KeyboardState keys, GamePadState pad, float deadZone)
+    /// <summary>The keys and the gamepad: S W and the stick pulled or pushed for the nose. What is pressed: the switch of the engine.</summary>
+    static void Hold(ref PlaneKeys held, KeyboardState keys, KeyboardState last, GamePadState pad, float deadZone)
     {
-        float Axis(Keys plus, Keys other, Keys minus, Keys otherMinus) => (keys.IsKeyDown(plus) || keys.IsKeyDown(other) ? 1 : 0) - (keys.IsKeyDown(minus) || keys.IsKeyDown(otherMinus) ? 1 : 0);
+        float Axis(Keys plus, Keys minus) => (keys.IsKeyDown(plus) ? 1 : 0) - (keys.IsKeyDown(minus) ? 1 : 0);
         float Stick(float v) => MathF.Abs(v) <= deadZone ? 0 : MathF.Sign(v) * (MathF.Abs(v) - deadZone) / (1 - deadZone);
-        float climb = Axis(Keys.Down, Keys.Down, Keys.Up, Keys.Up), turn = Axis(Keys.A, Keys.Left, Keys.D, Keys.Right);
         float Trigger(float v) => v < .05f ? 0 : v;
-        return new(climb != 0 ? climb : -Stick(pad.ThumbSticks.Left.Y), turn != 0 ? turn : -Stick(pad.ThumbSticks.Left.X),
-            keys.IsKeyDown(Keys.W) ? 1 : Trigger(pad.Triggers.Right), keys.IsKeyDown(Keys.S) ? 1 : Trigger(pad.Triggers.Left));
+        if (keys.IsKeyDown(Keys.Up) && last.IsKeyUp(Keys.Up)) held.Engine = true;
+        if (keys.IsKeyDown(Keys.Down) && last.IsKeyUp(Keys.Down)) held.Engine = false;
+        (held.Nose, held.Turn) = (Axis(Keys.S, Keys.W), Axis(Keys.A, Keys.D));
+        held.Pad = new(-Stick(pad.ThumbSticks.Left.Y), -Stick(pad.ThumbSticks.Left.X), Trigger(pad.Triggers.Right), Trigger(pad.Triggers.Left));
     }
+
+    /// <summary>Radians per second of the propeller as it is drawn. Without gas it stands, which the others see too: they are told the throttle.</summary>
+    static float PropTurns(float throttle) => Idles * Math.Clamp(throttle * 10, 0, 1) + Turns * Math.Clamp(throttle, 0, 1);
 
     /// <summary>One step of the plane, in place of one of the car.</summary>
     Car.Carriage Carry(float dt)
@@ -187,6 +192,7 @@ public sealed partial class CityGame
         if (!f.Gone)
         {
             plane.Wind = _car.Wind.Length() is var blows && blows > MostWind ? _car.Wind * (MostWind / blows) : _car.Wind;
+            f.Stick = f.Keys.Next(plane.Wheels[1].Load + plane.Wheels[2].Load > 0, dt);
             var near = plane.World.From(plane.Latest.Origin);
             Func<PlaneState, bool>? meets = _car.Things is { } things && PlaneHeight < 12 ? s => s.Velocity.Length() > PlaneAhead.Hard && PlaneSpot.Meets(things, s, plane.Values) : null;
             if (f.Darkens == 0 && f.Steps % 4 == 0 && f.Ahead.Hits(plane, f.Pilot, f.Stick, near, Foresees, meets) is { } left) Crash(left, "ahead");
@@ -208,9 +214,9 @@ public sealed partial class CityGame
             if (f.Darkens > 0 && (_planeDark = Math.Min(_planeDark + f.Darkens * dt, 1)) == 1) f.Gone = true;
             var s = plane.Latest;
             if (s.Velocity.Length() < .5f && plane.Wheels[1].Load > 0 && plane.Wheels[2].Load > 0 && f.Darkens == 0) f.Home = (s.InWorld, s.Heading, ground.Height);
-            (f.PropBefore, f.Prop) = (f.Prop, f.Prop + (Idles + Turns * s.Throttle) * dt);
+            (f.PropBefore, f.Prop) = (f.Prop, f.Prop + PropTurns(s.Throttle) * dt);
             if (f.Steps % 120 == 0)
-                Session?.Note(FormattableString.Invariant($"plane at={s.InWorld.X:F1},{s.InWorld.Y:F1},{s.Height:F1} speed={plane.Air.Speed:F1} climbs={s.Velocity.Z:F1} bank={s.BankLeft:F2} nose={s.NoseUp:F2} lever={f.Pilot.Lever:F2} stick={f.Stick.Climb:F1},{f.Stick.Turn:F1},{f.Stick.Power:F1},{f.Stick.Slow:F1}"));
+                Session?.Note(FormattableString.Invariant($"plane at={s.InWorld.X:F1},{s.InWorld.Y:F1},{s.Height:F1} speed={plane.Air.Speed:F1} climbs={s.Velocity.Z:F1} bank={s.BankLeft:F2} nose={s.NoseUp:F2} engine={f.Keys.Engine switch { true => "on", false => "off", _ => "none" }} lever={f.Pilot.Lever:F2} stick={f.Stick.Climb:F1},{f.Stick.Turn:F1},{f.Stick.Power:F1},{f.Stick.Slow:F1}"));
         }
         var now = plane.Latest;
         return new(now.Position, now.Origin, now.Height - plane.Stands, now.Heading, f.Gone ? default : now.Velocity, f.Gone ? 0 : Flat3.Transform(now.Turning, now.Attitude).Z);
@@ -297,7 +303,7 @@ public sealed partial class CityGame
     void ShowPlaneOf(int number, Other o)
     {
         var p = o.Now;
-        o.Prop = (o.Prop + (Idles + Turns * Math.Clamp(p.Spin, 0, 1)) * (float)Math.Clamp(_partyTime - o.PropAt, 0, .1)) % MathF.Tau;
+        o.Prop = (o.Prop + PropTurns(p.Spin) * (float)Math.Clamp(_partyTime - o.PropAt, 0, .1)) % MathF.Tau;
         o.PropAt = _partyTime;
         var turn = System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitZ, p.Heading) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitY, p.Pitch) * System.Numerics.Quaternion.CreateFromAxisAngle(Flat3.UnitX, p.Roll);
         PlaneLookOf(number).Put(new(new((float)(p.X - _origin.X), (float)(p.Y - _origin.Y), p.Height + PlaneStands), turn, Math.Clamp(p.Stands.X, -1, 1), Math.Clamp(p.Stands.Y, -1, 1), Math.Clamp(p.WheelAngle, -1, 1), p.Held, o.Prop),

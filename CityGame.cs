@@ -833,7 +833,7 @@ public sealed partial class CityGame : Game, ITogether
         _aiming = false;
         if (Waits && !Together) { base.Update(time); return; }                             // everything, the car too, unless others play here as well
         taken |= Waits;
-        if (_flight != null) _flight.Stick = default;                                      // while a screen is open and others play, it flies level
+        _flight?.Keys.LetGo();                                                               // while a screen is open and others play, or the camera is free, it flies on
         if (IsActive && !taken)
         {
             if (!Web) (_aiming, _marking) = ZMark.Key(keys.IsKeyDown(Keys.Z), letGoZ, GraphicsDevice.Viewport.Bounds.Contains(mouse.Position));
@@ -863,9 +863,10 @@ public sealed partial class CityGame : Game, ITogether
                     .Or(DriverInput.FromPad(pad.Triggers.Right, pad.Triggers.Left, pad.ThumbSticks.Left.X, _car.Handling));
                 if (Flies)
                 {
-                    // the arrows and the left stick fly here
-                    (lookRight, lookAhead) = CameraSwing.Toward(0, 0, pad.ThumbSticks.Right.X, pad.ThumbSticks.Right.Y);
-                    (input, lookUp, _flight!.Stick) = (default, 0, StickOf(keys, pad, _car.Handling.DeadZone));
+                    // up and down are the engine here, and the left stick flies
+                    (lookRight, lookAhead) = CameraSwing.Toward(Axis(Keys.Right, Keys.Left), 0, pad.ThumbSticks.Right.X, pad.ThumbSticks.Right.Y);
+                    (input, lookUp) = (default, 0);
+                    Hold(ref _flight!.Keys, keys, last, pad, _car.Handling.DeadZone);
                 }
                 else (signalLeft, signalRight) = (Pressed(Keys.Q) || Pushed(Buttons.LeftShoulder), Pressed(Keys.E) || Pushed(Buttons.RightShoulder));
             }

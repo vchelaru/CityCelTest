@@ -109,7 +109,7 @@ static class FlyRun
                 Choose(game.PlaneCard);
                 var s = game.Plane!.Latest;
                 game.Plane.Place(new(new(left.X - s.Origin.X - 300, left.Y - s.Origin.Y), s.Height + 300, PlanePhysics.PlaneState.Facing(0), new(45, 0, 0), default, Origin: s.Origin));
-                down.Add(Keys.W);
+                Press(Keys.Up);
                 for (int i = 0; i < 60; i++) { Frame(); }
                 lines.Add(Time("plane"));
                 See("time");
@@ -132,11 +132,12 @@ static class FlyRun
             Hold(1);
             lines.Add($"hints: {game.Hints}");
             See("ground");
-            bool up = Until(40, () => game.PlaneHeight > 15 || game.PlaneFades.Coming, Keys.W);
-            lines.Add($"W: up {up && !game.PlaneFades.Coming}, {Now()}, fades {game.PlaneFades}");
+            Press(Keys.Up);
+            bool up = Until(40, () => game.PlaneHeight > 15 || game.PlaneFades.Coming);
+            lines.Add($"Up: up {up && !game.PlaneFades.Coming}, {Now()}, fades {game.PlaneFades}");
             See("up");
-            Hold(3, Keys.W, Keys.Down);
-            lines.Add($"W Down: {Now()}");
+            Hold(3, Keys.S);
+            lines.Add($"S: {Now()}");
             See("climbs");
             Hold(3, Keys.A);
             lines.Add($"A: {Now()}");
@@ -144,12 +145,14 @@ static class FlyRun
             Hold(3);
             float height = game.PlaneHeight + 0;
             lines.Add($"nothing: {Now()}");
-            Hold(4, Keys.S);
-            Until(90, () => game.PlaneHeight < .1f || game.PlaneFades.Coming, Keys.S, Keys.Up);
-            lines.Add($"S Up: {Now()}, fades {game.PlaneFades}");
+            Press(Keys.Down);
+            Hold(4);
+            lines.Add($"Down: {Now()}");
+            Until(90, () => game.PlaneHeight < .1f || game.PlaneFades.Coming, Keys.W);
+            lines.Add($"W: {Now()}, fades {game.PlaneFades}");
             See("down");
             Until(30, () => game.Plane?.Latest.Velocity.Length() < .1f || game.PlaneFades.Coming, Keys.S);
-            lines.Add($"S: {Now()}, fades {game.PlaneFades}");
+            lines.Add($"S brakes: {Now()}, fades {game.PlaneFades}");
             Choose(game.PlaneCard);
             lines.Add($"plane to plane: flies {game.Flies}");
             Choose(game.Driven);
@@ -179,7 +182,8 @@ static class FlyRun
             lines.Add(F($"other on the ground: flies {game.Flies}, {Kept()}, {Flat.Distance(stood, game.Car.InWorld):F1} m from the plane, {(game.CarNow.Blocked() ? "in something" : "free")}"));
             left = game.Car.InWorld;
             Choose(game.PlaneCard);
-            Until(40, () => game.PlaneHeight > 15 || game.PlaneFades.Coming, Keys.W);
+            Press(Keys.Up);
+            Until(40, () => game.PlaneHeight > 15 || game.PlaneFades.Coming);
             Choose(own);
             for (int i = 0; i < 90; i++) Frame();
             lines.Add(F($"own in the air: flies {game.Flies}, {Flat.Distance(left, game.Car.InWorld):F1} m from where the car was, {(game.CarNow.Blocked() ? "in something" : "free")}"));

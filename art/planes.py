@@ -88,14 +88,14 @@ def body(name):
         # the air comes in beside the propeller
         d.box((1.97, s * .20, -.10), (.03, .17, .13), "black")
     # windshield and rear window
-    for (x0, x1), lift in (((.42, -.16), .012), ((-1.33, -2.25), .012)):
+    (_, _, t0), (_, _, t1), (_, _, t2) = at(-1.50), at(-1.75), at(-2.00)      # the rear one in two, because the roof bends there
+    for (x0, z0, w0), (x1, z1, w1) in (((-1.50, t0, .34), (-1.75, t1, .31)), ((-1.75, t1, .31), (-2.00, t2, .25))):
+        d.panel([(x0, -w0, z0), (x0, w0, z0), (x1, w1, z1), (x1, -w1, z1)], [(0, 0), (1, 0), (1, 1), (0, 1)], "glassdark", .012)
+    for (x0, x1), lift in (((.42, -.16), .012),):
         (w0, _, t0), (w1, _, t1) = at(x0), at(x1)
         a, b = (x0, w0 - .07, t0), (x1, w1 - .07, t1)
         quad = [(a[0], a[1], a[2]), (a[0], -a[1], a[2]), (b[0], -b[1], b[2]), (b[0], b[1], b[2])]
-        if x0 > 0:
-            d.panel([quad[1], quad[0], quad[3], quad[2]], [(.03, .05), (.97, .05), (.97, .96), (.03, .96)], "glassdark", lift)
-        else:
-            d.panel([quad[1], quad[0], quad[3], quad[2]], [(.06, .18), (.94, .18), (.9, .72), (.1, .72)], "glassdark", lift)
+        d.panel([quad[1], quad[0], quad[3], quad[2]], [(.03, .05), (.97, .05), (.97, .96), (.03, .96)], "glassdark", lift)
     for s in (-1, 1):
         d.cyl((.40, s * .47, .28), (-.14, s * .47, .705), .03, WHITE, seg=6)
     d.cyl((.42, 0, .285), (-.15, 0, .715), .018, WHITE, seg=6)
