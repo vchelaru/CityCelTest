@@ -100,7 +100,7 @@ public sealed partial class CityGame
         _story.Play(quest, from);
     }
 
-    /// <summary>A quest that waits could begin: a page says its title and its pay, and asks Yes or No. One that refuses says why instead.</summary>
+    /// <summary>A quest that waits could begin: a page says its title and its pay, and asks Yes or No. One that refuses says why instead, and one that opens "without asking" plays at once.</summary>
     internal void Offer(PlayedQuest quest)
     {
         if (Together)
@@ -108,11 +108,11 @@ public sealed partial class CityGame
             if (_story.Book.Spots.Exists(s => s.Plays == quest.Quest.Name)) Notify("Single player only");
             return;
         }
-        bool refuses = _story.Refuses(quest);
+        bool refuses = _story.Refuses(quest), asks = quest.Opens is not { WithoutAsking: true };
         long start = System.Diagnostics.Stopwatch.GetTimestamp();
-        var lines = refuses ? [] : _story.Offers(quest);
-        Session?.Note(FormattableString.Invariant($"quest offered={quest.Quest.Name} damage={DamagePercent} refuses={(refuses ? 1 : 0)} ms={System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds:F0}"));
-        if (refuses) { PlayQuest(quest); return; }
+        var lines = refuses || !asks ? [] : _story.Offers(quest);
+        Session?.Note(FormattableString.Invariant($"quest offered={quest.Quest.Name} damage={DamagePercent} refuses={(refuses ? 1 : 0)} asks={(asks ? 1 : 0)} ms={System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds:F0}"));
+        if (refuses || !asks) { PlayQuest(quest); return; }
         _pause.Ask(quest.Quest.Title, lines, [("Yes", () => PlayQuest(quest))], () =>
         {
             Session?.Note($"quest declined={quest.Quest.Name}");

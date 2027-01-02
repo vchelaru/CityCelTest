@@ -28,7 +28,7 @@ static class QuestFacts
             lines.Add($"at the spot {spot.Name}: {spot.Called}, \"{spot.Action}\", open {(spot.Hours is { } open ? open.ToString() : "always")}");
             if (spot.ClosedTalk is { } closed) lines.Add($"  then until {Hours.Text(spot.ClosedUntil)}, {closed.Said}");
         }
-        if (quest.Opens is { } waits) lines.Add($"waits at {waits.Spot.Name} for: {(waits.Text == "" ? "nothing" : waits.Text)}{(waits.EveryTime ? ", every time" : ", once")}");
+        if (quest.Opens is { } waits) lines.Add($"waits at {waits.Spot.Name} for: {(waits.Text == "" ? "nothing" : waits.Text)}{(waits.EveryTime ? ", every time" : ", once")}{(waits.WithoutAsking ? ", without asking" : "")}");
 
         // For the car where the game puts it at the place: the line that the player is shown, and what a run of talk drives, the way that its Driver lays.
         World? world = null;

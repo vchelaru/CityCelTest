@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Quests](quests.md)
 
-<a href="quests.md"><img src="2027-01-02-quests/maru-noodles-west.jpg" width="360" alt="Maru Noodles at its new place at the west end of Showa_dori, the tofu job&#x27;s farthest customer (1,367 m)"></a>
+<a href="quests.md"><img src="2027-01-02-quests/wake-after-new-title.jpg" width="360" alt="Waking at Aunt Mari&#x27;s: she speaks and the goal shows, with no offer"></a>
 
 ## [Night](night.md)
 
