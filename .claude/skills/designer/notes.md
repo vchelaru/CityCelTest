@@ -244,3 +244,5 @@ The user, 2026-12-31: "can we get one big city that has everything, small parts,
 - Every price is counted in minutes of deliveries. The pay of a 1-minute delivery is the base price; the drive back isn't counted, and tuning starts from there.
 - First numbers from the user: a full tank 3 minutes; a full repair of the cheapest car 2 minutes (they are torn: gas should cost less than a wrecked car, but repairs shouldn't punish hard); the cheapest paint 5 minutes, each next one about 20 % more, rounded to even values; the first bar of an upgrade about 15 minutes.
 - Today's numbers for comparison: a delivery pays 2,000 yen plus 400 per 100 m; a full repair of the kei is 80,000 yen (`shops.txt`).
+- A longer delivery is the better deal: it pays more per minute than a short one (user, 2027-01-02). Today's pay does the opposite, because the fixed 2,000 yen favors short ones. Pay is worked out from the delivery's minutes (its measured meters at a set speed, never the time the player took), times the base price, times a bonus that grows with length.
+- Later topic the user named: relationships at gas stations.
