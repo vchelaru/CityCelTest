@@ -30,7 +30,7 @@ if (!/^https?:/.test(site)) {
 
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "cityfox-"));
 // the page counts as in front, so that the game takes the keys; WebGL also where the graphics card is unknown or missing
-const prefs = { "focusmanager.testmode": true, "webgl.force-enabled": true, "browser.shell.checkDefaultBrowser": false, "browser.aboutwelcome.enabled": false, "datareporting.policy.dataSubmissionEnabled": false, "app.update.auto": false, "media.volume_scale": "0.0" };
+const prefs = { "focusmanager.testmode": true, "webgl.force-enabled": true, "browser.shell.checkDefaultBrowser": false, "browser.aboutwelcome.enabled": false, "datareporting.policy.dataSubmissionEnabled": false, "app.update.auto": false, "media.volume_scale": "0.0", ...JSON.parse(process.env.FIREFOX_PREFS ?? "{}") };   // more settings, for example {"privacy.resistFingerprinting":true}
 fs.writeFileSync(path.join(profile, "user.js"), Object.entries(prefs).map(([k, v]) => `user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join("\n"));
 const browser = spawn(firefox, ["-headless", "-no-remote", "-profile", profile, "--remote-debugging-port=0", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 const errors = [], said = [];                                        // said: the last lines of the console
