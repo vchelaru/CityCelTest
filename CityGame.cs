@@ -534,7 +534,7 @@ public sealed partial class CityGame : Game, ITogether
         if (_people != null) _people.World = _world;
         if (_traffic == null) return;
         _traffic.World = _world;
-        _lights = new TrafficLights(_scene, _traffic);
+        _lights = new TrafficLights(_scene.Batches, _traffic);
     }
 
     /// <summary>The region that is closest to a place, of those that are there.</summary>
