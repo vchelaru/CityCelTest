@@ -234,12 +234,14 @@ public sealed record Freeway(FreewayPlan Plan, Curve Line)
     public IReadOnlyList<(double From, double To)> Openings { get; init; } = [];
     /// <summary>What traffic drives on it, in km/h. Null: as fast as on any other.</summary>
     public double? Speed { get; init; }
+    /// <summary>The railway whose bed this is. Such a bed is no road: it isn't in Region.Freeways, its plan has no ends, and only the ground and what is built on it know it (Region.Ways).</summary>
+    public RailLine? Rail { get; init; }
     double End(double s) => Math.Min(s, Line.Length - s);
     Road Joins(double s) => (s * 2 < Line.Length ? Plan.From : Plan.To).Road;
 
     public double Z(double s) => Over?.At(s).Z ?? 0;
     /// <summary>Half the road surface there.</summary>
-    public double HalfAt(double s) => FreewayShape.Mix(Joins(s).Half, Half, End(s));
+    public double HalfAt(double s) => Rail != null ? Railway.Half + Rail.Aside(s) : FreewayShape.Mix(Joins(s).Half, Half, End(s));
     public double RailAt(double s) => HalfAt(s) + FreewayShape.RailOff - FreewayShape.Half;
     /// <summary>The middle of a lane. Of a road with one lane, both are the same.</summary>
     public double Lane(int lane, double s) => Narrow ? FreewayShape.Mix(FreewayShape.Lane(Joins(s).Class == "main" ? lane : 0, 0), Lanes == 1 ? Half / 2 : (lane + .5) * (Half - FreewayShape.Edge) / Lanes, End(s)) : FreewayShape.Lane(lane, End(s));
@@ -289,6 +291,27 @@ public sealed class Region
     public readonly List<TownMouth> Mouths = new();
     /// <summary>The railways over the land, each with its way through the towns.</summary>
     public readonly List<RailLine> Rails = new();
+    /// <summary>All that is built over the land as a road is, on banks, in cuts, on bridges and in tunnels: the roads, and the beds of the railways.</summary>
+    public IEnumerable<Freeway> Ways => Freeways.Concat(Rails.Select(r => r.Bed));
+    /// <summary>Where a railway over the land runs outside of the towns, which have their own ground for it, along its line.</summary>
+    public List<(double From, double To)> Open(RailLine rail)
+    {
+        const double step = 2;
+        bool Out(double s) => rail.Line.At(s) is var (x, y) && !Hubs.Exists(h => h.Bounds.Contains(x, y));
+        // where it changes between two places
+        double Edge(double a, double b) { bool first = Out(a); for (int i = 0; i < 20; i++) if (Out((a + b) / 2) == first) a = (a + b) / 2; else b = (a + b) / 2; return (a + b) / 2; }
+        var open = new List<(double From, double To)>();
+        double? from = Out(0) ? 0 : null;
+        for (double s = 0; s < rail.Length; s += step)
+        {
+            double next = Math.Min(s + step, rail.Length);
+            if (Out(s) == Out(next)) continue;
+            if (from is { } f) { open.Add((f, Edge(s, next))); from = null; } else from = Edge(s, next);
+        }
+        if (from is { } last) open.Add((last, rail.Length));
+        return open;
+    }
+
     /// <summary>Landmarks and the like that a freeway took away, whole or in part. No reason not to load the city: only "citycli check" tells.</summary>
     public readonly List<Mistake> Dropped = new();
     /// <summary>What stands by itself on the land, those beside a road with their place and turn.</summary>

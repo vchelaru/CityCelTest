@@ -18,10 +18,10 @@ sealed class LandKept(string folder, Region region, Palette palette)
     /// <summary>The source files that the ground follows from, all that they call included. LandKeptTests finds one that is missing.</summary>
     internal static readonly string[] Ours =
         ["CelModel.cs", "CityFiles.cs", "CityMesh.cs", "GroundPaint.cs", "LandCut.cs", "LandKept.cs", "LandLook.cs", "LandMesh.cs", "LandThings.cs", "LandTile.cs", "LandTrees.cs", "NightPaint.cs", "Palette.cs", "Playground.cs", "GroundPoint.cs"],
-        Towns = ["Beside.cs", "BuildingType.cs", "Catalog.cs", "Curve.cs", "GroundMap.cs", "Kept.cs", "Land.cs", "LandRoads.cs", "LandWater.cs", "Landscape.cs", "Layout.cs", "Plan.cs", "Region.cs", "RegionBuilder.cs"];
+        Towns = ["Beside.cs", "BuildingType.cs", "Catalog.cs", "Curve.cs", "GroundMap.cs", "Kept.cs", "Land.cs", "LandRoads.cs", "LandWater.cs", "Landscape.cs", "Layout.cs", "Plan.cs", "RailLine.cs", "Region.cs", "RegionBuilder.cs"];
     /// <summary>Constants in other files that those name, so that such a file can change otherwise.</summary>
     internal static readonly (string Name, object Value)[] Constants =
-        [("CelRenderer.Near", CelRenderer.Near), ("CityBuilder.StationDepth", CityBuilder.StationDepth), ("CityBuilder.StationWidth", CityBuilder.StationWidth), ("Countryside.Tiles", Countryside.Tiles), ("LandFar.N", LandFar.N), ("LandFar.Over", LandFar.Over), ("LandFar.Wall", LandFar.Wall), ("LandWays.PortalBefore", LandWays.PortalBefore), ("LandWays.PortalWide", LandWays.PortalWide), ("Railway.Flush", Railway.Flush), ("Railway.Half", Railway.Half), ("Railway.Land", Railway.Land), ("Railway.Top", Railway.Top), ("RailRules.Freight", RailRules.Freight), ("RailRules.Passenger", RailRules.Passenger), ("RailRules.Radius", RailRules.Radius), ("RailRules.Turnout", RailRules.Turnout), ("Things.Part", Things.Part)];
+        [("CelRenderer.Near", CelRenderer.Near), ("CityBuilder.StationDepth", CityBuilder.StationDepth), ("CityBuilder.StationWidth", CityBuilder.StationWidth), ("Countryside.Tiles", Countryside.Tiles), ("LandFar.N", LandFar.N), ("LandFar.Over", LandFar.Over), ("LandFar.Wall", LandFar.Wall), ("LandWays.PortalBefore", LandWays.PortalBefore), ("LandWays.PortalWide", LandWays.PortalWide), ("Railway.Flush", Railway.Flush), ("Railway.Half", Railway.Half), ("Railway.Land", Railway.Land), ("Railway.Top", Railway.Top), ("Things.Part", Things.Part)];
 
     readonly string _from = From(region, palette);
 
@@ -38,11 +38,11 @@ sealed class LandKept(string folder, Region region, Palette palette)
         // R: every bit of a number
         void Add(params ReadOnlySpan<double> numbers) { foreach (double n in numbers) all.Append(' ').Append(n.ToString("R", CultureInfo.InvariantCulture)); }
         foreach (var h in region.Hubs) { all.Append("\nhub"); Add(h.Bounds.X0, h.Bounds.Y0, h.Bounds.X1, h.Bounds.Y1, h.Rise); }
-        foreach (var f in region.Freeways)
+        foreach (var f in region.Ways)
         {
-            all.Append("\nroad ").Append(f.Plan.Name).Append(' ').Append(f.Narrow).Append(' ').Append(f.Lanes);
+            all.Append(f.Rail != null ? "\nbed " : "\nroad ").Append(f.Plan.Name).Append(' ').Append(f.Narrow).Append(' ').Append(f.Lanes);
             Add(f.Half, f.Line.Length);
-            foreach (var e in new[] { f.Plan.From, f.Plan.To })
+            foreach (var e in f.Rail != null ? [] : new[] { f.Plan.From, f.Plan.To })
             {
                 var (u, paved, at, way) = e.Place();
                 all.Append(' ').Append(e.Road.Class);
@@ -54,6 +54,7 @@ sealed class LandKept(string folder, Region region, Palette palette)
                 var (x, y) = f.Line.At(s);
                 Add(x, y, f.Z(s));
                 all.Append(f.Over!.Kind(s));
+                if (f.Rail != null) Add(f.HalfAt(s));
             }
         }
         foreach (var m in region.Land.Marks.Where(m => m.Kind == "road")) { all.Append("\nmark"); Add(m.Area.X0, m.Area.Y0, m.Area.X1, m.Area.Y1); }

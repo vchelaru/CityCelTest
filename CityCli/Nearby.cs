@@ -61,6 +61,10 @@ static class Nearby
                 foreach (var r in s.Rails) if (Along(r.Line)) all.Write(r);
             }
         }
+        // the beds of the railways over the land change the ground as a road does, and a car can drive on them
+        foreach (var bed in region.Ways.Where(f => f.Rail != null && Along(f.Line)))
+            for (double s = 0; s < bed.Line.Length; s += 2)
+                if (bed.Line.At(s) is var (x, y) && near.Contains((Index(x), Index(y)))) all.Write((x, y, bed.Z(s), bed.HalfAt(s), bed.Over!.Kind(s)));
         foreach (var name in names) all.Write(name).Write(Catalog.Solids(name)).Write(Catalog.IsBuilding(name) ? Catalog.Footprint(name) : default).Write(Catalog.OwnType(name));
     }
 }

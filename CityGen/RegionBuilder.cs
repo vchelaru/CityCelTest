@@ -109,17 +109,19 @@ public sealed class RegionBuilder
             else if (LandRailway.Build(_region, r, _mistakes) is { } rail)
             {
                 _region.Rails.Add(rail);
+                foreach (var m in rail.Meets.Where(m => m.How == "under").ToArray()) Bridge(rail, m);
                 rail.Times = RailTimes.Build(_region, rail, _mistakes);
             }
             yield return null;
         }
-        _plan.Land?.Pass(_region.Freeways);
+        _plan.Land?.Pass(_region.Ways.ToArray());
         // only now, because that cuts the rivers deeper beside a road, too
         foreach (var _ in LandRails.Lay(_region)) yield return null;
         // those over the land found their way by themselves
         if (_plan.Land == null) foreach (var _ in CheckFreeways()) yield return null;
         for (int i = 0; i < _region.Hubs.Count; i++) foreach (var _ in Clear(i)) yield return null;
         foreach (var h in _region.Hubs) ClearRails(h);
+        foreach (var r in _region.Rails) Join(r);
         // the railings run around what is paved
         if (_plan.Land != null && new LandGround(_region) is var ground) foreach (var h in _region.Hubs) { Trim(h, ground); yield return null; }
         for (int i = 0; i < _region.Hubs.Count; i++) { Close(i); yield return null; }
@@ -127,7 +129,7 @@ public sealed class RegionBuilder
         if (_plan.Land != null)
         {
             foreach (var h in _region.Hubs) { Settle(h); yield return null; }
-            foreach (var f in _region.Freeways) { Pipes(f); yield return null; }
+            foreach (var f in _region.Ways) { Pipes(f); yield return null; }
             foreach (var s in _plan.Land.Land.Stands)
             {
                 if ((s.Road == "" ? s : AtRoad(s)) is not { } placed) continue;
@@ -597,6 +599,48 @@ public sealed class RegionBuilder
         }
     }
 
+    /// <summary>A road over the land that a railway runs under gets a bridge there, as long as the cut for the rails is wide.</summary>
+    void Bridge(RailLine rail, RailMeet meet)
+    {
+        const double steep = 1.5, spare = 2;                            // how a cut comes up beside a road (LandGround), and how much the bridge reaches past it
+        int i = _region.Freeways.FindIndex(f => f.Line == meet.Road.Line);
+        var road = _region.Freeways[i];
+        double deep = Math.Max(road.Z(meet.At) - rail.Over.At(meet.S).Z, 0), sin = Math.Sin(meet.Angle * Math.PI / 180);
+        // at a flat angle the two edges of the road meet the cut at other places than its middle
+        double half = (rail.Bed.HalfAt(meet.S) + Landscape.Verge + deep / steep) / sin + road.HalfAt(meet.At) * Math.Sqrt(1 - sin * sin) / sin + spare;
+        _region.Freeways[i] = road with { Over = road.Over!.Bridged(meet.At - half, meet.At + half) };
+        foreach (var r in _region.Rails)
+            for (int k = 0; k < r.Meets.Count; k++) if (r.Meets[k].Road.Line == road.Line) r.Meets[k] = r.Meets[k] with { Road = _region.Freeways[i] };
+    }
+
+    /// <summary>A town's own rails end before its edge. From there on the bed of the railway over the land goes on, on the town's ground.</summary>
+    void Join(RailLine rail)
+    {
+        const double step = 5, over = .5;                               // a little past the town's edge, which the line can meet at an angle
+        var open = _region.Open(rail);
+        double at = 0;
+        foreach (var (from, to) in open.Append((From: rail.Length, To: rail.Length)))
+        {
+            // what lies between two stretches outside is in a town, and the middle of it is that town's own track
+            double a = at, b = from;
+            at = to;
+            if (b - a < .1) continue;
+            var parts = new List<(double From, double To)>();
+            foreach (var t in rail.Towns.Where(t => t.To > a && t.From < b)) { if (t.From > a) parts.Add((a, t.From)); a = Math.Max(a, t.To); }
+            if (b > a) parts.Add((a, b));
+            foreach (var (p0, p1) in parts.Where(p => p.To - p.From > .1))
+            {
+                double s0 = p0 > 0 && open.Exists(o => o.To == p0) ? p0 - over : p0, s1 = open.Exists(o => o.From == p1) ? p1 + over : p1;
+                int hub = _region.Hubs.FindIndex(h => rail.Line.At((s0 + s1) / 2) is var (x, y) && h.Bounds.Contains(x, y));
+                if (hub < 0) continue;
+                int n = Math.Max((int)Math.Ceiling((s1 - s0) / step), 1);
+                var line = new Curve(Enumerable.Range(0, n + 1).Select(i => rail.Line.At(s0 + (s1 - s0) * i / n)).ToArray(), rail.Line.Way(s0), rail.Line.Way(s1));
+                double r0 = Railway.Half + rail.Aside(s0), r1 = Railway.Half + rail.Aside(s1);
+                _region.Hubs[hub].Add(rail.Plan.Name).Strips.Add(new("ballast", line, 0, line.Length, -r0, r0, -r1, r1));
+            }
+        }
+    }
+
     IEnumerable<object?> Clear(int hub)
     {
         var layout = _region.Hubs[hub];
@@ -662,7 +706,7 @@ public sealed class RegionBuilder
     {
         if (_plan.Open(_plan.Hubs[hub])) return;
         var layout = _region.Hubs[hub];
-        var railings = TownEdge.Railings(_plan.Hubs[hub], layout, _region.Freeways, _region.Mouths.Select(m => m.Area)).ToList();
+        var railings = TownEdge.Railings(_plan.Hubs[hub], layout, _region.Freeways, _region.Mouths.Select(m => m.Area)).SelectMany(Gates).ToList();
         layout.Fences.AddRange(railings);
         foreach (var s in layout.Sections)
             s.Pieces.RemoveAll(p => Catalog.Kind(p.Name) is "tree" or "crown" && railings.Exists(r =>
@@ -671,6 +715,24 @@ public sealed class RegionBuilder
                 double x = p.X - r.X0 - dx * t, y = p.Y - r.Y0 - dy * t;
                 return x * x + y * y < .5 * .5;
             }));
+    }
+
+    /// <summary>What is left of a railing where a railway over the land runs through it.</summary>
+    IEnumerable<Fence> Gates(Fence r)
+    {
+        const double step = .1, beside = .5;
+        double length = Math.Sqrt((r.X1 - r.X0) * (r.X1 - r.X0) + (r.Y1 - r.Y0) * (r.Y1 - r.Y0));
+        int n = Math.Max((int)Math.Ceiling(length / step), 1);
+        (double X, double Y) At(int i) => (r.X0 + (r.X1 - r.X0) * i / n, r.Y0 + (r.Y1 - r.Y0) * i / n);
+        bool On(int i) => At(i) is var (x, y) && _region.Rails.Exists(l => l.Line.Locate(x, y, out double s, out double off) && Math.Abs(off) < l.Bed.HalfAt(s) + beside && l.Over.Kind(s) != "tunnel");
+        for (int i = 0; i <= n; i++)
+        {
+            if (On(i)) continue;
+            int from = i;
+            while (i < n && !On(i + 1)) i++;
+            if (from == 0 && i == n) yield return r;
+            else if ((i - from) * length / n > .5) yield return r with { X0 = At(from).X, Y0 = At(from).Y, X1 = At(i).X, Y1 = At(i).Y };
+        }
     }
 
     /// <summary>What is left of a line of paint outside of a turned rectangle.</summary>

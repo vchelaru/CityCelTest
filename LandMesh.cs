@@ -567,15 +567,7 @@ public sealed partial class CityMesh
         foreach (var f in _region.Freeways)
         {
             _over = f.Over;
-            // the places where its pieces end: closer in a bend, so that no line on it has a corner
-            var ends = new List<double> { 0 };
-            while (ends[^1] < f.Line.Length)
-            {
-                double at = ends[^1], most = Piece;
-                while (most > 1 && f.Line.Way(at) is var a && f.Line.Way(Math.Min(at + most, f.Line.Length)) is var b && Math.Abs(a.X * b.Y - a.Y * b.X) * most / 8 > .012) most *= .8;
-                ends.Add(at + most);
-            }
-            var cuts = ends.Concat(f.Over!.Portals.Select(p => p.S)).Order().ToArray();         // what lies beside it changes at the mouth of a tunnel
+            var cuts = Cuts(f);
             var sections = new List<int>();
             int before = 0;
             for (double from = 0; from < f.Line.Length; from += Chunk)
@@ -650,6 +642,19 @@ public sealed partial class CityMesh
         foreach (var step in Take(graphics)) yield return step;
     }
 
+    /// <summary>The places where the pieces of a road end: closer in a bend, so that no line on it has a corner, and at the mouth of a tunnel, where what lies beside it changes.</summary>
+    static double[] Cuts(Freeway f)
+    {
+        var ends = new List<double> { 0 };
+        while (ends[^1] < f.Line.Length)
+        {
+            double at = ends[^1], most = Piece;
+            while (most > 1 && f.Line.Way(at) is var a && f.Line.Way(Math.Min(at + most, f.Line.Length)) is var b && Math.Abs(a.X * b.Y - a.Y * b.X) * most / 8 > .012) most *= .8;
+            ends.Add(at + most);
+        }
+        return ends.Concat(f.Over!.Portals.Select(p => p.S)).Order().ToArray();
+    }
+
     static Vector3 On(Freeway f, double s, double off, float up) => f.Line.At(s, off) is var (x, y) ? new((float)x, (float)y, (float)f.Z(s) + up) : default;
     void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, string color, float lift = 0) => Face(a, b, c, d, Vector3.Normalize(Vector3.Cross(c - a, d - b)), color, lift);
     void Both(Vector3 a, Vector3 b, Vector3 c, Vector3 d, string color) { Quad(a, b, c, d, color); Quad(b, a, d, c, color); }
@@ -662,7 +667,7 @@ public sealed partial class CityMesh
     public IEnumerable<CelModel?> Alongside(ToGraphics? graphics)
     {
         const double chunk = 480, step = 8;
-        foreach (var f in _region.Freeways)
+        foreach (var f in _region.Ways)
         {
             _over = f.Over;
             // so many pieces are a model: its corners count from its middle, and 1 km from there a float still has steps of 0.06 mm
@@ -704,7 +709,7 @@ public sealed partial class CityMesh
                 if (++pieces % together == 0) foreach (var made in Model()) yield return made;
             }
             foreach (var made in Model()) yield return made;
-            Great(f);
+            if (f.Rail == null) Great(f);
             foreach (var made in Piece()) yield return made;
             foreach (var made in Model()) yield return made;
         }

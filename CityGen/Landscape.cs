@@ -47,6 +47,13 @@ public sealed class Profile
         return best;
     }
 
+    /// <summary>The same heights, with a bridge from the one place to the other where the road was on the ground, and as long as that before and after it.</summary>
+    public Profile Bridged(double from, double to)
+    {
+        var s = _s.Concat([from, to]).Where(v => v > 0 && v < _s[^1]).Append(0).Append(_s[^1]).Distinct().Order().ToArray();
+        return new(s, Array.ConvertAll(s, v => At(v).Z), Array.ConvertAll(s, v => Kind(v) is "" && v >= from && v < to ? "bridge" : Kind(v)));
+    }
+
     /// <summary>The places where a tunnel begins or ends, and whether it lies ahead of there.</summary>
     public (double S, bool Ahead)[] Portals { get; }
 }
@@ -151,7 +158,7 @@ public sealed class Landscape(Land land)
 public sealed class LandGround(Region region)
 {
     readonly Land _land = region.Plan.Land!.Land;
-    readonly Freeway[] _roads = region.Freeways.ToArray();
+    readonly Freeway[] _roads = region.Ways.ToArray();
     readonly List<Land.Stand> _stands = region.Stands;
     readonly (Rect At, double Rise)[] _towns = region.Hubs.Select(h => (h.Bounds, h.Rise)).ToArray();
     public Rect Bounds => _land.Bounds;
@@ -167,9 +174,9 @@ public sealed class LandGround(Region region)
     /// <summary>How far from the edge of a road's strip its bank can reach before it runs out into the land (Roadside).</summary>
     static double Far(double strip) => Curve.Reach - 12 - strip;
     /// <summary>Of each narrow road, by meter, right and left: 0 where a car can leave it, up to 1 at 8 m from there behind a rail.</summary>
-    readonly float[][,] _held = region.Freeways.Select(f =>
+    readonly float[][,] _held = region.Ways.Select(f =>
     {
-        int n = f.Narrow ? (int)Math.Ceiling(f.Line.Length) + 1 : 0;
+        int n = f.Narrow && f.Rail == null ? (int)Math.Ceiling(f.Line.Length) + 1 : 0;
         var held = new float[n, 2];
         foreach (var r in region.Land.Rails.Where(r => f.Narrow && r.Line == f.Line && r.Kind != "barrier"))
             for (int i = (int)Math.Ceiling(r.S0); i <= r.S1 && i < n; i++) held[i, r.Off0 > 0 ? 1 : 0] = 1;
@@ -188,11 +195,11 @@ public sealed class LandGround(Region region)
         return Math.Min(beside, Eased) * slope + Math.Max(beside - Eased, 0) * beyond;
     }
 
-    /// <summary>1 behind a rail, and 0 from 8 m before and after it on, where a car can leave the road. A freeway has rails all along.</summary>
+    /// <summary>1 behind a rail, and 0 from 8 m before and after it on, where a car can leave the road. A freeway has rails all along, and the bed of a railway none.</summary>
     double Railed(int road, double s, double off)
     {
         var held = _held[road];
-        if (held.Length == 0) return 1;
+        if (held.Length == 0) return _roads[road].Rail != null ? 0 : 1;
         int i = Math.Min((int)s, held.GetLength(0) - 2), side = off > 0 ? 1 : 0;
         return Math.Min(held[i, side], held[i + 1, side]);
     }
@@ -386,7 +393,7 @@ public sealed class LandGround(Region region)
     }
     const double Under = .25;
 
-    readonly Freeway[] _tunnels = region.Freeways.Where(f => f.Over?.Portals.Length > 0).ToArray();
+    readonly Freeway[] _tunnels = region.Ways.Where(f => f.Over?.Portals.Length > 0).ToArray();
 
     /// <summary>
     /// How far down a wall below the ground may go between two places: to just over the ceiling of a tunnel below it, and anywhere else as far as it likes.
