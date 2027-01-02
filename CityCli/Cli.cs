@@ -9,6 +9,7 @@ static class Cli
     {
         ["check"] = CheckCommand.Run,
         ["tight"] = TightCommand.Run,
+        ["rails"] = RailsCommand.Run,
         ["review"] = ReviewCommand.Run,
         ["map"] = MapCommand.Run,
         ["shot"] = ShotCommand.Run,

@@ -19,6 +19,20 @@ public class RailTimesTests
     /// <summary>Where a train begins and ends on the line, by its middle.</summary>
     static (double From, double To) Body(RailTimes times, int train, double t) => times.At(train, t).S is var s && times.Trains[train].Kind.Length / 2 is var half ? (s - half, s + half) : default;
 
+    /// <summary>The way that the report names as the one to shorten takes the whole pulse at full speed, and a train of that kind runs it from one pulse to the next.</summary>
+    [Theory]
+    [InlineData("loop"), InlineData("ends")]
+    public void The_slowest_way_is_the_one_that_sets_the_pulse(string which)
+    {
+        var times = Of(which).Times!;
+        var (from, to, kind, seconds) = times.Longest();
+        Assert.Equal(times.Pulse, Math.Ceiling(seconds - 1e-6));
+        var line = Of(which);
+        bool Near(double a, double b) => Math.Abs(line.Within(a) - line.Within(b)) < .1;
+        Assert.Contains(Enumerable.Range(0, (int)Math.Round(times.Period / times.Pulse)), k => Enumerable.Range(0, times.Trains.Count).Any(t => times.Trains[t].Kind == kind
+            && Near(times.At(t, k * times.Pulse + 1e-3).S, from) && Near(times.At(t, (k + 1) * times.Pulse - 1e-3).S, to)));
+    }
+
     /// <summary>Every frame and every step of the physics asks for each car of each train, so what that leaves for the collector adds up to a pause.</summary>
     [Theory]
     [InlineData("loop"), InlineData("ends")]

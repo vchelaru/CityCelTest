@@ -48,6 +48,8 @@ public sealed class RailTimes
     readonly List<Place> _places = new();
     readonly Dictionary<(TrainKind, int From, int Dir), Run> _runs = new();
     readonly double _longest;
+    (TrainKind Kind, int From, int Dir) _slowest;
+    double _needs;
     public readonly List<Train> Trains = new();
 
     /// <summary>Seconds from one pulse to the next, and until every train is again where it was.</summary>
@@ -192,7 +194,9 @@ public sealed class RailTimes
         foreach (var t in Trains)
             for (int i = 0; i < Around; i++) if (Where(t, i) is var (from, dir) && !all.Contains((t.Kind, from, dir))) all.Add((t.Kind, from, dir));
         double[] needs = Beside.Each(all.Count, i => Way(all[i].Kind, all[i].From, all[i].Dir, 1).Needs).ToArray();
-        Pulse = Math.Ceiling(needs.Max() - 1e-6);
+        _needs = needs.Max();
+        _slowest = all[Array.IndexOf(needs, _needs)];         // now, because all others go slower from here on, until they take as long
+        Pulse = Math.Ceiling(_needs - 1e-6);
         for (int i = 0; i < all.Count; i++)
         {
             var (kind, from, dir) = all[i];
@@ -354,7 +358,7 @@ public sealed class RailTimes
     /// <summary>The way between two places that makes the pulse as long as it is: where the line has to get faster or another double part has to lie, for trains to come more often.</summary>
     public (double From, double To, TrainKind Kind, double Seconds) Longest()
     {
-        var ((kind, _, _), run) = _runs.MaxBy(r => r.Value.T[^1] - r.Value.T[0]);
-        return (_line.Within(run.S[0]), _line.Within(run.S[^1]), kind, run.T[^1] - run.T[0]);
+        var run = _runs[_slowest];
+        return (_line.Within(run.S[0]), _line.Within(run.S[^1]), _slowest.Kind, _needs);
     }
 }

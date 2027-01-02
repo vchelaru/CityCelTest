@@ -5,7 +5,9 @@ public readonly record struct Warning(int Lit, double Down)
 {
     const double Blinks = 15, Falls = 4, Falling = 5, Rises = 1, Rising = 4, Beat = .5;       // s: lamps before the train, barriers after the lamps; and after the train
     /// <summary>s: from so long before a train comes until so long after it has left, it shows something.</summary>
-    internal const double Before = Blinks, After = Rises + Rising;
+    public const double Before = Blinks, After = Rises + Rising;
+    /// <summary>s: from so long before a train comes its barriers are down.</summary>
+    public const double Closed = Blinks - Falls - Falling;
 
     /// <summary>At t, for a train that is on the crossing from the one time to the other.</summary>
     internal static Warning Of(double t, double from, double to)

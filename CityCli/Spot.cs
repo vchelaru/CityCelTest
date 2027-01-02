@@ -54,8 +54,23 @@ static class Spot
         }
         if (names.Length == 1 && region.Rails.Find(r => r.Plan.Name == names[0]) is { } rail)
         {
+            if (w.Length is 3 or 4 && w[1] == "at" && (w.Length == 3 || w[3] == "back"))
+            {
+                double s = Number(w[2]);
+                if (s < 0 || s > rail.Length) throw Bad($"{names[0]} is {rail.Length:0} m long");
+                int on = w.Length == 3 ? 1 : -1;
+                var d = rail.Line.Way(s);
+                d = (d.X * on, d.Y * on);
+                // on the track that trains take this way
+                var (eyeX, eyeY, eyeZ) = rail.At(s - 6 * on, on);
+                var (toX, toY, toZ) = rail.At(s + 30 * on, on);
+                if (!above) return From(eyeX, eyeY, eyeZ + 3.2, toX, toY, toZ + 1.5);
+                var (mx, my, mz) = rail.At(s, 0);
+                var over = Above(mx, my, d);
+                return Up(over, OverLand.Above(region, mz, over.Eye!.Value, over.Target));
+            }
             if (rail.Times is not { } times) throw Bad($"{names[0]} has no trains: give its line trains=local");
-            if (w.Length != 5 || w[1] != "train" || w[3] != "at" || !int.TryParse(w[2], out int n) || n < 1 || n > times.Trains.Count || above) throw Bad($"write it as {names[0]} train <1 to {times.Trains.Count}> at <seconds>");
+            if (w.Length != 5 || w[1] != "train" || w[3] != "at" || !int.TryParse(w[2], out int n) || n < 1 || n > times.Trains.Count || above) throw Bad($"write it as {names[0]} at <meters> [back] [from above], or {names[0]} train <1 to {times.Trains.Count}> at <seconds>");
             // from before it, on its left, a little higher than it is
             double seconds = Number(w[4]), half = times.Trains[n - 1].Kind.Length / 2;
             var (mid, _, dir) = times.At(n - 1, seconds);

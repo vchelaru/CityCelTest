@@ -7,7 +7,7 @@ namespace CityGen;
 public static class LandRailway
 {
     const double Step = 5, Lead = 20, Away = 120;                                    // between two points of the line; straight at both ends of a stretch; how far from a crossing that can't be the next one is looked for
-    static readonly double[] Radii = [1200, 900, 700, 600, 500, 400, 350, 300, 250, 200, RailRules.Radius];
+    static readonly double[] Radii = [1200, 900, 700, 600, 500, 400, 350, 300, 250, 200, RailRules.Radius, 130];          // and last the one that the plan asks for
 
     /// <summary>The end of something that is there already, and the way that the line runs on from it or comes to it.</summary>
     readonly record struct Anchor(Spot At, Spot Way);
@@ -282,15 +282,15 @@ public static class LandRailway
         var legs = new double[n, n];
         Parallel.For(0, n, a => { for (int b = 0; b < n; b++) legs[a, b] = b > a && (corners[b].Rough > corners[a].Rough || a < first && b >= inner) ? Leg(a, b) : double.PositiveInfinity; });
 
+        var radii = Radii.Where(r => r > plan.Radius).Append(plan.Radius).ToArray();
         // the widest bend at a corner with this much straight on both sides, and what it costs
         (double Radius, double Cost) Bend(Spot into, Spot on, double room)
         {
             double turn = Math.Abs(Math.Atan2(into.X * on.Y - into.Y * on.X, into.X * on.X + into.Y * on.Y));
             if (turn < 1e-6) return (double.PositiveInfinity, 0);
             if (turn > 2.1) return (0, double.PositiveInfinity);
-            foreach (double r in Radii)
+            foreach (double r in radii)
             {
-                if (r < plan.Radius) break;
                 var shape = new Shape(turn, r, plan.Speed);
                 if (shape.Arc < 0 || shape.Tangent > room || r * (1 / Math.Cos(turn / 2) - 1) > 60) continue;
                 return (r, 60 + 200 * turn * turn + 500 * Math.Max(400 / r - 1, 0));

@@ -33,6 +33,8 @@ public static class RailRules
     public const double Under = Landscape.Room, Over = 6.2;
     /// <summary>At grade only from this angle on (40).</summary>
     public const double Angle = 45;
+    /// <summary>s before a train comes: the lamps of a crossing at least, and its barriers down at least (62). The crossings of the game are faster, see Warning.</summary>
+    public const double Lamps = 20, Barriers = 15;
 
     /// <summary>km/h that a bend allows with the most cant.</summary>
     public static double SpeedIn(double radius) => Math.Sqrt(127 * radius * (Cant + Missing) / Gauge);
