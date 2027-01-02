@@ -1217,7 +1217,7 @@ public sealed partial class CityGame : Game, ITogether
 
     void Orbit(float seconds)
     {
-        if (_flight is not { } f) { _orbit.Turn(_near, _car.State.Position, _car.Motion.Velocity, Back, _car.Values, seconds); return; }
+        if (_flight is not { } f) { _orbit.Turn(_near, _car.State.Position, _car.Motion.Velocity, Back, _car.Values, seconds, _swing.Aside); return; }
         _planeCamera.Turn(_near, _car.State.Position, _rise.Z, f.Gone ? default : PlaneNow.Velocity, Back, PlaneDistance, PlaneHigh, SlopeSeen, seconds);
     }
 
@@ -1232,10 +1232,12 @@ public sealed partial class CityGame : Game, ITogether
         float slope = SlopeSeen;
         var back = Back;
         var ahead = s.Position - back * (distance / 2);
-        var (eye, moved) = Flies ? _planeCamera.Eye(s.Position, _rise.Z, back, distance, up, slope) : _near.Eye(s.Position, _rise.Z, s.Heading, back, distance, up, slope, _orbit.Angle, _orbit.Below, _orbit.Late);
+        float aside = Flies ? 0 : _swing.Aside;                   // the plane has a camera of its own
+        var (eye, moved) = Flies ? _planeCamera.Eye(s.Position, _rise.Z, back, distance, up, slope) : _near.Eye(s.Position, _rise.Z, s.Heading, back, distance, up, slope, _orbit.Angle, _orbit.Below, _orbit.Late, aside);
         _ride.Eye(new(eye.X - s.Position.X, eye.Y - s.Position.Y, eye.Z - s.Height));
         var size = GraphicsDevice.PresentationParameters;
-        var (target, lens) = CameraAim.At(eye, new(ahead, _rise.Z + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, length, width, roof, (float)size.BackBufferWidth / size.BackBufferHeight);
+        var (target, lens) = CameraAim.At(eye, new(ahead, _rise.Z + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, length, width, roof, (float)size.BackBufferWidth / size.BackBufferHeight, aside, new(s.Position + back * distance, _rise.Z + up - slope * distance));
+        _ride.Held(moved, Flies ? 0 : _orbit.Angle, eye, target);
         if (_tilt.Angle != 0)                                       // around the eye, which stays outside the car and over the ground
         {
             float dx = target.X - eye.X, dy = target.Y - eye.Y, flat = MathF.Max(MathF.Sqrt(dx * dx + dy * dy), 1e-3f);

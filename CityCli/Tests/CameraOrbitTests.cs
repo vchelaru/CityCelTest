@@ -25,10 +25,12 @@ public class CameraOrbitTests(ITestOutputHelper output)
     static (Vector3 Eye, Vector3 Target, float Lens, float Z) Look(World world, CameraOrbit orbit, Vector2 at, float heading, float swing, CarValues car, float seconds, Vector2 velocity = default)
     {
         var back = -Way(heading + swing);
-        orbit.Turn(world, at, velocity, back, car, seconds);
+        float aside = CameraSwing.AsideAt(swing);
+        orbit.Turn(world, at, velocity, back, car, seconds, aside);
         float z = world.StreetAt(at);
-        var (eye, moved) = world.Eye(at, z, heading, back, car.CameraDistance, car.CameraHeight, 0, orbit.Angle, orbit.Below, orbit.Late);
-        var (target, lens) = CameraAim.At(eye, new(at - back * (car.CameraDistance / 2), z + car.CameraHeight * .46f), moved, new(at, z), heading, car.Length, car.Width, car.RoofHeight, Aspect);
+        var (eye, moved) = world.Eye(at, z, heading, back, car.CameraDistance, car.CameraHeight, 0, orbit.Angle, orbit.Below, orbit.Late, aside);
+        var (target, lens) = CameraAim.At(eye, new(at - back * (car.CameraDistance / 2), z + car.CameraHeight * .46f), moved, new(at, z), heading, car.Length, car.Width, car.RoofHeight, Aspect,
+            aside, new(at + back * car.CameraDistance, z + car.CameraHeight));
         return (eye, target, lens, z);
     }
 
@@ -85,8 +87,9 @@ public class CameraOrbitTests(ITestOutputHelper output)
                                 var (eye, target, lens, z) = Look(world, new(), at, heading, swing, car, float.PositiveInfinity);
                                 string where = $"at {at}, turned {t * 15}, looking {swing:0.0}, camera {car.CameraHeight}: eye {eye - new Vector3(at, z)}";
                                 Vector2 flat = new(eye.X, eye.Y);
+                                float aside = CameraSwing.AsideAt(swing);          // to a side the eye comes closer and looks along the road, see SideLookTests
                                 Interlocked.Increment(ref n);
-                                if (Vector2.Distance(flat, at) < .79f) { Interlocked.Increment(ref close); wrong.Add("too close " + where); }
+                                if (Vector2.Distance(flat, at) < .79f && aside == 0) { Interlocked.Increment(ref close); wrong.Add("too close " + where); }
                                 if (world.Clear(flat, 1) < .44f) wrong.Add("in the wall " + where);
                                 if (world.Clear(flat, 3) < 1.6f && eye.Z - z > Headroom(world, flat) + .01f) wrong.Add("in the eaves " + where);
                                 if (!world.Sees(flat, at)) wrong.Add("hidden " + where);
@@ -95,7 +98,7 @@ public class CameraOrbitTests(ITestOutputHelper output)
                                 var up = Vector3.Cross(right, way);
                                 float fills = Corners(at, z, heading, car).Max(p => (p - eye) is var d && Vector3.Dot(d, way) is > .1f and var deep ? Math.Max(MathF.Abs(Vector3.Dot(d, right)), MathF.Abs(Vector3.Dot(d, up)) * Aspect) / deep / lens : 99);
                                 // where nothing is in the way the picture is as it always was
-                                if (fills > 1.17f) wrong.Add($"reaches to {fills:0.00} of the picture " + where);
+                                if (fills > 1.17f && aside == 0) wrong.Add($"reaches to {fills:0.00} of the picture " + where);
                             }
                         }
                     }

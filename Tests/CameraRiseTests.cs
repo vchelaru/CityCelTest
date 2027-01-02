@@ -69,14 +69,15 @@ public class CameraRiseTests(ITestOutputHelper output)
         {
             ride.Looks(i == 5 ? .052f : 0, Wheels(Surface.Road, i < 3 ? 0 : 1, 0, 0, 0));
             ride.Eye(new(6, 0, i == 7 ? 2.53f : 2.5f));
+            ride.Held(i == 2 ? 1.5f : 0, i == 4 ? -.5f : 0, new(6, 0, 2.5f), new(i == 6 ? 5 : -3, 0, 1.15f));
         }
-        Assert.Equal(" eye=3.0 look=5.2 hops=3/10 lost=25", ride.Line());
+        Assert.Equal(" eye=3.0 look=5.2 hops=3/10 lost=25 moved=1.5 around=29 down=53", ride.Line());
 
         // the next ten seconds begin anew, and being placed somewhere is no jerk
         ride.Eye(new(6, 0, 2.5f));
         ride.Placed();
         ride.Eye(new(60, 0, 2.5f));
         ride.Looks(1, Wheels(Surface.Road, 1, 1, 1, 1));
-        Assert.Equal(" eye=0.0 look=0.0 hops=0/1 lost=0", ride.Line());
+        Assert.Equal(" eye=0.0 look=0.0 hops=0/1 lost=0 moved=0.0 around=0 down=0", ride.Line());
     }
 }
