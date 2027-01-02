@@ -55,6 +55,7 @@ public sealed partial class Car
         Lie(0, 0);
         Array.Fill(_wheels, by.Height);
         Array.Clear(_contacts);
+        (Scrape, _fall) = (null, default);              // what the car did in its last step is over
         if (Things is { } things)
         {
             var hitter = Hitter();                      // what lies around gives way. It doesn't feel it

@@ -19,14 +19,17 @@ public sealed partial class CityGame
     internal static bool Braking(DriverInput input, float speed) => input.Stop && MathF.Abs(speed) > .3f || input.Throttle < 0 && speed > .5f || input.Throttle > 0 && speed < -.5f;
 
     /// <summary>For tests too: the tail lamps of the driven car shine now. Those of a wreck are dark.</summary>
-    internal bool BrakesLit => _braking && !IsWreck(Me);
+    internal bool BrakesLit => _braking && !IsWreck(Me) && !HidesCar;
 
     /// <summary>For tests: the side on which the driven car blinks, 1 left and -1 right, and what the dashboard shows of it at this moment.</summary>
     internal int Signal => _signal.Side;
+    /// <summary>For tests: a blinker is in the picture at this moment.</summary>
+    internal bool BlinkerDrawn => _scene.Signal is { } lamp && lamp.Places[0].Place.Z > -1000;
     internal string SignalShown => _dashboard.SignalShown;
 
     void StepSignal(bool left, bool right, float steer, float seconds)
     {
+        if (Flies) return;                                              // that of the car stays as it was left
         if (_signal.Step(left, right, steer, seconds, _car.State.Heading)) Session?.Note($"signal side={_signal.Side} by={_signal.By}");
     }
 

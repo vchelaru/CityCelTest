@@ -53,6 +53,8 @@ public sealed partial class CityGame
     /// <summary>For tests: ms and frames that the search for its place took, m free ahead of it, and m from the car.</summary>
     internal (double Took, int Frames, float Free, float Away) PlaneFound;
     PlaneState PlaneNow => _flight!.Plane.At(_car.Share);
+    /// <summary>m above the sea, of the wheels, for the dial: in level flight it stays, whatever the land below does.</summary>
+    internal float PlaneOverSea => _flight is { } f ? PlaneNow.Height - f.Plane.Stands : 0;
     /// <summary>m above the ground, of the wheels.</summary>
     internal float PlaneHeight => _flight is { } f ? Math.Max(PlaneNow.Height - f.Plane.Stands - f.Plane.Below.Height, 0) : 0;
 
@@ -97,6 +99,9 @@ public sealed partial class CityGame
         }
         var left = _car.Latest;
         ShowCars(false);
+        // a hit that isn't shown yet is the car's: what falls off lies beside it and not below the plane
+        Finish();
+        if (_hits.Count > 0) { Dress(); Finish(); }
         _flight = new(new(PlaneValues.Cessna172, _car.World)) { CarLeft = (left.InWorld, left.Heading, left.Height) };
         StandPlane((found.Position + (origin - _origin), found.Heading, found.Height));
         _car.Carried = Carry;
@@ -229,7 +234,7 @@ public sealed partial class CityGame
         return new(now.Position, now.Origin, now.Height - plane.Stands, now.Heading, f.Gone ? default : now.Velocity, f.Gone ? 0 : Flat3.Transform(now.Turning, now.Attitude).Z);
     }
 
-    void Crash(float left, string how)
+    internal void Crash(float left, string how)
     {
         _flight!.Darkens = 1 / Math.Max(left - BlackBefore, .05f);
         var s = _flight.Plane.Latest;

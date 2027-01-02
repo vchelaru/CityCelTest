@@ -751,6 +751,7 @@ public sealed partial class CityGame : Game, ITogether
         _put++;
         _car.Place(position, heading, height);
         FromOthers();
+        _signal.Placed(_car.State.Heading);
         _swing.Ahead();
         _rear.Away();
         Recenter();
@@ -1125,7 +1126,7 @@ public sealed partial class CityGame : Game, ITogether
         var body = Put(s, _car.Values, Damaged, _scene.Cars[_driven], NumberOf(own.Body), NumberOf(own.Roof));
         WatchWheels(_wheelWatch, "own", Me, _car.Values, body, Damaged, _scene.Cars[_driven]);
         _blinkClock += seconds;
-        if (_scene.Signal is { } lamp) ShowSignal(lamp, _driven, Damaged, _signal.Lit ? _signal.Side : 0, body);
+        if (_scene.Signal is { } lamp) ShowSignal(lamp, _driven, Damaged, _signal.Lit && !HidesCar ? _signal.Side : 0, body);
         if (_scene.Brake is { } brake)
         {
             var lit = BrakesLit ? Damaged != null ? Damaged.Brakes : Brakes(_driven) : null;
@@ -1331,13 +1332,13 @@ public sealed partial class CityGame : Game, ITogether
             _dashboard.Quest = (_story.Playing != null, _story.Stages);
             _dashboard.Event = InEvent;
             _dashboard.Plane = Flies;
-            if (Flies) _dashboard.Height = PlaneHeight;
+            if (Flies) _dashboard.Height = PlaneOverSea;
             _dashboard.ShowHints = _hints.On;
             _dashboard.Money = _purse.Money;
             _dashboard.Story = _storyMode;
             bool keys = !stage && !Waits && !paused && _drove < Learned;
             TellHints(keys);
-            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit ? _signal.Side : 0);
+            _dashboard.Draw(time, _car.State, _day.Hour, _runs.Active ? 1 : 10, _miniMap, _day.Look, Leads, Line, stage, keys, OnMaps(), Flies ? _flight!.Pilot.Lever : GasShare, _signal.Lit && !Flies ? _signal.Side : 0);
         }
         else if (_flyKeys.All.Visible) Hud.Draw(FlyLayer, picture);
         bool numbers = Stage.Now == null && _runs.Label == null && _loading == null;

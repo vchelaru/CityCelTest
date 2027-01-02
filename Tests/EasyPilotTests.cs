@@ -450,7 +450,7 @@ public class EasyPilotTests(ITestOutputHelper output)
                 {
                     if (hills > 0 && speed < 50 && gas == 0) continue;                  // up a hill without power it gets slow, and then banks less instead of stalling
                     var f = Flying(new Hills(hills, apart), hills + over, speed, new(-60, 0));
-                    var keys = new PlaneKeys { Engine = gas == 1 && !gamepad ? true : null };
+                    var keys = new PlaneKeys { Engine = gas == 1 && !gamepad ? EngineStep.Full : null };
                     (float least, float most) = (9, 0);
                     f.Go(30, p =>
                     {
@@ -458,7 +458,7 @@ public class EasyPilotTests(ITestOutputHelper output)
                         float now = f.Time is > 2 and < 4 or > 8 and < 10 or > 15 and < 25 ? nose : 0;
                         if (gamepad) keys.Pad = new(now, -1, gas, 0);
                         else (keys.Nose, keys.Turn) = (now, -1);
-                        return keys.Next(Rolls(p), (float)Airplane.Step);
+                        return keys.Next(Rolls(p), p.Latest.Velocity.Length(), f.Pilot.Lever, (float)Airplane.Step);
                     });
                     output.WriteLine($"hills {hills}/{apart}, {over} m over them, {speed} m/s, nose {nose}, gas {gas}: bank {least:F2} to {most:F2}");
                     Assert.Null(f.Hit);

@@ -13,8 +13,9 @@ On the ground S brakes too, unless the engine is at full, and then goes back. Ar
 
 - `EasyPilot` turns stick and gas into what the surfaces do: bank and climb from the stick, level and at its height without it, rudder, flaps, no stall, no steep climb, a soft touchdown. On the ground it keeps straight and
   helps the engine with 1.5 m/s² at full gas up to 20 m, fading out at 40 m: the engine alone needs 300 m of rolling, more than most places have. It also helps the brakes after the touchdown. `Tests/EasyPilotTests.cs`
-- A held turn keeps its bank whatever the nose does (#90). Two things took it back: the ground within 8 m under the wheels, as where a hill comes close, and getting slow by pulling. Now the plane keeps about 7 m above the ground in a full turn and, pulled in a turn, stays as fast as the bank needs, so it climbs a little less there. A start, and a landing (brake or engine off), still level the wings near the ground. Without power up a hill it still banks less rather than stall.
+- A held turn keeps its bank whatever the nose does (#90). Two things took it back: the ground within 8 m under the wheels, as where a hill comes close, and getting slow by pulling. Now the plane keeps about 7 m above the ground in a full turn and, pulled in a turn, stays as fast as the bank needs, so it climbs a little less there. A start, and a landing (brake, or engine low or off), still level the wings near the ground. Without power up a hill it still banks less rather than stall.
 - The recording has a line with `~` for each step of the plane: the keys, the gamepad, what the easy flying asks for and the most bank that it allows. When a bank goes back, `turn` says whether the key was let go, and `most` whether the easy flying did it.
+- The dial of the height counts from the sea, so that it stays in level flight over mountains. Landing and everything else use the height above the ground. The dial ends at 500 m, and over that the needle stays at its end: the highest mountain is 1674 m and the ceiling 4000 m. Another range is not decided yet.
 - `PlaneAhead` flies a copy of the plane 0.75 s ahead. If that hits something at more than 4.5 m/s, the picture goes black before the contact.
 - `PlaneSpot` finds the place where the plane stands once it is chosen: level, in nothing, with up to 400 m free ahead. Close to the car if it can, otherwise on the next field within 700 m.
 - `PlaneCamera` holds the eye behind it. The camera of a car takes every house for higher than itself, and jumped by meters over roofs and between towers (#89). Here only a house that reaches up to the plane brings the eye closer
@@ -23,6 +24,8 @@ On the ground S brakes too, unless the engine is at full, and then goes back. Ar
 - `PlaneLook` draws it: `art/planes.py` makes the six pieces in Blender.
 - Playing together: a plane is a `Pose` like a car, with `Flies` set, and has its player's color. Before a crash `Away` is set while the picture here is still getting dark, so the others see the plane vanish in the air and stand
   again at its place. To their cars it is a body of its own, `Movables.GuestPlane`. `Tests/PlaneOnlineTests.cs`, and three real copies with `python3 Tests/together.py FOLDER 1.1 --plane`.
+- The plane takes nothing over from the car: no steam or fire of a damaged one, no blinker, brake lamps, sparks or gas. The car comes back as it was left. What is new on a car and is drawn or made where the car is asks `Flies` or `HidesCar`.
+  `CityCli/Tests/FlyTests.cs`, "A_wreck_of_a_car...".
 - While flying, the car is `Carried`: it has no physics and goes along, so loading the land, traffic, weather and map follow the plane without knowing of it.
 - `CityCli/Tests/FlyRun.cs` plays a whole flight with keys and gamepad.
 - The recording has `plane on`, `plane at` (each second), `plane crash` with what it would have hit, `plane again` and `plane off`.
