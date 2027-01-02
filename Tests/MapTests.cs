@@ -191,6 +191,25 @@ public class MapTests
         });
     }
 
+    /// <summary>
+    /// Story Mode leaves the player at home beside Aunt Mari's without money, a free repair or another car, so each kind of shop has one of talks/places.txt a short drive
+    /// from that parking spot: 600 m by road, which stays inside her town.
+    /// </summary>
+    [Theory]
+    [InlineData("gas_station")]
+    [InlineData("paint_shop")]
+    [InlineData("repair_shop")]
+    [InlineData("mod_shop")]
+    public void Each_kind_of_shop_is_a_short_drive_from_the_home_of_the_story(string kind)
+    {
+        var plan = RegionTests.Region.Plan;
+        var home = plan.Hubs.SelectMany(StoryPlaces.Named).Single(p => p.Name == "aunts_parking");
+        var route = new Traffic.Route(RoadMapTests.Map);
+        var ways = Recording.Read("talks", "places.txt").ReplaceLineEndings("\n").Split("\n\n").Where(b => b.Contains($"\n  opens {kind}"))
+            .Select(b => route.Meters(home.Stop, home.Front, StoryPlaces.Find(plan, System.Text.RegularExpressions.Regex.Match(b, @"(?m)^  place (.+)$").Groups[1].Value)!.Value)).ToArray();
+        Assert.True(ways.Length > 0 && ways.Min() < 600, $"{kind}: {string.Join(", ", ways.Select(w => $"{w:0} m"))}");
+    }
+
     [Fact]
     public void A_click_near_a_town_street_a_freeway_or_nothing_ends_in_a_lane()
     {

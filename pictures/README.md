@@ -2,7 +2,19 @@
 
 Click a topic to see all its pictures, newest first.
 
-[Roads](roads.md) · [Cars](cars.md) · [Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Planes](planes.md) · [Wrecks and damage](wrecks-and-damage.md) · [Night](night.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Multiplayer](multiplayer.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Towns](towns.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Light and shadow](light-and-shadow.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+[Multiplayer](multiplayer.md) · [Light and shadow](light-and-shadow.md) · [Towns](towns.md) · [Roads](roads.md) · [Cars](cars.md) · [Maps and interface](maps-and-interface.md) · [Quests](quests.md) · [Planes](planes.md) · [Wrecks and damage](wrecks-and-damage.md) · [Night](night.md) · [Sharpness](sharpness.md) · [Race](race.md) · [Marks](marks.md) · [Hail ground](hail-ground.md) · [Opening](opening.md) · [Places](places.md) · [Web version](web-version.md) · [Derby](derby.md) · [Ram bars](ram-bars.md) · [Watase](watase.md) · [Far models](far-models.md) · [New buildings](new-buildings.md) · [Story](story.md) · [Performance](performance.md) · [Playground](playground.md) · [Health bars](health-bars.md) · [Arc driver](arc-driver.md) · [Smoke and steam](smoke-and-steam.md) · [Homes](homes.md) · [Flicker](flicker.md) · [Clouds](clouds.md) · [Rain](rain.md) · [Sun and sky](sun-and-sky.md) · [Trees and ground](trees-and-ground.md) · [Water](water.md) · [Mountains and land](mountains-and-land.md) · [People](people.md) · [Traffic](traffic.md) · [Countryside](countryside.md)
+
+## [Multiplayer](multiplayer.md)
+
+<a href="multiplayer.md"><img src="2027-01-01-multiplayer/note-host.jpg" width="360" alt="Proposal, not in the game yet: the host reads this when somebody with another version comes in"></a>
+
+## [Light and shadow](light-and-shadow.md)
+
+<a href="light-and-shadow.md"><img src="2027-01-01-light-and-shadow/headlights-rounded-top.jpg" width="360" alt="Proposal, not in the game yet: the light of the headlights has a rounded top on a wall and on a road that rises. Left before, right after"></a>
+
+## [Towns](towns.md)
+
+<a href="towns.md"><img src="2027-01-01-towns/paint-shop-watase-proposed.jpg" width="360" alt="Proposed: Sumi&#x27;s Paint Shop at the white storehouse on Kaido_nishi in Watase"></a>
 
 ## [Roads](roads.md)
 
@@ -44,10 +56,6 @@ Click a topic to see all its pictures, newest first.
 
 <a href="marks.md"><img src="2027-01-01-marks/mark-note-sheet.jpg" width="360" alt="After Z a button under &#x27;Marked N&#x27; offers a note: keyboard, mouse over it, gamepad, and the box it opens with OK and Cancel or with letters for the gamepad"></a>
 
-## [Multiplayer](multiplayer.md)
-
-<a href="multiplayer.md"><img src="2027-01-01-multiplayer/six-players.jpg" width="360" alt="Six players in one game, each car in its own color (red, teal, yellow, blue, white, black), with names and health bars; seen from the blue car"></a>
-
 ## [Hail ground](hail-ground.md)
 
 <a href="hail-ground.md"><img src="2027-01-01-hail-ground/mark113-before-after.jpg" width="360" alt="Mark 113: hail lying in the evening, the mountains 3 to 9 km away were full of white dots (top), now only the ground near the eye has grains (bottom)"></a>
@@ -55,10 +63,6 @@ Click a topic to see all its pictures, newest first.
 ## [Opening](opening.md)
 
 <a href="opening.md"><img src="2027-01-01-opening/aunt-arrival-dusk.jpg" width="360" alt="The road to Aunt Mari&#x27;s: leaving at 17:00, arriving in the dusk at 18:30"></a>
-
-## [Towns](towns.md)
-
-<a href="towns.md"><img src="2027-01-01-towns/repair-shop-watase-stop.jpg" width="360" alt="Repair shop in Watase: the stop before the metal workshop across from the scrap yard (place repair_shop_watase)"></a>
 
 ## [Places](places.md)
 
@@ -115,10 +119,6 @@ Click a topic to see all its pictures, newest first.
 ## [Homes](homes.md)
 
 <a href="homes.md"><img src="2026-12-31-homes/honmachi-1.jpg" width="360" alt="Honmachi in Jokamachi before and after: old houses no longer in one line, and a gap with a car"></a>
-
-## [Light and shadow](light-and-shadow.md)
-
-<a href="light-and-shadow.md"><img src="2026-12-31-light-and-shadow/mark84-before-after.jpg" width="360" alt="Mark 84: woods beyond the end of the shadow maps no longer go dark in a patch that turns with the camera"></a>
 
 ## [Flicker](flicker.md)
 

@@ -361,7 +361,7 @@ public sealed record SmallPicture(RenderTarget2D Into, Action<Texture2D> Finish,
 public sealed class CelRenderer : IDisposable
 {
     public const int CascadeCount = 4;
-    const int ShadowSize = 2048;
+    internal const int ShadowSize = 2048;
     public const float Near = .3f;
     internal const float DepthStart = 4;              // where depth begins at the latest
     /// <summary>The picture has so many times the size of the window, on top of MSAA. Twice keeps thin road lines whole far away.</summary>
