@@ -5,13 +5,15 @@ namespace CityCli.Tests;
 /// <summary>A job that repeats, in a made-up town: nothing in the game knows the tofu shop. The order "job" plays it with the real keys and then with the gamepad.</summary>
 public class JobRunTests(Xunit.Abstractions.ITestOutputHelper output)
 {
-    internal static Folder Town()
+    /// <summary>places: more of them, each a line of the plan.</summary>
+    internal static Folder Town(string places = "")
     {
         var f = new Folder(Folder.Plan[..Folder.Plan.IndexOf("hub Beta")] + """
             place flowers on Side at 20 west
             place inn on Back at 100 north
             place cafe on Back at 20 north
-            """);
+
+            """ + places);
         f.Write("talks/flowers.txt", """
             talk sweeping
             Mika: We're closed. Come back in the morning!
@@ -81,5 +83,74 @@ public class JobRunTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Contains("damage 39 %, with the money for the repair: begins", told.Text);
         Assert.Contains("damage 40 %, without the money for the repair: refused: Not in that car!", told.Text);
         Assert.DoesNotContain("no spot starts it", f.Run("talk").Text);
+    }
+
+    /// <summary>Issue 112: a count of deliveries, a row that is said once, the paint of the car, a hiring that a car in that paint skips, and the second shop on the map once it was named.</summary>
+    [Fact]
+    public void Ten_deliveries_bring_a_hint_once_and_a_second_job_that_wants_the_car_in_its_paint()
+    {
+        using var f = Town("place pies on Main at 110 north\nplace paint on Back at 60 north\n");
+        f.Write("quests/roses.csv", File.ReadAllText(Path.Combine(f.Root, "quests", "roses.csv")).Replace(",flowers,say,Mika,Take these to {customer}. They pay {pay}.",
+            ",flowers,say once,Mika,times roses from 10: Riku's Pies is looking for drivers.\n,,say once,Mika,times roses from 10: It's on Main.\n,flowers,say,Mika,Take these to {customer}. They pay {pay}."));
+        f.Write("talks/pies.txt", """
+            spot pies
+              place pies
+              radius 6
+              action Deliver pies
+              name Riku's Pies
+              plays pies
+              if hire done
+            spot wanted
+              place pies
+              sign job
+              name Riku's Pies
+              if times roses from 11 and not hire done
+            """);
+        f.Write("quests/hire.csv", """
+            point,place,action,who,details
+            begin,pies,start,,Drivers wanted
+            ,,open,,times roses from 10
+            ,,end if,,the car is Pizza blue: pies
+            ,,say,Riku,Every car of mine is blue. Come back in Pizza blue!
+            go,paint,drive,,To the paint shop
+            ,,end,,
+            """);
+        f.Write("quests/pies.csv", """
+            point,place,action,who,details
+            begin,pies,start,,Pies
+            ,,open,,"after hire, every time"
+            ,,refuse,Riku,the car isn't Pizza blue: That's not my blue.
+            ,inn,customer,,the Old Inn
+            ,cafe,customer,,Cafe Blue
+            ,pies,say once,Riku,That's my blue! The job is yours.
+            ,,say,Riku,A pie for {customer}.
+            go,{customer},drive,,Bring the pie to {customer}
+            there,,say,{customer},Thanks!
+            ,,pay,,by the minute
+            ,,end,,
+            """);
+        var told = f.Draw("hired");
+        output.WriteLine(told.Text);
+        Assert.True(told.Code == 0, told.Text);
+        string Names(string text) => System.Text.RegularExpressions.Regex.Replace(text, "the Old Inn|Cafe Blue", "X");
+        string Pays(string text) => System.Text.RegularExpressions.Regex.Replace(text, @"¥[\d,]+", "¥");
+        const string load = "Mika: Take these to X. They pay ¥.; drive Bring the roses to X", shops = "Mika's Flowers as job", pie = "Riku: A pie for X.; drive Bring the pie to X";
+        Assert.Equal($"""
+            delivery 1: {load}
+            map before delivery 10: {shops}
+            delivery 10: {load}
+            map before delivery 11: {shops}
+            delivery 11: Mika: Riku's Pies is looking for drivers. | Mika: It's on Main. | {load}
+            map before delivery 12: {shops}, Riku's Pies as job
+            delivery 12: {load}
+            done 12 times
+            at the second shop before the hiring: Drivers wanted | [Yes] | [No]
+            the hiring: Riku: Every car of mine is blue. Come back in Pizza blue!; drive To the paint shop
+            map after the hiring: {shops}, Riku's Pies as job
+            in another paint, Plain red: Riku: That's not my blue.; and it is over; done 0 times
+            painted Pizza blue: True, Pizza blue
+            in that paint: Riku: That's my blue! The job is yours. | {pie}; done 1 times
+            in that paint again: {pie}; done 2 times
+            """, Pays(Names(told.Text)));
     }
 }

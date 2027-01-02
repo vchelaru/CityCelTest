@@ -17,6 +17,7 @@ public sealed partial class CityGame
     const float Learned = 6;                 // of them, and the keys of a drive aren't shown any more
     int _keptAt;                             // Story.Changes when the finished quests were last looked at
     string _kept = "";                       // the finished quests of quests/, as they are in the file of KeptSettings
+    string _keptPlayed = "", _keptSaid = ""; // Story.Played and Story.SaidOnce, as they are there
     QuestPlace? _look;
     bool _lookOver;
     (Vector3 Eye, Vector3 Target)? _lookFrom;
@@ -156,7 +157,13 @@ public sealed partial class CityGame
         if (_looked < _lookFor) _looked = Math.Min(_looked + step, _lookFor);
         _story.Step(step);
         if (_questShop && _story.Doing is not SceneActions.Repair) LeaveShop();  // H began its point again
-        if (_story.Changes != _keptAt && (_keptAt = _story.Changes) > 0 && _story.Book.Played.Count > 0 && string.Join(' ', _story.Finished) is var done && done != _kept) KeptSettings.Write(_settings, "finished", _kept = done);
+        if (_story.Changes != _keptAt && (_keptAt = _story.Changes) > 0 && _story.Book.Played.Count > 0)
+        {
+            if (string.Join(' ', _story.Finished) is var done && done != _kept) KeptSettings.Write(_settings, "finished", _kept = done);
+            // how often each job was done and which rows "say once" were said, as the finished quests: lines "played tofu_job 12; pizza_job 3" and "said tofu_job 3fa9c1d2"
+            if (string.Join(';', _story.Played) is var played && played != _keptPlayed) { _keptPlayed = played; CarsKept.Write(_settings, "played", _story.Played); }
+            if (string.Join(';', _story.SaidOnce) is var said && said != _keptSaid) { _keptSaid = said; CarsKept.Write(_settings, "said", _story.SaidOnce); }
+        }
         if (_off && _story.Doing is { Drives: true }) TurnOff(false);
         StepLater();
         _drove = _story.Doing is { Drives: true } ? _drove + (MathF.Abs(_car.State.Speed) > 1 ? step : 0) : 0;

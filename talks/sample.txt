@@ -30,6 +30,8 @@
 #                                    there. A spot that opens a place must have it, and two of a kind never share one. A talk's sign is named after who speaks first
 #   sign house                       on the map it has the house and not the sign of what it opens: where the player lives. A spot with this line and without
 #                                    starts or opens only marks the place: no circle, nothing to do. "name Home" and "if not <quest> done" say whose home and until when
+#   sign job                         the same with the box of a job: a place where work is to be had, before the player was hired there. With
+#                                    "if times <quest> from 11 and not <quest> done": from the eleventh delivery of a job on, until the hiring is over
 #   plays <quest>                    instead of starts or opens: Enter offers a quest of quests/, such as a job. The circle and its sign are there only while the
 #                                    quest waits. It needs action and name: "plays tofu_job", "action Deliver tofu", "name Tomo's Tofu"
 #   hours <hour> to <hour>           when it is open: "hours 6:00 to 19:00". Its circle and its sign are gray when it is closed, and the map says so
