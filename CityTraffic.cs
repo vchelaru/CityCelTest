@@ -19,6 +19,7 @@ public sealed partial class CityGame
     Route? Line => EventLeads != null ? _shortRoute : _route;
     Cars? _traffic;                          // null: without traffic, as in the pictures of citycli
     TrafficLights? _lights;
+    Batch[]? _lightsIn;                                 // Around.Models that they were found in
     Trains? _trains;
     TrainBodies? _trainBodies;
     long _stepped;                           // without traffic: since the things began
@@ -51,7 +52,7 @@ public sealed partial class CityGame
         Session?.Uses("things", new[] { ("things.txt", Things.ToText(Enumerable.Range(0, things.Count).Select(things.Begins))) });
         if (!_runs.Traffic || _trafficSettings.Cars < 1) return;
         _traffic = new Cars(roads, _trafficSettings, things) { World = _world };
-        _lights = new TrafficLights(_scene, _traffic);
+        _lights = new TrafficLights(_scene.Batches, _traffic);
         Session?.Uses("traffic", new[] { ("traffic.txt", _texts["traffic.txt"]) });
         EmptyStreets();
     }
@@ -193,7 +194,7 @@ sealed class TrafficLights
     readonly Dictionary<string, Batch> _batches;
     readonly Dictionary<Network, (Light[] Lights, Lamp[] On)> _known = new();
 
-    public TrafficLights(Scene scene, Cars cars) => (_cars, _batches) = (cars, scene.Batches.Where(b => SceneRegion.IsLight(b.Model.Name)).ToDictionary(b => b.Model.Name));
+    public TrafficLights(IEnumerable<Batch> batches, Cars cars) => (_cars, _batches) = (cars, batches.Where(b => SceneRegion.IsLight(b.Model.Name)).ToDictionary(b => b.Model.Name));
 
     public void Follow()
     {
@@ -227,9 +228,12 @@ sealed class TrafficLights
             if (!_batches.TryGetValue("light_red" + size, out var red) || !_batches.TryGetValue("light_yellow" + size, out var yellow) || !_batches.TryGetValue("light_blue" + size, out var blues)) continue;
             int At(Batch b) => Array.FindIndex(b.Places, c => Math.Abs(c.Place.X + b.From.X - p.X) < .01 && Math.Abs(c.Place.Y + b.From.Y - p.Y) < .01 && MathF.Abs(MathF.IEEERemainder(c.Place.W - MathHelper.ToRadians(p.Turn), MathF.Tau)) < .01f);
             if (At(red) < 0) continue;                                // too far away to be drawn
-            var copy = (vertical ? red : blues).Places[At(vertical ? red : blues)];
-            lights.Add(new(crossing, vertical, [(red, At(red)), (yellow, At(yellow)), (blues, At(blues))], copy));
-            on.Add(vertical ? Lamp.Red : Lamp.Blue);
+            // The batches may be older than this: then another lamp is lit than at first, and the one that was lit then is below the ground
+            (Batch Batch, int At)[] lamps = [(red, At(red)), (yellow, At(yellow)), (blues, At(blues))];
+            int lit = Array.FindIndex(lamps, l => l.Batch.Places[l.At].Place.Z > -1000);
+            if (lit < 0) continue;
+            lights.Add(new(crossing, vertical, lamps, lamps[lit].Batch.Places[lamps[lit].At]));
+            on.Add((Lamp)lit);
         }
         return (lights.ToArray(), on.ToArray());
     }

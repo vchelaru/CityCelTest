@@ -188,7 +188,7 @@ public sealed partial class CityGame : Game, ITogether
             for (int n = 0; n < game._barTried.Length; n++) game.TryHealth(n, -1);
             (game.Destination, game._toRoad, game._click) = (null, null, null);
             game._problem = null;                                              // a mistake in the files of the folder before
-            (game._purse, game._paintJobs, game._mods) = (null!, null!, null!);
+            (game._purse, game._paintJobs, game._mods, game._gasBought) = (null!, null!, null!, null!);
             game.LoadShops();
             game.Haze.Set(CityCelTest.Haze.Default);
             Finish(game.LoadCity());
@@ -260,7 +260,7 @@ public sealed partial class CityGame : Game, ITogether
     }
 
     /// <summary>As it is at this moment. On the thread that draws.</summary>
-    internal ScreenFacts Screen => ScreenFacts.Read(Window.Handle, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _graphics.SynchronizeWithVerticalRetrace);
+    internal ScreenFacts Screen => ScreenFacts.Read(Window.Handle, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _graphics.SynchronizeWithVerticalRetrace) with { Sleeps = InactiveSleepTime.TotalMilliseconds };
 
     protected override void Dispose(bool disposing)
     {
@@ -425,13 +425,19 @@ public sealed partial class CityGame : Game, ITogether
     NightLights? _nightLights;
     internal string NightCount => _nightLights == null ? "" : FormattableString.Invariant($"{_nightLights.Count}, light picture {_nightLights.Memory / 1048576} MB, far points {_nightLights.FarBytes / 1048576.0:0.0} MB made in {_nightLights.FarSeconds:0.00} s");
     Batch? _avenueLamps;
+    LitIn? _lit;
 
-    /// <summary>What shines around the car. The avenues have no lamps in the plan yet: here they get some, only while night is on.</summary>
-    Batch[] Shine(Around around)
+    /// <summary>
+    /// What shines around the car. The avenues have no lamps in the plan yet: here they get some, only while night is on.
+    /// again: the game asks, because something in the batches has changed. Otherwise the lights stay while they would be found in the same things: on a drive
+    /// mostly the ground of a square comes or goes, which has no light, and finding all of them again made 1.5 MB each 50 m.
+    /// </summary>
+    Batch[] Shine(Around around, bool again)
     {
         if (!Night.On) return around.Batches;
         _nightLights ??= _renderer.Night = new NightLights(GraphicsDevice, _fx);
         foreach (var r in around.Regions) _nightLights.Add(r.Built, _scene.Palette);
+        if (!again && _lit is { } lit && lit.Still(around, _origin)) return lit.Lamps == null ? around.Batches : [.. around.Batches, lit.Lamps];
         var lamps = new List<Copy>();
         foreach (var hub in around.Regions.SelectMany(r => r.Built.Region.Plan.Hubs.Zip(r.Built.Region.Hubs)))
             foreach (var road in hub.First.Roads.Where(r => r.Class == "avenue"))
@@ -451,6 +457,7 @@ public sealed partial class CityGame : Game, ITogether
         }
         var shown = all.ToArray();
         _nightLights.Show(shown, from, lamps.Count > 0 ? _avenueLamps : null, around.Regions.SelectMany(r => r.Built.Region.Freeways));
+        _lit = new(around, from, lamps.Count > 0 ? _avenueLamps : null);
         return shown;
     }
 
@@ -514,9 +521,10 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>What is around the car has changed.</summary>
     void Show(Around around)
     {
+        bool again = around == _around;
         _around = around;
         if (_car.Things is { } things) _scene.Pushed!.Hide(things, around.Batches);
-        _scene.Areas = [.. Shine(around), .. _trains!.Show(around)];
+        _scene.Areas = [.. Shine(around, again), .. _trains!.Show(around)];
         _trainBodies?.Use(around.Regions.SelectMany(r => TrainBodies.Of(r.Built.Region)));
         _miniMap.Lands = around.Maps;
         _renderer.Hills.Hills = around.Hills;
@@ -534,7 +542,8 @@ public sealed partial class CityGame : Game, ITogether
         if (_people != null) _people.World = _world;
         if (_traffic == null) return;
         _traffic.World = _world;
-        _lights = new TrafficLights(_scene, _traffic);
+        // they are found in the batches of the models alone, and looking all of them up again made 1.3 MB
+        if (_lights == null || _lightsIn != around.Models) (_lights, _lightsIn) = (new TrafficLights(_scene.Batches, _traffic), around.Models);
     }
 
     /// <summary>The region that is closest to a place, of those that are there.</summary>
@@ -784,6 +793,7 @@ public sealed partial class CityGame : Game, ITogether
             SlowFrames.Did(FramePart.Loading);
             return;
         }
+        SlowFrames.Focus = IsActive;                                       // the sleep of a window without focus was right before this, in the frame that ends here
         SlowFrames.Begin(Session, _sharpness.Now, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _renderer?.Drawn.X ?? 0, _renderer?.Drawn.Y ?? 0, _ride);
         KeyboardState keys = Keyboard.GetState(), last = _keys;
         if (_robot?.Key is { } pressed) keys = new KeyboardState([.. keys.GetPressedKeys(), pressed]);

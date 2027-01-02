@@ -125,10 +125,10 @@ public sealed partial class CityGame
 
     long _earned, _repaired;                                                    // in the quest that plays
 
-    /// <summary>A quest is over: for some seconds the screen says what came of it, while the player drives on.</summary>
+    /// <summary>A quest is over: for some seconds the screen says what came of it, while the player drives on. Not after a job: the gain in the money plate is its only sign.</summary>
     void WrapUp(PlayedQuest quest)
     {
-        _storyView.WrapUp(quest.Quest.Title, _earned, _repaired);
+        if (quest.Opens is not { EveryTime: true }) _storyView.WrapUp(quest.Quest.Title, _earned, _repaired);
         (_earned, _repaired) = (0, 0);
     }
 
