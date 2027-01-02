@@ -29,6 +29,15 @@ public class LineKinTests
         Assert.Null(all[6].Outlined);                                       // what moves may get another model at any time
     }
 
+    /// <summary>The yellow lamp came from Blender with corners that lay .00005 mm beside those of the red and the blue one, and took its own draws of outlines and shadows. Remade, it gets the numbers of light_blue again.</summary>
+    [Theory, InlineData("24"), InlineData("36")]
+    public void The_three_lamps_of_a_traffic_light_have_one_shape(string size)
+    {
+        CityFiles.FindRoot();
+        var all = Array.ConvertAll(new[] { "red", "yellow", "blue" }, c => Model($"light_{c}_{size}"));
+        Assert.Single(all.Select(m => (m.LineShape, m.CasterShape)).Distinct());
+    }
+
     /// <summary>The one that draws for all has the copies of all in view, level by level, also when none of its own is in view. The solid parts stay with each batch.</summary>
     [Fact]
     public void The_first_of_them_draws_the_outlines_of_the_copies_of_all_in_view()
