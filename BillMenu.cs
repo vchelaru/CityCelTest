@@ -12,7 +12,10 @@ public sealed class BillMenu : ShopPanel
 {
     public enum Order { None, Pay, Leave }
     /// <summary>Has: how full the bar is, 0 to 1. Adds: how much more of it paying brings, or if it is below 0, takes away. Costs: 0 when there is nothing to do, and then Done says so. Free: there is something to do, and it costs nothing.</summary>
-    public readonly record struct Bill(string Measure, string Value, float Has, float Adds, string Service, string Rate, string Pay, long Costs, string Done, bool Free = false);
+    public readonly record struct Bill(string Measure, string Value, float Has, float Adds, string Service, string Rate, string Pay, long Costs, string Done, bool Free = false, int Off = 0, string Was = "");
+
+    /// <summary>MOCK for issue 104, not for main: which of the three looks of the gas station's own price is shown, 0 for none.</summary>
+    internal static int Look;
 
     const float High = 24;
     TextRuntime _measure = null!, _value = null!, _service = null!, _costs = null!, _rate = null!, _left = null!, _rest = null!, _pay = null!;
@@ -22,7 +25,8 @@ public sealed class BillMenu : ShopPanel
 
     public void Show(string title, string car, Bill bill, long money, Palette colors)
     {
-        var all = Begin(title, 300, money, colors);
+        var all = Begin(title, Look == 2 ? 324 : 300, money, colors);
+        MockPrice(all, bill, colors);
         Say(all, 30, 34, 25, Color.White, car);
         (_measure, _value) = (Say(all, 30, 80, 17, colors["chrome"].Mid), Say(all, -30, 80, 17, Color.White, right: true));
         var bar = Bare();
@@ -33,6 +37,7 @@ public sealed class BillMenu : ShopPanel
         (_service, _costs) = (Say(all, 30, 152, 25, Color.White), Say(all, -30, 152, 25, colors["yellow"].Mid, right: true));
         _rate = Say(all, 30, 184, 15, colors["chrome"].Mid);
         (_left, _rest) = (Say(all, 30, 208, 15, colors["chrome"].Mid), Say(all, -30, 208, 15, colors["chrome"].Mid, right: true));
+        if (Look == 2) (_left.Y, _rest.Y) = (232, 232);
         _pay = Keys(all, ("Enter", "A", bill.Pay), ("Esc", "B", "Leave"))[0];
         Change(bill, money);
     }
@@ -55,6 +60,31 @@ public sealed class BillMenu : ShopPanel
         float stays = Math.Min(bill.Has, bill.Has + bill.Adds), all = Math.Max(bill.Has, bill.Has + bill.Adds);
         Put(_bar, 0, stays, bill.Adds < 0 ? Red : Colors["yellow"].Mid);
         Put(_change, stays, all, bill.Adds < 0 ? Red : Green);
+    }
+
+    /// <summary>MOCK for issue 104: the three looks. 1: the old price struck through beside the new one, and the percent. 2: a line of its own. 3: a badge beside the name of the station.</summary>
+    void MockPrice(ContainerRuntime all, Bill bill, Palette colors)
+    {
+        if (Look == 1 && bill.Off > 0)
+        {
+            Say(all, -30, 184, 15, Green, $"{bill.Off} % off", right: true);
+            var was = Say(all, -112, 184, 15, colors["chrome"].Mid, bill.Was, right: true);
+            var line = new RectangleRuntime { IsFilled = true, FillColor = colors["chrome"].Mid, StrokeWidth = 0, Height = 2, Width = 6, WidthUnits = Gum.DataTypes.DimensionUnitType.RelativeToParent, X = -3, Y = 9 };
+            was.AddChild(line);
+        }
+        if (Look == 2)
+        {
+            Say(all, 30, 208, 15, colors["chrome"].Mid, "Cheaper each time you buy here");
+            if (bill.Off > 0) Say(all, -30, 208, 15, Green, $"{bill.Off} % off", right: true);
+        }
+        if (Look == 3 && bill.Off > 0)
+        {
+            var badge = Tab(all, 0, -22, 21, colors);
+            badge.Text = $"{bill.Off} % off";
+            var tab = (GraphicalUiElement)badge.Parent!;
+            tab.Anchor(Gum.Wireframe.Anchor.TopRight);
+            (tab.X, tab.Y) = (-22, -22);
+        }
     }
 
     public Order Press(KeyboardState keys, KeyboardState last, PadPress push)

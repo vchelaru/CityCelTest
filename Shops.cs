@@ -110,16 +110,21 @@ public sealed partial class CityGame
         return true;
     }
 
+    /// <summary>MOCK for issue 104, not for main: how many tanks the player is said to have bought at this station.</summary>
+    internal double MockTanks;
+
     BillMenu.Bill TheBill()
     {
         if (_shop == "gas_station")
         {
             double missing = Math.Max(TankSize - GasLiters, 0);
             if (missing < .05) missing = 0;                              // what the car used while it stood here
-            var (liters, costs) = _prices.Fill(missing, _purse.Money);
+            double share = Math.Pow(.97, Math.Min(MockTanks, 5)) * Math.Pow(.99, Math.Max(MockTanks - 5, 0));      // MOCK for issue 104
+            int off = (int)Math.Round((1 - share) * 100), mine = (int)Math.Round(_prices.Gas * share);
+            var (liters, costs) = (_prices with { Gas = mine }).Fill(missing, _purse.Money);
             string all = liters < missing ? FormattableString.Invariant($"{liters:0.0} liters") : "Fill the tank";
             return new("Gas", FormattableString.Invariant($"{GasLiters:0.0} of {TankSize:0} liters"), GasShare, TankSize > 0 ? (float)(liters / TankSize) : 0, all,
-                FormattableString.Invariant($"{liters:0.0} liters at ¥{_prices.Gas}"), "Buy", costs, "The tank is full");
+                FormattableString.Invariant($"{liters:0.0} liters at ¥{mine}"), "Buy", costs, "The tank is full", Off: off, Was: $"¥{_prices.Gas}");
         }
         int damage = DamagePercent;
         var (repair, free) = _prices.Repair(DrivenFile, damage, _repairFree);
