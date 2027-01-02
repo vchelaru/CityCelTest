@@ -1004,7 +1004,7 @@ public sealed partial class CityGame : Game, ITogether
         if (seconds > 0) _braking = Braking(input, _car.State.Speed);      // a picture run draws with a step of no time
         _car.Advance(input, seconds);
         SlowFrames.Did(FramePart.Physics);
-        _mirror.Step(_car.State, seconds);
+        _mirror.Step(_car.State, input.Throttle < 0, seconds);
         Recenter();
         if (seen) Follow(seconds);
     }

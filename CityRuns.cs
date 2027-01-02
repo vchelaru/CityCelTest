@@ -179,6 +179,7 @@ public sealed class CityRuns
         new("boxtruck_side", "a delivery truck that is a wreck, hit on its right side", 0, 0, 0, Beside: new(3.2f, -8.6f, 2.4f), Talk: g => Ruined(g, "carbody_boxtruck", true), Hits: true, Street: ("Ekimae", 740, true)),
         new("mirror", "reversing", 0, 0, 0, 1.6f, -1, Street: ("Naka", 60, false)),
         new("mirror_quest", "quest", 0, 0, 0, 1.6f, -1, Talk: WithQuest, Street: ("Naka", 60, false)),
+        new("mirror_brake", "brake let go while it rolls: reverse gear, no mirror", 0, 0, 0, 3, 1, Seconds2: .8f, Throttle2: -.004f, Street: ("Naka", 60, false)),
         new("mirror_off", "forward again", 0, 0, 0, 1.6f, -1, Seconds2: 3, Throttle2: 1, Street: ("Naka", 60, false)),
         new("quest_town", "a quest that leads through the town", 0, 0, 0, .5f, .5f, Talk: WithQuest, Street: ("Shotengai", 100, true)),
         new("quest_land", "a quest that leads across the land", 0, 0, 0, On: new("Tatsumi", .4f, false), Talk: WithQuest),

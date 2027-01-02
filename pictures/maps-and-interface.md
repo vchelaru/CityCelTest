@@ -4,6 +4,12 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-maps-and-interface/backing-after.jpg"><img src="2027-01-02-maps-and-interface/backing-after.jpg" width="480" alt="The rear-view mirror comes once the car really backs up"></a><br>
+The rear-view mirror comes once the car really backs up
+
+<a href="2027-01-02-maps-and-interface/brake-before-after.jpg"><img src="2027-01-02-maps-and-interface/brake-before-after.jpg" width="480" alt="The rear-view mirror no longer comes when the brake is let go while the car rolls forward (before, after)"></a><br>
+The rear-view mirror no longer comes when the brake is let go while the car rolls forward (before, after)
+
 <a href="2027-01-02-maps-and-interface/clock-width-before-after.jpg"><img src="2027-01-02-maps-and-interface/clock-width-before-after.jpg" width="480" alt="The clock&#x27;s plate keeps its own width whatever the money plate holds, before and after"></a><br>
 The clock's plate keeps its own width whatever the money plate holds, before and after
 
