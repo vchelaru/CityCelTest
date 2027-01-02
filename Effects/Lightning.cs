@@ -170,6 +170,16 @@ public sealed class Lightning(LightningSettings settings, int seed = 7)
         return _due.Count > 0 && Time >= _due.Peek().At ? Flash(_due.Dequeue().Of, false, 0) : null;
     }
 
+    /// <summary>The same for a weather that says how many there are: that share of the file's flashes in a minute, however cloudy it is.</summary>
+    public Strike? Step(float share)
+    {
+        _steps++;
+        if (_now.Count > 0) _now.RemoveAll(s => s.Ends <= Time);
+        uint second = (uint)(_steps / Each);
+        if (!Told && share > 0 && _steps % Each == Mixed(second, 1) % Each && Mixed(second, 2) / (double)uint.MaxValue < Settings.PerMinute * share / 60) _due.Enqueue((Time + Ahead, (int)Mixed(second, 3)));
+        return _due.Count > 0 && Time >= _due.Peek().At ? Flash(_due.Dequeue().Of, false, 0) : null;
+    }
+
     /// <summary>The button: one bolt now. Null when that would flash too often. others: how often something else flashed in the last second.</summary>
     public Strike? Ask(int others) => Flash((int)Mixed((uint)++_asked, 4), true, others);
 

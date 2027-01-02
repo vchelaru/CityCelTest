@@ -115,6 +115,13 @@ public sealed partial class Story
         if (Current == quest) Current = Book.Quests.Find(q => Active(q) != null);
     }
 
+    /// <summary>Before another game begins in this one: what the quest that plays changed is given back, and so is what a row changed that was tried without a quest.</summary>
+    public void GiveBack()
+    {
+        if (Playing != null) Leave();
+        else Stop();
+    }
+
     /// <summary>next: another quest that begins now, or empty.</summary>
     internal void Finish(string next)
     {

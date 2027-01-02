@@ -156,6 +156,7 @@ public sealed class PauseMenu
         Open = true;
         Go(Page.Title);
     }
+    internal bool OnTitle => Open && _page == Page.Title;
     internal const string GameName = "It Started With a Car";
 
     /// <summary>Asks the player's name, which is the one for playing together too.</summary>
