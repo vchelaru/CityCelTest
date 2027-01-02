@@ -11,7 +11,7 @@ public enum SignalWhy : byte { None, Unreachable, NoGame, Version, Full, Silent,
 public readonly record struct Offered(string Ticket, string Offer);
 
 /// <summary>What brings the offer of a joiner to a host and the answer back, so that the two can open a channel (Rtc/RtcWire.cs). It never carries anything of a game.
-/// code: the host's, as Host.Code or as typed. net: Same.Version. HttpSignal is the real one, and a test can make one up.</summary>
+/// code: the host's, as Host.Code or as typed. net: Signal.Net. HttpSignal is the real one, and a test can make one up.</summary>
 public interface ISignal
 {
     /// <summary>Opens the room of this code. The secret is for every later call of this host. Gone after 15 s without Poll.</summary>
@@ -30,6 +30,11 @@ public static class Signal
 {
     /// <summary>Where citycel.php is. The one place that names it. Empty: nowhere, and every call answers Unreachable.</summary>
     public const string Url = "https://flatredballstudios.com/citycel/citycel.php";
+    /// <summary>
+    /// What citycel.php takes for the network version. It only lets equal ones meet, and is put on its server by hand, so all games from 19 on name this one: whether two play together they find out
+    /// themselves, through the channel, where a refusal also says which one is older. Another number only when the offers, the answers or the channel itself change.
+    /// </summary>
+    public const int Net = 19;
     public const double HostEvery = 2, JoinEvery = .5, Patience = 5;    // s. Patience: for one request
     internal const int Sdp = 4096;                                      // bytes of an offer or answer at most, as in citycel.php
 

@@ -299,6 +299,32 @@ public class RainTests
         Assert.DoesNotContain(all, d => d.From.X is > .6f and < 1.4f && d.From.Z < 10.9f);
     }
 
+    /// <summary>Parts of the land come and go every second or two in flight, and at 30 pictures a second more comes into view than there is time to look up. Neither may empty the air.</summary>
+    [Theory]
+    [InlineData(15, 2, false), InlineData(50, 60, false), InlineData(70, 60, false), InlineData(70, 2, true)]
+    public void Rain_and_hail_go_on_at_any_speed_while_the_land_changes(float speed, float high, bool hails)
+    {
+        var world = new Built();
+        var roofs = new RainRoofs();
+        var (rain, hail, wind) = (After(1, Way * 5), new Hail(), Way * 5);
+        hail.Begin(1, wind);
+        var to = new RainLine[Math.Max(Rain.Most(Plan.Rain), Hail.Most(Plan.Hail, Plan.Rain))];
+        var rides = Vector3.UnitY * speed;
+        object land = new();
+        List<int> counts = [];
+        for (int i = 0; i < 120; i++)
+        {
+            if (i % 40 == 39) land = new();
+            for (int k = 0; k < 4; k++) { rain.Step(Step, 1, wind, Plan.Rain, default, rides); hail.Step(Step, 1, wind, Plan.Hail, Plan.Rain, default, rides); }
+            var eye = new Vector3(-20, i * speed / 30, high);
+            roofs.Use(world, default, land, world);
+            roofs.Around(eye);
+            counts.Add(hails ? hail.Write(to, Plan.Hail, Plan.Rain, eye, Vector3.UnitY, default, roofs, default, 0, rides) : rain.Write(to, Plan.Rain, eye, Vector3.UnitY, default, roofs, default, 0, rides));
+        }
+        var usual = counts.Order().ElementAt(60);
+        Assert.True(usual > 500 && counts.Skip(10).Min() > usual * .7f, $"usual {usual}: {string.Join(' ', counts)}");
+    }
+
     /// <summary>Blocks are found out bit by bit, and again only when the wind has turned enough.</summary>
     [Fact]
     public void Blocks_are_found_out_over_some_pictures_and_kept()

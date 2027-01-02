@@ -416,7 +416,7 @@ public class OnlineLongTests(ITestOutputHelper output)
 
         guests[0].Say(Kind.Strike, new Bolt(1, false, new(900, 200), new(10, 20, 900), 12).Bytes());
         for (int n = 0; n < 60; n++, net.Now += 1 / 60.0) foreach (Party p in guests.Prepend<Party>(host)) { p.Step(net.Now); while (p.Next(out var h)) Assert.NotEqual(Kind.Strike, h.Kind); }
-        Assert.Equal((Why.Closed, 2), (guests[0].Over, host.There.Count()));
+        Assert.Equal((Why.None, 3), (guests[0].Over, host.There.Count()));
     }
 
     /// <summary>Hits go on while somebody joins, so some are on their way right then: they too arrive once, in the same order.</summary>

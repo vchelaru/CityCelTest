@@ -36,7 +36,8 @@ public ref struct Writer(Span<byte> to)
 
     public void Text(string v)
     {
-        var bytes = Encoding.UTF8.GetBytes(v);
+        var bytes = Encoding.UTF8.GetBytes(v).AsSpan();
+        bytes = bytes[..Math.Min(bytes.Length, 255)];
         Byte(bytes.Length);
         Bytes(bytes);
     }
@@ -77,11 +78,11 @@ public ref struct Reader(ReadOnlySpan<byte> from)
     /// <summary>What was read can't be.</summary>
     public void Wrong() => Ok = false;
 
+    /// <summary>most: bytes. A longer one is cut there, and what follows it is read all the same.</summary>
     public string Text(int most)
     {
-        int n = Byte();
-        if (n > most) { Ok = false; return ""; }
-        return Encoding.UTF8.GetString(Bytes(n));
+        var bytes = Bytes(Byte());
+        return Encoding.UTF8.GetString(bytes[..Math.Min(bytes.Length, most)]);
     }
 }
 

@@ -40,7 +40,7 @@ public readonly record struct Knock(Vector2 Way, int By, Vector2 Theirs, float S
         var r = new Reader(bytes);
         var k = new Knock(default, r.Byte(), default, 0) with { Way = new(r.Small(10000), r.Small(10000)), Theirs = new(r.Small(10000), r.Small(10000)), Speed = r.Small(100) };
         bool car = k.By < Party.Players;
-        if (!r.Ok || r.Left > 0 || !car && k.By != Solid || k.Speed is < 0 or > Fastest || MathF.Abs(k.Way.Length() - 1) > .02f || MathF.Abs(k.Theirs.Length() - (car ? 1 : 0)) > .02f) return null;
+        if (!r.Ok || !car && k.By != Solid || k.Speed is < 0 or > Fastest || MathF.Abs(k.Way.Length() - 1) > .02f || MathF.Abs(k.Theirs.Length() - (car ? 1 : 0)) > .02f) return null;
         return k;
     }
 }
@@ -64,6 +64,8 @@ public abstract class Event
     /// <summary>On the wire. 0 is no event.</summary>
     public abstract byte Number { get; }
     public abstract string Name { get; }
+    /// <summary>The first network version that has this event: a new one names the version that it comes with. Players with an older game are not put into its round, and it isn't offered where the host's is older.</summary>
+    public virtual ushort Since => 19;
     /// <summary>Players without whom it can't begin.</summary>
     public virtual int Least => 2;
     /// <summary>s from the moment that all are placed until they may drive, during which they are held.</summary>
@@ -94,8 +96,8 @@ public abstract class Event
     public virtual Vector2? Leads(Round r) => null;
     /// <summary>At the host, while it runs: where the car of somebody who plays is. A kind makes of it what its rules say, such as Round.Finish.</summary>
     public virtual void Sees(Round r, int player, Vector2 at) { }
-    /// <summary>What the numbers of a round of this kind can be, see Round.Setup: others are not read.</summary>
-    public virtual bool Fits(ReadOnlySpan<byte> setup) => setup.Length == 0;
+    /// <summary>What the numbers of a round of this kind can be, see Round.Setup: others are not read. There may be more of them than this version knows.</summary>
+    public virtual bool Fits(ReadOnlySpan<byte> setup) => true;
     public bool Left(Vector2 at) => Far(at) > 1;
     /// <summary>The ends of a wall that closes the arena from the countdown until the round is over, in the world, and how high it is. Null: the arena has no way out.</summary>
     public virtual (Vector2 A, Vector2 B, float High)? Gate => null;
@@ -132,7 +134,7 @@ public sealed class Round
 {
     /// <summary>Of Winner. Nobody: it isn't over. Tie: they are equal. Unwon: it is over and nobody has won, because the host stopped it or nobody finished.</summary>
     public const int Nobody = 255, Tie = 254, Unwon = 253;
-    const int Size = 6 + Party.Players * 4 + 8 + Party.Players * 14 + 1;           // and the numbers of its kind
+    const int OfPlayer = 18, Size = 8 + Party.Players * OfPlayer + 8 + 1;           // and the numbers of its kind
     /// <summary>Bytes. No kind has more numbers of its own.</summary>
     public const int MostSetup = 32;
 
@@ -327,22 +329,21 @@ public sealed class Round
         w.Byte((byte)Stage);
         w.Small(Clock, 10);
         w.Byte(Winner);
+        w.Byte(Party.Players);                                          // a later version may have more of them, and say more of each at its end
+        w.Byte(OfPlayer);
         for (int i = 0; i < Party.Players; i++)
         {
             w.Byte((In[i] ? 1 : 0) | (Out[i] ? 2 : 0) | (int)Why[i] << 2);
             w.Small(Health[i], 10000);
             w.Byte(By[i] < Party.Players ? By[i] : Knock.Solid);
-        }
-        // when the stage ends, and since when it runs, in ms of the shared clock. Without one: 0, and for how many ms it runs
-        w.Int(now is { } at ? Math.Max(Ms(at + Clock), 1) : 0);
-        w.Int(now is { } since ? Ms(since - Ran) : Ms(Ran));
-        for (int i = 0; i < Party.Players; i++)
-        {
             w.Int((uint)MathF.Round(Time[i] * 1000));
             w.Float(Places[i].At.X);
             w.Float(Places[i].At.Y);
             w.Angle(Places[i].Heading);
         }
+        // when the stage ends, and since when it runs, in ms of the shared clock. Without one: 0, and for how many ms it runs
+        w.Int(now is { } at ? Math.Max(Ms(at + Clock), 1) : 0);
+        w.Int(now is { } since ? Ms(since - Ran) : Ms(Ran));
         w.Byte(Setup.Length);
         w.Bytes(Setup);
         return bytes;
@@ -360,26 +361,30 @@ public sealed class Round
     {
         var r = new Reader(bytes);
         int number = r.Byte();
-        if (bytes.Length < Size || bytes.Length > Size + MostSetup || kinds.FirstOrDefault(k => k.Number == number) is not { } of) return null;
+        if (kinds.FirstOrDefault(k => k.Number == number) is not { } of) return null;
         var round = new Round(of) { Serial = r.Byte(), Stage = (Stage)r.Byte(), Clock = r.Small(10), Winner = r.Byte(), Changed = false };
-        for (int i = 0; i < Party.Players; i++)
+        int players = r.Byte(), each = r.Byte();
+        if (players < Party.Players || each < OfPlayer) return null;
+        for (int i = 0; i < players; i++)
         {
-            int flags = r.Byte();
-            (round.In[i], round.Out[i], round.Why[i], round.Health[i], round.By[i]) = ((flags & 1) != 0, (flags & 2) != 0, (Cause)(flags >> 2 & 7), r.Small(10000), r.Byte());
-            if (flags > 31 || round.By[i] >= Party.Players && round.By[i] != Knock.Solid || round.Why[i] > Cause.Gone || round.Out[i] != (round.Why[i] != Cause.None) || round.Why[i] == Cause.Hit != (round.By[i] != Knock.Solid) || round.Out[i] && !round.In[i] || round.Health[i] is < 0 or > 1 || !round.In[i] && round.Health[i] != 0) return null;
+            var p = new Reader(r.Bytes(each));
+            if (!r.Ok) return null;
+            if (i >= Party.Players) continue;                           // nobody here can show that one
+            int flags = p.Byte();
+            (round.In[i], round.Out[i], round.Why[i], round.Health[i], round.By[i]) = ((flags & 1) != 0, (flags & 2) != 0, (Cause)(flags >> 2 & 7), p.Small(10000), p.Byte());
+            if (round.By[i] >= Party.Players && round.By[i] != Knock.Solid || round.Why[i] > Cause.Gone) (round.Why[i], round.By[i]) = (round.Out[i] ? Cause.Solid : Cause.None, Knock.Solid);      // by something that only a later version has
+            (round.Time[i], round.Places[i]) = (p.Int() / 1000f, new(new(p.Float(Farthest), p.Float(Farthest)), p.Angle()));
+            if (!p.Ok || round.Time[i] > Longest || round.Time[i] > 0 && !round.In[i]) return null;
+            if (round.Out[i] != (round.Why[i] != Cause.None) || round.Why[i] == Cause.Hit != (round.By[i] != Knock.Solid) || round.Out[i] && !round.In[i] || round.Health[i] is < 0 or > 1 || !round.In[i] && round.Health[i] != 0) return null;
         }
         bool over = round.Stage == Stage.Over;
         uint until = r.Int(), since = r.Int();
-        for (int i = 0; i < Party.Players; i++)
-        {
-            (round.Time[i], round.Places[i]) = (r.Int() / 1000f, new(new(r.Float(Farthest), r.Float(Farthest)), r.Angle()));
-            if (round.Time[i] > Longest || round.Time[i] > 0 && !round.In[i]) return null;
-        }
         int setup = r.Byte();
-        if (!r.Ok || r.Left != setup || setup > MostSetup) return null;
+        if (!r.Ok) return null;
         round.Setup = r.Bytes(setup).ToArray();
         if (!r.Ok || !of.Fits(round.Setup) || round.Stage is < Stage.Ready or > Stage.Over || round.Clock < 0 || round.Count < of.Least) return null;
         // a winner who takes part, a tie, or none when it was stopped or nobody finished
+        if (over && round.Winner >= Party.Players && round.Winner < players) round.Winner = Unwon;            // one that nobody here can show
         if (over ? round.Winner is not (Tie or Unwon) && !(round.Winner < Party.Players && round.In[round.Winner]) : round.Winner != Nobody) return null;
         bool shared = now != null && until != 0;
         round._shared = shared;

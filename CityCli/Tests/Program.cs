@@ -4912,7 +4912,38 @@ static string TitleScreen(string with, string? folder)
             for (int i = 0; i < 3; i++) game.RunOneFrame();
             lines.Add($"{(pad ? "X" : "G")} in {mode}: {was}, {(opens ? "the cars" : "nothing")}, {(game.Driven == own ? "the own car" : "another car")}, hint {game.Dashboard.Hints.Split(", ").Contains(pad ? "X" : "G")}");
         }
+        // the map's jump, with a double click or X on the open map, and R: both only in Free Mode
+        void Jump(string mode)
+        {
+            for (int i = 0; i < 3; i++) game.RunOneFrame();
+            int jumped = game.Jumped;
+            Push(Microsoft.Xna.Framework.Input.Buttons.Back, Microsoft.Xna.Framework.Input.Keys.M);
+            bool open = game.ShowsMap;
+            var at = new Microsoft.Xna.Framework.Point(640, 300);                   // on the land of the map, wherever the car is
+            if (pad) Push(Microsoft.Xna.Framework.Input.Buttons.X, default);
+            else
+                for (int tries = 0; tries < 20; tries++)
+                {
+                    var clicks = System.Diagnostics.Stopwatch.StartNew();
+                    foreach (var button in new[] { Microsoft.Xna.Framework.Input.ButtonState.Pressed, default, Microsoft.Xna.Framework.Input.ButtonState.Pressed, default })
+                    {
+                        game.Hand = new(at.X, at.Y, 0, button, default, default, default, default);
+                        game.RunOneFrame();
+                    }
+                    if (clicks.Elapsed.TotalSeconds < .3 || game.Jumped > jumped) break;               // on a busy computer they can be two clicks for the game
+                }
+            bool offers = game.MapKeys.Contains("go there at once");
+            for (var all = System.Diagnostics.Stopwatch.StartNew(); (game.Jumps || game.Cover > 0) && all.Elapsed.TotalSeconds < 20; ) game.RunOneFrame();
+            if (game.ShowsMap) Push(Microsoft.Xna.Framework.Input.Buttons.Back, Microsoft.Xna.Framework.Input.Keys.M);
+            game.Hand = default;
+            lines.Add($"{(pad ? "X" : "double click")} on the map in {mode}: map {(open ? "open" : "closed")}, {(game.Jumped > jumped ? "jumps" : "no jump")}, offered {offers}");
+            if (pad) return;
+            int put = game.PutTimes;
+            PressKey(game, Microsoft.Xna.Framework.Input.Keys.R);
+            lines.Add($"R in {mode}: {(game.PutTimes > put ? "back at the start" : "nothing")}, hint {game.Dashboard.Hints.Split(", ").Contains("R")}");
+        }
         if (with != "mouse") Car("Free Mode");
+        if (with != "mouse") Jump("Free Mode");
         if (with == "mouse") PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
         else Push(Microsoft.Xna.Framework.Input.Buttons.Start, Microsoft.Xna.Framework.Input.Keys.Escape);
         if (with != "mouse") lines.Add($"Esc: {Rows()}");
@@ -4946,6 +4977,7 @@ static string TitleScreen(string with, string? folder)
             Picture("esc-story");
             game.Pause.Show(false);
             Car("Story Mode");
+            Jump("Story Mode");
         }
         game.Story.Leave();
         game.RunOneFrame();
