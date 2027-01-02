@@ -96,8 +96,12 @@ try {
     const driven = await shoot();
     fs.writeFileSync(picture, Buffer.from(driven, "base64"));
     let condition;
-    const from = Date.now();
-    while (!(condition = await ask("document.documentElement.dataset.condition")) && await ask("document.documentElement.dataset.state") === "running" && Date.now() - from < 120000) await wait(250);
+    // By frames and not by time: the game counts at most half a second of a frame, so the same way takes 10 s with a graphics card and 40 frames without one, however long each is. Over 3 s each they were more than the 120 s
+    // that this waited before, and the live page seemed broken (2 Jan 2027).
+    const Frames = 120, Least = 60000;
+    const from = Date.now(), frame = async () => +/frame (\d+)/.exec(await ask("gameStands()") ?? "")?.[1], first = await frame();
+    while (!(condition = await ask("document.documentElement.dataset.condition")) && await ask("document.documentElement.dataset.state") === "running" && (Date.now() - from < Least || Date.now() - from < Limit && await frame() - first < Frames)) await wait(250);
+    const drove = `${((Date.now() - from) / 1000).toFixed(0)} s and ${await frame() - first} frames more`;
     await frames(5);
     await send("Input.dispatchKeyEvent", { type: "keyUp", key: "w", code: "KeyW", windowsVirtualKeyCode: 87 });
     const changed = await ask(`(async () => {
@@ -110,8 +114,8 @@ try {
     console.log(`${Math.round(changed * 100)}% of the picture changed while driving`);
     if (!(changed > .25)) throw new Error("The car did not drive.");
     if (await ask("document.documentElement.dataset.state") !== "running") throw new Error(`The game stopped: ${await ask("document.getElementById('status')?.textContent")}`);
-    if (!condition) throw new Error("The car hit nothing that dents it.");
-    console.log(`dented after ${((Date.now() - from) / 1000).toFixed(1)} s more, condition ${Math.round(condition)} of 100`);
+    if (!condition) throw new Error(`The car hit nothing that dents it in ${drove}.`);
+    console.log(`dented after ${drove}, condition ${Math.round(condition)} of 100`);
     if (errors.length) throw new Error("Errors on the page.");
 
     if (signal) {
@@ -161,5 +165,5 @@ if (failure) console.error(failure.message, "\n", errors.join("\n"));
 browser.kill();
 signal?.stop();
 await wait(500);
-fs.rmSync(profile, { recursive: true, force: true });
+try { fs.rmSync(profile, { recursive: true, force: true }); } catch { }            // Windows, while Chrome still has a file open
 process.exit(failure ? 1 : 0);
