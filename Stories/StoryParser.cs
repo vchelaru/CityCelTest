@@ -361,7 +361,13 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
             var w = part.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             bool not = w.Length > 0 && w[0] == "not";
             if (not) w = w[1..];
-            if (w is [var flag])
+            if (w is ["times", var job, "over" or "from" or "under", var number])
+            {
+                if (!_played.Contains(job)) Wrong(row, $"there is no quest '{job}' in quests/ whose times it could count");
+                if (!int.TryParse(number, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int n)) Wrong(row, $"'{number}' is no whole number of times");
+                terms.Add(new(not ^ w[2] == "under", null, default, null, null, (job, w[2] == "over" ? n + 1 : n)));
+            }
+            else if (w is [var flag])
             {
                 if (_quests.ContainsKey(flag)) Wrong(row, $"{flag} is a quest: say in which state, as in {flag} active");
                 else if (!_set.Contains(flag)) Wrong(row, $"no talk ever sets '{flag}'");
@@ -374,7 +380,7 @@ sealed class StoryParser(Func<string, Vector2?> place, IEnumerable<string>? play
                 if (s == null) Wrong(row, $"'{state}' is no state of a quest: use new, offered, active, done or failed");
                 else if ((_played.Contains(name) && !_quests.ContainsKey(name) ? new Quest(name, "") : Known(row, name)) is { } quest) terms.Add(new(not, quest, s.Value, null, null));
             }
-            else Wrong(row, $"'{part}' is no condition: write <quest> <state>, <quest> at <step>, or a name that a talk sets, with 'and' between them and 'not' before one");
+            else Wrong(row, $"'{part}' is no condition: write <quest> <state>, <quest> at <step>, times <quest> from <number> (or over, under) for a quest that opens every time, or a name that a talk sets, with 'and' between them and 'not' before one");
         }
         return terms.ToArray();
     }
