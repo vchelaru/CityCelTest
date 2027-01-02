@@ -7,7 +7,8 @@
 #   midday      11:30 to 13:30
 #   afternoon   from 13:30 to the last hour, once there were 3 deliveries today
 #   closing     the last hour before the shop closes
-#   last        a load whose way there and back, at 40 km/h, ends later than 15 minutes before closing
+#   last        a load whose way there and back, at 40 km/h, ends later than 15 minutes before closing on the game's clock. The clock is much faster
+#               than the drive: "citycli talk <job> --text" says for each customer from which hour on its load is the last
 #   closed      Enter at the closed shop while somebody is still inside: in place of the words of its "closed" talk
 #   {closes}    in a line: the hour at which the shop closes, as the clock writes it
 lines job_lines

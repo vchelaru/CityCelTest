@@ -653,7 +653,7 @@ public sealed partial class CityGame : Game, ITogether
                 AskName(() => { });                                             // a quest that was begun without the one that asks: from the list of stories, or where no name is kept
                 return false;
             },
-            Hour = () => _day.Hour % 24, Pays = Earn, Way = Meters, Minute = () => _prices?.Delivery ?? default, Ends = WrapUp, Begins = Offer, Chance = of => _certain ? 0 : Random.Shared.Next(of) };
+            Hour = () => _day.Hour % 24, After = seconds => _day.After(seconds), Pays = Earn, Way = Meters, Minute = () => _prices?.Delivery ?? default, Ends = WrapUp, Begins = Offer, Chance = of => _certain ? 0 : Random.Shared.Next(of) };
         _story.Remember((_kept = KeptSettings.Read(_settings, "finished") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries));
         _story.Remember(CarsKept.Pairs(_settings, "played"), CarsKept.Pairs(_settings, "said"));
         (_keptPlayed, _keptSaid) = (string.Join(';', _story.Played), string.Join(';', _story.SaidOnce));

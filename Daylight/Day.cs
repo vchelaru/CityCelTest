@@ -72,6 +72,13 @@ public sealed class Day
             return;
         }
         if (Minutes <= 0 || Stands) return;
+        Set(After(seconds));
+    }
+
+    /// <summary>The hour on the clock after so many seconds of real time, as Advance gets there. The hour of now while the clock stands.</summary>
+    public double After(double seconds)
+    {
+        if (Minutes <= 0 || Stands) return Hour;
         double days = seconds / (Minutes * 60), sunny = SunPath.Set - SunPath.Rise, dark = 24 - sunny, hour = Hour;
         double gap = Whole ? _night : Gap;
         while (days > 0)
@@ -82,7 +89,7 @@ public sealed class Day
             hour = go < days ? sun ? SunPath.Set : SunPath.Rise : (hour + go * speed) % 24;
             days -= go;
         }
-        Set(hour);
+        return hour;
     }
 
     /// <summary>At this hour at once, also in the middle of a glide, as after sleeping.</summary>

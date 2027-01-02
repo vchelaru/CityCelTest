@@ -21,7 +21,10 @@ static class QuestFacts
         var minute = ShopPrices.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "shops.txt"))).Delivery;
         var map = new Traffic.RoadMap(region);
         var ways = new Traffic.Route(map);
-        var story = new Story(book) { Way = (from, to) => ways.Meters(from.Stop, from.Front, to.Stop), Minute = () => minute };
+        // the clock as the game runs it: the day's length of daylight.txt, with the night of night.txt
+        var day = Daylight.Day.Parse(File.ReadAllText(Path.Combine(CityFiles.Root, "daylight.txt")));
+        if (Path.Combine(CityFiles.Root, "night.txt") is var nights && File.Exists(nights)) { day.Whole = true; day = day.With(Daylight.Day.Parse(File.ReadAllText(nights))); }
+        var story = new Story(book) { Way = (from, to) => ways.Meters(from.Stop, from.Front, to.Stop), Minute = () => minute, Hour = () => day.Hour, After = day.After };
         var lines = new List<string> { $"{name}: {quest.Quest.Title}" };
         foreach (var spot in book.Spots.Where(s => s.Plays == name))
         {
@@ -37,6 +40,23 @@ static class QuestFacts
         if (quest.Rows.Any(r => r.Action is QuestActions.SayOfHour) && book.ShopOf(name) is { Hours: { } opens } shop)
             foreach (var moment in JobMoments.All)
                 lines.Add($"{moment}, {JobMoments.When(moment, opens)}: {(book.LinesOf(shop, moment) is { } found ? $"{string.Join(" / ", found.Lines.Select(l => l.Replace(JobMoments.Closes, Hours.Text(opens.To))))}   (lines {found.Bucket})" : "nothing is said")}");
+        if (quest.Rows.Any(r => r.Action is QuestActions.SayOfHour) && book.ShopOf(name) is { Hours: { } hours } && day.Minutes > 0)
+        {
+            // from which hour on a load is the last one: the first minute from which the way there and back ends too late, with the clock as fast as it is at each hour
+            double length = ((hours.To - hours.From) % 24 + 24) % 24;
+            day.Set(hours.From);
+            lines.Add(FormattableString.Invariant($"  a day of the game is {day.Minutes:0.##} real minutes, and the shop is open {day.SecondsFor(length) / 60:0.#} of them"));
+            foreach (var (c, to) in (quest.Customers.ToList() is { Count: > 0 } all ? all.Select((c, i) => (c.Name, quest.Deal(i, (_, _) => 0))) : [("the delivery", quest)]).Select(c => (c.Item1, story.PaysOf(c.Item2).FirstOrDefault(p => p.From != null && p.To != null))).Where(c => c.Item2.From != null))
+            {
+                double first = -1, away = 0;
+                for (double since = 0; since < length && first < 0; since += 1 / 60.0)
+                {
+                    day.Set(hours.From + since);
+                    if (since + (away = story.Away(to.From!, to.To!)) >= length - JobMoments.Soon) first = since;
+                }
+                lines.Add(FormattableString.Invariant($"  {c}: there and back {2 * to.Meters:0} m, {MinutePay.Minutes(2 * to.Meters) * 60:0} real s, {away:0.0} hours on the clock then: the last load {(first <= 0 ? "all day" : $"from {Hours.Text((hours.From + first) % 24)} on")}"));
+            }
+        }
 
         // For the car where the game puts it at the place: the line that the player is shown, and what a run of talk drives, the way that its Driver lays.
         World? world = null;
