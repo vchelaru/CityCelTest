@@ -72,6 +72,8 @@ export async function says(lines, what, seconds) {
     throw new Error(`The page did not say ${what} in ${seconds} s. It said:\n${lines.filter(l => l.includes("online: ")).join("\n") || "nothing of a game"}`);
 }
 
+/** Where the code begins in a question to join, behind the packet's kind, the magic number, the version, the nonce, the oldest version and who asks: see the constructor in Online/Joining.cs. LenientTests.cs holds it to that. */
+const codeAt = 1 + 4 + 2 + 8 + 2 + 8;
 /**
  * A host made of a browser's WebRTC, for a second page, where no game can host (GitHub's Linux has no library for it): opens the room of this code, answers the first offer and reads the first packet,
  * which has to be the game's question with the version and the code. It refuses it as a wrong code, which the game then has to say. Gives what it saw.
@@ -91,7 +93,7 @@ export const madeUpHost = (signal, code, version) => `(async () => {
             channel.binaryType = "arraybuffer";
             globalThis.hostSaw = "a channel";
             channel.onmessage = ({ data }) => {
-                const v = new DataView(data), text = new TextDecoder().decode(new Uint8Array(data, 24, v.getUint8(23)));
+                const v = new DataView(data), text = new TextDecoder().decode(new Uint8Array(data, ${codeAt + 1}, v.getUint8(${codeAt})));
                 if (v.getUint8(0) !== 1) return;
                 globalThis.hostSaw = "asked " + v.getUint32(1, true).toString(16) + " net " + v.getUint16(5, true) + " code " + text;
                 const no = new Uint8Array(10);

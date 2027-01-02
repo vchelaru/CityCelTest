@@ -55,6 +55,7 @@
     <None Include="../cars/*.txt" LinkBase="cars" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Content/Models/City/*body*.mesh;../Content/Models/City/wheel*.mesh" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../handling.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../CityWeb/joins.mjs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../talks/*.txt" LinkBase="talks" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../quests/*.csv" LinkBase="quests" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
