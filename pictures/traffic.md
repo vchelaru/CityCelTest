@@ -4,6 +4,9 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-traffic/demoloop.jpg"><img src="2027-01-02-traffic/demoloop.jpg" width="480" alt="The demo loop through Shinto, Watase and Sakura: a platform in Shinto, the line on the map, a local train on two tracks, and the cut below a road"></a><br>
+The demo loop through Shinto, Watase and Sakura: a platform in Shinto, the line on the map, a local train on two tracks, and the cut below a road
+
 <a href="2027-01-02-traffic/roadcrossing.jpg"><img src="2027-01-02-traffic/roadcrossing.jpg" width="480" alt="A country road crosses a railway over the land at grade: lamps, barriers, stop lines and fences, open and shut, and at night. In the test world Tests/crossing_world.txt"></a><br>
 A country road crosses a railway over the land at grade: lamps, barriers, stop lines and fences, open and shut, and at night. In the test world Tests/crossing_world.txt
 

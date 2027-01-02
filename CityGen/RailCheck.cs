@@ -84,7 +84,8 @@ public static class RailCheck
                 if (bank < 0 && p.Kind != "tunnel" && p.Z < water + .5 && Say("water", p, $"runs through water") is { } w) yield return w;
                 if (p.Kind == "" && bank < 0 && p.Z >= water + .5 && Say("water", p, $"runs over water without a bridge") is { } b) yield return b;
                 if (p.Kind == "" && (p.Z < z - deep || p.Z > z + high) && Say("ground", p, $"lies {Math.Abs(p.Z - z):0} m {(p.Z < z ? "deep in the ground without a tunnel" : "over the ground without a bridge")}") is { } g) yield return g;
-                if (p.Kind == "bridge" && bank >= 0 && p.Z < z - 1 && Say("ground", p, $"is a bridge that lies {z - p.Z:0} m deep in the ground") is { } d) yield return d;
+                // it reaches up to two pieces of 5 m past the water, and may end there in a high bank: the ground is dug out under it
+                if (p.Kind == "bridge" && bank >= 10 && p.Z < z - 1 && Say("ground", p, $"is a bridge that lies {z - p.Z:0} m deep in the ground") is { } d) yield return d;
                 if (p.Kind == "tunnel" && p.Z > z - 1 && Say("ground", p, $"is a tunnel that lies {p.Z - z:0} m over the ground") is { } t) yield return t;
             }
             if (p.Kind != "tunnel" && near.TryGetValue(((int)Math.Floor(p.X / cell), (int)Math.Floor(p.Y / cell)), out var close))

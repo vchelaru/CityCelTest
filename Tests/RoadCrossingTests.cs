@@ -13,6 +13,22 @@ public class RoadCrossingTests
     static readonly Lazy<Region> World = new(() => Build(Text("crossing_world_land.txt")));
     static RailLine Line => World.Value.Rails.Single();
 
+    /// <summary>What "citycli check" says of things in the way of cars: nothing.</summary>
+    [Fact]
+    public void Nothing_of_a_crossing_stands_on_the_road() => Assert.Empty(CityChecks.OnRoads(World.Value));
+
+    /// <summary>A line that is told to cross on a bridge or in a tunnel does not meet the road at its level.</summary>
+    [Theory]
+    [InlineData("bridge", "over"), InlineData("tunnel", "under")]
+    public void The_word_for_the_way_decides_how_a_road_is_met(string word, string how)
+    {
+        string plan = Text("crossing_world.txt");
+        plan = plan[..plan.IndexOf("rails Sen")] + $"rails Sen 線 freight 700,-700 -> {word} 700,1500\n";
+        PlanCheck.Run(plan, null, out var region, land: new Landscape(new Land(Text("crossing_world_land.txt"))));
+        Assert.True(region != null, plan);
+        Assert.All(region!.Rails.Single().Meets, m => Assert.Equal(how, m.How));
+    }
+
     /// <summary>With the side of the road that the driver has to their left, seen from the lamps: they stand there, and the barriers together close the whole road.</summary>
     [Fact]
     public void Lamps_and_barriers_stand_on_both_sides_of_the_rails()
@@ -34,7 +50,7 @@ public class RoadCrossingTests
                 Assert.Equal(p.Name == "railsignal" ? drives : -drives, Math.Sign(off));
                 // its barrier ends in the middle of the road
                 var (x, y) = Piece.Rotate(p.Name == "railsignal" ? 3.8 : -3.42, 0, p.Turn);
-                Assert.True(road.Line.Locate(p.X + x, p.Y + y, out _, out double ends) && Math.Abs(ends) < .8, $"{p.Name} ends {ends:0.00} m from the middle of a road of {2 * road.HalfAt(s):0.0} m");
+                Assert.True(road.Line.Locate(p.X + x, p.Y + y, out _, out double ends) && Math.Abs(ends) < .87, $"{p.Name} ends {ends:0.00} m from the middle of a road of {2 * road.HalfAt(s):0.0} m");
                 Assert.InRange(p.Base!.Value - road.Z(s), -.3, .3);
             }
             var section = World.Value.Land.Sections.Single(s => s.Pieces.Contains(c.Posts[0]));

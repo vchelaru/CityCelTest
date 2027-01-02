@@ -12,9 +12,10 @@ static class RailsCommand
         var texts = CityCelTest.CityFiles.CityTexts();
         // before the land is made, which takes long
         var names = RegionPlan.Read(texts[0].Text, [], CityCelTest.CityFiles.Sections(texts)).Rails.Select(r => r.Name).ToList();
-        if (names.Count == 0) throw new CliError($"{City.PlanName} has no railway over the land: a line 'rails <name> <name on signs> <passenger|freight|both> <hub or x,y> -> ...' makes one");
+        // a line with a mistake in it is not among them, and that mistake is told below
+        if (names.Count == 0 && !texts[0].Text.Split('\n').Any(l => l.StartsWith("rails "))) throw new CliError($"{City.PlanName} has no railway over the land: a line 'rails <name> <name on signs> <passenger|freight|both> <hub or x,y> -> ...' makes one");
         var asked = args.Positional.FirstOrDefault();
-        if (asked != null && !names.Contains(asked)) throw args.Wrong($"there is no railway '{asked}'. Railways: {string.Join(", ", names)}");
+        if (asked != null && names.Count > 0 && !names.Contains(asked)) throw args.Wrong($"there is no railway '{asked}'. Railways: {string.Join(", ", names)}");
         var region = City.Build();
         var told = region.Rails.Where(r => asked == null || r.Plan.Name == asked).Select(r => (Text: Tell(region, r, out int under), Under: under)).ToList();
         return (string.Join("\n\n", told.Select(t => t.Text)), told.Exists(t => t.Under > 0) ? 1 : 0);
@@ -95,16 +96,17 @@ static class RailsCommand
         void Shut(IWarns warns, int i, string name)
         {
             const double step = .25;
-            int all = (int)(times.Period / step), now = 0, longest = 0, sum = 0;
+            int all = (int)(times.Period / step), now = 0, longest = 0, sum = 0, first = -1;
             // twice around, and only the second time counts, so that a wait over the end of the period is whole
             for (int k = 0; k < 2 * all; k++)
             {
                 bool on = warns.At(i, k * step) != default;
                 if (on && k >= all) sum++;
+                if (on && now == 0 && first < 0 && k > 0) first = k;
                 now = on ? now + 1 : 0;
                 if (k >= all) longest = Math.Max(longest, now);
             }
-            shut.Add(((double)sum / all, F($"{name} {100.0 * sum / all:0} %, {longest * step:0} s")));
+            shut.Add(((double)sum / all, F($"{name} {100.0 * sum / all:0} %, {longest * step:0} s, first after {first * step:0} s")));
         }
         for (int i = 0; i < r.Crossings.Count && times != null; i++) Shut(r.Warns, i, F($"{r.Crossings[i].Meet.Road.Plan.Name} at {r.Crossings[i].Meet.At:0}"));
         foreach (var t in r.Towns)
@@ -122,7 +124,7 @@ static class RailsCommand
         }
         if (shut.Count > 0)
         {
-            text.Add("Level crossings, share of the time that cars wait, and the longest wait: " + Few(shut.OrderByDescending(s => s.Share).Select(s => s.Text).ToList(), 8));
+            text.Add("Level crossings, share of the time that cars wait, the longest wait, and when they first shut in a drive: " + Few(shut.OrderByDescending(s => s.Share).Select(s => s.Text).ToList(), 8));
             text.Add(F($"Every crossing of the game: lamps {Warning.Before:0} s before a train, and barriers down {Warning.Closed:0} s before it. The standard asks for {RailRules.Lamps:0} and {RailRules.Barriers:0} at least"));
         }
         under = low.Count;

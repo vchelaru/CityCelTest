@@ -91,6 +91,13 @@
 #   A road with one lane each way (land.txt) may also begin at the end of a street, as Renshu does.
 #   Below the hubs. No bend may be tighter than a radius of 250 m.
 #   With a land.txt next to this file, the road of that name in it says where it runs, and there are no via points here.
+# rails <name> <name on signs> <passenger|freight|both> [radius=<m>] [grade=<per mille>] [speed=<km/h>] [trains=<kind>,<kind>...] <place> -> <place> [-> ...]
+#   A railway over the land, which finds its way, heights, bridges, tunnels and crossings by itself. A place is a hub, whose own "railway" line it runs along
+#   from one end to the other, or x,y in the coordinates of the whole land. It is a loop when the last place is the first one again.
+#   trains: local, express or freight, one word for each train, in turns for the two directions. Then the towns on it have no train of their own.
+#   Words before a place are about the way to it: double (two tracks on all of it) or double=<m> in its middle, where trains pass each other; bridge or
+#   tunnel for all of it; within=<m>, no farther from the straight way than that, 900 if nothing is said. Example: Tests/rail_world.txt
+#   "citycli rails" says what the line is like.
 # sea <x,y> -> <x,y>
 #
 # A large town can be written in sections, so that one can be changed without touching the rest. Nothing here has to name them:
@@ -166,6 +173,8 @@ area downtown 100,-75 -> 690,140      office=0 pencil=5 zakkyo=4 slittower=.3
 area downtown -345,270 -> 690,360    office=0 pencil=4 zakkyo=5 slittower=.3
 
 landmark station on Ekimae at 458 left
+railway -290,405 -> -150,392 -> station -> 330,372 -> 450,352 -> 735,330
+platform side
 landmark radiotower on Higashi_dori at 100 east
 # what stands ahead where the avenue bends, seen from the south below the road overhead
 lot on Chuo_dori centered at 190 left = slittower
@@ -412,3 +421,5 @@ freeway Shiromi  城見街道 Sakura.Shiro_michi ahead -> Jokamachi.Ote back
 freeway Minami   南街道   Sakura.Minami_michi ahead -> Jokamachi.Minami back
 freeway Wangan_kita 湾岸北線 Watase.Bypass ahead -> Minato.Kaigan south
 freeway Furumichi_nishi 古道西 Watase.Kaido_nishi ahead -> Shinto.Aomono east
+
+rails Kanjo 環状線 both trains=local,freight,local,local Sakura -> double=600 4450,200 -> 4440,640 -> within=60 bridge 4440,1130 -> Watase -> double=600 Shinto -> double=600 Sakura

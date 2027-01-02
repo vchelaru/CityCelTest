@@ -77,7 +77,7 @@ public static class LandRailway
             catch (InvalidOperationException) { found = null; }
             if (found == null)
             {
-                Bad($"{plan.Name} finds no way from {from.Out.At} to {to.In.At} with bends of {plan.Radius:0} m or more: give it more room, with a point between them, or let it end or leave in another direction");
+                Bad($"{plan.Name} finds no way from {from.Out.At} to {to.In.At} with bends of {plan.Radius:0} m or more: give it points between them. To turn back it needs a half circle {2 * plan.Radius:0} m wide or more, with two or three points on it. Or let it end or leave in another direction");
                 return null;
             }
             points.AddRange(found.Skip(1).SkipLast(1));
@@ -418,7 +418,8 @@ public static class LandRailway
                 // one lane each way, on the ground, and crossed from the side
                 bool level = m.Road.Narrow && m.Road.Lanes == 1 && on == "" && m.Angle >= RailRules.Angle && Flat(m);
                 var best = (Cost: double.PositiveInfinity, Meet: m);
-                foreach (string how in level ? new[] { "level", "over", "under" } : ["over", "under"])
+                string told = asked[(int)Math.Round(m.S / each)];
+                foreach (string how in told == "bridge" ? new[] { "over" } : told == "tunnel" ? ["under"] : level ? ["level", "over", "under"] : ["over", "under"])
                 {
                     var with = m with { How = how };
                     if (Raw([.. chosen, with]) is not var (_, cost)) continue;

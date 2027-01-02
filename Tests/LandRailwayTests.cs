@@ -60,6 +60,40 @@ public class LandRailwayTests
         Assert.Contains(told, m => m.ToString().Contains(says) && System.Text.RegularExpressions.Regex.Match(m.ToString(), @"\((\d+) m along it") is { Success: true } s && Math.Abs(int.Parse(s.Groups[1].Value) - track[at].S) < (sort == "ground" ? 60 : 12));
     }
 
+    /// <summary>The end of a bridge may lie in a high bank, where the ground is dug out under it. Farther from the water it may not.</summary>
+    [Theory]
+    [InlineData(6, 9, false), InlineData(20, 1000, true)]
+    public void A_bridge_ends_in_the_bank(double least, double most, bool told)
+    {
+        var region = World.Value;
+        var track = RailCheck.Track(region, Loop, 1);
+        var land = region.Plan.Land!.Land;
+        int at = Array.FindIndex(track, p => !region.Hubs.Exists(h => h.Bounds.Contains(p.X, p.Y)) && p.Kind != "tunnel" && land.Shaped(p.X, p.Y).Bank is var bank && bank >= least && bank < most);
+        Assert.True(at > 0);
+        track[at] = track[at] with { Kind = "bridge", Z = land.Shaped(track[at].X, track[at].Y).Z - 2 };
+        Assert.Equal(told, RailCheck.Run(region, Loop.Plan, track).Any(m => m.ToString().Contains("is a bridge that lies 2 m deep in the ground")));
+    }
+
+    /// <summary>A railway goes through below a road at an angle, so its cut begins beside the road before the bridge does. A guard rail stands there.</summary>
+    [Fact]
+    public void A_cut_beside_a_road_has_a_guard_rail()
+    {
+        var region = World.Value;
+        var ground = new LandGround(region);
+        int cuts = 0;
+        foreach (var m in Loop.Meets.Where(m => m.How == "under"))
+            foreach (int side in new[] { -1, 1 })
+                for (double s = m.At - 50; s < m.At + 50; s++)
+                {
+                    if (m.Road.Over!.Kind(s) != "") continue;
+                    var (x, y) = m.Road.Line.At(s, side * (m.Road.HalfAt(s) + 4.5));
+                    if (ground.At(x, y).Z > m.Road.Z(s) - 1.8) continue;
+                    cuts++;
+                    Assert.True(region.Land.Rails.Any(r => r.Line == m.Road.Line && r.Kind != "barrier" && r.S0 <= s && s <= r.S1 && r.Off0 > 0 == side > 0), $"{m.Road.Plan.Name} at {s:0}, side {side}: no rail");
+                }
+        Assert.True(cuts > 0);
+    }
+
     /// <summary>The limits of the plan hold by how the line is made: bends, grades, and how round a change of grade is. In a town it is as high and as level as the town.</summary>
     [Fact]
     public void The_line_keeps_to_its_limits()

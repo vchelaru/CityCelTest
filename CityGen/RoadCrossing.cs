@@ -51,7 +51,7 @@ public sealed record RoadCrossing(RailMeet Meet, double Reach, double Along)
             foreach (int side in new[] { left, -left })
             {
                 // as close to the road as their boxes allow: the barriers are short, and no car should fit between them
-                double off = side * (half + (side == left ? .65 : .28)), at = Out(line, Meet.At, off, d, PastBed);
+                double off = side * (half + (side == left ? .75 : .25)), at = Out(line, Meet.At, off, d, PastBed);
                 Put(side == left ? "railsignal" : "railgate", Meet.Road, at, off, line.Degrees(at) + (d < 0 ? 270 : 90));
                 Posts.Add(s.Pieces[^1]);
             }
