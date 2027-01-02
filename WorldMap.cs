@@ -12,7 +12,10 @@ sealed class WorldMap
 {
     /// <summary>The gamepad in use, for the names of its buttons.</summary>
     public PadKind Kind { get; set; }
-    static readonly string[] PadKeys = Enum.GetValues<PadKind>().Select(k => $"Left stick: move     Right stick: zoom     A: set or remove your destination     X: go there at once     B or {PadNames.Of("Back", k)}: close the map").ToArray();
+    static readonly string[] PadKeys = Enum.GetValues<PadKind>().Select(k => $"Left stick: move     Right stick: zoom     A: set or remove your destination     {PadJump}B or {PadNames.Of("Back", k)}: close the map").ToArray();
+    const string PadJump = "X: go there at once     ", MouseJump = "Double click: go there at once     ";
+    /// <summary>Story Mode: nothing puts the car where the player points, so the keys don't offer it.</summary>
+    public bool Story;
     bool _open, _byPad;
     public bool Open { get => _open; set { _open = value; if (!value) _shows = false; } }
     /// <summary>Opens or closes it. pad: with a gamepad.</summary>
@@ -28,8 +31,8 @@ sealed class WorldMap
     internal const string AskKeys = "Click: choose     Drag or W A S D: move     Wheel or + and -: zoom     Esc: back";
     static readonly string AskPadKeys = "Left stick: move     Right stick: zoom     A: choose     B: back";
     /// <summary>For tests: the line of keys at the bottom.</summary>
-    internal string Keys => Asks != null ? Hand.Pad ? AskPadKeys : AskKeys : Hand.Pad ? PadKeys[(int)Kind] : MapKeys;
-    const string MapKeys = "Click: set or remove your destination     Double click: go there at once     Drag or W A S D: move     Wheel or + and -: zoom     M: close the map";
+    internal string Keys => Asks != null ? Hand.Pad ? AskPadKeys : AskKeys : (Hand.Pad ? PadKeys[(int)Kind] : MapKeys) is var keys && Story ? keys.Replace(PadJump, "").Replace(MouseJump, "") : keys;
+    const string MapKeys = "Click: set or remove your destination     " + MouseJump + "Drag or W A S D: move     Wheel or + and -: zoom     M: close the map";
 
     public readonly MapHand Hand = new();
     public MapView Now => Hand.View;

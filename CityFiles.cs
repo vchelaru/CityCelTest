@@ -16,7 +16,7 @@ public readonly record struct Extras(LoadSize? Load, bool Bar)
     /// <summary>What another player's computer says about this car there. Anything may be in it.</summary>
     public static Extras Read(ReadOnlySpan<byte> bytes, CarValues car)
     {
-        if (bytes.Length != 1 || bytes[0] > (Barred | 3)) return default;
+        if (bytes.Length == 0) return default;                           // other bits, and bytes behind it, are of a later version
         var size = (bytes[0] & 3) is > 0 and var s ? (LoadSize)(s - 1) : (LoadSize?)null;
         return new(size is { } l && CityFiles.Load(car, l) != null ? size : null, (bytes[0] & Barred) != 0);
     }

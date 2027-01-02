@@ -17,8 +17,9 @@ public sealed class Host : Party
     const double PacketsPerSecond = 150, MessagesPerSecond = 200, Burst = 500;
 
     /// <summary>nonce: of the question. who: of the program there, which it keeps.</summary>
-    sealed class Guest(Link link, ulong nonce, ulong who, int number, string name)
+    sealed class Guest(Link link, ulong nonce, ulong who, int number, string name, ushort version)
     {
+        public readonly ushort Version = version;
         public readonly Link Link = link;
         public readonly ulong Nonce = nonce, Who = who;
         public readonly int Number = number;
@@ -64,6 +65,13 @@ public sealed class Host : Party
     Same _same;
     /// <summary>Of this game, for those who can't join to see whose is older.</summary>
     public Build Built { get; init; }
+    /// <summary>Another one only in tests.</summary>
+    public Speaks Speaks
+    {
+        get => _speaks;
+        init => (_speaks, All[0]) = (value, new(0, All[0]!.Name, value.Version));
+    }
+    readonly Speaks _speaks = Speaks.Here;
     public override long Sent => _sent + _guests.Sum(g => g?.Link.Sent ?? 0);
 
     /// <param name="code">Only for tests between computers. Null: a random one.</param>
@@ -135,6 +143,7 @@ public sealed class Host : Party
         if (guest.Pose is { } last && (int)(stamp - last.Stamp) is <= 0 and > -10000) return;             // came twice, or too late, see Smooth.Take: it is no way that the car went
         if (!Gets(guest, pose)) return;
         guest.Pose = (stamp, pose);
+        All[n]!.Rest = RestOf(ref r, All[n]!.Rest);
         All[n]!.Car.Delay = guest.Link.Delay;
         All[n]!.Car.Take(stamp, pose, Now);
     }
@@ -151,17 +160,26 @@ public sealed class Host : Party
         return true;
     }
 
-    /// <summary>False when it says what only the host can.</summary>
+    /// <summary>False when it says more than anybody takes. What only the host can say, or a newer game, is skipped.</summary>
     bool Says(int n, ReadOnlySpan<byte> message)
     {
         var r = new Reader(message);
         r.Byte();
         var kind = (Kind)r.Byte();
         uint stamp = r.Int();
-        if (!r.Ok || kind is not (Kind.Car or Kind.Hit or Kind.Paint or Kind.Load or Kind.Shove or Kind.Dent or Kind.Blaze or Kind.Event or Kind.Knock) || message.Length > Link.LongestMessage) return false;
+        if (!r.Ok) return true;
+        if (kind >= Kind.Passed)
+        {
+            if (message.Length > Head + LongestTold || !_guests[n]!.May.May(kind, Now)) return true;
+            var passes = Message(n, kind, stamp, message[Head..]);       // nobody knows here what it is, so it isn't kept for those who come later
+            for (int i = 1; i < Players; i++) if (i != n) _guests[i]?.Link.Say(passes);
+            return true;
+        }
+        if (kind is not (Kind.Car or Kind.Hit or Kind.Paint or Kind.Load or Kind.Shove or Kind.Dent or Kind.Blaze or Kind.Event or Kind.Knock) || message.Length > Link.LongestMessage) return true;
         if (!_guests[n]!.May.May(kind, Now)) return true;                // before anybody gets it, so that the car is the same for all
         var data = message[Head..];
-        if (kind == Kind.Paint && data.Length > LongestPaint || kind == Kind.Load && data.Length > 1) data = default;
+        if (kind == Kind.Paint && NameEnd(data) > LongestPaint || kind == Kind.Load && data.Length > LongestTold) data = default;
+        if (kind != Kind.Blaze && data.Length > LongestTold) data = data[..LongestTold];
         if (Allows?.Invoke(n, kind, data.ToArray()) == false) return true;
         if (!Did(All[n]!, kind, data, stamp, false)) return false;
         if (kind is Kind.Blaze or Kind.Event or Kind.Knock) return true;     // said to the host alone, who tells all what comes of it
@@ -182,12 +200,13 @@ public sealed class Host : Party
         w.Byte((byte)Packet.Found);
         w.Long(nonce);
         w.Long(_id);
-        w.Short(Same.Version);
+        w.Short(Speaks.Version);
         w.Long(_same.Files);
         w.Byte(There.Count());
         w.Byte(Players);
         w.Text(All[0]!.Name);
         Built.Write(ref w);                                             // older games don't read on
+        w.Short(Speaks.Oldest);
         Wire.Send(w.Written, from);
         Note("search answered", from, $"error={Wire.Error}");
     }
@@ -205,12 +224,15 @@ public sealed class Host : Party
         if (length < Joining.AskSize || r.Int() != Magic) return;       // an answer is never longer than the question, so nobody can be flooded through this
         ushort version = r.Short();
         ulong nonce = r.Long();
-        if (version != Same.Version) { Refuse(Why.Version, nonce, from); return; }
+        if (!r.Ok) return;
+        // one from before 19 names no oldest version, and is refused by its own
+        if (version < Speaks.Oldest || !Speaks.With(new(version, r.Short()))) { Refuse(Why.Version, nonce, from, more: $" version={version}"); return; }
         ulong who = r.Long();
         string code = r.Text(CodeLetters);
         ulong files = r.Long();
         string name = r.Text(Joining.NameBytes);
         if (!r.Ok) return;
+        var built = Build.Read(ref r) ?? default;
         bool home = Home.Has(from);
         // at home nobody needs the code. Whoever sends one anyway looks for the game that has it, and this may be another
         if ((!home || code != "") && code != Plain(Code)) { Refuse(Why.Code, nonce, from); return; }
@@ -225,14 +247,18 @@ public sealed class Host : Party
             if (n < 0 || _asking.Count >= MostAsking) { Refuse(Why.Full, nonce, from); return; }
             var to = new SocketAddress(from.Family, from.Size);
             from.Buffer.Span[..from.Size].CopyTo(to.Buffer.Span);
-            _asking.Add(guest = new(new Link(Wire, to, BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8))) { Heard = Now }, nonce, who, n, name));
-            Note("join let in", from, $"code={(home ? "not needed" : "right")}");
+            _asking.Add(guest = new(new Link(Wire, to, BitConverter.ToUInt64(RandomNumberGenerator.GetBytes(8))) { Heard = Now }, nonce, who, n, name, version));
+            Note("join let in", from, $"code={(home ? "not needed" : "right")} version={version} build={built.Commit:x8}@{built.Time}");
         }
         var w = new Writer(_reply);
         w.Byte((byte)Packet.Welcome);
         w.Long(nonce);
         w.Long(guest.Link.Token);
         w.Byte(guest.Number);
+        w.Short(Speaks.Version);
+        w.Short(Speaks.Oldest);
+        Built.Write(ref w);
+        w.Long(_same.Files);
         guest.Link.Raw(w.Written);
 
         bool Asked(Guest? g) => g != null && g.Nonce == nonce && g.Link.To.Equals(from);
@@ -242,7 +268,7 @@ public sealed class Host : Party
     /// <summary>A code as it is compared: typed in small letters, with or without the dash.</summary>
     internal static string Plain(string code) => new([.. code.ToUpperInvariant().Where(char.IsAsciiLetterOrDigit)]);
 
-    void Refuse(Why why, ulong nonce, SocketAddress to, Same has = default)
+    void Refuse(Why why, ulong nonce, SocketAddress to, Same has = default, string more = "")
     {
         if (Math.Floor(Now) != _second) (_second, _refused) = (Math.Floor(Now), 0);
         if (_refused++ >= Answers) return;
@@ -251,9 +277,9 @@ public sealed class Host : Party
         w.Long(nonce);
         w.Byte((byte)why);
         if (why == Why.Files) w.Long(_same.Files);                      // older games don't read on
-        if (why is Why.Version or Why.Files) { w.Short(Same.Version); Built.Write(ref w); }
+        if (why is Why.Version or Why.Files) { w.Short(Speaks.Version); Built.Write(ref w); w.Short(Speaks.Oldest); }
         Wire.Send(w.Written, to);
-        Note("join refused", to, why == Why.Files ? $"why={why} differs={_same.Differs(has)} here={_same} there={has}" : $"why={why}");
+        Note("join refused", to, why == Why.Files ? $"why={why} differs={_same.Differs(has)} here={_same} there={has}" : $"why={why}{more}");
     }
 
     /// <summary>It has answered the Welcome, so it is where it says.</summary>
@@ -267,7 +293,7 @@ public sealed class Host : Party
             Leaves(n);
         }
         _guests[n] = guest;
-        All[n] = new(n, Clean(guest.Name, n));
+        All[n] = new(n, Clean(guest.Name, n), guest.Version);
         for (int i = 0; i < Players; i++)
             if (All[i] is { } other)
             {
@@ -280,7 +306,7 @@ public sealed class Host : Party
         Did(All[n]!, Kind.Comes, default, 0, false);
         return true;
 
-        byte[] Comes(Player p, bool old) => Message(p.Number, Kind.Comes, 0, Encoding.UTF8.GetBytes(p.Name), old);
+        byte[] Comes(Player p, bool old) => Message(p.Number, Kind.Comes, 0, Coming(p), old);
     }
 
     void Leaves(int n)

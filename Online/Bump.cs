@@ -25,7 +25,7 @@ public readonly record struct Bump(Vector3 At, Vector3 Way, float Speed, float W
         var r = new Reader(bytes);
         var b = new Bump(r.Vector(20), r.Vector(1.01f), r.Float(200), r.Float(100), r.Float(100), r.Byte() == 0 ? null : default(Vector3));
         var slides = r.Vector(200);
-        if (!r.Ok || r.Left > 0 || b.Speed < 0 || b.Wide < 0 || b.High < 0 || MathF.Abs(b.Way.Length() - 1) > .01f) return null;
+        if (!r.Ok || b.Speed < 0 || b.Wide < 0 || b.High < 0 || MathF.Abs(b.Way.Length() - 1) > .01f) return null;
         return b.Slides == null ? b : b with { Slides = slides };
     }
 }

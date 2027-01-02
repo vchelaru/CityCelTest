@@ -143,10 +143,10 @@ public sealed partial class CityGame
         if (!_others.TryGetValue(h.From, out var o)) return;
         if (h.Kind == Kind.Car)
         {
-            string file = Encoding.UTF8.GetString(h.Data);               // only looked for among those that are there
+            string file = Party.Named(h.Data);               // only looked for among those that are there
             Become(o, Math.Max(_cars.FindIndex(c => c.File == file), 0));
         }
-        else if (h.Kind == Kind.Paint) o.Paint = Encoding.UTF8.GetString(h.Data);      // as the file: only looked for
+        else if (h.Kind == Kind.Paint) o.Paint = Party.Named(h.Data);      // as the file: only looked for
         else if (h.Kind == Kind.Load) o.On = Extras.Read(h.Data, _cars[o.Type].Values);
         else if (Bump.Read(h.Data) is { } b && o.All.Count < Party.MostHits)
         {
