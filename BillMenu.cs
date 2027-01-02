@@ -16,7 +16,7 @@ public sealed class BillMenu : ShopPanel
     public enum Order { None, Pay, Leave }
     /// <summary>
     /// Has: how full the bar is, 0 to 1. Adds: how much more of it paying brings, or if it is below 0, takes away, and Change says so under that part. Each: what the price is for,
-    /// and Price that price. Off: so many percent less than usual for this player, and then Was is the usual price. Costs: 0 when there is nothing to do, and then Done says so.
+    /// and Price that price. Off: so many percent less than usual for this player, and then Was is the usual price; nothing of it shows while both are the same in whole yen. Costs: 0 when there is nothing to do, and then Done says so.
     /// Free: there is something to do, and it costs nothing. Short: why the money doesn't buy all of it, or "".
     /// </summary>
     public readonly record struct Bill(string Measure, string Value, float Has, float Adds, string Change, string Service, string Each, string Price, string Pay, long Costs, string Done,
@@ -71,7 +71,7 @@ public sealed class BillMenu : ShopPanel
         if (bill == _bill && money == _money && _measure.Text == bill.Measure) return;
         (_bill, _money) = (bill, money);
         ShowMoney(money);
-        bool due = bill.Costs > 0 || bill.Free, enough = bill.Costs <= money, less = due && bill.Off > 0;
+        bool due = bill.Costs > 0 || bill.Free, enough = bill.Costs <= money, less = due && bill.Off > 0 && bill.Price != bill.Was;
         (_measure.Text, _value.Text, _service.Text, _pay.Text) = (bill.Measure, bill.Value, due ? bill.Service : bill.Done, bill.Pay);
         _service.Color = due ? Color.White : Green;
         _costs.Text = bill.Free ? "Free" : due ? Yen(bill.Costs) : "";

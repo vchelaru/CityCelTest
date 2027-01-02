@@ -11,6 +11,16 @@ public class CloudTests
     static readonly CloudPlan Plan = CloudPlan.Parse(Text);
 
     /// <summary>A recording has only the steps of the car, and its pictures must be the same again.</summary>
+    /// <summary>Clouds high overhead keep their shapes in the rain for an eye near the ground only: from a plane they have all of the haze, as the land does (mark 127), and nothing jumps on the way up.</summary>
+    [Fact]
+    public void Clouds_overhead_lose_their_share_of_the_haze_as_the_eye_climbs()
+    {
+        var plan = CloudPlan.Parse(Text.Replace("\nveil ", "\nveil 0.25 0.85 0.65 20 60 #"));
+        Assert.Equal((.65f, .65f, 1f, 1f), (plan.OverheadAt(2), plan.OverheadAt(20), plan.OverheadAt(60), plan.OverheadAt(900)));
+        for (float m = 0; m < 80; m += .5f) Assert.InRange(plan.OverheadAt(m + .5f) - plan.OverheadAt(m), 0, .01f);
+        Assert.Equal(1, CloudPlan.Parse(Text.Replace("\nveil ", "\nveil 0.25 0.85 #")).OverheadAt(2));
+    }
+
     [Fact]
     public void The_same_plan_and_the_same_steps_give_the_same_clouds()
     {

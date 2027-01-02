@@ -45,14 +45,14 @@ A row whose first cell begins with `#` is a comment.
 
 ## Prices
 
-Everything is counted in minutes of deliveries. `delivery 1000 10` in `shops.txt` is the whole rule: a delivery of one minute pays ¥1,000, and each further minute adds 10 % to all of it, so `pay | by the minute` pays 1000 × m × (1 + 0.10 × (m − 1)), in whole tens. The minutes m are the meters of the way at 40 km/h (667 m a minute), never the time the player took. The way is the shorter of the two that a car has from the first place, facing one way on its road or the other, driven without turning around on the spot: the same delivery always pays the same, however the player has parked. `citycli talk <quest> --text` lists what each customer pays and, beside it, the meters that a run of `citycli talk` drives there, with `PAID FOR` and the percent where the two are more than 10 % apart.
+Everything is counted in minutes of deliveries. `delivery 1000 10` in `shops.txt` is the whole rule: a delivery of one minute pays ¥1,000, and each further minute adds 10 % to all of it, so `pay | by the minute` pays 1000 × m × (1 + 0.10 × (m − 1)), in whole tens. The minutes m are the meters of the way at 40 km/h (667 m a minute), never the time the player took. The way is the shorter of the two that a car has from the first place, facing one way on its road or the other, driven without turning around on the spot: the same delivery always pays the same, however the player has parked. The line on the map shows that same way during every delivery (a `drive` with something on the car after `carries`, or one that is paid `by the minute`), with a turn at its start where the car faces the longer one; any other drive keeps the quickest way from how the car stands. `citycli talk <quest> --text` lists what each customer pays and, beside it, the meters of the player's line and those that a run of `citycli talk` drives there, each with `PAID FOR` and the percent where it is more than 10 % from the paid way.
 
 | thing | minutes | yen | where |
 |---|---|---|---|
 | a delivery of 1 minute | 1 | 1,000 | `shops.txt`, `delivery` |
 | a delivery of 2 / 5 minutes | | 2,200 / 7,000 | |
 | a full tank of the kei (27 l) | 3 | 3,000 | `shops.txt`, `gas 111` for a liter |
-| a full repair of the kei | 2 | 2,000 | `shops.txt`, `repair kei 20` for a percent; the other cars keep their ratio to it, up to 22,500 for the super |
+| a full repair of the kei | 3.5 | 3,500 | `shops.txt`, `repair kei 35` for a percent; the other cars keep their ratio to it, up to 39,400 for the super. A repair shop takes less from a player the more it repaired for them, as a gas station does: 3 % for each of the first 5 full repairs, then 1 % for each |
 | the cheapest paint | 5 | 5,000 | `paint.txt`; each next one in the list costs more, in clear numbers with no formula to see: 6,000, 7,000, 8,500, 10,000, and further ones 12,000, 14,500, 17,500, 21,000, 25,000 |
 | a mod (the ram bar) | 60 | 60,000 | `shops.txt`, `mod` |
 

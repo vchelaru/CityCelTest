@@ -188,7 +188,7 @@ public sealed partial class CityGame : Game, ITogether
             for (int n = 0; n < game._barTried.Length; n++) game.TryHealth(n, -1);
             (game.Destination, game._toRoad, game._click) = (null, null, null);
             game._problem = null;                                              // a mistake in the files of the folder before
-            (game._purse, game._paintJobs, game._mods, game._gasBought) = (null!, null!, null!, null!);
+            (game._purse, game._paintJobs, game._mods, game._gasBought, game._repairsBought) = (null!, null!, null!, null!, null!);
             game.LoadShops();
             game.Haze.Set(CityCelTest.Haze.Default);
             Finish(game.LoadCity());
@@ -231,6 +231,9 @@ public sealed partial class CityGame : Game, ITogether
     protected override void LoadContent()
     {
         _queue = new();
+#if DX
+        DxWindow.Flipped(GraphicsDevice);
+#endif
         _sprites = new SpriteBatch(GraphicsDevice);
         _font = Content.Load<SpriteFont>("Hud");
         _dot = new Texture2D(GraphicsDevice, 1, 1);
@@ -264,7 +267,11 @@ public sealed partial class CityGame : Game, ITogether
     }
 
     /// <summary>As it is at this moment. On the thread that draws.</summary>
+#if DX
+    internal ScreenFacts Screen => DxWindow.Screen(Window.Handle, GraphicsDevice, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _graphics.SynchronizeWithVerticalRetrace) with { Sleeps = InactiveSleepTime.TotalMilliseconds };
+#else
     internal ScreenFacts Screen => ScreenFacts.Read(Window.Handle, GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight, _graphics.SynchronizeWithVerticalRetrace) with { Sleeps = InactiveSleepTime.TotalMilliseconds };
+#endif
 
     protected override void Dispose(bool disposing)
     {
@@ -825,7 +832,7 @@ public sealed partial class CityGame : Game, ITogether
         }
         _search?.Step(System.Diagnostics.Stopwatch.GetElapsedTime(Began).TotalSeconds);
         bool asked = EventKeys(keys, last) | RaceKeys(keys, last);                                                               // Esc may be the answer to its question
-        bool menu = IsActive && _shop == null && !asked && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
+        bool menu = IsActive && _shop == null && !asked && !GoesBack && _pause.Keys(keys, last, _push, pad, seconds) || _pause.Open;
         TellRow();                                                       // also while nothing else goes on for the window
         if (menu && !Together)
         {
@@ -856,7 +863,7 @@ public sealed partial class CityGame : Game, ITogether
             if (Pressed(Keys.R) && !_storyMode) BeginAgain();                   // in the story nothing but driving brings the car somewhere
             if (asked) { }                                                                                  // Esc or B was an answer
             else if (_raceSetup != null) PickForRace(keys, mouse, lastMouse, pad, lastPad, seconds);
-            else if (Pressed(Keys.M) || Pushed(Buttons.Back) || _worldMap.Open && Pushed(Buttons.B)) _worldMap.Toggle(!Pressed(Keys.M));
+            else if (Pressed(Keys.M) || Pushed(Buttons.Back) || _worldMap.Open && (Pushed(Buttons.B) || Pressed(Keys.Escape))) _worldMap.Toggle(Pushed(Buttons.Back) || Pushed(Buttons.B));
             else if (_worldMap.Open) MoveMap(keys, mouse, lastMouse, pad, lastPad, seconds);
         }
         _aiming = false;
@@ -912,6 +919,9 @@ public sealed partial class CityGame : Game, ITogether
         if (!_free && !Flies && !Sleeps && (_story.Playing != null || _dark == 0 && Cover == 0 && _jump == null)) _story.Drive(_car.State.InWorld, _car.State.Speed);
         base.Update(time);
     }
+
+    /// <summary>The map, the list of quests or the screen with the cars is open and the window of Esc is not: Esc goes back from it, as from a shop, and only without one does it open that window.</summary>
+    bool GoesBack => !_pause.Open && (_worldMap.Open || _storyView.Lists || _carMenu.Open);
 
     /// <summary>The map, the list of quests, the screen with the cars or a shop is open. A talk is none: the car rolls to a stop.</summary>
     bool Waits => _loading != null || _worldMap.Open || _storyView.Lists || _carMenu.Open || _shop != null;
@@ -1307,7 +1317,7 @@ public sealed partial class CityGame : Game, ITogether
         var picture = _renderer.Picture;
         var fromWindow = Matrix.CreateScale((float)picture.X / WindowSize.X, (float)picture.Y / WindowSize.Y, 1);
         Hud.Into = picture;
-        Line?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active);
+        Line?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, _runs.Active, PaidWay);
         if (_worldMap.Open)
         {
             var car = _car.State;
@@ -1359,6 +1369,8 @@ public sealed partial class CityGame : Game, ITogether
         _renderer.TownColor = new(_scene.Palette["far_tower"].Light.ToVector3(), _day.FarTowns);
         _renderer.Sway = Sway.Of(_cloudPlan!, _car.Wind, Sky.Swung, Sky.Gusts);
         (_renderer.Clouds!.Sky, _renderer.Clouds.Drifted, _renderer.Clouds.Wet, _renderer.Clouds.OnSky) = (Sky.Now.Under(Falls), Sky.Drifted, Haze.OnClouds, Haze.OnSky);
+        var sees = _free ? _fly.Eye : eye;
+        _renderer.Clouds.Above = sees.Z - _near.GroundAt(new Flat(sees.X, sees.Y), sees.Z + 1).Height;
         _renderer.SetTime(_day.Hour, _renderer.Bolts!.Shine(InRain(_day.Look), _day.Hour, _origin));
         float rays = _effects.Settings.RaysStrength * SunPath.Strength(_day.Hour) * (1 - Haze.Wet);
         if (Stage.Now != null) rays = 0;

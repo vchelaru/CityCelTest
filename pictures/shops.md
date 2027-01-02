@@ -4,6 +4,12 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-shops/labeled-repair-3-repairs.jpg"><img src="2027-01-02-shops/labeled-repair-3-repairs.jpg" width="480" alt="Repair shop panel after 3 full repairs there: 9 % off"></a><br>
+Repair shop panel after 3 full repairs there: 9 % off
+
+<a href="2027-01-02-shops/labeled-repair-0-repairs.jpg"><img src="2027-01-02-shops/labeled-repair-0-repairs.jpg" width="480" alt="Repair shop panel, new customer: the bar shows what is whole and in green what the repair gives back"></a><br>
+Repair shop panel, new customer: the bar shows what is whole and in green what the repair gives back
+
 <a href="2027-01-02-shops/labeled-repair.jpg"><img src="2027-01-02-shops/labeled-repair.jpg" width="480" alt="Repair shop panel in the same layout"></a><br>
 Repair shop panel in the same layout
 

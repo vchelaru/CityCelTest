@@ -28,23 +28,27 @@ public sealed class Purse(long money, string? file = null, string mode = "")
     }
 }
 
-/// <summary>What the player has bought at each gas station, in liters, by the name of its spot. It is kept as the money is that paid for it: file, see KeptSettings.</summary>
-public sealed class GasBought(string? file = null, string mode = "")
+/// <summary>
+/// What the player has bought at each shop of one kind, by the name of its spot: "gas" in liters at the gas stations, "repair" in percent of damage at the repair shops.
+/// It is kept as the money is that paid for it: file, see KeptSettings, in a line of its own for each kind.
+/// </summary>
+public sealed class Bought(string what, string? file = null, string mode = "")
 {
-    readonly Dictionary<string, double> _liters = CarsKept.Pairs(file, mode + "gas").Select(p => (p.Car, Liters: double.TryParse(p.What, NumberStyles.Float, CultureInfo.InvariantCulture, out double l) ? l : 0))
-        .GroupBy(p => p.Car).ToDictionary(g => g.Key, g => g.First().Liters);
+    readonly Dictionary<string, double> _much = CarsKept.Pairs(file, mode + what).Select(p => (p.Car, Much: double.TryParse(p.What, NumberStyles.Float, CultureInfo.InvariantCulture, out double m) ? m : 0))
+        .GroupBy(p => p.Car).ToDictionary(g => g.Key, g => g.First().Much);
 
-    public double At(string station) => _liters.GetValueOrDefault(station);
+    public double At(string shop) => _much.GetValueOrDefault(shop);
 
-    public void Buy(string station, double liters)
+    public void Buy(string shop, double much)
     {
-        _liters[station] = At(station) + liters;
-        CarsKept.Write(file, mode + "gas", _liters.Select(l => (l.Key, l.Value.ToString("R", CultureInfo.InvariantCulture))));
+        _much[shop] = At(shop) + much;
+        CarsKept.Write(file, mode + what, _much.Select(m => (m.Key, m.Value.ToString("R", CultureInfo.InvariantCulture))));
     }
 }
 
 /// <summary>
 /// shops.txt: what gas costs for a liter, how many liters count as a tank at every gas station, a repair for each percent of damage, by the file of the car, and each of the mods, by its name there. And what the prices are counted in: what a delivery of a minute pays, and how much more a longer one does.
+/// Gas and repairs cost a player less at a shop the more they bought there: Share.
 /// </summary>
 public sealed record ShopPrices(int Gas, double Tank, Dictionary<string, int> Repairs, Dictionary<string, int> Mods, Stories.MinutePay Delivery)
 {
@@ -77,20 +81,33 @@ public sealed record ShopPrices(int Gas, double Tank, Dictionary<string, int> Re
         return new(gas.Value, tank.Value, repairs, mods, delivery.Value);
     }
 
-    /// <summary>For all of the damage, in whole percent. 0 for a car without a price, which can't be repaired there.</summary>
-    public long Repair(string car, int damage) => (long)Repairs.GetValueOrDefault(car) * damage;
+    /// <summary>
+    /// How much of a price is left at a shop where the player has bought so much: 3 % less for each of the first 5, and 1 % less for each one after those. A part counts as that part.
+    /// One is a tank at a gas station and a full repair, 100 percent of damage, at a repair shop.
+    /// </summary>
+    static double Share(double times) => Math.Pow(.97, Math.Min(times, 5)) * Math.Pow(.99, Math.Max(times - 5, 0));
 
-    /// <summary>The same when somebody else may pay for it (free). Free: they do, so it is a repair that costs nothing, and not a whole car or one without a price.</summary>
-    public (long Costs, bool Free) Repair(string car, int damage, bool free) => free && damage > 0 ? (0, true) : (Repair(car, damage), false);
+    static long At(int usual, double times) => (long)Math.Round(usual * Share(times));
 
-    /// <summary>How much of the price is left at a station where the player has bought so many liters: 3 % less for each of the first 5 tanks, and 1 % less for each one after those. A part of a tank counts as that part.</summary>
-    double GasShare(double bought) => Math.Pow(.97, Math.Min(bought / Tank, 5)) * Math.Pow(.99, Math.Max(bought / Tank - 5, 0));
+    static int Off(double times) => (int)Math.Round(100 * (1 - Share(times)));
 
-    /// <summary>For a liter there, in whole yen.</summary>
-    public long GasAt(double bought) => (long)Math.Round(Gas * GasShare(bought));
+    /// <summary>For a percent of damage of this car, in whole yen, at a shop that has repaired so many percent for the player. 0 for a car without a price, which can't be repaired there.</summary>
+    public long RepairAt(string car, double repaired) => At(Repairs.GetValueOrDefault(car), repaired / 100);
 
     /// <summary>How much less than the price of shops.txt that is, in whole percent.</summary>
-    public int GasOff(double bought) => (int)Math.Round(100 * (1 - GasShare(bought)));
+    public int RepairOff(double repaired) => Off(repaired / 100);
+
+    /// <summary>For all of the damage, in whole percent. All of the repair costs what a percent does at its start.</summary>
+    public long Repair(string car, int damage, double repaired) => RepairAt(car, repaired) * damage;
+
+    /// <summary>The same when somebody else may pay for it (free). Free: they do, so it is a repair that costs nothing, and not a whole car or one without a price.</summary>
+    public (long Costs, bool Free) Repair(string car, int damage, double repaired, bool free) => free && damage > 0 ? (0, true) : (Repair(car, damage, repaired), false);
+
+    /// <summary>For a liter, in whole yen, at a station where the player has bought so many liters.</summary>
+    public long GasAt(double bought) => At(Gas, bought / Tank);
+
+    /// <summary>How much less than the price of shops.txt that is, in whole percent.</summary>
+    public int GasOff(double bought) => Off(bought / Tank);
 
     /// <summary>
     /// As much as is missing, or as the money buys. Without any money all that is missing, so that the shop shows its price, which Purse.Pay then refuses.
