@@ -98,6 +98,9 @@ public sealed partial class CityGame
         }
         var left = _car.Latest;
         ShowCars(false);
+        // a hit that isn't shown yet is the car's: what falls off lies beside it and not below the plane
+        Finish();
+        if (_hits.Count > 0) { Dress(); Finish(); }
         _flight = new(new(PlaneValues.Cessna172, _car.World)) { CarLeft = (left.InWorld, left.Heading, left.Height) };
         StandPlane((found.Position + (origin - _origin), found.Heading, found.Height));
         _car.Carried = Carry;
@@ -228,7 +231,7 @@ public sealed partial class CityGame
         return new(now.Position, now.Origin, now.Height - plane.Stands, now.Heading, f.Gone ? default : now.Velocity, f.Gone ? 0 : Flat3.Transform(now.Turning, now.Attitude).Z);
     }
 
-    void Crash(float left, string how)
+    internal void Crash(float left, string how)
     {
         _flight!.Darkens = 1 / Math.Max(left - BlackBefore, .05f);
         var s = _flight.Plane.Latest;

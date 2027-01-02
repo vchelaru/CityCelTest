@@ -74,13 +74,13 @@ public sealed partial class CityGame
     /// <summary>Where the wrecks of players burn or smoke now: the number of each, its shape, the middle of the car on the ground as it is drawn, counted from origin, how it is turned there and without what hangs, and how it moves.</summary>
     IEnumerable<(int Player, WreckFire.Shape Shape, Flat3 At, Quaternion Turn, Quaternion Stands, Flat3 Velocity)> PlayerWrecks(Flat origin)
     {
-        if (IsWreck(Me) && Damaged is { Fire: { } own } mine)
+        if (IsWreck(Me) && !Flies && Damaged is { Fire: { } own } mine)
         {
             var m = _car.Motion;
             yield return Of(Me, own, mine, _car.Latest, _car.Values, new(m.Velocity, m.Rising));
         }
         foreach (var (number, o) in _others)
-            if (number != Me && IsWreck(number) && o.Pose is { } s && o.Look is { Fire: { } shape } look) yield return Of(number, shape, look, s, _cars[o.Type].Values, o.Now.Velocity);
+            if (number != Me && IsWreck(number) && !o.Now.Flies && o.Pose is { } s && o.Look is { Fire: { } shape } look) yield return Of(number, shape, look, s, _cars[o.Type].Values, o.Now.Velocity);
 
         (int, WreckFire.Shape, Flat3, Quaternion, Quaternion, Flat3) Of(int player, WreckFire.Shape shape, BentLook look, in CarState s, CarValues values, Flat3 velocity)
         {
