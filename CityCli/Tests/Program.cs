@@ -2315,7 +2315,21 @@ static string MapPad()
     Push(Microsoft.Xna.Framework.Input.Buttons.Back);
     Push(Microsoft.Xna.Framework.Input.Buttons.Back);
     Say("Back twice");
+    // Esc goes back from the map, the cars and the list of quests, and opens its window only when none of them is up
+    foreach (var (key, open) in new (Microsoft.Xna.Framework.Input.Keys, Func<bool>)[] { (Microsoft.Xna.Framework.Input.Keys.M, () => game.ShowsMap), (Microsoft.Xna.Framework.Input.Keys.G, () => game.CarMenu.Open), (Microsoft.Xna.Framework.Input.Keys.J, () => game.StoryView.Lists) })
+    {
+        PressKey(game, key);
+        bool was = open();
+        PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+        lines.Add($"{key}, Esc: open {was}, then {open()}, pause {game.Pause.Open}");
+    }
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
+    Say("Esc");
+    PressKey(game, Microsoft.Xna.Framework.Input.Keys.Escape);
     Push(Microsoft.Xna.Framework.Input.Buttons.Back);
+    Push(Microsoft.Xna.Framework.Input.Buttons.Start);
+    Say("Back, Start");
+    Push(Microsoft.Xna.Framework.Input.Buttons.B);
     Push(Microsoft.Xna.Framework.Input.Buttons.Start);
     Push(Microsoft.Xna.Framework.Input.Buttons.DPadDown);
     Push(Microsoft.Xna.Framework.Input.Buttons.A);
@@ -2641,7 +2655,7 @@ static string PausePad(string? folder)
     }
     const Microsoft.Xna.Framework.Input.Buttons a = Microsoft.Xna.Framework.Input.Buttons.A, b = Microsoft.Xna.Framework.Input.Buttons.B, down = Microsoft.Xna.Framework.Input.Buttons.DPadDown, up = Microsoft.Xna.Framework.Input.Buttons.DPadUp;
     var car = game.Car.InWorld;
-    Push(Microsoft.Xna.Framework.Input.Buttons.Back, Microsoft.Xna.Framework.Input.Buttons.Start);                // over the open map, where A and X do something too
+    Push(Microsoft.Xna.Framework.Input.Buttons.Start);
     Say("Start");
     ToRow(game, "Host a game", () => Push(down));
     Push(a);

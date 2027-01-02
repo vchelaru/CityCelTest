@@ -99,7 +99,7 @@ public sealed partial class StoryView
     {
         bool Pushed(Buttons b) => pad.IsButtonDown(b) && lastPad.IsButtonUp(b);
         bool Pressed(Key k) => keys.IsKeyDown(k) && last.IsKeyUp(k);
-        if (Pressed(Key.J) && !Talks) List(!Lists);
+        if (Pressed(Key.J) && !Talks || Lists && Pressed(Key.Escape)) List(!Lists);
         bool up = Pressed(Key.W) || Pressed(Key.Up) || Pushed(Buttons.DPadUp), down = Pressed(Key.S) || Pressed(Key.Down) || Pushed(Buttons.DPadDown);
         bool enter = Pressed(Key.Enter) || Pushed(Buttons.A);
         if (Lists)

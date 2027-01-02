@@ -67,7 +67,7 @@ public sealed partial class CityGame
         bool asks = !_storyMode && (keys.IsKeyDown(Keys.G) && last.IsKeyUp(Keys.G) || _push.X);          // in the story only a quest gives another car
         if (!was && (Searches || _planeDark > 0)) return false;               // on the way into the plane, or a crash of it: after that
         if (!was && asks && EventOff(Online.Held.Car)) return false;          // the car that somebody came in stays
-        if (asks || was && _push.B) ShowCars(!was);
+        if (asks || was && (_push.B || keys.IsKeyDown(Keys.Escape) && last.IsKeyUp(Keys.Escape))) ShowCars(!was);
         else if (was && _carMenu.Keys(keys, last, _push.Right, _push.Down, _push.A))
         {
             _carMenu.Close();

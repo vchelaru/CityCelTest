@@ -244,7 +244,10 @@ public sealed partial class CityGame
     float WayLeft(Flat goal) => _route is { Leads: true } line && line.Goal == goal ? line.Left : Flat.Distance(_car.State.InWorld, goal);
 
     /// <summary>For a drive that nobody sees: the line on the map follows the car as it does in every picture of the game, and the hour with it.</summary>
-    internal void FollowWay() => _route?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, true);
+    internal void FollowWay() => _route?.Follow(Leads, _car.State.InWorld, _car.State.Height, _car.State.Heading, true, PaidWay);
+
+    /// <summary>While the quest leads along a delivery: what measures the way that one is paid by, so that the line on the map is that way.</summary>
+    Traffic.Route? PaidWay => _story.Delivers && Leads == Goal ? _measures ??= new Traffic.Route(_roadMap) : null;
 
     Traffic.Route? _measures;                                                           // for the ways that a quest pays by
     readonly Dictionary<(QuestPlace, QuestPlace), float> _meters = [];

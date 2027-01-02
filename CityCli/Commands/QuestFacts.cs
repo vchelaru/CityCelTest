@@ -30,23 +30,26 @@ static class QuestFacts
         }
         if (quest.Opens is { } waits) lines.Add($"waits at {waits.Spot.Name} for: {(waits.Text == "" ? "nothing" : waits.Text)}{(waits.EveryTime ? ", every time" : ", once")}{(waits.WithoutAsking ? ", without asking" : "")}");
 
-        // What a run of talk drives for it: the way that its Driver lays, for the car where the game puts it at the place.
+        // For the car where the game puts it at the place: the line that the player is shown, and what a run of talk drives, the way that its Driver lays.
         World? world = null;
-        float Drives(QuestPlace from, QuestPlace to)
+        (float Line, float Drive) Shown(QuestPlace from, QuestPlace to)
         {
             var (values, handling) = City.Car();
             var car = new CarPhysics.Car(values, world ??= new World(region), handling);
             var (at, heading) = LaneSpots.Nearest(region, world, values, from.Stop);
             car.Place(at, heading, world.StreetAt(at));
+            var line = new Traffic.Route(map);
+            line.Follow(to.Stop, at, world.StreetAt(at), heading, true, ways);
             var driver = new Traffic.Driver(map, null, to.Stop, Speed, car);
             driver.Next(car);
-            return driver.Left;
+            return (line.Left, driver.Left);
         }
         string Way((QuestActions.Pay Pay, long Yen, float Meters, QuestPlace? From, QuestPlace? To) p)
         {
             if (p.From == null) return "";
-            float drives = Drives(p.From, p.To!);
-            return FormattableString.Invariant($" for {p.Meters:0} m, {p.Meters / Speed:0} s at 40 km/h; the drive is {drives:0} m{(Math.Abs(drives - p.Meters) > Apart * Math.Max(drives, p.Meters) ? FormattableString.Invariant($"   PAID FOR {(p.Meters / drives - 1) * 100:+0;-0} %") : "")}");
+            var (line, drive) = Shown(p.From, p.To!);
+            string Apart(float shown) => Math.Abs(shown - p.Meters) > QuestFacts.Apart * Math.Max(shown, p.Meters) ? FormattableString.Invariant($" PAID FOR {(p.Meters / shown - 1) * 100:+0;-0} %") : "";
+            return FormattableString.Invariant($" for {p.Meters:0} m, {p.Meters / Speed:0} s at 40 km/h; the line is {line:0} m{Apart(line)}; the drive is {drive:0} m{Apart(drive)}");
         }
         string Pays(PlayedQuest one) => string.Join(", ", story.PaysOf(one).Select(p => Story.Money(p.Yen) + Way(p)));
         var rows = quest.Rows.Select(r => r.Action).OfType<QuestActions.Pay>().ToList();

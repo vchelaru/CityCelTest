@@ -99,6 +99,6 @@
     <Exec Command="dotnet tool restore" />
     <!-- DirectX 11 takes no shader below model 4, and a #define doesn't reach the name after "compile". So a copy with the other names is compiled, and Cel.fx stays as OpenGL has it. -->
     <WriteLinesToFile File="obj/CelDx.fx" Lines="$([System.IO.File]::ReadAllText('Content/Cel.fx').Replace('vs_3_0', 'vs_4_0').Replace('ps_3_0', 'ps_4_0'))" Overwrite="true" />
-    <Exec Command="dotnet tool run ShadowDuskCLI obj/CelDx.fx obj/CelDx.mgfx /Profile:DirectX_11" />
+    <Exec Command="dotnet tool run ShadowDuskCLI obj/CelDx.fx obj/CelDx.mgfx /Profile:DirectX_11 /Defines:DX" />
   </Target>
 </Project>
