@@ -43,8 +43,8 @@ sealed class KeyHints
     /// <summary>In the plane, see CityPlane.cs.</summary>
     public static readonly (string Key, string Text)[] Plane =
     [
-        ("Arrow up", "Engine on"),
-        ("Arrow down", "Engine off"),
+        ("Arrow up", "Engine: full"),
+        ("Arrow down", "Engine: low, off. Brake"),
         ("S", "Nose up, brake"),
         ("W", "Nose down"),
         ("A D", "Turn"),

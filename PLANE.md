@@ -2,11 +2,13 @@
 
 A small plane that the player can fly: physics in `PlanePhysics/`, the game's side in `CityPlane.cs`. What was decided, what is provisional and what is missing is at the end.
 
-**Try it:** **G** (gamepad X) opens the screen with the cars, and the plane is the last card. The same key leads from the plane to any car. Free Mode only. With the keys: Arrow up switches the engine on, at full gas, and Arrow down off, with one press. A D turns, S lifts the nose and W lowers it.
-On the ground with the engine off S brakes and then goes back. Arrow left and right look to the sides. With the gamepad: RT gas, LT less gas, and on the ground the brake and back; the left stick turns, and pulled back it climbs. The engine alone takes it off after about 150 m.
+**Try it:** **G** (gamepad X) opens the screen with the cars, and the plane is the last card. The same key leads from the plane to any car. Free Mode only. With the keys: Arrow up gives full power with one press. Arrow down takes one step less, from full to low to off, and held on the ground it also brakes. A D turns, S lifts the nose and W lowers it.
+On the ground S brakes too, unless the engine is at full, and then goes back. Arrow left and right look to the sides. With the gamepad: RT gas, LT less gas, and on the ground the brake and back; the left stick turns, and pulled back it climbs. The engine alone takes it off after about 150 m.
 
-- `PlaneKeys` makes a `Stick` of what is held. **S during the take-off run doesn't brake** while the engine is on: who pulls early takes off as soon as it is fast enough. To stop, switch the engine off first. S still held at the touchdown
-  turns into the brake over 0.8 s. The engine is off after choosing the plane and after a crash's fade (R leads back to the car). Switched off in the air, the plane glides down by itself with its flaps out and doesn't stall. A trigger of the gamepad takes the gas over from the switch.
+- `PlaneKeys` makes a `Stick` of what is held. **S during the take-off run doesn't brake** at full power: who pulls early takes off as soon as it is fast enough. To stop, hold Arrow down. S still held at the touchdown
+  turns into the brake over 0.8 s. The engine is off after choosing the plane and after a crash's fade (R leads back to the car). In low it taxis at 5 m/s, uphill and downhill, and never takes off; in the air it sinks gently. What a press does is in `More` and `Less`. Off in the air, the plane glides down by itself with its flaps out and doesn't stall. A trigger of the gamepad takes the gas over from the keys.
+- Braked with Arrow down from the touchdown on, on grass: from 38 m/s (engine off) 129 m and 7 s, from 43 m/s (low) 154 m, from 55 m/s (flown onto the ground at full) 291 m and 10 s. While it brakes faster than it could fly, the flaps
+  are in and the nose is pressed down: otherwise it skipped along on its nose wheel for a kilometer. A skip of under 2 s doesn't end the braking.
 - The propeller stands while there is no gas, for the other players too.
 
 - `EasyPilot` turns stick and gas into what the surfaces do: bank and climb from the stick, level and at its height without it, rudder, flaps, no stall, no steep climb, a soft touchdown. On the ground it keeps straight and
@@ -15,6 +17,8 @@ On the ground with the engine off S brakes and then goes back. Arrow left and ri
 - The recording has a line with `~` for each step of the plane: the keys, the gamepad, what the easy flying asks for and the most bank that it allows. When a bank goes back, `turn` says whether the key was let go, and `most` whether the easy flying did it.
 - `PlaneAhead` flies a copy of the plane 0.75 s ahead. If that hits something at more than 4.5 m/s, the picture goes black before the contact.
 - `PlaneSpot` finds the place where the plane stands once it is chosen: level, in nothing, with up to 400 m free ahead. Close to the car if it can, otherwise on the next field within 700 m.
+- `PlaneCamera` holds the eye behind it. The camera of a car takes every house for higher than itself, and jumped by meters over roofs and between towers (#89). Here only a house that reaches up to the plane brings the eye closer
+  and higher, and a slope lifts it, both seen 1 s ahead and at no more than about 13 m/s. Rather than jump, the eye goes through the corner of a house. The recording's `plane at` says what holds it.
 - `PlaneLook` draws it: `art/planes.py` makes the six pieces in Blender.
 - Playing together: a plane is a `Pose` like a car, with `Flies` set, and has its player's color. Before a crash `Away` is set while the picture here is still getting dark, so the others see the plane vanish in the air and stand
   again at its place. To their cars it is a body of its own, `Movables.GuestPlane`. `Tests/PlaneOnlineTests.cs`, and three real copies with `python3 Tests/together.py FOLDER 1.1 --plane`.

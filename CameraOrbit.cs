@@ -57,7 +57,7 @@ public sealed class CameraOrbit
     }
 
     /// <summary>A critically damped spring, solved exactly, as in CameraSwing.</summary>
-    static (float At, float Speed) Spring(float at, float speed, float target, float quickness, float seconds)
+    internal static (float At, float Speed) Spring(float at, float speed, float target, float quickness, float seconds)
     {
         if (float.IsInfinity(seconds)) return (target, 0);
         float off = at - target, push = speed + quickness * off, left = MathF.Exp(-quickness * seconds);

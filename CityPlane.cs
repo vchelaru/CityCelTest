@@ -121,6 +121,8 @@ public sealed partial class CityGame
         float low = p.Height - f.Plane.Stands;
         _rise.Place(low, 0);
         _lookYaw = spot.Heading;
+        Orbit(float.PositiveInfinity);
+        _ride.Placed();
         _rays.Jump();
     }
 
@@ -168,14 +170,15 @@ public sealed partial class CityGame
     }
 
     // ------------------------------------------------------------ flying
-    /// <summary>The keys and the gamepad: S W and the stick pulled or pushed for the nose. What is pressed: the switch of the engine.</summary>
-    static void Hold(ref PlaneKeys held, KeyboardState keys, KeyboardState last, GamePadState pad, float deadZone)
+    /// <summary>The keys and the gamepad: S W and the stick pulled or pushed for the nose. Arrow up and down: the engine.</summary>
+    static void Hold(ref PlaneKeys held, float lever, KeyboardState keys, KeyboardState last, GamePadState pad, float deadZone)
     {
         float Axis(Keys plus, Keys minus) => (keys.IsKeyDown(plus) ? 1 : 0) - (keys.IsKeyDown(minus) ? 1 : 0);
         float Stick(float v) => MathF.Abs(v) <= deadZone ? 0 : MathF.Sign(v) * (MathF.Abs(v) - deadZone) / (1 - deadZone);
         float Trigger(float v) => v < .05f ? 0 : v;
-        if (keys.IsKeyDown(Keys.Up) && last.IsKeyUp(Keys.Up)) held.Engine = true;
-        if (keys.IsKeyDown(Keys.Down) && last.IsKeyUp(Keys.Down)) held.Engine = false;
+        if (keys.IsKeyDown(Keys.Up) && last.IsKeyUp(Keys.Up)) held.More();
+        if (keys.IsKeyDown(Keys.Down) && last.IsKeyUp(Keys.Down)) held.Less(lever);
+        held.Brakes = keys.IsKeyDown(Keys.Down);
         (held.Nose, held.Turn) = (Axis(Keys.S, Keys.W), Axis(Keys.A, Keys.D));
         held.Pad = new(-Stick(pad.ThumbSticks.Left.Y), -Stick(pad.ThumbSticks.Left.X), Trigger(pad.Triggers.Right), Trigger(pad.Triggers.Left));
     }
@@ -192,7 +195,7 @@ public sealed partial class CityGame
         if (!f.Gone)
         {
             plane.Wind = _car.Wind.Length() is var blows && blows > MostWind ? _car.Wind * (MostWind / blows) : _car.Wind;
-            f.Stick = f.Keys.Next(plane.Wheels[1].Load + plane.Wheels[2].Load > 0, dt);
+            f.Stick = f.Keys.Next(plane.Rolls, plane.Latest.Velocity.Length(), f.Pilot.Lever, dt);
             var near = plane.World.From(plane.Latest.Origin);
             Func<PlaneState, bool>? meets = _car.Things is { } things && PlaneHeight < 12 ? s => s.Velocity.Length() > PlaneAhead.Hard && PlaneSpot.Meets(things, s, plane.Values) : null;
             if (f.Darkens == 0 && f.Steps % 4 == 0 && f.Ahead.Hits(plane, f.Pilot, f.Stick, near, Foresees, meets) is { } left) Crash(left, "ahead");
@@ -217,7 +220,7 @@ public sealed partial class CityGame
             if (s.Velocity.Length() < .5f && plane.Wheels[1].Load > 0 && plane.Wheels[2].Load > 0 && f.Darkens == 0) f.Home = (s.InWorld, s.Heading, ground.Height);
             (f.PropBefore, f.Prop) = (f.Prop, f.Prop + PropTurns(s.Throttle) * dt);
             if (f.Steps % 120 == 0)
-                Session?.Note(FormattableString.Invariant($"plane at={s.InWorld.X:F1},{s.InWorld.Y:F1},{s.Height:F1} speed={plane.Air.Speed:F1} climbs={s.Velocity.Z:F1} bank={s.BankLeft:F2} nose={s.NoseUp:F2} engine={f.Keys.Engine switch { true => "on", false => "off", _ => "none" }} lever={f.Pilot.Lever:F2} stick={f.Stick.Climb:F1},{f.Stick.Turn:F1},{f.Stick.Power:F1},{f.Stick.Slow:F1}"));
+                Session?.Note(FormattableString.Invariant($"plane at={s.InWorld.X:F1},{s.InWorld.Y:F1},{s.Height:F1} speed={plane.Air.Speed:F1} climbs={s.Velocity.Z:F1} bank={s.BankLeft:F2} nose={s.NoseUp:F2} engine={f.Keys.Engine?.ToString().ToLowerInvariant() ?? "none"} lever={f.Pilot.Lever:F2} stick={f.Stick.Climb:F1},{f.Stick.Turn:F1},{f.Stick.Power:F1},{f.Stick.Slow:F1} camera={_planeCamera.Held} eye={EyeFromCar.X:F1},{EyeFromCar.Y:F1},{EyeFromCar.Z:F1}"));
         }
         var now = plane.Latest;
         return new(now.Position, now.Origin, now.Height - plane.Stands, now.Heading, f.Gone ? default : now.Velocity, f.Gone ? 0 : Flat3.Transform(now.Turning, now.Attitude).Z);

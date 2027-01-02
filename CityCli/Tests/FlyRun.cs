@@ -146,13 +146,16 @@ static class FlyRun
             float height = game.PlaneHeight + 0;
             lines.Add($"nothing: {Now()}");
             Press(Keys.Down);
+            lines.Add($"low: {Now()}");
+            Press(Keys.Down);
             Hold(4);
             lines.Add($"Down: {Now()}");
             Until(90, () => game.PlaneHeight < .1f || game.PlaneFades.Coming, Keys.W);
             lines.Add($"W: {Now()}, fades {game.PlaneFades}");
             See("down");
-            Until(30, () => game.Plane?.Latest.Velocity.Length() < .1f || game.PlaneFades.Coming, Keys.S);
-            lines.Add($"S brakes: {Now()}, fades {game.PlaneFades}");
+            Until(30, () => game.Plane?.Latest.Velocity.Length() < .1f || game.PlaneFades.Coming, Keys.Down);
+            Hold(1, Keys.Down);
+            lines.Add($"Down brakes: {Now()}, fades {game.PlaneFades}");
             Choose(game.PlaneCard);
             lines.Add($"plane to plane: flies {game.Flies}");
             Choose(game.Driven);

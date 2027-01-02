@@ -99,6 +99,7 @@ public sealed partial class CityGame : Game, ITogether
     bool _cut;                                                          // the view has changed to back or ahead since the camera was last put
     readonly CameraTilt _tilt = new();
     readonly CameraOrbit _orbit = new();
+    readonly PlaneCamera _planeCamera = new();
     KeyboardState _keys;
     MouseState _mouse;
     GamePadState _pad;
@@ -866,7 +867,7 @@ public sealed partial class CityGame : Game, ITogether
                     // up and down are the engine here, and the left stick flies
                     (lookRight, lookAhead) = CameraSwing.Toward(Axis(Keys.Right, Keys.Left), 0, pad.ThumbSticks.Right.X, pad.ThumbSticks.Right.Y);
                     (input, lookUp) = (default, 0);
-                    Hold(ref _flight!.Keys, keys, last, pad, _car.Handling.DeadZone);
+                    Hold(ref _flight!.Keys, _flight.Pilot.Lever, keys, last, pad, _car.Handling.DeadZone);
                 }
                 else (signalLeft, signalRight) = (Pressed(Keys.Q) || Pushed(Buttons.LeftShoulder), Pressed(Keys.E) || Pushed(Buttons.RightShoulder));
             }
@@ -1213,17 +1214,24 @@ public sealed partial class CityGame : Game, ITogether
     /// <summary>The way from the car to where the eye wants to be.</summary>
     Flat Back => new(-MathF.Cos(_lookYaw + _swing.Angle), -MathF.Sin(_lookYaw + _swing.Angle));
 
-    void Orbit(float seconds) => _orbit.Turn(_near, _car.State.Position, _car.Motion.Velocity, Back, _car.Values, seconds);
+    void Orbit(float seconds)
+    {
+        if (_flight is not { } f) { _orbit.Turn(_near, _car.State.Position, _car.Motion.Velocity, Back, _car.Values, seconds); return; }
+        _planeCamera.Turn(_near, _car.State.Position, _rise.Z, f.Gone ? default : PlaneNow.Velocity, Back, PlaneDistance, PlaneHigh, SlopeSeen, seconds);
+    }
+
+    /// <summary>To the side of a hill it is level, and behind it falls.</summary>
+    float SlopeSeen => _rise.Slope * MathF.Cos(_swing.Angle);
 
     (Vector3 Eye, Vector3 Target, float Lens) Follow()
     {
         float distance = Flies ? PlaneDistance : _car.Values.CameraDistance, up = Flies ? PlaneHigh : _car.Values.CameraHeight;
         var (length, width, roof) = Flies ? (8.3f, 11, 2.6f) : (_car.Values.Length, _car.Values.Width, _car.Values.RoofHeight);
         var s = _car.State;
-        float slope = _rise.Slope * MathF.Cos(_swing.Angle);       // to the side of a hill it is level, and behind it falls
+        float slope = SlopeSeen;
         var back = Back;
         var ahead = s.Position - back * (distance / 2);
-        var (eye, moved) = _near.Eye(s.Position, _rise.Z, s.Heading, back, distance, up, slope, _orbit.Angle, _orbit.Below, _orbit.Late);
+        var (eye, moved) = Flies ? _planeCamera.Eye(s.Position, _rise.Z, back, distance, up, slope) : _near.Eye(s.Position, _rise.Z, s.Heading, back, distance, up, slope, _orbit.Angle, _orbit.Below, _orbit.Late);
         _ride.Eye(new(eye.X - s.Position.X, eye.Y - s.Position.Y, eye.Z - s.Height));
         var size = GraphicsDevice.PresentationParameters;
         var (target, lens) = CameraAim.At(eye, new(ahead, _rise.Z + up * .46f + slope * distance / 2), moved, new(s.Position, s.Height), s.Heading, length, width, roof, (float)size.BackBufferWidth / size.BackBufferHeight);

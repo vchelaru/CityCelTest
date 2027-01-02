@@ -218,4 +218,55 @@ public class CameraEyeTests(ITestOutputHelper output)
                         Assert.InRange(turned, 25, 100);
                     }
     }
+
+    /// <summary>A flight among the towers of Shinto and two over mountains, at the heights and speeds of a recording in which the camera jumped by up to 4.4 m in a frame, and the same with turns and while looking to a side.</summary>
+    [Theory]
+    [InlineData("towers", 1600, 2142, 67, 590, 2227, 84, 66)]
+    [InlineData("low over the roofs", 1600, 2142, 20, 590, 2227, 20, 50)]
+    [InlineData("mountains", 4424, 4596, 286, 4145, 4694, 317, 35)]
+    [InlineData("along the slope", 4424, 4596, 0, 4145, 4694, 0, 40)]                        // 0: 8 m over the ground
+    public void The_camera_behind_the_plane_never_jumps(string name, float x0, float y0, float z0, float x1, float y1, float z1, float speed)
+    {
+        const float distance = 13.5f, up = 3.4f;
+        Vector2 origin = new((x0 + x1) / 2, (y0 + y1) / 2), from = new Vector2(x0, y0) - origin, to = new Vector2(x1, y1) - origin;
+        var near = (World)Real.Value.World.From(origin);
+        int frames = (int)(Vector2.Distance(from, to) / speed / Frame);
+        foreach (float wave in new[] { 0, 25f })
+            foreach (float swing in new[] { 0, MathF.PI / 2, -MathF.PI / 2, MathF.PI })
+            {
+                var camera = new PlaneCamera();
+                float most = 0, low = 99;
+                string held = "";
+                Vector3? was = null, old = null;
+                var way = Vector2.Normalize(to - from);
+                float last = float.NaN;
+                Vector2 before = from;
+                for (int i = 1; i < frames; i++)
+                {
+                    float t = (float)i / frames;
+                    var at = Vector2.Lerp(from, to, t) + new Vector2(-way.Y, way.X) * (wave * MathF.Sin(i * Frame * 1.2f));
+                    // over the ground ahead as a player would fly it
+                    float z = z0 > 0 ? z0 + (z1 - z0) * t : Enumerable.Range(-8, 17).Average(k => near.GroundAt(at + way * k * 8, 9999).Height) + 8;
+                    if (float.IsNaN(last)) last = z;
+                    var v = new Vector3((at - before) / Frame, (z - last) / Frame);
+                    float yaw = MathF.Atan2(v.Y, v.X) + swing, slope = Math.Clamp(v.Z / Math.Max(new Vector2(v.X, v.Y).Length(), 5), -.5f, .5f) * MathF.Cos(swing);
+                    (before, last) = (at, z);
+                    Vector2 back = new(-MathF.Cos(yaw), -MathF.Sin(yaw));
+                    camera.Turn(near, at, z, v, back, distance, up, slope, was == null ? float.PositiveInfinity : Frame);
+                    var eye = camera.Eye(at, z, back, distance, up, slope).Eye;
+                    var seen = eye - new Vector3(at, z);
+                    if (was is { } w)
+                    {
+                        // what its own turning and climbing move the eye by is no jump
+                        float own = Vector3.Distance(new(back * distance, -slope * distance), old!.Value);
+                        if (Vector3.Distance(seen, w) - own is var step && step > most) (most, held) = (step, $"{camera.Held} at {at + origin} {z:F0}");
+                    }
+                    (was, old) = (seen, new(back * distance, -slope * distance));
+                    low = Math.Min(low, eye.Z - near.GroundAt(new(eye.X, eye.Y), eye.Z + 3).Height);
+                }
+                output.WriteLine($"{name}, wave {wave}, looking {swing:F1}: most {most * 100:F0} cm, {held} share {camera.Share:F2}; {low:F1} m over the ground");
+                Assert.InRange(most, 0, .25f);
+                Assert.InRange(low, .3f, 999);
+            }
+    }
 }
