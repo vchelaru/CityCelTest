@@ -37,6 +37,9 @@ public sealed class Search : IDisposable
     {
         /// <summary>The single addresses in it, in the order in which they are asked.</summary>
         public IReadOnlyList<SocketAddress> Each { get; init; } = [];
+        /// <summary>Another thread asks the single addresses, because the system takes up to a millisecond for one that it doesn't know yet. Not for a stand-in of the tests.</summary>
+        public bool Aside { get; init; }
+        internal Task Sends = Task.CompletedTask;                       // while it runs, nobody else sends on this wire
         internal SocketError Error;
         internal bool Sent;
         internal double Heard = double.NegativeInfinity, Round = double.NaN;    // when another computer last answered what all were asked, and when the round began or begins
@@ -93,7 +96,7 @@ public sealed class Search : IDisposable
                     try
                     {
                         SocketAddress[] each = [.. net.Others().Select(a => new IPEndPoint(a, port).Serialize()).OrderByDescending(a => a.Equals(last))];
-                        ways.Add(new(net.ToString(), new UdpWire(new(net.Own, 0), true), new IPEndPoint(to, port).Serialize(), new IPEndPoint(net.Own, port).Serialize()) { Each = each.Length > 0 && rounds++ < Rounds ? each : [] });
+                        ways.Add(new(net.ToString(), new UdpWire(new(net.Own, 0), true), new IPEndPoint(to, port).Serialize(), new IPEndPoint(net.Own, port).Serialize()) { Each = each.Length > 0 && rounds++ < Rounds ? each : [], Aside = true });
                     }
                     catch (SocketException e) { log?.Invoke($"search failed network={net} error={e.SocketErrorCode} code={e.ErrorCode} doing=open"); }
         }
@@ -122,7 +125,7 @@ public sealed class Search : IDisposable
             _told = true;
             if (_found.Count == 0) _log?.Invoke($"search nothing after={Patience} {Counts}");
         }
-        if (now - _asked < (Looking ? Often : Seldom)) return;
+        if (now - _asked < (Looking ? Often : Seldom) || ways.Any(w => !w.Sends.IsCompleted)) return;
         // one that the last question to all didn't reach is asked by itself, or it would leave the list
         foreach (var f in _found) if (f.ToAll < _asked) Direct(f.By, f.Game.At);
         _asked = now;
@@ -140,7 +143,7 @@ public sealed class Search : IDisposable
     void AskEach(Way way)
     {
         if (double.IsNaN(way.Round)) way.Round = _began + Wait;
-        if (_now < way.Round) return;
+        if (_now < way.Round || !way.Sends.IsCompleted) return;
         if (way.Asked == 0)
         {
             if (_now - way.Heard < Gone) { way.Round = _now + 1; return; }               // the question to all works here
@@ -148,7 +151,10 @@ public sealed class Search : IDisposable
             if (way.Done == 0) _log?.Invoke($"search direct begins network={way.Name} addresses={way.Each.Count} seconds={_now - _began:0}");
         }
         int due = Math.Min(way.Each.Count, (int)((_now - way.Round) / Pace) + 1);
-        for (int i = 0; i < AtOnce && way.Asked < due; i++) Direct(way, way.Each[way.Asked++]);
+        int from = way.Asked, to = Math.Min(due, from + AtOnce);
+        way.Asked = to;
+        void Send() { for (int i = from; i < to; i++) Direct(way, way.Each[i]); }
+        if (!way.Aside) Send(); else if (from < to) way.Sends = Task.Run(Send);
         if (way.Asked < way.Each.Count) return;
         (way.Asked, way.Round) = (0, _now + (way.Done++ == 0 ? Soon : Rarely));
     }
@@ -156,9 +162,9 @@ public sealed class Search : IDisposable
     void Direct(Way way, SocketAddress to)
     {
         way.Wire.Send(_direct, to);
-        _directs++;
+        Interlocked.Increment(ref _directs);
         if (way.Wire.Error == SocketError.Success) return;
-        _failed++;                                                      // nobody has that address, or the system doesn't let the game ask. The others are asked all the same
+        Interlocked.Increment(ref _failed);                             // nobody has that address, or the system doesn't let the game ask. The others are asked all the same
         _failure = way.Wire.Error;
     }
 
@@ -199,6 +205,6 @@ public sealed class Search : IDisposable
     public void Dispose()
     {
         _log?.Invoke($"search ends seconds={(double.IsNaN(_began) ? 0 : _now - _began):0} {Counts} games={_found.Count}");
-        _opens.ContinueWith(o => { foreach (var way in o.Result) way.Wire.Dispose(); }, TaskContinuationOptions.OnlyOnRanToCompletion);
+        _opens.ContinueWith(o => { foreach (var way in o.Result) way.Sends.ContinueWith(_ => way.Wire.Dispose()); }, TaskContinuationOptions.OnlyOnRanToCompletion);
     }
 }

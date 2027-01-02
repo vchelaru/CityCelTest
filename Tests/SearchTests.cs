@@ -185,7 +185,7 @@ public class SearchTests
         int free;
         using (var closed = new UdpWire(new(IPAddress.Loopback, 0))) free = closed.Port;
         SocketAddress nobody = At("127.0.0.1", free), there = At("127.0.0.1", hosts.Port);
-        using var search = new Search(Task.FromResult(new Search.Way[] { new("net0", new UdpWire(new(IPAddress.Loopback, 0), true), nobody) { Each = [nobody, nobody, nobody, there] } }), OnlineTests.Files);
+        using var search = new Search(Task.FromResult(new Search.Way[] { new("net0", new UdpWire(new(IPAddress.Loopback, 0), true), nobody) { Each = [nobody, nobody, nobody, there], Aside = true } }), OnlineTests.Files);
         for (double now = 0; now < 4 && !search.Games.Any(); now += .05)
         {
             search.Step(now);
