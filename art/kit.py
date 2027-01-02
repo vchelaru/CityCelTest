@@ -554,8 +554,8 @@ def signal(m, center, facing, lit, horizontal=True):
     names = ["sig_blue", "amber", "taillight"] if horizontal else ["taillight", "amber", "sig_blue"]
     for i, k in enumerate(names):
         p = c + along * (i - 1) * .54 + f * .15
-        on = k == {"red": "taillight", "blue": "sig_blue"}[lit]
-        mat = {"sig_blue": "sig_blue" if on else "sig_blue_off", "amber": "sig_amber", "taillight": "sig_red" if on else "sig_off"}[k]
+        on = k == {"red": "taillight", "yellow": "amber", "blue": "sig_blue"}[lit]
+        mat = {"sig_blue": "sig_blue" if on else "sig_blue_off", "amber": "sig_yellow" if on else "sig_amber", "taillight": "sig_red" if on else "sig_off"}[k]
         m.cyl(p, p + f * .03, .21, "black", cap=mat, seg=18)
         m.box(p + f * .14 + up * .23, [abs(v) or .05 for v in (right * .44 + f * .26)], "pole")
 
@@ -569,7 +569,8 @@ def traffic_light(name, base, arm, facing, lit):
     signal(m, b + a + Vector((0, 0, 6.0)), facing, lit)
     signal2 = b + Vector((*facing, 0)) * .28 + Vector((0, 0, 3.0))   # pedestrian lamp
     m.box(signal2, (.42, .30, .86), "pole")
-    for dz, k in ((.2, "sig_red" if lit == "red" else "sig_off"), (-.2, "sig_blue" if lit == "blue" else "sig_blue_off")):
+    # those on foot have no yellow lamp: theirs is red before that of the cars
+    for dz, k in ((.2, "sig_off" if lit == "blue" else "sig_red"), (-.2, "sig_blue" if lit == "blue" else "sig_blue_off")):
         p = signal2 + Vector((*facing, 0)) * .15 + Vector((0, 0, dz))
         size = [abs(v) or .30 for v in Vector((*facing, 0)) * .03]
         m.box(p, size, k)
