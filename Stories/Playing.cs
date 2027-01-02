@@ -120,7 +120,11 @@ public sealed partial class Story
     {
         var (quest, played) = (Playing!.Quest, Playing);
         Stop(true);
-        if (played.Opens is { EveryTime: true }) _times[quest.Name] = Times(quest.Name) + 1;
+        if (played.Opens is { EveryTime: true })
+        {
+            _times[quest.Name] = Times(quest.Name) + 1;
+            CountToday(quest.Name);
+        }
         Set(quest, QuestState.Done, null);
         Over = null;                                      // its last lines were the end
         Ends(played);
@@ -153,6 +157,7 @@ public sealed partial class Story
     /// <summary>Every frame.</summary>
     public void Step(float seconds)
     {
+        SeeClock();
         if (!Pass()) return;
         while (Doing is { } now)
         {

@@ -59,7 +59,7 @@ public sealed partial record PlayedQuest(Quest Quest, (string Point, QuestAction
     public QuestActions.Open? Opens => Rows.Length > 1 ? Rows[1].Action as QuestActions.Open : null;
 
     /// <summary>Who speaks in it, in which mood, and in which row of the spreadsheet.</summary>
-    public IEnumerable<(int Row, string Speaker, string Mood)> Said => Rows.SelectMany((r, i) => r.Action is QuestActions.Refuse no ? [(Lines[i], no.Says.Face.Speaker, no.Says.Face.Mood)] : r.Action is QuestActions.SayOnce once ? [(Lines[i], once.Says.Face.Speaker, once.Says.Face.Mood)] : r.Action is QuestActions.OnTheWay way ? [(Lines[i], way.Face.Speaker, way.Face.Mood)] : (r.Action is QuestWatch watch ? watch.Then : [r.Action]).OfType<QuestActions.Say>().Select(s => (Lines[i], s.Face.Speaker, s.Face.Mood)));
+    public IEnumerable<(int Row, string Speaker, string Mood)> Said => Rows.SelectMany((r, i) => r.Action is QuestActions.Refuse no ? [(Lines[i], no.Says.Face.Speaker, no.Says.Face.Mood)] : r.Action is QuestActions.SayOnce once ? [(Lines[i], once.Says.Face.Speaker, once.Says.Face.Mood)] : r.Action is QuestActions.SayOfHour hour ? [(Lines[i], hour.Face.Speaker, hour.Face.Mood)] : r.Action is QuestActions.OnTheWay way ? [(Lines[i], way.Face.Speaker, way.Face.Mood)] : (r.Action is QuestWatch watch ? watch.Then : [r.Action]).OfType<QuestActions.Say>().Select(s => (Lines[i], s.Face.Speaker, s.Face.Mood)));
 
     /// <summary>The row of the spreadsheet that each of Rows is, from 1.</summary>
     public int[] Lines { get; init; } = [];
@@ -168,6 +168,11 @@ public sealed partial record PlayedQuest(Quest Quest, (string Point, QuestAction
             foreach (var after in q.Opens!.After.Where(a => !names.Contains(a))) mistakes.Add($"{Row(q)}: there is no quest '{after}' that it could come after: write {string.Join(", ", names)}");
         foreach (var q in waits.Where(q => q.Opens!.WithoutAsking && !q.Rows.TakeWhile(r => !r.Action.Drives).Any(r => r.Action is QuestActions.Say or QuestActions.SayOneOf)))
             mistakes.Add($"{Row(q)}: it begins without asking, and nobody says why: write a row say above its first drive");
+        foreach (var q in book.Played.Where(q => names.Contains(q.Quest.Name)))
+            for (int i = 0; i < q.Rows.Length; i++)
+                if (q.Rows[i].Action is QuestActions.SayOfHour && (book.ShopOf(q.Quest.Name) is not { Hours: not null } shop ? "no spot with hours plays this quest, and the moments of the day are worked out from its hours: write 'plays " + q.Quest.Name + "' and 'hours 6:00 to 19:00' below a spot of talks/"
+                    : JobMoments.All.All(m => book.LinesOf(shop, m) == null) ? $"there is no line for it: write a block 'lines {JobMoments.Shared}' in talks/ with rows such as '{JobMoments.Morning}: A bright day ahead.'" : null) is { } wrong)
+                    mistakes.Add($"{files.First(f => Path.GetFileNameWithoutExtension(f.Name) == q.Quest.Name).Name}, row {q.Lines[i]}: {wrong}");
         var again = book.Played.Where(q => q.Opens is { EveryTime: true }).Select(q => q.Quest.Name).ToList();
         foreach (var q in book.Played.Where(q => names.Contains(q.Quest.Name)))
             for (int i = 0; i < q.Rows.Length; i++)

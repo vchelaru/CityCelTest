@@ -35,6 +35,10 @@ static class QuestFacts
             if (quest.Rows[i].Action is QuestActions.SayOnce once) lines.Add($"row {quest.Lines[i]} is said once{(once.Terms == null ? "" : $", the first time that: {once.Terms.Text}")}: {once.Line}");
             else if (quest.Rows[i].Action is QuestActions.EndIf early) lines.Add($"row {quest.Lines[i]} ends it at once while: {early.Terms.Text}{(early.Next == "" ? "" : $". Then {early.Next} begins")}");
 
+        if (quest.Rows.Any(r => r.Action is QuestActions.SayOfHour) && book.ShopOf(name) is { Hours: { } opens } shop)
+            foreach (var moment in JobMoments.All)
+                lines.Add($"{moment}, {JobMoments.When(moment, opens)}: {(book.LinesOf(shop, moment) is { } found ? $"{string.Join(" / ", found.Lines.Select(l => l.Replace(JobMoments.Closes, Hours.Text(opens.To))))}   (lines {found.Bucket})" : "nothing is said")}");
+
         // For the car where the game puts it at the place: the line that the player is shown, and what a run of talk drives, the way that its Driver lays.
         World? world = null;
         (float Line, float Drive) Shown(QuestPlace from, QuestPlace to)

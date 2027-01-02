@@ -251,7 +251,7 @@ public class QuestFileTests
         => Assert.Equal("Yes, it's time", Read("point;place;action;who;details\na;home;start;;Yes, it's time\n;;end;;").Quests.Single().Title);
 
     [Theory]
-    [InlineData("a,home,start,,T\n,,dance,,\n,,end,,", 3, "'dance' is no action: write start, say, wait, say one of, customer, drive, pay, carries, on the way, end")]
+    [InlineData("a,home,start,,T\n,,dance,,\n,,end,,", 3, "'dance' is no action: write start, say, wait, say one of, say of the hour, customer, drive, pay, carries, on the way, end")]
     [InlineData("a,nowhere,start,,T\n,,end,,", 2, "there is no place 'nowhere' on any map")]
     [InlineData("a,\"62,0\",start,,T\n,,end,,", 2, "there is no place '62,0' on any map")]
     [InlineData("a,,start,,T\n,,drive,,Go\n,,end,,", 3, "this needs a place")]
