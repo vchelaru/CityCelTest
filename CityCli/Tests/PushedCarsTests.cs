@@ -21,12 +21,16 @@ public class PushedCarsTests
         var built = await source.Ask(0);
         var palette = new Palette(CityFiles.Materials);
         var things = new Movables([], Things.Kinds);
+        // as many areas as have one of each kind: a step moves all that were touched, so the 3600 of the whole city took minutes
+        var some = new List<int>();
+        var kinds = new HashSet<string>();
+        for (int i = 0; i <= built.Region.Hubs.Count; i++) if (WorldArea.Of(built, i).Parked.Count(s => kinds.Add(s.Kind)) > 0) some.Add(i);
         Batch[] Areas()
         {
             using var models = new PieceModels(null, palette);
             var scene = new SceneRegion(built, palette, models, null);
             // as Surroundings joins them
-            return Enumerable.Range(0, scene.Count).SelectMany(i => scene.Copies(i)).OfType<(string, Batch)>().GroupBy(c => c.Item1, c => c.Item2).Where(g => g.Key is "car" or "taxi" or "truck" or "vending_red" or "vending_blue" || CityGen.Catalog.IsLoose(g.Key)).Select(g => new Batch(g.ToArray(), new(1024, 0))).ToArray();
+            return some.SelectMany(i => scene.Copies(i)).OfType<(string, Batch)>().GroupBy(c => c.Item1, c => c.Item2).Where(g => g.Key is "car" or "taxi" or "truck" or "vending_red" or "vending_blue" || CityGen.Catalog.IsLoose(g.Key)).Select(g => new Batch(g.ToArray(), new(1024, 0))).ToArray();
         }
         var areas = Areas();
         var before = Shown(areas).OrderBy(c => MathF.Round(c.Place.X)).ThenBy(c => c.Place.Y).ToArray();
@@ -36,7 +40,7 @@ public class PushedCarsTests
         var pushed = new PushedCars(_ => { }, palette);
         var hit = Hit(things, palette).Cars;
         // each is touched from below its middle, so softly that it stays where it is
-        var parked = Enumerable.Range(0, built.Region.Hubs.Count + 1).SelectMany(i => WorldArea.Of(built, i).Parked).ToArray();
+        var parked = some.SelectMany(i => WorldArea.Of(built, i).Parked).ToArray();
         Assert.Equal(before.Length, parked.Length);
         // where it was right after the touch: hundreds of steps for the others let it settle by millimeters, which is no matter of drawing
         var places = new Dictionary<int, Copy>();
