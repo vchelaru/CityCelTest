@@ -47,7 +47,8 @@ The rim of the dials (`Panels.Panel(box, corner, colors)`), from outside: Ink 4,
 | Piece | For | Made of | From |
 |---|---|---|---|
 | Plate | A few words over the drive: goal, prompt, clock, money, notice, wrap-up. | Dial rim, corner 12. As wide as its text, text 8 from the rim. A title in Orange 17 over white 17. | Goal and prompt: `StoryLook.cs`, `Panels.Prompt` |
-| Clock and money | The time, and under it what the player has. | Two plates with one right edge, 6 apart, each as wide as its own text: the clock's for the widest time, so that it never changes, the money's for what it holds. The clock white 27, the money white 21, each in the middle. A gain or a cost is a second line in the money plate, which opens for it before it shows and closes after it went. Without the clock the money plate is at the top. | `MoneyPlate.cs`, over the road and in a shop; `Dashboard.cs` `Arrange` |
+| Tip line | A tip that the drive still earns, in the goal plate under the goal. | A line 22 high: "Tip" in Chrome 17, the yen in Yellow 17, and at the right the time that is left ("5:56") in white 17. Between them the bar of a bill, thin: Ink, corner 7, 14 high, and inside it, 3 from its edge, what is left of the time in white, round at the left and cut straight where it ends. It empties evenly. At 0:00 the line goes, and the plate is as without it. | `StoryLook.cs` `MakeTip` |
+| Clock and money | The time, and under it what the player has. | Two plates with one right edge, 6 apart, each as wide as its own text: the clock's for the widest time, so that it never changes, the money's for what it holds. The clock white 27, the money white 21, each in the middle. A gain or a cost is a second line in the money plate, which opens for it before it shows and closes after it went; a tip is a third. Without the clock the money plate is at the top. | `MoneyPlate.cs`, over the road and in a shop; `Dashboard.cs` `Arrange` |
 | Window | Something to answer: Esc, an offer, a shop, a list, a panel. | Dial rim, corner 16. Its title on a tab: `Panels.Tab(box, 22, -22, 24, colors)`, Orange with an Ink edge of 4, corner 10, Ink text. Content 26 from the edge. At the bottom a foot of key hints. | Esc: `PauseMenu.cs` |
 | Row | A thing to choose in a window. A button is a row. | Blue, corner 10, 52 high, 6 apart, white 24 in the middle. Chosen: Orange with Ink text. Why a row can't be used: 15 under its name. | Esc: `PauseMenu.cs` |
 | Bill | One thing to pay for in a shop: gas, a repair. | A window as high as its lines, which are stacked: 284 with all of them, 26 less for each that says nothing. A label in Chrome 17 with its value in white 17 at the right. One bar, Ink, corner 8, 28 high: what there is solid white (the gas in the tank, the part of the car that is whole); what paying changes hatched with a line of 3 around it, Green for what is added (the liters, the percent a repair gives back) and Red for what is taken away, and that amount in the same color 17 under its middle. The service in white 24 with the total in Yellow 24 at the right (Red when the money is short, "Free" in Green). The white part and the hatched part meet in a straight edge, 2 apart, and are round only where one ends the bar (Gum's corner radius for each corner). For a lower price than usual "14 % off" in Green 17 and the usual price in Red 17 (struck through once Gum can, issue 107) stand before the price they lower: the total, as at the repair shop, or at the gas station the price of a liter in the line under it, Chrome words and Yellow price in 17. "Money after" in Chrome 17 with the amount in white; a reason why not, in Red, takes its place. Nothing to do: one line in Green 24. No color of the bar means money. | `BillMenu.cs` |
@@ -92,6 +93,7 @@ Everything is 14 from the edge of the screen.
 - The money plate always shows, also in a shop and in a window, so nothing else repeats the total.
 - `¥12,300`: the sign, a comma, no label. What the player has is white, in the money plate.
 - A price or pay is Yellow, also inside a story line (`[Color=#F2B02C]`; the quest files keep writing plain `¥2,550`).
+- A tip is a second line under the pay that it came with, in Green: "+¥2,460" and under it "+¥490 tip". The plate opens for both, and both are counted over at once.
 - Gained money: the money plate first opens to the size that holds the line. Then the line appears under the total in Green with `+`, stands 2 seconds, and counts down for 1 second while the total counts up (`Dashboard.GainSteps`). At 0 it goes, and the plate closes as it opened. More money meanwhile joins what is left, which stands anew.
 - Spent money: the same steps in the same plate, over the road and in a shop (`MoneyCount`, which `Purse.Moved` feeds with every gain and cost): the line in Red with `−`, under a total that still holds the cost and counts down with it. A gain and a cost at once add up to one line.
 - Paid for in a shop: the white part of the bar grows into the hatched part by 30 % of the bar each second (`Panels.BarFills`). Until it is there the bill that was paid stays, without the key to pay; then the panel says what is.
@@ -101,7 +103,7 @@ Everything is 14 from the edge of the screen.
 - A piece that holds a short phrase is as large as its text plus its padding, never a fixed width with empty room or cut text.
 
 - Text that isn't story is as short as it can be and says nothing twice.
-- An offer is its title, the pay, Yes / No.
+- An offer is its title, the pay, Yes / No. A tip is a line under the pay: "Tip ¥490 in 6:00". The yen are Yellow.
 - A key hint is a cap and a verb: `Enter` Buy. Never "Enter: buy" in words.
 - Nothing may show or suggest that a person is hurt.
 
@@ -119,7 +121,6 @@ Everything is 14 from the edge of the screen.
 | Titles of goal and wrap-up | `StoryLook.cs` | Sizes 17 and 19. |
 | Yellow that isn't money | `SliderPanel.cs`, `StoryLook.cs`, `StoryView.cs`, `Panels.cs` | A slider's number, the time to wake, the number of an answer, the arrow for "more", "shown" and the badge of an offered quest, the cap of the prompt. |
 | Loading plate | `Loading.cs` | Corner 13. |
-| Pay in an offer | `PauseMenu.cs` `Ask` | White 17. |
 | Haze and weather panels | `SliderPanel.cs` | Corner 14, a tab of 18 at 18. Gum's default Button (Reset, Lightning) and RadioButton. Foot "V: close" in words. |
 | Name window | `PauseMenu.cs` | No tab: the question in 26 inside. |
 | Text boxes | `PauseMenu.cs` | Gum's default TextBox. |

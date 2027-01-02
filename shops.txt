@@ -4,6 +4,8 @@
 #
 # delivery <yen> <percent>           what a delivery of one minute pays (a quest's row "pay | by the minute"), and how much more all of it pays for each further minute.
 #                                    The minutes are the meters of its way at 40 km/h
+# tip <percent> <times> <seconds>    what a delivery in time pays on top (a quest's row "tip | in time"): so many percent of its pay, in whole tens,
+#                                    when the drive took at most so many times the seconds of its way at 40 km/h, and so many seconds more, rounded up to 10 s
 # gas <yen>                          for a liter
 # tank <liters>                      a gas station counts what the player bought there in these, for every vehicle. Its price falls 3 % for each of the first 5, then 1 % for each
 # repair <file in cars/> <yen>       for each percent of damage. A light bump comes to 1 or 2 %, a hard crash to about 40, a wreck to 100.
@@ -11,6 +13,7 @@
 # mod <name> <yen>                   for one car
 
 delivery 1000 10
+tip 20 2.5 30
 
 gas 111
 tank 40
