@@ -979,6 +979,8 @@ public sealed partial class CityGame : Game, ITogether
     }
     /// <summary>For tests: degrees to the left that the driving camera is turned.</summary>
     internal float LooksAside => _swing.Angle * 180 / MathF.PI;
+    /// <summary>For tests: where a place of the land is on the round map, as MiniMap.ToDial.</summary>
+    internal Flat OnMiniMap(Flat land) => _miniMap.ToDial(_car.State, land);
     /// <summary>For tests: the way from the car to the eye of the driving camera.</summary>
     internal Vector3 EyeFromCar => Follow().Eye - new Vector3(_car.State.Position.X, _car.State.Position.Y, _car.State.Height);
     /// <summary>For tests: degrees that the driving camera looks down, with a tilt.</summary>
@@ -1326,6 +1328,7 @@ public sealed partial class CityGame : Game, ITogether
         WatchEye(eye);
         if (Watches) ((eye, target), lens) = (View(), _looked < _lookFor && _look == null ? float.Lerp(CameraAim.Lens, lens, _looked / _lookFor) : CameraAim.Lens);
         var view = _free ? _fly.View : Matrix.CreateLookAt(eye, target, Vector3.UnitZ);
+        _miniMap.Looks = MathF.Atan2(target.Y - eye.Y, target.X - eye.X);       // up on the round map is what is ahead in the picture, whatever turned the view
         float halfWidth = Stage.Now?.Lens ?? (_free ? CameraAim.Lens : lens);
         var size = GraphicsDevice.PresentationParameters;
         float aspect = (float)size.BackBufferWidth / size.BackBufferHeight;

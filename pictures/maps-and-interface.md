@@ -4,6 +4,9 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-maps-and-interface/minimap-view.jpg"><img src="2027-01-02-maps-and-interface/minimap-view.jpg" width="480" alt="The round map turns with the view: straight, and with the right stick held to the right. The car&#x27;s arrow and the N follow."></a><br>
+The round map turns with the view: straight, and with the right stick held to the right. The car's arrow and the N follow.
+
 <a href="2027-01-02-maps-and-interface/mirror-back.jpg"><img src="2027-01-02-maps-and-interface/mirror-back.jpg" width="480" alt="The rear-view mirror is back in reverse, and the view no longer snaps to the back (DirectX build)"></a><br>
 The rear-view mirror is back in reverse, and the view no longer snaps to the back (DirectX build)
 

@@ -79,6 +79,7 @@ public sealed class Dashboard
     readonly Texture2D _arrow, _white;
     readonly RouteLine _route;
     ContainerRuntime _north = null!;
+    SpriteRuntime _own = null!;                                                 // the arrow of the own car on the map
     float _shownNorth;
     const float Low = .13f;                                                     // of a tank: from here on a lamp blinks
     ContainerRuntime _dry = null!;                                              // what to do without gas
@@ -379,7 +380,7 @@ public sealed class Dashboard
         Ring(Size / 2 - 4, 7, Color("chrome"));
         Ring(Size / 2 - 10, 3, Ink);
         _goal = new CircleRuntime { Width = 18, Height = 18, XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, IsFilled = true, FillColor = Color("orange"), StrokeColor = Ink, StrokeWidth = 3, Visible = false };
-        frame.AddChild(new SpriteRuntime
+        frame.AddChild(_own = new SpriteRuntime
         {
             Texture = _arrow, WidthUnits = Gum.DataTypes.DimensionUnitType.Absolute, HeightUnits = Gum.DataTypes.DimensionUnitType.Absolute, Width = 34, Height = 34,
             XOrigin = HorizontalAlignment.Center, YOrigin = VerticalAlignment.Center, X = Size / 2, Y = Size / 2 + MiniMapView.Low * MapRadius, Rotation = 90,
@@ -570,6 +571,9 @@ public sealed class Dashboard
     /// <summary>For tests: how far the arrow of each other player on the map is turned, in degrees against the clock from pointing right.</summary>
     internal string OthersShown => string.Join(' ', _others.Where(o => o.Visible).Select(o => FormattableString.Invariant($"{(o.Rotation % 360 + 360) % 360:0}")));
 
+    /// <summary>For tests: how far the arrow of the own car on the map is turned, as OthersShown, and where its N is, from the middle of the dial with the rim at 1.</summary>
+    internal (float Arrow, System.Numerics.Vector2 North) MapShown => ((_own.Rotation % 360 + 360) % 360, new System.Numerics.Vector2(_north.X - Size / 2, _north.Y - Size / 2) / (Size / 2 - 13));
+
     /// <summary>For tests: the arrow of a blinker that is lit at this moment.</summary>
     internal string SignalShown => _turns[0].Visible ? "left" : _turns[1].Visible ? "right" : "none";
 
@@ -715,7 +719,7 @@ public sealed class Dashboard
             if (!there) continue;
             var at = map.ToDial(car, others![i].Place);
             at *= Math.Min(1, .93f / Math.Max(at.Length(), .01f)) * MapRadius;
-            (_others[i].X, _others[i].Y, _others[i].Color, _others[i].Rotation) = (Size / 2 + at.X, Size / 2 + at.Y, others[i].Color, map.Turn(car, others[i].Heading));
+            (_others[i].X, _others[i].Y, _others[i].Color, _others[i].Rotation) = (Size / 2 + at.X, Size / 2 + at.Y, others[i].Color, map.Turn(others[i].Heading));
         }
         ShowKept(keys && ShowHints, !talking);
         if (!talking)
@@ -724,7 +728,8 @@ public sealed class Dashboard
             map.Draw(car, middle, MapRadius * unit, new Color(System.Numerics.Vector3.Max(shade, new(.50f, .54f, .80f))));      // never too dark to read
             if (route != null) _route.Draw(route, map, car, middle, MapRadius * unit, 9 * unit);
         }
-        if (car.Heading != _shownNorth) North(car.Heading);
+        if (map.Looks != _shownNorth) North(map.Looks);
+        if (map.Turn(car.Heading) is var own && own != _own.Rotation) _own.Rotation = own;
         _speed.Rotation = Angle(MathF.Abs(car.Speed) * 3.6f, _speedTop);
         if (_heightDial) ShowHeight();
         else _rpm.Rotation = Angle(car.Rpm, _rpmTop);

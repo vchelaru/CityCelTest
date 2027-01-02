@@ -6,7 +6,7 @@ Click a topic to see all its pictures, newest first.
 
 ## [Maps and interface](maps-and-interface.md)
 
-<a href="maps-and-interface.md"><img src="2027-01-02-maps-and-interface/mirror-back.jpg" width="360" alt="The rear-view mirror is back in reverse, and the view no longer snaps to the back (DirectX build)"></a>
+<a href="maps-and-interface.md"><img src="2027-01-02-maps-and-interface/minimap-view.jpg" width="360" alt="The round map turns with the view: straight, and with the right stick held to the right. The car&#x27;s arrow and the N follow."></a>
 
 ## [Shops](shops.md)
 
