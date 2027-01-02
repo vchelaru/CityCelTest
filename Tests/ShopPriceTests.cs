@@ -5,7 +5,7 @@ using Xunit;
 public class ShopPriceTests
 {
     static readonly string[] Cars = ["cars/kei.txt", "cars/super.txt"];
-    static readonly ShopPrices Prices = ShopPrices.Parse("delivery 1000 10\ngas 170\ntank 40\nrepair kei 800  # yen\nrepair super 9000\nmod ram_bar 5000");
+    static readonly ShopPrices Prices = ShopPrices.Parse("delivery 1000 10\ntip 20 2.5 30\ngas 170\ntank 40\nrepair kei 800  # yen\nrepair super 9000\nmod ram_bar 5000");
 
     [Fact]
     public void A_repair_costs_more_with_more_damage_and_for_a_better_car() =>
@@ -34,7 +34,7 @@ public class ShopPriceTests
     [InlineData(0, 1000, 0), InlineData(1 / 3.0, 990, 1), InlineData(1, 970, 3), InlineData(5, 859, 14), InlineData(10, 817, 18), InlineData(30, 668, 33), InlineData(100, 331, 67)]
     public void Gas_costs_less_at_a_station_with_every_tank_bought_there(double tanks, long yen, int off)
     {
-        var prices = ShopPrices.Parse("delivery 1000 10\ngas 1000\ntank 40\nmod ram_bar 5000");
+        var prices = ShopPrices.Parse("delivery 1000 10\ntip 20 2.5 30\ngas 1000\ntank 40\nmod ram_bar 5000");
         Assert.Equal((yen, off), (prices.GasAt(tanks * 40), prices.GasOff(tanks * 40)));
     }
 
@@ -43,7 +43,7 @@ public class ShopPriceTests
     [InlineData(0, 1000, 0), InlineData(1 / 3.0, 990, 1), InlineData(1, 970, 3), InlineData(5, 859, 14), InlineData(10, 817, 18), InlineData(30, 668, 33), InlineData(100, 331, 67)]
     public void A_repair_costs_less_at_a_shop_with_every_full_repair_there_as_gas_does_with_every_tank(double repairs, long yen, int off)
     {
-        var prices = ShopPrices.Parse("delivery 1000 10\ngas 1000\ntank 40\nrepair kei 1000\nmod ram_bar 5000");
+        var prices = ShopPrices.Parse("delivery 1000 10\ntip 20 2.5 30\ngas 1000\ntank 40\nrepair kei 1000\nmod ram_bar 5000");
         Assert.Equal((yen, off), (prices.RepairAt(Cars[0], repairs * 100), prices.RepairOff(repairs * 100)));
         Assert.Equal((prices.GasAt(repairs * 40), prices.GasOff(repairs * 40)), (prices.RepairAt(Cars[0], repairs * 100), prices.RepairOff(repairs * 100)));
     }

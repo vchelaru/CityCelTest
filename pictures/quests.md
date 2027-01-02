@@ -4,6 +4,18 @@
 
 ## 2027-01-02
 
+<a href="2027-01-02-quests/tip-paid-frames.jpg"><img src="2027-01-02-quests/tip-paid-frames.jpg" width="480" alt="Tip: paid in time, 20 frames of 5 seconds: the pay and the tip are two green lines that count over into the total"></a><br>
+Tip: paid in time, 20 frames of 5 seconds: the pay and the tip are two green lines that count over into the total
+
+<a href="2027-01-02-quests/tip-late.jpg"><img src="2027-01-02-quests/tip-late.jpg" width="480" alt="Tip: when the time is over the line goes, and the goal plate is as without a tip"></a><br>
+Tip: when the time is over the line goes, and the goal plate is as without a tip
+
+<a href="2027-01-02-quests/tip-drive.jpg"><img src="2027-01-02-quests/tip-drive.jpg" width="480" alt="Tip: while driving, the goal plate has the tip, a bar that empties and the time left"></a><br>
+Tip: while driving, the goal plate has the tip, a bar that empties and the time left
+
+<a href="2027-01-02-quests/tip-offer.jpg"><img src="2027-01-02-quests/tip-offer.jpg" width="480" alt="Tip: the offer of a pizza delivery names the pay and under it the tip with its time"></a><br>
+Tip: the offer of a pizza delivery names the pay and under it the tip with its time
+
 <a href="2027-01-02-quests/riku-map-before-after.jpg"><img src="2027-01-02-quests/riku-map-before-after.jpg" width="480" alt="Riku&#x27;s Pizza on the map: before Mrs. Tomo names it and after"></a><br>
 Riku's Pizza on the map: before Mrs. Tomo names it and after
 

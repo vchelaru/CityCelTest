@@ -226,8 +226,8 @@ public sealed class Dashboard
     public MoneyCount Count { get; } = new();
     /// <summary>What the player has.</summary>
     public long Money { set => _has = value; }
-    /// <summary>So much came in, or below 0 was paid, and the purse has it already: the plate opens, it shows under the money, goes over into it, and the plate closes. 0: nothing shows, at once.</summary>
-    public void Gain(long yen) => Count.Add(yen);
+    /// <summary>So much came in, or below 0 was paid, and the purse has it already: the plate opens, it shows under the money, goes over into it, and the plate closes. 0: nothing shows, at once. tip: it came in as a tip, which has a line of its own.</summary>
+    public void Gain(long yen, bool tip = false) => Count.Add(yen, tip);
     /// <summary>Whether the plate still opens for a gain or a cost that doesn't show yet.</summary>
     internal bool GainComes => Count.Left != 0 && !Count.Shows;
     /// <summary>For tests: the money on the screen, and what came in or was paid while that shows.</summary>
@@ -246,27 +246,31 @@ public sealed class Dashboard
     /// <summary>The steps of a gain or a cost: the plate opens, the line appears and stands, it is counted over, it goes, the plate closes.</summary>
     internal struct GainSteps
     {
-        long _coming;
+        long _coming, _comingTip;
         double _stood;
         /// <summary>How far the plate is open for the line, 0 to 1 evenly over time; the plate eases it.</summary>
         public double Open { get; private set; }
         /// <summary>What isn't in the total yet: above 0 what came in, below 0 what was paid.</summary>
         public long Left { get; private set; }
+        /// <summary>The part of Left that came in as a tip: it stands on a second line, and the rest on the first.</summary>
+        public long Tip { get; private set; }
         /// <summary>Whether the line shows: only in a plate that is fully open.</summary>
         public bool Shows => Left != 0 && Open >= 1;
 
-        /// <summary>More came in, or below 0 was paid: it joins what is left, and that stands anew. 0: nothing shows, at once.</summary>
-        public void Add(long yen)
+        /// <summary>More came in, or below 0 was paid: it joins what is left, and that stands anew. 0: nothing shows, at once. tip: it is a tip. What is paid meanwhile takes from the first line, and from the tip only what that can't give.</summary>
+        public void Add(long yen, bool tip = false)
         {
             if (yen == 0) Open = 0;
-            (_coming, _stood) = (Left = yen == 0 ? 0 : Left + yen, 0);
+            Left = yen == 0 ? 0 : Left + yen;
+            Tip = yen == 0 ? 0 : Math.Clamp(Tip + (tip ? yen : 0), 0, Math.Max(Left, 0));
+            (_coming, _comingTip, _stood) = (Left, Tip, 0);
         }
 
         public void Step(double seconds)
         {
             if (Left == 0) Open = Math.Max(Open - seconds / Panels.GainGrows, 0);
             else if (Open < 1) Open = Math.Min(Open + seconds / Panels.GainGrows, 1);
-            else Left = GainLeft(_coming, _stood += seconds);
+            else (Tip, Left) = (GainLeft(_comingTip, _stood += seconds), GainLeft(_coming - _comingTip, _stood) + GainLeft(_comingTip, _stood));
         }
     }
 
