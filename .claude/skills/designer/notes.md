@@ -267,3 +267,4 @@ The user, 2026-12-31: "can we get one big city that has everything, small parts,
 - The story can force weather and time. When a quest ends, the free weather takes over again.
 - It changes gradually and in a natural order: a rain storm builds with clouds, then wind, then rain.
 - The design is being written by an agent; it becomes an issue for the coder.
+- The user doesn't read Japanese (2027-01-02): what a sign says in Japanese is the designer's call. Check that each sign says what the place is, that a driver can read it arriving, and give the meaning in English when showing a picture.
