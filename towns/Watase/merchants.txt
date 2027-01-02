@@ -75,3 +75,6 @@ area oldtown -215,-520 -> -68,-330 homes=old built=.9 kurashop=4 mushiko=2 tsuma
 # rice and sake
 area oldtown -400,-500 -> -215,-340 homes=old built=.92 mushiko=2.5 tsumairi=2 hiraya=1.5 kurashop=1.5 sakagura=1.2 machiya=1 kura=.5 walls=white,black,stone,wall_gray,wood_dark roofs=roof_gray,black
 area oldtown -400,-500 -> -68,-125 homes=old kurashop=2.5 mushiko=2.5 tsumairi=2 sangai=1 hiraya=1 machiya=1 sakagura=.5 kura=.4 walls=white,black,stone,wall_gray,wood_dark roofs=roof_gray,black
+
+# homes that Riku's Pizza delivers to, see quests/pizza_job.csv and talks/pizza.txt
+place merchants_townhouse on Showa_dori at 865 right

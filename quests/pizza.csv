@@ -1,0 +1,14 @@
+﻿point,place,action,who,details
+begin,pizza_shop,start,,Drivers wanted
+# to come: "after tofu and times tofu_job from 10 and hour 11:00 to 22:00", once a condition counts the deliveries of a job (talks/pizza.txt, "What the rows can't do yet")
+,,open,,after tofu and hour 11:00 to 22:00
+,,wait,,0.5
+,,look,,
+,,say,Mr. Riku,You've come about the driving? Good. I need drivers!
+,,say,Mr. Riku,But every car of Riku's Pizza is blue. People see that blue and know their pizza is coming.
+,,say,Mr. Riku,So your car has to be blue too. Sumi's Paint Shop has my color: Pizza blue. It costs ¥8,500.
+,,say,Mr. Riku,Come back in blue and the job is yours.
+to_paint_shop,paint_shop_watase,look,,car
+,,drive,,To Sumi's Paint Shop
+at_paint_shop,,say,,Get Pizza blue here.
+,,end,,
