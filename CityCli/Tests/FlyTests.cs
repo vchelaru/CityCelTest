@@ -66,6 +66,7 @@ public class FlyTests
         var lines = text.Split('\n');
         foreach (string line in lines[1..3])
         {
+            Assert.True(line.Contains("crash="), text);
             Assert.Matches(@"crash=(4[89]\d|5[0-4]\d)\.\d,(1[89]\d|2[0-4]\d)\.\d ", line);
             Assert.InRange(float.Parse(System.Text.RegularExpressions.Regex.Match(line, @" away=(\d+) ").Groups[1].Value), 0, 100);
             Assert.EndsWith("fades False, 0.0 m/s, 0.0 m high", line);

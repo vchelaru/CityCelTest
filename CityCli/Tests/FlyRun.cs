@@ -34,7 +34,8 @@ static class FlyRun
             bool blinks = false, dial = false;
             bool flies = game.Flies;
             game.CarEffects.Off = true;                     // no exhaust: only steam is left
-            for (int i = 0; i < 40; i++)                    // a beat of the blinker
+            var beat = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 40 || beat.Elapsed.TotalSeconds < .7; i++)      // a beat of the blinker
             {
                 Frames(1);
                 blinks |= game.BlinkerDrawn;
@@ -62,7 +63,8 @@ static class FlyRun
             To(game.PlaneCard);
             Say("plane");
             game.Crash(.3f, "asked");
-            for (int i = 0; i < 300 && (i < 5 || game.PlaneFades.Dark > 0); i++) Frames(1);
+            var fades = System.Diagnostics.Stopwatch.StartNew();              // by the clock: a fast computer draws 300 frames in less than the fade
+            for (int i = 0; i < 5 || game.PlaneFades.Dark > 0 && fades.Elapsed.TotalSeconds < 10; i++) Frames(1);
             Say("after the fade");
             To(game.Driven);
             Say("back on the ground");
@@ -158,15 +160,15 @@ static class FlyRun
             Until(60, () => game.Plane!.Latest.Velocity.Length() > 28 || game.PlaneFades.Coming);
             return Until(30, () => game.PlaneHeight > 15 || game.PlaneFades.Coming, Keys.S) && !game.PlaneFades.Coming;
         }
-        string Crashes(float[] v, bool over = false)
+        string Crashes(float[] v, bool rolled = false)
         {
             if (v.Length > 2)
             {
                 var way = v[2] / 57.29578f;
-                PlanePhysics.PlaneState High(float height) => new(new(v[0], v[1]), height, over ? System.Numerics.Quaternion.Normalize(PlanePhysics.PlaneState.Facing(way, 0, MathF.PI)) : PlanePhysics.PlaneState.Facing(way), new(40 * MathF.Cos(way), 40 * MathF.Sin(way), 0), default);
+                PlanePhysics.PlaneState High(float height, bool over = false) => new(new(v[0], v[1]), height, over ? System.Numerics.Quaternion.Normalize(PlanePhysics.PlaneState.Facing(way, 0, MathF.PI)) : PlanePhysics.PlaneState.Facing(way), new(40 * MathF.Cos(way), 40 * MathF.Sin(way), 0), default);
                 game.Plane!.Place(High(1500));
                 Until(.3, () => false);                                                  // until the land is there
-                game.Plane!.Place(High(game.Plane.Below.Height + 45));
+                game.Plane!.Place(High(game.Plane.Below.Height + 45, rolled));
             }
             game.PlaneStoodAgain = null;
             if (v.Length == 0) game.Crash(.3f, "asked");
