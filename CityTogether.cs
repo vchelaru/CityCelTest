@@ -75,6 +75,8 @@ public sealed partial class CityGame
             if (_last != 0) _frames.Add(Stopwatch.GetElapsedTime(_last, now).TotalMilliseconds);
             _last = now;
             Meet(seconds);
+            // that the other has another version, as the player reads it
+            if (game.Noticed is { } said && said.Contains("another version") && _done.Add("note")) { _out.WriteLine($"note {said}"); _picture = "note"; }
             if (game._party != null && OwnHits() is var hits && hits != _hitsWere) (_hitsWere, _hitAt) = (hits, Now);
             if (derby && !_goes && _start == null) return copy == 0 ? Derby() : new(0, 0, Stop: true);
             if (contest && !_goes && _start == null) return copy == 0 && !Races ? InCircle() : new(0, 0, Stop: true);

@@ -1,4 +1,5 @@
-// The page joins a real game: node CityWeb/join.mjs <site folder> <picture.png> [folder for the host's lines]
+// The page joins a real game: node CityWeb/join.mjs <site folder> <picture.png> [folder for the host's lines] [folder of another built game]
+// With the last one that game hosts, whose world differs from the site's. Then both sides have to say so, and <picture.png>.note.png is the page as it does; the host's own is note_0.png in its folder.
 // Starts Tests/signaling.py and a hidden desktop copy of the game that hosts (bin/Release, build it before; from the same commit as the site, or their worlds differ), opens the site in a hidden Chrome, joins with the
 // keys of a player and drives. Fails unless the host sees that car drive, the page stays in the game for 12 s in the background, and hears when the host ends.
 // On Windows or a Mac with Apple's chip, whose library the host needs. Not a step of pages.yml: GitHub's Linux has no such library and its Windows no graphics card.
@@ -10,7 +11,7 @@ import path from "node:path";
 import { open, wait } from "./open.mjs";
 import { asks, joinByCode, pastTitle, root, says, signaling } from "./joins.mjs";
 
-const [site, picture, folder = fs.mkdtempSync(path.join(os.tmpdir(), "cityjoin-"))] = process.argv.slice(2);
+const [site, picture, folder = fs.mkdtempSync(path.join(os.tmpdir(), "cityjoin-")), other] = process.argv.slice(2);
 const kinds = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".txt": "text/plain" };
 const server = http.createServer((q, r) => {
     const file = path.join(site, decodeURIComponent(new URL(q.url, "http://x").pathname).replace(/\/$/, "/index.html"));
@@ -22,8 +23,8 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const signal = await signaling(origin);
 const Code = "ACDEFGHJ", lines = [];
 fs.mkdirSync(folder, { recursive: true });
-const host = spawn("dotnet", [path.join(root, "bin", "Release", "net10.0", "CityCelTest.dll"), "--size", "900x560", "--together", folder, "0", "1.2", Code, "127.0.0.1", "--players", "2", "--two", "--port", "47823", "--local", "--hidden", "--signal", signal.url],
-    { cwd: root, stdio: ["ignore", fs.openSync(path.join(folder, "host.txt"), "w"), fs.openSync(path.join(folder, "host_errors.txt"), "w")] });
+const host = spawn("dotnet", [path.join(other ?? root, "bin", "Release", "net10.0", "CityCelTest.dll"), "--size", "900x560", "--together", folder, "0", "1.2", Code, "127.0.0.1", "--players", "2", "--two", "--port", "47823", "--local", "--hidden", "--signal", signal.url],
+    { cwd: other ?? root, stdio: ["ignore", fs.openSync(path.join(folder, "host.txt"), "w"), fs.openSync(path.join(folder, "host_errors.txt"), "w")] });
 process.on("exit", () => { host.kill(); signal.stop(); });
 
 /** Where the host last saw the guest. */
@@ -40,6 +41,11 @@ await open(origin + "/", asks(signal.url).slice(1), "", async ({ send, ask, hear
     console.log(await says(lines, /online: joined wire=rtc/, 60));
     console.log(lines.find(l => /channel open/.test(l)));
     const joined = Date.now();
+    if (other) {
+        console.log(await says(lines, /the host has another version/, 30));
+        await wait(500);
+        fs.writeFileSync(picture + ".note.png", Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"));
+    }
     while (!(seen().times > 0)) { if (Date.now() - joined > 60000) throw new Error("The host never wrote where the guest is."); await wait(250); }
     await wait(6000);                                                // it is put beside the host, and the round begins by the host's clock
     const from = seen();
@@ -49,6 +55,11 @@ await open(origin + "/", asks(signal.url).slice(1), "", async ({ send, ask, hear
     await send("Input.dispatchKeyEvent", { type: "keyUp", key: "w", code: "KeyW", windowsVirtualKeyCode: 87 });
     await wait(1500);
     const to = seen(), far = Math.hypot(to.x - from.x, to.y - from.y);
+    if (other) {
+        const note = /^note .*/m.exec(fs.readFileSync(path.join(folder, "copy0.txt"), "utf8"));
+        if (!note) throw new Error("The host did not say that the page has another version.");
+        console.log("the host: " + note[0]);
+    }
     console.log(`the host saw ${to.name} in ${to.car} drive ${far.toFixed(0)} m`);
     if (to.name !== "ZOE" || !(far > 10)) throw new Error("The host did not see the guest drive.");
 
